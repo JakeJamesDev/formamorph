@@ -44,7 +44,8 @@ describe('entity readers in play', () => {
     // The persona joins the picture by its own slot, never through the cast.
     { reader: 'scene tags', source: viewer, pattern: /pickSceneCast\(\{ participants, entities: allEntities, persona: persona\?\.entity \?\? null,/ },
     { reader: "planner's cast", source: viewer, pattern: /classifyCast\(cast, allEntities, playerNames\)/ },
-    { reader: 'in-game entity panel', source: viewer, pattern: /entities=\{allEntities\}/ },
+    { reader: 'in-game entity panel, reads the cast itself', source: panels, pattern: /useAllEntities\(\)/ },
+    { reader: 'the cast the panel reads', source: read('src/lib/useAllEntities.ts'), pattern: /castWithDiscovered\(entities, inPlay\.discoveredOn\(discoveredEntities\)\)/ },
     // The seed resolves the pick itself, so it reads every world entity: a picked persona-only one is in no cast yet.
     // It reads them where the new game placed them.
     { reader: 'opening pool, new game', source: viewer, pattern: /drawNewGameOpening\(\{\s*pick: personaPick, worldEntities: traitEntities, placesOf: positionsIn\(startBook\),/ },

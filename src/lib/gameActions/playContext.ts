@@ -1,6 +1,7 @@
 import type { useGameData } from '@/contexts/GameDataContext';
 import type { useLibraryPersona } from '@/contexts/GameplayContext';
 import type { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
+import type { actionListOver } from '@/lib/actionListLanding';
 import type { ActionListRunner } from '@/lib/actionListRunner';
 import type { BackgroundPassQueue } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 
@@ -12,6 +13,8 @@ export interface PlayInputs {
   placeholderSession: ReturnType<typeof usePlaceholderSession>;
   /** Null until the game's landing is built. */
   listRunner: ActionListRunner | null;
+  /** The Action List's landing, whose inventory the panel's unlisted ops run against. */
+  listLanding: ReturnType<typeof actionListOver>;
   /** Null until the game's queue is built. */
   passQueue: BackgroundPassQueue | null;
 }

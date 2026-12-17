@@ -11,8 +11,8 @@ import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { withoutTurnText } from '@/lib/turnTextEdits';
 import { turnCardTriggers } from './MentionCards';
-import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
-import type { SpeakerColors } from '@/lib/quoteSegments';
+
+
 import { revealActive, revealAnimName, revealVars } from '@/lib/narrationRevealConfig';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -21,6 +21,10 @@ import { useSentenceHighlight } from '@/lib/useSentenceHighlight';
 import { usePresence } from '@/lib/usePresence';
 import { numbered, type EntityPresence } from '@/lib/presence';
 import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
+import { listCounts, mergingClockFrom } from '@/lib/actionList';
+import { useInventorySettle } from './useInventorySettle';
+import { useAllEntities } from '@/lib/useAllEntities';
+import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useIsMobile } from '@/lib/useIsMobile';
@@ -47,7 +51,7 @@ import { SentActions } from './ActionListTray';
 import { StatsActions } from './StatsActions';
 import { bubbleActions, choicesActions, playerBubbleActions, withEndpoints } from '@/lib/bubbleActions';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
-import { pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
+import { MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
 import { copyWithToast } from '@/lib/clipboard';
 import { useLiveReasoning } from '@/lib/reasoningStreamStore';
 import { useAutoGrowTextarea } from '@/lib/useAutoGrowTextarea';
@@ -63,7 +67,7 @@ import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } f
 import { balanceRows } from '@/lib/currency';
 import { InventoryTab } from './InventoryTab';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
-import { useInventoryPanel, type InventoryPanelSettle } from './useInventoryPanel';
+import { useInventoryPanel } from './useInventoryPanel';
 import { statEditHandler } from '@/lib/actionListHandlers';
 import type { StatFacts } from '@/lib/actionList';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
@@ -90,12 +94,18 @@ import { useEntityVisualPreference } from '@/lib/useEntityVisualPreference';
 import { useEntityGallery } from '@/lib/useEntityGallery';
 import TtsPlaybackBar from './TtsPlaybackBar';
 import { MemoryPanel, type MemoriesRequest } from './MemoryPanel';
+import { ActionTray, EntryLineSlot, LikePromptSlot, LocationOffer, MemoryBar, StoryCardSlot } from './middleSlots';
+import { useProgressBar } from './useProgressBar';
+import { useEntryLineDue, useStoryCardState } from './useMiddleCards';
+import { DemoAIBadge } from './DemoAINotice';
+import { useSpeakerColors } from './MentionCards';
+import { CHOICES_TEST_ACTION } from '@/lib/revealTestScripts';
 import { SceneImagePanel } from './SceneImagePanel';
 import { ScenePlate } from './ScenePlate';
 import { GAME_LEFT_PANEL_TABS, GAME_RIGHT_PANEL_TABS, LEFT_PANEL_TABS } from './panelTabs';
 import { PanelRail, type PanelPlacement, type RailTab } from './PanelRail';
 import { useDevRoute } from '@/lib/devRouter';
-import type { TTSProgress } from './TTSModal';
+
 import { ConfirmDialog } from '../ConfirmDialog';
 import { HelpButton } from '../HelpButton';
 import { AllowanceRing } from './AllowanceRing';
@@ -105,7 +115,7 @@ import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
 import type { Entity, ItemInstance, Stat, StatGroup, Trait } from '@/types';
 import { gateStates } from '@/lib/traitGates';
 import { worldEntitiesOf } from '@/lib/persona';
-import type { TraitCascade } from './SetupTraitList';
+
 import { absoluteLabel, clockLabel, daypartAt } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
@@ -137,7 +147,7 @@ import { useStatPanelEntity, type StatPanelOwner } from './useStatPanelEntity';
 
 import { parseSavedReasoning } from '@/lib/savedReasoning';
 import { scriptPrompts } from '@/lib/scriptPrompts';
-import { liveTurnTells, NO_SHOWS, placeTells, type ScriptImageTell } from '@/lib/scriptTells';
+import { liveTurnTells, placeTells } from '@/lib/scriptTells';
 import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptPromptLine, ScriptTellLines } from './ScriptPromptLine';
 import { shownTells } from './ScriptImage';
@@ -167,7 +177,7 @@ type EntityViewSubject = { kind: 'entity'; entity: Entity } | { kind: 'played' }
 const PLAYED_SIDE_ID = '__you';
 
 
-export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrangerClick, narrationPrompt, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
+export const LeftPanel = ({ rowStart, rowEnd, onEntityClick, onStrangerClick, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
   /** Opens the Memory tab, then Memories on it; see `MemoryPanel`. */
   memoriesRequest?: MemoriesRequest | null;
   onMemoriesOpened?: () => void;
@@ -181,7 +191,6 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   rowStart?: React.ReactNode;
   /** Landscape only: controls beside the top row's Entity View toggle. */
   rowEnd?: React.ReactNode;
-  entities: Entity[];
   /** A tab an outside request selects. */
   requestedTab?: string;
   /** Changes with each outside request, so a repeat request selects its tab again. */
@@ -189,12 +198,11 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   onEntityClick: (entityId: string) => void;
   /** A stranger's row opened: its entity id and the label the player sees. */
   onStrangerClick?: (entityId: string, label: string) => void;
-  /** The narration prompt this world actually sends: the world's own unless declined, else the preset's. */
-  narrationPrompt: string;
 }) => {
   const { t } = useTranslation('play');
   const { onRegenerateMemory, onRegenerateDiary } = useGameActions().narrationTools;
-  const placesNotes = templateChipKeys(narrationPrompt).has('<NOTES>');
+  const entities = useAllEntities();
+  const placesNotes = templateChipKeys(useNarrationPrompt()).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
   // read as a character the world never defined.
@@ -597,108 +605,58 @@ export interface CommandChoices {
   settled: boolean;
 }
 
+/** The narration text of an assistant message. */
+const parseAssistantMessage = (content: string) => narrationOf(content) ?? '';
+
+const EMPTY_IMAGES: string[] = [];
+
+/** The Middle panel: the story, its action box and the footer. It reads its own state; the props are placement and openers. */
 export const MiddlePanel = ({
-  narrationBadge,
-  narrationLine,
-  storyCard,
-  parseAssistantMessage,
-  totalPages,
-  emptySendHeld = false,
-  disabled,
-  sceneImages,
-  sceneTags,
-  sceneTurnId,
-  liveTurnId,
-  liveShows = NO_SHOWS,
-  speakerColors,
-  liveQuotes = null,
-  sceneImageJob,
-  sceneImageProgress,
-  sceneImagePreview,
-  sceneImagesAvailable,
   onTTSClick,
   onExportStory,
-  ttsLoaded,
-  ttsGenerating,
-  ttsProgress,
-  memoryBar,
-  progressBar,
-  likePrompt,
-  locationSuggestion,
-  actionTray,
-  commandPreview,
-  commandChoices = null,
-  commandAction = null,
-  commandRunId = 0,
+  onOpenDemoAI,
+  onOpenRoadScene,
   storyWidth,
   onStoryWidthChange,
 }: {
   /** The device's story width, picked in the narration options on desktop. Absent on mobile. */
   storyWidth?: StoryWidth;
   onStoryWidthChange?: (width: StoryWidth) => void;
-  /** A status badge that leads the narration options. */
-  narrationBadge?: React.ReactNode;
-  /** A short line at the top of the narration area, in both layouts. */
-  narrationLine?: React.ReactNode;
-  /** The Formamorph AI card, under the latest narration and above the choices, in both layouts. */
-  storyCard?: React.ReactNode;
-  parseAssistantMessage: (content: string) => string;
-  totalPages: number;
-  /** Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32). */
-  emptySendHeld?: boolean;
-  disabled: boolean;
-  /** The viewed turn's scene images, oldest first. */
-  sceneImages: string[];
-  /** The tag line those images were drawn from. */
-  sceneTags: string;
-  /** The viewed page's committed turn id (undefined while none) — there is something to draw or tag,
-   *  and the scene panel is remounted per turn so its tag draft can't leak across page navigation. */
-  sceneTurnId?: string;
-  /** The sent turn's id while it runs, before its narration is in the history. */
-  liveTurnId?: string;
-  /** The running reply's During AI Output images, until the reply lands. */
-  liveShows?: readonly ScriptImageTell[];
-  /** Each cast entity's quote color, by id. */
-  speakerColors: SpeakerColors;
-  /** The live turn's quotes read while it streams (Q72); null with none. */
-  liveQuotes?: LiveQuotes | null;
-  /** Which half of the scene pipeline is running, or null. */
-  sceneImageJob: 'tags' | 'image' | null;
-  sceneImageProgress: number | null;
-  /** The provider's live in-progress frame, or null. */
-  sceneImagePreview: string | null;
-  /** False when image generation is switched off app-wide — the affordance disappears with it. */
-  sceneImagesAvailable: boolean;
   onTTSClick: () => void;
   onExportStory: () => void;
-  ttsLoaded: boolean;
-  ttsGenerating: boolean;
-  ttsProgress: TTSProgress | null;
-  memoryBar: React.ReactNode;
-  progressBar: React.ReactNode;
-  /** The once-only in-game like prompt, above the pager and in the flow so it covers no narration. */
-  likePrompt?: React.ReactNode;
-  locationSuggestion: React.ReactNode;
-  /** The Action List tray, above the action box in the Pages layout. */
-  actionTray?: React.ReactNode;
-  commandPreview: boolean;
-  /** The preview's choices, or null when it shows narration only. */
-  commandChoices?: CommandChoices | null;
-  /** The preview turn's player action, or null when it has none. */
-  commandAction?: string | null;
-  /** Changes per preview run, so each run starts on a fresh renderer. */
-  commandRunId?: number;
+  /** Opens the Demo AI dialog from the narration badge. */
+  onOpenDemoAI: () => void;
+  /** Opens the road scene a story card leads to. */
+  onOpenRoadScene: (scene: 'engine' | 'demo') => void;
 }) => {
   const { t } = useTranslation('play');
   const {
-    turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
+    turn: { handleSendAction: sendTurn, handleKeyPress: keyTurn, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
     sceneImage: { onSceneImage, onSceneTags, onCancelSceneImage, onDeleteSceneImage },
     pageHistory: { handlePageChange },
-    narrationTools: { onRegenerateTTS, onDismissCommandPreview, onRescanNarration },
+    narrationTools: { onRegenerateTTS, onDismissCommandPreview, onRescanNarration, runSlashCommand },
   } = useGameActions();
   const history = usePlaythroughSlice('fullMessageHistory');
   const playerInput = useGameView('playerInput');
   const setPlayerInput = useGameViewSetter('playerInput');
+  // A slash command runs here; any other input is a turn.
+  const sendAction = () => {
+    const input = playerInput.trim();
+    if (input.startsWith('/') && !isWaitingForAI && !sceneImageJob) {
+      runSlashCommand(input);
+      setPlayerInput('');
+      return;
+    }
+    sendTurn();
+  };
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isWaitingForAI && !sceneImageJob && playerInput.trim().startsWith('/')) {
+      e.preventDefault();
+      sendAction();
+      return;
+    }
+    keyTurn(e);
+  };
   const isRevealingNarration = useGameView('isRevealingNarration');
   const narrationSettled = useGameView('narrationSettled');
   const isFlashing = useGameView('isFlashing');
@@ -710,7 +668,27 @@ export const MiddlePanel = ({
   const pendingAttachments = useGameView('pendingAttachments');
   const setPendingAttachments = useGameViewSetter('pendingAttachments');
   const { viewChoices: choices, viewSelectedChoice, viewContinueUsed } = useViewTurn();
-  const { currentPage, isViewingPast } = usePlayPage();
+  const { currentPage, isViewingPast, totalPages } = usePlayPage();
+  const choicesReady = useGameView('choicesReady');
+  const sceneImageJob = useGameView('sceneImageJob');
+  const sceneImageProgress = useGameView('sceneImageProgress');
+  const sceneImagePreview = useGameView('sceneImagePreview');
+  const liveTurnId = useGameView('liveTurnId');
+  const liveShows = useGameView('liveShows');
+  const liveQuotes = useGameView('liveQuotes');
+  const ttsLoaded = useGameView('voiceLoaded');
+  const ttsGenerating = useGameView('voiceGenerating');
+  const ttsProgress = useGameView('voiceProgress');
+  const commandPreview = useGameView('commandPreview');
+  const commandChoices = useGameView('commandChoices');
+  const commandRunId = useGameView('commandRunId');
+  const commandAction = commandChoices ? CHOICES_TEST_ACTION : null;
+  const speakerColors = useSpeakerColors();
+  const sceneImagesBy = usePlaythroughSlice('sceneImages');
+  const actionList = usePlaythroughSlice('actionList');
+  const progressBar = useProgressBar();
+  const entryLineDue = useEntryLineDue();
+  const storyCards = useStoryCardState();
   // The messages on the page on show.
   const displayedMessages = useMemo(
     () => pageMessages(history, currentPage),
@@ -733,6 +711,15 @@ export const MiddlePanel = ({
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
+  const { thinkingMode, imageGenDisabled } = settings;
+  const sceneImagesAvailable = !imageGenDisabled;
+  // A scene render holds the next action too: the image has the graphics card until it's done.
+  const disabled = (isWaitingForAI && !choicesReady) || sceneImageJob !== null;
+  // The images, tags and id of the page being viewed (one turn per page).
+  const viewedTurn = parseTurnContent(fullMessageHistory[pageAssistantIndex(currentPage, MESSAGES_PER_PAGE)]?.content ?? '');
+  const sceneImages = (viewedTurn?.turnId && sceneImagesBy[viewedTurn.turnId]) || EMPTY_IMAGES;
+  const sceneTags = viewedTurn?.sceneTags ?? '';
+  const sceneTurnId = viewedTurn?.turnId;
   // The same change as the Settings row: it also starts or frees the embedding model.
   const changeMemorySummaries = (on: boolean) => {
     setMemoryDigests(on);
@@ -751,6 +738,8 @@ export const MiddlePanel = ({
     setPending: setPendingAttachments,
   });
   const chatLayout = useNarrationLayout() === 'chat';
+  // Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32).
+  const emptySendHeld = actionList.length > 0 && !(!chatLayout && thinkingMode === 'off' && listCounts(actionList).shown > 0);
   // The narration fades out above the status strip while it shows.
   const statusShowing = Boolean(progressBar);
   const narrationFade = statusShowing ? NARRATION_FADE_UNDER_STRIP : NARRATION_FADE;
@@ -912,7 +901,7 @@ export const MiddlePanel = ({
   // The corner holds the whole-story items; the per-turn ones sit on each turn's card. Idle fade: `.narration-tool` in index.css.
   const optionsControl = (
     <div className="absolute top-2 right-2 z-10 flex gap-1">
-      {narrationBadge}
+      <DemoAIBadge onOpen={onOpenDemoAI} />
       <Popover open={toolMenuOpen} onOpenChange={setToolMenuOpen}>
         <Tip tip={t(($) => $.play.panels.moreOptions)}>
           <PopoverTrigger asChild pressOpen>
@@ -1022,7 +1011,7 @@ export const MiddlePanel = ({
       'md:basis-0 min-h-0 flex flex-col bg-background/60 border-border overflow-hidden',
     )}>
       <CardContent className="flex-grow flex flex-col overflow-hidden p-4 sm:p-1">
-        {memoryBar}
+        <MemoryBar />
         {/* Determinate generation progress (sentence X of N) while narration synthesizes; playback
             itself is driven by the TtsPlaybackBar below. */}
         {ttsGenerating && ttsProgress && (
@@ -1065,7 +1054,7 @@ export const MiddlePanel = ({
           {chatLayout ? (
             <div className={`${narrationFrame} flex flex-col`}>
               {optionsControl}
-              {narrationLine}
+              <EntryLineSlot due={entryLineDue} />
               {commandPreview ? (
                 <>
                   {commandPreviewHeader}
@@ -1097,7 +1086,7 @@ export const MiddlePanel = ({
                 fadeUnderStrip={statusShowing}
                 latestFooter={
                   <>
-                    {storyCard}
+                    <StoryCardSlot cards={storyCards} onOpenRoadScene={onOpenRoadScene} />
                     <ScriptPromptLine store={scriptPrompts} layout="chat" className="mb-3" />
                     <ChatChoices
                       stream={playedTurn}
@@ -1120,7 +1109,7 @@ export const MiddlePanel = ({
             viewportProps={{ className: narrationFade }}
           >
             {optionsControl}
-            {narrationLine}
+            <EntryLineSlot due={entryLineDue} />
             {commandPreview && (
               <>
                 {commandPreviewHeader}
@@ -1179,7 +1168,7 @@ export const MiddlePanel = ({
                 onCancel={onCancelSceneImage}
               />
             )}
-            {!commandPreview && !isViewingPast && storyCard}
+            <StoryCardSlot cards={storyCards} onOpenRoadScene={onOpenRoadScene} hidden={commandPreview || isViewingPast} />
             {!commandPreview && <ScriptPromptLine store={scriptPrompts} className="mt-4" />}
             {!commandPreview && (
               <ChoiceRows
@@ -1272,8 +1261,8 @@ export const MiddlePanel = ({
           <div className="relative flex flex-col gap-2">
           {progressBar && <RequestStatusStrip>{progressBar}</RequestStatusStrip>}
           <div className="flex flex-col items-center gap-2">
-            {likePrompt}
-            {locationSuggestion}
+            <LikePromptSlot />
+            <LocationOffer />
             {/* Chat has no Pager: the scroll is the one way through the turns. */}
             {!chatLayout && (
               <div {...targetAttribute('gameViewer', 'pager')}>
@@ -1282,7 +1271,7 @@ export const MiddlePanel = ({
             )}
           </div>
           <div className={cn('flex flex-col gap-2', attachDragOver && 'rounded-md ring-2 ring-inset ring-ring')} {...intakeProps}>
-            {!chatLayout && actionTray}
+            {!chatLayout && <ActionTray />}
             {imageAttachments && (
               <AttachmentThumbs
                 attachments={pendingAttachments}
@@ -1344,7 +1333,7 @@ export const MiddlePanel = ({
                 // The narration's endpoint: the turn's other passes may route elsewhere, and their buttons name theirs.
                 <Tip tip={withEndpointLine(t(($) => $.play.panels.send), endpointTip('narration'))} labelsChild={false}>
                   <Button
-                    onClick={handleSendAction}
+                    onClick={sendAction}
                     disabled={disabled || (!playerInput.trim() && emptySendHeld)}
                     aria-label={t(($) => $.play.panels.send)}
                     className="border-dashed border-2 w-12 px-0"
@@ -1373,8 +1362,8 @@ const entityItems = (options: StatPanelOption[]) =>
   ));
 
 export const RightPanel = ({
-  onLocationClick, traitCascade, sceneImageJob,
-  inventorySettle, actionsBusy = false, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+  onLocationClick,
+  collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1389,17 +1378,13 @@ export const RightPanel = ({
   onRailOpen?: (tab: string) => void;
   onRailClose?: () => void;
   onLocationClick: () => void;
-  /** The live game's equip check and inventory settle for a panel write. Absent ⇒ the operations alone land. */
-  inventorySettle?: InventoryPanelSettle;
-  /** Script runs of an earlier panel action still go, so a listed action waits. */
-  actionsBusy?: boolean;
-  /** The start of the clock entry the next edit merges into. */
-  mergedClockFrom?: number;
-  /** What the player's last trait switch or persona change turned off. */
-  traitCascade: TraitCascade | null;
-  sceneImageJob: 'tags' | 'image' | null;
 }) => {
   const { t, i18n } = useTranslation('play');
+  const inventorySettle = useInventorySettle();
+  const actionsBusy = !!useGameView('listBusy');
+  const sceneImageJob = useGameView('sceneImageJob');
+  const traitCascade = usePlaythroughSlice('traitCascade');
+  const mergedClockFrom = mergingClockFrom(usePlaythroughSlice('actionList'));
   const { onSetClock, onToggleTrait, onChangeWorldOption, onPersonaChange, onDismissTraitCascade } = useGameActions().clockPanel;
   const onRegenerateStats = useGameActions().turn.handleRegenerateStats;
   const { statUpdatesEnabled } = useSettings();

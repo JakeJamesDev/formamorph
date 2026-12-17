@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LeftPanel } from './GamePanels';
 import { EntityAvatar } from './EntityAvatar';
 import { EntityModal } from '@/components/modals/EntityModal';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, worldFixture, type Gameplay } from '@/test/gamePanels';
 import { resetVrmViewerStub, vrmViewerCaps, vrmViewerRenders } from '@/test/stubs/vrmViewer';
 import ModelStorageService from '@/services/ModelStorageService';
@@ -58,7 +58,7 @@ const show = ({ locked = false, look = STORED, turns, page, seed }: {
   page?: number;
   seed?: (g: Gameplay) => void;
 } = {}) => renderInGame(
-  <LeftPanel entities={[wren]} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+  <LeftPanel onEntityClick={vi.fn()} />,
   { world: oldWorld(locked), turns, page, seed: (g) => { g.setCharacterData(look); seed?.(g); } },
 );
 

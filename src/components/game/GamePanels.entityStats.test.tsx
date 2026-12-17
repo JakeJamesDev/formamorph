@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LeftPanel, RightPanel } from './GamePanels';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, renderRightPanel, statFixture, turnHistory, type Gameplay, type TurnFixture } from '@/test/gamePanels';
 import type { EntityStatValues, SceneEntity, TraitRequirementRow } from '@/types';
 import { NO_DELTAS } from '@/lib/useStatDeltas';
@@ -237,9 +237,9 @@ describe('RightPanel — entity stats', () => {
 describe('the entity view and the stat panel', () => {
   const both = (selected?: string) => renderInGame(
     <>
-      <LeftPanel entities={[bram, odette, wick] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />
+      <LeftPanel onEntityClick={vi.fn()} />
       <RightPanel
-        onLocationClick={vi.fn()} traitCascade={null} sceneImageJob={null}
+        onLocationClick={vi.fn()}
       />
     </>,
     { ...stage, seed: (g) => { stage.seed(g); if (selected) g.setSelectedEntityId(selected); } },
@@ -273,9 +273,9 @@ describe('the entity view and the stat panel', () => {
     const plainOdette = { ...odette, image: undefined };
     renderInGame(
       <>
-        <LeftPanel entities={[bram, plainOdette, wick] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />
+        <LeftPanel onEntityClick={vi.fn()} />
         <RightPanel
-          onLocationClick={vi.fn()} traitCascade={null} sceneImageJob={null}
+          onLocationClick={vi.fn()}
         />
       </>,
       { ...stage, world: { entities: [bram, plainOdette, wick, mara], locations: [YARD] } as never },

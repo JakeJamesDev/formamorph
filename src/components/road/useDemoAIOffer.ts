@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
   cardDue, countsAsCardTurn, engineCardDue, engineOfferAvailable, mentionsCardDue, mentionsOfferAvailable, offerAvailable,
@@ -39,19 +39,38 @@ export interface CommittedTurn {
   isNewTurn: boolean;
 }
 
-/** Every card's turn count, and one call that adds a committed turn to each card it counts for. */
-export function useCardTurnCounts() {
-  const [demoAI, setDemoAI] = useState(demoAITurnCount);
-  const [engine, setEngine] = useState(engineTurnCount);
-  const [mentions, setMentions] = useState(mentionsTurnCount);
-  const countTurn = useCallback(({ narrationIsDemoAI, narrationIsBuiltInEngine, isOpeningTurn, isNewTurn }: CommittedTurn) => {
-    const turn = { isOpeningTurn, isNewTurn };
-    if (countsAsCardTurn({ ...turn, onCardAI: narrationIsDemoAI, cardSeen: isDemoAICardSeen() })) setDemoAI(recordDemoAITurn());
-    if (countsAsCardTurn({ ...turn, onCardAI: narrationIsBuiltInEngine, cardSeen: isEngineCardSeen() })) setEngine(recordEngineTurn());
-    // Character Mentions counts turns on any AI.
-    if (countsAsCardTurn({ ...turn, onCardAI: true, cardSeen: isMentionsCardSeen() })) setMentions(recordMentionsTurn());
-  }, []);
-  return { demoAI, engine, mentions, countTurn };
+interface CardTurnCounts { demoAI: number; engine: number; mentions: number }
+
+const cardTurnListeners = new Set<() => void>();
+let cardTurnSnapshot: CardTurnCounts | null = null;
+
+const readCardTurnCounts = (): CardTurnCounts => {
+  const next = { demoAI: demoAITurnCount(), engine: engineTurnCount(), mentions: mentionsTurnCount() };
+  const held = cardTurnSnapshot;
+  if (held && held.demoAI === next.demoAI && held.engine === next.engine && held.mentions === next.mentions) return held;
+  cardTurnSnapshot = next;
+  return next;
+};
+
+const subscribeCardTurns = (listener: () => void) => {
+  cardTurnListeners.add(listener);
+  return () => { cardTurnListeners.delete(listener); };
+};
+
+/** Adds a committed turn to each card it counts for. */
+export function countCardTurn({ narrationIsDemoAI, narrationIsBuiltInEngine, isOpeningTurn, isNewTurn }: CommittedTurn): void {
+  const turn = { isOpeningTurn, isNewTurn };
+  if (countsAsCardTurn({ ...turn, onCardAI: narrationIsDemoAI, cardSeen: isDemoAICardSeen() })) recordDemoAITurn();
+  if (countsAsCardTurn({ ...turn, onCardAI: narrationIsBuiltInEngine, cardSeen: isEngineCardSeen() })) recordEngineTurn();
+  // Character Mentions counts turns on any AI.
+  if (countsAsCardTurn({ ...turn, onCardAI: true, cardSeen: isMentionsCardSeen() })) recordMentionsTurn();
+  for (const listener of [...cardTurnListeners]) listener();
+}
+
+/** Every card's turn count, and the call that adds a committed turn; a reader renders when a turn adds to a count. */
+export function useCardTurnCounts(): CardTurnCounts & { countTurn: typeof countCardTurn } {
+  const counts = useSyncExternalStore(subscribeCardTurns, readCardTurnCounts);
+  return useMemo(() => ({ ...counts, countTurn: countCardTurn }), [counts]);
 }
 
 interface CardTurn {

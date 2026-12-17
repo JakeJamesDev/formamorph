@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { LeftPanel } from './GamePanels';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, worldFixture } from '@/test/gamePanels';
 import { lastVrmViewerProps, resetVrmViewerStub } from '@/test/stubs/vrmViewer';
 import { defaultCharacterData } from '@/lib/legacyVrm';
@@ -26,7 +26,7 @@ const oldWorld = (overview: Record<string, unknown>) => ({
 
 const show = (overview: Record<string, unknown>, persona?: PersonaRef, characterData: CharacterData | null = defaultCharacterData) =>
   renderInGame(
-    <LeftPanel entities={[wren]} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+    <LeftPanel onEntityClick={vi.fn()} />,
     { world: oldWorld(overview), seed: (g) => { g.setCharacterData(characterData); if (persona) g.setPersonaRef(persona); } },
   );
 

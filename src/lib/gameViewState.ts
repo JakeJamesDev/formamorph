@@ -1,7 +1,15 @@
 import { createSliceStore, type SliceStore } from '@/lib/sliceStore';
 import type { LookStats, LookTraits } from '@/lib/avatarLook';
 import type { SoundValue } from '@/lib/mediaSounds';
-import type { ImageAttachment, TraitsPanelView } from '@/types';
+import type { CommandChoices } from '@/components/game/GamePanels';
+import type { ModifierCalloutView } from '@/components/game/modifiers/types';
+import type { TTSProgress } from '@/components/game/TTSModal';
+import type { BodyPicks } from '@/lib/bodies';
+import type { BackgroundPassKind } from '@/lib/backgroundPassQueue/backgroundPassQueue';
+import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
+import { NO_SHOWS, type ScriptImageTell } from '@/lib/scriptTells';
+import type { BandCounts } from '@/lib/turnBanding';
+import type { AIRequestType, GameLocation, ImageAttachment, TraitsPanelView } from '@/types';
 
 const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
 
@@ -50,7 +58,64 @@ export interface GameViewState {
   ttsActiveSentenceIndex: number;
   /** Spoken (markdown-stripped) text per sentence index. */
   ttsSentenceTexts: string[];
+  /** Which half of the scene pipeline is running, or null. */
+  sceneImageJob: 'tags' | 'image' | null;
+  sceneImageProgress: number | null;
+  /** The provider's live in-progress frame. */
+  sceneImagePreview: string | null;
+  /** The sent turn's id while it runs, before its narration is in the history. */
+  liveTurnId: string | undefined;
+  /** The running reply's During AI Output images, until the reply lands. */
+  liveShows: readonly ScriptImageTell[];
+  /** The live turn's quotes read while it streams. */
+  liveQuotes: LiveQuotes | null;
+  /** True once a turn's choices are ready, ahead of the turn's end. */
+  choicesReady: boolean;
+  aiRequestType: AIRequestType | null;
+  /** The Tool lookups of the running turn's rounds. */
+  toolLookups: readonly (readonly string[])[];
+  /** The characters in the last prompt the narration sent. */
+  lastPromptChars: number;
+  /** The memory bar's reading; null before the first. */
+  memoryReading: MemoryReading | null;
+  /** Whether a slash command's preview is on show. */
+  commandPreview: boolean;
+  /** The preview's choices, or null when it shows narration only. */
+  commandChoices: CommandChoices | null;
+  /** Changes per preview run. */
+  commandRunId: number;
+  /** The place the AI offered to move the player to. */
+  suggestedLocation: GameLocation | null;
+  /** The read-aloud model's load, generation and progress. */
+  voiceLoaded: boolean;
+  voiceGenerating: boolean;
+  voiceProgress: TTSProgress | null;
+  /** Whether an Action List run is going; null until the game's runner exists. */
+  listBusy: boolean | null;
+  /** The background passes running. */
+  passesRunning: ReadonlySet<BackgroundPassKind>;
+  /** Whether the AI setup gate is due; null until the AI's reach is known. */
+  aiGateDue: boolean | null;
+  /** The stat callouts in view, by stat row. */
+  statCallouts: ReadonlyMap<string, ModifierCalloutView>;
+  /** Each owner's winning Body Modifier pick, as the live game stands. */
+  bodyPicks: BodyPicks;
+  /** The ids the mention cards offer a pick list before a turn's own narrowing. */
+  mentionPickBase: ReadonlySet<string>;
 }
+
+/** What the memory bar shows, as of the last turn: its numbers hold while a turn runs. */
+export interface MemoryReading {
+  promptTokens: number;
+  /** Messages the trimmed history kept. */
+  trimmedLength: number;
+  bandCounts: BandCounts | null;
+  historyTokens: number;
+  contextWindow: number;
+  reserveTokens: number;
+}
+
+const NO_PASSES: ReadonlySet<BackgroundPassKind> = new Set();
 
 export type GameViewStore = SliceStore<GameViewState>;
 
@@ -82,6 +147,30 @@ export const emptyGameView = (): GameViewState => ({
   ttsEnded: false,
   ttsActiveSentenceIndex: -1,
   ttsSentenceTexts: [],
+  sceneImageJob: null,
+  sceneImageProgress: null,
+  sceneImagePreview: null,
+  liveTurnId: undefined,
+  liveShows: NO_SHOWS,
+  liveQuotes: null,
+  choicesReady: false,
+  aiRequestType: null,
+  toolLookups: [],
+  lastPromptChars: 0,
+  memoryReading: null,
+  commandPreview: false,
+  commandChoices: null,
+  commandRunId: 0,
+  suggestedLocation: null,
+  voiceLoaded: false,
+  voiceGenerating: false,
+  voiceProgress: null,
+  listBusy: null,
+  passesRunning: NO_PASSES,
+  aiGateDue: null,
+  statCallouts: new Map(),
+  bodyPicks: {},
+  mentionPickBase: new Set(),
 });
 
 /** One mounted game's UI store. */

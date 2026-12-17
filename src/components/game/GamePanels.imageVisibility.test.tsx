@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LeftPanel } from './GamePanels';
 import { PersonaRow } from './PersonaRow';
 import { EntityModal } from '@/components/modals/EntityModal';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, statFixture, type Gameplay, type TurnFixture } from '@/test/gamePanels';
 import type { Entity, EntityStatValues, GalleryImage, SceneEntity, StatRequirement } from '@/types';
 
@@ -46,7 +46,7 @@ const stage = (entity: Entity, page?: number, live = 10) => ({
 });
 
 const showPanel = (entity: Entity, page?: number, live?: number) => renderInGame(
-  <LeftPanel entities={[entity]} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+  <LeftPanel onEntityClick={vi.fn()} />,
   stage(entity, page, live),
 );
 const picturesOf = (root: HTMLElement) => [...root.querySelectorAll('img')].map((img) => img.getAttribute('src'));
@@ -82,7 +82,7 @@ describe('the entity panel in play', () => {
   it('shows the model when every image hides, even when the player set the image as the default', () => {
     const golem = { ...ash, images: [whenHurt(WOUNDED)], model: MODEL };
     const { container } = renderInGame(
-      <LeftPanel entities={[golem]} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+      <LeftPanel onEntityClick={vi.fn()} />,
       {
         world: { entities: [{ ...golem, locations: ['yard'] }], locations: [YARD] } as never, turns,
         seed: (g) => { g.setCurrentLocation(YARD as never); g.setEntityStats(at(90)); g.setVisibleEntities(scene); g.setEntityVisualPreference({ ash: 'image' }); },

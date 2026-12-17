@@ -6,6 +6,11 @@ import { setGameplayText } from '@/lib/gameplayTextStore';
 // three.js needs a WebGL context and the TTS engine a Web Audio graph; jsdom has neither.
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
+// The real story card needs hosted-AI state; a marker shows where Middle places it.
+vi.mock('./middleSlots', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./middleSlots')>()),
+  StoryCardSlot: ({ hidden }: { hidden?: boolean }) => (hidden ? null : <div data-testid="story-card" />),
+}));
 
 const TURNS: TurnFixture[] = [
   { action: 'START GAME', narration: 'The ferry bumps the dock at Sedge Landing.', turnId: 't1' },
@@ -17,14 +22,14 @@ const before = (first: Element, second: Element) => (first.compareDocumentPositi
 
 describe('Narration Layout: Pages', () => {
   it('puts the story card under the latest narration and above the choices, and off a past page', async () => {
-    const latest = renderMiddlePanel({ storyCard: <div data-testid="story-card" /> }, { turns: TURNS });
+    const latest = renderMiddlePanel({}, { turns: TURNS });
     const narration = await screen.findByText('The gull does not wave back.');
     const card = screen.getByTestId('story-card');
     expect(before(narration, card)).toBe(true);
     expect(before(card, screen.getByRole('button', { name: /Leave/ }))).toBe(true);
     latest.unmount();
 
-    renderMiddlePanel({ storyCard: <div data-testid="story-card" /> }, { turns: TURNS, page: 2 });
+    renderMiddlePanel({}, { turns: TURNS, page: 2 });
     await screen.findByText('Boards creak. A gull watches you.');
     expect(screen.queryByTestId('story-card')).toBeNull();
   });
@@ -55,7 +60,7 @@ describe('Narration Layout: Chat', () => {
   });
 
   it('puts the story card under the latest narration and above the choices, on that turn alone', async () => {
-    renderMiddlePanel({ storyCard: <div data-testid="story-card" /> }, { turns: TURNS, settings: chat });
+    renderMiddlePanel({}, { turns: TURNS, settings: chat });
     const turns = await screen.findAllByRole('article');
     const card = within(turns[2]).getByTestId('story-card');
     expect(screen.getAllByTestId('story-card')).toHaveLength(1);

@@ -81,8 +81,9 @@ describe('the game view names a contribution from the resolved world', () => {
   const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
 
   it('passes the reading cast and the resolved persona', () => {
-    expect(viewer).toMatch(/entities: allEntities,\s*persona: personaEntity,/);
-    expect(viewer).toMatch(/const personaEntity = persona\?\.entity;/);
+    const host = readFileSync(join(process.cwd(), 'src/components/game/MentionCardsHost.tsx'), 'utf8');
+    expect(host).toMatch(/const allEntities = useAllEntities\(\);/);
+    expect(host).toMatch(/entities: allEntities,\s*persona: persona\?\.entity,/);
     expect(viewer).toMatch(/const allEntities = useMemo\(\s*\(\) => castWithDiscovered\(entities, /);
     expect(viewer).toMatch(/cast: allEntities,/);
   });

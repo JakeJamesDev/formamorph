@@ -86,6 +86,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Formaquestion:**
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
     - **The open-item probe can compare Formaquestion's World Editor rules with those of an earlier commit.** Run `npm run probe:world-open -- --old-rules <commit>`. Both arms send the same request, apart from the rules. `--rescore` takes several runs and scores them as one.
+  - **Game View Renders:**
+    - **The game panels read their own state, so a store write no longer renders the whole game view.** Left, Middle and Right take layout props only, and each slot reads its stores and Game Actions itself.
   - **The change gate probe tests whether one short AI call can spot turns that change no stat or item.** Run `npx vite-node testing/baseline/harness/change-gate-probe.cli.ts`. It scores 211 labeled turns for changes caught and idle turns skipped. Nothing in play uses the gate yet.
   - **The stat invention probe counts how often the AI changes a stat on a turn that moved none.** Run `npx vite-node testing/baseline/harness/stat-invention-probe.cli.ts`. It also scores real changes caught and Script Tool calls, so a fix for one can't hide a loss in another.
   - **The stat pick probe tests a short call that names which stats a turn moved before the Stats pass runs.** Run `npx vite-node testing/baseline/harness/stat-pick-probe.cli.ts`. It compares a JSON list, a yes/no per stat and plain text lines.

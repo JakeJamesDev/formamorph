@@ -3,7 +3,7 @@ import { useAmbientSoundFollow, useViewedLookFollow } from '@/lib/useViewedFollo
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import {
-  settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type InventoryOp, type ItemScriptEvent,
+  settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type ItemScriptEvent,
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt } from '@/lib/useInPlayWorld';
@@ -15,7 +15,7 @@ import {
 import {
   chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
 } from '@/lib/playScene';
-import { usePlaythroughSlice, usePlaythroughState } from '@/contexts/usePlaythroughSlice';
+import { usePlaythroughState } from '@/contexts/usePlaythroughSlice';
 import {
   useCalendar, useCorrectedReadings, usePlayLog, usePlayPage, usePlaythroughDictionaries, useViewed, useViewLocationId,
 } from '@/contexts/usePlayView';
@@ -27,9 +27,9 @@ import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type Draft
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
-import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
-import { ActionListTray } from '@/components/game/ActionListTray';
-import { createActionListRunner, type ActionInput, type ActionListRunner } from '@/lib/actionListRunner';
+
+
+import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
 import { actionListOver, type ActionListContext, type ActionListEffects } from '@/lib/actionListLanding';
 import { clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
@@ -100,7 +100,7 @@ import { ClearSearchButton } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Pager } from "@/components/ui/pagination";
-import { ArrowLeft, Database, ScrollText, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
+import { ArrowLeft, ScrollText, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
 import { MobilePanelStage } from "@/components/game/MobilePanelStage";
 import { createSwipeProgress } from "@/lib/swipeProgress";
@@ -115,27 +115,27 @@ import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
 import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { LoadFailureBoundary } from "@/components/LoadFailureBoundary";
-import { cancelOpenPrompts, isNotice, scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
+import { cancelOpenPrompts, scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
-import { addTell, latestTurnId, NO_SHOWS, pruneTells, tellHost, type ScriptImageTell } from "@/lib/scriptTells";
-import { newestTurnNarration, pruneByNarration, turnMentionReading, turnNarration } from "@/lib/coref/mentionReadings";
+import { addTell, latestTurnId, NO_SHOWS, pruneTells, tellHost } from "@/lib/scriptTells";
+import { newestTurnNarration, pruneByNarration, turnMentionReading } from "@/lib/coref/mentionReadings";
 import { applyCardCorrection } from "@/lib/coref/mentionCorrections";
 import { learnSpeakerNames } from "@/lib/coref/learnedSpeakerNames";
-import { contributeTurn } from "@/lib/coref/correctionContribution";
-import { useCorrectionContribution } from "@/lib/coref/useContributeAsk";
-import { useContributeAccess } from "@/lib/coref/useContributeAccess";
+
+
+
 import { knownNameFor, memoryNarrationFor, readingNamesFor } from "@/lib/coref/mentionMemory";
-import { speakerColors } from "@/lib/coref/speakerPalette";
-import { MentionCardsProvider, cardColors, mentionCardRows, pickListBase, turnPickList, type CardCorrection } from "@/components/game/MentionCards";
+
+import { turnPickList, type CardCorrection } from "@/components/game/MentionCards";
 import { entityExclusions, worldNameExclusions } from "@/lib/characterCandidates";
-import { visibleImages } from "@/lib/imageVisibility";
-import type { PlayerViewEntity } from "@/lib/formaquestion/playerView";
+
+
 import { characterMentions, useCharacterMentionsState } from "@/lib/coref/characterMentionsApp";
 import { useTurnMentionReadings } from "@/lib/coref/useTurnMentionReadings";
-import { createStreamingQuoteReader, type LiveQuotes, type ReadQuotes } from "@/lib/coref/streamingQuotes";
+import { createStreamingQuoteReader, type ReadQuotes } from "@/lib/coref/streamingQuotes";
 import { MentionReadingDevDialog } from "@/components/dev/MentionReadingDevDialog";
 import { useScriptPromptListener } from "@/lib/useScriptPromptListener";
-import type { TTSModalHandle, TTSProgress } from "../components/game/TTSModal";
+import type { TTSModalHandle } from "../components/game/TTSModal";
 // Loaded on first TTS open: the Kokoro client and its phoneme step stay out of the startup chunk.
 const TTSModal = lazy(() => import("../components/game/TTSModal"));
 import ReadmeModal from "../components/game/ReadmeModal";
@@ -152,7 +152,7 @@ import { resolveWorldPrompt, appliedWorldPrompt, worldPromptChipValues, useWorld
 import { statTextFor } from "@/lib/statTextPrompts";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
 import { groupPromptPreset, loadTabOrganization } from "@/lib/libraryOrganization";
-import { EntityModal } from "../components/modals/EntityModal";
+import { SettledEntityModal } from "../components/game/SettledEntityModal";
 import { StrangerModal } from "../components/modals/StrangerModal";
 import { LocationModal } from "../components/modals/LocationModal";
 import { openFeedback } from "@/lib/feedbackOpener";
@@ -182,7 +182,7 @@ import {
 } from "../lib/stagedPlanning";
 import { selectDiary } from "../lib/semanticDiary";
 import { splitLimit } from "../lib/entrySplit";
-import { findEntityByCharacterName, materializeDiscoveredEntity, discoveredAsEntities, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
+import { findEntityByCharacterName, materializeDiscoveredEntity, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
 import { castCourses } from "../lib/entityKind";
 import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
@@ -211,13 +211,13 @@ import {
   liveChipScene, sceneRosterValues, useLiveChipScene, type LiveSceneSources, type SceneWrites,
 } from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
-import { toolCallStatus } from "../lib/tools/toolCallStatus";
+
 import { recallOnOffer, snapshotToolExecutor, toolsOfferedTo } from "../lib/tools/toolOffer";
 import { openWorldToolTurn } from "../lib/tools/worldToolTurn";
 import { onCallRunner } from "../lib/tools/onCallRunner";
 import { useHelpWorldSource } from "../lib/formaquestion/helpWorld";
-import { buildPlayerView, buildPlayerViewEntities } from "../lib/formaquestion/playerView";
-import { shallowEqualRow, useKeepEqualList, useKeepEqualMap } from "@/lib/keepEqualMap";
+import { buildPlayerView } from "../lib/formaquestion/playerView";
+import { useKeepEqualList } from "@/lib/keepEqualMap";
 import type { GameWorldInput } from "../lib/formaquestion/gameWorld";
 import { storySoFar } from "../lib/formaquestion/storySoFar";
 import {
@@ -225,7 +225,7 @@ import {
 } from "../lib/formaquestion/playerViewWorld";
 import type { SceneMention } from "../lib/chipValues/chipScene";
 import { useResolvedWorld } from "@/lib/useResolvedWorld";
-import { useLiveGateInput } from "@/lib/useViewedGateInput";
+
 import type { GateInput } from "@/lib/traitGates";
 import { useLocationBackdrop, useMapBackdrop } from "@/lib/useLocationBackdrop";
 import { useSeedAvatarOnSaveLoad } from "@/lib/useLibraryAvatars";
@@ -257,9 +257,9 @@ import {
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
 import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
 import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
-import { BackgroundPassStatus } from "../components/game/BackgroundPassStatus";
-import { RequestStatusRow } from "../components/game/RequestStatusRow";
-import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";
+
+
+
 import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/narrationPrompt";
 import { buildPlannerBand, plannerBandFit, type PlannerBandInput } from "../lib/turnPipeline/plannerBand";
 import { budgetFit } from "@/lib/hostedAi/hostedFit";
@@ -279,7 +279,7 @@ import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
 import { regenUnitOf } from "@/lib/regenUnits";
-import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
+import { useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { GLOBAL_STATS_HOLDER } from "@/lib/traitCopies";
 import {
   computeTurnCommit, entityMovesOf, type TurnCommit, type TurnCommitContext,
@@ -316,7 +316,7 @@ import { setGameplayText } from "../lib/gameplayTextStore";
 import { useSentenceReveal } from "../lib/useSentenceReveal";
 import { useSmoothedReveal } from "../lib/useSmoothedReveal";
 import { revealActive } from "../lib/narrationRevealConfig";
-import { CHOICES_TEST_ACTION, CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION, type RevealArrivalEvent } from "../lib/revealTestScripts";
+import { CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION, type RevealArrivalEvent } from "../lib/revealTestScripts";
 import { scriptedFetch } from "../lib/scriptedFetch";
 import { turnChromeEnterMs } from "../lib/turnChrome";
 import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
@@ -381,14 +381,14 @@ import { isLayeredPicture } from "@/lib/layeredImages";
 import { hasWeather, isDaylight, landedWeatherChange, offeredWeatherKinds, weatherChanges, type WeatherChange } from "@/lib/weather";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MusicVolumeControl } from "../components/game/MusicVolumeControl";
-import { DemoAIBadge, DemoAIEntryLine, DemoAINotice, type DemoAINoticeHandle } from "../components/game/DemoAINotice";
-import { useDemoAIEntryLine } from "../components/game/demoAISeen";
-import { ENGINE_CARD_COPY, StoryCard } from "../components/road/StoryCard";
+import { DemoAINotice, type DemoAINoticeHandle } from "../components/game/DemoAINotice";
+
 import { openRoadScene } from "../components/road/roadSceneStore";
-import { useCardTurnCounts, useStoryCards } from "../components/road/useDemoAIOffer";
-import { MentionsStoryCard } from "../components/road/MentionsStoryCard";
-import { LikePrompt } from "../components/game/LikePrompt";
-import { useLikePrompt } from "../components/game/useLikePrompt";
+import { countCardTurn } from "../components/road/useDemoAIOffer";
+import { MentionCardsHost } from "@/components/game/MentionCardsHost";
+import { useGameViewStore } from "@/contexts/GameViewStoreContext";
+
+
 import { useNarrationRescan } from "../components/game/useNarrationRescan";
 import { nextEntryDialog } from "@/lib/entryDialogOrder";
 import { useLoopingAudio } from "@/hooks/useLoopingAudio";
@@ -496,9 +496,6 @@ interface PreparedStatCode {
 // eslint-disable-next-line no-restricted-syntax -- a prompt token id, not text
 const DICTIONARY_VARIABLE = variableForToken('<DICTIONARY>')!;
 
-// A stable empty array for turns with no scene image, so the panel's prop identity doesn't churn.
-const EMPTY_IMAGES: string[] = [];
-
 // The mobile game view's three panels, left to right.
 const MOBILE_PANEL_TABS = [
   { value: "character", icon: NotebookText, get label() { return i18n.t(($) => $.play.gameView.mobileTabs.story); } },
@@ -509,8 +506,6 @@ type MobilePanel = (typeof MOBILE_PANEL_TABS)[number]["value"];
 
 // Past the 300 ms quote recolor fade, so dropping a turn's early quotes changes nothing on screen.
 const RECOLOR_SETTLE_MS = 400;
-const NO_CARD_ROWS: ReadonlyMap<string, PlayerViewEntity> = new Map();
-const NO_PICK_IDS: ReadonlySet<string> = new Set();
 
 // What each named turn failure tells the player. `connection` and `emptyNarration` speak for themselves at
 // the call site, so they get their own text there rather than a case here.
@@ -552,7 +547,6 @@ interface TurnScript {
 // eslint-disable-next-line no-restricted-syntax -- pass ids, not text
 const SCRIPTED_PASSES = new Set(['narration', 'choices']);
 
-const isQuestionOpen = () => scriptPrompts.pending().some(({ request }) => !isNotice(request));
 // A replayed On Call run's host: asks go to the line; tells, shows and toasts stay as the turn recorded them (Q33).
 const replayedCallPrompts = tellHost(scriptPrompts, 'call', () => {}, () => {});
 
@@ -796,9 +790,9 @@ const GameViewerView = ({
     globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats,
     entityPositions, uniqueStates, genericStates, entityHides, metEntities, strangerAliases, loreToggles, mediaOverrides, worldOptionValues,
     itemInstances, itemEffects, modifiers: modifierCopies, bodies, runtimeItems, logEntries, gameTime, startHour, weather,
-    playerStartLocationId, openingPlacement, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, visibleEntities, playerNotes,
+    playerStartLocationId, openingPlacement, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, playerNotes,
     discoveredEntities, suppressedCharacterNames, runtimeDictionaries, memoryPins, personaRef, milestoneSelection, turnTextEdits,
-    memoryNotes, contextMemoryIds, rehydratedMemoryIds, sceneImages, actionAttachments, actionList, sentActions, mentionReadings,
+    memoryNotes, contextMemoryIds, rehydratedMemoryIds, actionAttachments, actionList, sentActions, mentionReadings,
     mentionCorrections, openingAction: openingTurnAction, drawnOpening, itemInstances: heldItemInstances, carriedSupporterCopy,
   } = usePlaythroughState();
   const {
@@ -928,9 +922,8 @@ const GameViewerView = ({
       codePins: state.codePins, loreToggles: state.loreToggles, mediaOverrides: state.mediaOverrides,
     });
   };
-  const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH, (holderId, statId) =>
+  const { announce: announceCallouts } = useModifierCalloutHost(resolvePH, (holderId, statId) =>
     regenUnitOf((holderId === GLOBAL_STATS_HOLDER ? playStore.get('globalStats') : playStore.get('entityStats')[holderId])?.find((stat) => stat.id === statId) ?? {}));
-  const liveGate = useLiveGateInput();
   usePersonaNotice();
   // The authored slice inventory operations read, with every entity whose Body pick play reads.
   const inventoryWorld = useMemo(
@@ -994,6 +987,12 @@ const GameViewerView = ({
     () => bodyPicksInPlay(bodies, traitState, gatedWorld(), { items: worldItems, effects: worldEffects }),
     [bodies, traitState, gatedWorld, worldItems, worldEffects],
   );
+  const setBodyPicks = useGameViewSetter('bodyPicks');
+  const viewStore = useGameViewStore();
+  // A write that leaves the picks as they were costs no panel a render.
+  useLayoutEffect(() => {
+    if (JSON.stringify(viewStore.get('bodyPicks')) !== JSON.stringify(bodyPicks)) setBodyPicks(bodyPicks);
+  }, [bodyPicks, setBodyPicks, viewStore]);
   const inventoryWorldInForce = useMemo(
     () => ({ ...inventoryWorld, modifierPicks: bodyPicks, basePicks: bodies.base }),
     [inventoryWorld, bodyPicks, bodies.base],
@@ -1011,13 +1010,6 @@ const GameViewerView = ({
   // Discovered entities are minted at runtime from AI prose, so their names never carry chips.
   const discoveredInPlay = useMemo(() => inPlay.discoveredOn(discoveredEntities), [inPlay, discoveredEntities]);
   const allEntities = useMemo(() => castWithDiscovered(entities, discoveredInPlay), [entities, discoveredInPlay]);
-  const quoteColors = useMemo(
-    () => speakerColors(
-      [...authoredEntities, ...discoveredAsEntities(discoveredEntities)],
-      persona?.entity,
-    ),
-    [authoredEntities, discoveredEntities, persona],
-  );
   // Where the cast stands now, runtime characters included.
   const liveStandings = useMemo<Standings>(
     () => standingsOf({ discoveredEntities, entityPositions, genericStates, entityHides }),
@@ -1120,7 +1112,8 @@ const GameViewerView = ({
   // Quote colors stream in with the paced reveal (Q72): each quote is read early and the pacer holds for it.
   const [quoteReader] = useState(createStreamingQuoteReader);
   // The live turn's early quotes; the committed turn keeps them until its full-turn reading lands.
-  const [liveQuotes, setLiveQuotes] = useState<LiveQuotes | null>(null);
+  const liveQuotes = useGameView('liveQuotes');
+  const setLiveQuotes = useGameViewSetter('liveQuotes');
   // How this turn reads a quote early, or null when it does not; set below, once the model state is known.
   const quoteReadRef = useRef<ReadQuotes | null>(null);
   const setQuoteGate = fadeReveal.setGate;
@@ -1138,13 +1131,13 @@ const GameViewerView = ({
   useEffect(() => () => quoteReader.cancel(), [quoteReader]);
 
   // Slash-command preview (e.g. `/markdown test`): drives the narration reveal with local text, off the AI path.
-  const [commandPreview, setCommandPreview] = useState(false);
+  const setCommandPreview = useGameViewSetter('commandPreview');
   // The `/choices test` choices; null for a narration-only preview.
-  const [commandChoices, setCommandChoices] = useState<CommandChoices | null>(null);
+  const setCommandChoices = useGameViewSetter('commandChoices');
   const commandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bumped per run, so a stopped run's pending drain can't commit into the next one.
   const commandRun = useRef(0);
-  const [commandRunId, setCommandRunId] = useState(0);
+  const setCommandRunId = useGameViewSetter('commandRunId');
 
   const stopCommandPreview = useCallback(() => {
     commandRun.current++;
@@ -1319,9 +1312,10 @@ const GameViewerView = ({
     setIsTTSModalOpen(false);
     setTtsRequested(false);
   }, []);
-  const [ttsLoaded, setTtsLoaded] = useState(false);
-  const [ttsGenerating, setTtsGenerating] = useState(false);
-  const [ttsProgress, setTtsProgress] = useState<TTSProgress | null>(null);
+  const ttsLoaded = useGameView('voiceLoaded');
+  const setTtsLoaded = useGameViewSetter('voiceLoaded');
+  const setTtsGenerating = useGameViewSetter('voiceGenerating');
+  const setTtsProgress = useGameViewSetter('voiceProgress');
   const ttsModalRef = useRef<TTSModalHandle>(null);
   // This turn's scene-list inputs, read by the narration's scene-list listener (which lives at component
   // scope, not inside the turn function): the planner cast (null in Off/Inline) and the prior-narration
@@ -1332,9 +1326,9 @@ const GameViewerView = ({
   // The turn a `player.tell` belongs to while a sent turn runs; between turns a tell joins the latest one (Q53).
   const tellTurnRef = useRef<string | null>(null);
   // The sent turn's id while it runs, so its Before images show before its narration lands (Q11).
-  const [liveTurnId, setLiveTurnId] = useState<string | undefined>(undefined);
+  const setLiveTurnId = useGameViewSetter('liveTurnId');
   // The running reply's During AI Output images: on screen as it reveals, saved only when the reply lands (Q4).
-  const [liveShows, setLiveShows] = useState<readonly ScriptImageTell[]>(NO_SHOWS);
+  const setLiveShows = useGameViewSetter('liveShows');
   // The sent turn's live list, sent lists, box contents and Hides from before its send, which come back if the turn never lands.
   const unlandedListRef = useRef<{
     turnId: string; list: ListedAction<ActionSnapshot>[]; sent: SentActionMap<ActionSnapshot>;
@@ -1414,7 +1408,8 @@ const GameViewerView = ({
   const openDemoAIDialog = useCallback(() => demoAINoticeRef.current?.open(), []);
   const settingsRequestPending = settings.settingsRequest !== null;
   const aiGateDue = aiReachable === null ? null : aiReachable === false && !aiGateShown;
-  const demoAIEntryLine = useDemoAIEntryLine(aiGateDue);
+  const setAiGateDue = useGameViewSetter('aiGateDue');
+  useLayoutEffect(() => setAiGateDue(aiGateDue), [aiGateDue, setAiGateDue]);
   const nextEntry = nextEntryDialog({ aiGateDue, readmePending });
   useEffect(() => {
     if (nextEntry === 'aiGate') {
@@ -1428,9 +1423,6 @@ const GameViewerView = ({
     }
   }, [nextEntry, aiGateOpen, isSettingsOpen, settingsRequestPending, requestGate]);
 
-  const cardTurns = useCardTurnCounts();
-  const turnSettled = totalPages > 0 && !isWaitingForAI && !isRevealingNarration && !isViewingPast;
-  const { demo: storyCard, engine: engineCard, mentions: mentionsCard } = useStoryCards({ turns: cardTurns, settled: turnSettled });
 
   // DEV dev-router: open an in-game modal when the hash asks for it (Menu routes via MenuModal's own
   // devOpenLoad prop below). Tree-shaken in prod.
@@ -1590,8 +1582,10 @@ const GameViewerView = ({
   }, [setRightTab]);
   const closeDrawer = useCallback(() => setDrawerSide(null), []);
   const [showEditorExitPrompt, setShowEditorExitPrompt] = useState(false);
-  const [lastPromptChars, setLastPromptChars] = useState(0);
-  const [suggestedLocation, setSuggestedLocation] = useState<GameLocation | null>(null);
+  const lastPromptChars = useGameView('lastPromptChars');
+  const setLastPromptChars = useGameViewSetter('lastPromptChars');
+  const suggestedLocation = useGameView('suggestedLocation');
+  const setSuggestedLocation = useGameViewSetter('suggestedLocation');
   // The entities whose "come along" waits on the offered move: Go brings them, Dismiss drops them.
   const entityOfferRef = useRef<EntityMoveOffer>(NO_ENTITY_OFFER);
   /** Where tracked entities and runtime characters stand, and their engine state. */
@@ -1614,8 +1608,8 @@ const GameViewerView = ({
   );
   // AI progress feedback: which request is running, its streamed output estimate (null = indeterminate), and
   // whether the player may already type their next action (choices done, background requests still finishing).
-  const [aiRequestType, setAiRequestType] = useState<AIRequestType | null>(null);
-  const [choicesReady, setChoicesReady] = useState(false);
+  const setAiRequestType = useGameViewSetter('aiRequestType');
+  const setChoicesReady = useGameViewSetter('choicesReady');
   const [isDebugOpen, setIsDebugOpen] = useState(false);
   const [devMentionReadingOpen, setDevMentionReadingOpen] = useState(false);
   // One entry per game turn, each holding the AI requests captured that turn (newest last).
@@ -1999,7 +1993,6 @@ const GameViewerView = ({
 
   // Ask once, after enough turns, whether this downloaded world is worth a like. On the same committed
   // turn as the autosave above, so a save restored past the threshold is asked on its next turn.
-  const likeAsk = useLikePrompt(worldId ? String(worldId) : null, committedTurns, fullMessageHistory);
   const [pendingTurnNonce, setPendingTurnNonce] = useState(0);
 
   /** The list the turn on `page` was sent with. */
@@ -2876,7 +2869,7 @@ const GameViewerView = ({
   }, [parseEffectiveTurns, fullMessageHistory, playerViewReach, memoryDigests, narrationVerbatimTurns, getMilestoneDrop, stripMedia, dictionary, semanticLore, resolvePH]);
   useHelpWorldSource(helpToolWorld, helpAuthoredWorld, { lean: 'game', game: helpGameWorld, supporterCopy: () => supporterCopy, carriedSupporterCopy: () => carriedSupporterCopy });
   // Each request's round between its Tool calls and the next round's first token, as the called Tool names.
-  const [toolLookups, setToolLookups] = useState<readonly (readonly string[])[]>([]);
+  const setToolLookups = useGameViewSetter('toolLookups');
 
   /** The prompt texts this turn's passes render from — the active preset's fields, as authored. */
   const turnPrompts = (): TurnPrompts => ({
@@ -3220,7 +3213,7 @@ const GameViewerView = ({
     if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
     if (!landed) return;
     const { final, location } = landed;
-    cardTurns.countTurn({
+    countCardTurn({
       narrationIsDemoAI: settings.narrationIsDemoAI,
       narrationIsBuiltInEngine: settings.narrationIsBuiltInEngine,
       isOpeningTurn: commit.isOpeningTurn,
@@ -4676,10 +4669,11 @@ const GameViewerView = ({
   // request: a diffusion pass and the model on one graphics card spill each other to system memory, so the
   // auto path is awaited inside the turn and a manual click waits for the turn to finish.
   // Which half of the pipeline is running: the tag pass, the render, or nothing. Both hold the turn.
-  const [sceneImageJob, setSceneImageJob] = useState<'tags' | 'image' | null>(null);
-  const [sceneImageProgress, setSceneImageProgress] = useState<number | null>(null);
+  const sceneImageJob = useGameView('sceneImageJob');
+  const setSceneImageJob = useGameViewSetter('sceneImageJob');
+  const setSceneImageProgress = useGameViewSetter('sceneImageProgress');
   // The provider's live in-progress frame (A1111/ComfyUI/InvokeAI stream one); cleared with every job.
-  const [sceneImagePreview, setSceneImagePreview] = useState<string | null>(null);
+  const setSceneImagePreview = useGameViewSetter('sceneImagePreview');
   // A manual click made while the turn's requests are still running, replayed once they finish.
   const pendingSceneImageRef = useRef<{ turnId: string; tags?: string; tagsOnly?: boolean } | null>(null);
   // Image tags derived on the fly for a subject the author never tagged, keyed by entity/location id.
@@ -5081,7 +5075,11 @@ const GameViewerView = ({
     (listener: () => void) => passQueue?.subscribe(listener) ?? (() => {}),
     [passQueue],
   );
-  const passesRunning = useSyncExternalStore(subscribePasses, () => passQueue?.running() ?? NO_PASSES);
+  const setPassesRunning = useGameViewSetter('passesRunning');
+  useLayoutEffect(() => {
+    setPassesRunning(passQueue?.running() ?? NO_PASSES);
+    return passQueue?.subscribe(() => setPassesRunning(passQueue.running()));
+  }, [passQueue, setPassesRunning]);
 
   // A running turn streams its narration into history sentence by sentence; the queue is busy then, so it
   // reads the history as the turn found it and re-derives once the turn ends.
@@ -5313,11 +5311,6 @@ const GameViewerView = ({
     const input = playerInput.trim();
     // A scene render holds the turn as well as the input: the model and the image server share one card.
     if ((!input && !sendsEmpty) || isWaitingForAI || sceneImageJob) return;
-    if (input.startsWith("/")) {
-      runSlashCommand(input);
-      setPlayerInput("");
-      return;
-    }
     sendGameAction(input, { attachments: pendingAttachments });
   };
 
@@ -5330,7 +5323,6 @@ const GameViewerView = ({
   };
 
   // The banner naming what the player's last switch or persona change turned off. Session-only.
-  const traitCascade = usePlaythroughSlice('traitCascade');
   const setTraitCascade = useCallback((banner: TraitCascade | null) => playStore.set('traitCascade', banner), [playStore]);
   const traitName = useCallback((trait: Trait) => resolveTraitText(trait, trait.name), [resolveTraitText]);
   /** Item grants, item effects, trait gates and equip requirements settled together over `state` (Q48, Q123).
@@ -5400,12 +5392,14 @@ const GameViewerView = ({
     setListRunner(runner);
     return () => runner.dispose();
   }, [listLanding]);
-  const subscribeListRunner = useCallback((listener: () => void) => listRunner?.subscribe(listener) ?? (() => {}), [listRunner]);
-  const listBusy = useSyncExternalStore(subscribeListRunner, () => listRunner?.busy() ?? false);
+  const setListBusy = useGameViewSetter('listBusy');
+  useLayoutEffect(() => {
+    setListBusy(listRunner ? listRunner.busy() : null);
+    return listRunner?.subscribe(() => setListBusy(listRunner.busy()));
+  }, [listRunner, setListBusy]);
   const undoNewestAction = useCallback(() => {
     listRunner?.undo();
   }, [listRunner]);
-  const actOnList = useCallback((facts: ActionInput) => listRunner?.act(facts) ?? 'refused', [listRunner]);
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
@@ -5441,19 +5435,6 @@ const GameViewerView = ({
     });
   }, [listRunner, worldOptionValues]);
 
-
-  const runUnlistedOps = useCallback((ops: InventoryOp[]) => {
-    listRunner?.runUnlisted(() => {
-      const { inventory } = listLanding;
-      const instances = inventory.instances();
-      return inventory.commit(inventory.apply(instances, ops), instances);
-    });
-  }, [listRunner, listLanding]);
-  /** The panel's writes; the settle fires the switch scripts and the item scripts run against the committed state. */
-  const inventorySettle = useMemo<InventoryPanelSettle>(
-    () => ({ modifierPicks: bodyPicks, basePicks: bodies.base, act: actOnList, runUnlisted: runUnlistedOps, busy: listBusy }),
-    [bodyPicks, bodies.base, actOnList, runUnlistedOps, listBusy],
-  );
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -5749,160 +5730,30 @@ const GameViewerView = ({
   const liveMediaOverrides = useMemo(() => mediaOverrideReader(mediaOverrides, worldOverview?.mediaList, {
     genericStates, locationId: currentLocation?.id, personaId: personaEntityId(personaRef),
   }), [mediaOverrides, worldOverview?.mediaList, genericStates, currentLocation?.id, personaRef]);
-  // Mention cards rebuild only when an override changes, so they read no per-place copy (positions move every turn).
-  const mentionMediaOverrides = useMemo(
-    () => mediaOverrideReader(mediaOverrides, worldOverview?.mediaList, { personaId: personaEntityId(personaRef) }),
-    [mediaOverrides, worldOverview?.mediaList, personaRef],
-  );
   useLoopingAudio(bgmEnabled ? resolveSound(soundWithOverride(worldOverview?.bgm, liveMediaOverrides.music()), worldOverview?.mediaList)?.data : null, musicVolume);
   useLoopingAudio(resolveSound(
     soundWithOverride(ambientSound, currentLocation ? liveMediaOverrides.location(currentLocation.id, 'ambience') : undefined), worldOverview?.mediaList,
   )?.data);
 
-  // Extract the displayed narration from an assistant message (see lib/aiResponse).
-  const parseAssistantMessage = (content: string) => narrationOf(content) ?? "";
-
-  // The status strip names the running request: a turn's AI request, a Tool round, or a background pass.
-  // One start per busy stretch, so the timer spans every request of the turn and resets with the next.
-  const busyStartedAtRef = useRef<number | null>(null);
-  if (!isWaitingForAI) busyStartedAtRef.current = null;
-  else busyStartedAtRef.current ??= Date.now();
-  const turnStartedAt = busyStartedAtRef.current ?? undefined;
-
-  const questionOpen = useSyncExternalStore(scriptPrompts.subscribe, isQuestionOpen);
-
-  const progressBar = (() => {
-    if (isWaitingForAI && questionOpen) {
-      return <RequestStatusRow label={WAITING_FOR_ANSWER_STATUS.label} glyph={WAITING_FOR_ANSWER_STATUS.glyph} startedAt={turnStartedAt} />;
-    }
-    // The active turn's request takes the status row; a silent memory digest (which runs between turns)
-    // shows here too when no turn is in flight, but only when "Show Silent Requests" is enabled. Tool
-    // rounds are silent requests, so their line follows the same setting.
-    const toolStatus = toolCallStatus(toolLookups);
-    if (toolStatus && showSilentRequests) return <RequestStatusRow label={toolStatus} glyph={TOOL_GLYPH} startedAt={turnStartedAt} />;
-    if (isWaitingForAI) {
-      const status = requestStatus(aiRequestType);
-      return <RequestStatusRow label={requestLabel(status)} glyph={status.glyph} startedAt={turnStartedAt} />;
-    }
-    // Null when no pass runs, so the footer floats no empty strip and the narration takes no strip fade.
-    return showSilentRequests && passesRunning.size > 0 ? <BackgroundPassStatus running={passesRunning} /> : null;
-  })();
-
-  // The context meter's history math is O(turns) (parseTurns + banding), so memoize it. A running turn
-  // writes its narration into history sentence by sentence, so the meter holds its last reading until the
-  // turn ends.
-  const memoryStatsRef = useRef<{ promptTokens: number; trimmed: ChatMessage[]; bandCounts: BandCounts | null; historyTokens: number } | null>(null);
-  const memoryStats = useMemo(() => {
-    if (isWaitingForAI && memoryStatsRef.current) return memoryStatsRef.current;
+  // The memory bar's reading: the context meter's history math is O(turns) (parseTurns + banding), so it runs when
+  // its inputs change. A running turn writes its narration into history sentence by sentence, so the meter holds its
+  // last reading until the turn ends.
+  const setMemoryReading = useGameViewSetter('memoryReading');
+  useLayoutEffect(() => {
+    if (isWaitingForAI && viewStore.get('memoryReading')) return;
     const promptTokens = estimateTokens(lastPromptChars);
     const { messages: trimmed } = getTrimmedMessageHistory(promptTokens, "", lastRelevanceScoresRef.current, lastActionVecRef.current);
-    return {
+    const next = {
       promptTokens,
-      trimmed,
+      trimmedLength: trimmed.length,
       bandCounts: lastBandCountsRef.current, // set as a side effect of the call above
       historyTokens: estimateTokens(estimateHistoryChars(trimmed)),
+      contextWindow,
+      reserveTokens,
     };
-  }, [getTrimmedMessageHistory, lastPromptChars, isWaitingForAI]);
-  memoryStatsRef.current = memoryStats;
-
-  const memoryBar = (() => {
-    // Token breakdown of the model's context window: prompt + history + reserved output vs the window.
-    const windowTokens = contextWindow || 1;
-    const { promptTokens, trimmed, bandCounts, historyTokens } = memoryStats;
-    const outputTokens = reserveTokens;
-    const usedTokens = promptTokens + historyTokens + outputTokens;
-    const pct = (n: number) => (n / windowTokens) * 100;
-    const usedPct = pct(usedTokens);
-    const availableTokens = Math.max(0, windowTokens - usedTokens);
-    const fillPct = Math.min(100, usedPct);
-    const barColor =
-      usedPct >= 90
-        ? "bg-destructive"
-        : usedPct >= 70
-          ? "bg-warning"
-          : "bg-success";
-    // The percent rounds as `toFixed(0)` does, then formats as a number.
-    const tokensText = (tokens: number, percent: number) =>
-      t(($) => $.play.gameView.contextWindow.tokens, { tokens, percent: Number(percent.toFixed(0)) });
-    const row = (label: string, tokens: number) => (
-      <div className="flex justify-between"><span>{label}</span><span>{tokensText(tokens, pct(tokens))}</span></div>
-    );
-    const turnParts = bandCounts ? [
-      t(($) => $.play.gameView.contextWindow.turnsFull, { turns: bandCounts.turnsVerbatim }),
-      t(($) => $.play.gameView.contextWindow.turnsSummarized, { turns: bandCounts.turnsBanded }),
-      ...(bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded > 0
-        ? [t(($) => $.play.gameView.contextWindow.turnsDropped, { turns: bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded })]
-        : []),
-      ...(bandCounts.turnsRelevanceDropped > 0
-        ? [t(($) => $.play.gameView.contextWindow.turnsByRelevance, { turns: bandCounts.turnsRelevanceDropped })]
-        : []),
-      ...(bandCounts.turnsRehydrated > 0
-        ? [t(($) => $.play.gameView.contextWindow.turnsRecalled, { turns: bandCounts.turnsRehydrated })]
-        : []),
-    ] : [];
-    return (
-      <div className="flex items-center gap-2 mb-1">
-        <Popover>
-          <Tip tip={t(($) => $.play.gameView.contextWindow.tip)}>
-            <PopoverTrigger asChild>
-              <button className="text-muted-foreground hover:text-foreground">
-                <Database className="h-4 w-4" />
-              </button>
-            </PopoverTrigger>
-          </Tip>
-          <PopoverContent align="start" className="w-64 text-meta space-y-1">
-            <div className="font-semibold">{t(($) => $.play.gameView.contextWindow.heading, { tokens: windowTokens })}</div>
-            {row(t(($) => $.play.gameView.contextWindow.prompt), promptTokens)}
-            {row(t(($) => $.play.gameView.contextWindow.history), historyTokens)}
-            {bandCounts && (
-              <div className="pl-3 text-muted-foreground space-y-0.5">
-                {row(t(($) => $.play.gameView.contextWindow.summaries), bandCounts.bandTokens)}
-                {/* TODO(rehydration): restore when rehydration is re-enabled — it is disabled in
-                    turnBanding.ts (drove the charged-scene freeze), so this row is always 0. */}
-                {/* {row("Rehydrated", bandCounts.rehydratedTokens)} */}
-              </div>
-            )}
-            {row(t(($) => $.play.gameView.contextWindow.reservedOutput), outputTokens)}
-            <div className="flex justify-between font-medium"><span>{t(($) => $.play.gameView.contextWindow.available)}</span><span>{tokensText(availableTokens, Math.max(0, 100 - usedPct))}</span></div>
-            {bandCounts ? (
-              // Banding keeps every turn — verbatim or folded into the digest band — so frame it as
-              // "full vs digested", not "kept vs lost". Dropped only shows if a turn truly fell off.
-              <div className="flex justify-between">
-                <span>{t(($) => $.play.gameView.contextWindow.turns)}</span>
-                <span>{t(($) => $.play.gameView.contextWindow.turnsBreakdown, { total: bandCounts.turnsTotal, parts: formatList(turnParts, 'unit') })}</span>
-              </div>
-            ) : (
-              <div className="flex justify-between">
-                <span>{t(($) => $.play.gameView.contextWindow.turnsKept)}</span>
-                <span>{t(($) => $.play.gameView.contextWindow.turnsKeptValue, { kept: Math.floor(trimmed.length / 2), total: Math.floor(fullMessageHistory.length / 2) })}</span>
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
-        <div className="flex-grow h-2 rounded-full bg-muted/70 overflow-hidden">
-          <div
-            className={`h-full ${barColor} transition-all`}
-            style={{ width: `${fillPct}%` }}
-          />
-        </div>
-      </div>
-    );
-  })();
-
-  // DEV dev-router: `#dev?modal=likePrompt` asks about a canned listing, because a dev world has no
-  // listing and the card's answer comes from the server. Tree-shaken in prod.
-  const devLikePrompt = import.meta.env.DEV && devRoute?.modal === 'likePrompt';
-  const likePromptCard = (
-    <LikePrompt
-      listingId={devLikePrompt ? 'dev-listing' : likeAsk.listingId}
-      worldName={worldOverview.name}
-      onClosed={likeAsk.closed}
-      readListing={devLikePrompt
-        ? async () => ({ status: 'ok' as const, liked: false, ownListing: false, anonymousLikes: true })
-        : undefined}
-      className="w-full max-w-xl"
-    />
-  );
+    // An unchanged reading costs the bar no render.
+    if (JSON.stringify(viewStore.get('memoryReading')) !== JSON.stringify(next)) setMemoryReading(next);
+  }, [getTrimmedMessageHistory, lastPromptChars, isWaitingForAI, contextWindow, reserveTokens, viewStore, setMemoryReading]);
 
   // AI location-change suggestion (rendered at the bottom of the center panel, above pagination).
   /** The offer's Go: moves the player, or drops an offer whose place locked since. */
@@ -5937,55 +5788,38 @@ const GameViewerView = ({
     setSuggestedLocation(null);
   };
   const toggleActionHidden = (id: string) => setActionList((list) => toggleHidden(list, id));
-  const locationSuggestion = suggestedLocation ? (
-    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 flex items-center justify-center gap-2 whitespace-nowrap rounded-md border bg-background px-3 py-2 text-label shadow-lg">
-      <span>
-        <Trans t={t} i18nKey={($) => $.play.gameView.locationOffer.moveTo} components={{ place: <b>{suggestedLocation.name}</b> }} />
-      </span>
-      <Button
-        size="sm"
-        onClick={goToSuggestedLocation}
-      >
-        {t(($) => $.play.gameView.locationOffer.go)}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={dismissSuggestedLocation}
-      >
-        {t(($) => $.play.gameView.locationOffer.dismiss)}
-      </Button>
-    </div>
-  ) : null;
 
   // The left panel's top row; the rail draws its own labeled pair.
-  const backButton = (
+  const backButton = useMemo(() => (
     <Tip tip={t(($) => $.play.gameView.header.exitToMainMenu)}>
       <Button variant="ghost" size="icon" className="border-transparent" onClick={() => setShowExitConfirm(true)}>
         <ArrowLeft className="h-5 w-5" />
       </Button>
     </Tip>
-  );
-  const musicButton = <MusicVolumeControl placement="header" />;
+  ), [t]);
+  const musicButton = useMemo(() => <MusicVolumeControl placement="header" />, []);
+  // The panels take stable openers: a write the game view does not show leaves them as they were.
+  const openEntity = useCallback((entityId: string) => {
+    setSelectedEntity(entityId);
+    setIsEntityModalOpen(true);
+  }, [setSelectedEntity]);
+  const openStranger = useCallback((entityId: string, label: string) => {
+    setSelectedStranger({ entityId, label });
+  }, []);
+  const openLocation = useCallback(() => setIsLocationModalOpen(true), []);
+  const openTTS = useCallback(() => setIsTTSModalOpen(true), []);
+  const openExport = useCallback(() => setIsExportModalOpen(true), []);
+  const openRightDrawer = useCallback((tab: string) => openDrawer('right', tab), [openDrawer]);
   const leftPanelAt = (placement: PanelPlacement) => (
     <LeftPanel
       placement={placement}
       // In the drawer, Back and Music stay on the rail.
       rowStart={placement === 'docked' ? backButton : undefined}
       rowEnd={placement === 'docked' ? musicButton : undefined}
-      // Runtime-discovered characters must be in this list or they render as disabled, portrait-less
-      // rows the player can't open — and the Discovered badge/remove control never resolves them.
-      entities={allEntities}
-      onEntityClick={(entityId) => {
-        setSelectedEntity(entityId);
-        setIsEntityModalOpen(true);
-      }}
-      onStrangerClick={(entityId, label) => {
-        setSelectedStranger({ entityId, label });
-      }}
+      onEntityClick={openEntity}
+      onStrangerClick={openStranger}
       memoriesRequest={memoriesRequest}
       onMemoriesOpened={clearMemoriesRequest}
-      narrationPrompt={systemPrompt}
       requestedTab={placement === 'drawer' ? leftTab : surfaceNav.tab('gameViewer')}
       requestKey={surfaceNav.key}
       // Docking after the drawer, or after a collapse, opens on the tab last shown. Mobile keeps its own default.
@@ -5995,146 +5829,37 @@ const GameViewerView = ({
   );
   const leftPanel = leftPanelAt('docked');
 
-  // The mention cards' rows (Q46, Q63) and the speaker colors they allow, from the entity state alone, only while
-  // Character Mentions is on. Equal content keeps the previous maps, so the narration renderer never remounts for it.
-  const closedTurnCount = useMemo(() => closedTurns(fullMessageHistory), [fullMessageHistory]);
-  const mentionWorld = useMemo(
-    () => inPlayWorldData({ entities: authoredEntities, locations: authoredLocations, connections: authoredConnections }, inPlay),
-    [authoredEntities, authoredLocations, authoredConnections, inPlay],
-  );
-  const savedVisible = useMemo(() => gameStates.slice(0, closedTurnCount).map((s) => s.visibleEntities), [gameStates, closedTurnCount]);
-  const currentLocationId = currentLocation?.id;
-  const { cardRows, pickBase } = useMemo(() => {
-    if (!settings.characterMentions) return { cardRows: NO_CARD_ROWS, pickBase: NO_PICK_IDS };
-    const view = {
-      entities: buildPlayerViewEntities({
-        world: mentionWorld,
-        current: { discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, locationId: currentLocationId, metEntities: [...metEntities], strangerAliases },
-        savedVisible, currentVisible: visibleEntities, persona: persona?.entity ?? null, resolve: resolvePH, isEntityOn: inPlay.isEntityOn,
-        gate: liveGate, media: worldOverview.mediaList, mediaOverrides: mentionMediaOverrides,
-      }),
-    };
-    return {
-      cardRows: mentionCardRows(view, presenceById, {
-        imageOf: (entity) => visibleImages(entity, liveGate, worldOverview.mediaList, mentionMediaOverrides.entityPicture(entity.id))[0]?.data,
-        describe: (entity) => (entity.strangerDescription ? resolveEntityText(entity, entity.strangerDescription) : ''),
-      }),
-      pickBase: pickListBase(view, presenceById, metEntities),
-    };
-  }, [settings.characterMentions, mentionWorld, discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, currentLocationId, metEntities,
-    strangerAliases, savedVisible, visibleEntities, persona, resolvePH, inPlay, liveGate, worldOverview.mediaList, mentionMediaOverrides, presenceById, resolveEntityText]);
-  const steadyCardRows = useKeepEqualMap(cardRows, shallowEqualRow);
-  const shownQuoteColors = useKeepEqualMap(useMemo(() => cardColors(quoteColors, steadyCardRows), [quoteColors, steadyCardRows]));
+  // The mention cards' pick list: the host's base, narrowed to who is here on that turn's page.
   const pickable = useCallback(
     (turnId: string) => {
+      const history = playStore.get('fullMessageHistory');
+      const states = playStore.get('gameStates');
       // An older page reads its saved state, as Look Around does; the newest reads the live one.
-      const page = turnPage(fullMessageHistory, turnId);
-      const saved = page !== undefined && page < totalPages ? gameStates[page - 1] : undefined;
-      const here = saved ? presentInState(allEntities, saved, currentLocationId) : presentIdsAt(currentLocation);
-      return turnPickList(pickBase, correctedReadings[turnId]?.reading, here);
+      const page = turnPage(history, turnId);
+      const saved = page !== undefined && page < totalPages ? states[page - 1] : undefined;
+      const here = saved ? presentInState(allEntities, saved, currentLocation?.id) : presentIdsAt(currentLocation);
+      return turnPickList(viewStore.get('mentionPickBase'), correctedReadings[turnId]?.reading, here);
     },
-    [pickBase, correctedReadings, fullMessageHistory, totalPages, gameStates, allEntities, currentLocationId, presentIdsAt, currentLocation],
-  );
-
-  // A card's correction joins its turn, against the narration that turn's reading read. With Contribute
-  // Corrections on, the turn's passage and every correction for it so far go to the review queue; the first
-  // correction of an account never asked asks once (Q64).
-  const contributeAccess = useContributeAccess();
-  // The send reads the latest corrections even when two land before a render.
-  const correctionsRef = useRef(mentionCorrections);
-  correctionsRef.current = mentionCorrections;
-  const personaEntity = persona?.entity;
-  const sendTurnCorrections = useCallback((optedInAccount: string, turnId: string) => {
-    const passage = turnNarration(fullMessageHistory, turnId);
-    if (passage === undefined) return;
-    void contributeTurn(optedInAccount, contributeAccess, {
-      worldId: worldId ? String(worldId) : null,
-      passage,
-      entry: mentionReadings[turnId],
-      corrections: correctionsRef.current[turnId]?.corrections ?? [],
-      entities: allEntities,
-      persona: personaEntity,
-    });
-  }, [fullMessageHistory, contributeAccess, worldId, mentionReadings, allEntities, personaEntity]);
-  const { corrected, asks: asksContribute, answerContribute } = useCorrectionContribution(
-    settings.contributeCorrections, settings.setContributeCorrections, contributeAccess, sendTurnCorrections,
+    [playStore, viewStore, correctedReadings, totalPages, allEntities, presentIdsAt, currentLocation],
   );
   const correctMention = useCallback((correction: CardCorrection) => {
-    setMentionCorrections((prev) => applyCardCorrection(prev, mentionReadings, correction));
-    correctionsRef.current = applyCardCorrection(correctionsRef.current, mentionReadings, correction);
-    corrected(correction.turnId);
-  }, [mentionReadings, setMentionCorrections, corrected]);
-
-  // The scene images belonging to the page being viewed (one turn per page).
-  const viewedTurn = parseTurnContent(fullMessageHistory[pageAssistantIndex(currentPage, messagesPerPage)]?.content ?? "");
-
-  // DEV dev-router: the story card `modal=storyCard&tab=…` forces, whatever the counts say.
-  const devStoryCard = import.meta.env.DEV && devRoute?.modal === 'storyCard'
-    // eslint-disable-next-line i18next/no-literal-string -- dev route tab ids, not text
-    ? (devRoute.tab === 'engine' || devRoute.tab === 'mentions' || devRoute.tab === 'mentionsAsk' || devRoute.tab === 'mentionsPreview' ? devRoute.tab : 'demo')
-    : null;
+    setMentionCorrections((prev) => applyCardCorrection(prev, playStore.get('mentionReadings'), correction));
+  }, [playStore, setMentionCorrections]);
 
   const middlePanel = (
-    <MentionCardsProvider colors={shownQuoteColors} rows={steadyCardRows} onCorrect={correctMention} pickable={pickable} askContribute={asksContribute} onContributeAnswer={answerContribute}>
-    <MiddlePanel
-      parseAssistantMessage={parseAssistantMessage}
-      narrationBadge={<DemoAIBadge onOpen={openDemoAIDialog} />}
-      narrationLine={demoAIEntryLine ? <DemoAIEntryLine /> : null}
-      storyCard={engineCard.showing || devStoryCard === 'engine' ? (
-        <StoryCard className="my-4" testId="engine-story-card" {...ENGINE_CARD_COPY} onNotNow={engineCard.dismiss} onAction={() => { engineCard.dismiss(); openRoadScene('engine'); }} />
-      ) : storyCard.showing || devStoryCard === 'demo' ? (
-        <StoryCard className="my-4" onNotNow={storyCard.dismiss} onAction={() => { storyCard.dismiss(); openRoadScene('demo'); }} />
-      ) : devStoryCard === 'mentionsAsk' ? (
-        <MentionsStoryCard className="my-4" accepted asking onTurnOn={() => {}} onNotNow={() => {}} onAnswer={() => {}} />
-      ) : devStoryCard === 'mentionsPreview' ? (
-        <MentionsStoryCard className="my-4" accepted={false} previewOpen onTurnOn={() => {}} onNotNow={() => {}} />
-      ) : mentionsCard.showing || devStoryCard === 'mentions' ? (
-        <MentionsStoryCard className="my-4" accepted={mentionsCard.accepted} onTurnOn={mentionsCard.accept} onNotNow={mentionsCard.dismiss} asking={mentionsCard.asking} onAnswer={mentionsCard.answer} />
-      ) : null}
-      totalPages={totalPages}
-      emptySendHeld={actionList.length > 0 && !sendsEmpty}
-      // A scene render holds the next action too: the image has the graphics card until it's done.
-      disabled={(isWaitingForAI && !choicesReady) || sceneImageJob !== null}
-      sceneImages={(viewedTurn?.turnId && sceneImages[viewedTurn.turnId]) || EMPTY_IMAGES}
-      sceneTags={viewedTurn?.sceneTags ?? ""}
-      sceneTurnId={viewedTurn?.turnId}
-      liveTurnId={liveTurnId}
-      liveShows={liveShows}
-      speakerColors={shownQuoteColors}
-      liveQuotes={liveQuotes}
-      sceneImageJob={sceneImageJob}
-      sceneImageProgress={sceneImageProgress}
-      sceneImagePreview={sceneImagePreview}
-      sceneImagesAvailable={!imageGenDisabled}
-      onTTSClick={() => setIsTTSModalOpen(true)}
-      onExportStory={() => setIsExportModalOpen(true)}
-      ttsLoaded={ttsLoaded}
-      ttsGenerating={ttsGenerating}
-      ttsProgress={ttsProgress}
-      memoryBar={memoryBar}
-      progressBar={progressBar}
-      likePrompt={likePromptCard}
-      locationSuggestion={locationSuggestion}
-      actionTray={(
-        <ActionListTray
-          entries={actionList}
-          disabled={isWaitingForAI || isViewingPast || listBusy}
-          onUndo={undoNewestAction}
-          onToggleHidden={toggleActionHidden}
-        />
-      )}
-      commandPreview={commandPreview}
-      commandChoices={commandChoices}
-      commandRunId={commandRunId}
-      commandAction={commandChoices ? CHOICES_TEST_ACTION : null}
-      storyWidth={isMobile ? undefined : storyWidth}
-      onStoryWidthChange={setStoryWidth}
-    />
-    </MentionCardsProvider>
+    <MentionCardsHost>
+      <MiddlePanel
+        onTTSClick={openTTS}
+        onExportStory={openExport}
+        onOpenDemoAI={openDemoAIDialog}
+        onOpenRoadScene={openRoadScene}
+        storyWidth={isMobile ? undefined : storyWidth}
+        onStoryWidthChange={setStoryWidth}
+      />
+    </MentionCardsHost>
   );
 
   const rightPanelAt = (placement: PanelPlacement, asRail = false) => (
-    <ModifierCalloutsProvider value={calloutLookup}>
     <RightPanel
       placement={placement}
       // The panel draws its own rail: only it knows which tabs it shows.
@@ -6142,16 +5867,10 @@ const GameViewerView = ({
       railOpen={drawerSide === 'right'}
       railDots={rightDots}
       onShownTab={setShownRightTab}
-      onRailOpen={(tab) => openDrawer('right', tab)}
+      onRailOpen={openRightDrawer}
       onRailClose={closeDrawer}
-      onLocationClick={() => setIsLocationModalOpen(true)}
-      actionsBusy={listBusy}
-      mergedClockFrom={mergedClockFrom}
-      inventorySettle={inventorySettle}
-      traitCascade={traitCascade}
-      sceneImageJob={sceneImageJob}
+      onLocationClick={openLocation}
     />
-    </ModifierCalloutsProvider>
   );
   const rightPanel = rightPanelAt('docked');
 
@@ -6332,7 +6051,7 @@ const GameViewerView = ({
       onRegenerateMemory: regenerateMemory, onRegenerateDiary: regenerateDiary, onRegenerateTTS: handleRegenerateTTS,
       onRescanNarration: rescanNarration, onDismissCommandPreview: stopCommandPreview, runSlashCommand, pickable, correctMention,
     },
-  }, { gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, passQueue });
+  }, { gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue });
 
   return (
     <div
@@ -6495,7 +6214,7 @@ const GameViewerView = ({
           ? { ...found, playerDescription: found.aiDescription }
           : found;
         return (
-          <EntityModal
+          <SettledEntityModal
             entity={shown}
             isOpen={isEntityModalOpen}
             onOpenChange={setIsEntityModalOpen}
@@ -6507,7 +6226,6 @@ const GameViewerView = ({
               onRegenerate: (signal) => regenerateDiscoveredDescription(found, signal),
             } : undefined}
             diary={found ? { count: readEntryCount(popupDiaries, found.name), onOpen: () => openMemories({ diary: found.name }) } : undefined}
-            inventorySettle={inventorySettle}
           />
         );
       })()}

@@ -1,7 +1,7 @@
 // Storage is real (in-memory) rather than mocked: GameDataProvider opens IndexedDB on mount, and the
 // model library behind the player VRM reads it too. Must be imported before anything touches `indexedDB`.
 import 'fake-indexeddb/auto';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
@@ -15,7 +15,14 @@ import { PAGE_HISTORY_SHAPE, type PageHistoryActions } from '@/lib/gameActions/p
 import { SCENE_IMAGE_SHAPE, type SceneImageActions } from '@/lib/gameActions/sceneImageActions';
 import { TURN_SHAPE, type TurnActions } from '@/lib/gameActions/turnActions';
 import type { FamilyShape } from '@/lib/gameActions/delegate';
-import { createPlayContext } from '@/lib/gameActions/playContext';
+import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
+import { useGameViewStore } from '@/contexts/GameViewStoreContext';
+import type { GameViewState } from '@/lib/gameViewState';
+import type { TraitCascade } from '@/components/game/SetupTraitList';
+import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
+import type { CommandChoices } from '@/components/game/GamePanels';
+import type { TTSProgress } from '@/components/game/TTSModal';
+import type { ScriptImageTell } from '@/lib/scriptTells';
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { deltasShown } from '@/lib/statDeltaState';
 import type { OwnerId } from '@/lib/scope';
@@ -26,7 +33,7 @@ import { pageAssistantIndex } from '@/lib/turnHistory';
 import { useNarrationRescan } from '@/components/game/useNarrationRescan';
 import { LeftPanel, MiddlePanel, RightPanel } from '@/components/game/GamePanels';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { defaultSystemPrompt } from '@/components/game/GamePrompts';
+
 import { castCourses } from '@/lib/entityKind';
 import { storyMinute } from '@/lib/gameClock';
 import { EMPTY_BOOK, type PositionBook } from '@/lib/positionEngine';
@@ -58,7 +65,7 @@ import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Game Actions a panel takes from its context, kept here under today's handler prop names as spies. */
 type MiddleActionProps = TurnActions & SceneImageActions & PageHistoryActions
-  & Pick<NarrationToolActions, 'onRegenerateTTS' | 'onDismissCommandPreview' | 'onRescanNarration'>;
+  & Pick<NarrationToolActions, 'onRegenerateTTS' | 'onDismissCommandPreview' | 'onRescanNarration' | 'runSlashCommand'>;
 type LeftActionProps = Pick<NarrationToolActions, 'onRegenerateMemory' | 'onRegenerateDiary'>;
 type RightActionProps = Partial<Pick<ClockPanelActions, 'onSetClock'>> & Pick<ClockPanelActions, 'onToggleTrait' | 'onChangeWorldOption' | 'onPersonaChange' | 'onDismissTraitCascade'>
   & { onRegenerateStats: (page: number) => void };
@@ -74,7 +81,7 @@ const familyOf = <T,>(shape: FamilyShape<T>, latest: () => Record<string, unknow
 };
 
 /** A Game Actions host whose methods are the spies, and a fresh spy for any the test left out. */
-function recordingHost(latest: () => ActionSpies): GameActionsHost {
+function recordingHost(latest: () => ActionSpies, settle: () => InventoryPanelSettle | undefined): GameActionsHost {
   const bag = (): Record<string, unknown> => {
     const spies = latest();
     return { ...spies, handleRegenerateStats: spies.handleRegenerateStats ?? spies.onRegenerateStats };
@@ -86,23 +93,74 @@ function recordingHost(latest: () => ActionSpies): GameActionsHost {
     clockPanel: familyOf(CLOCK_PANEL_SHAPE, bag),
     narrationTools: familyOf(NARRATION_TOOL_SHAPE, bag),
   };
-  return { actions, runControl: createRunControl(), play: createPlayContext().play, refresh: () => {} };
+  // A test's own settle stands in for the Action List Runner: its `act` lands the fact, its `runUnlisted` sees the ops.
+  const { play, set } = createPlayContext();
+  const listRunner = {
+    act: (facts: never) => settle()?.act(facts) ?? 'refused',
+    runUnlisted: (run: () => void) => { run(); },
+  };
+  const listLanding = {
+    inventory: {
+      instances: () => [],
+      apply: (instances: never[], ops: never[]) => { settle()?.runUnlisted(ops); return instances; },
+      commit: () => {},
+    },
+  };
+  set({ listRunner, listLanding } as unknown as PlayInputs);
+  return { actions, runControl: createRunControl(), play, refresh: () => {} };
 }
 
 /** Gives the panel its Game Actions from the spies; one host per mount. */
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
-const WithActions = ({ spies, children }: { spies: ActionSpies; children: ReactNode }) => {
+const WithActions = ({ spies, settle, children }: { spies: ActionSpies; settle?: InventoryPanelSettle; children: ReactNode }) => {
   const latest = useRef(spies);
   latest.current = spies;
-  const [host] = useState(() => recordingHost(() => latest.current));
+  const latestSettle = useRef(settle);
+  latestSettle.current = settle;
+  const [host] = useState(() => recordingHost(() => latest.current, () => latestSettle.current));
   return <GameActionsContext.Provider value={host}>{children}</GameActionsContext.Provider>;
 };
 
-type MiddlePanelProps = ComponentProps<typeof MiddlePanel> & MiddleActionProps;
+/**
+ * What the panels took as props before they read their own state. A case still names them: the harness stages each
+ * into the store the panel now reads, as GameViewer's own writes would.
+ */
+interface LegacyMiddleState {
+  sceneImageJob?: 'tags' | 'image' | null;
+  sceneImageProgress?: number | null;
+  sceneImagePreview?: string | null;
+  liveTurnId?: string;
+  liveShows?: readonly ScriptImageTell[];
+  ttsLoaded?: boolean;
+  ttsGenerating?: boolean;
+  ttsProgress?: TTSProgress | null;
+  commandPreview?: boolean;
+  commandChoices?: CommandChoices | null;
+  commandRunId?: number;
+  /** True holds the input as a running turn does; false lets a turn that is waiting still take one. */
+  disabled?: boolean;
+  /** The images of the viewed turn, or of `sceneTurnId`. */
+  sceneImages?: string[];
+  sceneTurnId?: string;
+}
+interface LegacyRightState {
+  traitCascade?: TraitCascade | null;
+  sceneImageJob?: 'tags' | 'image' | null;
+  actionsBusy?: boolean;
+  /** The Action List Runner's half of the Inventory panel. */
+  inventorySettle?: InventoryPanelSettle;
+}
+
+type MiddlePanelProps = ComponentProps<typeof MiddlePanel> & MiddleActionProps & LegacyMiddleState;
 /** The rescan defaults to the view's real one, mounted by the harness, unless a case passes its own. */
 type HarnessMiddlePanelProps = Omit<MiddlePanelProps, 'onRescanNarration'> & Partial<Pick<MiddlePanelProps, 'onRescanNarration'>>;
-type LeftPanelProps = ComponentProps<typeof LeftPanel> & Partial<LeftActionProps>;
-type RightPanelProps = ComponentProps<typeof RightPanel> & RightActionProps;
+/** What the left panel took as props: the harness stages the cast into the world and the prompt into its overview. */
+interface LegacyLeftState {
+  entities?: Entity[];
+  narrationPrompt?: string;
+}
+type LeftPanelProps = ComponentProps<typeof LeftPanel> & Partial<LeftActionProps> & LegacyLeftState;
+type RightPanelProps = ComponentProps<typeof RightPanel> & RightActionProps & LegacyRightState;
 
 /** The live Gameplay context, as the panels see it. */
 export type Gameplay = TestGameplay;
@@ -304,6 +362,49 @@ const Stage =({ options, stats, expose, children }: {
   return <>{children}</>;
 };
 
+/** Writes the staged legacy values into the stores the panels read, again whenever a case changes them. */
+// eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
+const LegacyStaging = ({ view, sceneImages, turnId, waiting, cascade, busy }: {
+  view: Partial<GameViewState>;
+  sceneImages?: string[];
+  turnId?: string;
+  waiting?: boolean;
+  cascade?: TraitCascade | null;
+  busy?: boolean;
+}) => {
+  const viewStore = useGameViewStore();
+  const store = usePlaythroughStore();
+  useLayoutEffect(() => {
+    for (const key of Object.keys(view) as (keyof GameViewState)[]) {
+      if (!Object.is(viewStore.get(key), view[key])) viewStore.set(key, view[key] as never);
+    }
+    if (busy !== undefined && viewStore.get('listBusy') !== busy) viewStore.set('listBusy', busy);
+    if (waiting) store.set('isWaitingForAI', true);
+    if (cascade !== undefined) store.set('traitCascade', cascade);
+    if (sceneImages && turnId) store.set('sceneImages', (prev) => ({ ...prev, [turnId]: sceneImages }));
+  });
+  return null;
+};
+
+/** The Game View Store fields a Middle case staged. */
+function middleView(legacy: LegacyMiddleState): Partial<GameViewState> {
+  const view: Partial<GameViewState> = {};
+  const set = <K extends keyof GameViewState>(key: K, value: GameViewState[K] | undefined) => { if (value !== undefined) view[key] = value; };
+  set('sceneImageJob', legacy.sceneImageJob);
+  set('sceneImageProgress', legacy.sceneImageProgress);
+  set('sceneImagePreview', legacy.sceneImagePreview);
+  set('liveTurnId', legacy.liveTurnId);
+  set('liveShows', legacy.liveShows);
+  set('voiceLoaded', legacy.ttsLoaded);
+  set('voiceGenerating', legacy.ttsGenerating);
+  set('voiceProgress', legacy.ttsProgress);
+  set('commandPreview', legacy.commandPreview);
+  set('commandChoices', legacy.commandChoices);
+  set('commandRunId', legacy.commandRunId);
+  if (legacy.disabled !== undefined) view.choicesReady = !legacy.disabled;
+  return view;
+}
+
 /** Result of rendering a panel: the RTL handles, the resolved props (spies included) and the live contexts. */
 export interface PanelHarness<P> extends ReturnType<typeof render> {
   /** The props the panel was rendered with — the callbacks are `vi.fn()` spies. */
@@ -370,23 +471,11 @@ function renderPanel<P extends object>(
   };
 }
 
-/** Default `MiddlePanel` props: every callback a spy, nothing in flight. `totalPages` and `sceneTurnId` come
- *  from the staged turns, and `disabled` mirrors GameViewer's own rule that a scene render holds the input. */
+/** Default `MiddlePanel` props: every callback a spy. */
 export function middlePanelProps(
   overrides: Partial<MiddlePanelProps> = {},
-  options: PanelHarnessOptions = {},
 ): HarnessMiddlePanelProps {
-  const turns = options.turns ?? [];
-  const page = options.page ?? Math.max(1, turns.length);
-  const job = overrides.sceneImageJob ?? null;
   return {
-    parseAssistantMessage: (content: string) => {
-      try {
-        const parsed = JSON.parse(content) as { narration?: string };
-        return parsed.narration ?? content;
-      } catch { return content; }
-    },
-    totalPages: Math.max(1, turns.length),
     handlePageChange: vi.fn(),
     handleSendAction: vi.fn(),
     handleKeyPress: vi.fn(),
@@ -395,30 +484,17 @@ export function middlePanelProps(
     handleRegenerateChoices: vi.fn(),
     handleRegenerateStats: vi.fn(),
     abortGeneration: vi.fn(),
-    disabled: job !== null,
-    sceneImages: [],
-    sceneTags: turns[page - 1]?.sceneTags ?? '',
-    sceneTurnId: turns[page - 1]?.turnId,
-    speakerColors: new Map(),
-    sceneImageJob: job,
-    sceneImageProgress: null,
-    sceneImagePreview: null,
-    sceneImagesAvailable: true,
     onSceneImage: vi.fn(),
     onSceneTags: vi.fn(),
     onCancelSceneImage: vi.fn(),
     onDeleteSceneImage: vi.fn(),
     onTTSClick: vi.fn(),
     onExportStory: vi.fn(),
+    onOpenDemoAI: vi.fn(),
+    onOpenRoadScene: vi.fn(),
     onRegenerateTTS: vi.fn(),
-    ttsLoaded: false,
-    ttsGenerating: false,
-    ttsProgress: null,
-    memoryBar: null,
-    progressBar: null,
-    locationSuggestion: null,
-    commandPreview: false,
     onDismissCommandPreview: vi.fn(),
+    runSlashCommand: vi.fn(),
     ...overrides,
   };
 }
@@ -427,9 +503,20 @@ const NO_EXCLUSIONS = {};
 
 /** MiddlePanel with the view's narration rescan, read against the staged world's entities and no exclusions. */
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
-const RescanningMiddlePanel = ({ entities, onRescanNarration, ...props }: HarnessMiddlePanelProps & { entities: Entity[] }) => {
+const RescanningMiddlePanel = ({ entities, defaultTurnId, onRescanNarration, ...props }: HarnessMiddlePanelProps & { entities: Entity[]; defaultTurnId?: string }) => {
   const rescan = useNarrationRescan({ entities, exclusions: NO_EXCLUSIONS });
-  return <WithActions spies={{ ...props, onRescanNarration: onRescanNarration ?? rescan }}><MiddlePanel {...props} /></WithActions>;
+  const { onTTSClick, onExportStory, onOpenDemoAI, onOpenRoadScene, storyWidth, onStoryWidthChange } = props;
+  return (
+    <WithActions spies={{ ...props, onRescanNarration: onRescanNarration ?? rescan }}>
+      <LegacyStaging
+        view={middleView(props)}
+        sceneImages={props.sceneImages}
+        turnId={props.sceneTurnId ?? defaultTurnId}
+        waiting={props.disabled === true}
+      />
+      <MiddlePanel {...{ onTTSClick, onExportStory, onOpenDemoAI, onOpenRoadScene, storyWidth, onStoryWidthChange }} />
+    </WithActions>
+  );
 };
 
 /** Render the narration panel over a staged playthrough. */
@@ -439,10 +526,10 @@ export function renderMiddlePanel(
 ): PanelHarness<HarnessMiddlePanelProps> {
   const entities = options.world?.entities ?? [];
   return renderPanel(
-    middlePanelProps(overrides, options),
+    middlePanelProps(overrides),
     {},
     options,
-    (props) => <RescanningMiddlePanel {...props} entities={entities} />,
+    (props) => <RescanningMiddlePanel {...props} entities={entities} defaultTurnId={options.turns?.[(options.page ?? options.turns.length) - 1]?.turnId} />,
   );
 }
 
@@ -451,8 +538,19 @@ export function renderLeftPanel(
   overrides: Partial<LeftPanelProps> = {},
   options: PanelHarnessOptions = {},
 ): PanelHarness<LeftPanelProps> {
-  const defaults: LeftPanelProps = { entities: [], onEntityClick: vi.fn(), onStrangerClick: vi.fn(), narrationPrompt: defaultSystemPrompt };
-  return renderPanel(defaults, overrides, options, (props) => <WithActions spies={props}><LeftPanel {...props} /></WithActions>);
+  const defaults: LeftPanelProps = { onEntityClick: vi.fn(), onStrangerClick: vi.fn() };
+  const { entities, narrationPrompt, ...panelOverrides } = overrides;
+  const staged: PanelHarnessOptions = {
+    ...options,
+    world: {
+      ...options.world,
+      ...(entities && !options.world?.entities ? { entities } : {}),
+      ...(narrationPrompt !== undefined
+        ? { worldOverview: { ...(options.world?.worldOverview ?? worldFixture().worldOverview), promptOverrides: { systemPrompt: narrationPrompt } } }
+        : {}),
+    },
+  };
+  return renderPanel(defaults, panelOverrides, staged, (props) => <WithActions spies={props}><LeftPanel {...props} /></WithActions>);
 }
 
 /** Render any in-game node, such as a hook probe, under the same providers and staging as the panels. */
@@ -465,7 +563,18 @@ export function renderInGame(node: ReactNode, options: PanelHarnessOptions = {})
 const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps) => {
   const { setPersonaRef } = useTestGameplay();
   const setsPersona = (ref: PersonaRef, name: string | null) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; };
-  return <WithActions spies={{ ...props, onPersonaChange: setsPersona }}><RightPanel {...props} /></WithActions>;
+  const settle = props.inventorySettle;
+  const { onLocationClick, collapsed, placement, railOpen, railDots, onShownTab, onRailOpen, onRailClose } = props;
+  return (
+    <WithActions spies={{ ...props, onPersonaChange: setsPersona }} settle={settle}>
+      <LegacyStaging
+        view={props.sceneImageJob === undefined ? {} : { sceneImageJob: props.sceneImageJob }}
+        cascade={props.traitCascade}
+        busy={settle ? !!settle.busy || props.actionsBusy === true : props.actionsBusy}
+      />
+      <RightPanel {...{ onLocationClick, collapsed, placement, railOpen, railDots, onShownTab, onRailOpen, onRailClose }} />
+    </WithActions>
+  );
 };
 
 /** Render the stats/traits/location panel over a staged playthrough. */
@@ -478,10 +587,8 @@ export function renderRightPanel(
     onToggleTrait: vi.fn(),
     onChangeWorldOption: vi.fn(),
     onPersonaChange: vi.fn(),
-    traitCascade: null,
     onDismissTraitCascade: vi.fn(),
     onRegenerateStats: vi.fn(),
-    sceneImageJob: null,
   };
   // The clock is locked until the game starts, so a test that gives it a handler starts the game.
   const started = overrides.onSetClock ? { started: true } : {};

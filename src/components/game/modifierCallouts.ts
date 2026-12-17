@@ -1,4 +1,5 @@
 import React from 'react';
+import { useGameViewOptional, useGameViewSetter } from '@/contexts/useGameViewSlice';
 import type { EffectEvent } from '@/lib/modifierSettle';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { CALLOUT_MS } from './modifiers/ModifierCallout';
@@ -92,22 +93,20 @@ export function calloutsOf(
 /** The callouts in view: what a stat row reads. */
 type CalloutLookup = (holderId: string, statId: string) => ModifierCalloutView | null;
 
-const NONE: CalloutLookup = () => null;
-const ModifierCalloutsContext = React.createContext<CalloutLookup>(NONE);
-
-export const ModifierCalloutsProvider = ModifierCalloutsContext.Provider;
-
 /** The callout a stat row shows now, or null. */
-export const useStatCallouts = (): CalloutLookup => React.useContext(ModifierCalloutsContext);
+export const useStatCallouts = (): CalloutLookup => {
+  const shown = useGameViewOptional('statCallouts');
+  return React.useCallback<CalloutLookup>((holderId, statId) => shown?.get(calloutRowKey(holderId, statId)) ?? null, [shown]);
+};
 
 /**
- * The live game's callouts. `announce` takes a commit's settle events; the announcements of one synchronous run are
- * one commit. A callout stays for its fade, so a row that mounts within it still shows it.
+ * The live game's callouts, kept in the Game View Store. `announce` takes a commit's settle events; the announcements of
+ * one synchronous run are one commit. A callout stays for its fade, so a row that mounts within it still shows it.
  */
 export function useModifierCalloutHost(resolve: (text: string) => string, unitOf: CalloutUnitOf = HOURS) {
   const unit = React.useRef(unitOf);
   unit.current = unitOf;
-  const [shown, setShown] = React.useState<ReadonlyMap<string, ModifierCalloutView>>(new Map());
+  const setShown = useGameViewSetter('statCallouts');
   const counter = React.useRef(0);
   const timers = React.useRef(new Set<ReturnType<typeof setTimeout>>());
   const batch = React.useRef<EffectEvent[] | null>(null);
@@ -132,7 +131,7 @@ export function useModifierCalloutHost(resolve: (text: string) => string, unitOf
       setShown((now) => new Map([...now].filter(([row, view]) => next.get(row)?.key !== view.key)));
     }, CALLOUT_MS);
     timers.current.add(timer);
-  }, [resolve]);
+  }, [resolve, mounted, setShown]);
   const announce = React.useCallback((events: readonly EffectEvent[]) => {
     if (!events.length) return;
     if (batch.current) {
@@ -142,6 +141,5 @@ export function useModifierCalloutHost(resolve: (text: string) => string, unitOf
     batch.current = [...events];
     queueMicrotask(flush);
   }, [flush]);
-  const lookup = React.useCallback<CalloutLookup>((holderId, statId) => shown.get(calloutRowKey(holderId, statId)) ?? null, [shown]);
-  return { announce, lookup };
+  return { announce };
 }
