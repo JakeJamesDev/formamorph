@@ -1,0 +1,16 @@
+# 13: Game View Reads Only Its Render
+
+Status: ready-for-agent
+Blocked by: 07, 08, 09, 10, 12
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
+Reasoning effort: medium
+Model rationale: Default rule: removing reads that the family tickets made dead; the guard checks the result.
+
+**What to build:** the game view drops the whole-state subscription and the composite hook reads it no longer needs, and reads per slice only what its own render shows (spec, The game view; Q4, Q9, Q22).
+
+- [ ] The game view has no whole-state subscription; its remaining slice reads are listed in the Landed section.
+- [ ] Each composite hook read moved to the render, panel, call time or effect that needs it.
+- [ ] The render guard asserts the game view renders zero times on a write to a slice its render does not read.
+- [ ] Every ADR-0023 edit the spec's Records section lists is in place.
+
+For you: Nothing a player sees changes.

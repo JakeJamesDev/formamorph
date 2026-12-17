@@ -1,0 +1,18 @@
+# 11: Send and Abort
+
+Status: ready-for-agent
+Blocked by: 06
+Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Reasoning effort: high
+Model rationale: Named risk: concurrency and the landing hooks. The send drives the Turn Landing and the Action List Runner, and its snapshot and autosave steps must keep the saved bytes.
+
+**What to build:** the send and abort bodies move into the turn actions module (spec, Game Actions; Q12, Q16, Q25). The deferred turn snapshot, the committed-turn count, the autosave after a turn and the between-turns cleanup become steps of the action. The Action List Runner's port reads the stores. The dev probe hook drives the bound send and reads the run-control holder.
+
+- [ ] Send and abort read the stores when they run and take run control from the run-control holder.
+- [ ] After a turn, the snapshot holds the same state and the autosave the same bytes as before this ticket.
+- [ ] The Action List Runner's port reads no render value.
+- [ ] The probe hook no longer waits for a render to refresh a closure.
+- [ ] Unmounted tests cover the main path, Stop, and the snapshot parity (seam 2).
+- [ ] ADR-0023's run-control line and the Action List Runner port line are updated.
+
+For you: Play several turns with a Stop in the middle; nothing a player sees changes. Run a baseline probe smoke to confirm the probe hook.
