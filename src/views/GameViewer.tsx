@@ -5737,10 +5737,16 @@ const GameViewerView = ({
 
   // The memory bar's reading: the context meter's history math is O(turns) (parseTurns + banding), so it runs when
   // its inputs change. A running turn writes its narration into history sentence by sentence, so the meter holds its
-  // last reading until the turn ends.
+  // history numbers until the turn ends; the window and the reserve stay live.
   const setMemoryReading = useGameViewSetter('memoryReading');
   useLayoutEffect(() => {
-    if (isWaitingForAI && viewStore.get('memoryReading')) return;
+    const held = viewStore.get('memoryReading');
+    if (isWaitingForAI && held) {
+      if (held.contextWindow !== contextWindow || held.reserveTokens !== reserveTokens) {
+        setMemoryReading({ ...held, contextWindow, reserveTokens });
+      }
+      return;
+    }
     const promptTokens = estimateTokens(lastPromptChars);
     const { messages: trimmed } = getTrimmedMessageHistory(promptTokens, "", lastRelevanceScoresRef.current, lastActionVecRef.current);
     const next = {

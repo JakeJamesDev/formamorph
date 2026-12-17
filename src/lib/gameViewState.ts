@@ -104,7 +104,7 @@ export interface GameViewState {
   mentionPickBase: ReadonlySet<string>;
 }
 
-/** What the memory bar shows, as of the last turn: its numbers hold while a turn runs. */
+/** What the memory bar shows: the history numbers hold while a turn runs; the window and the reserve stay live. */
 export interface MemoryReading {
   promptTokens: number;
   /** Messages the trimmed history kept. */
