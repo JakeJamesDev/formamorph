@@ -36,7 +36,7 @@ interface Case {
   id: string; source: 'recorded' | 'gold'; world: string; want: 'yes' | 'no' | 'either'; narration: string; context: string; tail?: string;
   owners: Record<string, string[]>; expect?: GoldCells; allow?: GoldCells; tool?: true; call?: true;
 }
-const file = JSON.parse(readFileSync('testing/baseline/stat-invention-cases.json', 'utf8')) as { worlds: Record<string, string>; cases: Case[] };
+const file = JSON.parse(readFileSync(argVal('--file', 'testing/baseline/stat-invention-cases.json'), 'utf8')) as { worlds: Record<string, string>; cases: Case[] };
 const cases = file.cases.filter((c) => (!only.length || only.includes(c.id)) && (!worldsAsked.length || worldsAsked.includes(c.world)) && (c.want !== 'either' || c.call));
 
 const messagesFor = (c: Case, form: PickForm) => [
