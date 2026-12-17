@@ -56,6 +56,7 @@ import {
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
+import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
 import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
@@ -4069,11 +4070,6 @@ const GameViewerView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- needs this render's closure
   }, [pendingTurnNonce]);
 
-  const handlePageChange = (page: number) => {
-    // Paging to the latest page resumes following (null); paging back pins that page.
-    setUserPage(page >= totalPages ? null : page);
-  };
-
   // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
   const startActionTotals = useCallback(() => actionTotals(addLogEntry), [addLogEntry]);
   // Bumped when a listed action is undone, so item runs it started land nothing.
@@ -6048,7 +6044,7 @@ const GameViewerView = ({
   useRefreshGameActions({
     turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
     sceneImage: { onSceneImage: handleSceneImage, onSceneTags: handleSceneTags, onCancelSceneImage: cancelSceneImage, onDeleteSceneImage: handleDeleteSceneImage },
-    pageHistory: { handlePageChange },
+    pageHistory: pageHistoryOver({ playStore, viewStore }),
     clockPanel: {
       onSetClock: setClockTo, onToggleTrait: toggleTrait, onChangeWorldOption: changeWorldOption, onPersonaChange: changePersona,
       onDismissTraitCascade: () => setTraitCascade(null), goToSuggestedLocation, dismissSuggestedLocation, undoNewestAction, toggleActionHidden,
