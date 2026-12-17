@@ -108,6 +108,7 @@ export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effec
   const liveItems = () => liveItemsOf(state);
   return {
     traitState, liveItems, gatedWorld, settleWorldOf, recordOwned: (owned) => owned,
+    entityInForceUnder: () => () => [], entityOwnersOf: () => [],
     inventoryReads: (effectTime) => ({
       traits: over.traits ?? [bold], world: bodies, items: worldItems, effects: over.effects, persona: state.personaRef, gameTime: state.gameTime,
       gatedWorld, settleWorldOf, liveTraits: traitState, liveItems, liveRuntimeItems: () => state.runtimeItems, effectTime,

@@ -11,12 +11,12 @@ import type { ScriptTell, TellMap } from '@/lib/scriptTells';
 import type { StatDeltasCapture } from '@/lib/useStatDeltas';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import type { StatResponse } from '@/lib/statRequest';
-import type { TraitCascade } from '@/components/game/SetupTraitList';
+import type { TraitCascade } from '@/lib/cascadeReason';
 import type { AITurnResult, EntityStatValues, PlayerStat, RuntimeItem, WorldOptionValues } from '@/types';
-import { discardRunningTurn, endRunningTurn, startRunningTurn, type RunningTurn, type RunningTurnEnd } from './runningTurn';
-import type { HeldItems, TurnCodeState } from './scriptLanding';
+import { discardRunningTurn, endRunningTurn, startRunningTurn, type RunningTurn, type RunningTurnEnd } from '@/lib/turnPipeline/runningTurn';
+import type { HeldItems, TurnCodeState } from '@/lib/turnPipeline/scriptLanding';
 import type { FakePort } from './turnLandingFakePort';
-import type { RerollCode, RerollStatRequest, StatRerollHandle, StatRerollPort } from './turnReplay';
+import type { RerollCode, RerollStatRequest, StatRerollHandle, StatRerollPort } from '@/lib/turnPipeline/turnReplay';
 
 /** The playthrough the fake holds: every field a stat re-roll captures, and the stored turn it patches. */
 export interface RerollLive {
@@ -137,14 +137,17 @@ export function fakeStatRerollPort(live: RerollLive, land: FakeLandOptions) {
       callPrompts: silentPrompts,
       marks: { runningTurn: () => running, effectTime: (value) => { live.effectTime = value; } },
       // The recording landing passes labels where the module passes code states; the module only hands them on.
-      turnLanding: () => logged(land.landing.port, land.order) as never,
+      turnLanding: () => {
+        const { landing } = land.landing;
+        return { ...landing, context: logged(landing.context, land.order), port: logged(landing.port, land.order) } as never;
+      },
       turnScripts: () => logged(land.landing.scripts, land.order) as never,
       statRequest: async (reads) => {
         requests.push(reads);
         land.order.push('statRequest');
         return land.statRequest ? land.statRequest(reads) : NO_ASKS;
       },
-      writeStoredTurn: (patch) => { live.stored = { ...live.stored, ...patch }; },
+      landMemoryWrites: () => land.order.push('landMemoryWrites'),
       setClock: (value) => { live.clock = value; },
       armSnapshot: () => land.order.push('armSnapshot'),
       holdNotes: (notes) => { heldNotes.push(notes); },

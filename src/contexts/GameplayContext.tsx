@@ -144,6 +144,7 @@ function useProvideGameplay(store: PlaythroughStore) {
     itemEffects, modifiers, bodies, runtimeItems, runtimeDictionaries, carriedSupporterCopy, memoryPins, entityVisualPreference, personaRef,
     milestoneSelection, turnTextEdits, memoryNotes, sceneImages, actionAttachments, scriptTells, mentionReadings, mentionCorrections, actionList,
     itemRedos, sentActions, openingAction, drawnOpening, choices, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, playerNotes,
+    statDeltas: statDeltaState,
   } = useStoreState(store);
   const {
     characterData: setCharacterData, visibleEntities: setVisibleEntities, discoveredEntities: setDiscoveredEntities,
@@ -288,7 +289,7 @@ function useProvideGameplay(store: PlaythroughStore) {
   useEffect(() => { setSessionLibraryAdditions(added, libraryDictionaries); }, [added, libraryDictionaries, setSessionLibraryAdditions]);
   // Every live chip and band. Entity rows follow the turn's entity deltas; the global ones are written.
   // A stats updater runs at its write, so a regen `add` after it reads the changes it filled.
-  const statDeltas = useStatDeltas(entityStatChanges);
+  const statDeltas = useStatDeltas(store, statDeltaState, entityStatChanges);
   const clearStatDeltas = statDeltas.clear;
   // eslint-disable-next-line i18next/no-literal-string -- a tab id
   const [activeTab, setActiveTab] = useState("stats");

@@ -1,6 +1,7 @@
 // The Save Codec: playthrough values in, a save record out, and a stored record back to a playthrough fitted to the
 // open world. It reads no clock, makes no id and calls no storage.
 
+import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import {
   isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent, type ActionSnapshot,
 } from './actionList';
@@ -283,11 +284,13 @@ export const KEPT_ON_LOAD = [
   'runtimeDictionaries',
   // Kept only when the world lacks the saved location.
   'currentLocation',
+  // The banner stays until a settle of the loaded save writes its own, or the player dismisses it.
+  'traitCascade',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
-const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges'> = {
-  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined,
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'effectTime'> = {
+  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, effectTime: null,
 };
 
 /** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */

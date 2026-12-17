@@ -2,6 +2,7 @@
  * The Script Landing (ADR-0020): builds what one Script Chain run reads from one playthrough read, runs it and
  * lands what it leaves through the view's effects port.
  */
+import { deltasAdded } from '@/lib/statDeltaState';
 import { bodyPicksInPlay, settleInventory, type InventoryWorld } from '@/lib/inventory';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
@@ -39,8 +40,7 @@ import { applyScriptOps, landStatEvents, worldHolding } from './scriptOps';
 
 export { worldHolding };
 import type { LandStep } from './landTarget';
-import type { LandingStops, LandReads, PlayLanding } from './playEffects';
-import type { SettleEffects } from './storeSettle';
+import type { LandingStops, LandReads, PlayEffects, PlayLanding } from './playEffects';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
@@ -704,9 +704,7 @@ type Update<T> = (update: (prev: T) => T) => void;
  * The Script Landing's effects port (ADR-0020, Q13): effects outside the playthrough, and the view's runs between
  * turns. Every playthrough write goes through the land target.
  */
-export interface ScriptLandingPort extends SettleEffects, BetweenTurnsEffects {
-  /** The live bar deltas. */
-  barDeltas: (changes: Record<string, number>) => void;
+export interface ScriptLandingPort extends PlayEffects, BetweenTurnsEffects {
   /** The share of the runs before the AI, which the commit lays over the bars again. */
   beforeBoxShare: Update<Record<string, number>>;
 }
@@ -814,7 +812,7 @@ export function landScriptRun(
     const final = result;
     if (!committed) step.set('globalStats', (prev) => overlayStatCodeResult(prev, final, inForce));
     // Into the live delta feedback, so a code stat's bar animates as the history view's diff shows it.
-    port.barDeltas(codeChanges);
+    step.set('statDeltas', (prev) => deltasAdded(prev, null, codeChanges));
     // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
     // The start scripts, the before box and the output scripts can move one stat, so their shares add.
     if (readsTurnStart(run.timing)) port.beforeBoxShare((prev) => sumDeltas(prev, codeChanges));

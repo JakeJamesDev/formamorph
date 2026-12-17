@@ -295,7 +295,7 @@ describe('the literal guard across the surfaces', () => {
     'src/lib/coref/probePassage.ts',
     'src/lib/turnPipeline/turnTestInputs.ts',
     'src/lib/turnPipeline/parityTestInputs.ts',
-    'src/lib/turnPipeline/turnLandingFakePort.ts',
+    'src/test/turnLandingFakePort.ts',
     'src/test/scriptLandingFake.ts',
     'src/lib/surface/surfaceReportChecks.ts',
     'src/lib/auditPresentation.ts',

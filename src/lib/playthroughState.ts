@@ -17,6 +17,8 @@ import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import type { OpeningKey } from '@/lib/drawnOpening';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import type { PlayerChanges } from '@/lib/scriptMemory';
+import { NO_STAT_DELTAS, type StatDeltaState } from '@/lib/statDeltaState';
+import type { TraitCascade } from '@/lib/cascadeReason';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityHides,
   EntityPositions, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
@@ -135,6 +137,12 @@ export interface PlaythroughState {
   heldWrites: WorldWrites | undefined;
   /** What the player changed under the stat re-roll the held writes came from. */
   heldChanges: PlayerChanges | undefined;
+  /** The bar deltas: the change chips and the held and draining bands. */
+  statDeltas: StatDeltaState;
+  /** The banner naming what the last settle or selection turned off; null when none shows. */
+  traitCascade: TraitCascade | null;
+  /** The story time an Effect application starts at, while a landing sets one; null reads the clock (R31). */
+  effectTime: number | null;
 }
 
 /** A new playthrough's state, before a start or a load writes it. */
@@ -203,6 +211,9 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   isWaitingForAI: false,
   heldWrites: undefined,
   heldChanges: undefined,
+  statDeltas: NO_STAT_DELTAS,
+  traitCascade: null,
+  effectTime: null,
 });
 
 export type PlaythroughStore = SliceStore<PlaythroughState>;

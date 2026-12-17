@@ -15,9 +15,10 @@ import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ReplayedTrigger, ScriptTrigger, StatCodeTurn, StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
+import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { EffectTickCopy } from './turnEffects';
-import { runEffectTickRuns, runItemEventRuns } from './scriptLandingBetweenTurns';
+import { runEffectTickRuns, runItemEventRuns, runTurnSettleRuns } from './scriptLandingBetweenTurns';
 import type { PlayLanding } from './playEffects';
 import {
   executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
@@ -57,6 +58,10 @@ export interface TurnScripts<S> {
   ): PromiseLike<StatCodeLanding | null>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
+  /** The switch runs a settle fired from `from` to `to`, then the committed item events. */
+  runSettleRuns(
+    events: readonly ItemScriptEvent[], from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals,
+  ): Promise<void>;
 }
 
 /** The Script Landing's port with the stat response's effects. */
@@ -202,5 +207,6 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     },
     runEffectTicks: (...args) => runEffectTickRuns(landing, ...args),
     runItemEvents: (...args) => runItemEventRuns(landing, ...args),
+    runSettleRuns: (...args) => runTurnSettleRuns(landing, ...args),
   };
 }

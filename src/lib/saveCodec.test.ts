@@ -1,3 +1,5 @@
+import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
+import { scoped } from '@/lib/scope';
 import { serializeTurnContent, parseTurnContent } from '@/lib/turnDigest';
 import type { AITurnResult } from '@/types';
 import { describe, expect, it } from 'vitest';
@@ -403,7 +405,20 @@ describe('a load sets the store whole', () => {
     const next = loadedStoreState(live, playthrough, locations);
     // A new slice fails here until a save field, a per-save value, a load reset or KEPT_ON_LOAD classes it.
     expect(Object.keys(next).sort()).toEqual(storeSlices);
-    expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds']);
+    expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds', 'traitCascade']);
+  });
+
+  it('clears the bar deltas and the Effect time, and keeps the trait cascade banner showing', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const banner = { off: ['Night Vision'], because: { kind: 'itemChange' as const } };
+    const turnOf: PlaythroughState = {
+      ...emptyPlaythrough(), traitCascade: banner, effectTime: 14,
+      statDeltas: { ...NO_STAT_DELTAS, recent: scoped({ health: 3 }), held: scoped({ health: 3 }), chipsOpen: true },
+    };
+    const next = loadedStoreState(turnOf, playthrough, locations);
+    expect(next.statDeltas).toEqual(NO_STAT_DELTAS);
+    expect(next.effectTime).toBeNull();
+    expect(next.traitCascade).toBe(banner);
   });
 
   it('drops the writes a run held for the running turn, so none lands on the loaded game', async () => {

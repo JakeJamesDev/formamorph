@@ -14,17 +14,6 @@ import type { BodyPick, ItemInstance } from '@/types';
 import type { LandStep } from './landTarget';
 import type { LandReads, PlayEffects } from './playEffects';
 
-/** The banner naming what a settle turned off and why; null clears it. */
-export type CascadeBanner = { off: string[]; because: CascadeReason } | null;
-
-/** The effects a settle has beside the shared ones. */
-export interface SettleEffects extends PlayEffects {
-  /** The trait cascade banner. */
-  traitCascade(banner: CascadeBanner): void;
-  /** The story time an Effect application starts at, when set. */
-  effectTime(): number | null;
-}
-
 /** A commit of Item Instances: the settle's automatic unequips, and the trait states the switch scripts fire over. */
 export interface ItemCommit {
   events: readonly ItemScriptEvent[];
@@ -47,12 +36,12 @@ export function writeTraitState(step: SliceAccess<PlaythroughState>, recordOwned
 }
 
 /** The story time a settle over `state` reads. */
-const settleNow = (state: PlayState, effects: Pick<SettleEffects, 'effectTime'>) => effects.effectTime() ?? state.gameTime;
+export const settleNow = (state: PlayState) => state.effectTime ?? state.gameTime;
 
 /** `instances` settled over `live` (absent ⇒ the step's trait state) and written, `previous` naming the items whose
  *  grants leave. The caller fires the switch scripts the commit settled. */
 export function commitItemInstances(
-  step: LandStep, reads: LandReads, effects: SettleEffects,
+  step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
   live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
   effectWrites?: readonly EffectCodeWrite[],
@@ -62,7 +51,7 @@ export function commitItemInstances(
   const settled = settleInventory(
     {
       instances, runtimeItems: step.state.runtimeItems, previous, traits: live, ledger: held.effects, modifiers: held.modifierCopies, itemUses,
-      now: settleNow(step.state, effects), bodies: held.bodies,
+      now: settleNow(step.state), bodies: held.bodies,
       ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
     },
     reads.settleWorldOf(world),
@@ -74,13 +63,13 @@ export function commitItemInstances(
   step.set('bodies', settled.bodies);
   for (const line of [...lines, ...settled.log, ...settled.bodyLog]) effects.log(line);
   effects.callouts(settled.changes);
-  effects.traitCascade(settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
+  step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
   return { events: settled.events, from: live, to: settled.traits, world };
 }
 
 /** The live Item Instances and traits of `state` settled with the base Bodies a script wrote; null when nothing moved. */
 export function settleLive(
-  state: PlayState, reads: LandReads, effects: Pick<SettleEffects, 'effectTime'>, baseWrites?: Record<string, BodyPick>,
+  state: PlayState, reads: LandReads, baseWrites?: Record<string, BodyPick>,
 ): { result: GatedTraitResult; from: TraitRuntimeState; world: TraitWorld } | null {
   const live = reads.traitState();
   const held = reads.liveItems();
@@ -88,7 +77,7 @@ export function settleLive(
   const settled = settleInventory(
     {
       instances: held.instances, runtimeItems: state.runtimeItems, traits: live, ledger: held.effects, modifiers: held.modifierCopies,
-      now: settleNow(state, effects), bodies: held.bodies, ...(baseWrites && { baseWrites }),
+      now: settleNow(state), bodies: held.bodies, ...(baseWrites && { baseWrites }),
     },
     reads.settleWorldOf(world),
   );
@@ -115,15 +104,20 @@ export function writeSettledItems(step: LandStep, result: GatedTraitResult): voi
   step.set('bodies', result.items.bodies);
 }
 
-/** Writes a trait and item settle with its banner; hands back the item events it settled, which the caller fires.
- *  `from` is the trait state the settle started from: an unchanged one writes no trait slice. */
-export function commitGatedTraits(
-  step: LandStep, reads: LandReads, effects: SettleEffects, result: GatedTraitResult, because: CascadeReason, from: TraitRuntimeState,
-): readonly ItemScriptEvent[] {
+/** Writes a settle's trait state and items, and reports its log lines and callouts. */
+export function commitSettled(step: LandStep, reads: LandReads, effects: PlayEffects, result: GatedTraitResult, from: TraitRuntimeState): void {
   if (result.state !== from) writeTraitState(step, reads.recordOwned, result.state);
   writeSettledItems(step, result);
   for (const line of [...result.log, ...(result.items?.bodyLog ?? [])]) effects.log(line);
   effects.callouts(result.items?.changes ?? []);
-  effects.traitCascade(result.cascadeNames.length ? { off: result.cascadeNames, because } : null);
+}
+
+/** Writes a trait and item settle with its banner; hands back the item events it settled, which the caller fires.
+ *  `from` is the trait state the settle started from: an unchanged one writes no trait slice. */
+export function commitGatedTraits(
+  step: LandStep, reads: LandReads, effects: PlayEffects, result: GatedTraitResult, because: CascadeReason, from: TraitRuntimeState,
+): readonly ItemScriptEvent[] {
+  commitSettled(step, reads, effects, result, from);
+  step.set('traitCascade', result.cascadeNames.length ? { off: result.cascadeNames, because } : null);
   return result.items?.events ?? [];
 }

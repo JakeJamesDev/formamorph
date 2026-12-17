@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { landClockEdit, type ClockEditInput } from './turnLanding';
-import { fakeTurnLandingPort, type FakePort, type FakePortOptions } from './turnLandingFakePort';
-import type { TurnEffectStep } from './turnEffects';
+import { fakeTurnLandingPort, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { positionWorld } from '@/lib/positionPlay';
 import { castCourses, ungatedPick } from '@/lib/entityKind';
 import { storyMinute } from '@/lib/gameClock';
+import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import { oneRoutine } from '@/test/routines';
+import { bold, stat, strength } from '@/test/scriptLandingFixture';
 import type { FollowerState } from '@/lib/entityFollowing';
-import type { Connection, Effect, Entity, EntityStart, GameLocation, ModifierLedger } from '@/types';
+import type { PlayedSideStats } from '@/lib/starvation';
+import type { Connection, Effect, Entity, EntityStart, GameLocation, ModifierLedger, PlayerStat, Trait } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
 const HALL: GameLocation = { id: 'loc-hall', name: 'Guild Hall' };
@@ -21,49 +23,82 @@ const poison: Effect = {
 const copy = (copyId: string, endsAt: number) =>
   ({ copyId, origin: { kind: 'effect' as const, effectId: 'poison' }, startedAt: endsAt - 2, endsAt, values: {} });
 
+/** Vigor regains 1 an hour. */
+const vigor = (value: number): PlayerStat => stat({ id: 'vigor', name: 'Vigor', value, regen: 1, baseRegen: 1 });
+const hunger = (value: number): PlayerStat => stat({ id: 'hunger', name: 'Hunger', value });
+const health = (value: number): PlayerStat => stat({ id: 'health', name: 'Health', value });
+const valueOf = (fake: FakePort, id: string) => fake.state().globalStats.find((s) => s.id === id)?.value;
+
+/** Bold, held only at Strength 5 or more. */
+const gatedBold: Trait = { ...bold, requires: [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 5, unit: 'raw' }] }] };
+/** A settle has Bold to switch off: Strength 2 holds it on. */
+const SETTLES: FakePortOptions = { stats: [strength(2)], traits: [gatedBold], state: { globalTraits: [gatedBold] } };
+
 /** The clock reads 10 hours in (18:00 on day 1). */
 const input = (to: number, over: Partial<ClockEditInput> = {}): ClockEditInput => ({
   from: 10, to, calendar: undefined, thresholdStats: { global: [], played: [] }, location: PIER, book: EMPTY_BOOK, ...over,
 });
 
 async function wait(to: number, options: FakePortOptions = {}, over: Partial<ClockEditInput> = {}): Promise<FakePort & { left: boolean }> {
-  const fake = fakeTurnLandingPort({ effects: { authored: [poison], entityStats: {}, traitsOf: () => [] }, ...options });
-  const landed = await landClockEdit(input(to, over), fake.port);
+  const fake = fakeTurnLandingPort({ effects: [poison], ...options });
+  const landed = await landClockEdit(input(to, over), fake.landing, fake.scripts);
   return { ...fake, left: !landed };
 }
 
-/** Every port step a clock edit never calls (spec: Named skips), the turn snapshot included. */
+/** Every effect and run a clock edit never calls (spec: Named skips), the turn snapshot included. */
 const NAMED_SKIPS = [
-  'landOutputRun', 'landInventoryPass', 'applyStatChanges', 'runStatCode', 'runEffectTicks', 'setEffectCopies', 'writeStoredTurn',
-  'landScriptPins', 'landNamedWrites', 'landMemoryWrites', 'patchTurnRead', 'resetBarDeltas', 'runItemEvents', 'offerEntityMoves',
-  'clearBeforeBoxUndo', 'armSnapshot', 'showChoices', 'releaseHeldChoices', 'seedOpeningHour', 'tickRegen', 'moveByCode', 'takeEarlyGo',
-  'landDiscoveries', 'landMeets', 'clearMoveOffer', 'setScriptBook', 'requestStats', 'setClock', 'moveClock', 'awaitLandedWrites',
+  'landOutputRun', 'landInventoryPass', 'applyStatChanges', 'runStatCode', 'runEffectTicks', 'runItemEvents', 'patchTurnRead', 'setScriptBook',
+  'offerEntityMoves', 'turnLanded', 'armSnapshot', 'releaseHeldChoices', 'moveByCode', 'takeEarlyGo', 'clearMoveOffer', 'requestStats',
+  'setClock', 'awaitRender', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
 ] as const;
 
+/** The slices a clock edit leaves as they were. */
+const untouched = (fake: FakePort) => {
+  const { fullMessageHistory, memoryNotes, metEntities, discoveredEntities, choices, startHour } = fake.state();
+  return { fullMessageHistory, memoryNotes, metEntities, discoveredEntities, choices, startHour };
+};
+
 describe('a clock edit forward', () => {
-  it('passes the waited span with regen and starvation, over the pre-edit stats and the gates as they stand', async () => {
-    const thresholdStats = { global: [], played: [] };
-    const fake = await wait(18, {}, { thresholdStats });
-    expect(fake.argsOf('passTime')).toEqual([8, thresholdStats, expect.anything()]);
-    expect(fake.argsOf('passTime')?.[1]).toBe(thresholdStats);
-    expect(fake.steps().filter((step) => step === 'passTime')).toHaveLength(1);
+  it('passes the waited span with regen, on the stats as they stand', async () => {
+    const fake = await wait(18, { stats: [vigor(50)] });
+    expect(fake.state().gameTime).toBe(18);
+    expect(valueOf(fake, 'vigor')).toBe(58);
+    // The regen joins the bar deltas, as a turn's does.
+    expect(fake.state().statDeltas.recent.global).toEqual({ vigor: 8 });
+  });
+
+  it('starves over the pre-edit stats, whatever the store holds now', async () => {
+    const thresholdStats: PlayedSideStats = { global: [hunger(10), health(100)], played: [] };
+    const fake = await wait(18, { stats: [hunger(60), health(100)] }, { thresholdStats });
+    expect(valueOf(fake, 'health')).toBe(60);
+    expect(fake.log).toContain("You're starving and lost 40 Health.");
+    // At the store's own Hunger nothing starves.
+    const fed = await wait(18, { stats: [hunger(60), health(100)] }, { thresholdStats: { global: [hunger(60), health(100)], played: [] } });
+    expect(valueOf(fed, 'health')).toBe(100);
+  });
+
+  it('gives no regen to a stat the gates hold off as they stand', async () => {
+    const gates = { player: new Set(['vigor']), sent: { global: new Set<string>(), owners: {} } };
+    expect(valueOf(await wait(18, { stats: [vigor(50)], gates }), 'vigor')).toBe(50);
   });
 
   it('ends an Effect whose end time the wait passes, and runs no Each Turn script', async () => {
     const ledger: ModifierLedger = { hero: [copy('c1', 12), copy('c2', 30)] };
     const fake = await wait(18, { copies: ledger });
-    const expiry = fake.argsOf('landEffectExpiry')?.[0] as TurnEffectStep['expiry'];
-    expect(expiry?.ended.map((ended) => ended.copyId)).toEqual(['c1']);
-    expect(fake.argsOf('landEffectExpiry')?.[1]).toBe(18);
+    expect(fake.state().modifiers).toEqual({ hero: [copy('c2', 30)] });
+    expect(fake.log).toContain('Poison ended');
     expect(fake.steps()).not.toContain('runEffectTicks');
   });
 
   it('applies the nightfall rule at the new time, as a nightfall change', async () => {
     // 18:00 to 21:00: night.
     const fake = await wait(13, { weather: 'brightSun' });
-    expect(fake.argsOf('landWeather')).toEqual([expect.objectContaining({ to: 'clear' }), 'clear']);
+    expect(fake.state().weather).toBe('clear');
+    expect(fake.argsOf('weatherChange')).toEqual([expect.objectContaining({ to: 'clear' })]);
     // 18:00 to 19:00: still evening, so the sun stays.
-    expect((await wait(11, { weather: 'brightSun' })).steps()).not.toContain('landWeather');
+    const evening = await wait(11, { weather: 'brightSun' });
+    expect(evening.state().weather).toBe('brightSun');
+    expect(evening.steps()).not.toContain('weatherChange');
   });
 
   it('places every character for the new minute', async () => {
@@ -71,14 +106,17 @@ describe('a clock edit forward', () => {
     const bram = { id: 'bram', name: 'Bram', kind: 'unique', routines: oneRoutine([{ id: 'pier', place: PIER.id, weight: 1, schedule: [night] }], 'anywhere') } as Entity;
     const courses = castCourses([bram], [], ungatedPick);
     const book: FollowerState = { positions: { bram: PIER.id }, uniques: { bram: { startId: 'pier', lastRun: 600 } }, generics: {}, hides: {} };
-    const fake = fakeTurnLandingPort();
-    const port = { ...fake.port, positionWorldAt: (now: number, at: string | undefined) => positionWorld(courses, now, at, [PIER, HALL], [ROAD], () => 0) };
+    const withCast = (fake: FakePort) => {
+      fake.landing.context.positionWorldAt = (now, at) => positionWorld(courses, now, at, [PIER, HALL], [ROAD], () => 0);
+      return fake;
+    };
     // The player waits in the hall, where Bram spends the night.
-    await landClockEdit(input(13, { book, location: HALL }), port);
-    expect((fake.argsOf('placeFollowers')?.[0] as FollowerState).positions.bram).toBe(HALL.id);
+    const late = withCast(fakeTurnLandingPort());
+    await landClockEdit(input(13, { book, location: HALL }), late.landing, late.scripts);
+    expect((late.argsOf('placeFollowers')?.[0] as FollowerState).positions.bram).toBe(HALL.id);
     // 18:00 to 19:00: evening, so Bram stays on the pier.
-    const early = fakeTurnLandingPort();
-    await landClockEdit(input(11, { book, location: HALL }), { ...early.port, positionWorldAt: port.positionWorldAt });
+    const early = withCast(fakeTurnLandingPort());
+    await landClockEdit(input(11, { book, location: HALL }), early.landing, early.scripts);
     expect((early.argsOf('placeFollowers')?.[0] as FollowerState).positions.bram).toBe(PIER.id);
   });
 
@@ -87,25 +125,30 @@ describe('a clock edit forward', () => {
     expect(fake.argsOf('positionWorldAt')).toEqual([storyMinute(13), PIER.id]);
   });
 
-  it('settles in full after the expiry, then lets applications start at the live clock again', async () => {
-    const fake = await wait(18, { copies: { hero: [copy('c1', 12)] } });
-    const steps = fake.steps();
-    expect(steps.indexOf('landEffectExpiry')).toBeLessThan(steps.indexOf('settle'));
-    expect(fake.argsOf('settle')?.[0]).toBeNull();
-    expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0])).toEqual([18, null]);
+  it('settles in full over the edited clock, then lets applications start at the live clock again', async () => {
+    const fake = await wait(18, { ...SETTLES, copies: { hero: [copy('c1', 12)] } });
+    expect(fake.state().disabledTraitIds).toEqual(['bold']);
+    expect(fake.log).toContain('Trait switched off: Bold');
+    // The switch runs the settle fired land before the edit resolves.
+    expect(fake.steps().at(-1)).toBe('runSettleRuns');
+    expect(fake.effectTimes).toEqual([18, null]);
   });
 
-  it('lets applications start at the live clock again when settle throws', async () => {
-    const fake = fakeTurnLandingPort();
-    const port = { ...fake.port, settle: async () => { throw new Error('settle failed'); } };
-    await expect(landClockEdit(input(18), port)).rejects.toThrow('settle failed');
-    expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0])).toEqual([18, null]);
+  it('lets applications start at the live clock again when the settle throws', async () => {
+    const fake = fakeTurnLandingPort({ ...SETTLES, effects: [poison] });
+    fake.scripts.runSettleRuns = async () => { throw new Error('settle failed'); };
+    await expect(landClockEdit(input(18), fake.landing, fake.scripts)).rejects.toThrow('settle failed');
+    expect(fake.effectTimes).toEqual([18, null]);
+    // The writes made before the throw stay.
+    expect(fake.state().gameTime).toBe(18);
   });
 
-  it('makes no call for any named skip', async () => {
-    const fake = await wait(18, { copies: { hero: [copy('c1', 12)] }, weather: 'brightSun' });
+  it('makes no call for any named skip, and leaves the turn\'s slices alone', async () => {
+    const before = untouched(fakeTurnLandingPort());
+    const fake = await wait(18, { ...SETTLES, copies: { hero: [copy('c1', 12)] }, weather: 'brightSun' });
     const called = new Set(fake.steps());
     expect(NAMED_SKIPS.filter((step) => called.has(step))).toEqual([]);
+    expect(untouched(fake)).toEqual(before);
   });
 
   it('reports that the player left', async () => {
@@ -116,33 +159,37 @@ describe('a clock edit forward', () => {
 
 describe('a clock edit backward, a correction (Q6)', () => {
   // Day 2 08:00 back to day 1 22:00: night.
-  const back = (options: FakePortOptions = {}, over: Partial<ClockEditInput> = {}) => wait(14, options, { from: 24, ...over });
+  const back = (options: FakePortOptions = {}, over: Partial<ClockEditInput> = {}) =>
+    wait(14, { ...options, state: { gameTime: 24, ...options.state } }, { from: 24, ...over });
 
   it('moves the clock alone: no regen and no expiry, so ended Effects stay ended and live ones keep their end', async () => {
-    const fake = await back({ copies: { hero: [copy('c1', 30)] } });
-    expect(fake.calls.filter((call) => call.name === 'moveClock').map((call) => call.args)).toEqual([[-10]]);
-    expect(fake.steps()).not.toContain('passTime');
-    expect(fake.steps()).not.toContain('landEffectExpiry');
+    const thresholdStats: PlayedSideStats = { global: [hunger(10), health(100)], played: [] };
+    const fake = await back({ stats: [vigor(50), hunger(10), health(100)], copies: { hero: [copy('c1', 30)] } }, { thresholdStats });
+    expect(fake.state().gameTime).toBe(14);
+    expect(valueOf(fake, 'vigor')).toBe(50);
+    expect(valueOf(fake, 'health')).toBe(100);
+    expect(fake.state().statDeltas).toEqual(NO_STAT_DELTAS);
+    expect(fake.state().modifiers).toEqual({ hero: [copy('c1', 30)] });
     expect(fake.steps()).not.toContain('runEffectTicks');
   });
 
   it('applies the nightfall rule at the earlier time', async () => {
     const fake = await back({ weather: 'brightSun' });
-    expect(fake.argsOf('landWeather')).toEqual([expect.objectContaining({ to: 'clear' }), 'clear']);
+    expect(fake.state().weather).toBe('clear');
+    expect(fake.argsOf('weatherChange')).toEqual([expect.objectContaining({ to: 'clear' })]);
   });
 
   it('places characters and reads the world at the earlier minute, then settles', async () => {
-    const fake = await back();
+    const fake = await back(SETTLES);
     expect(fake.argsOf('positionWorldAt')).toEqual([storyMinute(14), PIER.id]);
     expect(fake.steps()).toContain('placeFollowers');
-    expect(fake.argsOf('settle')?.[0]).toBeNull();
-    expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0])).toEqual([14, null]);
+    expect(fake.state().disabledTraitIds).toEqual(['bold']);
+    expect(fake.effectTimes).toEqual([14, null]);
   });
 
   it('makes no call for any named skip', async () => {
-    const fake = await back({ copies: { hero: [copy('c1', 30)] }, weather: 'brightSun' });
+    const fake = await back({ ...SETTLES, copies: { hero: [copy('c1', 30)] }, weather: 'brightSun' });
     const called = new Set(fake.steps());
-    // Moving the clock is the correction itself.
-    expect(NAMED_SKIPS.filter((step) => step !== 'moveClock' && called.has(step))).toEqual([]);
+    expect(NAMED_SKIPS.filter((step) => called.has(step))).toEqual([]);
   });
 });

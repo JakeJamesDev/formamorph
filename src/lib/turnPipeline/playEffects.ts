@@ -9,6 +9,8 @@ import type { ActionTotals } from '@/lib/statCodeTurn';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { RecordOwned } from '@/lib/ownedTraitState';
 import type { LandTarget } from './landTarget';
+import type { StatOwner } from '@/lib/statOwners';
+import type { EntityStatValues, OwnedTraitStates, Trait } from '@/types';
 import type { HeldItems, InventoryReads } from './scriptLanding';
 
 /** Effects outside the playthrough that every landing has. */
@@ -38,6 +40,10 @@ export interface LandReads {
   recordOwned: RecordOwned;
   /** What a run's inventory step reads; `effectTime` is the story time an Effect application starts at. */
   inventoryReads(effectTime: () => number | null): InventoryReads;
+  /** Each entity's stat traits in force under `owned`, in `gated` (absent ⇒ the gated world). */
+  entityInForceUnder(owned: OwnedTraitStates, gated?: TraitWorld): (ownerId: string) => Trait[];
+  /** The entity owners whose regen and code run over `values`, in `gated` (absent ⇒ the gated world). */
+  entityOwnersOf(values: EntityStatValues, gated?: TraitWorld): readonly StatOwner[];
 }
 
 /** What a landing lands through. */

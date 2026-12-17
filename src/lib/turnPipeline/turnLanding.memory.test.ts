@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { landTurn, statRerollInput } from './turnLanding';
 import type { StatCodeLanding } from './scriptLandingTurn';
-import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, type FakePortOptions } from './turnLandingFakePort';
+import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { withCodeWrites } from './computeTurnCommit';
 import { withoutTurnMemory } from '@/lib/scriptMemory';
-import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
-import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
-import { withMet } from '@/lib/presence';
+import { addNamedWrites } from '@/lib/namedMemories';
+import { addScriptPins } from '@/lib/scriptPins';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { scoped } from '@/lib/scope';
 import type { MemoryNote } from '@/lib/memoryOverrides';
@@ -18,19 +17,27 @@ import type { AITurnResult } from '@/types';
 const ran = (world?: WorldWrites): StatCodeLanding => ({ gateStats: scoped({}), ...(world ? { world } : {}) });
 const meet = (entity: string) => ({ kind: 'meet' as const, entity });
 
-/** The memory a game holds, moved by the port's calls as the game's own entries move it. */
+/** Where a turn's pins anchor: after the fake's stored turn. */
+const ANCHOR = 2;
+
+/** The memory a game holds: the store's after a live landing, and a re-roll's memory effects laid as the game lays them. */
 function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
   const game = { notes, met, deleted: [] as string[], turn: null as AITurnResult | null };
-  const land = async (make: (options?: FakePortOptions) => ReturnType<typeof fakeTurnLandingPort>, reroll: boolean, go: (fake: ReturnType<typeof fakeTurnLandingPort>) => Promise<unknown>) => {
-    const fake = make();
+  const storedAs = (turn: AITurnResult | null) => (turn
+    ? { fullMessageHistory: [{ role: 'user' as const, content: 'Wave.' }, { role: 'assistant' as const, content: JSON.stringify(turn) }] }
+    : {});
+  const land = async (options: FakePortOptions, reroll: boolean, go: (fake: FakePort) => Promise<unknown>) => {
+    const fake = fakeTurnLandingPort({ ...options, state: { memoryNotes: game.notes, metEntities: [...game.met], ...storedAs(game.turn), ...options.state } });
     await go(fake);
+    game.met = fake.state().metEntities;
+    game.turn = fake.storedTurn();
+    if (!reroll) {
+      game.notes = fake.state().memoryNotes;
+      return fake;
+    }
     for (const { name, args } of fake.calls) {
-      if (name === 'landMeets') game.met = withMet(game.met, args[0] as string[]);
-      if (name === 'landScriptPins') game.notes = (reroll ? addScriptPins : withScriptPins)(game.notes, args[0] as string, args[1] as string[], 4);
-      if (name === 'landNamedWrites') {
-        game.notes = (reroll ? addNamedWrites : withNamedWrites)(game.notes, game.deleted, args[0] as string, args[1] as [], 4);
-      }
-      if (name === 'writeStoredTurn') game.turn = JSON.parse(JSON.stringify({ ...game.turn, ...(args[0] as object) })) as AITurnResult;
+      if (name === 'landScriptPins') game.notes = addScriptPins(game.notes, args[0] as string, args[1] as string[], ANCHOR);
+      if (name === 'landNamedWrites') game.notes = addNamedWrites(game.notes, game.deleted, args[0] as string, args[1] as [], ANCHOR);
     }
     return fake;
   };
@@ -38,10 +45,10 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
     game,
     /** The turn lands live: `before` and `onCall` in the commit, then the output and After the AI runs. */
     live: ({ before, onCall, output, after }: { before?: WorldWrites; onCall?: WorldWrites; output?: WorldWrites; after?: WorldWrites }) =>
-      land(() => fakeTurnLandingPort({ met: game.met, output: { written: null, world: output }, statRun: ran(after) }), false, (fake) => {
+      land({ output: { written: null, world: output }, statRun: ran(after) }, false, (fake) => {
         const input = landingInput(landingCommit());
         const commit = withCodeWrites(withCodeWrites(input.commit, before, input.context), onCall, input.context);
-        return landTurn({ ...input, commit, onCallWorld: onCall }, fake.port, fake.scripts);
+        return landTurn({ ...input, commit, onCallWorld: onCall }, fake.landing, fake.scripts);
       }),
     reroll: ({ before, after }: { before?: WorldWrites; after?: WorldWrites }, options: FakePortOptions = {}) => {
       const turn = game.turn!;
@@ -52,10 +59,10 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
       const changes = { ...turnChanges, rows: record.edits };
       const scriptMet = record.meets ?? [];
       game.met = game.met.filter((id) => !scriptMet.includes(id));
-      return land(() => fakeTurnLandingPort({ met: game.met, statRun: ran(after), ...options }), true, (fake) => landTurn(statRerollInput(turn, {
+      return land({ statRun: ran(after), ...options }, true, (fake) => landTurn(statRerollInput(turn, {
         signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: before,
         saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
-      }), fake.port, fake.scripts));
+      }), fake.landing, fake.scripts));
     },
     texts: () => game.notes.map((note) => note.text),
   };
@@ -169,14 +176,15 @@ describe('script memory in a stat re-roll', () => {
     const { live, game } = memoryGame();
     await live({ after: { pins: ['Old.'], memory: ['Old line.'], entities: [meet('bram')] } });
     const { scriptMemory: _gone, ...old } = game.turn!;
-    const fake = fakeTurnLandingPort({ statRun: ran({ pins: ['New.'], memory: ['New line.'], entities: [meet('mara')] }) });
+    const fake = fakeTurnLandingPort({ statRun: ran({ pins: ['New.'], memory: ['New line.'], entities: [meet('mara')] }), met: ['bram'] });
     await landTurn(statRerollInput(old, {
       signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: { pins: ['x'] },
       saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined },
-    }), fake.port, fake.scripts);
-    for (const step of ['landScriptPins', 'landNamedWrites', 'landMeets', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);
-    const patch = fake.argsOf('writeStoredTurn')?.[0] as object;
-    for (const field of ['codeMemory', 'codeDiaries', 'scriptMemory']) expect(patch).not.toHaveProperty(field);
+    }), fake.landing, fake.scripts);
+    for (const step of ['landScriptPins', 'landNamedWrites', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);
+    expect(fake.state().metEntities).toEqual(['bram']);
+    // The stored turn the fake holds has no memory, and the re-roll's patch writes none.
+    for (const field of ['codeMemory', 'codeDiaries', 'scriptMemory']) expect(fake.storedTurn()).not.toHaveProperty(field);
   });
 
   it('stores a record on every turn, with no row changes yet', async () => {
@@ -190,8 +198,8 @@ describe('script memory in a stat re-roll', () => {
     }
     // The stat code run failed.
     const failed = fakeTurnLandingPort({ statRun: null });
-    await landTurn(landingInput(landingCommit()), failed.port, failed.scripts);
-    expect(failed.argsOf('writeStoredTurn')?.[0]).toMatchObject({ scriptMemory: { edits: [] } });
+    await landTurn(landingInput(landingCommit()), failed.landing, failed.scripts);
+    expect(failed.storedTurn()).toMatchObject({ scriptMemory: { edits: [] } });
   });
 
   it('lands the replay\'s edits, removals and verdicts with the On Call and output runs\' own, bar rows the player changed (Q35, Q41)', async () => {
@@ -221,14 +229,13 @@ describe('a replayed script\'s scene writes', () => {
     expect(fake.argsOf('landScriptPins')).toEqual(['turn-1', ['A', 'A']]);
     expect({ timeDelta: game.turn?.timeDelta, before: game.turn?.timeDeltaBeforeCode }).toEqual(hours);
     // The Effect step lands at the times the live turn did: sent at 10, one hour before code, two after.
-    const effectTimes = (at: typeof fake) => at.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0]);
-    expect(effectTimes(fake)).toEqual(effectTimes(landed));
-    expect(effectTimes(fake)).toEqual([11, 12]);
-    expect(fake.calls.find((call) => call.name === 'landEffectExpiry')?.args[1]).toBe(12);
+    expect(fake.effectTimes).toEqual(landed.effectTimes);
+    expect(fake.effectTimes).toEqual([11, 12]);
     expect(fake.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(landed.argsOf('runEffectTicks')?.slice(1, 3));
-    for (const step of [
-      'passTime', 'moveClock', 'readWeather', 'landWeather', 'moveByCode', 'takeEarlyGo', 'offerEntityMoves', 'placeFollowers', 'landDiscoveries', 'clearMoveOffer',
-    ] as const) expect(fake.steps(), step).not.toContain(step);
+    for (const step of ['moveByCode', 'takeEarlyGo', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer', 'weatherChange'] as const) {
+      expect(fake.steps(), step).not.toContain(step);
+    }
+    expect(fake.state()).toMatchObject({ gameTime: 10, weather: 'clear', discoveredEntities: [] });
     expect(game.turn).not.toHaveProperty('locationId');
     expect(game.turn?.entities ?? []).toEqual([]);
   });
@@ -236,10 +243,10 @@ describe('a replayed script\'s scene writes', () => {
   it('withdraw no move offer, where the live turn\'s do', async () => {
     const commit = landingCommit({ suggestedLocation: 'Guild Hall' });
     const live = fakeTurnLandingPort({ statRun: ran(SCENE) });
-    await landTurn(landingInput(commit), live.port, live.scripts);
+    await landTurn(landingInput(commit), live.landing, live.scripts);
     expect(live.steps()).toContain('clearMoveOffer');
     const reroll = fakeTurnLandingPort({ statRun: ran(SCENE) });
-    await landTurn(rerollLandingInput(landingInput(commit)), reroll.port, reroll.scripts);
+    await landTurn(rerollLandingInput(landingInput(commit)), reroll.landing, reroll.scripts);
     expect(reroll.steps()).toContain('landScriptPins');
     expect(reroll.steps()).not.toContain('clearMoveOffer');
   });

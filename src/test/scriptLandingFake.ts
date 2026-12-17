@@ -49,7 +49,7 @@ export interface FakeLanding {
   steps(): string[];
 }
 
-const READS = new Set<keyof TurnScriptsPort>(['startTotals', 'effectTime']);
+const READS = new Set<keyof TurnScriptsPort>(['startTotals']);
 
 export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding {
   const store = createPlaythroughStore({
@@ -89,9 +89,6 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
     log: (line) => { log.push(line); },
     callouts: () => {},
     startTotals: () => actionTotals(() => {}),
-    traitCascade: () => {},
-    effectTime: () => null,
-    barDeltas: () => {},
     beforeBoxShare: (update) => { share = update(share); },
     statDiagnostics: () => {},
     showStatDeltas: () => {},

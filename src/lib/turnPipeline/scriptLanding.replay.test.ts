@@ -62,7 +62,9 @@ describe('the replay mode', () => {
     const withInputs = await landed({ mode: 'replay', input: { triggersOnly: true } });
     const names = (calls: { name: string }[]) => calls.map((c) => c.name);
     expect(names(withInputs.calls).filter((name) => !names(live.calls).includes(name))).toEqual([]);
-    expect(names(live.calls).filter((name) => !names(withInputs.calls).includes(name))).toEqual(['log', 'effectTime', 'traitCascade', 'barDeltas']);
+    expect(names(live.calls).filter((name) => !names(withInputs.calls).includes(name))).toEqual(['log']);
+    // The script's bar deltas land on the store only where a script ran.
+    expect(live.state.statDeltas).not.toEqual(withInputs.state.statDeltas);
   });
 
   it('runs a replay with its run inputs, which the live mode never takes', async () => {

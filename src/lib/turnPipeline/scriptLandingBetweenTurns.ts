@@ -3,6 +3,7 @@
  * switch, item and Effect runs, their nested runs and the land helpers. Each run lands through its own land step,
  * onto the latest state; this module decides which runs fire next, which wait and which run detached.
  */
+import { deltasAdded } from '@/lib/statDeltaState';
 import type { InventoryOp, ItemScriptEvent } from '@/lib/inventory';
 import {
   runEffectTick, runItemScripts, runSwitchScripts, withoutBodies, withoutInventory, withPinWrites,
@@ -140,7 +141,7 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
     const trait = ranTraits.logTraits?.[i];
     if (!trait || !dropped.has(trait)) port.log(line);
   });
-  port.barDeltas(appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH)));
+  step.set('statDeltas', (prev) => deltasAdded(prev, null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH))));
   // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
   if (baseWrites || (landed !== latest && !context.turnRunning())) settleBodyWrites(at, step, totals, baseWrites);
   return withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
@@ -185,7 +186,7 @@ export function commitItems(at: ScriptLanding, step: LandStep, totals: ActionTot
 function landRunItems(at: ScriptLanding, step: LandStep, ran: ItemRunsResult, start: readonly ItemInstance[], totals: ActionTotals, baseWrites: Record<string, BodyPick> | undefined) {
   const liveInstances = step.state.itemInstances;
   const landed = sameInstances(liveInstances, start) ? ran
-    : { ...ran, ...applyScriptOps(at.reads(step.state).inventoryReads(at.port.effectTime), liveInstances, ran.ops, undefined, undefined, baseWrites) };
+    : { ...ran, ...applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), liveInstances, ran.ops, undefined, undefined, baseWrites) };
   return commitItems(at, step, totals, landed.instances, liveInstances, landed.diagnostics, landed.itemUses, undefined, baseWrites, ran.offByBody);
 }
 
@@ -293,7 +294,7 @@ export function landInventoryWrites(
   const live = step.state.itemInstances;
   const landed = sameInstances(live, items.from)
     ? { instances: items.instances, diagnostics: items.log, itemUses: items.itemUses }
-    : applyScriptOps(at.reads(step.state).inventoryReads(at.port.effectTime), live, ops, over, undefined, baseWrites);
+    : applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), live, ops, over, undefined, baseWrites);
   const unequips = commitItems(at, step, totals, landed.instances, live, landed.diagnostics, landed.itemUses, over, baseWrites, items.offByBody);
   if (unequips.length) at.target.afterLand(() => { void runItemEventRuns(at, unequips, totals); });
 }
@@ -309,7 +310,7 @@ export function landEffectWrites(at: ScriptLanding, step: LandStep, writes: read
  *  unequips, fires When Unequipped and writes the Body line now, as a Traits tab toggle does (Q56). */
 export function settleBodyWrites(at: ScriptLanding, step: LandStep, totals: ActionTotals, baseWrites?: Record<string, BodyPick>): void {
   const reads = at.reads(step.state);
-  const settled = settleLive(step.state, reads, at.port, baseWrites);
+  const settled = settleLive(step.state, reads, baseWrites);
   if (!settled) return;
   const events = commitGatedTraits(step, reads, at.port, settled.result, { kind: 'script' }, settled.from);
   at.target.afterLand(() => { void runCommittedEvents(at, events, totals); });

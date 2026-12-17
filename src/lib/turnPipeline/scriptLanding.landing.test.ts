@@ -9,6 +9,7 @@ import { fakeScriptLanding, type FakeLandingOptions } from '@/test/scriptLanding
 import { openOutputRun } from '@/lib/outputRun';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
 import { phValues } from '@/test/placeholderValues';
+import { partOf } from '@/lib/scope';
 import type { Dictionary, Effect, MediaList, Placeholder, Script, ScriptTiming, Trait } from '@/types';
 
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
@@ -73,7 +74,7 @@ describe('the live landing', () => {
     expect(state.itemInstances.map((c) => c.item.kind === 'item' && c.item.itemId)).toEqual(['sword', 'gem']);
     expect(Object.values(state.modifiers).flat().map((copy) => copy.origin)).toEqual([{ kind: 'effect', effectId: 'fx-poison' }]);
     expect(state.bodies.base?.[rook.id]).toEqual({ kind: 'body', id: 'humanoid' });
-    expect(fake.calls.find((c) => c.name === 'barDeltas')?.args).toEqual([{ strength: 3 }]);
+    expect(partOf(state.statDeltas.recent, null)).toEqual({ strength: 3 });
     // An After the AI run is no share of the runs before the AI.
     expect(fake.beforeBoxShare()).toEqual({});
     // The landed world writes leave out what the land step took.
@@ -165,7 +166,9 @@ describe('the before-box share of the bar deltas', () => {
     const after = assembleScriptRun(world(plus('after')), livePlaythrough([strength(9)], []), { ...inputOf('after'), before: [strength(9)], afterAsks: [strength(9)] });
     landScriptRun(fake.landing, after, await runStatCodeTurn(after.turn), { mode: 'live' });
     expect(fake.beforeBoxShare()).toEqual({ strength: 3 });
-    expect(fake.calls.filter((c) => c.name === 'barDeltas').map((c) => c.args[0])).toEqual([{ strength: 1 }, { strength: 1 }, { strength: 1 }, { strength: 1 }]);
+    // Each of the four runs adds its change to the chips and the bands.
+    expect(partOf(fake.state().statDeltas.recent, null)).toEqual({ strength: 4 });
+    expect(partOf(fake.state().statDeltas.held, null)).toEqual({ strength: 4 });
     expect(fake.lands()).toBe(4);
   });
 });

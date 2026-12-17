@@ -4,8 +4,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { statReroll, type StatRerollHandle } from './turnReplay';
-import { fakeStatRerollPort, type RerollLive } from './statRerollFakePort';
-import { fakeTurnLandingPort, type FakePortOptions } from './turnLandingFakePort';
+import { fakeStatRerollPort, type RerollLive } from '@/test/statRerollFakePort';
+import { fakeTurnLandingPort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { call, fakeReplayPort, mark, nerve, preTurnState, trace, turnWith, WORLD } from '@/test/turnReplayFixture';
 import { writeMemory } from '@/lib/memoryUndo';
 import { scoped } from '@/lib/scope';

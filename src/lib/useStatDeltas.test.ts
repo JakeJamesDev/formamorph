@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSyncExternalStore } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { CHIP_MS, DRAIN_MS, FADE_MS, NO_DELTAS, rowDelta, useStatDeltas, type FollowedStatDeltas } from './useStatDeltas';
+import { createSliceStore } from './sliceStore';
+import { NO_STAT_DELTAS } from './statDeltaState';
 
 const ASH = 'ash';
 
-const setup = (initial: FollowedStatDeltas = {}) => renderHook(
-  ({ followed }: { followed: FollowedStatDeltas }) => useStatDeltas(followed),
-  { initialProps: { followed: initial } },
-);
+const setup = (initial: FollowedStatDeltas = {}) => {
+  const store = createSliceStore({ statDeltas: NO_STAT_DELTAS });
+  return renderHook(
+    ({ followed }: { followed: FollowedStatDeltas }) => useStatDeltas(store, useSyncExternalStore(store.subscribe, () => store.get('statDeltas')), followed),
+    { initialProps: { followed: initial } },
+  );
+};
 const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 describe('useStatDeltas', () => {

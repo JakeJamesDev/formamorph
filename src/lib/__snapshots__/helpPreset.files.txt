@@ -518,6 +518,7 @@ src/lib/statCodeTurn.ts
 src/lib/statCodeVariableTree.ts
 src/lib/statCodeWriteScan.ts
 src/lib/statContext.ts
+src/lib/statDeltaState.ts
 src/lib/statDescriptorGeometry.ts
 src/lib/statDescriptors.ts
 src/lib/statGates.ts

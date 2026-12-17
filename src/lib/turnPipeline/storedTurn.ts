@@ -1,5 +1,6 @@
 import type { SandboxTurn } from '@/lib/statCodeExecutor';
-import type { AITurnResult } from '@/types';
+import { parseTurnContent } from '@/lib/turnDigest';
+import type { AITurnResult, ChatMessage } from '@/types';
 
 /** A turn as its first text is stored, ahead of its landing. A turn stopped there keeps its empty script record. */
 export const startedTurn = (narration: string, turnId: string | undefined): AITurnResult =>
@@ -17,3 +18,20 @@ export const aiChoicesOf = (stored: AITurnResult): string[] => stored.aiChoices 
  *  when a script changed it. */
 export const choicesPatch = (aiChoices: readonly string[], scripted: readonly string[] | undefined): Pick<AITurnResult, 'choices' | 'aiChoices'> =>
   (scripted ? { choices: [...scripted], aiChoices: [...aiChoices] } : { choices: [...aiChoices], aiChoices: undefined });
+
+/** `history` with `patch` laid over its latest assistant turn; unchanged when the tail is no assistant turn. */
+export const withLatestTurnPatched = (history: readonly ChatMessage[], patch: Partial<AITurnResult>): ChatMessage[] => {
+  const updated = [...history];
+  const i = updated.length - 1;
+  const cur = i >= 0 && updated[i].role === 'assistant' ? parseTurnContent(updated[i].content) : null;
+  if (cur) updated[i] = { role: 'assistant', content: JSON.stringify({ ...cur, ...patch }) };
+  return updated;
+};
+
+/** `history` with its latest message replaced by `turn` when that message is an assistant turn. */
+export const withLatestTurnStored = (history: readonly ChatMessage[], turn: AITurnResult): ChatMessage[] => {
+  const updated = [...history];
+  const i = updated.length - 1;
+  if (i >= 0 && updated[i].role === 'assistant') updated[i] = { role: 'assistant', content: JSON.stringify(turn) };
+  return updated;
+};

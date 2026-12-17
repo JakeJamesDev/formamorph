@@ -14,7 +14,7 @@ const landingAt = (value: number) => fakeScriptLanding({
 describe('a trait and item settle over the store', () => {
   it('finds nothing to settle while every gate still holds', () => {
     const fake = landingAt(6);
-    expect(settleLive(fake.store.snapshot(), fake.landing.reads(fake.store.snapshot()), fake.landing.port)).toBeNull();
+    expect(settleLive(fake.store.snapshot(), fake.landing.reads(fake.store.snapshot()))).toBeNull();
   });
 
   it('writes the traits and items it settled in one land step, names the cascade, and hands back the unequip', () => {
@@ -22,7 +22,7 @@ describe('a trait and item settle over the store', () => {
     let events: readonly unknown[] = [];
     fake.landing.target.land((step) => {
       const reads = fake.landing.reads(step.state);
-      const settled = settleLive(step.state, reads, fake.landing.port)!;
+      const settled = settleLive(step.state, reads)!;
       events = commitGatedTraits(step, reads, fake.landing.port, settled.result, { kind: 'script' }, settled.from);
       // A later read in the same step sees the settle.
       expect(step.state.disabledTraitIds).toEqual(['bold']);
@@ -32,6 +32,6 @@ describe('a trait and item settle over the store', () => {
     expect(fake.state().itemInstances[0].equipped).toBeUndefined();
     expect(events).toEqual([expect.objectContaining({ timing: 'unequipped', itemId: 'sword' })]);
     expect(fake.log).toContain('Trait switched off: Bold');
-    expect(fake.calls.find((call) => call.name === 'traitCascade')?.args[0]).toEqual({ off: ['Bold'], because: { kind: 'script' } });
+    expect(fake.state().traitCascade).toEqual({ off: ['Bold'], because: { kind: 'script' } });
   });
 });

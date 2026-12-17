@@ -21,18 +21,9 @@ import type { Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { traitStatRows } from '@/lib/traitRows';
 import { readoutUnit } from '@/lib/regenUnits';
 import { formatList } from '@/i18n/formatLocale';
-import type { CascadeReason } from '@/lib/cascadeReason';
+import type { CascadeReason, TraitCascade } from '@/lib/cascadeReason';
 
-/** What the last selection change turned off, by name, and the pick that caused it; or, after a Preset click,
- *  the value applied, the traits it turned on and off, and the rows it could not apply or set. */
-export type TraitCascade =
-  | { kind?: 'cascade'; off: string[]; because: CascadeReason }
-  | {
-    kind: 'preset'; value: string; on: string[]; off: string[];
-    /** The persona and Starting Location the click changed to; absent when unchanged. */
-    persona?: string; location?: string;
-    traitsNotApplied: string[]; notSet: string[];
-  };
+export type { TraitCascade } from '@/lib/cascadeReason';
 
 const LISTED_NAMES = 6;
 

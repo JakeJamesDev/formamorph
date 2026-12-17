@@ -2,6 +2,7 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
+import { partOf } from '@/lib/scope';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, type ScriptRunInput, type TurnCodeState } from './scriptLanding';
 import { turnScripts, type HeldOutputRun, type LiveOutputSource, type TurnRunInput } from './scriptLandingTurn';
@@ -60,7 +61,9 @@ describe('the stat changes', () => {
     expect(landed).not.toBeNull();
     // The response lands, then the batch lands, each through its own land step.
     expect(fake.lands()).toBe(2);
-    expect(fake.steps()).toEqual(['statDiagnostics', 'log', 'log', 'showStatDeltas', 'log', 'callouts', 'barDeltas']);
+    expect(fake.steps()).toEqual(['statDiagnostics', 'log', 'log', 'showStatDeltas', 'log', 'callouts']);
+    // The batch's own change joins the bar deltas.
+    expect(partOf(fake.state().statDeltas.recent, null)).toEqual({ strength: 1 });
     // The batch read the response's 8 and wrote 9 over it.
     expect(assembled[0]).toMatchObject({ before: [strength(6)], afterAsks: [{ id: 'strength', value: 8 }], timing: 'after', base: null });
     expect(fake.state().globalStats).toMatchObject([{ id: 'strength', value: 9 }]);
