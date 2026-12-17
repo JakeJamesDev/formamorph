@@ -351,6 +351,8 @@ describe('Character Mentions on the device', () => {
       first.server.requests.length = 0;
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      // The run queues behind real async work, so load can hold its manifest request past any fixed wait.
+      await vi.waitFor(() => expect(first.server.requests).toContain(`${ORIGIN}manifest.json`));
       await quiet();
       await idle(r);
       expect(r.controller.getState()).toMatchObject({ model: 'big', version: 1 });
