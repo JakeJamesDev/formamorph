@@ -61,6 +61,14 @@ const full = tooLong ? ['run', ...options.vitest] : ['related', '--run', ...opti
 const { status, results, selectionResults, rerunGreen } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
 if (plan) writeRecord(nextRecord(before, treeState(base), plan, selectionResults));
 writeGateNote(testNote(planLine || sizeLine, results, rerunGreen));
+const project = options.vitest[0] === '--project' ? options.vitest[1] : null;
+if (project) {
+  const ran = new Set(also);
+  for (const [name, files] of Object.entries(listTests(selection, []).projects ?? {})) {
+    const left = files.filter((file) => !ran.has(file)).length;
+    if (name !== project && left) console.log(`Not run here: ${left} related ${name} test file${left === 1 ? '' : 's'}.`);
+  }
+}
 const missing = unreported(plan, selectionResults);
 if (status === 0 && missing.length) console.log(['\nRed: planned test files that never ran:', ...capLines(missing.map((file) => `  ${file}`))].join('\n'));
 process.exit(status || (missing.length ? 1 : 0));

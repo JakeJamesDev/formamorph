@@ -74,6 +74,17 @@ describe('the gate with --also', () => {
     expect(ran).toEqual(['src/a.test.ts']);
   }, 60_000);
 
+  it('counts the related files of the other project that a project run leaves out', () => {
+    const { status, stdout } = gate(['--project', 'node']);
+    expect(status).toBe(0);
+    expect(stdout.split(/\r?\n/).filter((line) => line.startsWith('Not run here'))).toEqual(['Not run here: 1 related dom test file.']);
+  }, 60_000);
+
+  it('counts no file that --also ran, and prints no count for a whole run', () => {
+    expect(gate(['--project', 'node', '--also', 'src/near.test.mjs']).stdout).not.toContain('Not run here');
+    expect(gate([]).stdout).not.toContain('Not run here');
+  }, 60_000);
+
   it('adds the named files of another project to a node run, though the change reaches neither', () => {
     const { status, stdout, ran } = gate(['--project', 'node', '--also', GUARD, '--also', OTHER_GUARD]);
     expect(status).toBe(0);
