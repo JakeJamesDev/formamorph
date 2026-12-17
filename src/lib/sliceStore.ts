@@ -148,6 +148,7 @@ export function createSliceStore<S extends object>(initial: S): SliceStore<S> {
     return step.commit();
   };
 
+  // fromEntries loses the per-key types; one setter per key of `initial` matches SliceSetters<S>.
   const setters = Object.freeze(Object.fromEntries(
     Object.keys(initial).map((key) => [key, (update: SliceUpdate<S[keyof S]>) => write(key as keyof S, update)]),
   )) as unknown as SliceSetters<S>;
