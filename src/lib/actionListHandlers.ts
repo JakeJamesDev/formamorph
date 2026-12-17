@@ -67,10 +67,10 @@ export interface PersonaPort<W, S> {
   worldBefore(snapshot: S): { from: W; seeded: readonly string[] | null };
   set(ref: PersonaRef): void;
   /**
-   * Settles the traits onto `ref` from `from`, through the newest render. `seeded` overrides the owners that had
-   * their start. The runs it started.
+   * Settles the traits onto `ref` from `from`. `seeded` overrides the owners that had their start. `asBefore` reads
+   * the state as it stood before `set`. The runs it started.
    */
-  settle(ref: PersonaRef, name: string | null, from: W, seeded?: readonly string[] | null): Promise<unknown>;
+  settle(ref: PersonaRef, name: string | null, from: W, seeded?: readonly string[] | null, asBefore?: boolean): Promise<unknown>;
   /** The act-only extra: a new persona clears every item redo. */
   clearRedos(): void;
 }
@@ -90,8 +90,10 @@ export const personaHandler = <W, S>(port: PersonaPort<W, S>): ActionHandler<'pe
     if (!ref) return 'unlanded';
     const from = port.world();
     port.set(ref);
-    const settle = () => port.settle(ref, facts.to.name, from);
-    return ref.source === 'library' ? { facts, awaits: { key: personaKey(ref), settle } } : { facts, runs: settle() };
+    // A world persona settles in the same tick, as it stood before the move; a library one once it has loaded.
+    return ref.source === 'library'
+      ? { facts, awaits: { key: personaKey(ref), settle: () => port.settle(ref, facts.to.name, from) } }
+      : { facts, runs: port.settle(ref, facts.to.name, from, undefined, true) };
   },
   actOnly: () => port.clearRedos(),
 });

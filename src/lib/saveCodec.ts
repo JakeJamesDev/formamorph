@@ -24,6 +24,7 @@ import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
 import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, type PlaythroughState } from './playthroughState';
+import type { SliceAccess } from './sliceStore';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
@@ -271,6 +272,18 @@ export const KEPT_ON_TURN_RESTORE = [
   // The look is a viewing preference.
   'characterData',
 ] as const satisfies readonly (keyof PlaythroughState)[];
+
+/** Writes each of `slices` into `at`, except the `kept` ones. */
+export function writeSlices(
+  at: Pick<SliceAccess<PlaythroughState>, 'set'>, slices: Partial<PlaythroughState>, kept: readonly (keyof PlaythroughState)[] = [],
+): void {
+  const skip: ReadonlySet<keyof PlaythroughState> = new Set(kept);
+  // A present key holds the slice's own value, so an `undefined` there is one the slice allows.
+  const write = <K extends keyof PlaythroughState>(key: K) => at.set(key, slices[key] as PlaythroughState[K]);
+  for (const key of Object.keys(slices) as (keyof PlaythroughState)[]) {
+    if (!skip.has(key)) write(key);
+  }
+}
 
 /** The slices a loaded save leaves at their live values. */
 export const KEPT_ON_LOAD = [

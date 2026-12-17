@@ -42,7 +42,7 @@ function setup(kind?: (typeof ALL)[number]['kind'], options: Parameters<typeof r
   const runner = createActionListRunner(() => fake.port);
   return { fake, runner };
 }
-const entries = (fake: FakeRunnerPort) => fake.render().map((entry) => ({ facts: entry.facts, snapshots: entry.snapshots }));
+const entries = (fake: FakeRunnerPort) => fake.list().map((entry) => ({ facts: entry.facts, snapshots: entry.snapshots }));
 
 describe.each(ALL)('a $kind action through the Runner', ({ kind, act }) => {
   it('snapshots before it lands and lists after, with that snapshot', () => {
@@ -74,7 +74,7 @@ describe.each(ALL)('a $kind action through the Runner', ({ kind, act }) => {
     const { fake, runner } = setup(kind, { unlanded: true });
     expect(runner.act(act)).toBe('unlanded');
     expect(fake.calls).not.toContain('write');
-    expect(fake.render()).toEqual([]);
+    expect(fake.list()).toEqual([]);
   });
 });
 
@@ -82,20 +82,18 @@ describe.each(KINDS)('a $kind action that reverses the newest entry', ({ kind, a
   it('restores that entry’s snapshot instead of landing, and drops it', () => {
     const { fake, runner } = setup(kind);
     runner.act(act);
-    fake.render();
     fake.calls.length = 0;
     expect(runner.act(back)).toBe('reversed');
     expect(fake.calls).toEqual(['write', 'restore:s1']);
-    expect(fake.render()).toEqual([]);
+    expect(fake.list()).toEqual([]);
   });
 
   it('lands when an entry of another kind is newest', () => {
     const { fake, runner } = setup(kind);
     runner.act(act);
     runner.act(OPTION);
-    fake.render();
     expect(runner.act(back)).toBe('landed');
-    expect(fake.render()).toHaveLength(3);
+    expect(fake.list()).toHaveLength(3);
   });
 });
 
@@ -106,7 +104,7 @@ describe('an Option change back to its start', () => {
     fake.calls.length = 0;
     expect(runner.act({ kind: 'option', option: { id: 'o', name: 'O' }, from: Y, to: X })).toBe('landed');
     expect(fake.calls).not.toContain('restore:s1');
-    expect(fake.render()).toEqual([]);
+    expect(fake.list()).toEqual([]);
   });
 });
 
@@ -126,7 +124,7 @@ describe('busy', () => {
     let notes = 0;
     runner.subscribe(() => { notes += 1; });
     runner.act(KINDS[0].act);
-    expect(fake.render()).toHaveLength(1);
+    expect(fake.list()).toHaveLength(1);
     expect(runner.busy()).toBe(true);
     expect(runner.act(KINDS[2].act)).toBe('refused');
     expect(runner.undo()).toBeNull();
@@ -153,7 +151,7 @@ describe('two acts in one tick', () => {
     const { fake, runner } = setup();
     runner.act({ kind: 'travel', from: A, to: B });
     runner.act({ kind: 'travel', from: B, to: C });
-    expect(fake.render().map((entry) => entry.facts)).toEqual([{ kind: 'travel', from: A, to: B }, { kind: 'travel', from: B, to: C }]);
+    expect(fake.list().map((entry) => entry.facts)).toEqual([{ kind: 'travel', from: A, to: B }, { kind: 'travel', from: B, to: C }]);
   });
 
   it('reverse the first one when the second goes straight back', () => {
@@ -162,7 +160,7 @@ describe('two acts in one tick', () => {
     runner.act({ kind: 'travel', from: B, to: C });
     expect(runner.act({ kind: 'travel', from: C, to: B })).toBe('reversed');
     expect(fake.calls.at(-1)).toBe('restore:s2');
-    expect(fake.render().map((entry) => entry.facts)).toEqual([{ kind: 'travel', from: A, to: B }]);
+    expect(fake.list().map((entry) => entry.facts)).toEqual([{ kind: 'travel', from: A, to: B }]);
   });
 });
 
@@ -171,11 +169,10 @@ describe('undo', () => {
     const { fake, runner } = setup('trait', { extras: true });
     runner.act(KINDS[0].act);
     runner.act(KINDS[1].act);
-    fake.render();
     fake.calls.length = 0;
     expect(runner.undo()).toEqual(KINDS[1].act);
     expect(fake.calls).toEqual(['write', 'restore:s2', 'undo:trait']);
-    expect(fake.render().map((entry) => entry.facts)).toEqual([KINDS[0].act]);
+    expect(fake.list().map((entry) => entry.facts)).toEqual([KINDS[0].act]);
   });
 
   it('answers null on an empty list', () => {
@@ -187,10 +184,9 @@ describe('undo', () => {
   it('is refused on a past page', () => {
     const { fake, runner } = setup();
     runner.act(KINDS[0].act);
-    fake.render();
     fake.flags.viewingPast = true;
     expect(runner.undo()).toBeNull();
-    expect(fake.render()).toHaveLength(1);
+    expect(fake.list()).toHaveLength(1);
   });
 });
 
@@ -241,11 +237,10 @@ describe('dispose', () => {
   it('refuses acts and undo after it', () => {
     const { fake, runner }: { fake: FakeRunnerPort; runner: ActionListRunner } = setup();
     runner.act(KINDS[2].act);
-    fake.render();
     runner.dispose();
     expect(runner.act(KINDS[1].act)).toBe('refused');
     expect(runner.undo()).toBeNull();
-    expect(fake.render()).toHaveLength(1);
+    expect(fake.list()).toHaveLength(1);
   });
 });
 
@@ -267,7 +262,6 @@ describe('a re-land after a stat re-roll', () => {
    */
   function relandSetup(list: ListedAction<string>[], options: { unlanded?: ListedActionKind[]; runs?: () => Promise<unknown> } = {}) {
     const fake = fakeRunnerPort(list);
-    fake.render();
     fake.states.b1 = state({ locationId: 'harbor', weather: 'rain' });
     for (const id of ['b1', 'b2']) fake.personas[id] = ASH;
     fake.personas.b3 = MIRA;
@@ -292,16 +286,16 @@ describe('a re-land after a stat re-roll', () => {
     const { fake, runner, landed } = relandSetup(LIST);
     await runner.reland(new AbortController().signal);
     expect(fake.calls).toEqual([
-      'render', 'lay:harbor',
-      'render', `takeSnapshot:${personaKey(ASH)}`, 'land:trait',
-      'render', `takeSnapshot:${personaKey(ASH)}`, 'land:persona',
-      'render', `takeSnapshot:${personaKey(MIRA)}`, 'land:travel',
+      'lay:harbor',
+      `takeSnapshot:${personaKey(ASH)}`, 'land:trait',
+      `takeSnapshot:${personaKey(ASH)}`, 'land:persona',
+      `takeSnapshot:${personaKey(MIRA)}`, 'land:travel',
       'write',
     ]);
     expect(landed.map((l) => [l.kind, l.persona])).toEqual([
       ['trait', personaKey(ASH)], ['persona', personaKey(MIRA)], ['travel', personaKey(MIRA)],
     ]);
-    expect(fake.render().map((e) => [e.id, e.facts, e.snapshots])).toEqual([['e1', BOLD, ['s1']], ['e2', TO_MIRA, ['s2']], ['e3', TRAVEL, ['s3']]]);
+    expect(fake.list().map((e) => [e.id, e.facts, e.snapshots])).toEqual([['e1', BOLD, ['s1']], ['e2', TO_MIRA, ['s2']], ['e3', TRAVEL, ['s3']]]);
   });
 
   it('never runs an act-only extra', async () => {
@@ -315,7 +309,7 @@ describe('a re-land after a stat re-roll', () => {
     await runner.reland(new AbortController().signal);
     expect(fake.calls.filter((call) => call === 'land:trait')).toHaveLength(2);
     expect(fake.calls.filter((call) => call.startsWith('log:'))).toEqual([`log:${i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ facts: BOLD, count: 1 }) })}`]);
-    expect(fake.render().map((e) => e.facts)).toEqual([TRAVEL]);
+    expect(fake.list().map((e) => e.facts)).toEqual([TRAVEL]);
   });
 
   it('chains a clock entry from the re-rolled turn’s end, through the clock handler with the stop signal', async () => {
@@ -324,7 +318,7 @@ describe('a re-land after a stat re-roll', () => {
     const play = new AbortController();
     await runner.reland(play.signal);
     expect(landed).toEqual([{ kind: 'clock', persona: personaKey(MIRA), signal: play.signal }]);
-    expect(fake.render().map((e) => e.facts)).toEqual([{ kind: 'clock', from: 20, to: 22 }]);
+    expect(fake.list().map((e) => e.facts)).toEqual([{ kind: 'clock', from: 20, to: 22 }]);
   });
 
   it('is busy while it runs, with no guard', async () => {
@@ -358,7 +352,7 @@ describe('a re-land after a stat re-roll', () => {
     run.resolve();
     await done;
     expect(fake.calls).not.toContain('write');
-    expect(fake.render()).toEqual(one);
+    expect(fake.list()).toEqual(one);
   });
 
   it.each(STOPS)('logs no drop at %s during the runs of an entry’s last repeat after an unlanded one', async (_, stop) => {
@@ -389,13 +383,13 @@ describe('a re-land after a stat re-roll', () => {
     await done;
     expect(fake.calls.filter((call) => call.startsWith('land:'))).toEqual(['land:trait']);
     expect(fake.calls).not.toContain('write');
-    expect(fake.render()).toEqual(LIST);
+    expect(fake.list()).toEqual(LIST);
   });
 
   it('lands nothing when the list is empty', async () => {
     const { fake, runner } = relandSetup([]);
     await runner.reland(new AbortController().signal);
-    expect(fake.calls).toEqual(['render']);
+    expect(fake.calls).toEqual([]);
   });
 });
 
@@ -409,7 +403,6 @@ describe('the page reads', () => {
     ({ id, facts, count: 1, hidden: false, snapshots: [snapshot] });
   function pages(list: ListedAction<string>[]) {
     const fake = fakeRunnerPort(list);
-    fake.render();
     fake.states.b1 = state({ locationId: 'harbor', weather: 'rain', entityPositions: { ash: 'harbor' }, gameTime: 10, playerNotes: 'old' });
     fake.states.b2 = state({ locationId: 'harbor', weather: 'fog', gameTime: 12, playerNotes: 'old' });
     return createActionListRunner(() => fake.port);

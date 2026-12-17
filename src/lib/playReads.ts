@@ -429,6 +429,10 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const at = resolvers(on);
     return playNamesOf(at.pinSet, at);
   };
+  const places = () => {
+    const on = inPlay();
+    return placesOf(on, namesOf(on));
+  };
   const cast = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => playCastOf(state, world, context.libraryPersona, names, on);
   const chosenTraits = (names: PlayNames = namesOf()) => refreshChosenTraits(state.globalTraits, names.traits(world.traits));
   const traitState = () => {
@@ -630,6 +634,14 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       const held = cast();
       return personaEntities(held.persona?.entity, held.traitEntities, state.personaRef);
     },
+    /** The resolved places in play. */
+    places,
+    /** Where the player stands, its name resolved; the stored copy for a location the world no longer has. */
+    location: (): GameLocation | null => {
+      const at = state.currentLocation;
+      if (!at) return null;
+      return places().locations.find((l) => l.id === at.id) ?? at;
+    },
     statEnabled: () => activeStatEnabled(state.globalStats, statsOffFor(inPlay().offStats, null)),
     standings: () => standingsOf(state),
     positionWorld: (now: number, playerAt: string | undefined) => {
@@ -643,3 +655,6 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     },
   };
 }
+
+/** The derived reads over one state, with the play inputs bound. */
+export type PlayReads = ReturnType<typeof createPlayReads>;

@@ -1,9 +1,8 @@
 /**
- * A recording fake of the Action List Runner's effects port, for tests at the module's interface. The list lives
- * in a fake context that applies queued writes only at `render()`, as React does; the Runner reads it through the
- * real list cell. Snapshots are strings: `s1`, `s2`, …
+ * A recording fake of the Action List Runner's effects port, for tests at the module's interface. A list write
+ * applies at once, as a store write does. Snapshots are strings: `s1`, `s2`, …
  */
-import { createListCell, type ActionHandler, type ActionHandlers, type ActionListRunnerPort, type ListUpdate } from '@/lib/actionListRunner';
+import { type ActionHandler, type ActionHandlers, type ActionListRunnerPort, type ListUpdate } from '@/lib/actionListRunner';
 import type { ListedAction, ListedActionKind } from '@/lib/actionList';
 import { personaKey } from '@/lib/personaPick';
 import type { GameState, PersonaRef } from '@/types';
@@ -12,11 +11,11 @@ export interface FakeRunnerPort {
   port: ActionListRunnerPort<string>;
   /**
    * Port calls and handler calls in order: `takeSnapshot`, `restore:s1`, `land:clock`, `write`, `undo:stat`,
-   * `render`, `lay:<locationId>`, `log:<line>`. A snapshot taken with a persona records `takeSnapshot:<persona key>`.
+   * `lay:<locationId>`, `log:<line>`. A snapshot taken with a persona records `takeSnapshot:<persona key>`.
    */
   calls: string[];
-  /** Applies the queued writes to the fake context and syncs the cell, as a render does. */
-  render(): ListedAction<string>[];
+  /** The list now. */
+  list(): ListedAction<string>[];
   flags: { aiRuns: boolean; viewingPast: boolean; viewLeft: boolean };
   handlers: ActionHandlers<string>;
   /** The game state and persona each snapshot holds, for the reads a re-land and the page reads make. */
@@ -43,9 +42,7 @@ export function recordingHandler<K extends ListedActionKind>(
 
 export function fakeRunnerPort(initial: ListedAction<string>[] = []): FakeRunnerPort {
   const calls: string[] = [];
-  let context = initial;
-  let queued: ListUpdate<string>[] = [];
-  const cell = createListCell<string>((update) => { queued.push(update); }, context);
+  let list = initial;
   const flags = { aiRuns: false, viewingPast: false, viewLeft: false };
   const handlers: ActionHandlers<string> = {};
   const states: Record<string, GameState> = {};
@@ -53,15 +50,9 @@ export function fakeRunnerPort(initial: ListedAction<string>[] = []): FakeRunner
   const game = { now: 0, persona: null as PersonaRef | null };
   let snapshots = 0;
   let ids = 0;
-  const render = () => {
-    for (const update of queued) context = update(context);
-    queued = [];
-    cell.sync(context);
-    return context;
-  };
   const port: ActionListRunnerPort<string> = {
-    readList: cell.read,
-    writeList: (update) => { calls.push('write'); cell.write(update); },
+    readList: () => list,
+    writeList: (update: ListUpdate<string>) => { calls.push('write'); list = update(list); },
     aiRuns: () => flags.aiRuns,
     viewingPast: () => flags.viewingPast,
     viewLeft: () => flags.viewLeft,
@@ -85,8 +76,7 @@ export function fakeRunnerPort(initial: ListedAction<string>[] = []): FakeRunner
     clockNow: () => game.now,
     calendar: () => undefined,
     layWorld: (state) => { calls.push(`lay:${state.locationId}`); },
-    awaitRender: async () => { calls.push('render'); render(); },
     log: (line) => { calls.push(`log:${line}`); },
   };
-  return { port, calls, flags, handlers, states, personas, game, render };
+  return { port, calls, flags, handlers, states, personas, game, list: () => list };
 }

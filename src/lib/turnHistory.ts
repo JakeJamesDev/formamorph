@@ -35,6 +35,11 @@ export function appendCurrentToHistory<S>(stateHistory: readonly S[], currentSta
   return [...stateHistory, currentState];
 }
 
+/** Two messages per turn: the player's action and the AI's reply. */
+export const MESSAGES_PER_PAGE = 2;
+/** The pages a history of `historyLength` messages fills, at least one. */
+export const pageCount = (historyLength: number) => Math.max(1, Math.ceil(historyLength / MESSAGES_PER_PAGE));
+
 /** The gameStates slot a post-turn snapshot belongs in, derived from the snapshot's *own* message-history
  *  length (two messages per turn). Indexing off the snapshot — not a closure variable that goes stale
  *  inside the async turn flow — keeps the slot aligned with the turn it represents. */

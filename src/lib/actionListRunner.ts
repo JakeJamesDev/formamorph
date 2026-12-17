@@ -75,8 +75,6 @@ export interface ActionListRunnerPort<S> {
   calendar(): WorldCalendar | undefined;
   /** Lays the location, weather and followers of `state` on the live game. */
   layWorld(state: GameState): void;
-  /** Resolves once the writes made so far have rendered (ADR-0020). */
-  awaitRender(): Promise<void>;
   log(line: string): void;
 }
 
@@ -144,8 +142,6 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
 
   const reland = async (signal: AbortSignal) => {
     const left = () => disposed || signal.aborted || portOf().viewLeft();
-    // The page's write is made before this call, so it renders first.
-    await portOf().awaitRender();
     const port = portOf();
     const list = port.readList();
     const first = list[0]?.snapshots[0];
@@ -168,8 +164,7 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
     };
     const relanded = await relandEntries(list, port.clockNow(), {
       // The re-roll leaves the persona as it is now, so each snapshot takes the persona from before its entry.
-      snapshot: async (entry) => {
-        await portOf().awaitRender();
+      snapshot: (entry) => {
         const before = entry.snapshots[0];
         return portOf().takeSnapshot(before === undefined ? null : portOf().personaOf(before));
       },
@@ -262,28 +257,6 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
     dispose() {
       disposed = true;
       listeners.clear();
-    },
-  };
-}
-
-/**
- * The list as the Runner reads it: the context's list with this tick's writes on top, so a read after a write
- * in the same tick sees it (Q14). `sync` runs during render.
- */
-export interface ListCell<S> {
-  sync(list: ActionList<S>): void;
-  read(): ActionList<S>;
-  write(update: ListUpdate<S>): void;
-}
-
-export function createListCell<S>(set: (update: ListUpdate<S>) => void, initial: ActionList<S> = []): ListCell<S> {
-  let current = initial;
-  return {
-    sync(list) { current = list; },
-    read: () => current,
-    write(update) {
-      current = update(current);
-      set(update);
     },
   };
 }

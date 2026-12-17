@@ -446,8 +446,8 @@ export const clockOffsetOf = <S>(list: readonly Pick<ListedAction<S>, 'facts'>[]
 
 /** How a stat re-roll lands the list's entries again. */
 export interface ListRelanding<S> {
-  /** The state before `entry`'s next landing, once the previous one has rendered. */
-  snapshot(entry: ListedAction<S>): Promise<S>;
+  /** The state before `entry`'s next landing. */
+  snapshot(entry: ListedAction<S>): S;
   /** Lands one clock edit for `entry`. False when the player left. */
   landClock(from: number, to: number, entry: ListedAction<S>): Promise<boolean>;
   /** Lands one repeat of any other entry: its facts as it landed now. */
@@ -471,7 +471,7 @@ export async function relandEntries<S>(
     if (entry.facts.kind === 'clock') {
       const from = now;
       const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
-      const snapshot = await steps.snapshot(entry);
+      const snapshot = steps.snapshot(entry);
       if (!sameStoryMinute(from, to, calendar) && !await steps.landClock(from, to, entry)) return null;
       next.push({ ...entry, facts: { kind: 'clock', from, to }, snapshots: [snapshot] });
       now = to;
@@ -480,7 +480,7 @@ export async function relandEntries<S>(
     let facts: ListedActionFacts | null = null;
     const snapshots: S[] = [];
     for (let repeat = 0; repeat < entry.count; repeat++) {
-      const snapshot = await steps.snapshot(entry);
+      const snapshot = steps.snapshot(entry);
       const landed = await steps.land(entry);
       if (landed === 'left') return null;
       if (landed === 'unlanded') continue;

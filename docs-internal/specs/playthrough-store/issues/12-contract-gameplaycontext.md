@@ -11,6 +11,8 @@ Model rationale: Default rule: deleting the old form once no caller remains, wit
 - [ ] GameplayContext holds no playthrough state and no playthrough setters.
 - [ ] The derived values and playthrough calls that tickets 10 and 11 left on GameplayContext (Q24) read from the store through hooks, so no game panel re-renders on a slice it does not read.
 - [ ] The game view holds no ref mirror of a store slice.
+- [ ] The runtime character ids are an unsaved slice. The follower book writers (`applyFollowerState`, `placeMoved`) live in a store module, not GameplayContext. The Action List landing takes them from there (Q33).
+- [ ] The Turn Landing's context holds no view helpers that close over render state (`positionWorldAt`, `moveByCode`, `takeEarlyGo`, the Inventory pass). They read the store, so the Action List's `clockLanding` dependency needs nothing from the view (Q33).
 - [ ] One mounted smoke test exists for each landing mode and each Listed Action kind.
 - [ ] ADR-0023 and the Playthrough Store glossary entry match the built code.
 

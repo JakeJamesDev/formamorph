@@ -16,7 +16,7 @@ import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUti
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, perSaveOf, stateSlicesOf, storedFormOf,
+  buildSaveRecord, buildStateSnapshot, decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, perSaveOf, stateSlicesOf, storedFormOf, writeSlices,
   type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
 import { offerContentUpdate } from '../lib/needsVersion';
@@ -31,10 +31,11 @@ import type { LookStats, LookTraits } from '../lib/avatarLook';
 import { correctedMentionReadings } from '../lib/coref/mentionCorrections';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
-import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
+import { MESSAGES_PER_PAGE, pageAssistantIndex, pageCount, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
 import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
-import { backfillEntityStats, entityStatDeltas, withEntityStatValue } from '../lib/entityStats';
+import { backfillEntityStats, entityStatDeltas } from '../lib/entityStats';
+import { writeManualEntityStat, writeManualGlobalStats } from '../lib/manualStatEdit';
 import { NO_HIDES, withHide, withStateHides } from '../lib/entityHides';
 import { withHideRead } from '../lib/turnPipeline/scriptBook';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
@@ -108,8 +109,6 @@ const NO_GENERIC_STATES: GenericStates = {};
 
 const EMPTY_ENTITY_STATS: EntityStatValues = {};
 
-const MESSAGES_PER_PAGE = 2;
-const pageCount = (historyLength: number) => Math.max(1, Math.ceil(historyLength / MESSAGES_PER_PAGE));
 /** The page on show: the latest unless the player paged back to `userPage`, clamped so a shrunk history can't strand it. */
 const pageOn = (historyLength: number, userPage: number | null) => {
   const total = pageCount(historyLength);
@@ -393,12 +392,7 @@ function useProvideGameplay(store: PlaythroughStore) {
     } catch (error) {
       return restoreFailed(error);
     }
-    const kept: ReadonlySet<keyof PlaythroughState> = new Set(opts?.keepLiveHistory ? KEPT_ON_TURN_RESTORE : []);
-    // A present key holds the slice's own value, so an `undefined` there is one the slice allows.
-    const write = <K extends keyof PlaythroughState>(key: K) => store.set(key, slices[key] as PlaythroughState[K]);
-    for (const key of Object.keys(slices) as (keyof PlaythroughState)[]) {
-      if (!kept.has(key)) write(key);
-    }
+    writeSlices(store, slices, opts?.keepLiveHistory ? KEPT_ON_TURN_RESTORE : []);
     afterRestore(gameState, !opts?.keepLiveHistory);
     return true;
   }, [store, restoreFailed, afterRestore]);
@@ -704,30 +698,13 @@ function useProvideGameplay(store: PlaythroughStore) {
     patchPageTurn(currentPage, (turn) => ({ ...turn, notes: text }));
   }, [currentPage, totalPages, patchPageTurn, setPlayerNotes]);
 
-  // A manual stat edit (the in-game slider) is authoritative post-turn state, so it must also update the
-  // current page's snapshot — the mechanical baseline a later regenerate of the *next* turn restores from
-  // (regenerateState reads gameStates[nextPage - 2] = this page's snapshot). Without this the edit lives
-  // only in `globalStats` and gets reverted on the next regenerate. Editing is disabled while viewing the
-  // past, so this always targets the latest snapshot; guarded so a not-yet-captured slot is left alone.
-  const commitManualStatEdit = useCallback((newStats: PlayerStat[]) => {
-    setGlobalStats(newStats);
-    const idx = currentPage - 1;
-    setGameStates((prev) => (idx >= 0 && idx < prev.length
-      ? placeSnapshot(prev, idx, { ...prev[idx], globalStats: newStats })
-      : prev));
-  }, [currentPage, setGlobalStats, setGameStates]);
+  // A manual stat edit patches the latest page's snapshot too (manualStatEdit.ts).
+  const commitManualStatEdit = useCallback((newStats: PlayerStat[]) => writeManualGlobalStats(store, newStats, currentPage), [store, currentPage]);
 
-  // The same for an entity's stat. The baseline moves with it, so the edit is not counted as the turn's change.
-  // Every write is absolute, so a burst of slider moves between renders lands on the last value without drift.
-  const commitManualEntityStatEdit = useCallback((ownerId: string, statId: string, value: number) => {
-    const turnChange = entityStatChanges[ownerId]?.[statId] ?? 0;
-    setEntityStats((prev) => withEntityStatValue(prev, ownerId, statId, value));
-    setEntityStatBaseline((prev) => withEntityStatValue(prev, ownerId, statId, value - turnChange));
-    const idx = currentPage - 1;
-    setGameStates((prev) => (idx >= 0 && idx < prev.length && prev[idx].entityStats
-      ? placeSnapshot(prev, idx, { ...prev[idx], entityStats: withEntityStatValue(prev[idx].entityStats, ownerId, statId, value) })
-      : prev));
-  }, [currentPage, entityStatChanges, setEntityStats, setEntityStatBaseline, setGameStates]);
+  // The same for an entity's stat.
+  const commitManualEntityStatEdit = useCallback(
+    (ownerId: string, statId: string, value: number) => writeManualEntityStat(store, ownerId, statId, value, currentPage), [store, currentPage],
+  );
 
   /** Hides `entityId` where the player stands, or shows it. The page's snapshot takes it too, so a re-roll of the next
    *  turn keeps it, and the page's own turn keeps the Hide its scripts read. A page snapshotted somewhere else is left
@@ -745,19 +722,6 @@ function useProvideGameplay(store: PlaythroughStore) {
     const was = page.entityHides?.[entityId];
     patchPageTurn(currentPage, (turn) => ({ ...turn, scriptBook: withHideRead(turn.scriptBook, entityId, was) }));
   }, [store, currentLocation, currentPage, gameStates, patchPageTurn, setEntityHides, setGameStates]);
-
-  // An undone manual edit puts the old value back into the current page's snapshot, which the edit patched.
-  const revertManualStatEditPage = useCallback((ownerId: string | null, statId: string, value: number) => {
-    const idx = currentPage - 1;
-    setGameStates((prev) => {
-      const page = prev[idx];
-      if (!page) return prev;
-      if (ownerId === null) {
-        return placeSnapshot(prev, idx, { ...page, globalStats: page.globalStats.map((s) => (s.id === statId ? { ...s, value } : s)) });
-      }
-      return page.entityStats ? placeSnapshot(prev, idx, { ...page, entityStats: withEntityStatValue(page.entityStats, ownerId, statId, value) }) : prev;
-    });
-  }, [currentPage, setGameStates]);
 
   const value = {
     characterData,
@@ -800,7 +764,7 @@ function useProvideGameplay(store: PlaythroughStore) {
     setGlobalStats,
     commitManualStatEdit,
     commitManualEntityStatEdit,
-    revertManualStatEditPage,
+    restoreFailed,
     globalTraits,
     setGlobalTraits,
     disabledTraitIds,

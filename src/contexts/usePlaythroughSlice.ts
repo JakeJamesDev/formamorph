@@ -12,18 +12,6 @@ export function usePlaythroughSliceOptional<K extends keyof PlaythroughState>(ke
   return useStoreSlice(usePlaythroughStoreOptional(), key);
 }
 
-/** The whole Playthrough Store state as this render holds it, through the same bridge. */
-export function usePlaythroughRenderState(): PlaythroughState {
-  const store = usePlaythroughStore();
-  const [state, setState] = useState(store.getSnapshot);
-  useLayoutEffect(() => {
-    const read = () => setState(store.getSnapshot());
-    read();
-    return store.subscribe(read);
-  }, [store]);
-  return state;
-}
-
 function useStoreSlice<K extends keyof PlaythroughState>(store: PlaythroughStore | null, key: K): PlaythroughState[K] | undefined {
   const [value, setValue] = useState(() => store?.get(key));
   // A setState bridge, as in the provider: a write schedules its render and never forces a sync one.

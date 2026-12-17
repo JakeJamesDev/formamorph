@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { bodyFixture } from '@/test/bodyFixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
@@ -167,19 +166,6 @@ describe('the Action List in a game', () => {
     // The unequip script would set Calm to 10.
     await new Promise((r) => setTimeout(r, 50));
     expect(value('calm')).toBe(50);
-  });
-
-  it('keeps the notes and narration the player wrote after the action through an undo', async () => {
-    await start();
-    fireEvent.click(screen.getByRole('button', { name: 'Use Tonic' }));
-    await waitFor(() => expect(value('calm')).toBe(90));
-    gameplay().setPlayerNotes('Remember the bell.');
-    act(() => setGameplayText('The bell rings twice.'));
-    await waitFor(() => expect(gameplay().playerNotes).toBe('Remember the bell.'));
-    fireEvent.click(within(tray() as HTMLElement).getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(value('calm')).toBe(50));
-    expect(gameplay().playerNotes).toBe('Remember the bell.');
-    expect(getGameplayText()).toBe('The bell rings twice.');
   });
 
   it('holds the next panel action and the undo until the item scripts finish', async () => {

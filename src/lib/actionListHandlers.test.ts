@@ -32,8 +32,7 @@ function setup({ stale = false } = {}) {
   });
   const runner = createActionListRunner(() => fake.port);
   for (const id of ['s1', 's2', 's3']) fake.states[id] = {} as GameState;
-  // `listed` also renders the queued list writes, which the Runner's undo reads.
-  const listed = () => fake.render().map((entry) => entry.facts);
+  const listed = () => fake.list().map((entry) => entry.facts);
   return {
     runner, fake, listed, revertPage, undone, commitGlobal, commitEntity,
     /** A re-roll moving Calm under the list. */
@@ -179,7 +178,7 @@ function inventory(start: ItemInstance[]) {
   const fake = fakeRunnerPort();
   Object.assign(fake.handlers, inventoryHandlers(port));
   const runner = createActionListRunner(() => fake.port);
-  return { runner, fake, port, applied, entries: () => fake.render(), instances: () => instances };
+  return { runner, fake, port, applied, entries: () => fake.list(), instances: () => instances };
 }
 /** Lets the Runner's run callbacks fire. */
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -260,7 +259,7 @@ describe('a persona change', () => {
   function setup() {
     let persona = ASH;
     let finish = () => {};
-    const settles = vi.fn((_ref: PersonaRef, _name: string | null, _from: string, _seeded?: readonly string[] | null) =>
+    const settles = vi.fn((_ref: PersonaRef, _name: string | null, _from: string, _seeded?: readonly string[] | null, _asBefore?: boolean) =>
       new Promise<void>((resolve) => { finish = resolve; }));
     const clearRedos = vi.fn();
     const fake = fakeRunnerPort();
@@ -282,9 +281,10 @@ describe('a persona change', () => {
   it('snapshots the old persona, then sets the new one and settles it from the old world', async () => {
     const game = setup();
     expect(game.runner.act(change(ASH, MIRA))).toBe('landed');
-    expect(game.fake.render()[0].snapshots).toEqual([personaKey(ASH)]);
+    expect(game.fake.list()[0].snapshots).toEqual([personaKey(ASH)]);
     expect(game.persona()).toEqual(MIRA);
-    expect(game.settles).toHaveBeenCalledWith(MIRA, 'Mira', `world under ${personaKey(ASH)}`);
+    // A world persona settles in the same tick, reading as it stood before the move.
+    expect(game.settles).toHaveBeenCalledWith(MIRA, 'Mira', `world under ${personaKey(ASH)}`, undefined, true);
     expect(game.runner.busy()).toBe(true);
     game.finish();
     await settle();
@@ -294,7 +294,7 @@ describe('a persona change', () => {
   it('lists the facts without the reference', () => {
     const game = setup();
     game.runner.act(change(ASH, MIRA));
-    expect(game.fake.render()[0].facts).not.toHaveProperty('ref');
+    expect(game.fake.list()[0].facts).not.toHaveProperty('ref');
   });
 
   it('clears the item redos on a new persona, and keeps them on a reverse', async () => {
@@ -303,7 +303,7 @@ describe('a persona change', () => {
     expect(game.clearRedos).toHaveBeenCalledTimes(1);
     game.finish();
     await settle();
-    game.fake.render();
+    game.fake.list();
     expect(game.runner.act(change(MIRA, ASH))).toBe('reversed');
     expect(game.clearRedos).toHaveBeenCalledTimes(1);
     expect(game.persona()).toEqual(ASH);
@@ -315,7 +315,7 @@ describe('a persona change', () => {
     game.runner.subscribe(() => { notes += 1; });
     expect(game.runner.act(change(ASH, WREN))).toBe('landed');
     expect(game.persona()).toEqual(WREN);
-    expect(game.fake.render()).toHaveLength(1);
+    expect(game.fake.list()).toHaveLength(1);
     expect(game.settles).not.toHaveBeenCalled();
     expect(game.runner.busy()).toBe(true);
     expect(game.runner.act(change(WREN, MIRA))).toBe('refused');
@@ -353,7 +353,7 @@ describe('a persona change', () => {
     game.runner.act(change(ASH, MIRA));
     game.finish();
     await settle();
-    game.fake.render();
+    game.fake.list();
     game.set.mockClear();
     game.settles.mockClear();
     const done = game.runner.reland(new AbortController().signal);
@@ -364,7 +364,7 @@ describe('a persona change', () => {
     expect(game.set).not.toHaveBeenCalled();
     expect(game.clearRedos).toHaveBeenCalledTimes(1);
     const { ref: _ref, ...facts } = change(ASH, MIRA);
-    expect(game.fake.render().map((entry) => entry.facts)).toEqual([facts]);
+    expect(game.fake.list().map((entry) => entry.facts)).toEqual([facts]);
   });
 
   it('finishes re-landing a library persona that is no longer live, with no load to wait for', async () => {
@@ -373,15 +373,15 @@ describe('a persona change', () => {
     game.runner.personaLoaded(personaKey(WREN));
     game.finish();
     await settle();
-    game.fake.render();
+    game.fake.list();
     game.runner.act(change(WREN, MIRA));
     game.finish();
     await settle();
-    game.fake.render();
+    game.fake.list();
     game.settles.mockImplementation(() => Promise.resolve());
     await game.runner.reland(new AbortController().signal);
     expect(game.runner.busy()).toBe(false);
     expect(game.settles).toHaveBeenCalledWith(WREN, 'Wren', `world under ${personaKey(ASH)}`, [`seeded at ${personaKey(ASH)}`]);
-    expect(game.fake.render()).toHaveLength(2);
+    expect(game.fake.list()).toHaveLength(2);
   });
 });

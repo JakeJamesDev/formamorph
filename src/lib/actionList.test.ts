@@ -625,7 +625,7 @@ describe('live entries landing again after a stat re-roll (Q14, Q16)', () => {
     let taken = 0;
     const leave = () => landed.length >= leaveAt;
     const next = await relandEntries(list, end, {
-      snapshot: async () => `r${taken++}`,
+      snapshot: () => `r${taken++}`,
       landClock: async (from, to) => {
         landed.push([from, to]);
         return !leave();

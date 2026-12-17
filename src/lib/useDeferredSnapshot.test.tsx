@@ -11,12 +11,12 @@ function setup(initialWatch: unknown) {
   const { result, rerender } = renderHook(
     ({ watch }: { watch: unknown }) => {
       const [live, setLive] = useState(1);
-      const { arm } = useDeferredSnapshot(watch, () => live, commit);
-      return { arm, setLive };
+      const { arm, flush } = useDeferredSnapshot(watch, () => live, commit);
+      return { arm, flush, setLive };
     },
     { initialProps: { watch: initialWatch } },
   );
-  return { commit, arm: () => result.current.arm(), setLive: (n: number) => result.current.setLive(n), rerender };
+  return { commit, arm: () => result.current.arm(), flush: () => result.current.flush(), setLive: (n: number) => result.current.setLive(n), rerender };
 }
 
 describe('useDeferredSnapshot', () => {
@@ -53,5 +53,22 @@ describe('useDeferredSnapshot', () => {
     act(() => { setLive(3); arm(); });
     expect(commit).toHaveBeenCalledTimes(1);
     expect(commit).toHaveBeenCalledWith(3);
+  });
+
+  // A stat re-roll flushes its page before the live list lands again, so those writes stay out of it.
+  // The snapshot reads a store, as the view's does, so a write is visible before any render.
+  it('takes an armed snapshot at flush, before later writes, and not again at the commit', () => {
+    const commit = vi.fn();
+    const store = { value: 1 };
+    const { result } = renderHook(() => useDeferredSnapshot('a', () => store.value, commit));
+    act(() => { store.value = 2; result.current.arm(); result.current.flush(); store.value = 5; });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledWith(2);
+  });
+
+  it('does nothing at flush when it was never armed', () => {
+    const { commit, flush } = setup('a');
+    act(() => flush());
+    expect(commit).not.toHaveBeenCalled();
   });
 });
