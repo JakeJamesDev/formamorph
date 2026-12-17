@@ -71,6 +71,7 @@ Q7 and Q11 were not asked. An amendment names the review claim whose evidence re
 | Q23 | (A11 evidence, reopens Q14) A fifth family, narration tools, takes memory, diary and read-aloud regenerate, the slash commands, the narration rescan and the mention correction. The location offer and the Action List tray join clock and panel actions. The family name Game Actions stands. |
 | Q24 | (A1, A2, A3 evidence, replaces Q19's order) Ticket order: the slice hook fix; the Game View Store; the panels read their own state behind stable wrappers; `React.memo` and the guard; then the handler bodies move into modules, one family per ticket. The guard catches staleness during the body moves. |
 | Q25 | (A7 evidence, confirms Q21's amendment under Q8) The deferred turn snapshot, the autosave after a turn and the regenerate re-send become steps of the turn action. Their internal order may change. The snapshot content and the saved bytes stay equal, and the player sees no change. |
+| Q26 | (ticket 01 question) The slice hook fix covers only the per-slice hooks. The Playthrough selector hook stays as it is: it already compares before it schedules a render. The whole-state hook leaves the game view in ticket 13. If ticket 06's guard shows an extra render from a selector reader, ticket 06 fixes it. |
 
 ## User Stories
 
