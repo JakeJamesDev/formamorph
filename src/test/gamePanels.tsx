@@ -1,12 +1,22 @@
 // Storage is real (in-memory) rather than mocked: GameDataProvider opens IndexedDB on mount, and the
 // model library behind the player VRM reads it too. Must be imported before anything touches `indexedDB`.
 import 'fake-indexeddb/auto';
-import { useEffect, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import { GameplayProvider, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { GameActionsContext, type GameActionsHost } from '@/contexts/GameActionsContext';
+import type { GameActions } from '@/lib/gameActions/bindGameActions';
+import { CLOCK_PANEL_SHAPE, type ClockPanelActions } from '@/lib/gameActions/clockPanelActions';
+import { NARRATION_TOOL_SHAPE, type NarrationToolActions } from '@/lib/gameActions/narrationToolActions';
+import { PAGE_HISTORY_SHAPE, type PageHistoryActions } from '@/lib/gameActions/pageHistoryActions';
+import { SCENE_IMAGE_SHAPE, type SceneImageActions } from '@/lib/gameActions/sceneImageActions';
+import { TURN_SHAPE, type TurnActions } from '@/lib/gameActions/turnActions';
+import type { FamilyShape } from '@/lib/gameActions/delegate';
+import { createPlayContext } from '@/lib/gameActions/playContext';
+import { createRunControl } from '@/lib/gameActions/runControl';
 import { deltasShown } from '@/lib/statDeltaState';
 import type { OwnerId } from '@/lib/scope';
 import type { PlaythroughStore } from '@/lib/playthroughState';
@@ -23,7 +33,7 @@ import { EMPTY_BOOK, type PositionBook } from '@/lib/positionEngine';
 import { placeAll, positionWorld } from '@/lib/positionPlay';
 import { resolveStartingLocation } from '@/lib/startingLocation';
 import { migrateWorld } from '@/lib/version';
-import type { AITurnResult, ChatMessage, Entity, EntityStatChanges, EntityStatValues, GameState, ItemInstance, PlayerStat, SceneEntity, Stat, Trait, World } from '@/types';
+import type { PersonaRef, AITurnResult, ChatMessage, Entity, EntityStatChanges, EntityStatValues, GameState, ItemInstance, PlayerStat, SceneEntity, Stat, Trait, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
@@ -46,11 +56,53 @@ import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
  * test put a panel into its "audio exists" state.
  */
 
-type MiddlePanelProps = ComponentProps<typeof MiddlePanel>;
+/** The Game Actions a panel takes from its context, kept here under today's handler prop names as spies. */
+type MiddleActionProps = TurnActions & SceneImageActions & PageHistoryActions
+  & Pick<NarrationToolActions, 'onRegenerateTTS' | 'onDismissCommandPreview' | 'onRescanNarration'>;
+type LeftActionProps = Pick<NarrationToolActions, 'onRegenerateMemory' | 'onRegenerateDiary'>;
+type RightActionProps = Partial<Pick<ClockPanelActions, 'onSetClock'>> & Pick<ClockPanelActions, 'onToggleTrait' | 'onChangeWorldOption' | 'onPersonaChange' | 'onDismissTraitCascade'>
+  & { onRegenerateStats: (page: number) => void };
+type ActionSpies = Partial<MiddleActionProps & LeftActionProps> & Partial<RightActionProps>;
+
+/** Methods that call the spy the latest render supplied, or one fresh spy kept for a test that left it out. */
+const familyOf = <T,>(shape: FamilyShape<T>, latest: () => Record<string, unknown>): T => {
+  const fallback: Record<string, unknown> = {};
+  return Object.fromEntries(Object.keys(shape).map((key) => [key, (...args: unknown[]) => {
+    const spy = latest()[key] ?? (fallback[key] ??= vi.fn());
+    return (spy as (...a: unknown[]) => unknown)(...args);
+  }])) as T;
+};
+
+/** A Game Actions host whose methods are the spies, and a fresh spy for any the test left out. */
+function recordingHost(latest: () => ActionSpies): GameActionsHost {
+  const bag = (): Record<string, unknown> => {
+    const spies = latest();
+    return { ...spies, handleRegenerateStats: spies.handleRegenerateStats ?? spies.onRegenerateStats };
+  };
+  const actions: GameActions = {
+    turn: familyOf(TURN_SHAPE, bag),
+    sceneImage: familyOf(SCENE_IMAGE_SHAPE, bag),
+    pageHistory: familyOf(PAGE_HISTORY_SHAPE, bag),
+    clockPanel: familyOf(CLOCK_PANEL_SHAPE, bag),
+    narrationTools: familyOf(NARRATION_TOOL_SHAPE, bag),
+  };
+  return { actions, runControl: createRunControl(), play: createPlayContext().play, refresh: () => {} };
+}
+
+/** Gives the panel its Game Actions from the spies; one host per mount. */
+// eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
+const WithActions = ({ spies, children }: { spies: ActionSpies; children: ReactNode }) => {
+  const latest = useRef(spies);
+  latest.current = spies;
+  const [host] = useState(() => recordingHost(() => latest.current));
+  return <GameActionsContext.Provider value={host}>{children}</GameActionsContext.Provider>;
+};
+
+type MiddlePanelProps = ComponentProps<typeof MiddlePanel> & MiddleActionProps;
 /** The rescan defaults to the view's real one, mounted by the harness, unless a case passes its own. */
 type HarnessMiddlePanelProps = Omit<MiddlePanelProps, 'onRescanNarration'> & Partial<Pick<MiddlePanelProps, 'onRescanNarration'>>;
-type LeftPanelProps = ComponentProps<typeof LeftPanel>;
-type RightPanelProps = ComponentProps<typeof RightPanel>;
+type LeftPanelProps = ComponentProps<typeof LeftPanel> & Partial<LeftActionProps>;
+type RightPanelProps = ComponentProps<typeof RightPanel> & RightActionProps;
 
 /** The live Gameplay context, as the panels see it. */
 export type Gameplay = TestGameplay;
@@ -110,6 +162,8 @@ export interface PanelHarnessOptions {
   gameplayText?: string;
   /** Adjust settings before the panel reads them. */
   settings?: (settings: Settings) => void;
+  /** Marks the game started, which unlocks the clock. */
+  started?: boolean;
   /** Escape hatch for state the options above don't cover; runs last, once, on mount. */
   seed?: (gameplay: Gameplay) => void;
 }
@@ -238,6 +292,7 @@ const Stage =({ options, stats, expose, children }: {
     gameData.loadWorldData(world);
     const book = placeAtOpening(gameplay, migrateWorld(world));
     options.settings?.(settings);
+    if (options.started) store.set('isGameStarted', true);
     gameplay.setGlobalStats(stats);
     if (options.turns?.length) {
       seedTurns(gameplay, options.turns, options.page ?? options.turns.length, stats, book);
@@ -286,7 +341,7 @@ function renderPanel<P extends object>(
         <PlaceholderSessionProvider>
         <GameplayProvider>
           <Stage options={options} stats={stats} expose={(c) => { contexts = c; }}>
-            {panel(props)}
+            <WithActions spies={{}}>{panel(props)}</WithActions>
           </Stage>
         </GameplayProvider>
         </PlaceholderSessionProvider>
@@ -374,7 +429,7 @@ const NO_EXCLUSIONS = {};
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
 const RescanningMiddlePanel = ({ entities, onRescanNarration, ...props }: HarnessMiddlePanelProps & { entities: Entity[] }) => {
   const rescan = useNarrationRescan({ entities, exclusions: NO_EXCLUSIONS });
-  return <MiddlePanel {...props} onRescanNarration={onRescanNarration ?? rescan} />;
+  return <WithActions spies={{ ...props, onRescanNarration: onRescanNarration ?? rescan }}><MiddlePanel {...props} /></WithActions>;
 };
 
 /** Render the narration panel over a staged playthrough. */
@@ -397,7 +452,7 @@ export function renderLeftPanel(
   options: PanelHarnessOptions = {},
 ): PanelHarness<LeftPanelProps> {
   const defaults: LeftPanelProps = { entities: [], onEntityClick: vi.fn(), onStrangerClick: vi.fn(), narrationPrompt: defaultSystemPrompt };
-  return renderPanel(defaults, overrides, options, (props) => <LeftPanel {...props} />);
+  return renderPanel(defaults, overrides, options, (props) => <WithActions spies={props}><LeftPanel {...props} /></WithActions>);
 }
 
 /** Render any in-game node, such as a hook probe, under the same providers and staging as the panels. */
@@ -409,7 +464,8 @@ export function renderInGame(node: ReactNode, options: PanelHarnessOptions = {})
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
 const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps) => {
   const { setPersonaRef } = useTestGameplay();
-  return <RightPanel {...props} onPersonaChange={(ref, name) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; }} />;
+  const setsPersona = (ref: PersonaRef, name: string | null) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; };
+  return <WithActions spies={{ ...props, onPersonaChange: setsPersona }}><RightPanel {...props} /></WithActions>;
 };
 
 /** Render the stats/traits/location panel over a staged playthrough. */
@@ -427,7 +483,9 @@ export function renderRightPanel(
     onRegenerateStats: vi.fn(),
     sceneImageJob: null,
   };
-  return renderPanel(defaults, overrides, options, (props) => <PersonaSettingRightPanel {...props} />);
+  // The clock is locked until the game starts, so a test that gives it a handler starts the game.
+  const started = overrides.onSetClock ? { started: true } : {};
+  return renderPanel(defaults, overrides, { ...options, ...started }, (props) => <PersonaSettingRightPanel {...props} />);
 }
 
 /**

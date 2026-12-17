@@ -114,8 +114,8 @@ describe('RightPanel — callouts', () => {
     return (
       <ModifierCalloutsProvider value={lookup}>
         <RightPanel
-          onLocationClick={vi.fn()} onToggleTrait={vi.fn()} onChangeWorldOption={vi.fn()} onPersonaChange={vi.fn()}
-          traitCascade={null} onDismissTraitCascade={vi.fn()} onRegenerateStats={vi.fn()} sceneImageJob={null}
+          onLocationClick={vi.fn()}
+          traitCascade={null} sceneImageJob={null}
         />
       </ModifierCalloutsProvider>
     );

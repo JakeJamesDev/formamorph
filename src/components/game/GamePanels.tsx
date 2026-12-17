@@ -5,6 +5,7 @@ import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse'
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
+import { useGameActions } from '@/contexts/GameActionsContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -57,7 +58,6 @@ import { Button } from "@/components/ui/button";
 import { Send, RefreshCw, Loader2, Headphones, Square, ChevronUp, X, MoreHorizontal, Check, SlidersHorizontal } from "lucide-react";
 import { WorldOptionsTab } from '@/components/game/WorldOptionsTab';
 import { midGameOptions } from '@/lib/worldOptions';
-import type { ValuedWorldOption, WorldOptionValueOf } from '@/types';
 import type { StoryWidth } from "@/lib/gamePanelPrefs";
 import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { balanceRows } from '@/lib/currency';
@@ -102,7 +102,7 @@ import { AllowanceRing } from './AllowanceRing';
 import { EditTextModal } from '../modals/EditTextModal';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
-import type { Entity, ItemInstance, PersonaRef, Stat, StatGroup, Trait } from '@/types';
+import type { Entity, ItemInstance, Stat, StatGroup, Trait } from '@/types';
 import { gateStates } from '@/lib/traitGates';
 import { worldEntitiesOf } from '@/lib/persona';
 import type { TraitCascade } from './SetupTraitList';
@@ -167,7 +167,7 @@ type EntityViewSubject = { kind: 'entity'; entity: Entity } | { kind: 'played' }
 const PLAYED_SIDE_ID = '__you';
 
 
-export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrangerClick, onRegenerateMemory, onRegenerateDiary, narrationPrompt, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
+export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrangerClick, narrationPrompt, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
   /** Opens the Memory tab, then Memories on it; see `MemoryPanel`. */
   memoriesRequest?: MemoriesRequest | null;
   onMemoriesOpened?: () => void;
@@ -189,13 +189,11 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   onEntityClick: (entityId: string) => void;
   /** A stranger's row opened: its entity id and the label the player sees. */
   onStrangerClick?: (entityId: string, label: string) => void;
-  /** Re-run the digest prompt for one turn (Memory Manager's regenerate); owned by GameViewer. */
-  onRegenerateMemory?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
-  onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
   /** The narration prompt this world actually sends: the world's own unless declined, else the preset's. */
   narrationPrompt: string;
 }) => {
   const { t } = useTranslation('play');
+  const { onRegenerateMemory, onRegenerateDiary } = useGameActions().narrationTools;
   const placesNotes = templateChipKeys(narrationPrompt).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
@@ -605,15 +603,7 @@ export const MiddlePanel = ({
   storyCard,
   parseAssistantMessage,
   totalPages,
-  handlePageChange,
-  handleSendAction,
   emptySendHeld = false,
-  handleKeyPress,
-  handleRollback,
-  handleRegenerate,
-  handleRegenerateChoices,
-  handleRegenerateStats,
-  abortGeneration,
   disabled,
   sceneImages,
   sceneTags,
@@ -626,13 +616,8 @@ export const MiddlePanel = ({
   sceneImageProgress,
   sceneImagePreview,
   sceneImagesAvailable,
-  onSceneImage,
-  onSceneTags,
-  onCancelSceneImage,
-  onDeleteSceneImage,
   onTTSClick,
   onExportStory,
-  onRegenerateTTS,
   ttsLoaded,
   ttsGenerating,
   ttsProgress,
@@ -645,8 +630,6 @@ export const MiddlePanel = ({
   commandChoices = null,
   commandAction = null,
   commandRunId = 0,
-  onDismissCommandPreview,
-  onRescanNarration,
   storyWidth,
   onStoryWidthChange,
 }: {
@@ -661,18 +644,8 @@ export const MiddlePanel = ({
   storyCard?: React.ReactNode;
   parseAssistantMessage: (content: string) => string;
   totalPages: number;
-  handlePageChange: (page: number) => void;
-  handleSendAction: () => void;
   /** Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32). */
   emptySendHeld?: boolean;
-  handleKeyPress: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  /** Rolls back to `page`, or to the viewed page. */
-  handleRollback: (page?: number) => void;
-  /** Regenerates the turn on `page`, or on the viewed page. */
-  handleRegenerate: (page?: number) => void;
-  handleRegenerateChoices: () => void;
-  handleRegenerateStats: (page?: number) => void;
-  abortGeneration: () => void;
   disabled: boolean;
   /** The viewed turn's scene images, oldest first. */
   sceneImages: string[];
@@ -696,16 +669,8 @@ export const MiddlePanel = ({
   sceneImagePreview: string | null;
   /** False when image generation is switched off app-wide — the affordance disappears with it. */
   sceneImagesAvailable: boolean;
-  /** Draws the turn on `page`, or the viewed turn. */
-  onSceneImage: (tags?: string, page?: number) => void;
-  /** Re-run the tag pass alone, no image. */
-  onSceneTags: (page?: number) => void;
-  onCancelSceneImage: () => void;
-  onDeleteSceneImage: (turnId: string, index: number) => void;
   onTTSClick: () => void;
   onExportStory: () => void;
-  /** Synthesizes `text`, or the current text. */
-  onRegenerateTTS: (text?: string) => Promise<void> | void;
   ttsLoaded: boolean;
   ttsGenerating: boolean;
   ttsProgress: TTSProgress | null;
@@ -723,11 +688,14 @@ export const MiddlePanel = ({
   commandAction?: string | null;
   /** Changes per preview run, so each run starts on a fresh renderer. */
   commandRunId?: number;
-  onDismissCommandPreview: () => void;
-  /** Rescans a page's edited narration: rebuilds its scene list and returns who took part. */
-  onRescanNarration: (page: number, narration: string) => string[];
 }) => {
   const { t } = useTranslation('play');
+  const {
+    turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
+    sceneImage: { onSceneImage, onSceneTags, onCancelSceneImage, onDeleteSceneImage },
+    pageHistory: { handlePageChange },
+    narrationTools: { onRegenerateTTS, onDismissCommandPreview, onRescanNarration },
+  } = useGameActions();
   const displayedMessages = useGameView('displayedMessages');
   const setDisplayedMessages = useGameViewSetter('displayedMessages');
   const playerInput = useGameView('playerInput');
@@ -1428,8 +1396,8 @@ const entityItems = (options: StatPanelOption[]) =>
   ));
 
 export const RightPanel = ({
-  onLocationClick, onToggleTrait, onChangeWorldOption, onPersonaChange, traitCascade, onDismissTraitCascade, onRegenerateStats, sceneImageJob,
-  inventorySettle, actionsBusy = false, onSetClock, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+  onLocationClick, traitCascade, sceneImageJob,
+  inventorySettle, actionsBusy = false, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1446,25 +1414,17 @@ export const RightPanel = ({
   onLocationClick: () => void;
   /** The live game's equip check and inventory settle for a panel write. Absent ⇒ the operations alone land. */
   inventorySettle?: InventoryPanelSettle;
-  /** Switch an owner's trait on or off mid-play; owned by GameViewer, which reverses its stat changes. */
-  onToggleTrait: (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null) => void;
   /** Script runs of an earlier panel action still go, so a listed action waits. */
   actionsBusy?: boolean;
-  /** Move the story clock to `target`, forward or back; owned by GameViewer, which lands and lists the edit. Absent ⇒ the clock is locked. */
-  onSetClock?: (target: number) => void;
   /** The start of the clock entry the next edit merges into. */
   mergedClockFrom?: number;
-  /** Set a mid-game World Option; owned by GameViewer, which lists the change. */
-  onChangeWorldOption: (option: ValuedWorldOption, value: WorldOptionValueOf) => void;
-  /** Settle the traits after the player picks another persona. `name` is that persona's; null for None. */
-  onPersonaChange: (ref: PersonaRef, name: string | null) => boolean;
   /** What the player's last trait switch or persona change turned off. */
   traitCascade: TraitCascade | null;
-  onDismissTraitCascade: () => void;
-  onRegenerateStats: (page: number) => void;
   sceneImageJob: 'tags' | 'image' | null;
 }) => {
   const { t, i18n } = useTranslation('play');
+  const { onSetClock, onToggleTrait, onChangeWorldOption, onPersonaChange, onDismissTraitCascade } = useGameActions().clockPanel;
+  const onRegenerateStats = useGameActions().turn.handleRegenerateStats;
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
   const isRevealingNarration = useGameView('isRevealingNarration');
@@ -1492,6 +1452,7 @@ export const RightPanel = ({
   const itemInstances = useViewed('itemInstances');
   const viewWorldOptionValues = useViewed('worldOptionValues');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const isGameStarted = usePlaythroughSlice('isGameStarted');
   const heldGlobalStats = usePlaythroughSlice('globalStats');
   const heldEntityStats = usePlaythroughSlice('entityStats');
   const personaRef = usePlaythroughSlice('personaRef');
@@ -1779,8 +1740,8 @@ export const RightPanel = ({
           gameTime={gameTime}
           calendar={calendar}
           mergedFrom={mergedClockFrom}
-          disabled={isViewingPast || actionsBlocked || !onSetClock}
-          onSetClock={(target) => onSetClock?.(target)}
+          disabled={isViewingPast || actionsBlocked || !isGameStarted}
+          onSetClock={onSetClock}
           tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)}
           label={<>
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}

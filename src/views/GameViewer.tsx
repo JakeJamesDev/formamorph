@@ -54,6 +54,7 @@ import {
 } from "@/lib/hostedAi/cantFitTurn";
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
+import { GameActionsProvider, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
 import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
@@ -268,7 +269,7 @@ import { readNarration, presentSceneEntities, splitParticipants } from "../lib/t
 import { choicesPatch, startedTurn, turnReply, withLatestTurnPatched } from "../lib/turnPipeline/storedTurn";
 import {
   rerunChoiceScripts, statReroll, turnCast, underChoicesSetting,
-  type ChoicesRerun, type LandingRunReads, type ReplayRunReads, type StatRerollHandle, type TurnReplayPort,
+  type ChoicesRerun, type LandingRunReads, type ReplayRunReads, type TurnReplayPort,
 } from "../lib/turnPipeline/turnReplay";
 import { landTurn, type TurnLanding } from "../lib/turnPipeline/turnLanding";
 import {
@@ -562,7 +563,7 @@ function RenderMounted({ render }: { render: () => React.ReactNode }) {
   return <>{render()}</>;
 }
 
-const GameViewer = ({
+const GameViewerView = ({
   initialTraits = [],
   initialOwnedTraits = NO_OWNED_TRAITS,
   initialOptionValues = NO_WORLD_OPTION_VALUES,
@@ -574,15 +575,14 @@ const GameViewer = ({
   initialSaveId = null,
   onExitToMenu,
 }: GameViewerProps) => {
-  // AbortController reference for canceling AI requests
-  const abortControllerRef = useRef<AbortController | null>(null);
-  // The live turn whose landing runs. A Stop leaves it running and the game busy until it ends.
-  const landingControllerRef = useRef<AbortController | null>(null);
-  // Aborts when a loaded save replaces the play. A run captures `playSignal()` at its start and lands nothing after that.
-  const playControllerRef = useRef<AbortController | null>(null);
+  // The mutable run handles belong to Game Actions: abort controllers, the running turn, the re-rolls, held choices.
+  const {
+    abortController: abortControllerRef, landingController: landingControllerRef, playController: playControllerRef,
+    sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef, choicesReroll: choicesRerollRef,
+    choicesHeld: choicesHeldRef,
+  } = useRunControl();
+  // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
-  // The turn in flight, live or a stat re-roll, whose runs read its record. Null between turns: runs read the live game.
-  const runningTurnRef = useRef<RunningTurn | null>(null);
   const { t } = useTranslation(['play', 'shared', 'game']);
   // Names are read through `useResolvedWorld()` below — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
@@ -1354,10 +1354,6 @@ const GameViewer = ({
   } | null>(null);
   // The sent turn whose landing clears Redo. Apart from `unlandedListRef`, which a load that then fails also empties.
   const redoTurnRef = useRef<string | null>(null);
-  // The running stat re-roll, which a run it starts captures at that start: once its signal aborts, the run lands nothing.
-  const rerollRef = useRef<StatRerollHandle | null>(null);
-  // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
-  const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(playStore.get('fullMessageHistory'));
@@ -4524,7 +4520,6 @@ const GameViewer = ({
   // the AI scripts can change them, until that batch lands.
   const turnSeqRef = useRef(0);
   const landingRef = useRef<{ turn: number; landed: Promise<void> } | null>(null);
-  const choicesHeldRef = useRef(false);
   const choicesScriptedRef = useRef(false);
   const heldChoicesRef = useRef<string[] | null>(null);
 
@@ -4746,7 +4741,6 @@ const GameViewer = ({
   const [sceneImageProgress, setSceneImageProgress] = useState<number | null>(null);
   // The provider's live in-progress frame (A1111/ComfyUI/InvokeAI stream one); cleared with every job.
   const [sceneImagePreview, setSceneImagePreview] = useState<string | null>(null);
-  const sceneImageAbortRef = useRef<AbortController | null>(null);
   // A manual click made while the turn's requests are still running, replayed once they finish.
   const pendingSceneImageRef = useRef<{ turnId: string; tags?: string; tagsOnly?: boolean } | null>(null);
   // Image tags derived on the fly for a subject the author never tagged, keyed by entity/location id.
@@ -5972,6 +5966,38 @@ const GameViewer = ({
   );
 
   // AI location-change suggestion (rendered at the bottom of the center panel, above pagination).
+  /** The offer's Go: moves the player, or drops an offer whose place locked since. */
+  const goToSuggestedLocation = () => {
+    if (!suggestedLocation) return;
+    // The place may have locked since the offer (Q56).
+    if (!inPlay.canEnter(currentLocation?.id, suggestedLocation.id)) {
+      setSuggestedLocation(null);
+      return;
+    }
+    changeLocation(suggestedLocation, { followersLater: true });
+    addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
+    if (playStore.get('earlyGo').pending) {
+      keepFollowerRows();
+      // The turn still commits; it joins its replies to this move.
+      playStore.set('earlyGo', { pending: true, to: suggestedLocation });
+      setSuggestedLocation(null);
+      return;
+    }
+    const offer = entityOfferRef.current;
+    entityOfferRef.current = NO_ENTITY_OFFER;
+    // A hidden entity stays behind, as an Away one does.
+    const comeAlong = offer.comeAlong.filter((id) => entityHides[id] === undefined);
+    if (hasEntityOffer({ comeAlong })) {
+      applyFollowerState(moveWithPlayer(liveFollowerState(), { comeAlong }, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
+    }
+    keepFollowerRows();
+    setSuggestedLocation(null);
+  };
+  const dismissSuggestedLocation = () => {
+    entityOfferRef.current = NO_ENTITY_OFFER;
+    setSuggestedLocation(null);
+  };
+  const toggleActionHidden = (id: string) => setActionList((list) => toggleHidden(list, id));
   const locationSuggestion = suggestedLocation ? (
     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 flex items-center justify-center gap-2 whitespace-nowrap rounded-md border bg-background px-3 py-2 text-label shadow-lg">
       <span>
@@ -5979,41 +6005,14 @@ const GameViewer = ({
       </span>
       <Button
         size="sm"
-        onClick={() => {
-          // The place may have locked since the offer (Q56).
-          if (!inPlay.canEnter(currentLocation?.id, suggestedLocation.id)) {
-            setSuggestedLocation(null);
-            return;
-          }
-          changeLocation(suggestedLocation, { followersLater: true });
-          addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
-          if (playStore.get('earlyGo').pending) {
-            keepFollowerRows();
-            // The turn still commits; it joins its replies to this move.
-            playStore.set('earlyGo', { pending: true, to: suggestedLocation });
-            setSuggestedLocation(null);
-            return;
-          }
-          const offer = entityOfferRef.current;
-          entityOfferRef.current = NO_ENTITY_OFFER;
-          // A hidden entity stays behind, as an Away one does.
-          const comeAlong = offer.comeAlong.filter((id) => entityHides[id] === undefined);
-          if (hasEntityOffer({ comeAlong })) {
-            applyFollowerState(moveWithPlayer(liveFollowerState(), { comeAlong }, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
-          }
-          keepFollowerRows();
-          setSuggestedLocation(null);
-        }}
+        onClick={goToSuggestedLocation}
       >
         {t(($) => $.play.gameView.locationOffer.go)}
       </Button>
       <Button
         size="sm"
         variant="ghost"
-        onClick={() => {
-          entityOfferRef.current = NO_ENTITY_OFFER;
-          setSuggestedLocation(null);
-        }}
+        onClick={dismissSuggestedLocation}
       >
         {t(($) => $.play.gameView.locationOffer.dismiss)}
       </Button>
@@ -6045,8 +6044,6 @@ const GameViewer = ({
       onStrangerClick={(entityId, label) => {
         setSelectedStranger({ entityId, label });
       }}
-      onRegenerateMemory={regenerateMemory}
-      onRegenerateDiary={regenerateDiary}
       memoriesRequest={memoriesRequest}
       onMemoriesOpened={clearMemoriesRequest}
       narrationPrompt={systemPrompt}
@@ -6156,15 +6153,7 @@ const GameViewer = ({
         <MentionsStoryCard className="my-4" accepted={mentionsCard.accepted} onTurnOn={mentionsCard.accept} onNotNow={mentionsCard.dismiss} asking={mentionsCard.asking} onAnswer={mentionsCard.answer} />
       ) : null}
       totalPages={totalPages}
-      handlePageChange={handlePageChange}
-      handleSendAction={handleSendAction}
       emptySendHeld={actionList.length > 0 && !sendsEmpty}
-      handleKeyPress={handleKeyPress}
-      handleRollback={handleRollback}
-      handleRegenerate={handleRegenerate}
-      handleRegenerateChoices={handleRegenerateChoices}
-      handleRegenerateStats={handleRegenerateStats}
-      abortGeneration={abortGeneration}
       // A scene render holds the next action too: the image has the graphics card until it's done.
       disabled={(isWaitingForAI && !choicesReady) || sceneImageJob !== null}
       sceneImages={(viewedTurn?.turnId && sceneImages[viewedTurn.turnId]) || EMPTY_IMAGES}
@@ -6178,13 +6167,8 @@ const GameViewer = ({
       sceneImageProgress={sceneImageProgress}
       sceneImagePreview={sceneImagePreview}
       sceneImagesAvailable={!imageGenDisabled}
-      onSceneImage={handleSceneImage}
-      onSceneTags={handleSceneTags}
-      onCancelSceneImage={cancelSceneImage}
-      onDeleteSceneImage={handleDeleteSceneImage}
       onTTSClick={() => setIsTTSModalOpen(true)}
       onExportStory={() => setIsExportModalOpen(true)}
-      onRegenerateTTS={handleRegenerateTTS}
       ttsLoaded={ttsLoaded}
       ttsGenerating={ttsGenerating}
       ttsProgress={ttsProgress}
@@ -6197,15 +6181,13 @@ const GameViewer = ({
           entries={actionList}
           disabled={isWaitingForAI || isViewingPast || listBusy}
           onUndo={undoNewestAction}
-          onToggleHidden={(id) => setActionList((list) => toggleHidden(list, id))}
+          onToggleHidden={toggleActionHidden}
         />
       )}
       commandPreview={commandPreview}
       commandChoices={commandChoices}
       commandRunId={commandRunId}
       commandAction={commandChoices ? CHOICES_TEST_ACTION : null}
-      onDismissCommandPreview={stopCommandPreview}
-      onRescanNarration={rescanNarration}
       storyWidth={isMobile ? undefined : storyWidth}
       onStoryWidthChange={setStoryWidth}
     />
@@ -6224,16 +6206,10 @@ const GameViewer = ({
       onRailOpen={(tab) => openDrawer('right', tab)}
       onRailClose={closeDrawer}
       onLocationClick={() => setIsLocationModalOpen(true)}
-      onToggleTrait={toggleTrait}
-      onChangeWorldOption={changeWorldOption}
       actionsBusy={listBusy}
-      onSetClock={isGameStarted ? setClockTo : undefined}
       mergedClockFrom={mergedClockFrom}
       inventorySettle={inventorySettle}
-      onPersonaChange={changePersona}
       traitCascade={traitCascade}
-      onDismissTraitCascade={() => setTraitCascade(null)}
-      onRegenerateStats={handleRegenerateStats}
       sceneImageJob={sceneImageJob}
     />
     </ModifierCalloutsProvider>
@@ -6400,6 +6376,24 @@ const GameViewer = ({
       onShowAiContext={() => setIsDebugOpen(true)}
     />
   );
+
+  const gameDataNow = useGameData();
+  const libraryPersonaNow = useLibraryPersona();
+  const placeholderSessionNow = usePlaceholderSession();
+  // The bound Game Actions call these latest values.
+  useRefreshGameActions({
+    turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
+    sceneImage: { onSceneImage: handleSceneImage, onSceneTags: handleSceneTags, onCancelSceneImage: cancelSceneImage, onDeleteSceneImage: handleDeleteSceneImage },
+    pageHistory: { handlePageChange },
+    clockPanel: {
+      onSetClock: setClockTo, onToggleTrait: toggleTrait, onChangeWorldOption: changeWorldOption, onPersonaChange: changePersona,
+      onDismissTraitCascade: () => setTraitCascade(null), goToSuggestedLocation, dismissSuggestedLocation, undoNewestAction, toggleActionHidden,
+    },
+    narrationTools: {
+      onRegenerateMemory: regenerateMemory, onRegenerateDiary: regenerateDiary, onRegenerateTTS: handleRegenerateTTS,
+      onRescanNarration: rescanNarration, onDismissCommandPreview: stopCommandPreview, runSlashCommand, pickable, correctMention,
+    },
+  }, { gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, passQueue });
 
   return (
     <div
@@ -7286,5 +7280,11 @@ const GameViewer = ({
     </div>
   );
 };
+
+const GameViewer = (props: GameViewerProps) => (
+  <GameActionsProvider>
+    <GameViewerView {...props} />
+  </GameActionsProvider>
+);
 
 export default GameViewer;
