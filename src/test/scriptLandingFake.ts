@@ -57,7 +57,6 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
   });
   const calls: ScriptLandingCall[] = [];
   const log: string[] = [];
-  let share: Record<string, number> = {};
   let lands = 0;
   const base = storeLandTarget(store);
   const target: LandTarget = { ...base, land: (fn) => { lands += 1; return base.land(fn); } };
@@ -89,9 +88,8 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
     log: (line) => { log.push(line); },
     callouts: () => {},
     startTotals: () => actionTotals(() => {}),
-    beforeBoxShare: (update) => { share = update(share); },
     statDiagnostics: () => {},
-    showStatDeltas: () => {},
+    chipsShown: () => {},
     weatherChange: () => {},
   };
   const merged: TurnScriptsPort = { ...defaults, ...options.port };
@@ -103,7 +101,7 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
     landing: { target, reads: (state) => fixtureLandReads(state, world), context, port },
     store, calls, log,
     lands: () => lands,
-    beforeBoxShare: () => share,
+    beforeBoxShare: () => store.get('beforeBoxShare'),
     state: () => store.snapshot(),
     steps: () => calls.filter((call) => !READS.has(call.name)).map((call) => call.name),
   };

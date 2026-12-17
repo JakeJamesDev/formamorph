@@ -7,7 +7,7 @@ import {
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import {
-  activeTraitsFrom, entityInForceIn, entityOwnersUnder, entityStatsOffUnder, gatedWorldFrom, inForceUnder, inventoryWorldOf, libraryInWorld,
+  activeTraitsFrom, entityInForceIn, entityStatsOffUnder, gatedWorldFrom, inventoryWorldOf,
   metTestOf, castWithDiscovered, positionWorldFrom, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf,
   traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayState, type PlayWorld,
 } from '@/lib/playReads';
@@ -15,7 +15,7 @@ import {
   activeUnderTraits, chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
 } from '@/lib/playScene';
 import { usePlaythroughRenderState, usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
-import { landed, storeLandTarget } from '@/lib/turnPipeline/landTarget';
+import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type DraftLanding, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
@@ -48,14 +48,11 @@ import {
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay, usePlaythroughStore } from "@/contexts/GameplayContext";
-import { EMPTY_REPLY, type MemoryWrite, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
+import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, mergeWorldWrites } from "@/lib/worldWrites";
 import { pruneScriptPins } from "@/lib/scriptPins";
-import { withTurnMemoryBack } from "@/lib/scriptMemory";
 import { pruneNamedMemories } from "@/lib/namedMemories";
-import { notesAfter, pinsAfter, textEditsAfter } from "@/lib/memoryWrites";
-import { fieldsWith, notesWith, pinsWith, textEditsWith, withRowChanges, writeMemory, type MemoryFields, type RowState } from "@/lib/memoryUndo";
-import { deletedMemoryIds } from "@/lib/turnTextEdits";
+import type { MemoryFields } from "@/lib/memoryUndo";
 import { buildDiaries, readEntryCount } from "@/lib/diaryView";
 import {
   actionTotals, type ActionTotals,
@@ -68,7 +65,9 @@ import {
   assembleScriptRun, codeStateOf, codeStateOver, landScriptRun, playthroughReadOf, runScriptRun, withReplayView,
   type HeldItems, type LandedScriptRun, type ScriptLandingContext, type ScriptLandingMode, type PlaythroughRead, type PreTurnCodeState, type AuthoredData, type ScriptAssembly, type TurnCodeState,
 } from "@/lib/turnPipeline/scriptLanding";
-import { commitGatedTraits } from "@/lib/turnPipeline/storeSettle";
+import { commitGatedTraits, settleNow, writeTraitState } from "@/lib/turnPipeline/storeSettle";
+import { NO_BOX_SHARE } from "@/lib/playthroughState";
+import { deltasAdded } from "@/lib/statDeltaState";
 import { latestPort } from "@/lib/latestPort";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
 import {
@@ -109,7 +108,7 @@ import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { LoadFailureBoundary } from "@/components/LoadFailureBoundary";
 import { cancelOpenPrompts, isNotice, scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
-import { addTell, latestTurnId, NO_SHOWS, pruneTells, setTurnTells, tellHost, turnTells, type ScriptImageTell } from "@/lib/scriptTells";
+import { addTell, latestTurnId, NO_SHOWS, pruneTells, tellHost, type ScriptImageTell } from "@/lib/scriptTells";
 import { newestTurnNarration, pruneByNarration, turnMentionReading, turnNarration } from "@/lib/coref/mentionReadings";
 import { applyCardCorrection } from "@/lib/coref/mentionCorrections";
 import { learnSpeakerNames } from "@/lib/coref/learnedSpeakerNames";
@@ -267,7 +266,7 @@ import {
 import { snapshotBook } from "../lib/turnPipeline/scriptBook";
 import { landClockEdit, landTurn, type TurnLanding } from "../lib/turnPipeline/turnLanding";
 import {
-  discardRunningTurn, endRunningTurn, landDiscard, NOTHING_BACK, startRunningTurn, turnCodeBase, turnLandTarget, type RunningTurn,
+  discardRunningTurn, endRunningTurn, landDiscard, NOTHING_BACK, startRunningTurn, turnCodeBase, optionFollowingTarget, turnLandTarget, type RunningTurn,
   type RunningTurnEnd, type TurnPutBack,
 } from "../lib/turnPipeline/runningTurn";
 import { turnScripts, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts, type TurnScriptsLanding, type TurnScriptsPort } from "../lib/turnPipeline/scriptLandingTurn";
@@ -798,7 +797,6 @@ const GameViewer = ({
     setOwnedTraits,
     entityStats,
     setEntityStats,
-    entityStatBaseline,
     setEntityStatBaseline,
     resetEntityStats,
     entityPositions,
@@ -822,7 +820,6 @@ const GameViewer = ({
     strangerAliases,
     setStrangerAliases,
     setSelectedEntityId,
-    codePins,
     setCodePins,
     loreToggles,
     setLoreToggles,
@@ -858,7 +855,6 @@ const GameViewer = ({
     setOpeningPlacement,
     calendar,
     logsEndRef,
-    choices,
     setChoices,
     isGameStarted,
     setIsGameStarted,
@@ -926,14 +922,12 @@ const GameViewer = ({
     setPendingAttachments,
     actionList,
     setActionList,
-    itemRedos,
     setItemRedos,
     revertManualStatEditPage,
     commitManualStatEdit,
     commitManualEntityStatEdit,
     sentActions,
     setSentActions,
-    scriptTells,
     setScriptTells,
     mentionReadings,
     setMentionReadings,
@@ -952,8 +946,12 @@ const GameViewer = ({
     libraryPersona,
   } = useGameplay();
   const playStore = usePlaythroughStore();
-  // Every run lands on the store through one short draft per land step.
-  const [landTarget] = useState(() => storeLandTarget(playStore));
+  // The running stat re-roll's draft, while it is open.
+  const rerollDraftRef = useRef<DraftLanding | null>(null);
+  // Every run lands on the store through one short draft per land step, or in the stat re-roll's draft while it is open (Q31).
+  const [landTarget] = useState(() => routedLandTarget(
+    storeLandTarget(playStore), () => (rerollDraftRef.current?.isOpen() ? rerollDraftRef.current.target : null),
+  ));
   // Read by the location and landing sites between renders, so a move and a weather write in one batch agree.
   const weatherRef = useRef(weather);
   weatherRef.current = weather;
@@ -997,10 +995,7 @@ const GameViewer = ({
     if (!import.meta.env.DEV) return;
     return registerDevHook('fireWeather', (kind: WeatherKind) => fireWeatherRef.current(kind));
   }, []);
-  const {
-    show: showStatDeltas, add: addStatDeltas, hold: holdStatDeltas,
-    drain: drainStatDeltas, drop: dropStatDeltas,
-  } = statDeltas;
+  const { drain: drainStatDeltas, drop: dropStatDeltas } = statDeltas;
 
   // --- Placeholder resolution, before anything reads a name ---------------------------------------------
   // One hook, shared with the gameplay panels, so the two cannot resolve a name differently. Below this line
@@ -1008,7 +1003,7 @@ const GameViewer = ({
   // values above stay untouched for roll priming, which has to see the chips it is rolling for.
   const {
     entities, locations, connections, stats, traits, traitGroups, dictionary, globalStats, viewStats,
-    currentLocation, traitOrder, pins, resolvePH, resolveWith, resolveOpening, resolveTraitText,
+    currentLocation, traitOrder, resolvePH, resolveWith, resolveOpening, resolveTraitText,
     resolveEntityText, playerNames, persona, traitEntities, traitLibrary, codeEntities,
     presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
   } = useResolvedWorld();
@@ -1038,13 +1033,17 @@ const GameViewer = ({
   // The derived reads over the state this render holds, which pins, presence and the scene read (Q12).
   const renderState = usePlaythroughRenderState();
   const heldReads = useMemo(() => playReadsOf(renderState), [playReadsOf, renderState]);
-  const heldPins = useMemo(() => heldReads.resolvers(), [heldReads]);
-  /** The derived reads over the store as it stands. */
-  const playReadsNow = () => playReadsOf(playStore.snapshot());
-  /** The trait state and code writes the store holds now. */
-  const liveCodeNow = (): TurnCodeState => codeStateOf(playReadsNow().traitState(), {
-    codePins: playStore.get('codePins'), loreToggles: playStore.get('loreToggles'), mediaOverrides: playStore.get('mediaOverrides'),
-  });
+  /** The derived reads over the store as it stands, or over the stat re-roll's draft while it is open. */
+  const playReadsNow = () => playReadsOf(landTarget.state());
+  /** The name resolvers the turn flow reads, under the pins of the store or the open draft (Q27). */
+  const pinsNow = () => playReadsNow().resolvers();
+  /** The trait state and code writes the store holds now, or the stat re-roll's draft. */
+  const liveCodeNow = (): TurnCodeState => {
+    const state = landTarget.state();
+    return codeStateOf(playReadsOf(state).traitState(), {
+      codePins: state.codePins, loreToggles: state.loreToggles, mediaOverrides: state.mediaOverrides,
+    });
+  };
   // The refs are set further down; a callout reads them only after a commit.
   const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH, (holderId, statId) =>
     regenUnitOf((holderId === GLOBAL_STATS_HOLDER ? globalStatsRef.current : entityStatsRef.current[holderId])?.find((stat) => stat.id === statId) ?? {}));
@@ -1088,7 +1087,7 @@ const GameViewer = ({
   const optionsRead = useCallback(
     () => sentOptionsOr(worldOptionValues, runningTurnRef.current?.reads.options), [worldOptionValues],
   );
-  const { pinsFor } = heldReads;
+  const pinsFor: ReturnType<typeof createPlayReads>['pinsFor'] = (codePins, over) => playReadsNow().pinsFor(codePins, over);
   /** The authored world every owner's trait gates read: the traits, the groups, who the player is, each
    *  present owner's tree under that persona, and the story clock's daypart. */
   const gatedWorld = useCallback(
@@ -1149,7 +1148,7 @@ const GameViewer = ({
   // The Map's live roster: every entity where it stands, named or unknown by what the player has heard.
   const presence = usePresence();
   const { byId: presenceById } = presence;
-  const { inSceneBeforeTurn } = heldReads;
+  const inSceneBeforeTurn: ReturnType<typeof createPlayReads>['inSceneBeforeTurn'] = (...args) => playReadsNow().inSceneBeforeTurn(...args);
   const mapReachSet = useMemo(
     () => mapReach(currentLocation?.id, locations, connections),
     [currentLocation?.id, locations, connections],
@@ -1473,8 +1472,9 @@ const GameViewer = ({
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(fullMessageHistoryRef.current);
-    if (turnId) setScriptTells((prev) => addTell(prev, turnId, tell));
-  }, (text) => { toast.info(text); }))), [setScriptTells, playSignal]);
+    // Through the land target: a re-roll's tells go into its draft, and a Stop drops them.
+    if (turnId) landTarget.land((step) => step.set('scriptTells', (prev) => addTell(prev, turnId, tell)));
+  }, (text) => { toast.info(text); }))), [landTarget, playSignal]);
   // This turn's dictionary activation, computed at narration-assembly time and consumed by the narration
   // request's AI-context capture (reset per turn so a turn without one never reuses a stale report).
   const pendingDictionaryDebugRef = useRef<DictionaryDebug | null>(null);
@@ -2311,7 +2311,6 @@ const GameViewer = ({
   /** What the Turn Replay reads the playthrough through, as this render holds it. */
   const turnReplayPort = (): TurnReplayPort => ({
     script: scriptLanding,
-    awaitLandedWrites,
     read: playthroughReadNow,
     authored: () => authoredScriptData,
     calendar: () => calendar,
@@ -2344,84 +2343,33 @@ const GameViewer = ({
       inventoryPassOver(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
     playedSideFor,
     pinsFor,
-    resolvePH: heldPins.resolvePH,
-    resolveFor: heldPins.resolveFor,
-    resolveEntityFor: heldPins.resolveEntityFor,
+    resolvePH: (text) => pinsNow().resolvePH(text),
+    resolveFor: (pins, text) => pinsNow().resolveFor(pins, text),
+    resolveEntityFor: (...args) => pinsNow().resolveEntityFor(...args),
     reroll: {
-      read: {
-        stats: () => rawGlobalStats,
-        code: () => ({ codePins, loreToggles, mediaOverrides, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits }),
-        ownerStats: () => entityStats,
-        ownerBaseline: () => entityStatBaseline,
-        optionValues: () => worldOptionValues,
-        items: () => playReadsNow().liveItems(),
-        runtimeItems: () => runtimeItems,
-        redos: () => itemRedos,
-        tells: (turnId) => turnTells(scriptTells, turnId),
-        bars: statDeltas.capture,
-        boxBars: () => beforeBoxDeltasRef.current,
-        choices: () => choices,
-        cascade: () => traitCascade,
-        heldWrites: () => playStore.get('heldWrites'),
-        met: () => metEntities,
-        notes: () => memoryNotes,
-        clock: () => gameTime,
-      },
-      back: {
-        clock: setGameTime,
-        stats: setGlobalStats,
-        code: layCodeState,
-        ownerStats: setEntityStats,
-        ownerBaseline: setEntityStatBaseline,
-        optionValues: setWorldOptionValues,
-        items: layItems,
-        redos: setItemRedos,
-        tells: (turnId, tells) => setScriptTells((now) => setTurnTells(now, turnId, tells)),
-        bars: statDeltas.restore,
-        boxBars: (value) => { beforeBoxDeltasRef.current = value; },
-        choices: setChoices,
-        cascade: setTraitCascade,
-        heldWrites: (value) => {
-          playStore.set('heldWrites', value);
-          playStore.set('heldChanges', undefined);
-        },
-        met: setMetEntities,
-        memoryRows: layMemoryRows,
-        turnNotes: (then, reset, turnId) => setMemoryNotes((now) => withTurnMemoryBack(now, then, reset, turnId)),
-        storedTurn: patchLatestTurn,
-        clearEffectTime: () => playStore.set('effectTime', null),
-      },
-      lay: {
-        code: layCodeState,
-        stats: setGlobalStats,
-        ownerStats: resetEntityStats,
-        items: layItems,
-        redos: setItemRedos,
-        optionValues: setWorldOptionValues,
-        emptyBars: () => holdStatDeltas(null, {}),
-        boxBars: (value) => { beforeBoxDeltasRef.current = value; },
-        tells: setScriptTells,
-        notes: setMemoryNotes,
-        memoryRows: layMemoryRows,
-        heldMemory: holdMemory,
-        met: (value) => {
-          setMetEntities(value);
-          metEntitiesRef.current = value;
-        },
+      openDraft: () => {
+        const draft = openDraftLanding(playStore);
+        rerollDraftRef.current = draft;
+        const closing = () => { if (rerollDraftRef.current === draft) rerollDraftRef.current = null; };
+        return {
+          ...draft,
+          commit: () => { closing(); draft.commit(); },
+          drop: () => { closing(); draft.drop(); },
+        };
       },
       land: {
-        liveCode: () => ({ ...liveCodeNow(), globalStats: rawGlobalStatsRef.current }),
+        liveCode: () => ({ ...liveCodeNow(), globalStats: landTarget.state().globalStats }),
+        liveItems: () => playReadsNow().liveItems(),
         callPrompts: replayedCallPrompts,
-        marks: {
-          runningTurn: () => runningTurnRef.current,
-          effectTime: (value) => playStore.set('effectTime', value),
-        },
+        runningTurn: () => runningTurnRef.current,
         turnLanding: (running, afterTriggers, runtimeItemsBefore) => turnLandingOf(running, afterTriggers, runtimeItemsBefore),
-        turnScripts: (reads, replayed) => turnScriptsOf(reads, { replayed }),
+        turnScripts: (reads, replayed, target) => turnScriptsOf(reads, { replayed }, target),
         statRequest: async ({ prev, action, asked, owners, clock, optionValues, gates, signal }) => {
           const codeView = turnCodeView(asked, clock, optionValues);
-          const askPins = optionValues && pinsFor(codePins, { optionValues }).world;
-          const resolve = askPins ? (text: string) => heldPins.resolveFor(askPins, text) : heldPins.resolvePH;
+          const reads = playReadsNow();
+          const pins = reads.resolvers();
+          const askPins = optionValues && reads.pinsFor(landTarget.state().codePins, { optionValues }).world;
+          const resolve = askPins ? (text: string) => pins.resolveFor(askPins, text) : pins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
           const snapshot = statRequestFor(
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
@@ -2439,12 +2387,7 @@ const GameViewer = ({
             : await statsAfterPick(snapshot, () => requestStatPick(ctx, snapshot, narration, signal), sendStats, signal);
           return raw === null ? noAsks : readStatResponse(raw, snapshot);
         },
-        landMemoryWrites,
-        setClock: setGameTime,
         armSnapshot: () => armTurnSnapshot((live) => listRunner?.statRerollPage(live) ?? live),
-        holdNotes: (notes) => { memoryNotesRef.current = notes; },
-        notes: setMemoryNotes,
-        deletedIds: () => deletedIdsRef.current,
         diaryNames: () => diaryNames,
         relandLiveList: () => listRunner?.reland(playSignal()) ?? Promise.resolve(),
       },
@@ -2549,25 +2492,6 @@ const GameViewer = ({
     });
   };
 
-  /** Lays a state's player traits, pins, lore and media onto the live game. Player and entity stats are the caller's. */
-  const layCodeState = (state: PreTurnCodeState) => {
-    setCodePins(state.codePins ?? {});
-    setLoreToggles(state.loreToggles ?? {});
-    setMediaOverrides(state.mediaOverrides ?? {});
-    setGlobalTraits(state.globalTraits ?? []);
-    setDisabledTraitIds(state.disabledTraitIds ?? []);
-    setAppliedTraitValues(state.appliedTraitValues ?? {});
-    setCascadeOffTraitIds(state.cascadeOffTraitIds ?? {});
-    setOwnedTraits(state.ownedTraits ?? {});
-  };
-  const layItems = (items: HeldItems, runtime: readonly RuntimeItem[]) => {
-    setItemInstances(items.instances);
-    setItemEffects(items.effects);
-    setModifierCopies(items.modifierCopies);
-    setBodies(items.bodies);
-    setRuntimeItems(runtime);
-  };
-
   const addMessageToHistory = useCallback((role: ChatRole, content: string) => {
     setFullMessageHistory((prev) => [...prev, { role, content }]);
   }, [setFullMessageHistory]);
@@ -2597,26 +2521,13 @@ const GameViewer = ({
     [turnTextEdits, memoryNotes],
   );
   const effectiveNotes = useMemo(() => activeNotes(memoryOverrides), [memoryOverrides]);
-  const deletedIds = useMemo(() => deletedMemoryIds(turnTextEdits), [turnTextEdits]);
-  const deletedIdsRef = useRef(deletedIds);
-  deletedIdsRef.current = deletedIds;
-  // The notes of this render, with any script pins added since.
-  const memoryNotesRef = useRef(memoryNotes);
-  memoryNotesRef.current = memoryNotes;
   const turnTextEditsRef = useRef(turnTextEdits);
   turnTextEditsRef.current = turnTextEdits;
-  const memoryPinsRef = useRef(memoryPins);
-  memoryPinsRef.current = memoryPins;
-  /** The memory fields a script's verbs land on, ahead of the render that commits them. */
-  const heldMemory = useCallback(
-    (): MemoryFields => ({ pins: memoryPinsRef.current, textEdits: turnTextEditsRef.current, notes: memoryNotesRef.current }), [],
-  );
-  const holdMemory = useCallback(({ pins, textEdits, notes }: MemoryFields) => {
-    memoryPinsRef.current = pins;
-    turnTextEditsRef.current = textEdits;
-    memoryNotesRef.current = notes;
-    deletedIdsRef.current = deletedMemoryIds(textEdits);
-  }, []);
+  /** The memory fields the turn flow reads, from the store or the open re-roll draft. */
+  const heldMemory = (): MemoryFields => {
+    const state = landTarget.state();
+    return { pins: state.memoryPins, textEdits: state.turnTextEdits, notes: state.memoryNotes };
+  };
   const parseEffectiveTurns = useCallback(
     (history: ChatMessage[]) => applyMemoryOverrides(parseTurns(history), memoryOverrides),
     [memoryOverrides],
@@ -2837,12 +2748,6 @@ const GameViewer = ({
     [entityInForceUnder, gatedWorld],
   );
   const statEntities = useMemo(() => statOwnerEntities(codeEntities), [codeEntities]);
-  /** The entity owners whose regen and code run over `values`: everyone in the playthrough, present or not.
-   *  `world` is the one they hold under, the live one by default. */
-  const entityOwnersOf = useCallback(
-    (values: EntityStatValues, world: TraitWorld = gatedWorld()) => entityOwnersUnder(values, world, codeEntities, statEntities, personaRef),
-    [statEntities, gatedWorld, codeEntities, personaRef],
-  );
   // The latest committed entity stats, which the turn callbacks read as they read `rawGlobalStatsRef`.
   const entityStatsRef = useRef(entityStats);
   entityStatsRef.current = entityStats;
@@ -2912,7 +2817,8 @@ const GameViewer = ({
 
   // The stranger labels of a cast plus the discovered characters, and the world a turn's passes read under what its
   // code wrote, at the time its clock advances reached.
-  const { strangerLabels: strangerLabelsOf, sceneWrites: turnCodeView } = heldReads;
+  const strangerLabelsOf: ReturnType<typeof createPlayReads>['strangerLabels'] = (...args) => playReadsNow().strangerLabels(...args);
+  const turnCodeView: ReturnType<typeof createPlayReads>['sceneWrites'] = (...args) => playReadsNow().sceneWrites(...args);
 
   // The lore a running turn's prompts read under its code's lore writes; the live entries when they changed none.
   const turnLore = useCallback((over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {
@@ -3005,12 +2911,17 @@ const GameViewer = ({
     equipment: sceneEquipment,
     movement: sceneMovement,
   });
-  // The Chip Scene a turn, a run and a landing read, at a turn's location and under a before box in flight.
-  // The held state never changes, so its scene sources are built once, at the first read.
+  // The Chip Scene a turn, a run and a landing read over the store or the open draft, at a turn's location and
+  // under a before box in flight. A store snapshot never changes, so its scene sources are built once per snapshot.
   const liveScene = useMemo(() => {
-    let sources: LiveSceneSources | null = null;
-    return (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(sources ??= heldReads.chipSceneSources(), location, box);
-  }, [heldReads]);
+    const built = new WeakMap<PlayState, LiveSceneSources>();
+    const sourcesOf = (state: PlayState) => {
+      let sources = built.get(state);
+      if (!sources) built.set(state, sources = playReadsOf(state).chipSceneSources());
+      return sources;
+    };
+    return (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(sourcesOf(landTarget.state()), location, box);
+  }, [playReadsOf, landTarget]);
 
   /** The prompt chip values of the scene `sceneAt` builds. */
   const sceneValues = useCallback((
@@ -3336,53 +3247,25 @@ const GameViewer = ({
     addSystemLogEntry(errorMessage);
   };
 
-  // A script's verdicts, edits and removals land on the fields the Memory Manager writes, so a rewind keeps them (Q18).
-  // The latest turn records the rows they change, for its stat re-roll (Q35).
-  const landMemoryWrites = useCallback((verbs: readonly MemoryWrite[] | undefined) => {
-    if (!verbs?.length) return;
-    const { fields, changes } = writeMemory(heldMemory(), verbs);
-    holdMemory(fields);
-    setMemoryPins((prev) => pinsAfter(prev, verbs));
-    setTurnTextEdits((prev) => textEditsAfter(prev, verbs));
-    setMemoryNotes((prev) => notesAfter(prev, verbs));
-    if (!changes.length) return;
-    rerollRef.current?.takeRows(changes);
-    setFullMessageHistory((prev) => {
-      const at = prev.findLastIndex((message) => message.role === "assistant");
-      const turn = at < 0 ? null : parseTurnContent(prev[at].content);
-      if (!turn?.scriptMemory) return prev;
-      const next = [...prev];
-      const landed: AITurnResult = { ...turn, scriptMemory: { ...turn.scriptMemory, edits: withRowChanges(turn.scriptMemory.edits, changes) } };
-      next[at] = { role: "assistant", content: JSON.stringify(landed) };
-      return next;
-    });
-  }, [heldMemory, holdMemory, setMemoryPins, setTurnTextEdits, setMemoryNotes, setFullMessageHistory]);
-  const layMemoryRows = useCallback((rows: readonly RowState[]) => {
-    if (!rows.length) return;
-    holdMemory(fieldsWith(heldMemory(), rows));
-    setMemoryPins((prev) => pinsWith(prev, rows));
-    setTurnTextEdits((prev) => textEditsWith(prev, rows));
-    setMemoryNotes((prev) => notesWith(prev, rows));
-  }, [heldMemory, holdMemory, setMemoryPins, setTurnTextEdits, setMemoryNotes]);
 
   /** The Script Landing for the Turn Landing to call, over this render's reads. */
   const turnScriptsOf = (
-    { signal, latestOptions, source, replayView }: LandingRunReads,
+    { signal, source, replayView }: LandingRunReads,
     /** The live turn's held output run, or a stat re-roll's replay of the saved one. */
     output: { live: LiveOutputSource } | { replayed: ReplayedOutputSource },
+    /** Where the runs land; a stat re-roll passes its draft. */
+    target: LandTarget = scriptLanding.target,
   ): TurnScripts<TurnCodeState> => turnScripts({
-    landing: scriptLanding,
-    // The last render's, as the run reads them, until ticket 08 reads the store.
-    entityStatsNow: () => entityStatsRef.current,
+    landing: { ...scriptLanding, target },
     // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
     assemblerOver: (base) => {
-      const reads = { source, replayView: replayView?.(), latestOptions: latestOptions?.(base) };
+      const reads = { source, replayView: replayView?.() };
       return ({ before, afterAsks, asks, clock, timing, entityTurn, thresholdStats, gates, triggers }) => prepareStatCode(
         before, afterAsks, asks, clock, base ?? undefined, timing, { ...reads, entityTurn, thresholdStats, gates, triggers },
       )?.assembly ?? null;
     },
     signal,
-    resolvePH: heldPins.resolvePH,
+    resolvePH: (text) => pinsNow().resolvePH(text),
     ...('live' in output ? { mode: 'live', live: output.live } : { mode: 'replay', replayed: output.replayed }),
   });
 
@@ -3428,7 +3311,6 @@ const GameViewer = ({
         landInventoryPass(ops, location, owners, base, { ...playReadsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story),
       // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
       statGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
-      beforeBoxShare: () => beforeBoxDeltasRef.current,
       moveByCode: (target) => {
         // The landing reports this move's Weather Change with the turn's weather.
         changeLocation(target, { reportWeather: false });
@@ -3440,8 +3322,7 @@ const GameViewer = ({
         return to;
       },
       placeFollowers: applyFollowerState,
-      resolvePH,
-      reroll: () => rerollRef.current,
+      resolvePH: (text) => pinsNow().resolvePH(text),
       hasLeft: () => !mounted.current || play.aborted,
     },
     port: {
@@ -3459,7 +3340,6 @@ const GameViewer = ({
       armSnapshot: armTurnSnapshot,
       // The turn committed and its snapshot is armed, so it ends as landed and its writes stand (R5).
       turnLanded: () => endTurn(running, 'landed'),
-      awaitRender: awaitLandedWrites,
     },
   });
 
@@ -3518,7 +3398,7 @@ const GameViewer = ({
     const landed = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, action: turn.action, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
-    }, turnLandingOf(running, () => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSourceOf(running) }));
+    }, turnLandingOf(running, () => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSourceOf(running) }, optionFollowingTarget(scriptLanding.target, running)));
     if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
     if (!landed) return;
     const { final, location } = landed;
@@ -3643,7 +3523,8 @@ const GameViewer = ({
     const { signal } = controller;
     const play = playSignal();
     // The turn's runs read this record until its landing ends or it is discarded.
-    const running = startRunningTurn('live');
+    const sentOptions = playStore.get('worldOptionValues');
+    const running = startRunningTurn('live', { options: { over: sentOptions, sent: sentOptions } });
     runningTurnRef.current = running;
     setIsWaitingForAI(true);
     // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
@@ -3720,7 +3601,7 @@ const GameViewer = ({
       // wait), so this turn's changes animate onto clean bars.
       drainStatDeltas();
       // This turn's entity deltas count from here, before the before box moves anything.
-      setEntityStatBaseline(entityStatsRef.current);
+      setEntityStatBaseline(playStore.get('entityStats'));
       // Clear the box now (the action is captured in `action`), so anything the player types
       // after choices unlock the box isn't wiped when the turn finishes.
       setPlayerInput("");
@@ -3760,7 +3641,7 @@ const GameViewer = ({
       // The before-the-AI box, on the turn's starting state: no asks and no regen yet, and the clock still
       // reading turn start. Its writes reach live state at once and ride into every prompt below through
       // `codeView`, which React has not re-rendered for.
-      beforeBoxDeltasRef.current = {};
+      playStore.set('beforeBoxShare', NO_BOX_SHARE);
       const ownRuns = ownRunsOf(running);
       // The At Game Start scripts shape the opening: once per new playthrough, ahead of the before box.
       const turnRead = { action: scriptActionFor(planInput), number: closedTurns(fullMessageHistory) + 1, id: turnId, ...EMPTY_REPLY };
@@ -3928,7 +3809,7 @@ const GameViewer = ({
         const { newest, relevant } = limitDiaryEntries
           ? splitLimit('diaryEntries', diaryEntryLimit, diaryPriority)
           : { newest: Infinity, relevant: 0 };
-        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, turnTextEditsRef.current), {
+        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, landTarget.state().turnTextEdits), {
           newest,
           relevant: { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, count: relevant },
         });
@@ -4128,8 +4009,9 @@ const GameViewer = ({
             // The scene's cast, whose text resolved with each owner: the diary pass sends it as is.
             const fanOut = splitParticipants(turnParticipants, liveScene(null, codeView).entities, suppressedCharacterNames);
             // The stat request follows the same confirmed participants: those who took part bring their stats.
+            const statsNow = playReadsNow().traitState();
             const statRequest = statRequestFor(
-              enabledStats(globalStatsRef.current, statEnabledRef.current), presentEntitiesOf(fanOut.diary), entityStatsRef.current,
+              enabledStats(statsNow.stats, statEnabledRef.current), presentEntitiesOf(fanOut.diary), statsNow.entityStats ?? {},
             );
             // A call during the narration never rebuilds its text; the passes after it read the change (Q44).
             const ctx = ctxStale ? { ctx: contextValues(turnLocation, sceneBox()) } : {};
@@ -4386,10 +4268,7 @@ const GameViewer = ({
   globalStatsRef.current = globalStats;
   const rawGlobalStatsRef = useRef(rawGlobalStats);
   rawGlobalStatsRef.current = rawGlobalStats;
-  // What this turn's before box moved, kept because the commit clears the bar deltas before the AI's own
-  // land. Without it a value the box showed on the bar loses its color halfway through the turn.
-  const beforeBoxDeltasRef = useRef<Record<string, number>>({});
-  // The Turn Replay, the action list and the Each Turn ticks wait for the render after a land; the Script Landing reads the store.
+  // The action list waits for the render after a land; the Script Landing reads the store.
   const awaitLandedWrites = useLandedWrites();
   // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
   const startActionTotals = useCallback(() => actionTotals(addLogEntry), [addLogEntry]);
@@ -4437,40 +4316,30 @@ const GameViewer = ({
   /** Every value one run reads, taken now: the store as it stands, and what this render holds of pins, presence and places. */
   const playthroughReadNow = useCallback((
     preTurn: PreTurnCodeState | undefined,
-    { source, gates, traitWorld, items, optionValues, latestOptions = optionValues, pinsAt, replayView }: ReplayRunReads & {
+    { source, gates, traitWorld, items, optionValues, pinsAt, replayView }: ReplayRunReads & {
       /** The world the run's traits hold under, when it differs from the state's own. Absent ⇒ the state's. */
       traitWorld?: TraitWorld;
     },
   ): PlaythroughRead => {
     const turnReads = runningTurnRef.current?.reads;
-    // The live Turn Landing writes the store with no render between its steps, so its runs read the store.
-    const liveLanding = !replayView && runningTurnRef.current?.kind === 'live';
-    const state = playStore.snapshot();
+    // A run reads the store, or the stat re-roll's draft, so it sees earlier runs' writes at once (Q26, Q27).
+    const state = landTarget.state();
     const reads = playReadsOf(state);
-    // Pins, presence and notes read the state this render holds (Q12).
-    const { pinSet: viewPinSet, ...heldResolvers } = heldPins;
+    const { pinSet: _pinSet, ...resolvers } = reads.resolvers();
     const read = playthroughReadOf(state, reads, {
-      pins: viewPinSet.world, location: turnReads?.location ?? currentLocation,
-      inSceneIds: turnReads?.scene ?? inSceneIdsOf(heldReads.presence()),
-      memories: turnReads?.memories ?? reads.scriptMemories(), notes: renderState.playerNotes, turn: currentTurnRead(),
+      // Under the Options a run reads, which hold the sent ones through the turn's own writes (Q44).
+      pins: reads.pinsFor(state.codePins).world, location: turnReads?.location ?? state.currentLocation,
+      inSceneIds: turnReads?.scene ?? inSceneIdsOf(reads.presence()),
+      memories: turnReads?.memories ?? reads.scriptMemories(), notes: state.playerNotes, turn: currentTurnRead(),
       opening: scriptOpeningRef.current(), places: scriptPlacesNow(),
-      generics: (turnReads?.book?.book ?? currentBook()).generics, effectNow: state.effectTime ?? (liveLanding ? state.gameTime : gameTime),
+      generics: (turnReads?.book?.book ?? currentBook()).generics, effectNow: state.effectTime ?? state.gameTime,
       discovered: laterDiscovered(discoveredInPlay),
-      pinsFor: heldReads.pinsFor, ...heldResolvers, prompts: playPrompts,
+      pinsFor: reads.pinsFor, ...resolvers, prompts: playPrompts,
     }, {
-      source, ...(preTurn && { base: preTurn }), ...(traitWorld && { worldOverride: traitWorld }), items, gates, optionValues, latestOptions, pinsAt,
-    }, () => playStore.get('effectTime'));
-    // Every other run reads these as the last render holds them, as its landing waits for renders.
-    const rendered = !liveLanding && { entityStats: entityStatsRef.current, weather: weatherRef.current, metIds: metIdsOf(metEntitiesRef.current) };
-    // The code and stat reads hold the turn's sent Options, which the store's do not.
-    return withReplayView({
-      ...read, ...rendered, code: liveCodeStateRef.current ?? read.code, statEnabled: statEnabledRef.current, worldOptionValues, persona: personaRef, optionsNow: optionsRead, gatedWorld,
-      inForceOn: (held, values, options) => inForceUnder(held, values, gatedWorld(), options), entityInForceUnder, entityOwnersOf,
-      libraryIn: (world) => libraryInWorld(codeEntities.library, personaRef, world),
-    }, replayView);
-  }, [playStore, playReadsOf, heldReads, heldPins, renderState, currentBook, currentLocation,
-    discoveredInPlay, scriptPlacesNow, playPrompts, gameTime, currentTurnRead, metIdsOf, worldOptionValues,
-    personaRef, optionsRead, gatedWorld, entityInForceUnder, entityOwnersOf, codeEntities]);
+      source, ...(preTurn && { base: preTurn }), ...(traitWorld && { worldOverride: traitWorld }), items, gates, optionValues, pinsAt,
+    }, () => landTarget.state().effectTime);
+    return withReplayView(read, replayView);
+  }, [landTarget, playReadsOf, currentBook, discoveredInPlay, scriptPlacesNow, playPrompts, currentTurnRead]);
 
 
   // This render's side of the Script Landing: what its runs read, and its effects. The landing reads the latest
@@ -4491,7 +4360,7 @@ const GameViewer = ({
       const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, traitEntities).includes(holderId));
       return played ? { kind: 'you' } : { kind: 'entity', id: holderId };
     },
-    resolvePH: heldPins.resolvePH,
+    resolvePH: (text) => pinsNow().resolvePH(text),
     itemRunGeneration: () => itemRunGenerationRef.current,
     runningTurn: () => runningTurnRef.current,
     diaryNames,
@@ -4501,23 +4370,13 @@ const GameViewer = ({
     log: addLogEntry,
     callouts: announceCallouts,
     startTotals: startActionTotals,
-    beforeBoxShare: (update) => { beforeBoxDeltasRef.current = update(beforeBoxDeltasRef.current); },
     statDiagnostics: (requestId, diagnostics) => setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
       request.statRequestId === requestId ? { ...request, statDiagnostics: [...diagnostics] } : request,
     ) }))),
     // The chips show the changes for 10 s; the bands take them over the per-turn reset, so AI changes and regen
     // combine into one turn delta.
-    showStatDeltas: (changes) => showStatDeltas(null, changes),
+    chipsShown: statDeltas.timeChips,
     weatherChange: reportWeather,
-  };
-  const statTraits = useMemo(
-    () => inForceUnder({ acquired: chosenTraits, disabledTraitIds, ownedTraits }, entityStats, gatedWorld()),
-    [chosenTraits, disabledTraitIds, ownedTraits, entityStats, gatedWorld],
-  );
-  // The code state a run reads, as the last render holds it.
-  const liveCodeStateRef = useRef<PlaythroughRead['code'] | null>(null);
-  liveCodeStateRef.current = {
-    codePins, loreToggles, mediaOverrides, pins, chosenTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, statTraits,
   };
   const playReadsRef = useRef(playReadsOf);
   playReadsRef.current = playReadsOf;
@@ -4594,8 +4453,9 @@ const GameViewer = ({
   // The When a Trait Switches runs of every trait an in-play action switched, through the between-turns mode.
   const fireSwitchScripts = useCallback(
     (from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals, switched?: { fromWorld?: TraitWorld; toggled?: CausedSwitch }) =>
-      fireSwitchRuns(scriptLanding, from, to, world, totals, switched),
-    [scriptLanding],
+      // Pinned, so a run that ends after a re-roll's drop lands nothing (Q31).
+      fireSwitchRuns({ ...scriptLanding, target: landTarget.pinned() }, from, to, world, totals, switched),
+    [scriptLanding, landTarget],
   );
 
   // The runs before the AI, over a turn's starting stats: on an opening that runs the start scripts, the start
@@ -4630,7 +4490,7 @@ const GameViewer = ({
     // turn drained the previous ones before it ran.
     const back = discardTurn(running);
     if (back.wrote) {
-      beforeBoxDeltasRef.current = {};
+      playStore.set('beforeBoxShare', NO_BOX_SHARE);
       dropStatDeltas();
     }
     // Restore the previous turn's choices from the last committed assistant turn. Reverse-find is
@@ -5320,7 +5180,7 @@ const GameViewer = ({
 
   /** A stat request snapshot over the player's live `stats`, the played entities' live stats and the live stats
    *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema. */
-  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = heldPins.resolvePH): StatRequestSnapshot => {
+  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = pinsNow().resolvePH): StatRequestSnapshot => {
     const offOf = (ownerId: string) => statsOffFor(statsOff, ownerId);
     const playedOwners = personaStatOwners(
       playedEntities, values, (owned) => resolveStatNames(owned, resolve), offOf,
@@ -5827,8 +5687,8 @@ const GameViewer = ({
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
-    statEffectItems(itemInstances, worldItems, { locationId: location?.id, entityIds: liveScene(location, null).presentIds })
-      .map((item) => heldPins.resolvePH(item.name));
+    statEffectItems(landTarget.state().itemInstances, worldItems, { locationId: location?.id, entityIds: liveScene(location, null).presentIds })
+      .map((item) => pinsNow().resolvePH(item.name));
 
   /** The trait state the turn's stat commit starts from: `base`'s fields over the live state. */
   const traitStateOver = (base: TurnCodeState | null): TraitRuntimeState => codeStateOver(base, playReadsNow().traitState(), traits);
@@ -5870,7 +5730,7 @@ const GameViewer = ({
       items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
       // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
       owners: passOwners(owners, allEntities, strangerAliasesRef.current),
-      location: location && { id: location.id, name: location.name }, resolve: heldPins.resolvePH, told, story,
+      location: location && { id: location.id, name: location.name }, resolve: pinsNow().resolvePH, told, story,
       money: {
         currencies: worldCurrencies, placements: worldPlacements,
         stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
@@ -5881,14 +5741,14 @@ const GameViewer = ({
       // The Bodies it applies over: a script can have written one since the render.
       world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(from.bodies, traitsBefore, world, { items: worldItems, effects: worldEffects }), basePicks: from.bodies.base },
       newId: randomUUID, persona: personaRef,
-      requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, modifiers: from.modifierCopies, now: gameTime }, settleWorld),
+      requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, modifiers: from.modifierCopies, now: settleNow(landTarget.state()) }, settleWorld),
     });
     const paid = !!result.stats && (result.stats.globalStats !== traitsBefore.stats || result.stats.entityStats !== entityStatsBefore);
     if (!paid && sameInstances(result.instances, from.instances)) return { result, moved: null };
     const traitsPaid = paid && result.stats
       ? { ...traitsBefore, stats: [...result.stats.globalStats], entityStats: result.stats.entityStats } : traitsBefore;
     const settled = settleInventory(
-      { instances: result.instances, runtimeItems: result.runtimeItems, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: playStore.get('effectTime') ?? gameTime, bodies: from.bodies },
+      { instances: result.instances, runtimeItems: result.runtimeItems, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: settleNow(landTarget.state()), bodies: from.bodies },
       settleWorld,
     );
     return { result, moved: { traitsBefore, traitsPaid, settled, state: codeStateOf(settled.traits, base ?? liveCodeNow()), world } };
@@ -5910,24 +5770,26 @@ const GameViewer = ({
     gates?: TurnStatGates,
     story?: TurnStory,
   ): { kept: InventoryPassOp[]; landed: { state: TurnCodeState; events: ItemScriptEvent[] } | null } => {
-    const pass = inventoryPassOver(ops, location, owners, base, from, gatedWorld(), told, gates, story);
+    const pass = inventoryPassOver(ops, location, owners, base, from, playReadsNow().gatedWorld(), told, gates, story);
     if (!pass) return { kept: [], landed: null };
     const { result, moved } = pass;
     for (const line of result.diagnostics) addSystemLogEntry(line);
-    if (result.runtimeItems.length !== from.runtimeItems.length) {
-      setRuntimeItems(result.runtimeItems);
-    }
+    const runtimeMoved = result.runtimeItems.length !== from.runtimeItems.length;
+    if (runtimeMoved) landTarget.land((step) => step.set('runtimeItems', result.runtimeItems));
     if (!moved) return { kept: result.ops, landed: null };
     const { traitsBefore, traitsPaid, settled, state, world } = moved;
+    const { resolvePH: resolveNow } = pinsNow();
     // A paid stat joins the turn's held bar deltas, as the runs before the AI do.
-    const paidDeltas = appliedStatDeltas(resolveStatNames(traitsBefore.stats, resolvePH), resolveStatNames(traitsPaid.stats, resolvePH));
-    addStatDeltas(null, paidDeltas);
-    beforeBoxDeltasRef.current = sumDeltas(beforeBoxDeltasRef.current, paidDeltas);
-    commitTraitState(settled.traits);
-    setItemInstances([...settled.instances]);
-    setItemEffects(settled.ledger);
-    setModifierCopies(settled.modifiers);
-    setBodies(settled.bodies);
+    const paidDeltas = appliedStatDeltas(resolveStatNames(traitsBefore.stats, resolveNow), resolveStatNames(traitsPaid.stats, resolveNow));
+    landTarget.land((step) => {
+      step.set('statDeltas', (prev) => deltasAdded(prev, null, paidDeltas));
+      step.set('beforeBoxShare', (prev) => sumDeltas(prev, paidDeltas));
+      writeTraitState(step, playReadsOf(step.state).recordOwned, settled.traits);
+      step.set('itemInstances', [...settled.instances]);
+      step.set('itemEffects', settled.ledger);
+      step.set('modifiers', settled.modifiers);
+      step.set('bodies', settled.bodies);
+    });
     for (const line of [...settled.log, ...settled.bodyLog]) addLogEntry(line);
     announceCallouts(settled.changes);
     void fireSwitchScripts(traitsBefore, settled.traits, world, totals);

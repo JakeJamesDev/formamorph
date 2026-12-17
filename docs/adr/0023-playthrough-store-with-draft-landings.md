@@ -23,7 +23,7 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
   - The whole stat re-roll holds one draft. A Stop, a failure or an abandon drops it.
   - Each run's land step uses one short draft with no await inside it. Nested, detached and parallel runs each land through their own, onto the latest state.
   - The live Turn Landing opens no draft. It writes the store step by step.
-- **Outside writes wait only for the stat re-roll.** They apply right after its draft commits or drops. A loaded save drops the open draft and its queue; it never waits.
+- **Outside writes wait only on slices the stat re-roll wrote.** Those apply right after its draft commits or drops; a write to any other slice applies at once (Q31). A loaded save drops the open draft and its queue; it never waits.
 - **Derived reads are pure.** The trait state, the gated world, live items, script memories and met entities are functions of the store state, the authored world and a named play context: the persona and library, the Drawn Opening, the calendar, the sent Options, the verbatim-turns setting and the translator. No landing waits for a render.
 - **Ports hold effects only.** Each landing takes the store or a draft, plus a port with effects outside the playthrough: AI requests, read-aloud, toasts, reveal timing, scene image requests, player prompts.
 - **Put-back by record.** The Running Turn records each slice's value from before its runs first wrote it, and a discard puts back only those. A Listed Action keeps today's snapshot shape, a named projection of the store; undo restores it and keeps the named kept slices.
@@ -33,7 +33,7 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
 
 - A test lands a run, a turn or a re-roll with a store, a recording port and the real sandbox, and asserts on the store.
 - A Stop of the stat re-roll needs no put-back order. Dropping the draft is the put-back.
-- A script's `player.ask` in a stat re-roll can hold its draft open for a long time. Outside writes wait for it.
+- A script's `player.ask` in a stat re-roll can hold its draft open for a long time. Outside writes to the slices it wrote wait for it.
 - The After the AI batch is assembled from the stats before the regen tick and folds the tick in itself. The landing must keep that base, or regen applies twice.
 - One visible change: during a stat re-roll the panels keep the state from before the re-roll until it commits.
 - One mounted smoke test stays for each landing mode and each Listed Action kind.

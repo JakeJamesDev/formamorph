@@ -192,7 +192,7 @@ describe('RightPanel — entity stats', () => {
       },
     });
     expect(within(section()!).queryByText('+6')).not.toBeInTheDocument();
-    act(() => { view.gameplay().statDeltas.show(null,{}); });
+    act(() => { view.showStatDeltas(null,{}); });
     expect(within(section()!).getByText('+6')).toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe('RightPanel — entity stats', () => {
         g.setSelectedEntityId('bram');
       },
     });
-    act(() => { view.gameplay().statDeltas.show(null,{ vigor: -3 }); });
+    act(() => { view.showStatDeltas(null,{ vigor: -3 }); });
     expect(screen.getByText('-3')).toBeInTheDocument();
     // A real save carries its history, which the scene window reads.
     const save = { ...view.gameplay().gameStates[1], fullMessageHistory: turnHistory(turns) };
@@ -219,7 +219,7 @@ describe('RightPanel — entity stats', () => {
 
   it("keeps the player's change through a rollback", () => {
     const view = renderRightPanel({}, stage);
-    act(() => { view.gameplay().statDeltas.show(null,{ vigor: -3 }); });
+    act(() => { view.showStatDeltas(null,{ vigor: -3 }); });
     act(() => { view.gameplay().loadGameState(view.gameplay().gameStates[1], [], { keepLiveHistory: true }); });
     expect(screen.getByText('-3')).toBeInTheDocument();
   });

@@ -93,6 +93,10 @@ describe('the live landing', () => {
     expect(landed?.settled).toMatchObject({ globalStats: [strength(2), health(10)], codePins: { mood: 'calm' }, disabledTraitIds: ['bold'] });
     expect(fake.state().disabledTraitIds).toEqual(['bold']);
     expect(fake.log).toContain('Trait switched off: Bold');
+    // The settle carries the run's own pin write.
+    const pinned = landingOf({ traits: [gatedBold], state: { globalTraits: [gatedBold] } });
+    const both = assembleScriptRun({ ...world(script('after', `placeholders.Mood.value = "angry"; ${code}`)), traits: [gatedBold] }, livePlaythrough([strength(6)], [worn]), inputOf('after'));
+    expect((await runScriptRun(pinned.landing, both, { mode: 'live' }))?.settled).toMatchObject({ codePins: { mood: 'angry' }, disabledTraitIds: ['bold'] });
     // No settle moved the trait state: nothing settled.
     const still = landingOf();
     const plain = assembleScriptRun(world(script('after', 'traits.Bold.enabled = true;')), livePlaythrough([strength(6)], [worn]), inputOf('after'));

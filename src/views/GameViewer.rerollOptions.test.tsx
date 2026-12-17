@@ -194,6 +194,17 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
     }
   }, 30_000);
 
+  it('gives Each Turn the latest Options and an item script the sent ones, after the before box flips', async () => {
+    gained = 'Gem';
+    const scripts = [script('w', 'before', `effects.Gleam.apply(entities.Golem); ${FLIP}`)];
+    await playTurn(worldOf(scripts, true, { effects: [gleam], items: [gem] }));
+    // Calm 1000, then Each Turn over Lit off (33010), then the Gem's script over Lit on, with Glow gone in the settle (11001).
+    const turn = landed();
+    expect(turn.calm).toBe(45011);
+    await rerollStats(2);
+    await waitFor(() => expect(landed()).toEqual(turn));
+  }, 30_000);
+
   it('asks with the placeholder pins of the Options the turn had', async () => {
     await playTurn(worldOf([script('w', 'after', FLIP)], true));
     await rerollStats(2);

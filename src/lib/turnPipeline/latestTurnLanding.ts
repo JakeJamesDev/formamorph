@@ -5,7 +5,7 @@ import { addScriptPins } from '@/lib/scriptPins';
 import { remadeNames, remadePins, withLaterMemory, type PlayerChanges } from '@/lib/scriptMemory';
 import { addNamedWrites } from '@/lib/namedMemories';
 import { notesAfter, pinsAfter, textEditsAfter } from '@/lib/memoryWrites';
-import { withRowChanges, writeMemory, type MemoryRowChange } from '@/lib/memoryUndo';
+import { withRowChanges, writeMemory } from '@/lib/memoryUndo';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { placeSnapshot } from '@/lib/turnHistory';
@@ -21,8 +21,6 @@ export interface LatestTurnLanding {
   context: {
     /** The names a script's diary lines land under, by entity id. */
     diaryNames: Readonly<Record<string, string>>;
-    /** Takes memory rows a write changed during a stat re-roll, so that its put-back covers them. */
-    reroll: () => { takeRows?: (changes: readonly MemoryRowChange[]) => void } | null;
   };
   port: {
     /** Reports a Weather Change when what the player experiences differs. */
@@ -43,7 +41,7 @@ function withLatestTurn(history: ChatMessage[], land: (turn: AITurnResult) => AI
 
 /** A script's verdicts, edits and removals on the fields the Memory Manager writes; the latest turn records the rows
  *  they change, for its stat re-roll (Q18, Q35). */
-export function landMemoryVerbs(at: Pick<LatestTurnLanding, 'context'>, step: LandStep, verbs: readonly MemoryWrite[] | undefined): void {
+export function landMemoryVerbs(step: LandStep, verbs: readonly MemoryWrite[] | undefined): void {
   if (!verbs?.length) return;
   const { state } = step;
   const { changes } = writeMemory({ pins: state.memoryPins, textEdits: state.turnTextEdits, notes: state.memoryNotes }, verbs);
@@ -51,7 +49,6 @@ export function landMemoryVerbs(at: Pick<LatestTurnLanding, 'context'>, step: La
   step.set('turnTextEdits', (prev) => textEditsAfter(prev, verbs));
   step.set('memoryNotes', (prev) => notesAfter(prev, verbs));
   if (!changes.length) return;
-  at.context.reroll()?.takeRows?.(changes);
   step.set('fullMessageHistory', (prev) => withLatestTurn(prev, (turn) => (turn.scriptMemory
     ? { ...turn, scriptMemory: { ...turn.scriptMemory, edits: withRowChanges(turn.scriptMemory.edits, changes) } }
     : null)));
@@ -61,7 +58,7 @@ export function landMemoryVerbs(at: Pick<LatestTurnLanding, 'context'>, step: La
  *  re-roll, what the player `changed` of the turn's script memory is left alone. */
 export function landOnLatestTurn(at: LatestTurnLanding, step: LandStep, writes: WorldWrites | undefined, changed?: PlayerChanges): void {
   // A verdict needs no turn: a Custom line can stand before the first one.
-  landMemoryVerbs(at, step, writes?.memoryWrites);
+  landMemoryVerbs(step, writes?.memoryWrites);
   const { state } = step;
   const history = state.fullMessageHistory;
   const turnId = latestTurnId(history);

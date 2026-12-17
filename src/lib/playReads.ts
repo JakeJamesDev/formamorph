@@ -83,7 +83,7 @@ export interface PlayContext {
   /** The placeholder session's set and rolls, which pins and names resolve under. */
   session: PinSession;
   /** The Options a Running Turn was sent with, and the store value they were sent over. */
-  sentOptions?: { sent: WorldOptionValues; over: WorldOptionValues };
+  sentOptions?: { sent: WorldOptionValues; over: WorldOptionValues; latest?: boolean };
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -107,7 +107,7 @@ export const calendarOf = (startHour: number | null): WorldCalendar | undefined 
 
 /** A Running Turn's sent Options while the store still holds the value they were sent over, else the store's. */
 export const sentOptionsOr = (current: WorldOptionValues, sent: PlayContext['sentOptions'] | null): WorldOptionValues =>
-  (sent?.over === current ? sent.sent : current);
+  (sent && !sent.latest && sent.over === current ? sent.sent : current);
 
 /** The Drawn Opening while it still names an Opening in the cast in play, else null. */
 export const playOpeningOf = (
@@ -293,7 +293,7 @@ export function activeTraitsFrom(
 }
 
 /** The stat traits in force on a saved slice. */
-export const inForceUnder = (
+const inForceUnder = (
   held: Pick<TraitRuntimeState, 'ownedTraits'> & { acquired: readonly Trait[]; disabledTraitIds: readonly string[] },
   entityStats: EntityStatValues | undefined, gated: TraitWorld, optionValues?: WorldOptionValues,
 ) => statTraitsInForce(
@@ -309,11 +309,11 @@ export function entityInForceIn(owned: OwnedTraitStates, gated: TraitWorld) {
 export const entityStatsOffUnder = (gated: TraitWorld) => (ownerId: string) => statsOffFor(gated.statGatesOff, ownerId);
 
 /** The library in play under `gated`'s persona. */
-export const libraryInWorld = (library: Entity[], personaRef: PersonaRef | undefined, gated: TraitWorld): readonly Entity[] =>
+const libraryInWorld = (library: Entity[], personaRef: PersonaRef | undefined, gated: TraitWorld): readonly Entity[] =>
   libraryUnder(library, personaRef, gated.persona);
 
 /** The entity owners whose regen and code run over `values`: everyone in the playthrough, present or not. */
-export function entityOwnersUnder(
+function entityOwnersUnder(
   values: EntityStatValues, gated: TraitWorld, codeEntities: PlayCast['codeEntities'], statEntities: Entity[],
   personaRef: PersonaRef | undefined,
 ) {
@@ -435,6 +435,8 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const names = namesOf();
     return traitStateFrom(state, resolveStatNames(state.globalStats, names.text), chosenTraits(names));
   };
+  // The persona the library entity loaded for, which a persona change in the store can run ahead of.
+  const loadedFor: PersonaRef | undefined = context.libraryPersona ? { source: 'library', entityId: context.libraryPersona.id } : state.personaRef;
   const gatedWorld = (ref: PersonaRef | undefined = state.personaRef, on: InPlayWorld = inPlay(), held?: PlayCast) => {
     const names = namesOf(on);
     return gatedWorldFrom({
@@ -619,10 +621,10 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     ) => inForceUnder(held, entityStats, gatedWorld(), values),
     entityInForceUnder: (owned: OwnedTraitStates, gated: TraitWorld = gatedWorld()) => entityInForceIn(owned, gated),
     entityStatsOffIn: (gated: TraitWorld = gatedWorld()) => entityStatsOffUnder(gated),
-    libraryIn: (gated: TraitWorld) => libraryInWorld(cast().codeEntities.library, state.personaRef, gated),
+    libraryIn: (gated: TraitWorld) => libraryInWorld(cast().codeEntities.library, loadedFor, gated),
     entityOwnersOf: (values: EntityStatValues, gated: TraitWorld = gatedWorld()) => {
       const { codeEntities } = cast();
-      return entityOwnersUnder(values, gated, codeEntities, statOwnerEntities(codeEntities), state.personaRef);
+      return entityOwnersUnder(values, gated, codeEntities, statOwnerEntities(codeEntities), loadedFor);
     },
     playedEntities: () => {
       const held = cast();

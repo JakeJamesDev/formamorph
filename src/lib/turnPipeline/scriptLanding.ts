@@ -83,8 +83,6 @@ export interface RunReads {
   gates?: TurnStatGates;
   /** The World Option values the turn was sent with, for a replayed run (Q44). */
   optionValues?: WorldOptionValues;
-  /** The Option values the run's pins and stat rows read, when the live run had no code state under it and read the latest. */
-  latestOptions?: WorldOptionValues;
   /** The place a replayed run's pins read. */
   pinsAt?: string;
 }
@@ -370,7 +368,7 @@ export function scriptInventoryStep(
 /** Builds one run's sandbox state, turn and inventory step from `read`. Builds nothing that lands. */
 export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, input: ScriptRunInput): ScriptAssembly {
   const { before, afterAsks, asks, clock, timing, triggers, entityTurn, thresholdStats } = input;
-  const { base: preTurn, worldOverride: traitWorld, items, gates, optionValues, latestOptions = optionValues, pinsAt } = read;
+  const { base: preTurn, worldOverride: traitWorld, items, gates, optionValues, pinsAt } = read;
   const enabled = gates ? activeStatEnabled(afterAsks, gates.player) : read.statEnabled;
   // The start scripts, the Before the AI runs and the output scripts run at the turn's start, so there is no regen
   // yet to fold in.
@@ -394,12 +392,12 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       acquired: live.chosenTraits, disabledTraitIds: live.disabledTraitIds, appliedValues: live.appliedTraitValues,
       cascadeOffTraitIds: live.cascadeOffTraitIds, ownedTraits: live.ownedTraits,
     };
-  const inForce = preTurn ? read.inForceOn(held, entityBase, latestOptions) : live.statTraits;
+  const inForce = preTurn ? read.inForceOn(held, entityBase, optionValues) : live.statTraits;
   const basePins = preTurn ? preTurn.codePins ?? {} : live.codePins;
   const baseLore = preTurn ? preTurn.loreToggles ?? {} : live.loreToggles;
   const baseMedia = preTurn ? preTurn.mediaOverrides ?? {} : live.mediaOverrides;
   // The run's stat text resolves under the pins its `placeholders` read, so the two agree.
-  const runPins = preTurn ? read.pinsFor(basePins, { locationId: pinsAt, optionValues: latestOptions }).world : live.pins;
+  const runPins = preTurn ? read.pinsFor(basePins, { locationId: pinsAt, optionValues }).world : live.pins;
   const sentOptions = optionValues ?? read.optionsNow();
   const ownersUnder = (owned: OwnedTraitStates) => read.entityInForceUnder(owned, worldHolding(read.gatedWorld(), undefined, optionValues));
   const resolveRun = (text: string) => read.resolveFor(runPins, text);
@@ -698,16 +696,11 @@ export async function replayQuietly(
   }
 }
 
-type Update<T> = (update: (prev: T) => T) => void;
-
 /**
  * The Script Landing's effects port (ADR-0020, Q13): effects outside the playthrough, and the view's runs between
  * turns. Every playthrough write goes through the land target.
  */
-export interface ScriptLandingPort extends PlayEffects, BetweenTurnsEffects {
-  /** The share of the runs before the AI, which the commit lays over the bars again. */
-  beforeBoxShare: Update<Record<string, number>>;
-}
+export type ScriptLandingPort = PlayEffects & BetweenTurnsEffects;
 
 /** The play inputs a Script Landing run reads. */
 export type ScriptLandingContext = LandingStops & BetweenTurnsContext;
@@ -790,9 +783,10 @@ export function landScriptRun(
       settleBodyWrites(at, step, totals, baseWrites);
       result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
     }
-    const settled = sameSlices(traitSlicesOf(step.state), traitsBefore) ? undefined
-      : codeStateOf(reads().traitState(), { codePins: basePins, loreToggles: baseLore, mediaOverrides: baseMedia });
     const { loreWrites, mediaWrites, optionWrites, owners, pinWrites } = result;
+    const settled = sameSlices(traitSlicesOf(step.state), traitsBefore) ? undefined : codeStateOf(reads().traitState(), {
+      codePins: withPinWrites(basePins, pinWrites), loreToggles: withLoreWrites(baseLore, loreWrites), mediaOverrides: withMediaWrites(baseMedia, mediaWrites),
+    });
     step.set('loreToggles', (prev) => withLoreWrites(prev, loreWrites));
     step.set('mediaOverrides', (prev) => withMediaWrites(prev, mediaWrites));
     step.set('worldOptionValues', (prev) => withOptionWrites(prev, optionWrites));
@@ -815,7 +809,7 @@ export function landScriptRun(
     step.set('statDeltas', (prev) => deltasAdded(prev, null, codeChanges));
     // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
     // The start scripts, the before box and the output scripts can move one stat, so their shares add.
-    if (readsTurnStart(run.timing)) port.beforeBoxShare((prev) => sumDeltas(prev, codeChanges));
+    if (readsTurnStart(run.timing)) step.set('beforeBoxShare', (prev) => sumDeltas(prev, codeChanges));
   });
   return landed;
 }

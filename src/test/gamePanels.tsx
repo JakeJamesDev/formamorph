@@ -6,7 +6,10 @@ import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider, useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { deltasShown } from '@/lib/statDeltaState';
+import type { OwnerId } from '@/lib/scope';
+import type { PlaythroughStore } from '@/lib/playthroughState';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { setGameplayText } from '@/lib/gameplayTextStore';
 import { pageAssistantIndex } from '@/lib/turnHistory';
@@ -220,13 +223,14 @@ function placeAtOpening(gameplay: Gameplay, world: World): PositionBook {
 const Stage =({ options, stats, expose, children }: {
   options: PanelHarnessOptions;
   stats: PlayerStat[];
-  expose: (contexts: { gameplay: Gameplay; gameData: GameData; settings: Settings }) => void;
+  expose: (contexts: { gameplay: Gameplay; gameData: GameData; settings: Settings; store: PlaythroughStore }) => void;
   children: ReactNode;
 }) => {
   const gameplay = useGameplay();
   const gameData = useGameData();
   const settings = useSettings();
-  expose({ gameplay, gameData, settings });
+  const store = usePlaythroughStore();
+  expose({ gameplay, gameData, settings, store });
 
   useEffect(() => {
     const world = worldFixture({ ...options.world, stats: options.world?.stats ?? (stats as unknown as Stat[]) });
@@ -253,6 +257,8 @@ export interface PanelHarness<P> extends ReturnType<typeof render> {
   gameplay: () => Gameplay;
   gameData: () => GameData;
   settings: () => Settings;
+  /** Land a stat response as the Turn Landing does: `owner`'s chips show `changes`, then time out. */
+  showStatDeltas: (owner: OwnerId, changes: Record<string, number>) => void;
 }
 
 /** Shared plumbing: mount `panel(props)` under the provider stack and keep re-renders on the same tree. */
@@ -268,7 +274,7 @@ function renderPanel<P extends object>(
   setGameplayText('');
 
   const stats = options.stats ?? [];
-  let contexts: { gameplay: Gameplay; gameData: GameData; settings: Settings } | null = null;
+  let contexts: { gameplay: Gameplay; gameData: GameData; settings: Settings; store: PlaythroughStore } | null = null;
   let props = { ...defaults, ...overrides };
 
   const tree = () => (
@@ -301,6 +307,10 @@ function renderPanel<P extends object>(
     gameplay: () => live().gameplay,
     gameData: () => live().gameData,
     settings: () => live().settings,
+    showStatDeltas: (owner, changes) => {
+      live().store.set('statDeltas', (prev) => deltasShown(prev, owner, changes));
+      live().gameplay.statDeltas.timeChips();
+    },
   };
 }
 

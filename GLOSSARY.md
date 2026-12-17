@@ -564,7 +564,7 @@ The record of one turn in flight, from send until its **Turn Landing** ends or i
 _Avoid_: turn refs, current turn state
 
 **Turn Replay**:
-The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on a fresh game's first page, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, and puts the turn back when the player stops it. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
+The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on a fresh game's first page, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, all in one draft that a Stop drops. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
 _Avoid_: re-roll module, regen replay
 
 **Playthrough Store**:

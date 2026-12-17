@@ -152,20 +152,46 @@ describe('drafts', () => {
 });
 
 describe('outside writes during a draft', () => {
-  it('apply after the commit, in call order, over the draft', () => {
+  it('to a slice the draft wrote apply after the commit, in call order, over the draft', () => {
     const { store, listener } = watched();
     const draft = store.draft();
     draft.set('count', 5);
+    draft.set('names', ['bo']);
     store.set('count', 7);
     store.set('count', (n) => n + 1);
     store.set('names', (prev) => [...prev, 'cy']);
     expect(store.get('count')).toBe(1);
+    expect(store.get('names')).toEqual(['ada']);
     expect(draft.get('count')).toBe(5);
     draft.commit();
     expect(store.get('count')).toBe(8);
-    expect(store.get('names')).toEqual(['ada', 'cy']);
+    expect(store.get('names')).toEqual(['bo', 'cy']);
     // The commit, then each queued write.
     expect(listener).toHaveBeenCalledTimes(4);
+  });
+
+  it('to a slice the draft has not written apply at once, and the commit keeps them', () => {
+    const { store, listener } = watched();
+    const draft = store.draft();
+    draft.set('count', 5);
+    // Each keystroke builds on the one before, as a text box bound to the slice does.
+    store.set('place', (prev) => `${prev ?? ''}a`);
+    store.set('place', (prev) => `${prev ?? ''}b`);
+    expect(store.get('place')).toBe('ab');
+    expect(draft.get('place')).toBe('ab');
+    expect(listener).toHaveBeenCalledTimes(2);
+    draft.commit();
+    expect(store.snapshot()).toEqual({ count: 5, names: ['ada'], place: 'ab' });
+  });
+
+  it('to a slice the draft writes later stand under a drop, and the draft reads them', () => {
+    const { store } = watched();
+    const draft = store.draft();
+    store.set('names', (prev) => [...prev, 'cy']);
+    draft.set('names', (prev) => [...prev, 'bo']);
+    expect(draft.get('names')).toEqual(['ada', 'cy', 'bo']);
+    draft.drop();
+    expect(store.get('names')).toEqual(['ada', 'cy']);
   });
 
   it('apply after a drop, over the state from before the draft', () => {
@@ -181,6 +207,7 @@ describe('outside writes during a draft', () => {
     const { store, listener } = watched();
     const draft = store.draft();
     draft.set('count', 5);
+    draft.set('names', ['drafted']);
     store.set('names', ['queued']);
     store.replace({ count: 9, names: ['loaded'], place: 'barn' });
     expect(store.snapshot()).toEqual({ count: 9, names: ['loaded'], place: 'barn' });
@@ -223,11 +250,13 @@ describe('land', () => {
   it('runs every queued write after a queued step throws, then reports the throw', () => {
     const { store } = watched();
     const reroll = store.draft();
+    reroll.set('names', ['bo']);
+    reroll.set('count', 2);
     store.set('names', () => { throw new Error('queued step failed'); });
     store.set('count', 7);
     store.land((draft) => draft.set('place', 'yard'));
     expect(() => reroll.commit()).toThrow('queued step failed');
-    expect(store.snapshot()).toEqual({ count: 7, names: ['ada'], place: 'yard' });
+    expect(store.snapshot()).toEqual({ count: 7, names: ['bo'], place: 'yard' });
     expect(() => store.draft().drop()).not.toThrow();
   });
 

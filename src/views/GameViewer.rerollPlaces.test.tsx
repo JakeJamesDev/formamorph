@@ -100,7 +100,8 @@ const castWorld = castWorldWith('if (turn.number === 2) entities.Asha.move("Well
 const castReads = () => ['ph-box', 'ph-batch'].map((id) => (play.codePins as Record<string, unknown>)[id]);
 
 describe('a re-roll of a turn after which a script moved a character', () => {
-  const READ = ['Village Village Village Cora here Asha not here', 'Hut Village Village Cora here Asha not here'];
+  // The After the AI batch reads the player in the Hut, so Cora at the Village is not in scene.
+  const READ = ['Village Village Village Cora here Asha not here', 'Hut Village Village Cora not here Asha not here'];
 
   it('reads the cast as the before box and the After the AI batch read it', async () => {
     renderGameViewer(castWorld, { inGameplay: <Probe /> });

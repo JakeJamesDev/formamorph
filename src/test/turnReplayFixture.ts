@@ -45,10 +45,9 @@ export function fakeReplayPort(scripts: Script[] = WORLD, over: Partial<TurnRepl
   const inventoryPasses: unknown[] = [];
   const port: TurnReplayPort = {
     script: landing.landing,
-    awaitLandedWrites: async () => {},
     read: (preTurn, { replayView, ...runReads }) => {
       reads.push(runReads.source ?? 'live');
-      return withReplayView({ ...playthrough, ...runReads, source: 'preTurn', base: preTurn, latestOptions: runReads.latestOptions ?? runReads.optionValues }, replayView);
+      return withReplayView({ ...playthrough, ...runReads, source: 'preTurn', base: preTurn }, replayView);
     },
     authored: () => authoredData(scripts, { stats: STATS, locations: [{ id: 'dock', name: 'Dock' }] as never }),
     calendar: () => undefined,

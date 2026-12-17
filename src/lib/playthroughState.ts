@@ -35,6 +35,8 @@ export const NO_BODIES: BodyRuntime = {};
 export const NO_RUNTIME_ITEMS: readonly RuntimeItem[] = [];
 /** The live Modifier ledger of a playthrough that holds none. */
 export const NO_MODIFIERS: ModifierLedger = {};
+/** No share of the runs before the AI on the bars. */
+export const NO_BOX_SHARE: Readonly<Record<string, number>> = {};
 
 /** One playthrough's runtime state as named slices. The spec's slice table classes each one. */
 export interface PlaythroughState {
@@ -139,6 +141,8 @@ export interface PlaythroughState {
   heldChanges: PlayerChanges | undefined;
   /** The bar deltas: the change chips and the held and draining bands. */
   statDeltas: StatDeltaState;
+  /** What the turn's runs before the AI moved on the bars, which the commit lays over the bar deltas again. */
+  beforeBoxShare: Readonly<Record<string, number>>;
   /** The banner naming what the last settle or selection turned off; null when none shows. */
   traitCascade: TraitCascade | null;
   /** The story time an Effect application starts at, while a landing sets one; null reads the clock (R31). */
@@ -212,6 +216,7 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   heldWrites: undefined,
   heldChanges: undefined,
   statDeltas: NO_STAT_DELTAS,
+  beforeBoxShare: NO_BOX_SHARE,
   traitCascade: null,
   effectTime: null,
 });

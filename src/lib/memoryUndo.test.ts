@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fieldsWith, memoryRow, remadeWrites, stoppedRows, undoMemory, withLeftRows, withRowChanges, writeMemory, type MemoryFields, type MemoryRowChange,
+  fieldsWith, memoryRow, remadeWrites, undoMemory, withRowChanges, writeMemory, type MemoryFields, type MemoryRowChange,
 } from './memoryUndo';
 import type { MemoryWrite } from './statCodeExecutor';
 import { withDiaryText, withMemoryDeleted, withMemoryText } from './turnTextEdits';
@@ -59,19 +59,5 @@ describe('the undo of a turn\'s row changes', () => {
     expect(changed).toEqual([expect.objectContaining({ id: 't1', own: true })]);
     const second = undoMemory(undone, changed);
     expect(second).toEqual({ rows: [], changed });
-  });
-});
-
-describe('the rows of a stopped re-roll', () => {
-  it('go back as they were, bar the part the player changed meanwhile', () => {
-    const { fields: then, record } = land(START, [], WRITES);
-    const { rows } = undoMemory(then, record);
-    const reset = fieldsWith(then, rows);
-    const left = withLeftRows({}, rows.map(({ id, row }) => ({ id, before: memoryRow(then, id), after: row })), then);
-    const replay = writeMemory(reset, [{ id: 't3', kind: 'remove' }, { id: 't7', kind: 'pin' }]);
-    const leftNow = withLeftRows(left, replay.changes, then);
-    expect(fieldsWith(replay.fields, stoppedRows(replay.fields, then, leftNow))).toEqual(then);
-    const played = { ...replay.fields, pins: { ...replay.fields.pins, t2: 'drop' as const } };
-    expect(fieldsWith(played, stoppedRows(played, then, leftNow))).toEqual({ ...then, pins: { ...then.pins, t2: 'drop' } });
   });
 });

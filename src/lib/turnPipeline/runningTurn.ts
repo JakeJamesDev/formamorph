@@ -8,7 +8,7 @@ import type { WorldToolTurn } from '@/lib/tools/worldToolTurn';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
 import type { Choice, GameLocation, WorldOptionValues } from '@/types';
-import type { LandTarget } from './landTarget';
+import type { LandStep, LandTarget } from './landTarget';
 import type { ScriptAssembly, TurnCodeState } from './scriptLanding';
 import type { ScriptBook } from './turnLanding';
 
@@ -32,8 +32,9 @@ export interface TurnScriptReads {
   memories: SandboxMemory[] | null;
   /** The story hours the turn's clock advances reached (Q45). */
   clock: number | null;
-  /** A stat re-roll's Options: the ones its turn was sent with, and the `over` its render holds in their place. */
-  options: { over: WorldOptionValues; sent: WorldOptionValues } | null;
+  /** The Options the turn was sent with, read while the game holds `over`: the value at the send or the turn's own
+   *  latest Option write (Q44). */
+  options: { over: WorldOptionValues; sent: WorldOptionValues; latest?: boolean } | null;
 }
 
 /** Each slice the turn's runs wrote, with its value from before their first write (Q17). */
@@ -110,6 +111,26 @@ export function recordTurnWrites(turn: RunningTurn, written: WrittenSlices<Playt
 /** What `turn`'s runs wrote so far. */
 export const turnWrites = (turn: RunningTurn): TurnWrites => writes.get(turn) ?? {};
 
+/** Moves `turn`'s `over` with an Option write of its own runs, so its runs keep reading the sent Options; a write
+ *  from outside the turn leaves `over` behind, and runs read the game's (Q44). */
+export function followOwnOptions(turn: RunningTurn, step: LandStep): void {
+  const { options } = turn.reads;
+  const written = step.written();
+  if (options && 'worldOptionValues' in written && written.worldOptionValues === options.over) {
+    turn.reads.options = { ...options, over: step.state.worldOptionValues };
+  }
+}
+
+/** `target` for runs of `turn` that land outside its record: their Option writes still move `over`. */
+export const optionFollowingTarget = (target: LandTarget, turn: RunningTurn): LandTarget => ({
+  ...target, land: (fn) => target.land((step) => { fn(step); followOwnOptions(turn, step); }),
+});
+
+/** Points the runs that start next at the game's latest Options, or back at the sent ones (Q44). */
+export function readLatestOptions(reads: TurnScriptReads | null, latest: boolean): void {
+  if (reads?.options) reads.options = { ...reads.options, latest };
+}
+
 /** `target` for `turn`'s own runs: each land step's written slices join the turn's record. */
 export function turnLandTarget(target: LandTarget, turn: RunningTurn): LandTarget {
   return {
@@ -118,6 +139,7 @@ export function turnLandTarget(target: LandTarget, turn: RunningTurn): LandTarge
     land: (fn) => target.land((step) => {
       fn(step);
       recordTurnWrites(turn, step.written());
+      followOwnOptions(turn, step);
     }),
   };
 }

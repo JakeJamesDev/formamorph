@@ -122,7 +122,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   let lands = 0;
   const store = options.store ?? createPlaythroughStore({
     ...emptyPlaythrough(), personaRef: asMira, gameTime: 10, modifiers: options.copies ?? {}, weather: options.weather ?? 'clear',
-    metEntities: [...(options.met ?? [])], globalStats: options.stats ?? [],
+    metEntities: [...(options.met ?? [])], globalStats: options.stats ?? [], beforeBoxShare: options.beforeBoxShare ?? {},
     fullMessageHistory: [{ role: 'user', content: 'Wave.' }, { role: 'assistant', content: JSON.stringify(STORED_TURN) }],
     ...options.state,
   });
@@ -183,12 +183,10 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
     },
     statGates: () => record('statGates', [], gates),
-    beforeBoxShare: () => options.beforeBoxShare ?? {},
     moveByCode: (...args) => record('moveByCode', args, undefined),
     takeEarlyGo: () => record('takeEarlyGo', [], options.earlyGo),
     placeFollowers: (...args) => record('placeFollowers', args, undefined),
     resolvePH: (text) => text,
-    reroll: () => null,
     // Not recorded: it changes nothing and the landing reads it at every await.
     hasLeft: () => options.hasLeft?.() ?? false,
   };
@@ -207,11 +205,6 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       options.whileStatsRequested?.();
       return options.statResponse ?? { requestId: 'req-1', updates: [], diagnostics: [] };
     },
-    setClock: (...args) => record('setClock', args, undefined),
-    awaitRender: async () => record('awaitRender', [], undefined),
-    landScriptPins: (...args) => record('landScriptPins', args, undefined),
-    landNamedWrites: (...args) => record('landNamedWrites', args, undefined),
-    landMemoryWrites: (...args) => record('landMemoryWrites', args, undefined),
   };
   const scripts: TurnScripts<FakeCodeState> = {
     landOutputRun: async (...args) => {

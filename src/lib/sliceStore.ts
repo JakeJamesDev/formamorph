@@ -24,6 +24,8 @@ export interface StoreDraft<S> extends SliceAccess<S> {
   commit(): WrittenSlices<S>;
   /** Discards every write, then runs the queued outside writes as `commit` does. Does nothing on a closed draft. */
   drop(): WrittenSlices<S>;
+  /** False once a commit, a drop or a `replace` closed it. */
+  isOpen(): boolean;
 }
 
 /** A short land draft as its step sees it. */
@@ -39,7 +41,8 @@ export interface SliceStore<S> extends SliceAccess<S> {
   snapshot(): Readonly<S>;
   /** Sets the whole state. Drops an open draft and empties its queue first. */
   replace(state: S): void;
-  /** Opens a draft. Throws while one is open. While it is open, outside writes queue in call order. */
+  /** Opens a draft. Throws while one is open. While it is open, an outside write to a slice it wrote, and every outside
+   *  land step, queue in call order; any other outside write applies at once. */
   draft(): StoreDraft<S>;
   /** Runs synchronous `fn` on a short draft and commits it. While another draft is open, queues `fn` and returns nothing. */
   land(fn: (draft: LandDraft<S>) => void): WrittenSlices<S> | undefined;
@@ -75,8 +78,9 @@ export function createSliceStore<S extends object>(initial: S): SliceStore<S> {
     if (failure) throw failure.error;
   };
 
+  // Only a slice the open draft wrote waits for it; any other outside write applies at once (Q31).
   const write = <K extends keyof S>(key: K, update: SliceUpdate<S[K]>) => {
-    if (open) {
+    if (open && key in open.overlay) {
       queue.push(() => write(key, update));
       return;
     }
@@ -106,6 +110,7 @@ export function createSliceStore<S extends object>(initial: S): SliceStore<S> {
         mine.overlay[key] = next;
       },
       written: record,
+      isOpen: () => open === mine,
       commit: () => {
         live();
         open = null;

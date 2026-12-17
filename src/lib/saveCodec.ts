@@ -23,7 +23,7 @@ import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
-import { emptyPlaythrough, NO_MODIFIERS, type PlaythroughState } from './playthroughState';
+import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, type PlaythroughState } from './playthroughState';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
@@ -289,8 +289,8 @@ export const KEPT_ON_LOAD = [
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
-const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'effectTime'> = {
-  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, effectTime: null,
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime'> = {
+  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, beforeBoxShare: NO_BOX_SHARE, effectTime: null,
 };
 
 /** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */

@@ -18,7 +18,7 @@ function landingOver(state: Partial<PlaythroughState> = {}) {
   const weatherChanges: (WeatherChange | null)[] = [];
   const at: LatestTurnLanding = {
     target: storeLandTarget(store),
-    context: { diaryNames: { wren: 'Wren' }, reroll: () => null },
+    context: { diaryNames: { wren: 'Wren' } },
     port: { weatherChange: (change) => { weatherChanges.push(change); } },
   };
   const latest = () => parseTurnContent(store.get('fullMessageHistory').at(-1)!.content)!;

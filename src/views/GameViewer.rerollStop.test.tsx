@@ -218,8 +218,8 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     holdStats = true;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(calls.stats).toBe(3));
-    // The replay moved the turn, so the restore has something to put back.
-    expect(turnState().entityStats).not.toEqual(turn.entityStats);
+    // The panels hold the turn until the re-roll lands (Q10).
+    expect(turnState()).toEqual(turn);
     stop();
     await idle();
     await runOut();
@@ -243,7 +243,8 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     act(() => gameplay().setGameTime(end + 5));
     const turn = turnState();
     await rerollHeldAt('after');
-    expect(gameplay().gameTime).toBe(end);
+    // The re-roll sets the clock to the turn's end in its draft; the panels keep the live clock (Q10).
+    expect(gameplay().gameTime).toBe(end + 5);
     stop();
     await idle();
     expect(turnState()).toEqual(turn);
@@ -267,7 +268,7 @@ describe('a stopped stat re-roll', () => {
     const turn = await start();
     expect(turn.bands.global).toMatchObject({ vigor: expect.any(Number) });
     await rerollHeldAt('after');
-    expect(turnState().bands).not.toEqual(turn.bands);
+    expect(turnState().bands).toEqual(turn.bands);
     stop();
     await idle();
     expect(turnState().bands).toEqual(turn.bands);

@@ -4,8 +4,8 @@ import type { StatCodeLanding } from './scriptLandingTurn';
 import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { withCodeWrites } from './computeTurnCommit';
 import { withoutTurnMemory } from '@/lib/scriptMemory';
+import { fieldsWith, undoMemory, type MemoryFields } from '@/lib/memoryUndo';
 import { addNamedWrites } from '@/lib/namedMemories';
-import { addScriptPins } from '@/lib/scriptPins';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { scoped } from '@/lib/scope';
 import type { MemoryNote } from '@/lib/memoryOverrides';
@@ -19,33 +19,31 @@ const meet = (entity: string) => ({ kind: 'meet' as const, entity });
 
 /** Where a turn's pins anchor: after the fake's stored turn. */
 const ANCHOR = 2;
+/** What the replay's verbs leave: `t2` removed, and `t1` pinned by the On Call run, then forgotten by the After batch. */
+const VERBS_LANDED = { pins: { t1: 'drop' }, edits: { t2: { memory: { deleted: true, source: 'player' } } } };
 
-/** The memory a game holds: the store's after a live landing, and a re-roll's memory effects laid as the game lays them. */
+/** The memory a game holds: the store's after each landing, live or re-rolled. */
 function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
-  const game = { notes, met, deleted: [] as string[], turn: null as AITurnResult | null };
+  const game = { notes, met, deleted: [] as string[], turn: null as AITurnResult | null, rows: { pins: {}, textEdits: {} } as Omit<MemoryFields, 'notes'> };
   const storedAs = (turn: AITurnResult | null) => (turn
     ? { fullMessageHistory: [{ role: 'user' as const, content: 'Wave.' }, { role: 'assistant' as const, content: JSON.stringify(turn) }] }
     : {});
-  const land = async (options: FakePortOptions, reroll: boolean, go: (fake: FakePort) => Promise<unknown>) => {
-    const fake = fakeTurnLandingPort({ ...options, state: { memoryNotes: game.notes, metEntities: [...game.met], ...storedAs(game.turn), ...options.state } });
+  const land = async (options: FakePortOptions, go: (fake: FakePort) => Promise<unknown>) => {
+    const fake = fakeTurnLandingPort({ ...options, state: {
+      memoryNotes: game.notes, memoryPins: game.rows.pins, turnTextEdits: game.rows.textEdits, metEntities: [...game.met], ...storedAs(game.turn), ...options.state,
+    } });
     await go(fake);
     game.met = fake.state().metEntities;
     game.turn = fake.storedTurn();
-    if (!reroll) {
-      game.notes = fake.state().memoryNotes;
-      return fake;
-    }
-    for (const { name, args } of fake.calls) {
-      if (name === 'landScriptPins') game.notes = addScriptPins(game.notes, args[0] as string, args[1] as string[], ANCHOR);
-      if (name === 'landNamedWrites') game.notes = addNamedWrites(game.notes, game.deleted, args[0] as string, args[1] as [], ANCHOR);
-    }
+    game.notes = fake.state().memoryNotes;
+    game.rows = { pins: fake.state().memoryPins, textEdits: fake.state().turnTextEdits };
     return fake;
   };
   return {
     game,
     /** The turn lands live: `before` and `onCall` in the commit, then the output and After the AI runs. */
     live: ({ before, onCall, output, after }: { before?: WorldWrites; onCall?: WorldWrites; output?: WorldWrites; after?: WorldWrites }) =>
-      land({ output: { written: null, world: output }, statRun: ran(after) }, false, (fake) => {
+      land({ output: { written: null, world: output }, statRun: ran(after) }, (fake) => {
         const input = landingInput(landingCommit());
         const commit = withCodeWrites(withCodeWrites(input.commit, before, input.context), onCall, input.context);
         return landTurn({ ...input, commit, onCallWorld: onCall }, fake.landing, fake.scripts);
@@ -53,13 +51,16 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
     reroll: ({ before, after }: { before?: WorldWrites; after?: WorldWrites }, options: FakePortOptions = {}) => {
       const turn = game.turn!;
       const record = turn.scriptMemory!;
-      const { notes: left, changes: turnChanges } = withoutTurnMemory(game.notes, game.deleted, 'turn-1', record);
+      // The rows the scripts left go back; an entry whose row moved since reads as the player's.
+      const undo = undoMemory({ ...game.rows, notes: game.notes }, record.edits);
+      const { notes: undone, ...rows } = fieldsWith({ ...game.rows, notes: game.notes }, undo.rows);
+      game.rows = rows;
+      const { notes: left, changes: turnChanges } = withoutTurnMemory(undone, game.deleted, 'turn-1', record);
       game.notes = left;
-      // No row holds what a script left, so every entry reads as the player's.
-      const changes = { ...turnChanges, rows: record.edits };
+      const changes = { ...turnChanges, rows: undo.changed };
       const scriptMet = record.meets ?? [];
       game.met = game.met.filter((id) => !scriptMet.includes(id));
-      return land({ statRun: ran(after), ...options }, true, (fake) => landTurn(statRerollInput(turn, {
+      return land({ statRun: ran(after), ...options }, (fake) => landTurn(statRerollInput(turn, {
         signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: before,
         saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
       }), fake.landing, fake.scripts));
@@ -73,7 +74,7 @@ describe('script memory in a stat re-roll', () => {
     const { live, reroll, texts } = memoryGame([{ id: 'n1', text: 'By hand.', anchorTurn: 2 }, { id: 'script:turn-0:0', text: 'Older.', anchorTurn: 2 }]);
     await live({ after: { pins: ['Nerve is low.'] } });
     const fake = await reroll({ after: { pins: ['Nerve is steady.'] } });
-    expect(fake.argsOf('landScriptPins')).toEqual(['turn-1', ['Nerve is steady.']]);
+    expect(fake.state().memoryNotes.at(-1)).toMatchObject({ id: 'script:turn-1:0', anchorTurn: ANCHOR });
     expect(texts()).toEqual(['By hand.', 'Older.', 'Nerve is steady.']);
     await reroll({});
     expect(texts()).toEqual(['By hand.', 'Older.']);
@@ -181,7 +182,7 @@ describe('script memory in a stat re-roll', () => {
       signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: { pins: ['x'] },
       saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined },
     }), fake.landing, fake.scripts);
-    for (const step of ['landScriptPins', 'landNamedWrites', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);
+    expect(fake.state()).toMatchObject({ memoryNotes: [], memoryPins: {}, turnTextEdits: {} });
     expect(fake.state().metEntities).toEqual(['bram']);
     // The stored turn the fake holds has no memory, and the re-roll's patch writes none.
     for (const field of ['codeMemory', 'codeDiaries', 'scriptMemory']) expect(fake.storedTurn()).not.toHaveProperty(field);
@@ -206,14 +207,23 @@ describe('script memory in a stat re-roll', () => {
     const { live, reroll, game } = memoryGame();
     await live({ onCall: { memoryWrites: [{ id: 't1', kind: 'pin' }] }, output: { memoryWrites: [{ id: 'mine', kind: 'pin' }] }, after: { pins: ['A'] } });
     expect(game.turn?.scriptMemory?.kept).toEqual({ memoryWrites: [{ id: 't1', kind: 'pin' }, { id: 'mine', kind: 'pin' }] });
-    const entry = { id: 'mine', before: {}, after: { verdict: 'keep' as const } };
+    // The player moved this row after the script, so the record holds it as their own.
+    const entry = { id: 'mine', before: {}, after: { verdict: 'keep' as const }, own: true as const };
     game.turn = { ...game.turn!, scriptMemory: { ...game.turn!.scriptMemory, edits: [entry] } };
     for (let n = 0; n < 2; n += 1) {
       const fake = await reroll({
         before: { memoryWrites: [{ id: 't2', kind: 'remove' }] }, after: { memoryWrites: [{ id: 'mine', kind: 'remove' }, { id: 't1', kind: 'forget' }] },
       });
-      expect(fake.argsOf('landMemoryWrites')).toEqual([[{ id: 't2', kind: 'remove' }, { id: 't1', kind: 'pin' }, { id: 't1', kind: 'forget' }]]);
-      expect(game.turn?.scriptMemory).toMatchObject({ kept: { memoryWrites: [{ id: 't1', kind: 'pin' }, { id: 'mine', kind: 'pin' }] }, edits: [entry] });
+      expect({ pins: fake.state().memoryPins, edits: fake.state().turnTextEdits }).toEqual(VERBS_LANDED);
+      // The record keeps the player's row and takes the rows the replay's verbs moved, for the next re-roll to undo.
+      expect(game.turn?.scriptMemory).toMatchObject({
+        kept: { memoryWrites: [{ id: 't1', kind: 'pin' }, { id: 'mine', kind: 'pin' }] },
+        edits: [
+          entry,
+          { id: 't2', before: {}, after: { edit: { deleted: true, source: 'player' } } },
+          { id: 't1', before: {}, after: { verdict: 'drop' } },
+        ],
+      });
     }
   });
 });
@@ -222,11 +232,11 @@ describe('a replayed script\'s scene writes', () => {
   const SCENE: WorldWrites = { minutes: 600, weather: 'storm', location: 'loc-hall', discover: [{ name: 'Oriel', description: 'A clerk.' }], pins: ['A'] };
 
   it('change no hours, Effect end, weather, place, offer or discovery', async () => {
-    const { game, live, reroll } = memoryGame();
+    const { game, live, reroll, texts } = memoryGame();
     const landed = await live({ after: { minutes: 120 } });
     const hours = { timeDelta: game.turn?.timeDelta, before: game.turn?.timeDeltaBeforeCode };
     const fake = await reroll({ before: SCENE, after: SCENE });
-    expect(fake.argsOf('landScriptPins')).toEqual(['turn-1', ['A', 'A']]);
+    expect(texts()).toEqual(['A', 'A']);
     expect({ timeDelta: game.turn?.timeDelta, before: game.turn?.timeDeltaBeforeCode }).toEqual(hours);
     // The Effect step lands at the times the live turn did: sent at 10, one hour before code, two after.
     expect(fake.effectTimes).toEqual(landed.effectTimes);
@@ -235,7 +245,8 @@ describe('a replayed script\'s scene writes', () => {
     for (const step of ['moveByCode', 'takeEarlyGo', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer', 'weatherChange'] as const) {
       expect(fake.steps(), step).not.toContain(step);
     }
-    expect(fake.state()).toMatchObject({ gameTime: 10, weather: 'clear', discoveredEntities: [] });
+    // The clock lands at the turn's end, sent at 10 plus its two stored hours; the replay's 600 minutes add none.
+    expect(fake.state()).toMatchObject({ gameTime: 12, weather: 'clear', discoveredEntities: [] });
     expect(game.turn).not.toHaveProperty('locationId');
     expect(game.turn?.entities ?? []).toEqual([]);
   });
@@ -247,7 +258,7 @@ describe('a replayed script\'s scene writes', () => {
     expect(live.steps()).toContain('clearMoveOffer');
     const reroll = fakeTurnLandingPort({ statRun: ran(SCENE) });
     await landTurn(rerollLandingInput(landingInput(commit)), reroll.landing, reroll.scripts);
-    expect(reroll.steps()).toContain('landScriptPins');
+    expect(reroll.state().memoryNotes.map((note) => note.text)).toEqual(['A']);
     expect(reroll.steps()).not.toContain('clearMoveOffer');
   });
 });

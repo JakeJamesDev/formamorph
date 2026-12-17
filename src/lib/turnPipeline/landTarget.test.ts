@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
-import { landed, storeLandTarget } from './landTarget';
+import { landed, openDraftLanding, routedLandTarget, storeLandTarget } from './landTarget';
 
 const storeAt = (gameTime: number) => createPlaythroughStore({ ...emptyPlaythrough(), gameTime });
 
@@ -107,6 +107,115 @@ describe('a land step whose result its caller awaits', () => {
     const store = storeAt(1);
     const failing = landed(storeLandTarget(store), () => { throw new Error('the step failed'); });
     await expect(failing).rejects.toThrow('the step failed');
+    expect(store.get('gameTime')).toBe(1);
+  });
+});
+
+describe("a stat re-roll's draft landing (Q31)", () => {
+  it('lands each step in the draft, which its reads see and the store does not until the commit', () => {
+    const store = storeAt(1);
+    const draft = openDraftLanding(store);
+    const written = draft.target.land((step) => step.set('gameTime', 5));
+    expect(written).toEqual({ gameTime: 1 });
+    expect(draft.target.state().gameTime).toBe(5);
+    expect(store.get('gameTime')).toBe(1);
+    draft.commit();
+    expect(store.get('gameTime')).toBe(5);
+  });
+
+  it('hands out a state that keeps its values after the draft closes, and stays one value until a write', () => {
+    const store = storeAt(1);
+    const draft = openDraftLanding(store);
+    draft.target.land((step) => step.set('gameTime', 5));
+    const read = draft.target.state();
+    expect(draft.target.state()).toBe(read);
+    draft.target.land((step) => step.set('gameTime', 6));
+    expect(draft.target.state()).not.toBe(read);
+    draft.drop();
+    expect(read.gameTime).toBe(5);
+    expect(draft.target.state().gameTime).toBe(1);
+  });
+
+  it('puts back a step that throws, and keeps the steps before it', () => {
+    const store = storeAt(1);
+    const draft = openDraftLanding(store);
+    draft.target.land((step) => step.set('startHour', 8));
+    expect(() => draft.target.land((step) => {
+      step.set('gameTime', 5);
+      step.set('startHour', 9);
+      throw new Error('run failed');
+    })).toThrow('run failed');
+    expect(draft.target.state()).toMatchObject({ gameTime: 1, startHour: 8 });
+    expect(draft.isOpen()).toBe(true);
+  });
+
+  it('refuses an async step and keeps none of its writes', () => {
+    const store = storeAt(1);
+    const draft = openDraftLanding(store);
+    const step = async (at: { set: (key: 'gameTime', value: number) => void }) => { at.set('gameTime', 5); };
+    expect(() => draft.target.land(step as never)).toThrow('synchronous');
+    expect(draft.target.state().gameTime).toBe(1);
+  });
+
+  it('starts what a step starts after the step, inside the draft', () => {
+    const store = storeAt(1);
+    const draft = openDraftLanding(store);
+    const read: number[] = [];
+    draft.target.land((step) => {
+      step.set('gameTime', 5);
+      draft.target.afterLand(() => read.push(draft.target.state().gameTime));
+      expect(read).toEqual([]);
+    });
+    expect(read).toEqual([5]);
+    expect(store.get('gameTime')).toBe(1);
+  });
+
+  it('lands a later step on the store once committed, and none once dropped or replaced', () => {
+    const committed = storeAt(1);
+    const kept = openDraftLanding(committed);
+    kept.commit();
+    kept.target.land((step) => step.set('gameTime', 7));
+    expect(committed.get('gameTime')).toBe(7);
+
+    const dropped = storeAt(1);
+    const gone = openDraftLanding(dropped);
+    gone.target.land((step) => step.set('gameTime', 5));
+    gone.drop();
+    expect(gone.target.land((step) => step.set('gameTime', 7))).toBeUndefined();
+    expect(dropped.get('gameTime')).toBe(1);
+
+    const replaced = storeAt(1);
+    const closed = openDraftLanding(replaced);
+    replaced.replace({ ...emptyPlaythrough(), gameTime: 30 });
+    expect(closed.isOpen()).toBe(false);
+    closed.target.land((step) => step.set('gameTime', 7));
+    expect(replaced.get('gameTime')).toBe(30);
+  });
+});
+
+describe('the routed land target', () => {
+  it('lands on the held target while one is held, and on the base otherwise', () => {
+    const store = storeAt(1);
+    let draft: ReturnType<typeof openDraftLanding> | null = null;
+    const routed = routedLandTarget(storeLandTarget(store), () => (draft?.isOpen() ? draft.target : null));
+    draft = openDraftLanding(store);
+    routed.land((step) => step.set('gameTime', 5));
+    expect(routed.state().gameTime).toBe(5);
+    expect(store.get('gameTime')).toBe(1);
+    draft.drop();
+    expect(routed.state().gameTime).toBe(1);
+    routed.land((step) => step.set('gameTime', 7));
+    expect(store.get('gameTime')).toBe(7);
+  });
+
+  it('keeps a pinned target on the draft it held, which lands nothing once dropped', () => {
+    const store = storeAt(1);
+    let draft: ReturnType<typeof openDraftLanding> | null = null;
+    const routed = routedLandTarget(storeLandTarget(store), () => (draft?.isOpen() ? draft.target : null));
+    draft = openDraftLanding(store);
+    const pinned = routed.pinned();
+    draft.drop();
+    pinned.land((step) => step.set('gameTime', 9));
     expect(store.get('gameTime')).toBe(1);
   });
 });

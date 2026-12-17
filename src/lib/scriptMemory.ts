@@ -191,25 +191,3 @@ export function remadeMemory(
   };
   return { pins: lines, namedWrites, memoryWrites, record: withPins(base, pins, first, false) };
 }
-
-/** `now` with the turn's script memory put back as `then` held it, after a stopped re-roll left `reset`. A note the
- *  player changed during the re-roll keeps that change. */
-export function withTurnMemoryBack(
-  now: readonly MemoryNote[], then: readonly MemoryNote[], reset: readonly MemoryNote[], turnId: string,
-): MemoryNote[] {
-  const settled = (note: MemoryNote | undefined) => JSON.stringify(note ? keepingTurns([note], (id) => id !== turnId)[0] ?? null : null);
-  const nowById = new Map(now.map((note) => [note.id, note]));
-  const resetById = new Map(reset.map((note) => [note.id, note]));
-  const thenIds = new Set(then.map((note) => note.id));
-  const back = then.flatMap((note): MemoryNote[] => {
-    const left = resetById.get(note.id);
-    // The reset took it, so any note with its id is the re-roll's.
-    if (!left) return [note];
-    const held = nowById.get(note.id);
-    if (!held) return [];
-    return [settled(held) === settled(left) ? note : held];
-  });
-  const added = now.filter((note) => !thenIds.has(note.id) && !isScriptPinOf(note.id, turnId)
-    && !note.revisions?.every((revision) => revision.turnId === turnId));
-  return [...back, ...added];
-}

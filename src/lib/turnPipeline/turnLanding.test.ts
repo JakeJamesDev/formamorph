@@ -247,10 +247,9 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'setClock', 'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'landInventoryPass',
+      'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'landInventoryPass',
       'requestStats', 'applyStatChanges', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled',
-      'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
       'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents', 'setScriptBook', 'armSnapshot',
     ]);
   });
@@ -267,8 +266,9 @@ describe('landTurn — stat re-roll mode', () => {
     }
     expect(live.state()).toMatchObject({ gameTime: 12, weather: 'storm', startHour: 8 });
     expect(live.state().discoveredEntities).not.toEqual([]);
-    expect(reroll.state()).toMatchObject({ gameTime: 10, weather: 'clear', discoveredEntities: [], startHour: null });
-    // Code that shortens the turn moves the live clock back; a re-roll's clock is its own effect.
+    // The re-roll's clock is the turn's end, sent at 10 plus its two stored hours.
+    expect(reroll.state()).toMatchObject({ gameTime: 12, weather: 'clear', discoveredEntities: [], startHour: null });
+    // Code that shortens the turn moves the live clock back; a re-roll sets its clock once, to its stored end.
     const shorter: FakePortOptions = { statRun: { gateStats: scoped({}), world: { minutes: 30 } } };
     const shortLive = fakeTurnLandingPort(fullOptions(shorter));
     await landTurn(fullInput(fullCommit()), shortLive.landing, shortLive.scripts);
@@ -276,7 +276,7 @@ describe('landTurn — stat re-roll mode', () => {
     const shortened = fakeTurnLandingPort(fullOptions(shorter));
     const halfHour = { turnHours: 0.5, clock: { deltaHours: 0.5, elapsedHours: 10.5 } };
     await landTurn(rerollLandingInput(fullInput(fullCommit()), { landed: halfHour }), shortened.landing, shortened.scripts);
-    expect(shortened.changesOf('gameTime')).toEqual([]);
+    expect(shortened.changesOf('gameTime')).toEqual([{ at: 0, value: 10.5 }]);
   });
 
   it('lands nothing past the request when a Stop ends it', async () => {
@@ -352,7 +352,6 @@ describe('landTurn — parity of the two modes', () => {
   const ONLY_IN_ONE_MODE: Record<string, { live?: string[]; reroll?: string[] }> = {
     'opening steps (Q26)': { live: ['choicesHeldForScripts', 'turnSeq', 'patchTurnRead'] },
     'stat request (Q26)': { reroll: ['requestStats'] },
-    'live clock to the turn\'s end': { reroll: ['setClock'] },
     'choices landing (Q26, Script Run Order Q18)': { live: ['turnSeq'], reroll: ['choicesEnabled'] },
     'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
     'move offer clear': { live: ['clearMoveOffer'] },
@@ -362,7 +361,6 @@ describe('landTurn — parity of the two modes', () => {
     'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
     'stat gates read as they stand (Q36)': { live: ['statGates'] },
     'Running Turn end (Q27)': { live: ['turnLanded'] },
-    'script memory over the player\'s changes (Q14)': { reroll: ['landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
   };
 
   const bothModes = async (over: FakePortOptions = {}) => {
@@ -484,10 +482,10 @@ describe('landTurn — parity of the two modes', () => {
 
   it('sets a re-roll\'s live clock to the turn\'s start plus its stored hours, ahead of its stat code', async () => {
     const { live, reroll } = await landedThenRerolled(STAT_RUN);
-    // Sent at 10, stored at 2 hours: the live clock lands at 12, whatever it read before.
-    expect(argsOfEvery(reroll, 'setClock')).toEqual([[12]]);
-    expect(indexOf(reroll, 'setClock')).toBeLessThan(indexOf(reroll, 'applyStatChanges'));
-    expect(live.steps()).not.toContain('setClock');
+    // Sent at 10, stored at 2 hours: the clock lands at 12 before any step, whatever it read before.
+    expect(reroll.changesOf('gameTime')).toEqual([{ at: 0, value: 12 }]);
+    // The live turn advances its clock an hour at a time instead.
+    expect(live.changesOf('gameTime').map((change) => change.value)).toEqual([11, 12]);
   });
 
   it('charges a re-roll of a turn whose script added time the live hours, in the same steps', async () => {
@@ -505,7 +503,8 @@ describe('landTurn — parity of the two modes', () => {
       expect(ticks[0].at).toBeLessThanOrEqual(wait);
       expect(ticks.at(-1)!.at).toBeGreaterThan(wait);
     }
-    expect(reroll.changesOf('gameTime')).toEqual([]);
+    // The re-roll's clock lands once, at the turn's end and ahead of every step; its regen moves no clock.
+    expect(reroll.changesOf('gameTime')).toEqual([{ at: 0, value: 12 }]);
     expect(live.effectTimes).toEqual([11, 12]);
     expect(reroll.effectTimes).toEqual([11, 12]);
     expect(reroll.state().modifiers).toEqual(live.state().modifiers);
@@ -530,7 +529,8 @@ describe('landTurn — parity of the two modes', () => {
     expect(regenHours(live)).toEqual([1]);
     expect(regenHours(reroll)).toEqual([1]);
     expect(live.changesOf('gameTime').map((change) => change.value)).toEqual([11, 10.5]);
-    expect(reroll.changesOf('gameTime')).toEqual([]);
+    // The re-roll's clock lands once, at the shortened turn's end.
+    expect(reroll.changesOf('gameTime')).toEqual([{ at: 0, value: 10.5 }]);
     expect(reroll.effectTimes).toEqual(live.effectTimes);
   });
 
@@ -787,35 +787,7 @@ describe('the Each Turn step of a landing', () => {
     expect(fake.state().disabledTraitIds).toEqual(['bold']);
   });
 
-  it.each(['live', 'statReroll'] as const)('waits for a render right before the scripts, and only when one runs: %s', async (mode) => {
-    const fake = fakeTurnLandingPort(HELD_POISON);
-    await land(inputOf(mode), fake);
-    const steps = fake.steps();
-    expect(steps.filter((step) => step === 'awaitRender')).toHaveLength(1);
-    expect(steps[steps.indexOf('runEffectTicks') - 1]).toBe('awaitRender');
-    const none = fakeTurnLandingPort({ stats: HELD_POISON.stats });
-    await land(inputOf(mode), none);
-    expect(none.steps()).not.toContain('awaitRender');
-  });
-
-  it('lands no script when a Stop ends a re-roll during the wait, where the live turn lands on', async () => {
-    const stopAt = (stop: AbortController) => {
-      const fake = fakeTurnLandingPort(HELD_POISON);
-      const wait = fake.landing.port.awaitRender;
-      fake.landing.port.awaitRender = async () => { await wait(); stop.abort(); };
-      return fake;
-    };
-    const stop = new AbortController();
-    const reroll = stopAt(stop);
-    expect(await land(inputOf('statReroll', stop.signal), reroll)).toBeNull();
-    expect(reroll.steps().at(-1)).toBe('awaitRender');
-    const liveStop = new AbortController();
-    const live = stopAt(liveStop);
-    await land(inputOf('live', liveStop.signal), live);
-    expect(live.steps()).toContain('runEffectTicks');
-  });
-
-  it.each(['landOutputRun', 'statCode:wait', 'awaitRender', 'runEffectTicks', 'runSettleRuns', 'runItemEvents'] as const)(
+  it.each(['landOutputRun', 'statCode:wait', 'runEffectTicks', 'runSettleRuns', 'runItemEvents'] as const)(
     'ends a live landing when the player leaves during %s', async (step) => {
       const fake: FakePort = fakeTurnLandingPort({
         ...HELD_POISON, traits: [gatedBold], state: { globalTraits: [gatedBold] }, hasLeft: () => fake.calls.some((call) => call.name === step),

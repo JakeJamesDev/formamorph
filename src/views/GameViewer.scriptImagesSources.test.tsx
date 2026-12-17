@@ -182,7 +182,8 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
     fireEvent.click(statsButton());
     await screen.findByRole('group', { name: 'Ring it?' });
-    expect(entries()).toEqual([]);
+    // The panels hold the turn's images until the re-roll lands (Q10).
+    expect(entries()).toEqual(gemShown);
     fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
     await waitFor(() => expect(entries()).toEqual(gemShown));
@@ -237,7 +238,7 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
       fireEvent.click(statsButton());
       await screen.findByRole('group', { name: 'Ring it?' });
-      expect(entries()).toEqual([]);
+      expect(entries()).toEqual(shown);
       fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
       await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
       await waitFor(() => expect(entries()).toEqual(shown));

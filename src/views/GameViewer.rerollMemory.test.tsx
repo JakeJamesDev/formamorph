@@ -209,11 +209,13 @@ describe('script memory in a stat re-roll', () => {
   it('puts the turn\'s memory back when stopped, and keeps a note the player wrote meanwhile', async () => {
     await playTurn([script('low', 'after', LOW)]);
     const before = memoryState();
+    const met = gameplay().metEntities;
     holdStats = true;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(statCalls).toBe(2));
-    expect(texts()).toEqual([]);
-    expect(gameplay().metEntities).toEqual(['mara']);
+    // The panels hold the turn's memory until the re-roll lands (Q10).
+    expect(memoryState()).toEqual(before);
+    expect(gameplay().metEntities).toEqual(met);
     act(() => gameplay().setMemoryNotes((notes) => [...notes, { id: 'n1', text: 'Mine.', anchorTurn: 2 }]));
     fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
     await idle();
@@ -234,8 +236,8 @@ describe('script memory in a stat re-roll', () => {
     delta = -1;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(scriptPrompts.pending()).toHaveLength(1));
-    expect(texts()).toEqual(['Vigor is fine.']);
-    expect(turn().codeMemory).toEqual(['Warm.']);
+    // The panels hold the turn's memory until the re-roll lands (Q10).
+    expect(memoryState()).toEqual(before);
     fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
     await idle();
     expect(memoryState()).toEqual(before);
@@ -367,8 +369,8 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     const asked = statCalls;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(statCalls).toBe(asked + 1));
-    expect(texts()).toEqual(['Note.']);
-    expect(gameplay().turnTextEdits).toEqual({});
+    // The panels hold the turn's memory until the re-roll lands (Q10).
+    expect(memoryState()).toEqual(before);
     act(() => gameplay().setMemoryPins(() => ({ [id]: 'keep' })));
     fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
     await idle();
@@ -388,7 +390,8 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     delta = -1;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(scriptPrompts.pending()).toHaveLength(1));
-    expect(texts()).toEqual(['Other.']);
+    // The panels hold the turn's memory until the re-roll lands (Q10).
+    expect(memoryState()).toEqual(before);
     fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
     await idle();
     expect(memoryState()).toEqual(before);

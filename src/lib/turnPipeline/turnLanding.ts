@@ -18,8 +18,8 @@ import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
 import { scriptBookDifference } from './scriptBook';
 import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
-import { withNamedWrites, type NamedWrite } from '@/lib/namedMemories';
-import { withScriptPins } from '@/lib/scriptPins';
+import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
+import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -29,19 +29,18 @@ import { withEntityRegen } from '@/lib/entityStats';
 import { deltasAdded, deltasHeld, deltasSettled } from '@/lib/statDeltaState';
 import { settleTraitsWithItems } from '@/lib/inventory';
 import type { PlayState } from '@/lib/playReads';
-import type { MemoryWrite, SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
+import type { SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ReplayedTrigger, ScriptTrigger } from '@/lib/statCodeTurn';
 import { statLiveUnder, type TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
 import type { TurnStory } from '@/lib/currency/storyPrice';
 import type { ItemScriptEvent } from '@/lib/inventory';
-import type { MemoryRowChange } from '@/lib/memoryUndo';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
 import type { LandStep, LandTarget } from './landTarget';
 import type { LandReads, PlayEffects } from './playEffects';
 import type { BetweenTurnsEffects } from './scriptLandingBetweenTurns';
-import type { TurnScriptReads } from './runningTurn';
+import { readLatestOptions, type TurnScriptReads } from './runningTurn';
 import { landMemoryVerbs } from './latestTurnLanding';
 import { commitSettled, settleNow } from './storeSettle';
 import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, Item, PlayerStat, WeatherKind } from '@/types';
@@ -62,19 +61,12 @@ export interface TurnLandingEffects extends PlayEffects, BetweenTurnsEffects {
   armSnapshot(): void;
   /** The turn committed, so its runs' writes stand. */
   turnLanded(): void;
-  /** Resolves once a render holds the writes so far; the Each Turn ticks read pins as the render holds them until ticket 08. */
-  awaitRender(): Promise<void>;
 }
 
-/** A stat re-roll's effects: it asks for the stats, sets the clock, and lands its memory under the reset it laid. */
+/** A stat re-roll's effects: it asks for the stats again. */
 export interface StatRerollEffects<S> extends TurnLandingEffects {
   /** The request over the state the Inventory pass left. */
   requestStats(base: S | null): Promise<StatResponse>;
-  /** Sets the live clock to `elapsedHours`. */
-  setClock(elapsedHours: number): void;
-  landScriptPins(turnId: string, pins: readonly string[]): void;
-  landNamedWrites(turnId: string, writes: readonly NamedWrite[]): void;
-  landMemoryWrites(writes: readonly MemoryWrite[]): void;
 }
 
 /** What the Turn Landing reads and runs outside the playthrough. `S` is the code state the script runs pass along. */
@@ -99,15 +91,11 @@ export interface TurnLandingContext<S> {
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   /** The gates as they stand, which a live turn lands under. */
   statGates(): TurnStatGates;
-  /** What the turn's runs before the AI moved on the bars, which the bar reset lays again. */
-  beforeBoxShare(): Readonly<Record<string, number>>;
   moveByCode(target: GameLocation): void;
   /** The Go taken during the turn, cleared as it is read. */
   takeEarlyGo(): GameLocation | undefined;
   placeFollowers(state: FollowerState): void;
   resolvePH(text: string): string;
-  /** The stat re-roll running now, which takes the memory rows a write changes. */
-  reroll(): { takeRows?: (changes: readonly MemoryRowChange[]) => void } | null;
   /** The player left the game, so nothing more lands. */
   hasLeft(): boolean;
 }
@@ -482,7 +470,10 @@ export async function landTurn<S>(
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
   // A re-roll's clock ends where the turn did, whatever moved the live clock since.
-  if (saved && reroll) reroll.setClock(endOf({ ...commit, ...saved.landed }));
+  if (saved) {
+    const end = endOf({ ...commit, ...saved.landed });
+    target.land((step) => step.set('gameTime', end));
+  }
   // Ahead of every write below, so a copy one of them applies neither ends nor ticks this turn (Q21).
   const effects = effectsNow(at);
   setEffectTime(at, provisionalEnd);
@@ -551,8 +542,7 @@ export async function landTurn<S>(
   const outputBase = inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
-  const share = at.context.beforeBoxShare();
-  target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, share)));
+  target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, step.state.beforeBoxShare)));
 
   const statResponse = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
   if (stopped()) return null;
@@ -667,21 +657,18 @@ export async function landTurn<S>(
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
   const memoryWrites = (remade ?? memory)?.memoryWrites ?? [];
-  if (reroll) {
-    if (committedTurnId && pins?.length) reroll.landScriptPins(committedTurnId, pins);
-    if (committedTurnId && namedWrites?.length) reroll.landNamedWrites(committedTurnId, namedWrites);
-    if (makesMemory) reroll.landMemoryWrites(memoryWrites);
-  } else {
-    target.land((step) => {
-      const anchor = step.state.fullMessageHistory.length;
-      if (committedTurnId && pins?.length) step.set('memoryNotes', (prev) => withScriptPins(prev, committedTurnId, pins, anchor));
-      if (committedTurnId && namedWrites?.length) {
-        const deleted = deletedMemoryIds(step.state.turnTextEdits);
-        step.set('memoryNotes', (prev) => withNamedWrites(prev, deleted, committedTurnId, namedWrites, anchor));
-      }
-      landMemoryVerbs({ context: { diaryNames: {}, reroll: at.context.reroll } }, step, memoryWrites);
-    });
-  }
+  target.land((step) => {
+    const anchor = step.state.fullMessageHistory.length;
+    const deleted = deletedMemoryIds(step.state.turnTextEdits);
+    if (committedTurnId && pins?.length) {
+      // A re-roll's reset took the turn's earlier pins, so its own join the ones the player kept.
+      step.set('memoryNotes', (prev) => (reroll ? addScriptPins : withScriptPins)(prev, committedTurnId, pins, anchor));
+    }
+    if (committedTurnId && namedWrites?.length) {
+      step.set('memoryNotes', (prev) => (reroll ? addNamedWrites : withNamedWrites)(prev, deleted, committedTurnId, namedWrites, anchor));
+    }
+    if (makesMemory) landMemoryVerbs(step, memoryWrites);
+  });
 
   // Characters this turn discovered, anchored to its location and turn so they roll back with it.
   if (steps.discoveries && final.discoveries.length > 0) {
@@ -695,16 +682,15 @@ export async function landTurn<S>(
   // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
   const effectStep = turnEffectsAt(effects, turnEnd);
   landEffectExpiry(at, effectStep.expiry, turnEnd);
-  // The Each Turn scripts land over the state the steps above left (Q34, Q37), with the pins a render holds.
-  if (effectStep.ticks.length) {
-    await port.awaitRender();
-    if (stopped()) return null;
-  }
+  // The Each Turn scripts land over the state the steps above left, pins included (Q26, Q34, Q37).
+  // They, the settle and its switch runs read the latest Options; the item scripts read the sent ones (Q44).
+  readLatestOptions(at.context.turnReads, true);
   await scripts.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
   if (stopped()) return null;
   await settleTurn(at, scripts, run?.gateStats ?? null, totals);
   if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
+  readLatestOptions(at.context.turnReads, false);
   await scripts.runItemEvents(inventory?.events ?? [], totals);
   if (stopped()) return null;
   // The end-of-turn placement is live for every later run.

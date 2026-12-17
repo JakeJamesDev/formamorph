@@ -25,6 +25,8 @@ const startAll = (starts: readonly (() => void)[]) => {
 };
 
 /** Lands on `store`: each land step is a short draft, and what it starts begins after the draft commits. */
+const isThenable = (value: unknown): boolean => typeof (value as { then?: unknown } | null)?.then === 'function';
+
 export function storeLandTarget(store: PlaythroughStore): LandTarget {
   let starts: (() => void)[] | null = null;
   return {
@@ -43,7 +45,7 @@ export function storeLandTarget(store: PlaythroughStore): LandTarget {
           starts = outer;
         }
         // The store drops the draft on this throw: an async step would hold it across an await (Q10).
-        if (typeof (out as { then?: unknown } | null)?.then === 'function') throw new Error('A land step must be synchronous');
+        if (isThenable(out)) throw new Error('A land step must be synchronous');
         ran = true;
         // A step queued behind another draft lands inside that draft's commit, so it starts its runs after it.
         if (!calling) queueMicrotask(() => startAll(mine));
@@ -56,6 +58,101 @@ export function storeLandTarget(store: PlaythroughStore): LandTarget {
       if (starts) starts.push(fn);
       else fn();
     },
+  };
+}
+
+/** A draft held across awaits, the stat re-roll's (Q10a): where its steps land, and its close. */
+export interface DraftLanding {
+  /**
+   * While the draft is open, each land step writes it whole or not at all, and reads see it. After a commit, a step
+   * lands on the store's latest state; after a drop or a `replace`, a step lands nothing (Q31).
+   */
+  readonly target: LandTarget;
+  isOpen(): boolean;
+  /** Rethrows a queued outside write's throw once the draft and the queue landed (Q21). */
+  commit(): void;
+  /** Does nothing on a closed draft. */
+  drop(): void;
+}
+
+
+/** Opens a draft on `store` and lands through it. */
+export function openDraftLanding(store: PlaythroughStore): DraftLanding {
+  const draft = store.draft();
+  const latest = storeLandTarget(store);
+  let committed = false;
+  let starts: (() => void)[] | null = null;
+  // Each draft write bumps this, so a read keeps one value until the next write, as a store snapshot does.
+  let writes = 0;
+  let view: { base: PlaythroughState; writes: number; state: PlaythroughState } | null = null;
+  const frozenState = (): PlaythroughState => {
+    const base = store.snapshot();
+    if (view?.base !== base || view.writes !== writes) {
+      const state = {} as Record<keyof PlaythroughState, unknown>;
+      for (const key of Object.keys(base) as (keyof PlaythroughState)[]) state[key] = draft.get(key);
+      view = { base, writes, state: Object.freeze(state as PlaythroughState) };
+    }
+    return view.state;
+  };
+  const putBack = <K extends keyof PlaythroughState>(before: Partial<PlaythroughState>, key: K) => {
+    writes += 1;
+    draft.set(key, before[key] as PlaythroughState[K]);
+  };
+  const target: LandTarget = {
+    state: () => (draft.isOpen() ? frozenState() : store.snapshot()),
+    land: (fn) => {
+      if (committed) return latest.land(fn);
+      if (!draft.isOpen()) return undefined;
+      const before: Partial<PlaythroughState> = {};
+      const step: LandStep = {
+        get: draft.get,
+        set: (key, update) => {
+          if (!(key in before)) Object.assign(before, { [key]: draft.get(key) });
+          writes += 1;
+          draft.set(key, update);
+        },
+        written: () => Object.freeze({ ...before }),
+        state: playStateOf(draft, store.snapshot()),
+      };
+      const mine: (() => void)[] = [];
+      const outer = starts;
+      starts = mine;
+      try {
+        if (isThenable(fn(step))) throw new Error('A land step must be synchronous');
+      } catch (error) {
+        if (draft.isOpen()) for (const key of Object.keys(before) as (keyof PlaythroughState)[]) putBack(before, key);
+        throw error;
+      } finally {
+        starts = outer;
+      }
+      startAll(mine);
+      return step.written();
+    },
+    afterLand: (fn) => {
+      if (starts) starts.push(fn);
+      else fn();
+    },
+  };
+  return {
+    target,
+    isOpen: () => draft.isOpen(),
+    commit: () => {
+      committed = true;
+      draft.commit();
+    },
+    drop: () => { draft.drop(); },
+  };
+}
+
+/** `base`, or the target `held` names while it names one: a stat re-roll's, while its draft is open (Q31). */
+export function routedLandTarget(base: LandTarget, held: () => LandTarget | null): LandTarget & { pinned(): LandTarget } {
+  const now = () => held() ?? base;
+  return {
+    state: () => now().state(),
+    land: (fn) => now().land(fn),
+    afterLand: (fn) => now().afterLand(fn),
+    /** The target it routes to now, for a detached run that must not land past a dropped draft. */
+    pinned: now,
   };
 }
 

@@ -275,8 +275,8 @@ describe('script images in play', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
     await screen.findByRole('group', { name: 'Ring it?' });
-    // The replay dropped the old images and showed its own Before image again.
-    expect(Object.values(live().scriptTells)).toEqual([[harbor]]);
+    // The replay's images wait in its draft: the panels keep the turn's until it lands (Q10).
+    expect(Object.values(live().scriptTells)).toEqual([[harbor, gull, caption]]);
     fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(live().isWaitingForAI).toBe(false));
     await waitFor(() => expect(Object.values(live().scriptTells)).toEqual([[harbor, gull, caption]]));

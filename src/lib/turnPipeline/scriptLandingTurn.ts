@@ -7,6 +7,7 @@ import type { PlayedSideStats } from '@/lib/starvation';
 import { effectLog } from '@/lib/modifierSettle';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { appliedStatDeltas } from '@/lib/statChanges';
+import { deltasShown } from '@/lib/statDeltaState';
 import { applyStatResponse, type StatResponse, type StatUpdateDiagnostic } from '@/lib/statRequest';
 import { activeStatEnabled, enabledStats, statsOffFor } from '@/lib/traitEffects';
 import type { OwnerId } from '@/lib/scope';
@@ -68,8 +69,8 @@ export interface TurnScripts<S> {
 /** The Script Landing's port with the stat response's effects. */
 export interface TurnScriptsPort extends ScriptLandingPort {
   statDiagnostics: (requestId: string, diagnostics: readonly StatUpdateDiagnostic[]) => void;
-  /** Shows the response's applied changes on the stat chips. */
-  showStatDeltas: (changes: Record<string, number>) => void;
+  /** The response's changes show on the stat chips, which start their clear timer. */
+  chipsShown: () => void;
 }
 
 /** What the live turn's runs land through. */
@@ -96,11 +97,10 @@ export interface LiveOutputSource {
 
 /** A stat re-roll's side of the replayed During AI Output landing. */
 export interface ReplayedOutputSource {
-  /** The output run, once it can read what the re-roll queued. */
-  assembleOutput: () => Promise<ScriptAssembly | null>;
+  assembleOutput: () => ScriptAssembly | null;
   prompts: ScriptPromptHost;
-  /** What the replayed writes landed, over the saved base. */
-  landed: (run: LandedScriptRun, base: TurnCodeState) => void;
+  /** What the replayed writes left over the saved base, their settle included. */
+  landed: (left: TurnCodeState) => void;
 }
 
 /** One After the AI run of the turn. */
@@ -118,8 +118,6 @@ export type TurnScriptsInput = {
   /** A stat re-roll's: aborted while a run executes, the run lands nothing. */
   signal?: AbortSignal;
   resolvePH: (text: string) => string;
-  /** The entity stats a stat response applies over with no base. Absent ⇒ the target's. */
-  entityStatsNow?: () => EntityStatValues;
 } & ({ mode: 'live'; live: LiveOutputSource } | { mode: 'replay'; replayed: ReplayedOutputSource });
 
 /** A stat response laid over a turn's stats and its entities' stats, with the asks the After batch reads, by owner. */
@@ -164,13 +162,15 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
   };
 
   const landReplayedOutput = async (replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] }) => {
-    const run = await replayed.assembleOutput();
+    const run = replayed.assembleOutput();
     if (!run || signal?.aborted) return { written: saved.base };
     const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes });
     if (signal?.aborted) return { written: saved.base };
     const landed = landScriptRun(landing, run, result, { mode });
-    replayed.landed(landed, saved.base);
-    return { written: landed.written ?? saved.base };
+    // The After batch starts from the run's Effect settle too, as the live batch reads it from the store (Q29).
+    const left = landed.settled ?? landed.written ?? saved.base;
+    replayed.landed(left);
+    return { written: left };
   };
 
   return {
@@ -182,14 +182,16 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
       const assemble = assemblerOver(base);
       // A base is the pre-turn state a re-roll starts from, so repeated re-rolls never stack.
       const baseStats = statsOf(base);
-      const entityBase = base ? base.entityStats ?? {} : input.entityStatsNow?.() ?? target.state().entityStats;
+      const entityBase = base ? base.entityStats ?? {} : target.state().entityStats;
       const { applied, entityApplied, asks, entityTurn } = askedOver(response, baseStats, entityBase, gates);
       const directApplied = applied.stats;
       port.statDiagnostics(response.requestId, [...applied.diagnostics, ...entityApplied.diagnostics]);
       for (const line of effectLog({ events: [...applied.events, ...entityApplied.events], playerDiagnostics: [] }, resolvePH)) port.log(line);
       // The chips show the applied change, clamped and gated, so they match the history view's diff.
-      port.showStatDeltas(appliedStatDeltas(resolveStatNames(baseStats, resolvePH), resolveStatNames(directApplied, resolvePH)));
+      const shown = appliedStatDeltas(resolveStatNames(baseStats, resolvePH), resolveStatNames(directApplied, resolvePH));
       target.land((step) => {
+        step.set('statDeltas', (prev) => deltasShown(prev, null, shown));
+        target.afterLand(() => port.chipsShown());
         // Onto the latest values, owner by owner: regen and code land on these the same way.
         if (entityApplied.values !== entityBase) {
           step.set('entityStats', (prev) => ({ ...prev, ...Object.fromEntries(

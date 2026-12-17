@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { partOf, scopedEntries, type OwnerId } from './scope';
 import type { SliceAccess } from './sliceStore';
 import {
-  deltasAdded, deltasDropped, deltasHeld, deltasSettled, deltasShown, NO_DELTAS, NO_STAT_DELTAS,
+  deltasDropped, deltasSettled, NO_DELTAS, NO_STAT_DELTAS,
   type Changes, type ScopedStatDeltas, type StatDeltaState,
 } from './statDeltaState';
 
@@ -18,30 +18,15 @@ export const FADE_MS = 350;
 /** How long the bands take to drain at a submit (matches `.stat-delta-drain`). */
 export const DRAIN_MS = 550;
 
-/** The bands and chips as they stood, for `restore`. */
-export interface StatDeltasCapture {
-  state: StatDeltaState;
-  /** The chips were on their 10 s clear. */
-  timed: boolean;
-}
-
 export interface StatDeltas extends Omit<StatDeltaState, 'chipsOpen'> {
-  /** The stat response landed: `owner`'s chips become `changes`, its bands take them, and the chips time out. */
-  show: (owner: OwnerId, changes: Record<string, number>) => void;
-  /** Add `changes` to `owner`'s chips and bands. */
-  add: (owner: OwnerId, changes: Record<string, number>) => void;
-  /** Replace `owner`'s bands. */
-  hold: (owner: OwnerId, changes: Record<string, number>) => void;
   /** Stop a chip fade, because the turn's changes are landing. */
   settle: () => void;
   /** A turn starts: every band drains and every chip fades. */
   drain: () => void;
   /** A turn is abandoned: every chip and band goes, with no motion. */
   drop: () => void;
-  /** The bands and chips as they stand. */
-  capture: () => StatDeltasCapture;
-  /** Put a captured state back. Timed chips take their 10 s again; a drain or fade under way then does not. */
-  restore: (captured: StatDeltasCapture) => void;
+  /** A land step showed the chips: they time out in 10 s. */
+  timeChips: () => void;
   /** A full load: nothing shows for anyone, and no timer is left. */
   clear: () => void;
 }
@@ -86,15 +71,6 @@ export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, follow
 
   useEffect(() => () => { stopChipTimer(); stopDrainTimer(); }, []);
 
-  const show = useCallback((owner: OwnerId, changes: Record<string, number>) => {
-    write((s) => deltasShown(s, owner, changes));
-    startChipTimer();
-  }, [write, startChipTimer]);
-
-  const add = useCallback((owner: OwnerId, changes: Record<string, number>) => write((s) => deltasAdded(s, owner, changes)), [write]);
-
-  const hold = useCallback((owner: OwnerId, changes: Record<string, number>) => write((s) => deltasHeld(s, owner, changes)), [write]);
-
   const settle = useCallback(() => write(deltasSettled), [write]);
 
   const drain = useCallback(() => {
@@ -122,16 +98,6 @@ export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, follow
 
   const drop = useCallback(() => write(deltasDropped), [write]);
 
-  const capture = useCallback((): StatDeltasCapture => ({ state: cell.get('statDeltas'), timed: chipTimer.current !== null }), [cell]);
-
-  const restore = useCallback(({ state: s, timed }: StatDeltasCapture) => {
-    stopChipTimer();
-    stopDrainTimer();
-    // A fade had its chips on the way out.
-    write(() => ({ ...s, draining: NO_DELTAS, fading: false, ...(s.fading ? { recent: NO_DELTAS, chipsOpen: false } : {}) }));
-    if (timed && !s.fading) startChipTimer();
-  }, [write, startChipTimer]);
-
   const clear = useCallback(() => {
     stopChipTimer();
     stopDrainTimer();
@@ -141,8 +107,8 @@ export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, follow
   const { recent, held } = useMemo(() => shown(state, followed), [state, followed]);
   const { fading, draining } = state;
   return useMemo(
-    () => ({ recent, fading, held, draining, show, add, hold, settle, drain, drop, capture, restore, clear }),
-    [recent, fading, held, draining, show, add, hold, settle, drain, drop, capture, restore, clear],
+    () => ({ recent, fading, held, draining, settle, drain, drop, timeChips: startChipTimer, clear }),
+    [recent, fading, held, draining, settle, drain, drop, startChipTimer, clear],
   );
 }
 
