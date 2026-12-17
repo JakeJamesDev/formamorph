@@ -37,7 +37,7 @@ The **Action List Runner** is one module outside React. It owns the panel side o
 - One handler per kind removes the drift between the first land and the re-land.
 - Persona refuses on a past page, as every other kind already does. A use of an item with no Uses joins the list and can be undone.
 - The port is wide, like the landings' ports. It is trusted code with one production adapter.
-- Restore is port-side code. The mounted tests that prove what restore brings back stay, with one mounted test for each kind.
+- Restore is a module over the Playthrough Store (amended 2026-12-16). Unmounted tests prove what restore brings back for each kind, with one mounted smoke test.
 
 ## Alternatives rejected
 
