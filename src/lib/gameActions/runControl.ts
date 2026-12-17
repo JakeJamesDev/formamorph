@@ -2,6 +2,9 @@ import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
 
+/** A queued scene image click: the turn to draw and how. */
+export interface PendingSceneImage { turnId: string; tags?: string; tagsOnly?: boolean }
+
 /** A mutable handle that nothing renders. */
 export interface Handle<T> { current: T }
 
@@ -18,6 +21,12 @@ export interface RunControl {
   playController: Handle<AbortController | null>;
   /** The scene image job's controller. */
   sceneImageAbort: Handle<AbortController | null>;
+  /** A scene image click made while a turn runs, replayed once the turn ends. */
+  pendingSceneImage: Handle<PendingSceneImage | null>;
+  /** Image tags derived for a subject the author never tagged, by entity or location id. One game's guesses. */
+  derivedSceneTags: Handle<Map<string, string>>;
+  /** The shipped tag vocabulary, loaded on the first tag pass. */
+  knownSceneTags: Handle<ReadonlySet<string> | null>;
   /** The turn in flight, live or a stat re-roll. Null between turns. */
   runningTurn: Handle<RunningTurn | null>;
   /** The running stat re-roll. */
@@ -35,6 +44,9 @@ export const createRunControl = (): RunControl => ({
   landingController: { current: null },
   playController: { current: null },
   sceneImageAbort: { current: null },
+  pendingSceneImage: { current: null },
+  derivedSceneTags: { current: new Map() },
+  knownSceneTags: { current: null },
   runningTurn: { current: null },
   reroll: { current: null },
   choicesReroll: { current: null },

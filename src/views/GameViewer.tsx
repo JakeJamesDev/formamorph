@@ -57,6 +57,7 @@ import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, usePlayContext, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
+import { sceneImageOver, watchSceneImageQueue } from "@/lib/gameActions/sceneImageActions";
 import { changeLocationOver, type ChangeLocationOptions } from "@/lib/gameActions/changeLocation";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
@@ -248,7 +249,6 @@ import {
   diaryPass,
   discoverEntityPass,
   milestoneSelectPass,
-  sceneTagsPass,
   summaryPass,
   scriptActionFor,
   OPENING_STAND_IN,
@@ -332,13 +332,12 @@ import { AiContextRequestCard, type AiContextCardSection, type AiContextTextSlot
 import { AiContextExportButton } from "@/components/aiContext/AiContextExportButton";
 import { playBlock } from "@/lib/supporterCopy";
 import type { AiRequestRecord } from "@/lib/aiContext/requestRecord";
-import { composeSceneTags, pickSceneCast, stripPlaces, splitTags, type SceneCharacter } from "../lib/sceneTags";
 import { loadDanbooruTags } from "../lib/danbooruTags";
-import { addSceneImage, removeSceneImage, pruneSceneImages, setSceneTags as patchSceneTags, sceneDrawTags } from "../lib/sceneImages";
+import { pruneSceneImages } from "../lib/sceneImages";
 import { addToPending, setTurnAttachments, latestTurnAttachments, pageTurnId, pruneAttachments, turnPage } from "../lib/actionAttachments";
 import { useImageAttachments } from "../lib/useImageAttachments";
 import { useMountedRef } from "../lib/useMountedRef";
-import { generateImage, buildImageRequest, takesCharacterPrompts } from "../lib/imageGen";
+import { generateImage } from "../lib/imageGen";
 import { toastImageFailure } from "../lib/imageGen/failureToast";
 import { buildImagePrompt } from "../lib/imagePrompt";
 import { downloadBlob } from "../lib/downloadBlob";
@@ -395,7 +394,6 @@ import { useLoopingAudio } from "@/hooks/useLoopingAudio";
 import { formatList, formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { Trans, useTranslation } from 'react-i18next';
-import { fixedEnglish } from '@/lib/fixedEnglish';
 
 interface GameViewerProps {
   initialTraits?: string[];
@@ -745,13 +743,7 @@ const GameViewerView = ({
     inventoryPrompt,
     inventoryUserPrompt,
     sceneImageAuto,
-    imageTagPrompt,
-    imageCleanTags,
-    imageProvider,
-    imageModel,
     imageGenDisabled,
-    imageLandscapeWidth,
-    imageLandscapeHeight,
     showSilentRequests,
     activeSectionStyle,
     statTextPrompts,
@@ -1759,7 +1751,7 @@ const GameViewerView = ({
     setActionList([]);
     // A render still in flight targets a turn this rollback discards — stop it, or its finished image
     // would land back under the dead turn id (and ride into any opted-in save, invisible and unprunable).
-    cancelSceneImage();
+    sceneImage.actions.onCancelSceneImage();
     rewindHistoryToPage(page);
     setUserPage(null); // the rolled-back turn is now the latest — resume following it
     // Seed the live notes scratchpad from the rolled-back turn's own notes (per-turn notes live on the
@@ -2031,7 +2023,7 @@ const GameViewerView = ({
   const rewindForReroll = (page: number) => {
     // Stop a render aimed at the turn being re-rolled: left running, it would finish into a dead turn id
     // AND overlap the re-roll's language-model request on the one GPU.
-    cancelSceneImage();
+    sceneImage.actions.onCancelSceneImage();
     rewindHistoryToPage(page - 1);
     // Mark the current turn's AI-context entry as superseded; the next send appends a fresh one.
     setDebugTurns((prev) => markRegeneratedTurn(prev));
@@ -3235,7 +3227,7 @@ const GameViewerView = ({
       if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true });
       sceneImageAbortRef.current = imageController;
       try {
-        await runSceneImageRef.current({
+        await sceneImageRef.current.run({
           turnId: currentTurnIdRef.current,
           narration: final.turn.narration,
           participants: turn.participants,
@@ -4319,7 +4311,7 @@ const GameViewerView = ({
     tellTurnRef.current = null;
     setLiveTurnId(undefined);
     // A scene-image click queued behind this turn dies with it — Stop means stop, not "draw later".
-    pendingSceneImageRef.current = null;
+    runControl.pendingSceneImage.current = null;
 
     // A landing that started still lands whole (Q30), so the next turn waits for it.
     if (landingControllerRef.current !== controller) {
@@ -4657,270 +4649,44 @@ const GameViewerView = ({
   };
 
   // --- Scene images ---------------------------------------------------------------------------------
-  // A picture of one turn, assembled from three sources that each own a different part of it: the tag pass
-  // writes what is happening, the present characters' authored image tags describe who is in frame, and the
-  // location's describe where it is (see lib/sceneTags). Nothing here ever runs alongside a language-model
-  // request: a diffusion pass and the model on one graphics card spill each other to system memory, so the
-  // auto path is awaited inside the turn and a manual click waits for the turn to finish.
-  // Which half of the pipeline is running: the tag pass, the render, or nothing. Both hold the turn.
+  // A picture of one turn, assembled from the tag pass, the present characters' image tags and the location's
+  // (see lib/sceneTags). The family lives in gameActions/sceneImageActions. Nothing runs alongside a
+  // language-model request: a diffusion pass and the model on one graphics card spill each other to system
+  // memory, so the auto path is awaited inside the turn and a manual click waits for the turn to finish.
   const sceneImageJob = useGameView('sceneImageJob');
-  const setSceneImageJob = useGameViewSetter('sceneImageJob');
-  const setSceneImageProgress = useGameViewSetter('sceneImageProgress');
-  // The provider's live in-progress frame (A1111/ComfyUI/InvokeAI stream one); cleared with every job.
-  const setSceneImagePreview = useGameViewSetter('sceneImagePreview');
-  // A manual click made while the turn's requests are still running, replayed once they finish.
-  const pendingSceneImageRef = useRef<{ turnId: string; tags?: string; tagsOnly?: boolean } | null>(null);
-  // Image tags derived on the fly for a subject the author never tagged, keyed by entity/location id.
-  // Session-only by design: the authored world is immutable during play, and a derived tag line is a guess
-  // that shouldn't outlive the session it was made in.
-  const derivedTagsRef = useRef(new Map<string, string>());
-  // The shipped tag vocabulary, loaded once per session: it decides which of the world's own place names
-  // are real tags (a location called Kitchen) and so must survive the scrub below.
-  const knownTagsRef = useRef<ReadonlySet<string> | null>(null);
-  const loadKnownTags = async (): Promise<ReadonlySet<string>> => {
-    if (!knownTagsRef.current) {
-      try {
-        knownTagsRef.current = new Set((await loadDanbooruTags()).map((t) => t.toLowerCase()));
-      } catch {
-        knownTagsRef.current = new Set(); // SFW/offline build ships none — then every place name is stripped
-      }
-    }
-    return knownTagsRef.current;
-  };
-
-  /** Authored image tags for a subject, else a one-off derived line from its description (cached for the
-   *  session). Returns '' when there's nothing to work from, which simply leaves that layer out. */
-  const resolveSubjectTags = async (
-    subject: { id: string; name: string; imageTags?: string; aiDescription?: string; playerDescription?: string; description?: string },
-    kind: "character" | "location",
-    signal: AbortSignal,
-    /** Applied to a DERIVED line only — a description usually says the place's name in its first sentence,
-     *  and a derived line stands in for authored tags, so it would otherwise smuggle the name past the scrub. */
-    scrub?: (line: string) => string,
-    /** Ignore the session cache and derive again. A cached line is a guess, and an explicit re-roll is the
-     *  player asking for a different one — without this, only the action layer could ever change. */
-    fresh = false,
-  ): Promise<string> => {
-    // Authored tags are world text like any other: a chip here is how an author randomizes what the
-    // generator draws, so it resolves against the same frozen rolls the narration uses.
-    const authored = resolvePH(subject.imageTags ?? "").trim();
-    if (authored) return authored;
-    const cached = derivedTagsRef.current.get(subject.id);
-    if (cached !== undefined && !fresh) return cached;
-    const description = (subject.aiDescription || subject.playerDescription || subject.description || "").trim();
-    if (!description) return "";
-    try {
-      // Uses the editor's own description-to-tags helper, minus the name: sent one, the model answers with
-      // it ("dean wolfram"), and a person's name is not a tag any image model knows. Only the description
-      // describes what a character looks like, which is all this layer wants.
-      const tags = await buildImagePrompt(
-        { description, kind },
-        { snapshot: aiSnapshot, tagPrompt: imageTagPrompt, cleanTags: imageCleanTags, signal },
-      );
-      const cleaned = scrub ? scrub(tags) : tags;
-      derivedTagsRef.current.set(subject.id, cleaned);
-      return cleaned;
-    } catch (error) {
-      // A background pass: a can't-fit says so once a session, and any failure leaves the subject untagged.
-      if (isCantFit(error) && hostedSession.claimCantFitNotice("imageTags")) showCantFitNotice(error.cantFit, cantFitTurnNow());
-      return "";
-    }
-  };
-
-  /** The cast in frame: the persona when the player is in the picture, then this turn's participants resolved
-   *  to entities, capped at what a booru model can hold apart (see pickSceneCast). */
-  const resolveSceneCast = async (
-    participants: string[], playerInFrame: boolean | undefined, signal: AbortSignal, scrub?: (line: string) => string, fresh = false,
-  ): Promise<SceneCharacter[]> => {
-    const found = pickSceneCast({ participants, entities: allEntities, persona: persona?.entity ?? null, playerInFrame });
-    const named = resolveEntityTexts(found, resolveEntityText);
-    const cast: SceneCharacter[] = [];
-    for (const entity of named) {
-      cast.push({
-        name: entity.name,
-        aliases: entity.aliases,
-        tags: await resolveSubjectTags(entity, "character", signal, scrub, fresh),
-      });
-    }
-    return cast;
-  };
-
-  /** Run the tag pass for a turn and store the composed line. Returns it, or '' if the run was aborted. */
-  const runSceneTags = async (args: {
-    turnId: string;
-    narration: string;
-    participants: string[];
-    locationId?: string;
-    playerInFrame?: boolean;
-    /** Re-derive the untagged subjects rather than reusing this session's guesses. */
-    fresh?: boolean;
-    signal: AbortSignal;
-  }): Promise<string> => {
-    const { turnId, narration, participants, locationId, playerInFrame, fresh, signal } = args;
-    setSceneImageJob("tags");
-    // Every place the world knows, not just this one: the narration routinely names somewhere the player
-    // is not, and an invented place name is no more useful as a tag for being off-screen.
-    const knownTags = await loadKnownTags();
-    const places = locations.map((l) => l.name);
-    const scrubPlaces = (line: string) =>
-      splitTags(line).map((t) => stripPlaces(t, places, knownTags)).filter(Boolean).join(", ");
-    const cast = await resolveSceneCast(participants, playerInFrame, signal, scrubPlaces, fresh);
-    const location = locations.find((l) => l.id === locationId) ?? currentLocation;
-    const locationTags = location ? await resolveSubjectTags(location, "location", signal, scrubPlaces, fresh) : "";
-    if (signal.aborted) return "";
-    // The tag pass is silent and attached to this turn, so it shows in the AI-context viewer under the
-    // scene it describes (with Show Silent Requests on) rather than under whatever turn is current.
-    const request = sceneTagsPass.buildRequest(standalonePassInput(), {
-      ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId, baseCtx: {}, destinations: [] }),
-      ctx: contextValues(),
-      narration,
-      sceneCast: cast.map((c) => c.name),
-    });
-    const actionTags = await sendAiRequest({ ...request, signal });
-    if (signal.aborted) return "";
-    const line = composeSceneTags({
-      characters: cast, locationTags, actionTags, places, knownTags, cleanTags: imageCleanTags,
-      segmented: takesCharacterPrompts(imageProvider, imageModel),
-    });
-    // Stored whether or not an image follows, so the player can read and edit what would be sent.
-    if (line) setFullMessageHistory((prev) => patchSceneTags(prev, turnId, line) ?? prev);
-    return line;
-  };
-
-  /**
-   * Draw one turn. `tags` skips the tag pass and renders that line verbatim — the path the editable tag
-   * field under an image uses. Tag writes go through the turn-id apply-guard; the image write is guarded
-   * by the run's abort signal, which rollback / regenerate / load fire before discarding the turn.
-   */
-  const runSceneImage = async (args: {
-    turnId: string;
-    narration: string;
-    participants: string[];
-    locationId?: string;
-    playerInFrame?: boolean;
-    tags?: string;
-    /** Re-write the tag line and stop there — no image. The cheap loop for judging the tags themselves.
-     *  Always re-derives: a re-roll that reused the cached guesses could only ever change the action layer,
-     *  which on an untagged world is the minority of the line. Drawing keeps the cache, so a picture stays
-     *  cheap and the place looks the same from turn to turn. */
-    tagsOnly?: boolean;
-    signal: AbortSignal;
-  }): Promise<void> => {
-    const { turnId, signal } = args;
-    setSceneImageProgress(null);
-    setSceneImagePreview(null);
-    try {
-      const line = (args.tags ?? "").trim() || await runSceneTags({ ...args, fresh: args.tagsOnly });
-      if (signal.aborted) return;
-      if (!line) throw new Error("Nothing to draw for this scene.");
-      if (args.tagsOnly) return;
-      if (args.tags) setFullMessageHistory((prev) => patchSceneTags(prev, turnId, line) ?? prev);
-
-      setSceneImageJob("image");
-      // The turn's number as the player counts them, for the file name.
-      const turn = fullMessageHistory
-        .filter((m) => m.role === "assistant")
-        .findIndex((m) => parseTurnContent(m.content)?.turnId === turnId) + 1 || undefined;
-      // A scene is landscape by definition; everything else about the request is the user's image preset,
-      // shared with the editor's Generate dialog.
-      const { provider, params, opts } = buildImageRequest(settings, {
-        prompt: line,
-        width: imageLandscapeWidth,
-        height: imageLandscapeHeight,
-        file: { world: worldOverview.name, subject: turn ? `turn-${turn}-scene` : fixedEnglish("scene"), turn },
-      });
-      const dataUrl = await generateImage(provider, params, {
-        ...opts,
-        signal,
-        onProgress: (p) => {
-          setSceneImageProgress(p.progress);
-          // The live frame the local providers stream, so the picture is visibly forming.
-          if (p.preview) setSceneImagePreview(p.preview);
-        },
-      });
-      if (signal.aborted) return;
-      setSceneImages((prev) => addSceneImage(prev, turnId, dataUrl));
-    } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-      if (args.tagsOnly) toastError(error, i18n.t(($) => $.play.gameView.scene.tagsFailed));
-      else toastImageFailure(error, i18n.t(($) => $.play.gameView.scene.drawFailed));
-      addSystemLogEntry(args.tagsOnly ? i18n.t(($) => $.play.gameView.log.sceneTagsFailed) : i18n.t(($) => $.play.gameView.log.sceneImageFailed));
-    } finally {
-      setSceneImageJob(null);
-      setSceneImageProgress(null);
-      setSceneImagePreview(null);
-    }
-  };
-
-  // Hold the latest runner so the queued-click effect and the turn's auto path call a fresh closure.
-  const runSceneImageRef = useRef(runSceneImage);
-  runSceneImageRef.current = runSceneImage;
-
-  /** Run the pipeline against `page` (default: the turn the player is looking at). `tagsOnly` stops after the tag line, which
-   *  is the cheap loop for judging the tags. Queues behind an in-flight turn rather than competing with it. */
-  const startSceneJob = ({ page = currentPage, ...opts }: { tags?: string; tagsOnly?: boolean; page?: number } = {}) => {
-    if (imageGenDisabled || sceneImageJob) return;
-    const index = pageAssistantIndex(page, messagesPerPage);
-    const turn = parseTurnContent(fullMessageHistory[index]?.content ?? "");
-    if (!turn?.turnId) {
-      toast.info(i18n.t(($) => $.play.gameView.scene.noScene));
-      return;
-    }
-    if (isWaitingForAI) {
-      pendingSceneImageRef.current = { turnId: turn.turnId, ...opts };
-      toast.info(opts?.tagsOnly ? i18n.t(($) => $.play.gameView.scene.tagsQueued) : i18n.t(($) => $.play.gameView.scene.drawQueued));
-      return;
-    }
-    const controller = new AbortController();
-    sceneImageAbortRef.current = controller;
-    void runSceneImage({
-      turnId: turn.turnId,
-      narration: turn.narration ?? "",
-      participants: turn.entities ?? [],
-      locationId: turn.locationId,
-      playerInFrame: turn.playerInFrame,
-      ...opts,
-      tags: sceneDrawTags(opts, turn.sceneTags),
-      signal: controller.signal,
-    });
-  };
-  const handleSceneImage = (tags?: string, page?: number) => startSceneJob({ tags, page });
-  const handleSceneTags = (page?: number) => startSceneJob({ tagsOnly: true, page });
-
-  /** Stop the render in flight; the provider interrupts its server where it can. */
-  const cancelSceneImage = () => {
-    pendingSceneImageRef.current = null;
-    sceneImageAbortRef.current?.abort();
-  };
-
-  const handleDeleteSceneImage = (turnId: string, index: number) => {
-    setSceneImages((prev) => removeSceneImage(prev, turnId, index));
-  };
-
-  // Replay a click that landed mid-turn, once the turn's requests are done (the VRAM rule).
-  useEffect(() => {
-    if (isWaitingForAI || sceneImageJob) return;
-    const queued = pendingSceneImageRef.current;
-    if (!queued) return;
-    pendingSceneImageRef.current = null;
-    const turn = fullMessageHistory.find(
-      (m) => m.role === "assistant" && parseTurnContent(m.content)?.turnId === queued.turnId,
-    );
-    const parsed = turn ? parseTurnContent(turn.content) : null;
-    if (!parsed) return; // the turn was rolled back while queued
-    const controller = new AbortController();
-    sceneImageAbortRef.current = controller;
-    void runSceneImageRef.current({
-      turnId: queued.turnId,
-      narration: parsed.narration ?? "",
-      participants: parsed.entities ?? [],
-      locationId: parsed.locationId,
-      playerInFrame: parsed.playerInFrame,
-      tags: sceneDrawTags(queued, parsed.sceneTags),
-      tagsOnly: queued.tagsOnly,
-      signal: controller.signal,
-    });
-  }, [isWaitingForAI, sceneImageJob, fullMessageHistory]);
+  const sceneImage = sceneImageOver({
+    playStore, viewStore, play, run: runControl,
+    port: {
+      settings: () => settings,
+      aiSnapshot: () => aiSnapshot,
+      sendAiRequest: (request) => sendAiRequest(request),
+      generateImage,
+      buildImagePrompt,
+      loadKnownTags: loadDanbooruTags,
+      standalonePassInput: () => standalonePassInput(),
+      contextValues: () => contextValues(),
+      notify: (notice) => {
+        switch (notice.kind) {
+          case "noScene": toast.info(i18n.t(($) => $.play.gameView.scene.noScene)); return;
+          case "queued": toast.info(notice.tagsOnly ? i18n.t(($) => $.play.gameView.scene.tagsQueued) : i18n.t(($) => $.play.gameView.scene.drawQueued)); return;
+          case "subjectTagsFailed":
+            // A can't-fit says so once a game.
+            if (isCantFit(notice.error) && hostedSession.claimCantFitNotice("imageTags")) showCantFitNotice(notice.error.cantFit, cantFitTurnNow());
+            return;
+          case "failed":
+            if (notice.tagsOnly) toastError(notice.error, i18n.t(($) => $.play.gameView.scene.tagsFailed));
+            else toastImageFailure(notice.error, i18n.t(($) => $.play.gameView.scene.drawFailed));
+        }
+      },
+    },
+  });
+  // The auto path and the queue watch call the latest family.
+  const sceneImageRef = useRef(sceneImage);
+  sceneImageRef.current = sceneImage;
+  useEffect(
+    () => watchSceneImageQueue({ playStore, viewStore, run: runControl, family: () => sceneImageRef.current }),
+    [playStore, viewStore, runControl],
+  );
 
   // Hold the latest sendAiRequest so the background passes always call a fresh closure without
   // re-running its effect every render (sendAiRequest is rebuilt each render by design).
@@ -5869,7 +5635,7 @@ const GameViewerView = ({
     endTurn(runningTurnRef.current, 'dropped');
     playStore.set('effectTime', null);
     tellTurnRef.current = null;
-    pendingSceneImageRef.current = null;
+    runControl.pendingSceneImage.current = null;
     setLiveTurnId(undefined);
     setLiveShows(NO_SHOWS);
     setIsWaitingForAI(false);
@@ -5879,7 +5645,7 @@ const GameViewerView = ({
   const handleMenuLoad = async (id: string, targetWorldId?: string) => {
     clearWeatherChange();
     // A render or a background pass from the outgoing session must not finish into the loaded one.
-    cancelSceneImage();
+    sceneImage.actions.onCancelSceneImage();
     passSessionRef.current += 1;
     passQueue?.abort();
     // The loaded save's list wins over a running turn's.
@@ -5947,7 +5713,7 @@ const GameViewerView = ({
   // The bound Game Actions call these latest values.
   useRefreshGameActions({
     turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
-    sceneImage: { onSceneImage: handleSceneImage, onSceneTags: handleSceneTags, onCancelSceneImage: cancelSceneImage, onDeleteSceneImage: handleDeleteSceneImage },
+    sceneImage: sceneImage.actions,
     pageHistory: pageHistoryOver({ playStore, viewStore }),
     clockPanel: clockPanelOver({ playStore, viewStore, port: { reportWeather }, play, run: runControl }),
     narrationTools: {

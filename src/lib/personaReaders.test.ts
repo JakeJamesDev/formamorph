@@ -42,7 +42,7 @@ describe('entity readers in play', () => {
     { reader: 'discovery matching', source: viewer, pattern: /entityNames: allEntities\.map\(\(e\) => e\.name\),/ },
     { reader: 'discovery exclusions', source: viewer, pattern: /worldNameExclusions\(\{ entities: allEntities,/ },
     // The persona joins the picture by its own slot, never through the cast.
-    { reader: 'scene tags', source: viewer, pattern: /pickSceneCast\(\{ participants, entities: allEntities, persona: persona\?\.entity \?\? null,/ },
+    { reader: 'scene tags', source: read('src/lib/gameActions/sceneImageActions.ts'), pattern: /pickSceneCast\(\{\s*participants, entities: at\.allEntities\(\), persona: at\.cast\(\)\.persona\?\.entity \?\? null,/ },
     { reader: "planner's cast", source: viewer, pattern: /classifyCast\(cast, allEntities, playerNames\)/ },
     { reader: 'in-game entity panel, reads the cast itself', source: panels, pattern: /useAllEntities\(\)/ },
     { reader: 'the cast the panel reads', source: read('src/lib/useAllEntities.ts'), pattern: /castWithDiscovered\(entities, inPlay\.discoveredOn\(discoveredEntities\)\)/ },
