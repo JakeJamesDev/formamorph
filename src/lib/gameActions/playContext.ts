@@ -4,6 +4,7 @@ import type { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext
 import type { actionListOver } from '@/lib/actionListLanding';
 import type { ActionListRunner } from '@/lib/actionListRunner';
 import type { BackgroundPassQueue } from '@/lib/backgroundPassQueue/backgroundPassQueue';
+import type { PlayContext as ReadsContext, PlayWorld } from '@/lib/playReads';
 
 /** The inputs an action reads that are in no store. */
 export interface PlayInputs {
@@ -17,6 +18,15 @@ export interface PlayInputs {
   listLanding: ReturnType<typeof actionListOver>;
   /** Null until the game's queue is built. */
   passQueue: BackgroundPassQueue | null;
+  /** The authored world the pure play reads take. */
+  playWorld: PlayWorld;
+  /** The placeholder session's set and rolls. */
+  playSession: ReadsContext['session'];
+  /** The narration verbatim-turns setting. */
+  narrationVerbatimTurns: number;
+  /** The Character Mentions setting. */
+  characterMentions: boolean;
+  sceneSwitches: ReadsContext['switches'];
 }
 
 /** The play context: the current `PlayInputs`, read when an action runs. One per mounted game. */

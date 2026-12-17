@@ -1,7 +1,7 @@
 # 12: Regenerate, Rollback and Re-Roll
 
 Status: ready-for-agent
-Blocked by: 11
+Blocked by: 16
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: Named risk: concurrency and the landing hooks. The stat re-roll holds a draft and the Turn Replay port reads render state today.

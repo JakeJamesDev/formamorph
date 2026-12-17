@@ -1,3 +1,4 @@
+import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
 
@@ -25,6 +26,8 @@ export interface RunControl {
   choicesReroll: Handle<{ abandon: () => void; restore: () => void } | null>;
   /** The turn holds its choices from its start until its narration lands. */
   choicesHeld: Handle<boolean>;
+  /** The followers the location offer lets come along; the turn writes it, Go reads it. */
+  entityOffer: Handle<EntityMoveOffer>;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -36,4 +39,5 @@ export const createRunControl = (): RunControl => ({
   reroll: { current: null },
   choicesReroll: { current: null },
   choicesHeld: { current: false },
+  entityOffer: { current: NO_ENTITY_OFFER },
 });

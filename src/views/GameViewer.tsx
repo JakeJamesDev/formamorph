@@ -20,7 +20,6 @@ import {
   useCalendar, useCorrectedReadings, usePlayLog, usePlayPage, usePlaythroughDictionaries, useViewed, useViewLocationId,
 } from '@/contexts/usePlayView';
 import * as followerBook from '@/lib/followerBook';
-import { keepFollowerRows as keepStoredFollowerRows, movePlayer } from '@/lib/playerMove';
 import { inventoryPassOf } from '@/lib/turnPipeline/inventoryPassLanding';
 import { resetEntityStats as resetStoredEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
 import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type DraftLanding, type LandTarget } from '@/lib/turnPipeline/landTarget';
@@ -31,7 +30,7 @@ import { playedEntityIds, scoped } from '@/lib/scope';
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
 import { actionListOver, type ActionListContext, type ActionListEffects } from '@/lib/actionListLanding';
-import { clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { clockOffsetOf, closeList, listCounts, recordSent, reopenSent, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, laterDiscovered, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, type RecordOwned } from '@/lib/ownedTraitState';
@@ -55,8 +54,10 @@ import {
 } from "@/lib/hostedAi/cantFitTurn";
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
-import { GameActionsProvider, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
+import { GameActionsProvider, usePlayContext, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
+import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
+import { changeLocationOver, type ChangeLocationOptions } from "@/lib/gameActions/changeLocation";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
 import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
@@ -166,7 +167,7 @@ import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, ItemInstance, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, ItemInstance, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { narrationOf, storyText, stripReasoningLive, extractReasoning, extractReasoningLive } from "../lib/aiResponse";
@@ -286,9 +287,9 @@ import {
   computeTurnCommit, entityMovesOf, type TurnCommit, type TurnCommitContext,
 } from "../lib/turnPipeline/computeTurnCommit";
 import {
-  entityMoveRequests, hasEntityOffer, joinEntityMoves, moveWithPlayer,
+  entityMoveRequests, joinEntityMoves,
   NO_ENTITY_MOVES, NO_ENTITY_OFFER,
-  type EntityMoveOffer, type FollowerState,
+  type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
 import { hiddenNameCheck, namedHidden, withShown, withStateHides } from "../lib/entityHides";
@@ -299,7 +300,7 @@ import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/request
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
 } from "@/lib/findMarks";
-import { buildStamper, clampClockEdit, daypartAt, hoursByPosition, sameStoryMinute, storyMinute } from "../lib/gameClock";
+import { buildStamper, daypartAt, hoursByPosition, storyMinute } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes } from "../lib/memoryOverrides";
 import { closedTurns } from "../lib/memoryView";
@@ -323,7 +324,6 @@ import { turnChromeEnterMs } from "../lib/turnChrome";
 import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
 import { parseSlashCommand } from "../lib/slashCommands";
 import { currenciesSettle } from "../lib/currency";
-import type { OwnerId } from "../lib/scope";
 
 import { createStatRequest, keyedScene, readStatResponse, statAddress, type StatRequestSnapshot, type StatRequestTarget } from "../lib/statRequest";
 import { resolveDictionaryEntryNames, resolveEntityTexts, resolveStatGroupTexts, resolveStatNames } from "../lib/resolveWorldNames";
@@ -350,14 +350,13 @@ import {
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
   startingTraitLog,
-  traitNameIn,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
 import { playedSideOf, type PlayedSideStats } from "../lib/starvation";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
-import { type CascadeReason, type TraitCascade } from "@/lib/cascadeReason";
-import { NO_WORLD_OPTION_VALUES, optionValue, optionValueRef } from "../lib/worldOptions";
+import { type CascadeReason } from "@/lib/cascadeReason";
+import { NO_WORLD_OPTION_VALUES } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
 import { highlightSegments, HIGHLIGHT_PALETTE, type HighlightRule, type HighlightSegment } from "../lib/highlightUtils";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -569,11 +568,13 @@ const GameViewerView = ({
   onExitToMenu,
 }: GameViewerProps) => {
   // The mutable run handles belong to Game Actions: abort controllers, the running turn, the re-rolls, held choices.
+  const runControl = useRunControl();
+  const play = usePlayContext();
   const {
     abortController: abortControllerRef, landingController: landingControllerRef, playController: playControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef, choicesReroll: choicesRerollRef,
-    choicesHeld: choicesHeldRef,
-  } = useRunControl();
+    choicesHeld: choicesHeldRef, entityOffer: entityOfferRef,
+  } = runControl;
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
   const { t } = useTranslation(['play', 'shared', 'game']);
@@ -1585,10 +1586,7 @@ const GameViewerView = ({
   const [showEditorExitPrompt, setShowEditorExitPrompt] = useState(false);
   const lastPromptChars = useGameView('lastPromptChars');
   const setLastPromptChars = useGameViewSetter('lastPromptChars');
-  const suggestedLocation = useGameView('suggestedLocation');
   const setSuggestedLocation = useGameViewSetter('suggestedLocation');
-  // The entities whose "come along" waits on the offered move: Go brings them, Dismiss drops them.
-  const entityOfferRef = useRef<EntityMoveOffer>(NO_ENTITY_OFFER);
   /** Where tracked entities and runtime characters stand, and their engine state. */
   const liveFollowerState = (): FollowerState => currentBook();
   // The story minute the clock reads now.
@@ -5319,7 +5317,6 @@ const GameViewerView = ({
   };
 
   // The banner naming what the player's last switch or persona change turned off. Session-only.
-  const setTraitCascade = useCallback((banner: TraitCascade | null) => playStore.set('traitCascade', banner), [playStore]);
   const traitName = useCallback((trait: Trait) => resolveTraitText(trait, trait.name), [resolveTraitText]);
   /** Item grants, item effects, trait gates and equip requirements settled together over `state` (Q48, Q123).
    *  The same state, and no `items`, when nothing moves. */
@@ -5393,44 +5390,6 @@ const GameViewerView = ({
     setListBusy(listRunner ? listRunner.busy() : null);
     return listRunner?.subscribe(() => setListBusy(listRunner.busy()));
   }, [listRunner, setListBusy]);
-  const undoNewestAction = useCallback(() => {
-    listRunner?.undo();
-  }, [listRunner]);
-
-  /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
-  const mergedClockFrom = mergingClockFrom(actionList);
-  /** Moves the story clock to `target` at once, forward or back, and lists the edit (Q4, Q5, Q6). */
-  const setClockTo = (target: number) => {
-    const from = gameTime;
-    const to = clampClockEdit(target, from, mergedClockFrom);
-    if (sameStoryMinute(from, to, calendar)) return;
-    listRunner?.act({ kind: 'clock', from, to });
-  };
-  /**
-   * Switch a trait on or off mid-play, acquiring it first if the player doesn't have it yet. Every trait the
-   * author marked switchable is available whenever its gate holds; everything the trait does beyond its stat changes (AI
-   * text, stat availability, placeholder pins) is derived from the active set and simply follows. An acquired
-   * trait freezes the world's stat changes as they stand right now, authored and chips intact, as seeding does.
-   */
-  const toggleTrait = useCallback(
-    (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null = null) => {
-      const name = traitNameIn(gatedWorld(), traitId, traitName, ownerId) ?? traitId;
-      listRunner?.act({
-        kind: 'trait', trait: { id: traitId, name }, owner: ownerId === null ? null : { id: ownerId, name: ownerName ?? ownerId }, enabled,
-      });
-    },
-    [listRunner, gatedWorld, traitName],
-  );
-
-  /** Set a mid-game World Option between turns. It applies at once and lists as a hidden action (Q41, Q42). */
-  const changeWorldOption = useCallback((option: ValuedWorldOption, value: WorldOptionValueOf) => {
-    const from = optionValue(option, worldOptionValues);
-    if (from === value) return;
-    listRunner?.act({
-      kind: 'option', option: { id: option.id, name: option.name }, from: optionValueRef(option, from), to: optionValueRef(option, value),
-    });
-  }, [listRunner, worldOptionValues]);
-
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -5446,37 +5405,15 @@ const GameViewerView = ({
     switchRuns: (before, after, world, totals) => { void fireSwitchScripts(before, after, world, totals); },
   });
 
-  /** A persona change from the panel, a listed action (Q4). True when the persona moved: it landed or reversed. */
-  const changePersona = useCallback(
-    (ref: PersonaRef, name: string | null) => {
-      const outcome = listRunner?.act({
-        kind: 'persona', from: { id: personaKey(personaRef ?? { source: 'none' }), name: persona?.entity.name ?? null }, to: { id: personaKey(ref), name }, ref,
-      });
-      return outcome === 'landed' || outcome === 'reversed';
-    },
-    [listRunner, personaRef, persona],
-  );
   useEffect(() => {
     if (!personaPending && personaRef) listRunner?.personaLoaded(personaKey(personaRef));
   }, [listRunner, personaPending, personaRef]);
 
-  /** The scene keeps only the followers' rows. */
-  const keepFollowerRows = useCallback(
-    () => keepStoredFollowerRows(playStore, () => playReadsOf(playStore.snapshot())),
-    [playStore, playReadsOf],
-  );
-  /** `followersLater`: the caller adds followers after the move, then calls `keepFollowerRows` itself. */
   const changeLocation = useCallback(
-    (newLocation: GameLocation, options: { reportWeather?: boolean; followersLater?: boolean } = {}) => {
-      if (options.reportWeather !== false) {
-        reportWeather(landedWeatherChange({
-          before: playStore.get('weather'), after: playStore.get('weather'), from: playStore.get('currentLocation'), to: newLocation,
-          isOpeningTurn: !playStore.get('isGameStarted'), nightfall: false,
-        }));
-      }
-      movePlayer(playStore, () => playReadsOf(playStore.snapshot()), newLocation, !options.followersLater);
-    },
-    [playStore, playReadsOf, reportWeather],
+    (newLocation: GameLocation, options: ChangeLocationOptions = {}) => changeLocationOver(
+      { playStore, play, run: runControl, reportWeather }, newLocation, options,
+    ),
+    [playStore, play, runControl, reportWeather],
   );
   /** A place as an action's facts name it. */
   const placeFact = useCallback((place: GameLocation | null) => (place ? { id: place.id, name: resolvePH(place.name) } : null), [resolvePH]);
@@ -5757,39 +5694,6 @@ const GameViewerView = ({
     if (JSON.stringify(viewStore.get('memoryReading')) !== JSON.stringify(next)) setMemoryReading(next);
   }, [getTrimmedMessageHistory, lastPromptChars, isWaitingForAI, contextWindow, reserveTokens, viewStore, setMemoryReading]);
 
-  // AI location-change suggestion (rendered at the bottom of the center panel, above pagination).
-  /** The offer's Go: moves the player, or drops an offer whose place locked since. */
-  const goToSuggestedLocation = () => {
-    if (!suggestedLocation) return;
-    // The place may have locked since the offer (Q56).
-    if (!inPlay.canEnter(currentLocation?.id, suggestedLocation.id)) {
-      setSuggestedLocation(null);
-      return;
-    }
-    changeLocation(suggestedLocation, { followersLater: true });
-    addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
-    if (playStore.get('earlyGo').pending) {
-      keepFollowerRows();
-      // The turn still commits; it joins its replies to this move.
-      playStore.set('earlyGo', { pending: true, to: suggestedLocation });
-      setSuggestedLocation(null);
-      return;
-    }
-    const offer = entityOfferRef.current;
-    entityOfferRef.current = NO_ENTITY_OFFER;
-    // A hidden entity stays behind, as an Away one does.
-    const comeAlong = offer.comeAlong.filter((id) => entityHides[id] === undefined);
-    if (hasEntityOffer({ comeAlong })) {
-      applyFollowerState(moveWithPlayer(liveFollowerState(), { comeAlong }, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
-    }
-    keepFollowerRows();
-    setSuggestedLocation(null);
-  };
-  const dismissSuggestedLocation = () => {
-    entityOfferRef.current = NO_ENTITY_OFFER;
-    setSuggestedLocation(null);
-  };
-  const toggleActionHidden = (id: string) => setActionList((list) => toggleHidden(list, id));
 
   // The left panel's top row; the rail draws its own labeled pair.
   const backButton = useMemo(() => (
@@ -6045,15 +5949,15 @@ const GameViewerView = ({
     turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
     sceneImage: { onSceneImage: handleSceneImage, onSceneTags: handleSceneTags, onCancelSceneImage: cancelSceneImage, onDeleteSceneImage: handleDeleteSceneImage },
     pageHistory: pageHistoryOver({ playStore, viewStore }),
-    clockPanel: {
-      onSetClock: setClockTo, onToggleTrait: toggleTrait, onChangeWorldOption: changeWorldOption, onPersonaChange: changePersona,
-      onDismissTraitCascade: () => setTraitCascade(null), goToSuggestedLocation, dismissSuggestedLocation, undoNewestAction, toggleActionHidden,
-    },
+    clockPanel: clockPanelOver({ playStore, viewStore, port: { reportWeather }, play, run: runControl }),
     narrationTools: {
       onRegenerateMemory: regenerateMemory, onRegenerateDiary: regenerateDiary, onRegenerateTTS: handleRegenerateTTS,
       onRescanNarration: rescanNarration, onDismissCommandPreview: stopCommandPreview, runSlashCommand, pickable, correctMention,
     },
-  }, { gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue });
+  }, {
+    gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue,
+    playWorld, playSession, narrationVerbatimTurns, characterMentions: settings.characterMentions, sceneSwitches,
+  });
 
   return (
     <div

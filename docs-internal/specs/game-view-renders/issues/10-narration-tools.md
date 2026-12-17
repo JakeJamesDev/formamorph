@@ -1,7 +1,7 @@
 # 10: Narration Tools
 
 Status: ready-for-agent
-Blocked by: 06
+Blocked by: 06, 11
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
 Model rationale: Default rule: a body move into the module pattern 03 set; no listed risk.

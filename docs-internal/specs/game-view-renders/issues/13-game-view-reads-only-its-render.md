@@ -1,7 +1,7 @@
 # 13: Game View Reads Only Its Render
 
 Status: ready-for-agent
-Blocked by: 07, 08, 09, 10, 12
+Blocked by: 07, 08, 09, 10, 12, 16
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
 Model rationale: Default rule: removing reads that the family tickets made dead; the guard checks the result.
