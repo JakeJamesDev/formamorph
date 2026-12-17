@@ -1,6 +1,6 @@
 # Spec: Tile Drag Push / Swap (Android Home Layout)
 
-Status: ready-for-agent
+Status: done
 Status note: prototype settled 2026-09-05 in `prototype.html`; this spec refactors it into the app and retires the cell simulation.
 
 ## Problem Statement

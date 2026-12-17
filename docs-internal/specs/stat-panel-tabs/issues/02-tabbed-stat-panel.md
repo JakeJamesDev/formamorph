@@ -1,6 +1,6 @@
 # 02: Tabbed Stat Panel
 
-Status: in-progress
+Status: done
 Base: 8caba323
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

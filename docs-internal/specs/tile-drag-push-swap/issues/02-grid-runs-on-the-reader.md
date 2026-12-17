@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Gesture reader (pure module).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] The grid's per-move handler feeds the reader from the activator event plus delta, scroll backed out as today; the ghost's top-left anchors nothing in grid layout
 - [x] A rest timer arms the current reading after 250 ms and restarts on any change to anchor, target, or intent; a move previews through the existing slide path; a blocked reading draws the pre-drag board

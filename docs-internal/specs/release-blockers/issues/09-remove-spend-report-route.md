@@ -1,7 +1,7 @@
 # 09 — Remove the old spend report route
 
 Type: task
-Status: ready-for-human
+Status: done
 Base: 080fe2a
 Blocks: release
 Repo: FormamorphServer
