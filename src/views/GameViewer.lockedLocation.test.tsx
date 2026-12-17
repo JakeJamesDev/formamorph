@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { oneRoutine } from '@/test/routines';
 import type { Entity, GameLocation, World, WorldOption } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * A location's Lock gate in play, through the real resolver: Oldtown and the Lane inside it are locked until the
@@ -40,8 +41,8 @@ const world = (
   scripts,
 } as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

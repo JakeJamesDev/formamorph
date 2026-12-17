@@ -3,12 +3,13 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, act, fireEvent } from '@testing-library/react';
 import { toast } from 'react-toastify';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { STORE_NAME } from '@/components/modals/dbUtils';
 import { showErrorDetails } from '@/lib/errorDetails';
 import { failWritesOnQuota } from '@/test/quotaAbort';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 const AUTOSAVE_FAILED = 'Formamorph cannot autosave the game.';
 const AUTOSAVE_STORAGE_FULL = 'Formamorph cannot autosave the game. The storage is full. Delete saves you no longer need to free space.';
@@ -24,7 +25,7 @@ vi.mock('@/lib/saveConversionWorkerUtils', () => ({ convertSaveFile: async () =>
 const toastError = vi.mocked(toast.error);
 
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
+  let live: TestGameplay | null = null;
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>
@@ -37,8 +38,8 @@ const mount = () => {
   return () => live!;
 };
 
-const Probe = ({ expose }: { expose: (g: ReturnType<typeof useGameplay>) => void }) => {
-  expose(useGameplay());
+const Probe = ({ expose }: { expose: (g: TestGameplay) => void }) => {
+  expose(useTestGameplay());
   return null;
 };
 

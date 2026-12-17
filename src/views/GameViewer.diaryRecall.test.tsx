@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { serializeTurnContent } from '@/lib/turnDigest';
 import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
@@ -10,6 +10,7 @@ import { vectorKey } from '@/lib/memoryRelevance';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { ChatMessage, Entity, PlayerStat } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** Which diary entries a character's own request carries in play. */
 
@@ -49,7 +50,7 @@ const vectorOf = (text: string): Float32Array => {
 
 let seedHistory: (history: ChatMessage[]) => void;
 function Seed() {
-  const { setFullMessageHistory, setIsGameStarted } = useGameplay();
+  const { setFullMessageHistory, setIsGameStarted } = useTestGameplay();
   seedHistory = (history) => { setFullMessageHistory(history); setIsGameStarted(true); };
   return null;
 }

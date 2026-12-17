@@ -213,6 +213,8 @@ export const presentEntitiesUnderOf = (ref: PersonaRef | undefined, worldEntitie
 export interface PlayCast {
   persona: ResolvedPersona | null;
   entities: Entity[];
+  /** The names the player goes by. */
+  playerNames: string[];
   worldPersonas: Entity[];
   customPersona: Entity | null;
   traitEntities: Entity[];
@@ -227,11 +229,12 @@ export function playCastOf(
 ): PlayCast {
   const worldEntities = names.cast(inPlay.entities);
   const libraryEntities = libraryPersona ? names.entities([libraryPersona]) : [];
-  const { persona, cast } = resolvePersona(state.personaRef, worldEntities, libraryEntities);
+  const { persona, cast, playerNames } = resolvePersona(state.personaRef, worldEntities, libraryEntities);
   const libraryOn = inPlay.entitiesOn(gateLibraryOf(world, libraryPersona, state.discoveredEntities));
   return {
     persona,
     entities: cast,
+    playerNames,
     worldPersonas: worldEntities.filter((e) => e.persona === true),
     customPersona: customPersonaEntity(worldEntities) ?? null,
     traitEntities: traitEntitiesOf(worldEntities, state.personaRef, libraryEntities[0]?.name, names.ownedTraits),

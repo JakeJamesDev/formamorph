@@ -3,9 +3,10 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Body, Item, PlayerStat, Placement, Script, Slot, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A between-turn switch script writes the player's Body: the settle runs at once, not at the next turn (Q56). */
 
@@ -36,8 +37,8 @@ const worldWith = (code: string): World => ({
   ...harborWorld({ stats: [calm] }), items: [helm], slots, bodies, placements, traits: [howl], scripts: [bodyScript(code)],
 });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { SettingsModal } from '@/components/modals/SettingsModal';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteModelVectors } from '@/lib/embeddingCache';
 import { downloads } from '@/lib/downloads/downloadsApp';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The model download that a session starts by itself, and what Settings shows of it. */
 
@@ -35,7 +36,7 @@ function SettingsBeside() {
 
 let addTurn: (id: string) => void;
 function Probe() {
-  const { setFullMessageHistory } = useGameplay();
+  const { setFullMessageHistory } = useTestGameplay();
   addTurn = (turnId) => setFullMessageHistory((before: ChatMessage[]) => [
     ...before,
     { role: 'user', content: 'I wait.' },

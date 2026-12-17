@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { useSettings } from '@/contexts/SettingsContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
@@ -10,6 +10,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import type { StatCodeTurn } from '@/lib/statCodeTurn';
 import { boxScripts } from '@/test/scriptFixtures';
 import type { AITurnResult, ChatMessage, Effect, Entity, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An After the AI script's `turn.choices` write on a mounted game: the shown list, the stored turn, and the re-rolls. */
 
@@ -37,13 +38,13 @@ const BOARD = after('board', 'turn.choices.push("Board the ferry");');
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 const worldWith = (scripts: Script[]): World => ({ ...harborWorld({ stats: [vigor] }), scripts });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 let history: ChatMessage[] = [];
 /** Every list the screen held, render by render. */
 let shownLists: string[][] = [];
 let choicesOff = () => {};
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   history = play.fullMessageHistory;
   shownLists.push([...play.choices]);
   const settings = useSettings();

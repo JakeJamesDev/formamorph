@@ -2,11 +2,12 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePresence } from '@/lib/usePresence';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import type { Presence } from '@/lib/presence';
 import type { Connection, Entity, EntityRoutine, GameLocation, PlayerStat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * Routine gates in play. Pell lights the Harbor lanterns while the world holds Lanterns Lit, a setup pick, and
@@ -50,9 +51,9 @@ const world = (routines: EntityRoutine[]): World => ({
   scripts: [{ id: 'who', timing: 'after', code: 'if (entities.Pell.name === "Pell") stats.ProbeA.value = 1;' }],
 } as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let presence: Presence | null = null;
-const Probe = () => { live = useGameplay(); presence = usePresence(); return null; };
+const Probe = () => { live = useTestGameplay(); presence = usePresence(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveEntityText as resolveEntityCore, resolvePlaceholders } from '@/lib/placeholders';
@@ -23,6 +22,8 @@ import type {
   CodePins, Connection, DictionaryEntry, Entity, GameLocation, OwnedTraitStates, PersonaRef, PlaceholderRolls, PlayerStat, Stat,
   Trait, TraitGroup, WorldOptionValues,
 } from '@/types';
+import { useRuntimeDictionary, useViewed } from '@/contexts/usePlayView';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /**
  * The authored world with every name resolved — the one place gameplay should read it from.
@@ -230,7 +231,7 @@ const NO_PIN_SET: PinSet = { world: NO_PINS, of: () => NO_PINS, bind: (trait) =>
 export function usePersonaName(rolls: PlaceholderRolls, pins: Record<string, string>): string | null {
   const { entities } = useGameData();
   const { placeholders } = usePlaceholderSession();
-  const { libraryPersona } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
   const personaRef = usePlaythroughSlice('personaRef');
   // Read from the authored entities, because the resolved ones render the chip this name feeds.
   return useMemo(
@@ -245,7 +246,9 @@ export function useResolvedWorld(): ResolvedWorld {
     worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, options: worldOptions,
   } = useGameData();
   const { rolls, placeholders } = usePlaceholderSession();
-  const { viewStats: rawViewStats, runtimeDictionary: rawDictionary, libraryPersona, personaPending } = useGameplay();
+  const { libraryPersona, personaPending } = useLibraryPersona();
+  const rawViewStats = useViewed('globalStats');
+  const rawDictionary = useRuntimeDictionary();
   const rawGlobalStats = usePlaythroughSlice('globalStats');
   const storedLocation = usePlaythroughSlice('currentLocation');
   const globalTraits = usePlaythroughSlice('globalTraits');

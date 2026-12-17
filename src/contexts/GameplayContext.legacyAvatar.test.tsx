@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -12,17 +12,18 @@ import { putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
 import { APP_VERSION } from '@/lib/version';
 import type { SaveRecord, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
 }
 
 /** GameViewer's seeding hook, mounted as GameViewer mounts it. */
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
-  const gameplay = useGameplay();
+  const gameplay = useTestGameplay();
   const { persona } = useResolvedWorld();
   useSeedAvatarOnSaveLoad(gameplay.saveLoads, !gameplay.personaPending, persona);
   expose({ gameplay, gameData: useGameData() });

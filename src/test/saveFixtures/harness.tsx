@@ -3,7 +3,7 @@
 
 import { act, render } from '@testing-library/react';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider } from '@/contexts/GameplayContext';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { copySaveRecord } from '@/components/modals/dbUtils';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -11,17 +11,18 @@ import type { SaveRecord, World } from '@/types';
 import { playedStates, type Playthrough } from './playthroughs';
 import { readIn, type ProviderValue } from './valueList';
 import { loadArgsOf, type LoadArgs } from './worlds';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 export { CAPTURING, decode, encode, storedText, writeStored } from './stored';
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 interface Live {
   gameplay: Gameplay;
   gameData: ReturnType<typeof useGameData>;
 }
 
 const Expose = ({ expose }: { expose: (live: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData() });
   return null;
 };
 

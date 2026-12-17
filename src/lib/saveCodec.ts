@@ -299,6 +299,10 @@ export const KEPT_ON_LOAD = [
   'currentLocation',
   // The banner stays until a settle of the loaded save writes its own, or the player dismisses it.
   'traitCascade',
+  // Ids seen this session stay runtime ids, so a later follower write never files them as world entities.
+  'runtimeCharacterIds',
+  // A Go taken during a commit still lands with that commit's turn.
+  'earlyGo',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */

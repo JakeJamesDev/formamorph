@@ -1,12 +1,8 @@
 import { randomUUID } from "@/lib/uuid";
 import {
-  createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode, type SetStateAction,
+  createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode,
 } from 'react';
-import { calendarOf } from '@/lib/playReads';
-import {
-  createPlaythroughStore, NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES,
-  type PlaythroughState, type PlaythroughStore,
-} from '@/lib/playthroughState';
+import { createPlaythroughStore, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
 import { putSaveRecord, getSaveRecord, getAllSaveRecords, deleteSaveRecord } from '../components/modals/dbUtils';
 import { autosaveName, autosavesToTrim } from '../lib/autosave';
 import { toast } from 'react-toastify';
@@ -20,30 +16,18 @@ import {
   type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
 import { offerContentUpdate } from '../lib/needsVersion';
-import { loreEntries, playthroughBooks } from '../lib/loreToggles';
-import { NO_WORLD_OPTION_VALUES } from '../lib/worldOptions';
 import { getGameplayText, setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
 import { usePlaceholderSession } from './PlaceholderSessionContext';
-import { parseTurnContent, serializeTurnContent } from '../lib/turnDigest';
+import { useStoreSlice } from './storeSlice';
 import type { LookStats, LookTraits } from '../lib/avatarLook';
-import { correctedMentionReadings } from '../lib/coref/mentionCorrections';
-import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
-import { pageStatDeltas } from '../lib/statChanges';
-import { MESSAGES_PER_PAGE, pageAssistantIndex, pageCount, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
+import { pageOn } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
-import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, entityStatDeltas } from '../lib/entityStats';
-import { writeManualEntityStat, writeManualGlobalStats } from '../lib/manualStatEdit';
-import { NO_HIDES, withHide, withStateHides } from '../lib/entityHides';
-import { withHideRead } from '../lib/turnPipeline/scriptBook';
-import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
-import { followerIds, placeAll, waitingIds, type PositionWorld } from '../lib/positionPlay';
-import { deltasOf, useStatDeltas } from '../lib/useStatDeltas';
-
-import { normalizeVisibleEntities } from '../lib/sceneEntities';
-import { appendLogEntry, type LogKind } from '../lib/playLog';
+import { useStatDeltas, type StatDeltas } from '../lib/useStatDeltas';
+import { logTo } from '../lib/playthroughWrites';
+import { trackRuntimeIds } from '../lib/followerBook';
 import { registerDevHook } from '../lib/devRouter';
 import { useLibraryEntity } from '../lib/useLibraryEntity';
 import { bindCarriedBlueprints, blueprintBindWorld } from '../lib/blueprintTravel';
@@ -51,33 +35,22 @@ import { playLibraryStats } from '../lib/portableStats';
 import { useGameData } from './GameDataContext';
 import { addedCharacters } from '../lib/ownedTraitsInPlay';
 import { libraryBooksInPlay } from '../lib/dictionarySelection';
-import type { WorldCalendar } from '../lib/gameClock';
 import type {
   Entity,
   Connection,
-  GenericStates,
-  EntityStatChanges,
-  EntityStatValues,
-  EntityPositions,
   ImageAttachment,
   Item,
   Effect,
   GameLocation,
   Stat,
-  PlayerStat,
   ChatMessage,
   GameState,
   WeatherKind,
   SaveObject,
   SaveRecord,
-  Choice,
-  DiscoveredEntity,
-  Dictionary,
   PersonaRef,
   TraitsPanelView,
-  OwnedTraitStates,
   WorldVrmStore,
-  AITurnResult,
 } from '@/types';
 import WorldStorageService from '../services/WorldStorageService';
 import { i18n } from '@/i18n/instance';
@@ -96,153 +69,30 @@ const shownBeforeRestore = (notice: LoadNotice): boolean => notice.kind === 'leg
 /** A save write's outcome; a failure carries what the write rejected with. */
 type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
 
-// Frozen empties for the `view*` fallbacks: a literal `[]` there is a new identity per render, which
-// leaks into consumers' dependency arrays and can drive a render loop while viewing a past page.
-const EMPTY_IDS: string[] = [];
-
-const EMPTY_OWNED: OwnedTraitStates = {};
-const EMPTY_ENTITY_CHANGES: EntityStatChanges = {};
-const EMPTY_CHOICES: Choice[] = [];
 const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
-const EMPTY_INDICES: number[] = [];
-const NO_GENERIC_STATES: GenericStates = {};
-
-const EMPTY_ENTITY_STATS: EntityStatValues = {};
-
-/** The page on show: the latest unless the player paged back to `userPage`, clamped so a shrunk history can't strand it. */
-const pageOn = (historyLength: number, userPage: number | null) => {
-  const total = pageCount(historyLength);
-  return userPage === null ? total : Math.min(Math.max(1, userPage), total);
-};
+const EMPTY_STATS = {};
 
 /** The provider's store, for one mounted game; the state reads and writes go through it (ADR-0023). */
 function useOwnPlaythroughStore(): PlaythroughStore {
   const [store] = useState(() => createPlaythroughStore());
   useEffect(() => () => store.dispose(), [store]);
+  // Every runtime character id seen this session joins the slice the follower writers read.
+  useLayoutEffect(() => trackRuntimeIds(store), [store]);
   return store;
 }
 
-/** The store's state as React state: a write schedules its render as a `setState` would, never a forced sync one. */
-function useStoreState(store: PlaythroughStore) {
-  const [state, setState] = useState(store.getSnapshot);
-  useLayoutEffect(() => {
-    const read = () => setState(store.getSnapshot());
-    // A child's mount effect may have written before this subscribed.
-    read();
-    return store.subscribe(read);
-  }, [store]);
-  return state;
-}
+/** One slice of the provider's own store. */
+const useOwnSlice = <K extends keyof PlaythroughState>(store: PlaythroughStore, key: K) => useStoreSlice(store, key) as PlaythroughState[K];
 
-function useProvideGameplay(store: PlaythroughStore) {
-  const {
-    characterData, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries, contextMemoryIds, rehydratedMemoryIds, gameTime,
-    startHour, weather, playerStartLocationId, openingPlacement, currentLocation, globalStats, globalTraits, disabledTraitIds, appliedTraitValues,
-    cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, entityHides, metEntities, seededOwnerIds,
-    playedLibraryPersonaIds, strangerAliases, entityStatBaseline, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances,
-    itemEffects, modifiers, bodies, runtimeItems, runtimeDictionaries, carriedSupporterCopy, memoryPins, entityVisualPreference, personaRef,
-    milestoneSelection, turnTextEdits, memoryNotes, sceneImages, actionAttachments, scriptTells, mentionReadings, mentionCorrections, actionList,
-    itemRedos, sentActions, openingAction, drawnOpening, choices, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, playerNotes,
-    statDeltas: statDeltaState,
-  } = useStoreState(store);
-  const {
-    characterData: setCharacterData, visibleEntities: setVisibleEntities, discoveredEntities: setDiscoveredEntities,
-    suppressedCharacterNames: setSuppressedCharacterNames, logEntries: setLogEntries, contextMemoryIds: setContextMemoryIds,
-    rehydratedMemoryIds: setRehydratedMemoryIds, gameTime: setGameTime, startHour: setStartHour, weather: setWeather,
-    playerStartLocationId: setPlayerStartLocationId, openingPlacement: setOpeningPlacement, currentLocation: setCurrentLocation,
-    globalStats: setGlobalStats, globalTraits: setGlobalTraits, disabledTraitIds: setDisabledTraitIds, appliedTraitValues: setAppliedTraitValues,
-    cascadeOffTraitIds: setCascadeOffTraitIds, ownedTraits: setOwnedTraits, entityStats: setEntityStats, entityPositions: setEntityPositions,
-    uniqueStates: setUniqueStates, genericStates: setGenericStates, entityHides: setEntityHides, metEntities: setMetEntities,
-    seededOwnerIds: setSeededOwnerIds, playedLibraryPersonaIds: setPlayedLibraryPersonaIds, strangerAliases: setStrangerAliases,
-    entityStatBaseline: setEntityStatBaseline, codePins: setCodePins, loreToggles: setLoreToggles, mediaOverrides: setMediaOverrides,
-    worldOptionValues: setWorldOptionValues, itemInstances: setItemInstances, itemEffects: setItemEffects, modifiers: setModifiers,
-    bodies: setBodies, runtimeItems: setRuntimeItems, runtimeDictionaries: setRuntimeBooks, carriedSupporterCopy: setCarriedSupporterCopy,
-    memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference, personaRef: setPersonaRef,
-    milestoneSelection: setMilestoneSelection, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes, sceneImages: setSceneImages,
-    actionAttachments: setActionAttachments, scriptTells: setScriptTells, mentionReadings: setMentionReadings,
-    mentionCorrections: setMentionCorrections, actionList: setActionList, itemRedos: setItemRedos, sentActions: setSentActions,
-    openingAction: setOpeningAction, drawnOpening: setDrawnOpening, choices: setChoices, isGameStarted: setIsGameStarted,
-    isWaitingForAI: setIsWaitingForAI, fullMessageHistory: setFullMessageHistory, gameStates: setGameStates, playerNotes: setPlayerNotes,
-  } = store.setters;
-  // The single object every clock reader passes to gameClock. Undefined while the story has no measured
-  // opening, which is what makes "never asked" and "asked before this feature existed" the same code path
-  // as the shipped default rather than a special case at each call site.
-  const calendar = useMemo<WorldCalendar | undefined>(
-    () => calendarOf(startHour),
-    [startHour],
-  );
-  const entityFollowers = useMemo(() => followerIds(uniqueStates), [uniqueStates]);
-  const entityWaiting = useMemo(() => waitingIds(uniqueStates), [uniqueStates]);
-  /** The followers as the latest write left them, ahead of the render. */
-  const currentFollowers = useCallback(() => followerIds(store.get('uniqueStates')), [store]);
-  // The runtime character ids, so a join can tell their positions from the world entities'. A join adds its
-  // peeled ids at once, so a move in the same batch reads them.
-  const runtimeIdsRef = useRef<ReadonlySet<string>>(new Set());
-  runtimeIdsRef.current = new Set([...runtimeIdsRef.current, ...discoveredEntities.map((d) => d.entity.id)]);
-  /** Writes `moved` over the live positions: a runtime character's onto its anchor, `added` ones included. */
-  const placeMoved = useCallback((moved: Readonly<EntityPositions>, added: readonly DiscoveredEntity[] = []) => {
-    if (added.length) runtimeIdsRef.current = new Set([...runtimeIdsRef.current, ...added.map((d) => d.entity.id)]);
-    const runtimeIds = runtimeIdsRef.current;
-    const world = Object.fromEntries(Object.entries(moved).filter(([id]) => !runtimeIds.has(id)));
-    if (Object.keys(world).length) setEntityPositions((positions) => ({ ...positions, ...world }));
-    if (added.length || Object.keys(world).length < Object.keys(moved).length) {
-      setDiscoveredEntities((prev) => {
-        const fresh = added.filter((d) => !prev.some((known) => known.entity.id === d.entity.id));
-        return withRuntimePositions(fresh.length ? [...prev, ...fresh] : prev, moved);
-      });
-    }
-  }, [setEntityPositions, setDiscoveredEntities]);
-  /** Where every Unique entity and Generic Entity Instance stands and its engine state, as the latest write left them. */
-  const currentBook = useCallback((): FollowerState => ({
-    positions: { ...runtimePositions(store.get('discoveredEntities')), ...store.get('entityPositions') },
-    uniques: store.get('uniqueStates'),
-    generics: store.get('genericStates'),
-    hides: store.get('entityHides'),
-  }), [store]);
-  /** Puts a book in place: its engine state, and the positions that differ from the live ones. */
-  const applyFollowerState = useCallback((state: FollowerState) => {
-    const live = currentBook();
-    setUniqueStates(state.uniques);
-    if (state.generics !== live.generics) setGenericStates(state.generics);
-    if (state.hides !== live.hides) setEntityHides(state.hides);
-    const moved = movedPositions(state.positions, live.positions);
-    const gone = Object.keys(live.positions).filter((id) => !(id in state.positions) && !runtimeIdsRef.current.has(id));
-    if (gone.length) setEntityPositions((positions) => Object.fromEntries(Object.entries(positions).filter(([id]) => !gone.includes(id))));
-    if (Object.keys(moved).length) placeMoved(moved);
-  }, [currentBook, setUniqueStates, setGenericStates, setEntityHides, setEntityPositions, placeMoved]);
-  /** Every Unique entity placed by the engine for `world`: the clock moved or the player did. */
-  const placeCast = useCallback((world: PositionWorld) => {
-    applyFollowerState(placeAll(currentBook(), world));
-  }, [applyFollowerState, currentBook]);
-  const entityStatChanges = useMemo(() => entityStatDeltas(entityStats, entityStatBaseline), [entityStats, entityStatBaseline]);
-  /** Put the entity stats back to `values`, as a turn that moved nothing yet. */
-  const resetEntityStats = useCallback((values: EntityStatValues) => {
-    setEntityStats(values);
-    setEntityStatBaseline(values);
-  }, [setEntityStats, setEntityStatBaseline]);
-  // Seeding a new playthrough's books drops the carried marker; a load sets its own.
-  const setRuntimeDictionaries = useCallback((books: SetStateAction<Dictionary[]>) => {
-    setCarriedSupporterCopy(null);
-    setRuntimeBooks(books);
-  }, [setCarriedSupporterCopy, setRuntimeBooks]);
-  // Frozen placeholder rolls for this playthrough (see lib/placeholders). Owned by the world session, which
-  // opens before this provider mounts so the pre-game pickers share these values; re-exposed here because
-  // the save envelope carries them and every gameplay reader already goes through this context.
-  const {
-    rolls: placeholderRolls, setRolls: setPlaceholderRolls, setPersona: setSessionPersona, setLibraryAdditions: setSessionLibraryAdditions,
-  } = usePlaceholderSession();
-  // Which picture of each entity's gallery is on screen, keyed by entity id. Runtime-only and deliberately
-  // absent from the save envelope: where you had paged to is a property of looking at something, not of the
-  // playthrough, so a load starts every entity back at its primary.
-  const [entityImageIndex, setEntityImageIndex] = useState<Record<string, number>>({});
-  // The same for each location's backdrop, keyed by location id.
-  const [locationImageIndex, setLocationImageIndex] = useState<Record<string, number>>({});
-  // A library persona is a live read, never a copy. Its copies bind to this world's blueprints, and its stat
-  // Links resolve into stats against this world's Blueprints.
+/** The library persona, read live: its copies bind to this world's blueprints, its stat Links resolve against them. */
+function useProvideLibraryPersona(store: PlaythroughStore) {
+  const personaRef = useOwnSlice(store, 'personaRef');
+  const entityStats = useOwnSlice(store, 'entityStats');
   const { entity: storedPersona, pending: personaPending } = useLibraryEntity(
     personaRef?.source === 'library' ? personaRef.entityId : null,
   );
-  const { worldPlaceholders, placeholderGroups, dictionaries: worldBooks, stats: worldStats, statGroups: worldStatGroups, supporterCopy: worldSupporterCopy, worldId: openWorldId } = useGameData();
+  const { worldPlaceholders, placeholderGroups, stats: worldStats, statGroups: worldStatGroups } = useGameData();
+  const { setPersona: setSessionPersona } = usePlaceholderSession();
   const libraryPersona = useMemo(
     () => storedPersona && bindCarriedBlueprints(
       playLibraryStats(storedPersona, { stats: worldStats, statGroups: worldStatGroups }),
@@ -259,37 +109,64 @@ function useProvideGameplay(store: PlaythroughStore) {
   // load backfills the world's.
   useEffect(() => {
     if (personaRef?.source !== 'library' || !libraryPersona) return;
-    setEntityStats((prev) => backfillEntityStats(prev, [libraryPersona]));
-  }, [personaRef, libraryPersona, entityStats, setEntityStats]);
+    store.set('entityStats', (prev) => backfillEntityStats(prev, [libraryPersona]));
+  }, [store, personaRef, libraryPersona, entityStats]);
+  return useMemo(() => ({ libraryPersona, personaPending }), [libraryPersona, personaPending]);
+}
+
+/** The play effects that follow the store: the turn activity, the library additions and the dev hooks. */
+function usePlayFollowers(store: PlaythroughStore) {
+  const isWaitingForAI = useOwnSlice(store, 'isWaitingForAI');
+  const discoveredEntities = useOwnSlice(store, 'discoveredEntities');
+  const runtimeDictionaries = useOwnSlice(store, 'runtimeDictionaries');
+  const { dictionaries: worldBooks } = useGameData();
+  const { setLibraryAdditions: setSessionLibraryAdditions } = usePlaceholderSession();
+  const added = useMemo(() => addedCharacters(discoveredEntities), [discoveredEntities]);
+  const libraryDictionaries = useMemo(() => libraryBooksInPlay(runtimeDictionaries, worldBooks), [runtimeDictionaries, worldBooks]);
+  // Added characters' and library books' placeholders join the session's set, and their Wildcards are drawn.
+  useEffect(() => { setSessionLibraryAdditions(added, libraryDictionaries); }, [added, libraryDictionaries, setSessionLibraryAdditions]);
+  // Formaquestion holds its Send while a turn generates. Leaving the game ends the turn.
+  useEffect(() => { turnActivity.set(isWaitingForAI); }, [isWaitingForAI]);
+  useEffect(() => () => turnActivity.set(false), []);
+  // The live thought is module state; the next game must not open on this one's.
+  useEffect(() => () => setLiveReasoning({ text: "", ms: 0, active: false }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    return registerDevHook('setPersona', (ref: PersonaRef | undefined) => setPersonaRef(ref));
-  }, [setPersonaRef]);
+    return registerDevHook('setPersona', (ref: PersonaRef | undefined) => store.set('personaRef', ref));
+  }, [store]);
   // DEV: `__fmDev.weather()` reads the World Weather; `__fmDev.weather('storm')` sets it.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // eslint-disable-next-line i18next/no-literal-string -- a dev hook name
     return registerDevHook('weather', (next?: WeatherKind) => {
-      if (next !== undefined && isWeatherKind(next)) setWeather(next);
+      if (next !== undefined && isWeatherKind(next)) store.set('weather', next);
       return next ?? store.get('weather');
     });
-  }, [store, setWeather]);
+  }, [store]);
+}
+
+/** Every live chip and band, with their timers. Entity rows follow the turn's entity deltas; the global ones are written. */
+function useProvideStatDeltas(store: PlaythroughStore): StatDeltas {
+  const statDeltaState = useOwnSlice(store, 'statDeltas');
+  const entityStats = useOwnSlice(store, 'entityStats');
+  const baseline = useOwnSlice(store, 'entityStatBaseline');
+  const entityStatChanges = useMemo(() => entityStatDeltas(entityStats ?? EMPTY_STATS, baseline ?? EMPTY_STATS), [entityStats, baseline]);
+  // A stats updater runs at its write, so a regen `add` after it reads the changes it filled.
+  return useStatDeltas(store, statDeltaState, entityStatChanges);
+}
+
+/** The game's UI state and its save and load calls; the playthrough itself lives in the store. */
+function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void) {
+  const { setRolls: setPlaceholderRolls, rolls: placeholderRolls } = usePlaceholderSession();
+  const { statGroups: worldStatGroups, supporterCopy: worldSupporterCopy, worldId: openWorldId } = useGameData();
+  // Which picture of each entity's gallery is on screen, keyed by entity id. Runtime-only and deliberately
+  // absent from the save envelope: where you had paged to is a property of looking at something, not of the
+  // playthrough, so a load starts every entity back at its primary.
+  const [entityImageIndex, setEntityImageIndex] = useState<Record<string, number>>({});
+  // The same for each location's backdrop, keyed by location id.
+  const [locationImageIndex, setLocationImageIndex] = useState<Record<string, number>>({});
   // The images waiting in the action box.
   const [pendingAttachments, setPendingAttachments] = useState<ImageAttachment[]>([]);
-  // The Mention Readings with the player's corrections overlaid.
-  const correctedReadings = useMemo(() => correctedMentionReadings(mentionReadings, mentionCorrections), [mentionReadings, mentionCorrections]);
-  // The books in play: the save's, plus the world's shipped-off books a script may switch on.
-  const playthroughDictionaries = useMemo(() => playthroughBooks(runtimeDictionaries, worldBooks), [runtimeDictionaries, worldBooks]);
-  // The enabled entries the injection pipeline reads, with the lore overlay applied.
-  const runtimeDictionary = useMemo(() => loreEntries(playthroughDictionaries, loreToggles), [playthroughDictionaries, loreToggles]);
-  const libraryDictionaries = useMemo(() => libraryBooksInPlay(runtimeDictionaries, worldBooks), [runtimeDictionaries, worldBooks]);
-  const added = useMemo(() => addedCharacters(discoveredEntities), [discoveredEntities]);
-  // Added characters' and library books' placeholders join the session's set, and their Wildcards are drawn.
-  useEffect(() => { setSessionLibraryAdditions(added, libraryDictionaries); }, [added, libraryDictionaries, setSessionLibraryAdditions]);
-  // Every live chip and band. Entity rows follow the turn's entity deltas; the global ones are written.
-  // A stats updater runs at its write, so a regen `add` after it reads the changes it filled.
-  const statDeltas = useStatDeltas(store, statDeltaState, entityStatChanges);
-  const clearStatDeltas = statDeltas.clear;
   // eslint-disable-next-line i18next/no-literal-string -- a tab id
   const [activeTab, setActiveTab] = useState("stats");
   // The entity the entity view and the stat panel both show: an id, null for (None), undefined before any
@@ -316,42 +193,19 @@ function useProvideGameplay(store: PlaythroughStore) {
   // False from a turn's start until its narration's last word has faded in; the turn card's action row
   // opens then, ahead of the choices.
   const [narrationSettled, setNarrationSettled] = useState(true);
-  // Formaquestion holds its Send while a turn generates. Leaving the game ends the turn.
-  useEffect(() => { turnActivity.set(isWaitingForAI); }, [isWaitingForAI]);
-  useEffect(() => () => turnActivity.set(false), []);
-  // The live thought is module state; the next game must not open on this one's.
-  useEffect(() => () => setLiveReasoning({ text: "", ms: 0, active: false }), []);
   const [displayedMessages, setDisplayedMessages] = useState<ChatMessage[]>([]);
   // The page the player has deliberately paged back to; null means "follow the latest turn".
   const [userPage, setUserPage] = useState<number | null>(null);
-
-  const messagesPerPage = MESSAGES_PER_PAGE;
-  const totalPages = pageCount(fullMessageHistory.length);
-  // Derived rather than synced through an effect, so it never lags `totalPages` by a frame when a turn is appended.
-  const currentPage = pageOn(fullMessageHistory.length, userPage);
 
   // Web Audio engine for progressive (gapless) TTS playback as sentences generate.
   const ttsPlayback = useTtsPlayback();
 
   const logsEndRef = useRef<HTMLDivElement>(null);
 
-  const pushLogEntry = useCallback((entry: string, kind: LogKind) => {
-    setLogEntries(prev => appendLogEntry(prev, entry, gameTime, kind));
-  }, [gameTime, setLogEntries]);
-
-  /** Log something that happened in the story — it carries an in-world timestamp. */
-  const addLogEntry = useCallback((entry: string) => pushLogEntry(entry, 'world'), [pushLogEntry]);
-
-  /** Log something that happened to the app rather than in the story (saves, load failures, aborted
-   *  requests). Shown without a timestamp: story time has nothing to say about when you pressed save. */
-  const addSystemLogEntry = useCallback((entry: string) => pushLogEntry(entry, 'system'), [pushLogEntry]);
-
-  const changeLocation = useCallback((newLocation: GameLocation) => {
-    setCurrentLocation(newLocation);
-    addLogEntry(i18n.t(($) => $.game.gameLog.enteredLocation, { name: newLocation.name }));
-  }, [addLogEntry, setCurrentLocation]);
-
-  // Note: flattenNestedGameStates has been moved to a web worker to prevent UI freezing
+  // Log lines carry the clock this render holds.
+  const gameTime = useOwnSlice(store, 'gameTime');
+  /** Log something that happened to the app rather than in the story; shown without a timestamp. */
+  const addSystemLogEntry = useStableCallback((entry: string) => logTo(store, entry, 'system', gameTime));
 
   /** The state snapshot of the store's state `s`, stamped now, on the page `s` shows. */
   const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => buildStateSnapshot(s, {
@@ -584,294 +438,22 @@ function useProvideGameplay(store: PlaythroughStore) {
     }
   }, [applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
 
-  // Cleanup web worker when component unmounts
-  useEffect(() => {
-    return () => {
-      // Terminate the web worker when the component unmounts
-      terminateWorker();
-    };
-  }, []);
+  useEffect(() => terminateWorker, []);
 
-  // --- Per-page "viewed" state (immersive time-travel) ---
-  // Paging back to an earlier turn shows that turn's whole state read-only, without mutating the live
-  // (latest-turn) state. Every `view*` field aliases the live value when you're on the latest page, so
-  // normal play is unchanged; only when `isViewingPast` do they read the paged snapshot instead.
-  // A page counts as "history" only when it has a mechanical snapshot to show. On a save whose snapshots
-  // are short of the page count (e.g. a converted deep-nested legacy save), paging back would otherwise
-  // flag history mode while every view* silently fell back to the LIVE latest turn — banner + disabled
-  // controls contradicting live stats/location. No snapshot ⇒ not viewing past (panels stay live).
-  const viewedSnapshot = currentPage < totalPages ? (gameStates[currentPage - 1] ?? null) : null;
-  const isViewingPast = viewedSnapshot !== null;
-  const viewStats = viewedSnapshot?.globalStats ?? globalStats;
-  const viewTraits = viewedSnapshot?.globalTraits ?? globalTraits;
-  // Every `view*` below must keep a STABLE identity across renders while the viewed page doesn't change.
-  // A fresh `[]` (or a fresh derived array) on each render propagates into consumers' useMemo/useEffect
-  // deps — `viewDisabledTraitIds` feeds GameViewer's `viewActiveStats`, whose effect writes state, which
-  // re-renders this provider and mints the next fresh array: an unbreakable render loop that only exists
-  // on a past page, since the live branch returns the state values themselves.
-  const viewDisabledTraitIds = viewedSnapshot ? (viewedSnapshot.disabledTraitIds ?? EMPTY_IDS) : disabledTraitIds;
-  const viewOwnedTraits = viewedSnapshot ? (viewedSnapshot.ownedTraits ?? EMPTY_OWNED) : ownedTraits;
-  const viewedLedger = viewedSnapshot?.modifiers;
-  const pastApplied = useMemo(() => appliedValuesOf(viewedLedger), [viewedLedger]);
-  const viewAppliedTraitValues = viewedSnapshot ? pastApplied : appliedTraitValues;
-  const viewEntityStats = viewedSnapshot ? (viewedSnapshot.entityStats ?? EMPTY_ENTITY_STATS) : entityStats;
-  const viewBodies = viewedSnapshot ? (viewedSnapshot.bodies ?? NO_BODIES) : bodies;
-  // The shown turn's Modifier copies, the traits' value copies included.
-  const liveModifiers = useMemo(() => withTraitCopies(modifiers, appliedTraitValues), [modifiers, appliedTraitValues]);
-  const viewModifiers = viewedSnapshot ? viewedLedger : liveModifiers;
-  const viewItemInstances = viewedSnapshot ? (viewedSnapshot.itemInstances ?? NO_ITEM_INSTANCES) : itemInstances;
-  const viewItemEffects = viewedSnapshot ? (viewedSnapshot.itemEffects ?? NO_ITEM_EFFECTS) : itemEffects;
-  // What the shown turn moved each entity stat: live, this turn's; on a past page, that turn's record.
-  const viewEntityStatChanges = viewedSnapshot ? (viewedSnapshot.entityStatChanges ?? EMPTY_ENTITY_CHANGES) : entityStatChanges;
-  const viewCodePins = viewedSnapshot ? (viewedSnapshot.codePins ?? NO_CODE_PINS) : codePins;
-  const viewWorldOptionValues = viewedSnapshot ? (viewedSnapshot.worldOptionValues ?? NO_WORLD_OPTION_VALUES) : worldOptionValues;
-  const viewMediaOverrides = viewedSnapshot ? (viewedSnapshot.mediaOverrides ?? NO_MEDIA_OVERRIDES) : mediaOverrides;
-  const viewGenericStates = viewedSnapshot ? (viewedSnapshot.genericStates ?? NO_GENERIC_STATES) : genericStates;
-  const viewEntityFollowers: readonly string[] = useMemo(
-    () => (viewedSnapshot ? followerIds(viewedSnapshot.uniqueStates ?? {}) : entityFollowers), [viewedSnapshot, entityFollowers],
-  );
-  const viewCharacterData = viewedSnapshot?.characterData ?? characterData;
-  const viewVisibleEntities = useMemo(
-    () => (viewedSnapshot ? normalizeVisibleEntities(viewedSnapshot.visibleEntities) : visibleEntities),
-    [viewedSnapshot, visibleEntities],
-  );
-  const viewGameTime = viewedSnapshot?.gameTime ?? gameTime;
-  // A past page shows the World Weather its turn recorded; a snapshot omits Clear.
-  const viewWeather: WeatherKind = viewedSnapshot ? (viewedSnapshot.weather ?? 'clear') : weather;
-  const viewLocationId = viewedSnapshot?.locationId ?? currentLocation?.id;
-  // Parse the paged turn's assistant message once — choices and notes both live on it.
-  const viewedTurn = useMemo(
-    () => (viewedSnapshot
-      ? parseTurnContent(fullMessageHistory[pageAssistantIndex(currentPage, messagesPerPage)]?.content ?? '')
-      : null),
-    [viewedSnapshot, fullMessageHistory, currentPage, messagesPerPage],
-  );
-  // Choices already live on each turn's message JSON; read the paged turn's, else the live choices.
-  const viewChoices: Choice[] = viewedSnapshot ? (viewedTurn?.choices ?? EMPTY_CHOICES) : choices;
-  // On a past page, infer which of that turn's choices the player acted on by fuzzy-matching the next
-  // turn's action (the user message right after this page) against the choice list; [] = custom action.
-  // Multiple indices when the action stacked several choices (shift+click).
-  const viewSelectedChoice = useMemo(
-    () => (viewedSnapshot
-      ? matchChoicesToAction(fullMessageHistory[pageNextActionIndex(currentPage, messagesPerPage)]?.content ?? '', viewChoices)
-      : EMPTY_INDICES),
-    [viewedSnapshot, fullMessageHistory, currentPage, messagesPerPage, viewChoices],
-  );
-  // Whether the action taken from a past page was the hard-coded continue pseudo-choice, so that page can
-  // show it back as the picked option. An exact match, unlike the fuzzy choice inference above.
-  const viewContinueUsed = viewedSnapshot
-    ? (fullMessageHistory[pageNextActionIndex(currentPage, messagesPerPage)]?.content ?? '').includes(CONTINUE_CHOICE)
-    : false;
-  // Stat deltas: while live, the animated last-turn changes; while viewing the past, the change this turn
-  // made — vs the previous page's stats, or (on the opening turn, which has no predecessor) vs each stat's
-  // starting value, so turn 1 still shows its deltas.
-  const liveGlobalChips = deltasOf(statDeltas.recent, null);
-  const viewStatChanges: Readonly<Record<string, number>> = useMemo(
-    () => (viewedSnapshot
-      ? pageStatDeltas(viewStats, gameStates[currentPage - 2]?.globalStats)
-      : liveGlobalChips),
-    [viewedSnapshot, viewStats, gameStates, currentPage, liveGlobalChips],
-  );
-  // Per-turn player notes: on the current page the live scratchpad; on a past page that turn's frozen notes
-  // (from its assistant message), falling back to the snapshot's global notes for pre-per-turn-notes saves.
-  const viewNotes = viewedSnapshot
-    ? (viewedTurn?.notes ?? viewedSnapshot.playerNotes ?? '')
-    : playerNotes;
-  // Rewrites one page's stored turn.
-  const patchPageTurn = useCallback((page: number, patch: (turn: AITurnResult) => AITurnResult) => {
-    const idx = pageAssistantIndex(page, messagesPerPage);
-    setFullMessageHistory((prev) => {
-      const msg = prev[idx];
-      if (!msg || msg.role !== 'assistant') return prev;
-      // Bail if the turn JSON doesn't parse — writing a stub would wipe its narration/choices/turnId.
-      const parsed = parseTurnContent(msg.content);
-      if (!parsed) return prev;
-      const next = [...prev];
-      next[idx] = { ...msg, content: serializeTurnContent(patch(parsed)) };
-      return next;
-    });
-  }, [messagesPerPage, setFullMessageHistory]);
-  // Route a notes edit to the right place: the live scratchpad on the current page, else patch the viewed
-  // turn's assistant message so the edit sticks to that turn only.
-  const setViewNotes = useCallback((text: string) => {
-    if (currentPage >= totalPages) { setPlayerNotes(text); return; }
-    patchPageTurn(currentPage, (turn) => ({ ...turn, notes: text }));
-  }, [currentPage, totalPages, patchPageTurn, setPlayerNotes]);
-
-  // A manual stat edit patches the latest page's snapshot too (manualStatEdit.ts).
-  const commitManualStatEdit = useCallback((newStats: PlayerStat[]) => writeManualGlobalStats(store, newStats, currentPage), [store, currentPage]);
-
-  // The same for an entity's stat.
-  const commitManualEntityStatEdit = useCallback(
-    (ownerId: string, statId: string, value: number) => writeManualEntityStat(store, ownerId, statId, value, currentPage), [store, currentPage],
-  );
-
-  /** Hides `entityId` where the player stands, or shows it. The page's snapshot takes it too, so a re-roll of the next
-   *  turn keeps it, and the page's own turn keeps the Hide its scripts read. A page snapshotted somewhere else is left
-   *  alone. */
-  const setEntityHidden = useCallback((entityId: string, hidden: boolean) => {
-    const at = currentLocation?.id;
-    if (!at) return;
-    setEntityHides(withHide(store.get('entityHides'), entityId, hidden ? at : null));
-    const idx = currentPage - 1;
-    const page = gameStates[idx];
-    if (page?.locationId !== at) return;
-    setGameStates((prev) => (prev[idx]
-      ? placeSnapshot(prev, idx, withStateHides(prev[idx], withHide(prev[idx].entityHides ?? NO_HIDES, entityId, hidden ? at : null)))
-      : prev));
-    const was = page.entityHides?.[entityId];
-    patchPageTurn(currentPage, (turn) => ({ ...turn, scriptBook: withHideRead(turn.scriptBook, entityId, was) }));
-  }, [store, currentLocation, currentPage, gameStates, patchPageTurn, setEntityHides, setGameStates]);
-
-  const value = {
-    characterData,
-    setCharacterData,
+  return useMemo(() => ({
     playerLookStats,
     setPlayerLookStats,
     viewEntityStatEnabled,
     setViewEntityStatEnabled,
     viewEntityLookTraits,
     setViewEntityLookTraits,
-    visibleEntities,
-    setVisibleEntities,
-    discoveredEntities,
-    setDiscoveredEntities,
-    suppressedCharacterNames,
-    setSuppressedCharacterNames,
-    logEntries,
-    setLogEntries,
-    addLogEntry,
-    addSystemLogEntry,
-    contextMemoryIds,
-    setContextMemoryIds,
-    rehydratedMemoryIds,
-    setRehydratedMemoryIds,
-    gameTime,
-    setGameTime,
-    startHour,
-    setStartHour,
-    weather,
-    setWeather,
-    playerStartLocationId,
-    setPlayerStartLocationId,
-    openingPlacement,
-    setOpeningPlacement,
-    calendar,
-    currentLocation,
-    setCurrentLocation,
-    changeLocation,
-    globalStats,
-    setGlobalStats,
-    commitManualStatEdit,
-    commitManualEntityStatEdit,
     restoreFailed,
-    globalTraits,
-    setGlobalTraits,
-    disabledTraitIds,
-    setDisabledTraitIds,
-    appliedTraitValues,
-    setAppliedTraitValues,
-    cascadeOffTraitIds,
-    setCascadeOffTraitIds,
-    ownedTraits,
-    setOwnedTraits,
-    entityStats,
-    setEntityStats,
-    entityStatBaseline,
-    setEntityStatBaseline,
-    resetEntityStats,
-    entityPositions,
-    setEntityPositions,
-    entityFollowers,
-    entityWaiting,
-    uniqueStates,
-    setUniqueStates,
-    genericStates,
-    setGenericStates,
-    entityHides,
-    setEntityHides,
-    setEntityHidden,
-    currentBook,
-    applyFollowerState,
-    placeCast,
-    currentFollowers,
-    viewEntityFollowers,
-    metEntities,
-    setMetEntities,
-    seededOwnerIds,
-    setSeededOwnerIds,
-    playedLibraryPersonaIds,
-    setPlayedLibraryPersonaIds,
-    strangerAliases,
-    setStrangerAliases,
-    codePins,
-    setCodePins,
-    loreToggles,
-    setLoreToggles,
-    mediaOverrides,
-    setMediaOverrides,
-    worldOptionValues,
-    setWorldOptionValues,
-    itemInstances,
-    setItemInstances,
-    itemEffects,
-    setItemEffects,
-    modifiers,
-    setModifiers,
-    bodies,
-    setBodies,
-    runtimeItems,
-    setRuntimeItems,
-    runtimeDictionaries,
-    setRuntimeDictionaries,
-    libraryDictionaries,
-    playthroughDictionaries,
-    placeholderRolls,
-    setPlaceholderRolls,
-    sceneImages,
-    actionAttachments,
-    setActionAttachments,
-    scriptTells,
-    setScriptTells,
-    mentionReadings,
-    setMentionReadings,
-    mentionCorrections,
-    setMentionCorrections,
-    correctedReadings,
-    openingAction,
-    setOpeningAction,
-    drawnOpening,
-    setDrawnOpening,
     pendingAttachments,
     setPendingAttachments,
-    actionList,
-    setActionList,
-    itemRedos,
-    setItemRedos,
-    sentActions,
-    setSentActions,
-    setSceneImages,
-    memoryPins,
-    setMemoryPins,
-    entityVisualPreference,
-    carriedSupporterCopy,
-    setEntityVisualPreference,
     entityImageIndex,
     setEntityImageIndex,
     locationImageIndex,
     setLocationImageIndex,
-    personaRef,
-    setPersonaRef,
-    libraryPersona,
-    personaPending,
-    milestoneSelection,
-    setMilestoneSelection,
-    turnTextEdits,
-    setTurnTextEdits,
-    memoryNotes,
-    setMemoryNotes,
-    runtimeDictionary,
-    statDeltas,
     activeTab,
     setActiveTab,
     traitsView,
@@ -884,75 +466,36 @@ function useProvideGameplay(store: PlaythroughStore) {
     isEditMode,
     setIsEditMode,
     ttsPlayback,
-    choices,
-    setChoices,
-    isGameStarted,
-    setIsGameStarted,
     playerInput,
     setPlayerInput,
-    isWaitingForAI,
-    setIsWaitingForAI,
     isRevealingNarration,
     setIsRevealingNarration,
     narrationSettled,
     setNarrationSettled,
-    fullMessageHistory,
-    setFullMessageHistory,
     displayedMessages,
     setDisplayedMessages,
-    currentPage,
+    userPage,
     setUserPage,
-    totalPages,
-    isViewingPast,
-    viewStats,
-    viewTraits,
-    viewDisabledTraitIds,
-    viewOwnedTraits,
-    viewAppliedTraitValues,
-    viewEntityStats,
-    viewBodies,
-    viewModifiers,
-    viewItemInstances,
-    viewItemEffects,
-    viewEntityStatChanges,
-    viewCodePins,
-    viewWorldOptionValues,
-    viewMediaOverrides,
-    viewGenericStates,
-    viewCharacterData,
-    viewVisibleEntities,
-    viewGameTime,
-    viewWeather,
-    viewLocationId,
-    viewChoices,
-    viewSelectedChoice,
-    viewContinueUsed,
-    viewStatChanges,
-    viewNotes,
-    setViewNotes,
-    gameStates,
-    setGameStates,
-    playerNotes,
-    setPlayerNotes,
     saveGame,
     autosaveGame,
     loadGame,
     saveLoads,
     lastSaveName,
     saveCurrentGameState,
-    loadGameState
-  };
-
-  return value;
+    loadGameState,
+  }), [
+    playerLookStats, viewEntityStatEnabled, viewEntityLookTraits, restoreFailed, pendingAttachments, entityImageIndex, locationImageIndex,
+    activeTab, traitsView, selectedEntityId, isFlashing, isEditMode, ttsPlayback, playerInput, isRevealingNarration, narrationSettled,
+    displayedMessages, userPage, saveGame, autosaveGame, loadGame, saveLoads, lastSaveName, saveCurrentGameState, loadGameState,
+  ]);
 }
 
 type GameplayContextValue = ReturnType<typeof useProvideGameplay>;
 
 const GameplayContext = createContext<GameplayContextValue | null>(null);
 
-/** Access the live playthrough state — character, stats, traits, log, location, message history, choices,
- *  TTS playback, edit/wait flags — plus save/load and state-snapshot callbacks. Throws if called outside
- *  a `GameplayProvider`. */
+/** The game's UI state (tabs, the input box, the page on show, the reveal flags), TTS playback, and the save and
+ *  load calls. The playthrough lives in the Playthrough Store. Throws if called outside a `GameplayProvider`. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplay = () => {
   const context = useContext(GameplayContext);
@@ -962,7 +505,7 @@ export const useGameplay = () => {
   return context;
 };
 
-/** The live playthrough state, or null outside a `GameplayProvider`, such as in the World Editor. */
+/** The game's UI state, or null outside a `GameplayProvider`, such as in the World Editor. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplayOptional = () => useContext(GameplayContext);
 
@@ -982,16 +525,45 @@ export const usePlaythroughStore = (): PlaythroughStore => {
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const usePlaythroughStoreOptional = () => useContext(PlaythroughStoreContext);
 
-/** Provides the live gameplay state (see `useGameplay`) and its store; terminates the save-conversion worker on unmount. */
+type LibraryPersona = ReturnType<typeof useProvideLibraryPersona>;
+const LibraryPersonaContext = createContext<LibraryPersona | null>(null);
+
+/** The played library persona, bound to this world, and whether its entry is still loading. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const useLibraryPersona = (): LibraryPersona => {
+  const value = useContext(LibraryPersonaContext);
+  if (!value) throw new Error('useLibraryPersona must be used within a GameplayProvider');
+  return value;
+};
+
+const StatDeltasContext = createContext<StatDeltas | null>(null);
+
+/** The bar deltas as the rows read them, and their calls. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const useStatDeltaBars = (): StatDeltas => {
+  const value = useContext(StatDeltasContext);
+  if (!value) throw new Error('useStatDeltaBars must be used within a GameplayProvider');
+  return value;
+};
+
+/** Provides the game's store, its UI state (see `useGameplay`) and the owners the store cannot hold; terminates the
+ *  save-conversion worker on unmount. */
 export const GameplayProvider = ({ children }: { children: ReactNode }) => {
   const store = useOwnPlaythroughStore();
-  const value = useProvideGameplay(store);
+  const libraryPersona = useProvideLibraryPersona(store);
+  usePlayFollowers(store);
+  const statDeltas = useProvideStatDeltas(store);
+  const value = useProvideGameplay(store, statDeltas.clear);
 
   return (
     <PlaythroughStoreContext.Provider value={store}>
-      <GameplayContext.Provider value={value}>
-        {children}
-      </GameplayContext.Provider>
+      <LibraryPersonaContext.Provider value={libraryPersona}>
+        <StatDeltasContext.Provider value={statDeltas}>
+          <GameplayContext.Provider value={value}>
+            {children}
+          </GameplayContext.Provider>
+        </StatDeltasContext.Provider>
+      </LibraryPersonaContext.Provider>
     </PlaythroughStoreContext.Provider>
   );
 };

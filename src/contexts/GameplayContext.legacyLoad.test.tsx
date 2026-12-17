@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { i18n } from '@/i18n/instance';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import type { SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 // jsdom has no module workers. The stub does what the worker does, through the real flatten function.
@@ -25,13 +26,13 @@ vi.mock('@/lib/saveConversionWorkerUtils', () => ({
 beforeEach(() => { conversion.fails = false; });
 afterEach(() => { vi.restoreAllMocks(); });
 
-const Expose = ({ expose }: { expose: (g: ReturnType<typeof useGameplay>) => void }) => {
-  expose(useGameplay());
+const Expose = ({ expose }: { expose: (g: TestGameplay) => void }) => {
+  expose(useTestGameplay());
   return null;
 };
 
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
+  let live: TestGameplay | null = null;
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>

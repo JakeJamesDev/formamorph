@@ -1,9 +1,10 @@
 /**
  * A Turn Landing over its own Playthrough Store, for tests at the module's interface: the real land steps over the
  * fixture reads, and a context, effects port and Script Landing that record every call in one order with its
- * arguments. The turn read's page and cast writes record too; reads answer from the options.
+ * arguments. The turn read's page and cast writes record too, and so do the store writes of a move; reads answer from
+ * the options.
  */
-import { positionWorld } from '@/lib/positionPlay';
+import { positionWorld, type PositionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
@@ -31,7 +32,7 @@ export interface FakeCodeState {
 export interface RecordedCall {
   name:
     | keyof StatRerollEffects<FakeCodeState> | keyof TurnLandingContext<FakeCodeState> | keyof TurnScripts<FakeCodeState>
-    | 'statCode:wait' | 'patchTurnRead' | 'setScriptBook';
+    | 'statCode:wait' | 'patchTurnRead' | 'setScriptBook' | 'positionWorld' | `set:${MoveSlice}`;
   args: unknown[];
 }
 
@@ -63,7 +64,10 @@ export interface FakePortOptions {
   /** Runs when the landing starts waiting for stat code. */
   whileStatCodeRuns?: (store: PlaythroughStore) => void;
   weather?: WeatherKind;
+  /** The Go the player took while the turn committed. */
   earlyGo?: GameLocation;
+  /** Where the cast stands at a story minute; absent, nobody has a course. */
+  positionWorld?: (now: number, playerAt: string | undefined) => PositionWorld;
   /** The stat gates the context reads when the stats land, and once stat code ran. The landing reads them once (Q40). */
   gates?: TurnStatGates;
   gatesAfterStatCode?: TurnStatGates;
@@ -100,6 +104,10 @@ export interface FakePort {
   changesOf<K extends TrackedSlice>(key: K): { at: number; value: PlaythroughState[K] }[];
 }
 
+/** The slices a move writes, which record as a `set:` step when they change. */
+export type MoveSlice = 'currentLocation' | 'earlyGo' | 'uniqueStates';
+const MOVE_SLICES: readonly MoveSlice[] = ['currentLocation', 'earlyGo', 'uniqueStates'];
+
 /** The slices a test can follow the writes of. */
 export type TrackedSlice = 'choices' | 'fullMessageHistory' | 'statDeltas' | 'gameTime' | 'globalStats';
 const TRACKED: readonly TrackedSlice[] = ['choices', 'fullMessageHistory', 'statDeltas', 'gameTime', 'globalStats'];
@@ -124,6 +132,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     ...emptyPlaythrough(), personaRef: asMira, gameTime: 10, modifiers: options.copies ?? {}, weather: options.weather ?? 'clear',
     metEntities: [...(options.met ?? [])], globalStats: options.stats ?? [], beforeBoxShare: options.beforeBoxShare ?? {},
     fullMessageHistory: [{ role: 'user', content: 'Wave.' }, { role: 'assistant', content: JSON.stringify(STORED_TURN) }],
+    ...(options.earlyGo && { earlyGo: { pending: true, to: options.earlyGo } }),
     ...options.state,
   });
   const effectTimes: (number | null)[] = [];
@@ -132,6 +141,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   store.subscribe(() => {
     const now = store.snapshot();
     for (const key of TRACKED) if (now[key] !== seen[key]) changes.get(key)!.push({ at: calls.length, value: now[key] });
+    for (const key of MOVE_SLICES) if (now[key] !== seen[key]) calls.push({ name: `set:${key}`, args: [now[key]] });
     seen = now;
   });
   store.subscribe(() => {
@@ -176,16 +186,12 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     turnSeq: () => record('turnSeq', [], turnSeq),
     choicesEnabled: () => record('choicesEnabled', [], options.choicesEnabled ?? true),
     afterTriggers: () => record('afterTriggers', [], options.afterTriggers ?? []),
-    positionWorldAt: (...args) => record('positionWorldAt', args, positionWorld([], args[0], args[1], [], [], () => 0)),
     inventoryOwnersAt: (...args) => record('inventoryOwnersAt', args, []),
     landInventoryPass: (...args) => {
       if (options.copiesAfterPass) store.set('modifiers', options.copiesAfterPass);
       return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
     },
     statGates: () => record('statGates', [], gates),
-    moveByCode: (...args) => record('moveByCode', args, undefined),
-    takeEarlyGo: () => record('takeEarlyGo', [], options.earlyGo),
-    placeFollowers: (...args) => record('placeFollowers', args, undefined),
     resolvePH: (text) => text,
     // Not recorded: it changes nothing and the landing reads it at every await.
     hasLeft: () => options.hasLeft?.() ?? false,
@@ -219,11 +225,22 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     runSettleRuns: async (...args) => record('runSettleRuns', args, undefined),
   };
   return {
-    landing: { target, reads: (state) => fixtureLandReads(state, { traits: options.traits }), context, port },
+    landing: {
+      target,
+      reads: (state) => ({
+        ...fixtureLandReads(state, { traits: options.traits }),
+        positionWorld: (now, playerAt) => record(
+          'positionWorld', [now, playerAt], options.positionWorld?.(now, playerAt) ?? positionWorld([], now, playerAt, [], [], () => 0),
+        ),
+        allEntities: () => [],
+      }),
+      context,
+      port,
+    },
     store,
     scripts,
     calls,
-    steps: () => calls.filter((call) => call.name !== 'positionWorldAt').map((call) => call.name),
+    steps: () => calls.filter((call) => call.name !== 'positionWorld').map((call) => call.name),
     argsOf: (name) => calls.find((call) => call.name === name)?.args,
     state: () => store.snapshot() as PlaythroughState,
     storedTurn: () => {

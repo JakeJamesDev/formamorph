@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { playerEdit } from '@/lib/namedMemories';
@@ -11,6 +11,7 @@ import { withMemoryDeleted, withMemoryText } from '@/lib/turnTextEdits';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { Entity, PlayerStat, Script, Tool, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A stat re-roll makes the turn's script memory again (Q14, Q18, Q35). */
 
@@ -39,8 +40,8 @@ const worldOf = (scripts: readonly Script[], tools: readonly Tool[], got: string
   items: [{ id: 'gem', name: 'Gem', equipRequires: [], modifiers: [], scripts: [script('got', 'gained', got)] }],
 } as unknown as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

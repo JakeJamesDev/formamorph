@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { Entity, Item, PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Script writes on a mounted game: where inventory writes land, and what a stat re-roll keeps. */
 
@@ -29,8 +30,8 @@ const script = (id: string, timing: Script['timing'], code: string): Script => (
 
 const WORLD_WITH = (over: Partial<World>, entities: Entity[] = [ash]): World => ({ ...harborWorld({ stats: [vigor], entities }), ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

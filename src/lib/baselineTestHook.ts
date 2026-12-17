@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { MutableRefObject } from "react";
-import type { ChatMessage } from "@/types";
+import type { SliceAccess } from "./sliceStore";
+import type { PlaythroughState } from "./playthroughState";
 import { parseTurnContent } from "./turnDigest";
 import { getParityFixture, startParityRecording, stopParityRecording } from "./turnPipeline/parityRecorder";
 
@@ -24,21 +25,20 @@ export function useBaselineTestHook(
   debugTurnsRef: MutableRefObject<unknown[]>,
   sendGameActionRef: MutableRefObject<SendAction>,
   turnControllerRef: MutableRefObject<AbortController | null>,
-  isGameStartedRef: MutableRefObject<boolean>,
-  historyRef: MutableRefObject<readonly ChatMessage[]>,
+  play: Pick<SliceAccess<PlaythroughState>, 'get'>,
 ): void {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as { __baseline?: unknown };
     w.__baseline = {
       getDebugTurns: () => debugTurnsRef.current,
-      getNarrations: () => historyRef.current.flatMap((message) => {
+      getNarrations: () => play.get('fullMessageHistory').flatMap((message) => {
         if (message.role !== "assistant") return [];
         const turn = parseTurnContent(message.content);
         return turn?.turnId ? [{ turnId: turn.turnId, narration: turn.narration ?? "" }] : [];
       }),
       isTurnRunning: () => turnControllerRef.current !== null,
-      isGameStarted: () => isGameStartedRef.current,
+      isGameStarted: () => play.get('isGameStarted'),
       startParityRecording: (info: { label?: string; world?: string }) => startParityRecording(info),
       finishParityRecording: () => {
         stopParityRecording();
@@ -58,5 +58,5 @@ export function useBaselineTestHook(
       stopParityRecording();
       delete (w as { __baseline?: unknown }).__baseline;
     };
-  }, [debugTurnsRef, sendGameActionRef, turnControllerRef, isGameStartedRef, historyRef]);
+  }, [debugTurnsRef, sendGameActionRef, turnControllerRef, play]);
 }

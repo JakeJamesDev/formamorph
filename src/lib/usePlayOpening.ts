@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import type { OpeningKey } from '@/lib/drawnOpening';
 import { playOpeningOf } from '@/lib/playReads';
 import type { Entity, GameLocation } from '@/types';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 const NONE_LOCATIONS: GameLocation[] = [];
 const NONE_ENTITIES: Entity[] = [];
@@ -15,7 +15,7 @@ export function usePlayOpening(): OpeningKey | null {
   const worldOverview = gameData?.worldOverview;
   const locations = gameData?.locations ?? NONE_LOCATIONS;
   const playEntities = gameData?.playEntities ?? NONE_ENTITIES;
-  const { libraryPersona } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
   const drawnOpening = usePlaythroughSlice('drawnOpening');
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   return useMemo(

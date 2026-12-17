@@ -2,8 +2,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { PlayerStat, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A stat re-roll with the same AI answer lands the stats the live turn landed: the AI's value and cap asks, the regen
  *  tick and an After the AI script's write, each once. */
@@ -30,7 +31,7 @@ type Shown = Pick<PlayerStat, 'id' | 'value' | 'min' | 'max' | 'regen' | 'baseMa
 let shown: Shown[] = [];
 let log: string[] = [];
 function Probe() {
-  const { globalStats, logEntries } = useGameplay();
+  const { globalStats, logEntries } = useTestGameplay();
   shown = globalStats.map(({ id, value, min, max, regen, baseMax }) => ({ id, value, min, max, regen, baseMax }));
   log = logEntries.map(({ text }) => text);
   return null;

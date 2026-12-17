@@ -4,9 +4,10 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { callingTool, offerToolsToNarration, resetMoveTurnStorage } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import type { PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Re-Roll Choices in a world whose After Tool call sets what an After the AI script reads to edit the choices (Q15). */
 
@@ -30,9 +31,9 @@ const worldWith = (toolCode: string, scripts: Script[]): World => ({
   tools: [{ ...scriptWorldTool('look', 'look', toolCode), offeredTo: ['narration'] }],
 } as unknown as World);
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {

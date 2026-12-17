@@ -5,9 +5,10 @@ import { renderGameViewer } from '@/test/gameViewer';
 import { PRE_EXPANSION_SHA, PRE_REFRESH_SHA, withoutAStat, worldAt } from '@/test/bundledRevisions';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { DEFAULT_WORLDS, seedWorldData } from '@/lib/defaultWorlds';
 import type { SaveRecord, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /**
  * A save made against a bundled world's pre-refresh or pre-expansion revision loads against the current file and
@@ -37,7 +38,7 @@ function stubEndpoint() {
 
 let assistantTurns = 0;
 function Probe() {
-  const { fullMessageHistory } = useGameplay();
+  const { fullMessageHistory } = useTestGameplay();
   assistantTurns = fullMessageHistory.filter((m) => m.role === 'assistant').length;
   return null;
 }

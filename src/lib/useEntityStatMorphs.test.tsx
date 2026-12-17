@@ -2,16 +2,20 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Entity, MorphBinding, Stat } from '@/types';
 import { playedLook, type LookStats } from '@/lib/avatarLook';
+import { usePlaythroughStore } from '@/contexts/GameplayContext';
+import type { EntityStatValues } from '@/types';
 
 const play = vi.hoisted(() => ({
-  viewEntityStats: {} as Record<string, unknown>,
   playerLookStats: { stats: [], authored: [] } as unknown,
 }));
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    viewEntityStats: play.viewEntityStats, viewEntityStatEnabled: {}, viewEntityLookTraits: {}, playerLookStats: play.playerLookStats,
-  }),
-}));
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const { usePlaythroughStore } = seededPlaythroughStore(() => ({}));
+  return {
+    useGameplay: () => ({ userPage: null, viewEntityStatEnabled: {}, viewEntityLookTraits: {}, playerLookStats: play.playerLookStats }),
+    usePlaythroughStore,
+  };
+});
 
 import { useEntityStatMorphs } from './useEntityStatMorphs';
 
@@ -27,9 +31,12 @@ const bystander = { id: 'npc', stats: [ownBust], statGroups: [] } as unknown as 
 const youRow = { id: '__you', name: 'You' } as unknown as Entity;
 const heightPin: LookStats['traits'] = { on: [], active: [{ ownerId: null, traitId: 't', morphPins: [{ name: 'Height', value: 0.8 }] }] };
 
+const storeOf = usePlaythroughStore;
+
 /** The sliders a model wears once it reports its keys, with the played look the game builds once. */
 function morphsFor(entity: Entity, played: boolean, traits?: LookStats['traits']) {
-  play.viewEntityStats = { [hero.id]: [ownBust], [bystander.id]: [ownBust], custom: [ownTail] };
+  // The entity stats of the turn on screen.
+  storeOf().set('entityStats', { [hero.id]: [ownBust], [bystander.id]: [ownBust], custom: [ownTail] } as unknown as EntityStatValues);
   const look = playedLook(
     { stats: [globalFat], authored: [globalFat], enabled: { fat: true } },
     [

@@ -3,10 +3,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { embedTexts } from '@/lib/embeddingWorkerClient';
 import type { ChatMessage, Dictionary, LoreToggles, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A script's lore writes shape the prompts its timing reaches, and the overlay rewinds with the turn (Q11, Q16, Q28). */
 
@@ -44,7 +45,7 @@ let lore: LoreToggles = {};
 let history: ChatMessage[] = [];
 let waiting = false;
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   lore = play.loreToggles;
   history = play.fullMessageHistory;
   waiting = play.isWaitingForAI;

@@ -24,7 +24,7 @@ import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
 import { applyRegen } from '@/lib/statChanges';
-import { activeStatEnabled } from '@/lib/traitEffects';
+import { activeStatEnabled, type StatGatesOff } from '@/lib/traitEffects';
 import { withEntityRegen } from '@/lib/entityStats';
 import { deltasAdded, deltasHeld, deltasSettled } from '@/lib/statDeltaState';
 import { settleTraitsWithItems } from '@/lib/inventory';
@@ -42,6 +42,9 @@ import type { LandReads, PlayEffects } from './playEffects';
 import type { BetweenTurnsEffects } from './scriptLandingBetweenTurns';
 import { readLatestOptions, type TurnScriptReads } from './runningTurn';
 import { landMemoryVerbs } from './latestTurnLanding';
+import { applyFollowerState } from '@/lib/followerBook';
+import { movePlayer, type MoveReads } from '@/lib/playerMove';
+import { NO_EARLY_GO } from '@/lib/playthroughState';
 import { commitSettled, settleNow } from './storeSettle';
 import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, Item, PlayerStat, WeatherKind } from '@/types';
 
@@ -81,29 +84,28 @@ export interface TurnLandingContext<S> {
   turnSeq(): number;
   choicesEnabled(): boolean;
   afterTriggers(): readonly ScriptTrigger[];
-  positionWorldAt(now: number, playerAt: string | undefined): PositionWorld;
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
-  /** `gates` are a saved turn's, which its payments read. Absent, they read the gates as they stand. `story` is a live
-   *  turn's words, which its prices are checked against; a saved turn's operations are checked already. */
+  /** `gates` are a saved turn's, which its payments read. Absent, the player's read the gates as they stand and an
+   *  entity's the `sent` ones. `story` is a live turn's words, which its prices are checked against; a saved turn's
+   *  operations are checked already. */
   landInventoryPass(
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: S | null,
-    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory,
+    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory, sent?: StatGatesOff,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   /** The gates as they stand, which a live turn lands under. */
   statGates(): TurnStatGates;
-  moveByCode(target: GameLocation): void;
-  /** The Go taken during the turn, cleared as it is read. */
-  takeEarlyGo(): GameLocation | undefined;
-  placeFollowers(state: FollowerState): void;
   resolvePH(text: string): string;
   /** The player left the game, so nothing more lands. */
   hasLeft(): boolean;
 }
 
+/** The reads a Turn Landing takes: a land step's, and where the cast stands. */
+export interface TurnLandReads extends LandReads, MoveReads {}
+
 /** What a Turn Landing lands through: the store, its reads, the play inputs and an effects port (ADR-0023). */
 export interface TurnLanding<S, P extends TurnLandingEffects = TurnLandingEffects> {
   target: LandTarget;
-  reads: (state: PlayState) => LandReads;
+  reads: (state: PlayState) => TurnLandReads;
   context: TurnLandingContext<S>;
   port: P;
 }
@@ -404,6 +406,16 @@ async function settleTurn<S>(
   if (fired) await scripts.runSettleRuns(...(fired as Parameters<TurnScripts<S>['runSettleRuns']>));
 }
 
+/** Puts `book` in place on the store. */
+const placeFollowers = (target: LandTarget, book: FollowerState) => target.land((step) => applyFollowerState(step, book));
+
+/** The Go taken during the turn, cleared as it is read. */
+function takeEarlyGo(target: LandTarget): GameLocation | undefined {
+  const { pending, to } = target.state().earlyGo;
+  if (pending || to) target.land((step) => step.set('earlyGo', NO_EARLY_GO));
+  return to;
+}
+
 /** The weather lands, and its Weather Change reports. */
 function landWeather<S>(at: TurnLanding<S, TurnLandingEffects>, change: WeatherChange | null, weather: WeatherKind): void {
   at.port.weatherChange(change);
@@ -434,8 +446,8 @@ export async function landClockEdit<S>(
     if (after !== before) {
       landWeather(at, landedWeatherChange({ before, after, from: location, to: location, isOpeningTurn: false, nightfall: true }), after);
     }
-    const world = at.context.positionWorldAt(storyMinute(to, calendar), location?.id);
-    at.context.placeFollowers(placeAll(input.book, withPlayerAt(world, location?.id)));
+    const world = at.reads(at.target.state()).positionWorld(storyMinute(to, calendar), location?.id);
+    placeFollowers(at.target, placeAll(input.book, withPlayerAt(world, location?.id)));
     if (hours > 0) landEffectExpiry(at, turnEffectsAt(effects, to).expiry, to);
     if (!at.context.hasLeft()) await settleTurn(at, scripts, null, at.port.startTotals());
   } finally {
@@ -500,7 +512,7 @@ export async function landTurn<S>(
   const discovered = commit.discoveries.map((d) => ({ id: d.entity.id, name: d.entity.name }));
   const { start: moveStart, from: moveFrom, applied: moveApplied } = input.entityMove;
   /** The engine's view at the turn's end, `hours` after it began. */
-  const endWorld = (hours: number) => at.context.positionWorldAt(storyMinute(context.gameTime + hours, commit.clock.calendar), moveFrom);
+  const endWorld = (hours: number) => at.reads(target.state()).positionWorld(storyMinute(context.gameTime + hours, commit.clock.calendar), moveFrom);
   /** The book the turn's moves start from: on the opening turn, placed again for the hour it measured. */
   const startBook = (book: FollowerState, hours: number) => (commit.isOpeningTurn ? reseatForOpening(book, endWorld(hours)) : book);
   // Whom the player hid as the narration was asked for, which naming does not call over, even once the Hide has ended.
@@ -532,6 +544,7 @@ export async function landTurn<S>(
   const { kept: inventoryKept, landed: inventory } = at.context.landInventoryPass(
     commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told, saved?.gates,
     input.action === undefined ? undefined : { action: input.action, narration: commit.turn.narration },
+    saved ? undefined : at.context.statGates().sent,
   );
   // What the pass landed and validated against, which the turn keeps for its re-roll.
   const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {
@@ -609,9 +622,13 @@ export async function landTurn<S>(
   if (retimed !== heldCopies) target.land((step) => step.set('modifiers', retimed));
 
   const codeTarget = steps.codeMove && final.codeMove && final.codeMove !== input.location?.id ? input.locations.find((loc) => loc.id === final.codeMove) : undefined;
-  if (codeTarget) at.context.moveByCode(codeTarget);
+  if (codeTarget) {
+    // The weather step below reports this move's Weather Change with the turn's weather.
+    target.land((step) => movePlayer(step, () => at.reads(step.state), codeTarget));
+    port.log(i18n.t(($) => $.play.gameView.log.movedTo, { location: codeTarget.name }));
+  }
   // A Go taken before this point is the turn's move, so "come along" joins it below.
-  const earlyGo = steps.earlyGo ? at.context.takeEarlyGo() : undefined;
+  const earlyGo = steps.earlyGo ? takeEarlyGo(target) : undefined;
   const location = codeTarget ?? earlyGo ?? input.location;
   // The move up to here already reported its own Weather Change, so this one compares from where the code move started.
   if (steps.worldWeather && final.weather !== null) {
@@ -640,7 +657,7 @@ export async function landTurn<S>(
     } else afterMoves = placeAll(startBook(moveApplied, final.turnHours), withPlayerAt(world, location?.id));
     // The characters the prose names join the place where the player ends the turn, after every move.
     afterMoves = calledOver(afterMoves, location, world);
-    at.context.placeFollowers(afterMoves);
+    placeFollowers(target, afterMoves);
     const bookDifference = scriptBookDifference(scriptBook, afterMoves);
     if (bookDifference) storedTurn.scriptBook = bookDifference;
   }

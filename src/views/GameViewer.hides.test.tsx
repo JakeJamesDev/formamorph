@@ -5,10 +5,11 @@ import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseRespons
 import { parseTurnContent } from '@/lib/turnDigest';
 import { resetMoveTurnStorage } from '@/test/moveTurns';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import { stubChatLayout } from '@/test/gamePanels';
 import type { Entity, Item, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A hide in the live game: what the next request holds, and what a failed turn, a re-roll, a rewind and an undo leave. */
 
@@ -39,8 +40,8 @@ const world = {
   items: [tonic], placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 3, source: { kind: 'item', itemId: 'tonic' } }],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
-const Probe = () => { play = useGameplay(); return null; };
+let play: TestGameplay;
+const Probe = () => { play = useTestGameplay(); return null; };
 
 let narrationFails = false;
 let narrationHangs = false;

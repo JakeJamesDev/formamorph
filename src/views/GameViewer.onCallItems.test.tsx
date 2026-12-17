@@ -4,11 +4,12 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { Currency, Entity, Item, PlayerStat, Script, Tool, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An On Call Tool's item writes on a mounted game: the reply reads them, a stat re-roll keeps them, and Regenerate Choices reads what a real After the AI run read. */
 
@@ -37,8 +38,8 @@ const GEM = item('gem', 'Gem');
 
 const worldOf = (over: Partial<World>, entities: Entity[] = [ash]): World => ({ ...harborWorld({ stats: [stat('vigor', 'Vigor', 50)], entities }), ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

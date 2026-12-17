@@ -2,12 +2,13 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord } from '@/components/modals/dbUtils';
 import WorldStorageService, { type StoredWorldRecord } from '@/services/WorldStorageService';
 import type { SaveRecord, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -27,9 +28,9 @@ const store = (id: string, marker?: typeof MARKER) => WorldStorageService.storeW
 } as unknown as StoredWorldRecord);
 
 const mount = () => {
-  let play: ReturnType<typeof useGameplay> | null = null;
+  let play: TestGameplay | null = null;
   let data: ReturnType<typeof useGameData> | null = null;
-  const Expose = () => { play = useGameplay(); data = useGameData(); return null; };
+  const Expose = () => { play = useTestGameplay(); data = useGameData(); return null; };
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>

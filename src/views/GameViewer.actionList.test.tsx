@@ -3,9 +3,10 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { migrateTimedRows } from '@/lib/timedRowMigration';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Entity, Item, Placement, PlayerStat, Slot, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Action List on the live game: panel actions list, undo restores the state before them (ticket 01). */
 
@@ -50,8 +51,8 @@ const world = ((): World => {
   return raw as unknown as World;
 })();
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -63,10 +64,10 @@ const tonics = () => gameplay().itemInstances.find((c) => c.item.kind === 'item'
 const tray = () => screen.queryByRole('region', { name: 'Since Last Turn' });
 const rows = () => within(tray() ?? document.body).queryAllByRole('listitem').map((li) => li.textContent);
 
-async function start() {
-  renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
+async function start(played: World = world) {
+  renderGameViewer(played, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
   await screen.findByPlaceholderText(/Type your action/);
-  await waitFor(() => expect(gameplay().itemInstances).toHaveLength(3));
+  await waitFor(() => expect(gameplay().itemInstances).toHaveLength(played.placements?.length ?? 0));
   gameplay().setActiveTab('inventory');
   await screen.findByRole('button', { name: 'Use Tonic' });
 }
@@ -128,6 +129,30 @@ describe('the Action List in a game', () => {
     expect(isBrave()).toBe(true);
     expect(gameplay().gameTime).toBe(before);
     expect(rows()).toEqual(['Used Tonic']);
+  });
+
+  it('lists a pick up, a drop and a delete, and undo takes each back', async () => {
+    // A shell lies on the harbor's ground.
+    const shell: Item = { id: 'shell', name: 'Shell', modifiers: [], equipRequires: [] };
+    const ground: Placement = { id: 'p-shell', where: { kind: 'location', id: 'harbor' }, quantity: 1, source: { kind: 'item', itemId: 'shell' } };
+    await start({ ...world, items: [...world.items ?? [], shell], placements: [...placements, ground] });
+    const at = (itemId: string) => gameplay().itemInstances
+      .filter((c) => c.item.kind === 'item' && c.item.itemId === itemId).map((c) => c.where.kind);
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Up Shell' }));
+    await waitFor(() => expect(at('shell')).toEqual(['you']));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop Horn' }));
+    await waitFor(() => expect(at('horn')).toEqual(['location']));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Horn' }));
+    await waitFor(() => expect(at('horn')).toEqual([]));
+    expect(rows()).toEqual(['Picked up Shell', 'Dropped Horn', 'Deleted HornOnly You']);
+    const undo = () => fireEvent.click(within(tray() as HTMLElement).getByRole('button', { name: 'Undo' }));
+    undo();
+    await waitFor(() => expect(at('horn')).toEqual(['location']));
+    undo();
+    await waitFor(() => expect(at('horn')).toEqual(['you']));
+    undo();
+    await waitFor(() => expect(at('shell')).toEqual(['location']));
+    expect(tray()).toBeNull();
   });
 
   it('lists a use of an item with no Uses, and undoing it puts back its script’s write', async () => {

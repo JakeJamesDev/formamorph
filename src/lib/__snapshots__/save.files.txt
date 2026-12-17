@@ -168,6 +168,7 @@ src/lib/featureFlags.ts
 src/lib/feedbackLists.ts
 src/lib/fetchTarget.ts
 src/lib/fixedEnglish.ts
+src/lib/followerBook.ts
 src/lib/fontTuning.ts
 src/lib/formaquestion/intents.ts
 src/lib/formaquestion/mascotTransition.ts
@@ -315,6 +316,7 @@ src/lib/placementLetters.ts
 src/lib/playPins.ts
 src/lib/playReads.ts
 src/lib/playScene.ts
+src/lib/playerMove.ts
 src/lib/playerStart.ts
 src/lib/playthroughState.ts
 src/lib/portableLayered.ts

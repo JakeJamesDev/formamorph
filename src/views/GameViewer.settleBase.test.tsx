@@ -5,12 +5,13 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
 import type { WrittenSlices } from '@/lib/sliceStore';
 import type { StatCodeTurn } from '@/lib/statCodeTurn';
 import type { Effect, Entity, Item, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An Effect or item a script lands settles over every stat change before it: the AI's, the regen's and the other scripts'. */
 
@@ -62,10 +63,10 @@ const worldOf = (scripts: Script[], call = '1;'): World => ({
   tools: [{ ...scriptWorldTool('fetch', 'fetch', call, 'call'), offeredTo: ['narration'] }], scripts,
 });
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 /** Runs after each render of the game, ahead of the writes that wait for that render. */
 let onRender = () => {};
-const Probe = () => { live = useGameplay(); useEffect(() => onRender()); return null; };
+const Probe = () => { live = useTestGameplay(); useEffect(() => onRender()); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

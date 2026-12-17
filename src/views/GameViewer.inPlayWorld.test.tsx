@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 import { forceOff } from '@/test/inPlayOverride';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePresence } from '@/lib/usePresence';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { phValues } from '@/test/placeholderValues';
 import type { Presence } from '@/lib/presence';
 import type { DiscoveredEntity, Entity, GameLocation, Placeholder, PlayerStat, World } from '@/types';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * Reader coverage: an entity and a location the In-Play World resolver turns off reach no in-play reader.
@@ -44,9 +45,9 @@ const world: World = {
   ],
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let presence: Presence | null = null;
-const Probe = () => { live = useGameplay(); presence = usePresence(); return null; };
+const Probe = () => { live = useTestGameplay(); presence = usePresence(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -4,12 +4,13 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { i18n } from '@/i18n/instance';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { putSaveRecord } from '@/components/modals/dbUtils';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import type { SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 // The conversion holds until the test ends it, so the toast can be read while it runs.
@@ -29,13 +30,13 @@ vi.mock('@/lib/saveConversionWorkerUtils', () => ({
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-const Expose = ({ expose }: { expose: (g: ReturnType<typeof useGameplay>) => void }) => {
-  expose(useGameplay());
+const Expose = ({ expose }: { expose: (g: TestGameplay) => void }) => {
+  expose(useTestGameplay());
   return null;
 };
 
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
+  let live: TestGameplay | null = null;
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>

@@ -1,10 +1,11 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { resolveAvatarLook, type LookStats } from '@/lib/avatarLook';
 import type { ChatMessage, Entity, PlayerStat, SaveRecord, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The stats GameViewer hands the Avatars switch on and off by their Enabled gates, player and entity alike. */
 
@@ -18,8 +19,8 @@ vi.mock('react-toastify', () => ({
 const statOf = (id: string, over: Partial<PlayerStat> = {}): PlayerStat =>
   ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [], ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

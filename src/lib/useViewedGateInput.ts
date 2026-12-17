@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useResolvedWorld } from './useResolvedWorld';
@@ -11,13 +10,14 @@ import { daypartAt } from './gameClock';
 import { usePlayOpening } from './usePlayOpening';
 import type { GateInput } from './traitGates';
 import type { Trait, WeatherKind, WorldOptionValues } from '@/types';
+import { useCalendar, useViewAppliedTraitValues, useViewed } from '@/contexts/usePlayView';
 
 /** One turn's state the gate input reads; its global stats come from the resolved world under `stats`. */
 type TurnGateState = Omit<GateStatState, 'stats' | 'traits'> & { traits: Trait[]; stats: 'viewStats' | 'globalStats'; gameTime: number; weather: WeatherKind; optionValues: WorldOptionValues };
 
 /** Every owner's traits, stats and clock in one turn, as the gate module reads them. */
 function useGateInput({ traits: chosen, disabledTraitIds, ownedTraits, appliedValues, stats: statsKey, entityStats, gameTime, weather, optionValues }: TurnGateState): GateInput {
-  const { calendar } = useGameplay();
+  const calendar = useCalendar();
   const personaRef = usePlaythroughSlice('personaRef');
   const itemInstances = usePlaythroughSlice('itemInstances');
   const gameData = useGameDataOptional();
@@ -41,10 +41,10 @@ function useGateInput({ traits: chosen, disabledTraitIds, ownedTraits, appliedVa
 
 /** The gate input of the turn on screen, live or paged back (Q34). */
 export function useViewedGateInput(): GateInput {
-  const play = useGameplay();
   return useGateInput({
-    traits: play.viewTraits, disabledTraitIds: play.viewDisabledTraitIds, ownedTraits: play.viewOwnedTraits, appliedValues: play.viewAppliedTraitValues,
-    stats: 'viewStats', entityStats: play.viewEntityStats, gameTime: play.viewGameTime, weather: play.viewWeather, optionValues: play.viewWorldOptionValues,
+    traits: useViewed('globalTraits'), disabledTraitIds: useViewed('disabledTraitIds'), ownedTraits: useViewed('ownedTraits'),
+    appliedValues: useViewAppliedTraitValues(), stats: 'viewStats', entityStats: useViewed('entityStats'), gameTime: useViewed('gameTime'),
+    weather: useViewed('weather'), optionValues: useViewed('worldOptionValues'),
   });
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryFilter } from '@/lib/memoryView';
@@ -12,6 +12,7 @@ import { Pin, PinOff, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
+import { useCalendar } from '@/contexts/usePlayView';
 
 /**
  * The Memory side-panel tab: the story's long-term memory at a glance. Lists every memory with the AI
@@ -55,7 +56,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   onMemoriesOpened?: () => void;
 }) => {
   const { t } = useTranslation('play');
-  const { calendar } = useGameplay();
+  const calendar = useCalendar();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const memoryPins = usePlaythroughSlice('memoryPins');
   const milestoneSelection = usePlaythroughSlice('milestoneSelection');

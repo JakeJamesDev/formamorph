@@ -1,5 +1,4 @@
 import React from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { bodyLabel } from '@/lib/bodies';
@@ -17,12 +16,19 @@ import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import type { BodySourceView, EffectRowView, StatBreakdownView, TraitSourceView } from './modifiers/types';
 import type { PlayerStat } from '@/types';
+import { useViewModifiers, useViewed } from '@/contexts/usePlayView';
 
 const NO_SOURCES: readonly TraitSourceView[] = [];
 
 /** The shown turn's breakdown view-model: stat breakdowns, trait sources, Body source lines and held Effects. */
 export function useModifierBreakdowns() {
-  const { viewModifiers, viewGameTime, viewBodies, viewItemInstances, viewItemEffects, viewEntityStats, viewOwnedTraits } = useGameplay();
+  const viewModifiers = useViewModifiers();
+  const viewGameTime = useViewed('gameTime');
+  const viewBodies = useViewed('bodies');
+  const viewItemInstances = useViewed('itemInstances');
+  const viewItemEffects = useViewed('itemEffects');
+  const viewEntityStats = useViewed('entityStats');
+  const viewOwnedTraits = useViewed('ownedTraits');
   const personaRef = usePlaythroughSlice('personaRef');
   const data = useGameDataOptional();
   const { traits, traitGroups, entities: cast, persona, traitEntities, traitLibrary, resolveTraitText, viewStats } = useResolvedWorld();

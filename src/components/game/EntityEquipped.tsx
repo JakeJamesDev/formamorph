@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { ItemRowArt } from '@/components/ItemIconArt';
 import { Meta } from '@/components/ui/typography';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { instanceWorthFacts } from '@/lib/currency';
@@ -18,6 +17,7 @@ import type { Entity, ItemInstance } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
 import { PanelSubheader } from './PanelOwnerCard';
 import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEditing';
+import { useViewed } from '@/contexts/usePlayView';
 
 /**
  * An entity's visible equipped items, each under its slot (Q31, Q116), each opening its popup. Carried and
@@ -26,7 +26,7 @@ import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEdit
  */
 export function EntityEquipped({ entity, settle }: { entity: Entity; settle?: ItemEditSettle }) {
   const { t } = useTranslation('play');
-  const { viewItemInstances } = useGameplay();
+  const viewItemInstances = useViewed('itemInstances');
   const personaRef = usePlaythroughSlice('personaRef');
   const runtimeItems = usePlaythroughSlice('runtimeItems');
   const data = useGameDataOptional();

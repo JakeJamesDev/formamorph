@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import userEvent from '@testing-library/user-event';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords, putSaveRecord } from '@/components/modals/dbUtils';
 import type { Item, ItemInstance, PlayerStat, SaveRecord, Script, Trait, World } from '@/types';
 
@@ -11,6 +11,7 @@ import type { Item, ItemInstance, PlayerStat, SaveRecord, Script, Trait, World }
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 import { settleSides } from '@/test/sideMotion';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('react-toastify', () => ({
@@ -71,9 +72,9 @@ const railNames = (name: 'Story' | 'Status') =>
   within(rail(name)).getAllByRole('button').map((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim());
 const icon = (name: RegExp) => within(rail('Status')).getByRole('button', { name });
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 /** Reads play state only to know when the turn's passes have landed. */
-const Probe = () => { live = useGameplay(); return null; };
+const Probe = () => { live = useTestGameplay(); return null; };
 const play = (over?: Partial<World>) => renderGameViewer(world(over), { inGameplay: <Probe /> });
 
 /** Plays one turn and waits until every pass it was given has landed. */

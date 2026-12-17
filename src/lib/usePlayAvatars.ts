@@ -1,19 +1,19 @@
 import { useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useLibraryIds } from '@/lib/useLibraryAvatars';
 import { readUserDefaultAvatar } from '@/lib/defaultAvatar';
 import { entityAvatarInUse, playedEntityId, playVrmContext, resolveEntityVrm, resolvePlayedVrm, type PickedEntity } from '@/lib/vrmResolver';
 import { hasEntityVisual } from '@/lib/entityVisual';
 import type { Entity } from '@/types';
+import { useViewed } from '@/contexts/usePlayView';
 
 /** Each entity's Avatar in this playthrough. While the library list loads, a User's Default or library pick
  *  resolves to `pending`, so the entity counts as showing one and its view holds a loader. */
 export function usePlayAvatars() {
   const { entities, worldOverview } = useGameData();
   const { persona } = useResolvedWorld();
-  const { viewCharacterData } = useGameplay();
+  const viewCharacterData = useViewed('characterData');
   const libraryIds = useLibraryIds();
   const deviceDefault = useMemo(readUserDefaultAvatar, []);
   return useMemo(() => {

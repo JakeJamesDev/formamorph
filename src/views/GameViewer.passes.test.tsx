@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage, Entity } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The silent passes on a mounted game: what the status row shows, what a diary request carries, what a regenerate writes. */
 
@@ -66,7 +67,7 @@ function stubEndpoint(held: ReadonlySet<Kind>) {
 let seedHistory: (history: ChatMessage[]) => void;
 let textEditsNow: () => Record<string, unknown>;
 function Seed() {
-  const { setFullMessageHistory, turnTextEdits } = useGameplay();
+  const { setFullMessageHistory, turnTextEdits } = useTestGameplay();
   seedHistory = setFullMessageHistory;
   textEditsNow = () => turnTextEdits;
   return null;

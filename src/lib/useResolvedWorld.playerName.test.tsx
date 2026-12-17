@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { samplePlacement } from '@/lib/entityPlaces';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider } from '@/contexts/GameplayContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -13,11 +13,12 @@ import { useEntityTextResolver } from '@/lib/usePlaceholderResolver';
 import { drawNewGameOpening } from '@/lib/newGameOpening';
 import { worldFixture } from '@/test/gamePanels';
 import type { Entity } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
   world: ReturnType<typeof useResolvedWorld>;
   viewEntityText: ReturnType<typeof useEntityTextResolver>;
@@ -25,7 +26,7 @@ interface Live {
 
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
   expose({
-    gameplay: useGameplay(), gameData: useGameData(), world: useResolvedWorld(), viewEntityText: useEntityTextResolver(),
+    gameplay: useTestGameplay(), gameData: useGameData(), world: useResolvedWorld(), viewEntityText: useEntityTextResolver(),
   });
   return null;
 };

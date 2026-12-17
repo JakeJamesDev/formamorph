@@ -2,19 +2,20 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, renderHook } from '@testing-library/react';
-import { GameplayProvider, useGameplay, usePlaythroughStore } from './GameplayContext';
+import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
 import { KEPT_ON_TURN_RESTORE } from '@/lib/saveCodec';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 /** Mounts one game and hands back its context and its store. */
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
+  let live: TestGameplay | null = null;
   let store: PlaythroughStore | null = null;
-  const Expose = () => { live = useGameplay(); store = usePlaythroughStore(); return null; };
+  const Expose = () => { live = useTestGameplay(); store = usePlaythroughStore(); return null; };
   const view = render(
     <GameDataProvider>
       <PlaceholderSessionProvider>
@@ -24,7 +25,7 @@ const mount = () => {
   );
   const read = () => {
     if (!live || !store) throw new Error('contexts not available');
-    return { play: live as ReturnType<typeof useGameplay>, store: store as PlaythroughStore };
+    return { play: live as TestGameplay, store: store as PlaythroughStore };
   };
   return { read, unmount: view.unmount };
 };

@@ -6,12 +6,12 @@ import { modelHasControls, useAvatarEditTarget } from '@/lib/useAvatarEdit';
 import { AvatarEditDialog } from './AvatarEditDialog';
 import { CornerButton } from './EntityVisual';
 import { COLOR_CHANNELS } from '@/lib/avatarLook';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { useVrmSourceUrl } from '@/lib/useVrmSourceUrl';
 import { useAvatarMorphs, useViewLook } from '@/lib/useEntityStatMorphs';
 import type { VrmSource } from '@/lib/vrmResolver';
 import VRMViewer, { type VRMCapabilities } from '@/views/VRMViewer';
 import type { Entity } from '@/types';
+import { usePlayPage, useViewed } from '@/contexts/usePlayView';
 
 /**
  * An entity's Avatar in play. The played side wears the save's customization, with the player's active stats on
@@ -27,7 +27,8 @@ export function EntityAvatar({ entity, source, played, resolving, devRouteHost }
   devRouteHost?: boolean;
 }) {
   const { t } = useTranslation('play');
-  const { viewCharacterData, isViewingPast } = useGameplay();
+  const { isViewingPast } = usePlayPage();
+  const viewCharacterData = useViewed('characterData');
   const look = useViewLook(entity, played);
   const custom = played ? viewCharacterData : null;
   const { url, resolving: urlResolving } = useVrmSourceUrl(source);

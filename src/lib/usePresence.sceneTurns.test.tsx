@@ -1,11 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePresence } from '@/lib/usePresence';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { Presence } from '@/lib/presence';
 import type { ChatMessage, Entity } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Presence rebuilds only when the recent scene turns change (Q6), not on every history write. */
 
@@ -18,9 +19,9 @@ vi.mock('react-toastify', () => ({
 
 const pell: Entity = { id: 'pell', name: 'Pell', kind: 'unique', knownIn: ['harbor'], aiDescription: 'A lamplighter.' };
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let presence: Presence | null = null;
-const Probe = () => { live = useGameplay(); presence = usePresence(); return null; };
+const Probe = () => { live = useTestGameplay(); presence = usePresence(); return null; };
 const gameplay = () => { if (!live) throw new Error('no gameplay yet'); return live; };
 const seen = () => { if (!presence) throw new Error('no presence yet'); return presence; };
 

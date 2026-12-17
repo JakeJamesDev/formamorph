@@ -2,8 +2,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Entity, PlayerStat, Script, Stat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-rolled Inventory pass pays under the Stat Enabled gates the turn's pass paid under (Q40). */
 
@@ -20,9 +21,9 @@ const number = (id: string, name: string, value: number, over: Partial<PlayerSta
 const funds = () => number('funds', 'Funds', 50, { enabledWhen: whenCalm });
 const script = (timing: Script['timing'], code: string): Script => ({ id: `${timing}-script`, timing, code });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {

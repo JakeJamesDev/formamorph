@@ -4,13 +4,14 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { pageTurnId } from '@/lib/actionAttachments';
 import { toggleHidden } from '@/lib/actionList';
 import { defaultActionListPrompt } from '@/components/game/GamePrompts';
 import type { Item, Placement, PlayerStat, Slot, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Sending the Action List: shown entries reach the narration request, the sent page keeps the list (ticket 02). */
 
@@ -33,8 +34,8 @@ const world: World = {
   bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

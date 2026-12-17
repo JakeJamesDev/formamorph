@@ -4,11 +4,12 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { defaultActionListPrompt } from '@/components/game/GamePrompts';
 import type { Item, Placement, Slot, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A turn that fails or is stopped keeps the listed actions it was sent with (ticket 09). */
 
@@ -31,8 +32,8 @@ const world: World = {
   bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

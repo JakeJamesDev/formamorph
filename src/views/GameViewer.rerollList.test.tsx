@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Entity, GameLocation, GameState, Item, Placement, PlayerStat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A stat re-roll of the latest turn lands every live Listed Action again, in list order (Q16). */
 
@@ -42,8 +43,8 @@ const world: World = {
   connections: [{ id: 'quay', a: 'harbor', b: 'market', aToB: {}, bToA: {} }],
 } as World;
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

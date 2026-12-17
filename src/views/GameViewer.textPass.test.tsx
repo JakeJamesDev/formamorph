@@ -2,11 +2,12 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn as playMoveTurn } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { migrateEntityRoutine } from '@/lib/version';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { Entity, GameLocation, Item, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The schema passes on a mounted game: an endpoint that refused a response schema gets each pass's text request. */
 
@@ -80,9 +81,9 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

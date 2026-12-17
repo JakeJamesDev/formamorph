@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import raw from '@/defaultworlds/emberwatch.json?raw';
 import { renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { balanceOf } from '@/lib/currency';
 import { migrateWorld } from '@/lib/version';
@@ -11,6 +11,7 @@ import { resolveOwners } from '@/lib/owners';
 import { settleDefaults, switchTrait } from '@/lib/traitGates';
 import type { SlotOwner } from '@/lib/bodies';
 import type { Entity, PersonaRef, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Emberwatch's purses on a mounted new game: Placements seed them, and class and race scripts add at game start. */
 
@@ -30,8 +31,8 @@ const NONE: PersonaRef = { source: 'none' };
 const money = world.currencies![0];
 const YOU: SlotOwner = { kind: 'you' };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const balance = (owner: SlotOwner) => {
   if (!live) throw new Error('no gameplay yet');
   return balanceOf(money, owner, { instances: live.itemInstances, placements: world.placements ?? [], globalStats: [], statsOf: () => [] });

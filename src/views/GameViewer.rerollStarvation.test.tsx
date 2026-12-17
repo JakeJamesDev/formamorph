@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { phValues } from '@/test/placeholderValues';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { closedTurns } from '@/lib/memoryView';
 import type { Entity, PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-roll reads the starvation threshold from the pre-turn stats, as the turn did (Q11, Q28). */
 
@@ -21,9 +22,9 @@ const number = (id: string, name: string, value: number): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [] });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {

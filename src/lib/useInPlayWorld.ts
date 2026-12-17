@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { evaluateGates, offStatsOf, sameVerdicts, statGateHolders, type GateVerdicts } from '@/lib/inPlayGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
@@ -11,6 +10,8 @@ import { playGateInput, type GateMoment } from '@/lib/statGates';
 import { daypartAt } from '@/lib/gameClock';
 import { usePlayOpening } from '@/lib/usePlayOpening';
 import type { GateInput } from '@/lib/traitGates';
+import { useCalendar, usePlayPage, useViewed } from '@/contexts/usePlayView';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /** The verdicts and the gate input they came from: the same pair while the ids the verdicts switch off and lock
  *  stay the same. */
@@ -24,10 +25,17 @@ function useSameVerdicts(next: { verdicts: GateVerdicts; gate: GateInput | undef
  *  traits, stats, items, clock and Option values, as play read them then. */
 export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
   const { traits, traitGroups, playEntities, items, options, playStats } = useGameData();
-  const {
-    isViewingPast, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats, viewWorldOptionValues, viewItemInstances,
-    viewGameTime, viewWeather, calendar,
-  } = useGameplay();
+  const { isViewingPast } = usePlayPage();
+  const viewTraits = useViewed('globalTraits');
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewStats = useViewed('globalStats');
+  const viewEntityStats = useViewed('entityStats');
+  const viewWorldOptionValues = useViewed('worldOptionValues');
+  const viewItemInstances = useViewed('itemInstances');
+  const viewGameTime = useViewed('gameTime');
+  const viewWeather = useViewed('weather');
+  const calendar = useCalendar();
   const personaRef = usePlaythroughSlice('personaRef');
   const opening = usePlayOpening();
   const holders = useMemo(() => statGateHolders(playStats, playEntities), [playStats, playEntities]);
@@ -46,7 +54,7 @@ export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
 /** The entities in play beyond the world's own, and every holder with a gated stat. */
 function useGateCast() {
   const { playEntities, traits, traitGroups, playStats } = useGameData();
-  const { libraryPersona } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const library = useMemo(
     () => gateLibraryOf({ traits, traitGroups, playEntities }, libraryPersona, discoveredEntities),
@@ -71,7 +79,7 @@ export function useStatGatesOffAt(): (moment: GateMoment) => StatGatesOff {
 /** The In-Play World for the playthrough in state: the one place a hook below GameViewer takes entity and location verdicts from. */
 export function useInPlayWorld(): InPlayWorld {
   const { locations, connections, playEntities, traits, traitGroups, items, options } = useGameData();
-  const { calendar } = useGameplay();
+  const calendar = useCalendar();
   const personaRef = usePlaythroughSlice('personaRef');
   const globalStats = usePlaythroughSlice('globalStats');
   const globalTraits = usePlaythroughSlice('globalTraits');

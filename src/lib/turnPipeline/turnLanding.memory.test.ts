@@ -242,7 +242,7 @@ describe('a replayed script\'s scene writes', () => {
     expect(fake.effectTimes).toEqual(landed.effectTimes);
     expect(fake.effectTimes).toEqual([11, 12]);
     expect(fake.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(landed.argsOf('runEffectTicks')?.slice(1, 3));
-    for (const step of ['moveByCode', 'takeEarlyGo', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer', 'weatherChange'] as const) {
+    for (const step of ['set:currentLocation', 'set:earlyGo', 'offerEntityMoves', 'set:uniqueStates', 'clearMoveOffer', 'weatherChange'] as const) {
       expect(fake.steps(), step).not.toContain(step);
     }
     // The clock lands at the turn's end, sent at 10 plus its two stored hours; the replay's 600 minutes add none.

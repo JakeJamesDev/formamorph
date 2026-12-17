@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
@@ -34,6 +34,7 @@ import { formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { NotebookPen, ScrollText } from 'lucide-react';
 import { MemoryDiaryView, Slot, type DiaryEntryActions } from './MemoryDiaryView';
+import { useCalendar } from '@/contexts/usePlayView';
 
 /**
  * The Memory Manager: the full surface for the story's long-term memory. The side panel stays the
@@ -89,7 +90,7 @@ export const MemoryManagerModal = ({
   /** Re-run the diary pass for one turn and name, as `onRegenerate` does for a memory. */
   onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
 }) => {
-  const { calendar } = useGameplay();
+  const calendar = useCalendar();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const memoryPins = usePlaythroughSlice('memoryPins');
   const milestoneSelection = usePlaythroughSlice('milestoneSelection');

@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
@@ -14,13 +14,14 @@ import { placeAll, positionWorld } from '@/lib/positionPlay';
 import type { ChatMessage, Entity, GameLocation, UniqueStates, SaveRecord } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 
 const Expose = ({ expose }: { expose: (g: Gameplay) => void }) => {
-  expose(useGameplay());
+  expose(useTestGameplay());
   return null;
 };
 

@@ -56,7 +56,7 @@ describe('entity readers in play', () => {
     // The agreement test calls each of these; the scan pins the game view to the call.
     { reader: 'present ids', source: viewer, pattern: /presentEntityIds\(allEntities, liveStandings, loc\?\.id\)/ },
     { reader: 'scene roster override', source: viewer, pattern: /sceneRosterValues\(liveScene\(sceneLoc, box\), sceneLoc, sceneEntities, mention\)/ },
-    { reader: 'Inventory pass owners', source: viewer, pattern: /inventoryOwnersIn\(liveScene\(location, null\), location, discovered, standings\)/ },
+    { reader: 'Inventory pass owners', source: read('src/lib/turnPipeline/inventoryPassLanding.ts'), pattern: /inventoryOwnersIn\(reads\(\)\.chipScene\(location, null\), location, discovered, standings\)/ },
   ];
 
   // Readers of the authored world slice and of the runtime characters: each is handed the gated list.

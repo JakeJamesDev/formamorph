@@ -20,8 +20,9 @@ import { useSettleOnSaveLoad } from '@/lib/useSettleOnSaveLoad';
 import { PRE_EXPANSION_SHA, PRE_REFRESH_SHA, withoutAStat, worldAt } from '@/test/bundledRevisions';
 import type { ChatMessage, PersonaRef, Trait, World } from '@/types';
 import { GameDataProvider, useGameDataActions } from './GameDataContext';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A save made against a bundled world's older revision loads against the current file, and its load settle holds. */
 
@@ -48,7 +49,7 @@ const VERDICTS = { seen: ['turn-1'], selected: null };
 
 const playWorldOf = (world: World) => playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 interface Live {
   gameplay: Gameplay;
   /** The load settle's arguments on the live state, as the view hands them over. */
@@ -59,7 +60,7 @@ interface Live {
 
 /** The view's load settle: the real hook and the real settle, over the live state and `world`'s gates. */
 function Play({ world, expose, onSettle }: { world: World; expose: (live: Live) => void; onSettle: () => void }) {
-  const gameplay = useGameplay();
+  const gameplay = useTestGameplay();
   const { personaRef, itemInstances, itemEffects, bodies, gameTime, calendar, globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats } = gameplay;
   const { setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats, setItemInstances, setItemEffects, setBodies, gameStates, setGameStates } = gameplay;
   const { entities } = useMemo(() => playWorldOf(world), [world]);

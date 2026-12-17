@@ -1,9 +1,10 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords, putSaveRecord } from '@/components/modals/dbUtils';
 import type { Entity, GameState, Item, ItemInstance, Placement, SaveRecord, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Starting items on a mounted game: a new game seeds them, a loaded save never gains any (Q59, Q60). */
 
@@ -27,8 +28,8 @@ const placements: Placement[] = [
 const worldWith = (over: Partial<World> = {}): World =>
   ({ ...harborWorld({ entities: [ferryman] }), items: [lantern, oar], ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import type { Entity, ItemInstance, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An edit of a runtime item in the live game: it lists, Undo takes it back, and the entity popup reaches the same list. */
 
@@ -25,8 +26,8 @@ const glove = { id: 'glove', name: 'Leather Glove', description: 'Cracked hide.'
 const instance = (id: string, over: Partial<ItemInstance> = {}): ItemInstance =>
   ({ id, item: { kind: 'runtime', runtimeItemId: 'glove' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

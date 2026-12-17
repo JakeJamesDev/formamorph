@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import raw from '@/defaultworlds/rampage.json?raw';
 import savedRecord from '@/lib/__fixtures__/rampage-positions-save.json';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
@@ -21,13 +21,14 @@ import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import type { Connection, Entity, GameLocation, SaveRecord, WorldOverview } from '@/types';
 import { migrateWorld } from '@/lib/version';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 
 const Expose = ({ expose }: { expose: (g: Gameplay) => void }) => {
-  expose(useGameplay());
+  expose(useTestGameplay());
   return null;
 };
 

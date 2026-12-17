@@ -4,9 +4,10 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 import { phValues } from '@/test/placeholderValues';
 import { encodePlaceholderToken } from '@/lib/placeholders';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { migrateEntityRoutine } from '@/lib/version';
 import type { AITurnResult, Entity, GameLocation, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-roll's scripts read the places and the cast the turn's scripts read (Q13). */
 
@@ -49,9 +50,9 @@ const world = {
   ],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

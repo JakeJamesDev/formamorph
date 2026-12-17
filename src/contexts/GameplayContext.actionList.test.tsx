@@ -2,22 +2,23 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getAllSaveRecords, getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import type { ActionSnapshot, ListedAction, ListedActionFacts } from '@/lib/actionList';
 import type { ChatMessage, PlayerStat, SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-const Expose = ({ expose }: { expose: (g: ReturnType<typeof useGameplay>) => void }) => {
-  expose(useGameplay());
+const Expose = ({ expose }: { expose: (g: TestGameplay) => void }) => {
+  expose(useTestGameplay());
   return null;
 };
 
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
+  let live: TestGameplay | null = null;
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>
@@ -37,7 +38,7 @@ const tonicUse: ListedActionFacts = { kind: 'use', item: { key: 'tonic', name: '
 const history: ChatMessage[] = [{ role: 'user', content: 'Look around.' }, { role: 'assistant', content: 'A quiet harbor.' }];
 
 /** A live list whose snapshots carry the history, as `saveCurrentGameState` returns it. */
-function liveList(live: () => ReturnType<typeof useGameplay>): ListedAction<ActionSnapshot>[] {
+function liveList(live: () => TestGameplay): ListedAction<ActionSnapshot>[] {
   const snapshot: ActionSnapshot = { state: { ...live().saveCurrentGameState(), fullMessageHistory: history }, persona: null };
   return [
     { id: 'a', facts: tonicUse, count: 2, hidden: false, snapshots: [snapshot, snapshot] },

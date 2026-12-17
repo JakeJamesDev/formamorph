@@ -3,10 +3,12 @@ import 'fake-indexeddb/auto';
 import { useLayoutEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, screen, cleanup } from '@testing-library/react';
-import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
+import { GameplayProvider, useGameplay, usePlaythroughStore } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
-import { usePlaythroughSlice, usePlaythroughSliceOptional } from './usePlaythroughSlice';
+import { usePlaythroughSelector, usePlaythroughSlice, usePlaythroughSliceOptional } from './usePlaythroughSlice';
+import { useViewed } from './usePlayView';
+import { stat } from '@/test/scriptLandingFixture';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -63,5 +65,55 @@ describe('usePlaythroughSlice', () => {
     const Clock = () => <><output>{usePlaythroughSlice('gameTime')}</output><Writer /></>;
     mount(<Clock />);
     expect(screen.getByRole('status')).toHaveTextContent('5');
+  });
+});
+
+describe('the per-value play hooks', () => {
+  it('re-render a viewed-stats reader on its slice and its page only', () => {
+    let renders = 0;
+    const Stats = () => {
+      renders++;
+      return <output>{useViewed('globalStats').map((s) => s.value).join(',')}</output>;
+    };
+    const store = mount(<Stats />);
+    act(() => { store().set('globalStats', [stat({ id: 'vigor', name: 'Vigor', value: 4 })]); });
+    expect(screen.getByRole('status')).toHaveTextContent('4');
+    const settled = renders;
+    act(() => { store().set('weather', 'storm'); });
+    act(() => { store().set('gameTime', 9); });
+    act(() => { store().set('playerNotes', 'A note.'); });
+    expect(renders).toBe(settled);
+  });
+
+  it('re-render a selector reader only when its value changes', () => {
+    let renders = 0;
+    const Turns = () => {
+      renders++;
+      return <output>{usePlaythroughSelector((s) => s.fullMessageHistory.length)}</output>;
+    };
+    const store = mount(<Turns />);
+    act(() => { store().set('fullMessageHistory', [{ role: 'user', content: 'Wave.' }]); });
+    expect(screen.getByRole('status')).toHaveTextContent('1');
+    const settled = renders;
+    act(() => { store().set('fullMessageHistory', [{ role: 'user', content: 'Wave again.' }]); });
+    act(() => { store().set('weather', 'storm'); });
+    expect(renders).toBe(settled);
+  });
+
+  it('leave a GameplayContext reader alone on every slice write', () => {
+    let renders = 0;
+    const Tab = () => {
+      renders++;
+      return <output>{useGameplay().activeTab}</output>;
+    };
+    const store = mount(<Tab />);
+    const settled = renders;
+    act(() => {
+      store().set('gameTime', 9);
+      store().set('globalStats', [stat({ id: 'vigor', name: 'Vigor', value: 4 })]);
+      store().set('fullMessageHistory', [{ role: 'user', content: 'Wave.' }]);
+    });
+    act(() => { store().set('weather', 'storm'); });
+    expect(renders).toBe(settled);
   });
 });

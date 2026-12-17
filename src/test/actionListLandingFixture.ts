@@ -1,7 +1,7 @@
 /**
  * The Action List Runner over its own Playthrough Store and the module's real handlers, for tests at the module's
- * interface. The play reads are the real ones over a small world; the effects and GameplayContext's follower writers
- * record their calls. No world script runs.
+ * interface. The play reads are the real ones over a small world; the effects record their calls. No world script
+ * runs.
  */
 import { actionItemKey } from '@/lib/actionList';
 import { actionListOver } from '@/lib/actionListLanding';
@@ -72,7 +72,7 @@ export interface ListFixture {
   runner: ActionListRunner;
   store: PlaythroughStore;
   state(): PlaythroughState;
-  /** The effect and follower-writer calls in order, by name. */
+  /** The effect calls in order, by name. */
   calls: string[];
   /** The play signal each clock edit landed under. */
   clockSignals: (AbortSignal | undefined)[];
@@ -122,10 +122,6 @@ export function listFixture(over: Partial<PlaythroughState> = {}): ListFixture {
     context: {
       world,
       viewingPast: () => flags.viewingPast,
-      followers: {
-        apply: () => { calls.push('followers:apply'); },
-        placeCast: () => { calls.push('followers:placeCast'); },
-      },
       clockLanding: (play) => {
         clockSignals.push(play);
         // `never`: the fake lands the clock edit's own steps, whatever its code-state type.

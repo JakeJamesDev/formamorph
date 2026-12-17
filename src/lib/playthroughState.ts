@@ -147,7 +147,20 @@ export interface PlaythroughState {
   traitCascade: TraitCascade | null;
   /** The story time an Effect application starts at, while a landing sets one; null reads the clock (R31). */
   effectTime: number | null;
+  /** Every runtime character id seen this session, so a follower write tells their positions from the world entities'. */
+  runtimeCharacterIds: readonly string[];
+  /** The offer's Go taken while its turn still commits: `pending` from the offer to the commit, `to` once Go lands. */
+  earlyGo: EarlyGo;
 }
+
+/** The move offer's Go while its turn still commits. */
+export interface EarlyGo {
+  pending: boolean;
+  to?: GameLocation;
+}
+
+/** No Go waits on a commit. */
+export const NO_EARLY_GO: EarlyGo = { pending: false };
 
 /** A new playthrough's state, before a start or a load writes it. */
 export const emptyPlaythrough = (): PlaythroughState => ({
@@ -219,6 +232,8 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   beforeBoxShare: NO_BOX_SHARE,
   traitCascade: null,
   effectTime: null,
+  runtimeCharacterIds: [],
+  earlyGo: NO_EARLY_GO,
 });
 
 export type PlaythroughStore = SliceStore<PlaythroughState>;

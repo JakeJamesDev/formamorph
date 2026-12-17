@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -10,17 +10,18 @@ import { getSaveRecord } from '@/components/modals/dbUtils';
 import EntityStorageService from '@/services/EntityStorageService';
 import { worldFixture } from '@/test/gamePanels';
 import type { Entity, GameState, PersonaRef, SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
   world: ReturnType<typeof useResolvedWorld>;
 }
 
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData(), world: useResolvedWorld() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData(), world: useResolvedWorld() });
   return null;
 };
 

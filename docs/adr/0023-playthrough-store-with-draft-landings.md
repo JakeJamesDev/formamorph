@@ -14,9 +14,9 @@ ADRs 0019 to 0022 moved the landing order out of the game view into four modules
 
 ## Decision
 
-The **Playthrough Store** is one module outside React. It holds one playthrough's runtime state as named slices. GameplayContext is a React view of it.
+The **Playthrough Store** is one module outside React. It holds one playthrough's runtime state as named slices. GameplayContext holds only UI state and the save and load calls.
 
-- **Scope.** Every field a save records, the per-save values included (the Action List, sent actions, memory pins, scene images and the like). Also the unsaved state the landings touch: bar deltas, held writes, the trait cascade, the Effect time, the script book, the context memory ids. UI state stays in React.
+- **Scope.** Every field a save records, the per-save values included (the Action List, sent actions, memory pins, scene images and the like). Also the unsaved state the landings touch: bar deltas, held writes, the trait cascade, the Effect time, the context memory ids, the runtime character ids and the early Go. UI state stays in React.
 - **One per mounted game.** Tests and the Test Bench make their own. No module-level store.
 - **Writes apply at once.** A step reads an earlier step's write with no render between them.
 - **Three draft rules.**
@@ -24,8 +24,9 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
   - Each run's land step uses one short draft with no await inside it. Nested, detached and parallel runs each land through their own, onto the latest state.
   - The live Turn Landing opens no draft. It writes the store step by step.
 - **Outside writes wait only on slices the stat re-roll wrote.** Those apply right after its draft commits or drops; a write to any other slice applies at once (Q31). A loaded save drops the open draft and its queue; it never waits.
+- **Panels read the store through per-value hooks.** Each hook re-renders its reader on the slices it reads and the page on show, never on the rest. The game view keeps no ref copy of a slice.
 - **Derived reads are pure.** The trait state, the gated world, live items, script memories and met entities are functions of the store state, the authored world and a named play context: the persona and library, the Drawn Opening, the calendar, the sent Options, the verbatim-turns setting and the translator. No landing waits for a render.
-- **Ports hold effects only.** Each landing takes the store or a draft, plus a port with effects outside the playthrough: AI requests, read-aloud, toasts, reveal timing, scene image requests, player prompts.
+- **Ports hold effects only.** Each landing takes the store or a draft, plus a port with effects outside the playthrough: AI requests, read-aloud, toasts, reveal timing, scene image requests, player prompts. A landing's play inputs hold no view helper over render state: where the cast stands comes from the derived reads, and the player's move, the follower book and the Inventory pass are store modules. The view binds the Inventory pass to the landing target and its effects. What a landing still takes from the view is run control: the turn count, the held and enabled choices, the stat gates, the After triggers, the name resolver and whether the player left. It also takes the running turn's own reads and the authored effects and items.
 - **Put-back by record.** The Running Turn records each slice's value from before its runs first wrote it, and a discard puts back only those. A Listed Action keeps today's snapshot shape, a named projection of the store; undo restores it and keeps the named kept slices.
 - **The Save Codec reads and writes the store whole.** Snapshots loaded from a save are written back as loaded. The saved bytes do not change.
 
@@ -52,4 +53,4 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
 
 **Discard by replacing the store from a snapshot at send.** It would erase what the player and background passes wrote during narration.
 
-**A store library.** A hand-rolled store over `useSyncExternalStore` is about a hundred lines and fits the save codec's slices. A library adds a dependency for no gain here.
+**A store library.** A hand-rolled store with a `setState` bridge for its hooks is about a hundred lines and fits the save codec's slices. A library adds a dependency for no gain here.

@@ -1,7 +1,7 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { useCallback, useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { bodyInForce, bodyPickEntities, bodySlots, type BodyPicks } from '@/lib/bodies';
 import { applyInventoryOps, instancesAt, type InventoryOp } from '@/lib/inventory';
@@ -16,6 +16,7 @@ import type { ActionListRunner } from '@/lib/actionListRunner';
 import type { ItemInstance } from '@/types';
 import type { InventoryTabProps } from './InventoryTab';
 import { useRuntimeItemEditing } from './useRuntimeItemEditing';
+import { usePlayLog, usePlayPage, useViewed } from '@/contexts/usePlayView';
 
 const NONE: never[] = [];
 
@@ -64,7 +65,9 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
   const items = data?.items ?? NONE;
   const slots = data?.slots ?? NONE;
   const bodies = data?.bodies ?? NONE;
-  const { viewItemInstances, addLogEntry, isViewingPast } = useGameplay();
+  const { isViewingPast } = usePlayPage();
+  const { addLogEntry } = usePlayLog();
+  const viewItemInstances = useViewed('itemInstances');
   const itemInstances = usePlaythroughSlice('itemInstances');
   const runtimeItems = usePlaythroughSlice('runtimeItems');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');

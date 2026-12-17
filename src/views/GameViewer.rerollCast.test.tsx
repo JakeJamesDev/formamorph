@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import type { Item, Placement, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A replayed script reads the discovered cast the turn started with, its records as the player left them (Q15, Q29). */
 
@@ -30,8 +31,8 @@ const WORLD: World = {
   ...harborWorld({ stats: [number('seen', 'Seen'), number('edited', 'Edited')] }), scripts: SCRIPTS, items: [tonic], placements,
 } as World;
 
-let play: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { play = useGameplay(); return null; };
+let play: TestGameplay | null = null;
+const Probe = () => { play = useTestGameplay(); return null; };
 const live = () => {
   if (!play) throw new Error('gameplay not mounted');
   return play;
@@ -105,7 +106,7 @@ async function rerollChoices() {
 const MORROW = 'Captain Morrow waves from the ferry.';
 const VANCE = 'Doctor Vance steps off the boat.';
 /** Rewrites the discovered cast as the player would. */
-const editCast = (edit: Parameters<ReturnType<typeof useGameplay>['setDiscoveredEntities']>[0]) => act(() => { live().setDiscoveredEntities(edit); });
+const editCast = (edit: Parameters<TestGameplay['setDiscoveredEntities']>[0]) => act(() => { live().setDiscoveredEntities(edit); });
 
 describe('a re-roll of a turn whose narration introduced a character', () => {
   it('replays the before box over the cast the turn started with, and keeps the character', async () => {

@@ -405,7 +405,7 @@ describe('a load sets the store whole', () => {
     const next = loadedStoreState(live, playthrough, locations);
     // A new slice fails here until a save field, a per-save value, a load reset or KEPT_ON_LOAD classes it.
     expect(Object.keys(next).sort()).toEqual(storeSlices);
-    expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds', 'traitCascade']);
+    expect(keptLive(next)).toEqual(['contextMemoryIds', 'earlyGo', 'isWaitingForAI', 'rehydratedMemoryIds', 'runtimeCharacterIds', 'traitCascade']);
   });
 
   it('clears the bar deltas and the Effect time, and keeps the trait cascade banner showing', async () => {

@@ -2,11 +2,12 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { useGameData } from '@/contexts/GameDataContext';
 import { readWorldPersona } from '@/lib/personaPick';
 import EntityStorageService from '@/services/EntityStorageService';
 import type { Entity, GameLocation, PlayerStat, Stat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Trait toggles, travel and persona switches on the Action List (ticket 04). */
 
@@ -33,9 +34,9 @@ const world: World = { ...harborWorld({ stats: [calm], entities: [ash, mira] }),
   connections: [{ id: 'quay', a: 'harbor', b: 'market', aToB: {}, bToA: {} }],
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let liveWorldId: string | null = null;
-const Probe = () => { live = useGameplay(); liveWorldId = useGameData().worldId; return null; };
+const Probe = () => { live = useTestGameplay(); liveWorldId = useGameData().worldId; return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

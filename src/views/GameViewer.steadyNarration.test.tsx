@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { narrationHash } from '@/lib/coref/mentionReadings';
 import { sseFrame } from '@/test/aiTextFixtures';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import type { Entity } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * With Character Mentions on, the narration renderer keeps its DOM through a turn: streamed choices and history
@@ -53,8 +54,8 @@ const FIRST = '"Welcome to the harbor,"';
 const SECOND = '"Mind the ropes."';
 const NARRATION = `Mira smiles. ${FIRST} she says. Someone behind her mutters, ${SECOND}`;
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

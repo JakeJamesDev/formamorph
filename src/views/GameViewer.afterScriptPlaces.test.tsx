@@ -7,9 +7,10 @@ import {
 } from '@/test/moveTurns';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Entity, GameLocation, PlayerStat, World } from '@/types';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** What an After the AI script reads of the places a turn settled, on a mounted game (Q212, Q218). */
 
@@ -60,9 +61,9 @@ const world = {
   }],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

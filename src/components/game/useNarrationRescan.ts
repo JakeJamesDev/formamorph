@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { narrationOf } from '@/lib/aiResponse';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
@@ -8,6 +8,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import { pageAssistantIndex, placeSnapshot } from '@/lib/turnHistory';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
 import type { Entity } from '@/types';
+import { usePlayPage } from '@/contexts/usePlayView';
 
 /**
  * The rescan a narration edit runs on save. It rebuilds the edited page's scene list in that page's snapshot,
@@ -15,7 +16,7 @@ import type { Entity } from '@/types';
  * store. Discovered entities are left alone: a name the edit removed only leaves the list.
  */
 export function useNarrationRescan({ entities, exclusions }: { entities: Entity[]; exclusions: CandidateExclusions }) {
-  const { totalPages } = useGameplay();
+  const { totalPages } = usePlayPage();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const gameStates = usePlaythroughSlice('gameStates');
   const visibleEntities = usePlaythroughSlice('visibleEntities');

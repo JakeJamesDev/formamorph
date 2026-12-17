@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords, getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { resolveDrawnOpening } from '@/lib/drawnOpening';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import type { ChatMessage, Entity, GameLocation, Opening, PlayerStat, SaveRecord, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Drawn Opening the save records: written at New Game, rewritten by a page-one re-roll, read back on load. */
 
@@ -35,9 +36,9 @@ const locationWorld = (): World => {
 };
 
 let history: ChatMessage[] = [];
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   history = play.fullMessageHistory;
   return null;
 }

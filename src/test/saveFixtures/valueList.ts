@@ -1,9 +1,10 @@
 // The capture harness's value list and the save fields' places in it; each map is exhaustive, so the typecheck catches a new value.
 
-import type { useGameplay } from '@/contexts/GameplayContext';
-import type { GameState, SaveRecord } from '@/types';
 
-type Gameplay = ReturnType<typeof useGameplay>;
+import type { GameState, SaveRecord } from '@/types';
+import { type TestGameplay } from '@/test/testGameplay';
+
+type Gameplay = TestGameplay;
 
 /** A provider value that is data, not an action. */
 export type ProviderValue = { [K in keyof Gameplay]: Gameplay[K] extends (...args: never[]) => unknown ? never : K }[keyof Gameplay];
@@ -49,7 +50,6 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   uniqueStates: 'state',
   genericStates: 'state',
   entityHides: 'state',
-  viewEntityFollowers: { leftOut: DERIVED },
   metEntities: 'state',
   seededOwnerIds: 'state',
   playedLibraryPersonaIds: 'state',
@@ -111,32 +111,23 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   totalPages: { leftOut: DERIVED },
   isViewingPast: { leftOut: DERIVED },
   viewStats: { leftOut: DERIVED },
-  viewTraits: { leftOut: DERIVED },
-  viewDisabledTraitIds: { leftOut: DERIVED },
-  viewOwnedTraits: { leftOut: DERIVED },
-  viewAppliedTraitValues: { leftOut: DERIVED },
   viewEntityStats: { leftOut: DERIVED },
-  viewBodies: { leftOut: DERIVED },
-  viewModifiers: { leftOut: DERIVED },
   viewItemInstances: { leftOut: DERIVED },
-  viewItemEffects: { leftOut: DERIVED },
   viewEntityStatChanges: { leftOut: DERIVED },
-  viewCodePins: { leftOut: DERIVED },
   viewWorldOptionValues: { leftOut: DERIVED },
-  viewMediaOverrides: { leftOut: DERIVED },
-  viewGenericStates: { leftOut: DERIVED },
   viewCharacterData: { leftOut: DERIVED },
-  viewVisibleEntities: { leftOut: DERIVED },
-  viewGameTime: { leftOut: DERIVED },
   viewWeather: { leftOut: DERIVED },
-  viewLocationId: { leftOut: DERIVED },
   viewChoices: { leftOut: DERIVED },
-  viewSelectedChoice: { leftOut: DERIVED },
-  viewContinueUsed: { leftOut: DERIVED },
-  viewStatChanges: { leftOut: DERIVED },
-  viewNotes: { leftOut: DERIVED },
   gameStates: 'state',
   playerNotes: 'state',
+  heldWrites: { leftOut: RUNTIME },
+  heldChanges: { leftOut: RUNTIME },
+  beforeBoxShare: { leftOut: RUNTIME },
+  traitCascade: { leftOut: RUNTIME },
+  effectTime: { leftOut: RUNTIME },
+  runtimeCharacterIds: { leftOut: RUNTIME },
+  earlyGo: { leftOut: RUNTIME },
+  userPage: { leftOut: RUNTIME },
   saveLoads: 'provider',
   lastSaveName: 'provider',
 };

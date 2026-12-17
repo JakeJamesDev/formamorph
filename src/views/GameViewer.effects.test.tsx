@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Effect, Entity, Item, Placement, PlayerStat, Trait, World } from '@/types';
 import { defaultEffectsPrompt } from '@/components/game/GamePrompts';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An item use that applies an Effect, in the live game: the Effects list, the log, and undo. */
 
@@ -28,8 +29,8 @@ const tonic: Item = { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], mo
 const placements: Placement[] = [{ id: 'p-tonic', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'tonic' } }];
 const world: World = { ...harborWorld({ entities: [ash] }), items: [tonic], effects: [steady], placements };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -3,12 +3,14 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { resolveAvatarLook, type AvatarLook, type LookStats } from '@/lib/avatarLook';
 import { statsInTreeOrder } from '@/lib/statGroupTree';
 import type { ColorChannel, Entity } from '@/types';
+import { useViewed } from '@/contexts/usePlayView';
 
 const NO_STATS: LookStats['stats'] = [];
 
 /** The stats and traits an entity's own Avatar reads, for the turn on screen: live, or paged back. */
 export function useEntityLookStats(entity: Pick<Entity, 'id' | 'stats' | 'statGroups'> | undefined): LookStats {
-  const { viewEntityStats, viewEntityStatEnabled, viewEntityLookTraits } = useGameplay();
+  const { viewEntityStatEnabled, viewEntityLookTraits } = useGameplay();
+  const viewEntityStats = useViewed('entityStats');
   const values = entity ? viewEntityStats[entity.id] : undefined;
   const enabled = entity ? viewEntityStatEnabled[entity.id] : undefined;
   const traits = entity ? viewEntityLookTraits[entity.id] : undefined;

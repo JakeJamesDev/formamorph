@@ -2,7 +2,7 @@ import { resolveSound, type SoundValue } from '@/lib/mediaSounds';
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import {
-  applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type InventoryOp, type ItemScriptEvent,
+  settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
@@ -14,7 +14,14 @@ import {
 import {
   activeUnderTraits, chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
 } from '@/lib/playScene';
-import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
+import { usePlaythroughSlice, usePlaythroughState } from '@/contexts/usePlaythroughSlice';
+import {
+  useCalendar, useCorrectedReadings, usePlayLog, usePlayPage, usePlaythroughDictionaries, useViewed, useViewLocationId,
+} from '@/contexts/usePlayView';
+import * as followerBook from '@/lib/followerBook';
+import { keepFollowerRows as keepStoredFollowerRows, movePlayer } from '@/lib/playerMove';
+import { inventoryPassOf } from '@/lib/turnPipeline/inventoryPassLanding';
+import { resetEntityStats as resetStoredEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
 import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type DraftLanding, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
@@ -32,7 +39,7 @@ import { openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { usePresence } from '@/lib/usePresence';
 import {
-  IN_SCENE_TURNS, hasStrangerFace, introducedIds, strangersInPlay, sceneAfterMove, strangerAliasesFromCast, withMet,
+  IN_SCENE_TURNS, hasStrangerFace, introducedIds, strangersInPlay, strangerAliasesFromCast, withMet,
 } from '@/lib/presence';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
@@ -47,7 +54,7 @@ import {
 } from "@/lib/hostedAi/cantFitTurn";
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
-import { useGameplay, usePlaythroughStore } from "@/contexts/GameplayContext";
+import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, mergeWorldWrites } from "@/lib/worldWrites";
 import { pruneScriptPins } from "@/lib/scriptPins";
@@ -59,15 +66,14 @@ import {
   type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from "@/lib/statCodeTurn";
 import {
-  fireSwitchRuns, sameInstances,
+  fireSwitchRuns,
 } from "@/lib/turnPipeline/scriptLandingBetweenTurns";
 import {
-  assembleScriptRun, codeStateOf, codeStateOver, landScriptRun, playthroughReadOf, runScriptRun, withReplayView,
-  type HeldItems, type LandedScriptRun, type ScriptLandingContext, type ScriptLandingMode, type PlaythroughRead, type PreTurnCodeState, type AuthoredData, type ScriptAssembly, type TurnCodeState,
+  assembleScriptRun, codeStateOf, landScriptRun, playthroughReadOf, runScriptRun, withReplayView,
+  type LandedScriptRun, type ScriptLandingContext, type ScriptLandingMode, type PlaythroughRead, type PreTurnCodeState, type AuthoredData, type ScriptAssembly, type TurnCodeState,
 } from "@/lib/turnPipeline/scriptLanding";
-import { commitGatedTraits, settleNow, writeTraitState } from "@/lib/turnPipeline/storeSettle";
-import { NO_BOX_SHARE } from "@/lib/playthroughState";
-import { deltasAdded } from "@/lib/statDeltaState";
+import { commitGatedTraits } from "@/lib/turnPipeline/storeSettle";
+import { NO_BOX_SHARE, NO_EARLY_GO } from "@/lib/playthroughState";
 import { latestPort } from "@/lib/latestPort";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
 import {
@@ -141,7 +147,7 @@ import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
 import { playStatWorld } from "@/lib/statLinks";
 import { traitSourcesOn } from "@/lib/bodySources";
 import { statsInTreeOrder } from "@/lib/statGroupTree";
-import { playedNames, type PersonaPick } from "@/lib/persona";
+import { type PersonaPick } from "@/lib/persona";
 import { resolveWorldPrompt, appliedWorldPrompt, worldPromptChipValues, useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { statTextFor } from "@/lib/statTextPrompts";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
@@ -159,7 +165,7 @@ import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, RuntimeItem, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, ItemInstance, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { narrationOf, storyText, stripReasoningLive, extractReasoning, extractReasoningLive } from "../lib/aiResponse";
@@ -202,7 +208,7 @@ import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, su
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
 import { chipValues, entityStatsField, playerEffectLines } from "../lib/chipValues/chipValues";
 import {
-  inventoryOwnersIn, liveChipScene, sceneRosterValues, useLiveChipScene, type LiveSceneSources, type SceneWrites,
+  liveChipScene, sceneRosterValues, useLiveChipScene, type LiveSceneSources, type SceneWrites,
 } from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
 import { toolCallStatus } from "../lib/tools/toolCallStatus";
@@ -315,9 +321,7 @@ import { scriptedFetch } from "../lib/scriptedFetch";
 import { turnChromeEnterMs } from "../lib/turnChrome";
 import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
 import { parseSlashCommand } from "../lib/slashCommands";
-import { appliedStatDeltas, sumDeltas } from "../lib/statChanges";
 import { currenciesSettle } from "../lib/currency";
-import type { TurnStory } from "../lib/currency/storyPrice";
 import type { OwnerId } from "../lib/scope";
 
 import { createStatRequest, keyedScene, readStatResponse, statAddress, type StatRequestSnapshot, type StatRequestTarget } from "../lib/statRequest";
@@ -352,7 +356,6 @@ import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/
 import { playedSideOf, type PlayedSideStats } from "../lib/starvation";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
 import { type CascadeReason, type TraitCascade } from "@/lib/cascadeReason";
-import type { TurnStatGates } from "../lib/statGates";
 import { NO_WORLD_OPTION_VALUES, optionValue, optionValueRef } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
 import { highlightSegments, HIGHLIGHT_PALETTE, type HighlightRule, type HighlightSegment } from "../lib/highlightUtils";
@@ -460,8 +463,6 @@ const newOpeningSession = (): OpeningSession => ({
   drawn: null, shown: [], cue: null, startLocationId: null,
 });
 
-/** What an Inventory pass applies over. */
-type InventoryPassFrom = HeldItems & { runtimeItems: readonly RuntimeItem[] };
 
 /** Whether two lists hold the same Item Instances. A commit stores an instance of the list, so identity can't say. */
 
@@ -778,168 +779,63 @@ const GameViewer = ({
   const worldStatPromptApplies = appliedWorldPrompt(worldOverview, 'statUpdates', declinedWorldPrompts) !== null;
 
   const {
-    setCharacterData,
-    setVisibleEntities,
-    setCurrentLocation,
-    setGlobalStats,
-    globalStats: rawGlobalStats,
-    globalTraits,
-    setGlobalTraits,
-    disabledTraitIds,
-    setDisabledTraitIds,
-    appliedTraitValues,
-    setAppliedTraitValues,
-    cascadeOffTraitIds,
-    setCascadeOffTraitIds,
-    ownedTraits,
-    setOwnedTraits,
-    entityStats,
-    setEntityStats,
-    setEntityStatBaseline,
-    resetEntityStats,
-    entityPositions,
-    setEntityPositions,
-    uniqueStates,
-    setUniqueStates,
-    genericStates,
-    entityHides,
-    setGenericStates,
-    setEntityHides,
-    currentBook,
-    applyFollowerState,
-    placeCast,
-    currentFollowers,
-    metEntities,
-    setMetEntities,
-    setSeededOwnerIds,
-    setPlayedLibraryPersonaIds,
-    strangerAliases,
-    setStrangerAliases,
-    setSelectedEntityId,
-    setCodePins,
-    loreToggles,
-    setLoreToggles,
-    mediaOverrides,
-    setMediaOverrides,
-    worldOptionValues,
-    setWorldOptionValues,
-    itemInstances,
-    setItemInstances,
-    itemEffects,
-    setItemEffects,
-    modifiers: modifierCopies,
-    setModifiers: setModifierCopies,
-    bodies,
-    setBodies,
-    runtimeItems,
-    setRuntimeItems,
-    statDeltas,
-    addLogEntry,
-    addSystemLogEntry,
-    setContextMemoryIds,
-    setRehydratedMemoryIds,
-    logEntries,
-    gameTime,
-    setGameTime,
-    startHour,
-    setStartHour,
-    weather,
-    setWeather,
-    playerStartLocationId,
-    setPlayerStartLocationId,
-    openingPlacement,
-    setOpeningPlacement,
-    calendar,
-    logsEndRef,
-    setChoices,
-    isGameStarted,
-    setIsGameStarted,
-    playerInput,
-    setPlayerInput,
-    isWaitingForAI,
-    setIsWaitingForAI,
-    isRevealingNarration,
-    setIsRevealingNarration,
-    setNarrationSettled,
-    fullMessageHistory,
-    setFullMessageHistory,
-    setDisplayedMessages,
-    currentPage,
-    setUserPage,
-    totalPages,
-    isViewingPast,
-    viewTraits,
-    viewDisabledTraitIds,
-    viewOwnedTraits,
-    viewEntityStats,
-    viewBodies,
-    viewLocationId,
-    gameStates,
-    visibleEntities,
-    setGameStates,
-    setPlayerLookStats,
-    setViewEntityStatEnabled,
-    setViewEntityLookTraits,
-    playerNotes,
-    setPlayerNotes,
-    saveGame,
-    autosaveGame,
-    loadGame,
-    saveLoads,
-    personaPending,
-    saveCurrentGameState,
-    loadGameState,
-    restoreFailed,
-    discoveredEntities,
-    setDiscoveredEntities,
-    suppressedCharacterNames,
-    setRuntimeDictionaries,
-    runtimeDictionaries,
-    playthroughDictionaries,
-    memoryPins,
-    setMemoryPins,
-    setEntityVisualPreference,
-    setEntityImageIndex,
-    setLocationImageIndex,
-    personaRef,
-    setPersonaRef,
-    milestoneSelection,
-    setMilestoneSelection,
-    turnTextEdits,
-    setTurnTextEdits,
-    memoryNotes,
-    setMemoryNotes,
-    contextMemoryIds,
-    rehydratedMemoryIds,
-    sceneImages,
-    setSceneImages,
-    actionAttachments,
-    setActionAttachments,
-    pendingAttachments,
-    setPendingAttachments,
-    actionList,
-    setActionList,
-    setItemRedos,
-    sentActions,
-    setSentActions,
-    setScriptTells,
-    mentionReadings,
-    setMentionReadings,
-    mentionCorrections,
-    setMentionCorrections,
-    correctedReadings,
-    openingAction: openingTurnAction,
-    setOpeningAction: setOpeningTurnAction,
-    drawnOpening,
-    setDrawnOpening,
-    itemInstances: heldItemInstances,
-    setActiveTab: setRightTab,
-    carriedSupporterCopy,
-    viewWeather,
-    viewGameTime,
-    libraryPersona,
+    setSelectedEntityId, logsEndRef, playerInput, setPlayerInput, isRevealingNarration, setIsRevealingNarration, setNarrationSettled,
+    setDisplayedMessages, setUserPage, setPlayerLookStats, setViewEntityStatEnabled, setViewEntityLookTraits, saveGame, autosaveGame,
+    loadGame, saveLoads, saveCurrentGameState, loadGameState, restoreFailed, setEntityImageIndex, setLocationImageIndex, pendingAttachments,
+    setPendingAttachments, setActiveTab: setRightTab,
   } = useGameplay();
   const playStore = usePlaythroughStore();
+  const {
+    globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats,
+    entityPositions, uniqueStates, genericStates, entityHides, metEntities, strangerAliases, loreToggles, mediaOverrides, worldOptionValues,
+    itemInstances, itemEffects, modifiers: modifierCopies, bodies, runtimeItems, logEntries, gameTime, startHour, weather,
+    playerStartLocationId, openingPlacement, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, visibleEntities, playerNotes,
+    discoveredEntities, suppressedCharacterNames, runtimeDictionaries, memoryPins, personaRef, milestoneSelection, turnTextEdits,
+    memoryNotes, contextMemoryIds, rehydratedMemoryIds, sceneImages, actionAttachments, actionList, sentActions, mentionReadings,
+    mentionCorrections, openingAction: openingTurnAction, drawnOpening, itemInstances: heldItemInstances, carriedSupporterCopy,
+  } = usePlaythroughState();
+  const {
+    characterData: setCharacterData, visibleEntities: setVisibleEntities, globalStats: setGlobalStats,
+    globalTraits: setGlobalTraits, disabledTraitIds: setDisabledTraitIds, appliedTraitValues: setAppliedTraitValues,
+    cascadeOffTraitIds: setCascadeOffTraitIds, ownedTraits: setOwnedTraits, entityStats: setEntityStats,
+    entityStatBaseline: setEntityStatBaseline, entityPositions: setEntityPositions, uniqueStates: setUniqueStates,
+    genericStates: setGenericStates, entityHides: setEntityHides, metEntities: setMetEntities, seededOwnerIds: setSeededOwnerIds,
+    playedLibraryPersonaIds: setPlayedLibraryPersonaIds, strangerAliases: setStrangerAliases, codePins: setCodePins,
+    loreToggles: setLoreToggles, mediaOverrides: setMediaOverrides, worldOptionValues: setWorldOptionValues,
+    itemInstances: setItemInstances, itemEffects: setItemEffects, modifiers: setModifierCopies, bodies: setBodies,
+    runtimeItems: setRuntimeItems, contextMemoryIds: setContextMemoryIds, rehydratedMemoryIds: setRehydratedMemoryIds,
+    gameTime: setGameTime, startHour: setStartHour, weather: setWeather, playerStartLocationId: setPlayerStartLocationId,
+    openingPlacement: setOpeningPlacement, choices: setChoices, isGameStarted: setIsGameStarted, isWaitingForAI: setIsWaitingForAI,
+    fullMessageHistory: setFullMessageHistory, gameStates: setGameStates, playerNotes: setPlayerNotes,
+    discoveredEntities: setDiscoveredEntities, memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference,
+    personaRef: setPersonaRef, milestoneSelection: setMilestoneSelection, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
+    sceneImages: setSceneImages, actionAttachments: setActionAttachments, actionList: setActionList, itemRedos: setItemRedos,
+    sentActions: setSentActions, scriptTells: setScriptTells, mentionReadings: setMentionReadings,
+    mentionCorrections: setMentionCorrections, openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening,
+  } = playStore.setters;
+  const statDeltas = useStatDeltaBars();
+  const { libraryPersona, personaPending } = useLibraryPersona();
+  const { addLogEntry, addSystemLogEntry } = usePlayLog();
+  const calendar = useCalendar();
+  const correctedReadings = useCorrectedReadings();
+  const playthroughDictionaries = usePlaythroughDictionaries();
+  const { currentPage, totalPages, isViewingPast } = usePlayPage();
+  const viewTraits = useViewed('globalTraits');
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewEntityStats = useViewed('entityStats');
+  const viewBodies = useViewed('bodies');
+  const viewWeather = useViewed('weather');
+  const viewGameTime = useViewed('gameTime');
+  const viewLocationId = useViewLocationId();
+  const currentBook = useCallback(() => followerBook.currentBook(playStore), [playStore]);
+  const currentFollowers = useCallback(() => followerBook.currentFollowers(playStore), [playStore]);
+  const applyFollowerState = useCallback((book: FollowerState) => followerBook.applyFollowerState(playStore, book), [playStore]);
+  const placeCast = useCallback((world: PositionWorld) => followerBook.placeCast(playStore, world), [playStore]);
+  const resetEntityStats = useCallback((values: EntityStatValues) => resetStoredEntityStats(playStore, values), [playStore]);
+  const setRuntimeDictionaries = useCallback(
+    (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => seedRuntimeDictionaries(playStore, books), [playStore],
+  );
   // The running stat re-roll's draft, while it is open.
   const rerollDraftRef = useRef<DraftLanding | null>(null);
   // Every run lands on the store through one short draft per land step, or in the stat re-roll's draft while it is open (Q31).
@@ -947,8 +843,6 @@ const GameViewer = ({
     storeLandTarget(playStore), () => (rerollDraftRef.current?.isOpen() ? rerollDraftRef.current.target : null),
   ));
   // The story clock a between-turn weather set reads for the nightfall rule.
-  const storyClockRef = useRef({ gameTime, calendar });
-  storyClockRef.current = { gameTime, calendar };
   const weatherOn = hasWeather(worldOverview.weather);
   // The drawn Opening or the world authored the start weather, so page one needs no Weather Pass. Not saved:
   // only the opening turn reads it.
@@ -1032,9 +926,8 @@ const GameViewer = ({
       codePins: state.codePins, loreToggles: state.loreToggles, mediaOverrides: state.mediaOverrides,
     });
   };
-  // The refs are set further down; a callout reads them only after a commit.
   const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH, (holderId, statId) =>
-    regenUnitOf((holderId === GLOBAL_STATS_HOLDER ? globalStatsRef.current : entityStatsRef.current[holderId])?.find((stat) => stat.id === statId) ?? {}));
+    regenUnitOf((holderId === GLOBAL_STATS_HOLDER ? playStore.get('globalStats') : playStore.get('entityStats')[holderId])?.find((stat) => stat.id === statId) ?? {}));
   const liveGate = useLiveGateInput();
   usePersonaNotice();
   // The authored slice inventory operations read, with every entity whose Body pick play reads.
@@ -1180,11 +1073,6 @@ const GameViewer = ({
     const ids = introducedIds(narration, allEntities, [...presentIdsAt(loc), ...currentFollowers()]);
     if (ids.length) setMetEntities((met) => withMet(met, ids));
   }, [presentIdsAt, allEntities, currentFollowers, setMetEntities]);
-  const metEntitiesRef = useRef(metEntities);
-  metEntitiesRef.current = metEntities;
-  // A turn's own cast writes ahead of the render, so its Inventory pass reads this turn's story aliases.
-  const strangerAliasesRef = useRef(strangerAliases);
-  strangerAliasesRef.current = strangerAliases;
   /** The met test for a met-in-play list, with the start rule for the played persona. */
   const metCheckFor = useCallback(
     (met: readonly string[]) => metTestOf(met, persona, locations, discoveredInPlay),
@@ -1459,10 +1347,10 @@ const GameViewer = ({
   const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
-    const turnId = tellTurnRef.current ?? latestTurnId(fullMessageHistoryRef.current);
+    const turnId = tellTurnRef.current ?? latestTurnId(playStore.get('fullMessageHistory'));
     // Through the land target: a re-roll's tells go into its draft, and a Stop drops them.
     if (turnId) landTarget.land((step) => step.set('scriptTells', (prev) => addTell(prev, turnId, tell)));
-  }, (text) => { toast.info(text); }))), [landTarget, playSignal]);
+  }, (text) => { toast.info(text); }))), [landTarget, playSignal, playStore]);
   // This turn's dictionary activation, computed at narration-assembly time and consumed by the narration
   // request's AI-context capture (reset per turn so a turn without one never reuses a stale report).
   const pendingDictionaryDebugRef = useRef<DictionaryDebug | null>(null);
@@ -1708,8 +1596,6 @@ const GameViewer = ({
   const [suggestedLocation, setSuggestedLocation] = useState<GameLocation | null>(null);
   // The entities whose "come along" waits on the offered move: Go brings them, Dismiss drops them.
   const entityOfferRef = useRef<EntityMoveOffer>(NO_ENTITY_OFFER);
-  // Go taken while the offering turn still commits: `pending` from the offer until the commit, `to` once Go lands.
-  const earlyGoRef = useRef<{ pending: boolean; to?: GameLocation }>({ pending: false });
   /** Where tracked entities and runtime characters stand, and their engine state. */
   const liveFollowerState = (): FollowerState => currentBook();
   // The story minute the clock reads now.
@@ -2302,7 +2188,7 @@ const GameViewer = ({
     read: playthroughReadNow,
     authored: () => authoredScriptData,
     calendar: () => calendar,
-    history: () => fullMessageHistoryRef.current,
+    history: () => playStore.get('fullMessageHistory'),
     priorHistory: () => fullMessageHistory.slice(0, -messagesPerPage),
     liveState: saveCurrentGameState,
     pageState: (page) => gameStates[page],
@@ -2328,7 +2214,7 @@ const GameViewer = ({
     gameTime: () => gameTime,
     runClock: () => runningTurnRef.current?.reads.clock ?? gameTime,
     inventoryPass: (ops, location, owners, base, from, world, gates) =>
-      inventoryPassOver(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
+      inventoryPass.over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
     playedSideFor,
     pinsFor,
     resolvePH: (text) => pinsNow().resolvePH(text),
@@ -2516,8 +2402,6 @@ const GameViewer = ({
     [turnTextEdits, memoryNotes],
   );
   const effectiveNotes = useMemo(() => activeNotes(memoryOverrides), [memoryOverrides]);
-  const turnTextEditsRef = useRef(turnTextEdits);
-  turnTextEditsRef.current = turnTextEdits;
   /** The memory fields the turn flow reads, from the store or the open re-roll draft. */
   const heldMemory = (): MemoryFields => {
     const state = landTarget.state();
@@ -2743,9 +2627,6 @@ const GameViewer = ({
     [entityInForceUnder, gatedWorld],
   );
   const statEntities = useMemo(() => statOwnerEntities(codeEntities), [codeEntities]);
-  // The latest committed entity stats, which the turn callbacks read as they read `rawGlobalStatsRef`.
-  const entityStatsRef = useRef(entityStats);
-  entityStatsRef.current = entityStats;
   // The entities whose stats are the player's: the played one, and the Custom Persona entity whose traits are.
   const playedEntities = useMemo(
     () => personaEntities(persona?.entity, traitEntities, personaRef), [persona, traitEntities, personaRef],
@@ -2977,13 +2858,13 @@ const GameViewer = ({
   /** The `turn` a run between turns reads: no action, and the last finished turn. While a turn runs, its page
    *  and choices read empty until its reply lands (Q22). */
   const betweenTurnsRead = useCallback((): SandboxTurn => {
-    const history = fullMessageHistoryRef.current;
+    const history = playStore.get('fullMessageHistory');
     const turnRead = runningTurnRef.current?.reads.turn;
     const reply = turnRead
       ? { narration: turnRead.narration, choices: turnRead.choices }
       : turnReply(parseTurnContent(history.findLast((message) => message.role === "assistant")?.content ?? ""));
     return underChoicesSetting({ action: "", number: closedTurns(history), ...reply }, choicesEnabledRef.current);
-  }, []);
+  }, [playStore]);
   /** The turn in progress as a run reads it, else the between-turns read. */
   const currentTurnRead = useCallback(
     (): SandboxTurn => {
@@ -3300,23 +3181,11 @@ const GameViewer = ({
       turnSeq: () => turnSeqRef.current,
       choicesEnabled: () => choicesEnabledRef.current,
       afterTriggers,
-      positionWorldAt,
-      inventoryOwnersAt,
-      landInventoryPass: (ops, location, owners, base, totals, told, gates, story) =>
-        landInventoryPass(ops, location, owners, base, { ...playReadsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story),
+      inventoryOwnersAt: inventoryPass.ownersAt,
+      landInventoryPass: (ops, location, owners, base, totals, told, gates, story, sent) =>
+        inventoryPass.land(ops, location, owners, base, { ...playReadsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story, sent),
       // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
       statGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
-      moveByCode: (target) => {
-        // The landing reports this move's Weather Change with the turn's weather.
-        changeLocation(target, { reportWeather: false });
-        addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: target.name }));
-      },
-      takeEarlyGo: () => {
-        const to = earlyGoRef.current.to;
-        earlyGoRef.current = { pending: false };
-        return to;
-      },
-      placeFollowers: applyFollowerState,
       resolvePH: (text) => pinsNow().resolvePH(text),
       hasLeft: () => !mounted.current || play.aborted,
     },
@@ -3378,7 +3247,7 @@ const GameViewer = ({
     if (commit.suggestedLocation && !outputMoved) {
       const target = turn.destinations.find((loc) => loc.name === commit.suggestedLocation);
       if (target) {
-        earlyGoRef.current = { pending: true };
+        playStore.set('earlyGo', { pending: true });
         setSuggestedLocation(target);
       }
     }
@@ -3604,7 +3473,7 @@ const GameViewer = ({
       setChoicesReady(false);
       setSuggestedLocation(null);
       entityOfferRef.current = NO_ENTITY_OFFER;
-      earlyGoRef.current = { pending: false };
+      playStore.set('earlyGo', NO_EARLY_GO);
       // Stamp a stable id for this turn, written into its assistant JSON (powers the digest apply-guard).
       currentTurnIdRef.current = randomUUID();
       // The attachments leave the action box with the text, and the turn keeps the ones it may carry.
@@ -3643,7 +3512,7 @@ const GameViewer = ({
       Object.assign(running.reads, { location: turnLocation, memories: playReadsNow().scriptMemories(), turn: turnRead });
       if (isOpeningTurn) setOpeningTurnAction(turnRead.action);
       const { written: beforeBox, world: beforeWorld } = await runBeforeAI(
-        rawGlobalStatsRef.current, { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current,
+        playStore.get('globalStats'), { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current,
         { signal, landing: ownRuns },
       );
       // A loaded save took the turn's place, or the player stopped it.
@@ -3842,7 +3711,6 @@ const GameViewer = ({
         setVisibleEntities(reading.visibleEntities);
         const plannedCast = sceneCast;
         if (plannedCast) {
-          strangerAliasesRef.current = strangerAliasesFromCast(strangerAliasesRef.current, plannedCast, allEntities, isMetAtStart);
           setStrangerAliases((prev) => strangerAliasesFromCast(prev, plannedCast, allEntities, isMetAtStart));
         }
         return planHasPass(plan, "narratedMove") ? {} : settlePlace();
@@ -4265,11 +4133,6 @@ const GameViewer = ({
     setUserPage(page >= totalPages ? null : page);
   };
 
-  // Latest committed stats, so off-render derivations (below) don't rely on a stale closure.
-  const globalStatsRef = useRef(globalStats);
-  globalStatsRef.current = globalStats;
-  const rawGlobalStatsRef = useRef(rawGlobalStats);
-  rawGlobalStatsRef.current = rawGlobalStats;
   // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
   const startActionTotals = useCallback(() => actionTotals(addLogEntry), [addLogEntry]);
   // Bumped when a listed action is undone, so item runs it started land nothing.
@@ -4807,7 +4670,7 @@ const GameViewer = ({
     // eslint-disable-next-line no-restricted-syntax -- a timing id, not text
     base: TurnCodeState | null, timing: RunTiming = 'before', landing?: TurnScriptsLanding,
   ) => {
-    const stats = base?.globalStats ?? rawGlobalStatsRef.current;
+    const stats = base?.globalStats ?? playStore.get('globalStats');
     const elapsedHours = runningTurnRef.current?.reads.clock ?? gameTime;
     return prepareStatCode(stats, stats, [], { deltaHours: 0, elapsedHours, calendar }, base ?? undefined, timing, { landing });
   };
@@ -5234,11 +5097,7 @@ const GameViewer = ({
 
   const sendGameActionRef = useRef(sendGameAction);
   sendGameActionRef.current = sendGameAction;
-  const isGameStartedRef = useRef(isGameStarted);
-  isGameStartedRef.current = isGameStarted;
-  const historyRef = useRef(fullMessageHistory);
-  historyRef.current = fullMessageHistory;
-  useBaselineTestHook(debugTurnsRef, sendGameActionRef, abortControllerRef, isGameStartedRef, historyRef);
+  useBaselineTestHook(debugTurnsRef, sendGameActionRef, abortControllerRef, playStore);
 
   // The Background Pass Queue runs the discover, digest, diary and milestone passes between turns. It lives
   // as long as the view: leaving the game disposes it, which cancels its running passes.
@@ -5304,8 +5163,6 @@ const GameViewer = ({
     });
   }, [passQueue, settledHistory, parseEffectiveTurns, milestoneSelection, memoryPins, isWaitingForAI, sceneImageJob, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, allEntities, suppressedCharacterNames, runtimeItems, readingNames, memoryNarration, turnTextEdits]);
 
-  const fullMessageHistoryRef = useRef(fullMessageHistory);
-  fullMessageHistoryRef.current = fullMessageHistory;
 
   // Scripts ask the player through the inline prompt line while the game is mounted.
   useScriptPromptListener(scriptPrompts);
@@ -5336,13 +5193,13 @@ const GameViewer = ({
     try {
       const run = await passQueue.runForeground(async (queueSignal): Promise<string | null> => {
         // Read at start: a pass that ran first may have written this turn's digest.
-        const target = digestTarget(fullMessageHistoryRef.current, turnId);
+        const target = digestTarget(playStore.get('fullMessageHistory'), turnId);
         if (!target) return null;
         const digest = await sendAiRequestRef.current({ ...buildDigestRequestRef.current(target), signal: queueSignal });
         const trimmed = (digest ?? "").trim();
         if (!trimmed || queueSignal.aborted || !mounted.current) return null;
         // The fresh digest replaces the AI's text only; the turn's `memories.append` lines still follow it.
-        const codeMemory = parsedTurnById(fullMessageHistoryRef.current, turnId)?.codeMemory;
+        const codeMemory = parsedTurnById(playStore.get('fullMessageHistory'), turnId)?.codeMemory;
         return turnMemory({ summary: trimmed, codeMemory }) ?? trimmed;
       }, signal);
       return run ? run.value : undefined;
@@ -5359,7 +5216,7 @@ const GameViewer = ({
     if (!passQueue) return null;
     try {
       const run = await passQueue.runForeground(async (queueSignal): Promise<string | null> => {
-        const input = diaryPassInput(fullMessageHistoryRef.current, turnId, name, memoryNarrationRef.current);
+        const input = diaryPassInput(playStore.get('fullMessageHistory'), turnId, name, memoryNarrationRef.current);
         if (!input) return null;
         const reply = await sendAiRequestRef.current({ ...buildDiaryRequestRef.current(input.target), signal: queueSignal });
         const entry = input.scrub(reply ?? "").trim();
@@ -5461,8 +5318,8 @@ const GameViewer = ({
     const name = entity.name;
     const fallback = selectRegenFallback({ characterDiaries, memoryDigests });
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
-    const history = fullMessageHistoryRef.current;
-    const appearances = collectAppearances(history, name, record?.sourceTurnId, turnTextEditsRef.current);
+    const history = playStore.get('fullMessageHistory');
+    const appearances = collectAppearances(history, name, record?.sourceTurnId, playStore.get('turnTextEdits'));
 
     // The closest memories rank against who the character is now.
     const queryVec = await embedForRewrite({
@@ -5478,7 +5335,7 @@ const GameViewer = ({
       appearances,
       sourceTurnId: record?.sourceTurnId,
       fallback,
-      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, turnTextEditsRef.current) : undefined,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits')) : undefined,
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
@@ -5493,7 +5350,7 @@ const GameViewer = ({
     });
     if (signal.aborted) return null;
     return cleanDiscoveredDescription(response ?? "", name) || null;
-  }, [discoveredEntities, characterDiaries, memoryDigests]);
+  }, [discoveredEntities, characterDiaries, memoryDigests, playStore]);
 
   const regenerateDiscoveredDescription = useCallback(
     async (entity: Entity, signal: AbortSignal): Promise<string | null | undefined> => {
@@ -5575,7 +5432,6 @@ const GameViewer = ({
   listContextRef.current = {
     world: playWorld,
     viewingPast: () => isViewingPast,
-    followers: { apply: applyFollowerState, placeCast },
     clockLanding: (play) => turnLandingOf(null, () => [], playStore.get('runtimeItems'), play),
   };
   const listEffectsRef = useRef<ActionListEffects | null>(null);
@@ -5657,111 +5513,14 @@ const GameViewer = ({
     statEffectItems(landTarget.state().itemInstances, worldItems, { locationId: location?.id, entityIds: liveScene(location, null).presentIds })
       .map((item) => pinsNow().resolvePH(item.name));
 
-  /** The trait state the turn's stat commit starts from: `base`'s fields over the live state. */
-  const traitStateOver = (base: TurnCodeState | null): TraitRuntimeState => codeStateOver(base, playReadsNow().traitState(), traits);
 
-  /** Q62: the owners at `location` after the turn's moves (live positions when none are given), and who the
-   *  turn discovered. */
-  const inventoryOwnersAt = (
-    location: GameLocation | null,
-    discovered: readonly InventoryOwner[],
-    standings?: Standings,
-  ): InventoryOwner[] => inventoryOwnersIn(liveScene(location, null), location, discovered, standings);
-
-  /**
-   * The Inventory pass's operations through the validator and the inventory settle, with nothing committed. `owners`
-   * are the entities present (Q62); `from` holds what it applies over, under `world`'s gates. A re-roll's payments read
-   * the turn's Stat Enabled `gates` (Q40), and the live ones when absent. `moved` is what the pass left, null when nothing moved. Answers null with no operations.
-   */
-  const inventoryPassOver = (
-    ops: readonly InventoryPassOp[],
-    location: GameLocation | null,
-    owners: readonly InventoryOwner[],
-    base: TurnCodeState | null,
-    from: InventoryPassFrom,
-    world: TraitWorld = gatedWorld(),
-    told: readonly ToldAction[] = [],
-    gates?: TurnStatGates,
-    story?: TurnStory,
-  ) => {
-    if (!ops.length) return null;
-    const traitsBefore = traitStateOver(base);
-    const settleWorld = settleWorldOf(world);
-    const entityStatsBefore = traitsBefore.entityStats ?? {};
-    const entityStatsOff = gates ? (ownerId: string) => statsOffFor(gates.sent, ownerId) : entityStatsOffIn();
-    const enabledOf = (ownerId: string | null, stats: readonly PlayerStat[]) => {
-      if (ownerId !== null) return activeStatEnabled(stats, entityStatsOff(ownerId));
-      return gates ? activeStatEnabled(stats, gates.player) : statEnabledRef.current;
-    };
-    const result = applyInventoryPass(from.instances, ops, {
-      items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
-      // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
-      owners: passOwners(owners, allEntities, strangerAliasesRef.current),
-      location: location && { id: location.id, name: location.name }, resolve: pinsNow().resolvePH, told, story,
-      money: {
-        currencies: worldCurrencies, placements: worldPlacements,
-        stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
-        playedIds: playedEntities.map((entity) => entity.id),
-        statsOn: (ownerId, stats) => enabledStats([...stats], enabledOf(ownerId, stats)),
-      },
-    }, {
-      // The Bodies it applies over: a script can have written one since the render.
-      world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(from.bodies, traitsBefore, world, { items: worldItems, effects: worldEffects }), basePicks: from.bodies.base },
-      newId: randomUUID, persona: personaRef,
-      requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, modifiers: from.modifierCopies, now: settleNow(landTarget.state()) }, settleWorld),
-    });
-    const paid = !!result.stats && (result.stats.globalStats !== traitsBefore.stats || result.stats.entityStats !== entityStatsBefore);
-    if (!paid && sameInstances(result.instances, from.instances)) return { result, moved: null };
-    const traitsPaid = paid && result.stats
-      ? { ...traitsBefore, stats: [...result.stats.globalStats], entityStats: result.stats.entityStats } : traitsBefore;
-    const settled = settleInventory(
-      { instances: result.instances, runtimeItems: result.runtimeItems, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: settleNow(landTarget.state()), bodies: from.bodies },
-      settleWorld,
-    );
-    return { result, moved: { traitsBefore, traitsPaid, settled, state: codeStateOf(settled.traits, base ?? liveCodeNow()), world } };
-  };
-
-  /**
-   * The Inventory pass committed before the stat deltas (Q53). `landed` holds the state the stat commit then starts
-   * from and the item events the caller fires once the turn settles, and is null when nothing moved. `kept` holds
-   * the operations left after the `told` guard (Q50) and the check of prices against `story`.
-   */
-  const landInventoryPass = (
-    ops: readonly InventoryPassOp[],
-    location: GameLocation | null,
-    owners: readonly InventoryOwner[],
-    base: TurnCodeState | null,
-    from: InventoryPassFrom,
-    totals: ActionTotals,
-    told: readonly ToldAction[] = [],
-    gates?: TurnStatGates,
-    story?: TurnStory,
-  ): { kept: InventoryPassOp[]; landed: { state: TurnCodeState; events: ItemScriptEvent[] } | null } => {
-    const pass = inventoryPassOver(ops, location, owners, base, from, playReadsNow().gatedWorld(), told, gates, story);
-    if (!pass) return { kept: [], landed: null };
-    const { result, moved } = pass;
-    for (const line of result.diagnostics) addSystemLogEntry(line);
-    const runtimeMoved = result.runtimeItems.length !== from.runtimeItems.length;
-    if (runtimeMoved) landTarget.land((step) => step.set('runtimeItems', result.runtimeItems));
-    if (!moved) return { kept: result.ops, landed: null };
-    const { traitsBefore, traitsPaid, settled, state, world } = moved;
-    const { resolvePH: resolveNow } = pinsNow();
-    // A paid stat joins the turn's held bar deltas, as the runs before the AI do.
-    const paidDeltas = appliedStatDeltas(resolveStatNames(traitsBefore.stats, resolveNow), resolveStatNames(traitsPaid.stats, resolveNow));
-    landTarget.land((step) => {
-      step.set('statDeltas', (prev) => deltasAdded(prev, null, paidDeltas));
-      step.set('beforeBoxShare', (prev) => sumDeltas(prev, paidDeltas));
-      writeTraitState(step, playReadsOf(step.state).recordOwned, settled.traits);
-      step.set('itemInstances', [...settled.instances]);
-      step.set('itemEffects', settled.ledger);
-      step.set('modifiers', settled.modifiers);
-      step.set('bodies', settled.bodies);
-    });
-    for (const line of [...settled.log, ...settled.bodyLog]) addLogEntry(line);
-    announceCallouts(settled.changes);
-    void fireSwitchScripts(traitsBefore, settled.traits, world, totals);
-    return { kept: result.ops, landed: { state, events: [...result.events, ...settled.events] } };
-  };
+  // The Inventory pass over the store or the open draft (Q53, Q62).
+  const inventoryPass = inventoryPassOf(landTarget, playReadsOf, playWorld, {
+    strangerAliases: () => playStore.get('strangerAliases'), newId: randomUUID,
+  }, {
+    log: addLogEntry, callouts: announceCallouts, systemLog: addSystemLogEntry,
+    switchRuns: (before, after, world, totals) => { void fireSwitchScripts(before, after, world, totals); },
+  });
 
   /** A persona change from the panel, a listed action (Q4). True when the persona moved: it landed or reversed. */
   const changePersona = useCallback(
@@ -5779,8 +5538,8 @@ const GameViewer = ({
 
   /** The scene keeps only the followers' rows. */
   const keepFollowerRows = useCallback(
-    () => setVisibleEntities((rows) => sceneAfterMove(rows, currentFollowers(), allEntities)),
-    [setVisibleEntities, currentFollowers, allEntities],
+    () => keepStoredFollowerRows(playStore, () => playReadsOf(playStore.snapshot())),
+    [playStore, playReadsOf],
   );
   /** `followersLater`: the caller adds followers after the move, then calls `keepFollowerRows` itself. */
   const changeLocation = useCallback(
@@ -5788,20 +5547,13 @@ const GameViewer = ({
       if (options.reportWeather !== false) {
         reportWeather(landedWeatherChange({
           before: playStore.get('weather'), after: playStore.get('weather'), from: playStore.get('currentLocation'), to: newLocation,
-          isOpeningTurn: !isGameStarted, nightfall: false,
+          isOpeningTurn: !playStore.get('isGameStarted'), nightfall: false,
         }));
       }
-      setCurrentLocation(newLocation);
-      placeCast(positionWorldAt(storyNow, newLocation.id));
-      if (!options.followersLater) keepFollowerRows();
-
-      if (newLocation.ambientSound) {
-        setAmbientSound(newLocation.ambientSound);
-      } else {
-        setAmbientSound(null);
-      }
+      movePlayer(playStore, () => playReadsOf(playStore.snapshot()), newLocation, !options.followersLater);
+      setAmbientSound(newLocation.ambientSound ?? null);
     },
-    [setCurrentLocation, placeCast, positionWorldAt, storyNow, keepFollowerRows, reportWeather, isGameStarted],
+    [playStore, playReadsOf, reportWeather],
   );
   /** A place as an action's facts name it. */
   const placeFact = useCallback((place: GameLocation | null) => (place ? { id: place.id, name: resolvePH(place.name) } : null), [resolvePH]);
@@ -5812,7 +5564,7 @@ const GameViewer = ({
     (to: GameLocation) => {
       listRunner?.act({ kind: 'travel', from: placeFact(playStore.get('currentLocation')), to: { id: to.id, name: resolvePH(to.name) } });
     },
-    [listRunner, placeFact, resolvePH],
+    [listRunner, placeFact, resolvePH, playStore],
   );
   const isInitialized = useRef(false);
 
@@ -6222,10 +5974,10 @@ const GameViewer = ({
           }
           changeLocation(suggestedLocation, { followersLater: true });
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
-          if (earlyGoRef.current.pending) {
+          if (playStore.get('earlyGo').pending) {
             keepFollowerRows();
             // The turn still commits; it joins its replies to this move.
-            earlyGoRef.current = { pending: true, to: suggestedLocation };
+            playStore.set('earlyGo', { pending: true, to: suggestedLocation });
             setSuggestedLocation(null);
             return;
           }

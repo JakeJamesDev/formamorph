@@ -5,13 +5,14 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import { deletedMemoryIds, memoryRewrite, type TextRewrite } from '@/lib/turnTextEdits';
 import type { ChatMessage, PlayerStat, Script, Tool, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A script's verbs on `memories` entries land at commit on the Memory Manager's fields (Q3, Q9, Q18, Q23, Q40). */
 
@@ -36,14 +37,14 @@ const assistant = (turnId: string, summary: string): ChatMessage => ({
 });
 const SEEDED = [user('a1'), assistant('t1', 's1'), user('a2'), assistant('t2', 's2'), user('a3'), assistant('t3', 's3'), user('a4'), assistant('t4', 's4')];
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 let pins: Record<string, 'keep' | 'drop'> = {};
 let edits: Record<string, TextRewrite> = {};
 let deleted: string[] = [];
 let notes: MemoryNote[] = [];
 let history: ChatMessage[] = [];
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   pins = play.memoryPins;
   const layer = play.turnTextEdits;
   edits = Object.fromEntries(Object.keys(layer).flatMap((id) => {

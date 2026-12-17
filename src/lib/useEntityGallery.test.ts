@@ -4,11 +4,13 @@ import { renderHook, act } from '@testing-library/react';
 import { useEntityGallery } from './useEntityGallery';
 import type { GateInput } from './traitGates';
 import type { Picture } from './layeredImages';
-import type { GalleryImage, GenericStates, MediaOverrides, StatRequirement } from '@/types';
+import { usePlaythroughStoreOptional } from '@/contexts/GameplayContext';
+import type { PlaythroughStore } from './playthroughState';
+import type { GalleryImage, GameLocation, GenericStates, MediaOverrides, StatRequirement } from '@/types';
 
 type IndexMap = Record<string, number>;
 const state = vi.hoisted(() => ({
-  index: {} as IndexMap, health: 50, overrides: {} as MediaOverrides, generics: {} as GenericStates, here: undefined as string | undefined,
+  index: {} as IndexMap, health: 50,
 }));
 
 vi.mock('@/contexts/GameplayContext', async () => {
@@ -19,7 +21,7 @@ vi.mock('@/contexts/GameplayContext', async () => {
     setEntityImageIndex: (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
       state.index = typeof update === 'function' ? update(state.index) : update;
     },
-    viewMediaOverrides: state.overrides, viewGenericStates: state.generics, viewLocationId: state.here,
+    userPage: null,
   });
   return { useGameplay: play, useGameplayOptional: play, usePlaythroughStoreOptional: usePlaythroughStore };
 });
@@ -44,7 +46,18 @@ vi.mock('./useViewedGateInput', () => ({
   }),
 }));
 
-beforeEach(() => { state.index = {}; state.health = 50; state.overrides = {}; state.generics = {}; state.here = undefined; });
+/** The live playthrough the gallery reads its overrides from: the store a game holds. */
+const storeOf = usePlaythroughStoreOptional as () => PlaythroughStore;
+function livePlay(play: { overrides?: MediaOverrides; generics?: GenericStates; here?: string | undefined }) {
+  act(() => {
+    const store = storeOf();
+    if (play.overrides) store.set('mediaOverrides', play.overrides);
+    if (play.generics) store.set('genericStates', play.generics);
+    if ('here' in play) store.set('currentLocation', play.here ? ({ id: play.here } as GameLocation) : null);
+  });
+}
+
+beforeEach(() => { state.index = {}; state.health = 50; livePlay({ overrides: {}, generics: {}, here: undefined }); });
 
 const three = { id: 'sedge', images: [{ data: 'a' }, { data: 'b' }, { data: 'c' }] };
 const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
@@ -171,22 +184,24 @@ describe('useEntityGallery — visibility rules', () => {
 
   it('shows a script’s override first, over a rule that picks another image, until it clears', () => {
     state.health = 10;
-    state.overrides = { entities: { sedge: { image: 'm-captain' } } };
+    livePlay({ overrides: { entities: { sedge: { image: 'm-captain' } } } });
     const { result, rerender } = renderHook(() => useEntityGallery(gated));
     expect(result.current.images).toEqual(['captain', 'a', 'wounded', 'c']);
     expect(shownOf(result.current)).toBe('captain');
-    state.overrides = {};
+    livePlay({ overrides: {} });
     rerender();
     expect(result.current.images).toEqual(['a', 'wounded', 'c']);
   });
 
   it('shows each Generic Entity Instance’s own override, for the one standing where the player is', () => {
-    state.generics = { sedge: { north: { position: 'gate', lastRun: 0 }, south: { position: 'hall', lastRun: 0 } } };
-    state.overrides = { instances: { sedge: { north: { image: 'm-captain' }, south: { image: 'm-scout' } } } };
-    state.here = 'gate';
+    livePlay({
+      generics: { sedge: { north: { position: 'gate', lastRun: 0 }, south: { position: 'hall', lastRun: 0 } } },
+      overrides: { instances: { sedge: { north: { image: 'm-captain' }, south: { image: 'm-scout' } } } },
+      here: 'gate',
+    });
     const { result, rerender } = renderHook(() => useEntityGallery(three));
     expect(shownOf(result.current)).toBe('captain');
-    state.here = 'hall';
+    livePlay({ here: 'hall' });
     rerender();
     expect(shownOf(result.current)).toBe('scout');
   });

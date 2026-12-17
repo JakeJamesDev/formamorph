@@ -8,6 +8,7 @@ import { castCourses, ungatedPick } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 import { bold, stat, strength } from '@/test/scriptLandingFixture';
 import { withScriptBook } from './scriptBook';
+import { currentBook } from '@/lib/followerBook';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { LiveLandingInput, ScriptBook } from './turnLanding';
 import type { StatCodeLanding } from './scriptLandingTurn';
@@ -104,14 +105,14 @@ describe('landTurn — live mode', () => {
     expect(fake.steps()).toEqual([
       // The AI's choices and the turn read.
       'choicesHeldForScripts', 'turnSeq', 'patchTurnRead',
-      // Output-run writes, then the cast book for the pass and the Inventory pass.
-      'landOutputRun', 'afterTriggers', 'inventoryOwnersAt', 'setScriptBook', 'startTotals', 'landInventoryPass',
+      // Output-run writes, then the cast book for the pass and the Inventory pass under the sent gates.
+      'landOutputRun', 'afterTriggers', 'inventoryOwnersAt', 'setScriptBook', 'startTotals', 'statGates', 'landInventoryPass',
       // Stat changes with the After the AI batch, then the wait for stat code.
       'statGates', 'applyStatChanges', 'statCode:wait',
       // Scripted choices.
       'patchTurnRead', 'turnSeq', 'clearMoveOffer',
-      // Code move, early Go, World Weather, follower placement.
-      'moveByCode', 'takeEarlyGo', 'weatherChange', 'offerEntityMoves', 'placeFollowers',
+      // Code move with the cast placed there, World Weather, follower placement.
+      'set:currentLocation', 'set:uniqueStates', 'weatherChange', 'offerEntityMoves', 'set:uniqueStates',
       // Each Turn, settle with its callouts, item events.
       'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents',
       'setScriptBook', 'armSnapshot', 'turnLanded',
@@ -131,7 +132,7 @@ describe('landTurn — live mode', () => {
     expect(valueOf(fake, 'stat-health')).toBe(90);
     expect(fake.effectTimes).toEqual([11, 12]);
     expect(state.modifiers).toEqual({ player: [{ ...APPLIED.player[0], startedAt: 12, endsAt: 15 }] });
-    expect(fake.argsOf('moveByCode')).toEqual([HALL]);
+    expect(fake.argsOf('set:currentLocation')).toEqual([HALL]);
     expect(state.weather).toBe('storm');
     expect(fake.argsOf('weatherChange')).toEqual([expect.objectContaining({ to: 'storm' })]);
     expect(state.metEntities).toEqual(['ent-9']);
@@ -148,11 +149,32 @@ describe('landTurn — live mode', () => {
     const fake = fakeTurnLandingPort();
     await landTurn(landingInput(landingCommit()), fake.landing, fake.scripts);
     expect(fake.steps()).toEqual([
-      'choicesHeldForScripts', 'turnSeq', 'patchTurnRead', 'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'landInventoryPass',
-      'statGates', 'runStatCode', 'statCode:wait', 'turnSeq', 'takeEarlyGo', 'placeFollowers',
+      'choicesHeldForScripts', 'turnSeq', 'patchTurnRead', 'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'statGates',
+      'landInventoryPass', 'statGates', 'runStatCode', 'statCode:wait', 'turnSeq', 'set:uniqueStates',
       'runEffectTicks', 'runItemEvents', 'setScriptBook', 'armSnapshot', 'turnLanded',
     ]);
     expect(fake.state()).toMatchObject({ gameTime: 11, weather: 'clear', metEntities: [], memoryNotes: [], discoveredEntities: [], startHour: null });
+  });
+
+  it('logs a move by code where the player ends the turn', async () => {
+    const fake = fakeTurnLandingPort(fullOptions());
+    await landLive(fullInput(fullCommit()), fake);
+    expect(fake.state().currentLocation).toBe(HALL);
+    expect(fake.log).toContain('Moved to location: Guild Hall');
+  });
+
+  it('takes a Go the player took during the commit as the turn\'s move, and clears it', async () => {
+    const fake = fakeTurnLandingPort({ earlyGo: HALL });
+    const landed = await landLive(landingInput(landingCommit(), { location: PIER }), fake);
+    expect(landed.location).toBe(HALL);
+    expect(fake.state().earlyGo).toEqual({ pending: false });
+  });
+
+  it('clears an offer the player has not taken yet, so a Go after the landing is a move of its own', async () => {
+    const fake = fakeTurnLandingPort({ state: { earlyGo: { pending: true } } });
+    const landed = await landLive(landingInput(landingCommit(), { location: PIER }), fake);
+    expect(landed.location).toBe(PIER);
+    expect(fake.state().earlyGo).toEqual({ pending: false });
   });
 
   it('passes time before the wait for stat code, and merges the code writes after it', async () => {
@@ -165,7 +187,7 @@ describe('landTurn — live mode', () => {
     expect(extra.at).toBeGreaterThan(wait);
     expect(wait).toBeLessThan(indexOf(fake, 'clearMoveOffer'));
     // The merged code writes reach the later steps: the move, the extra hours and the stored turn.
-    expect(fake.argsOf('moveByCode')).toEqual([HALL]);
+    expect(fake.argsOf('set:currentLocation')).toEqual([HALL]);
     expect(fake.storedTurn()?.timeDelta).toBe(2);
   });
 
@@ -260,7 +282,7 @@ describe('landTurn — stat re-roll mode', () => {
     const live = fakeTurnLandingPort(fullOptions({ earlyGo: HALL }));
     await landTurn(fullInput(commit), live.landing, live.scripts);
     const reroll = await landReroll({ earlyGo: HALL }, commit);
-    for (const step of ['moveByCode', 'takeEarlyGo', 'weatherChange', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer', 'turnLanded'] as const) {
+    for (const step of ['set:currentLocation', 'set:earlyGo', 'weatherChange', 'offerEntityMoves', 'set:uniqueStates', 'clearMoveOffer', 'turnLanded'] as const) {
       expect(live.steps(), step).toContain(step);
       expect(reroll.steps(), step).not.toContain(step);
     }
@@ -325,6 +347,17 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.argsOf('landInventoryPass')?.[7]).toBeUndefined();
   });
 
+  it('has a live Inventory pass pay entity stats under the gates the turn was sent with, and a re-roll under its saved ones', async () => {
+    const sent: TurnStatGates['sent'] = { global: new Set(['calm']), owners: { guard: new Set(['funds']) } };
+    const live = fakeTurnLandingPort(fullOptions({ gates: { player: new Set(), sent } }));
+    await landTurn(fullInput(fullCommit()), live.landing, live.scripts);
+    expect(live.argsOf('landInventoryPass')?.[6]).toBeUndefined();
+    expect(live.argsOf('landInventoryPass')?.[8]).toBe(sent);
+    const reroll = await landReroll({ gates: { player: new Set(), sent } });
+    expect(reroll.argsOf('landInventoryPass')?.[6]).toBeDefined();
+    expect(reroll.argsOf('landInventoryPass')?.[8]).toBeUndefined();
+  });
+
   it('asks and lands over the state the Inventory pass left', async () => {
     const moved = { label: 'after the pass' };
     const fake = await landReroll({ inventory: { kept: [], landed: { state: moved, events: [] } } });
@@ -355,11 +388,12 @@ describe('landTurn — parity of the two modes', () => {
     'choices landing (Q26, Script Run Order Q18)': { live: ['turnSeq'], reroll: ['choicesEnabled'] },
     'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
     'move offer clear': { live: ['clearMoveOffer'] },
-    'code move': { live: ['moveByCode'] },
-    'early Go': { live: ['takeEarlyGo'] },
+    'code move': { live: ['set:currentLocation', 'set:uniqueStates'] },
+    'early Go': { live: ['set:earlyGo'] },
     'World Weather': { live: ['weatherChange'] },
-    'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
+    'follower placement': { live: ['offerEntityMoves', 'set:uniqueStates'] },
     'stat gates read as they stand (Q36)': { live: ['statGates'] },
+    'the Inventory pass under the sent gates (Q36)': { live: ['statGates'] },
     'Running Turn end (Q27)': { live: ['turnLanded'] },
   };
 
@@ -370,7 +404,7 @@ describe('landTurn — parity of the two modes', () => {
   };
 
   it('makes the same calls, and the steps no difference names in the same order', async () => {
-    const { live, reroll } = await bothModes();
+    const { live, reroll } = await bothModes({ earlyGo: HALL });
     const onlyIn = (mode: 'live' | 'reroll') => Object.values(ONLY_IN_ONE_MODE).flatMap((difference) => difference[mode] ?? []);
     /** How many calls of each step `fake` makes that `named` does not claim. */
     const shared = (fake: FakePort, named: string[]) => {
@@ -581,23 +615,21 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
     world: { location: PIER.id, minutes: 120, entities: [{ kind: 'move', entity: 'bram', location: PIER.id }] },
   };
 
-  const withCast = (fake: FakePort) => {
-    fake.landing.context.positionWorldAt = (now, at) => positionWorld(courses, now, at, [PIER, HALL], [], () => 0);
-    return fake;
-  };
+  const withCast = (options: FakePortOptions) =>
+    fakeTurnLandingPort({ ...options, positionWorld: (now, at) => positionWorld(courses, now, at, [PIER, HALL], [], () => 0) });
 
   const landBoth = async (statRun: StatCodeLanding) => {
     const commit = landingCommit({
       statResponse: REROLLED, turn: { ...landingCommit().turn, locationId: HALL.id },
       inventoryOps: [{ op: 'gain', item: 'Rope', quantity: 1, owner: 'player', to: 'player' }],
     });
-    const live = withCast(fakeTurnLandingPort({ statRun }));
+    const live = withCast({ statRun });
     await landTurn(landingInput(commit, {
       location: HALL, locations: [PIER, HALL], thresholdStats: PRE_TURN_STATS, entityMove: { start: START, from: PIER.id, applied: START },
     }), live.landing, live.scripts);
     const stored = live.storedTurn()!;
-    const landed = live.argsOf('placeFollowers')?.[0] as FollowerState;
-    const reroll = withCast(fakeTurnLandingPort({ statRun, statResponse: REROLLED }));
+    const landed = currentBook(live.store);
+    const reroll = withCast({ statRun, statResponse: REROLLED });
     await landTurn(statRerollInput(stored, {
       signal: new AbortController().signal, location: HALL, sentAt: 10, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: stored.startLocationId ?? stored.locationId,

@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import EntityStorageService from '@/services/EntityStorageService';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import type { Entity, Item, Placement, Stat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A library persona the player switched away from keeps its items, stats and picks through a save and a reload (Q9). */
 
@@ -30,13 +31,13 @@ const rope: Item = {
 const placements: Placement[] = [{ id: 'p-rope', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'rope' } }];
 const world: World = { ...harborWorld({ entities: [mira] }), items: [rope], placements };
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 const gameplay = () => {
   if (!live) throw new Error('gameplay not mounted');
   return live;
 };
 function Probe() {
-  live = useGameplay();
+  live = useTestGameplay();
   return null;
 }
 const ropeHolders = () => gameplay().itemInstances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'rope').map((c) => c.where);

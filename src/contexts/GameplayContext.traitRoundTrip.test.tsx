@@ -5,7 +5,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
 import EntityStorageService from '@/services/EntityStorageService';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import {
@@ -16,10 +16,11 @@ import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { appliedValuesOf } from '@/lib/traitCopies';
 import { APP_VERSION } from '@/lib/version';
 import type { LegacyCodeBoundsStat, PlayerStat, SaveObject, SaveRecord, Stat, Trait } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 
 const authored: Stat = {
   id: 'vigor',
@@ -45,7 +46,7 @@ const trait: Trait = {
 };
 
 const Expose = ({ expose }: { expose: (g: Gameplay) => void }) => {
-  expose(useGameplay());
+  expose(useTestGameplay());
   return null;
 };
 

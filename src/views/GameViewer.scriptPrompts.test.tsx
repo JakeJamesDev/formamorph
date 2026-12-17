@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { openSseReply, sseFrame, sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import type { PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** `player.*` in play: the inline prompt line holds the turn, and a tell stays with its turn and out of requests. */
 
@@ -26,9 +27,9 @@ const bell: Script = {
 };
 const world = (): World => ({ ...harborWorld({ stats: [health()] }), scripts: [bell] });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => play!;

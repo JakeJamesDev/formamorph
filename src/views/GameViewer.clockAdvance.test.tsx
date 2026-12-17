@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { GameLocation, PlayerStat, Script, Tool, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A clock advance made mid-turn shows in the prompts built after it, and the commit counts it once (Q45, Q52). */
 
@@ -46,7 +47,7 @@ const onCallTool = (code: string): Tool => ({ ...scriptWorldTool('sleep', 'sleep
 let gameTime = 0;
 let stats: PlayerStat[] = [];
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   gameTime = play.gameTime;
   stats = play.globalStats;
   return null;
@@ -54,7 +55,7 @@ function Probe() {
 let setClock: (hours: number) => void = () => {};
 /** `Probe` that also takes the live clock's setter, to move the clock between turns. */
 function ClockProbe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   setClock = play.setGameTime;
   return <Probe />;
 }

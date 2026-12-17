@@ -2,13 +2,14 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { parseTurns } from '@/lib/turnBanding';
 import { clockReading, elapsedAtDayTime, hoursByPosition } from '@/lib/gameClock';
 import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import type { Effect, Entity, Item, Placement, PlayerStat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A wait from the status panel clock lands at once, lists, undoes, and reaches the next turn (Q4, Q5, Q7). */
 
@@ -34,8 +35,8 @@ const nocturne: Trait = {
 };
 const world: World = { ...harborWorld({ stats: [rest, mark] }), traits: [nocturne] };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

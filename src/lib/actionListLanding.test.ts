@@ -188,11 +188,12 @@ describe('panel writes back to back', () => {
 });
 
 describe('travel', () => {
-  it('moves the player, places the cast, reports the weather and stops the ambient sound', () => {
+  // The move's placement and scene rows have their own tests in playerMove.test.ts.
+  it('moves the player, reports the weather and stops the ambient sound', () => {
     const fixture = listFixture({ weather: 'rain' });
     fixture.runner.act(KINDS.find((k) => k.kind === 'travel')!.act);
     expect(fixture.state().currentLocation).toMatchObject({ id: market.id });
-    expect(fixture.calls).toEqual(['weatherChange', 'followers:placeCast', 'ambientSound:null']);
+    expect(fixture.calls).toEqual(['weatherChange', 'ambientSound:null']);
   });
 });
 

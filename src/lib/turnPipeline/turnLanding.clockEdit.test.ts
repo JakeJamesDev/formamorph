@@ -9,6 +9,7 @@ import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import { oneRoutine } from '@/test/routines';
 import { bold, stat, strength } from '@/test/scriptLandingFixture';
 import type { FollowerState } from '@/lib/entityFollowing';
+import { currentBook } from '@/lib/followerBook';
 import type { PlayedSideStats } from '@/lib/starvation';
 import type { Connection, Effect, Entity, EntityStart, GameLocation, ModifierLedger, PlayerStat, Trait } from '@/types';
 
@@ -48,7 +49,7 @@ async function wait(to: number, options: FakePortOptions = {}, over: Partial<Clo
 /** Every effect and run a clock edit never calls (spec: Named skips), the turn snapshot included. */
 const NAMED_SKIPS = [
   'landOutputRun', 'landInventoryPass', 'applyStatChanges', 'runStatCode', 'runEffectTicks', 'runItemEvents', 'patchTurnRead', 'setScriptBook',
-  'offerEntityMoves', 'turnLanded', 'armSnapshot', 'releaseHeldChoices', 'moveByCode', 'takeEarlyGo', 'clearMoveOffer', 'requestStats',
+  'offerEntityMoves', 'turnLanded', 'armSnapshot', 'releaseHeldChoices', 'set:currentLocation', 'set:earlyGo', 'clearMoveOffer', 'requestStats',
   'setClock', 'awaitRender', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
 ] as const;
 
@@ -106,23 +107,20 @@ describe('a clock edit forward', () => {
     const bram = { id: 'bram', name: 'Bram', kind: 'unique', routines: oneRoutine([{ id: 'pier', place: PIER.id, weight: 1, schedule: [night] }], 'anywhere') } as Entity;
     const courses = castCourses([bram], [], ungatedPick);
     const book: FollowerState = { positions: { bram: PIER.id }, uniques: { bram: { startId: 'pier', lastRun: 600 } }, generics: {}, hides: {} };
-    const withCast = (fake: FakePort) => {
-      fake.landing.context.positionWorldAt = (now, at) => positionWorld(courses, now, at, [PIER, HALL], [ROAD], () => 0);
-      return fake;
-    };
+    const withCast = () => fakeTurnLandingPort({ positionWorld: (now, at) => positionWorld(courses, now, at, [PIER, HALL], [ROAD], () => 0) });
     // The player waits in the hall, where Bram spends the night.
-    const late = withCast(fakeTurnLandingPort());
+    const late = withCast();
     await landClockEdit(input(13, { book, location: HALL }), late.landing, late.scripts);
-    expect((late.argsOf('placeFollowers')?.[0] as FollowerState).positions.bram).toBe(HALL.id);
+    expect(currentBook(late.store).positions.bram).toBe(HALL.id);
     // 18:00 to 19:00: evening, so Bram stays on the pier.
-    const early = withCast(fakeTurnLandingPort());
+    const early = withCast();
     await landClockEdit(input(11, { book, location: HALL }), early.landing, early.scripts);
-    expect((early.argsOf('placeFollowers')?.[0] as FollowerState).positions.bram).toBe(PIER.id);
+    expect(currentBook(early.store).positions.bram).toBe(PIER.id);
   });
 
   it('reads the world at the new story minute', async () => {
     const fake = await wait(13);
-    expect(fake.argsOf('positionWorldAt')).toEqual([storyMinute(13), PIER.id]);
+    expect(fake.argsOf('positionWorld')).toEqual([storyMinute(13), PIER.id]);
   });
 
   it('settles in full over the edited clock, then lets applications start at the live clock again', async () => {
@@ -181,8 +179,8 @@ describe('a clock edit backward, a correction (Q6)', () => {
 
   it('places characters and reads the world at the earlier minute, then settles', async () => {
     const fake = await back(SETTLES);
-    expect(fake.argsOf('positionWorldAt')).toEqual([storyMinute(14), PIER.id]);
-    expect(fake.steps()).toContain('placeFollowers');
+    expect(fake.argsOf('positionWorld')).toEqual([storyMinute(14), PIER.id]);
+    expect(fake.steps()).toContain('set:uniqueStates');
     expect(fake.state().disabledTraitIds).toEqual(['bold']);
     expect(fake.effectTimes).toEqual([14, null]);
   });

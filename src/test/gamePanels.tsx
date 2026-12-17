@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
-import { GameplayProvider, useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { GameplayProvider, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { deltasShown } from '@/lib/statDeltaState';
 import type { OwnerId } from '@/lib/scope';
 import type { PlaythroughStore } from '@/lib/playthroughState';
@@ -24,6 +24,7 @@ import { placeAll, positionWorld } from '@/lib/positionPlay';
 import { resolveStartingLocation } from '@/lib/startingLocation';
 import { migrateWorld } from '@/lib/version';
 import type { AITurnResult, ChatMessage, Entity, EntityStatChanges, EntityStatValues, GameState, ItemInstance, PlayerStat, SceneEntity, Stat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * Render helper for the three gameplay panels (`GamePanels.tsx`).
@@ -52,7 +53,7 @@ type LeftPanelProps = ComponentProps<typeof LeftPanel>;
 type RightPanelProps = ComponentProps<typeof RightPanel>;
 
 /** The live Gameplay context, as the panels see it. */
-export type Gameplay = ReturnType<typeof useGameplay>;
+export type Gameplay = TestGameplay;
 /** The live GameData context (the authored world). */
 export type GameData = ReturnType<typeof useGameData>;
 /** The live Settings context. */
@@ -226,7 +227,7 @@ const Stage =({ options, stats, expose, children }: {
   expose: (contexts: { gameplay: Gameplay; gameData: GameData; settings: Settings; store: PlaythroughStore }) => void;
   children: ReactNode;
 }) => {
-  const gameplay = useGameplay();
+  const gameplay = useTestGameplay();
   const gameData = useGameData();
   const settings = useSettings();
   const store = usePlaythroughStore();
@@ -407,7 +408,7 @@ export function renderInGame(node: ReactNode, options: PanelHarnessOptions = {})
 /** RightPanel whose persona change sets the persona, as the view's Action List Runner does, then reports to the spy. */
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
 const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps) => {
-  const { setPersonaRef } = useGameplay();
+  const { setPersonaRef } = useTestGameplay();
   return <RightPanel {...props} onPersonaChange={(ref, name) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; }} />;
 };
 

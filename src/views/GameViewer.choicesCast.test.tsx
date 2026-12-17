@@ -2,9 +2,10 @@ import { screen, waitFor, fireEvent } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { migrateEntityRoutine } from '@/lib/version';
 import type { Entity, GameLocation, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Whom the Choices request lists, and where it says they are, on a turn that moved the player. */
 
@@ -25,9 +26,9 @@ const world = {
   scripts: [{ id: 'after', timing: 'after', code: 'if (turn.number === 1) entities.Asha.follow();' }],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

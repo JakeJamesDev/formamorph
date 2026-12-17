@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveEntityText, resolvePlaceholders, type ResolveOptions } from '@/lib/placeholders';
@@ -10,6 +9,8 @@ import { inAuthoredOrder, traitOrderIndex } from '@/lib/traitEffects';
 import { usePersonaName } from '@/lib/useResolvedWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
 import type { ResolveEntityText } from '@/lib/resolveWorldNames';
+import { useViewLocationId, useViewed } from '@/contexts/usePlayView';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /**
  * A gameplay-bound placeholder resolver: replaces `{{ph…}}` chips in authored text with their frozen
@@ -40,10 +41,16 @@ function useViewPins(): { opts: ResolveOptions; pinSet: PinSet } {
   const { placeholders } = usePlaceholderSession();
   // View-aliased (equal to live on the latest page): a past page resolves with the pins that were in
   // force on that turn, not whatever the player has toggled or walked into since.
-  const {
-    placeholderRolls, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewLocationId, viewCodePins,
-    libraryPersona, viewEntityStats, viewWorldOptionValues,
-  } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
+  const placeholderRolls = usePlaceholderSession().rolls;
+  const viewTraits = useViewed('globalTraits');
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewStats = useViewed('globalStats');
+  const viewLocationId = useViewLocationId();
+  const viewCodePins = useViewed('codePins');
+  const viewEntityStats = useViewed('entityStats');
+  const viewWorldOptionValues = useViewed('worldOptionValues');
   const personaRef = usePlaythroughSlice('personaRef');
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const blueprints = useMemo(

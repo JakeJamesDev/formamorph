@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider } from '@/contexts/GameplayContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import { PlaceholderSessionProvider, usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -13,18 +13,19 @@ import { phValues } from '@/test/placeholderValues';
 import type { Entity, Placeholder } from '@/types';
 import { contributionBody } from './correctionContribution';
 import { narrationHash } from './mentionReadings';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
   session: ReturnType<typeof usePlaceholderSession>;
   world: ReturnType<typeof useResolvedWorld>;
 }
 
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData(), session: usePlaceholderSession(), world: useResolvedWorld() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData(), session: usePlaceholderSession(), world: useResolvedWorld() });
   return null;
 };
 

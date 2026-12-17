@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 import type { DiscoveredEntity, GenericStates } from '@/types';
-import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -10,6 +9,7 @@ import { followerIds } from '@/lib/positionPlay';
 import { NO_HIDES } from '@/lib/entityHides';
 import { pageAssistantIndex } from '@/lib/turnHistory';
 import { presencePositionsOf, presenceRuntimeOf, sceneTurnsOf } from '@/lib/playScene';
+import { useCorrectedReadings, useEntityFollowers, usePlayPage } from '@/contexts/usePlayView';
 
 const NONE: readonly string[] = [];
 const NO_RUNTIME: readonly DiscoveredEntity[] = [];
@@ -23,7 +23,9 @@ const NO_ALIASES: StrangerLabels = {};
  */
 export function usePresence(viewedPage?: number): Presence {
   const { entities: cast, locations, connections, persona, currentLocation, inPlay } = useResolvedWorld();
-  const { totalPages, entityFollowers, correctedReadings } = useGameplay();
+  const { totalPages } = usePlayPage();
+  const entityFollowers = useEntityFollowers();
+  const correctedReadings = useCorrectedReadings();
   const gameStates = usePlaythroughSlice('gameStates');
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');

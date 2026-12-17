@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { optionRows } from '@/test/traitRows';
 import type { ChatMessage, ChoiceWorldOption, Entity, PlayerStat, Stat, World, WorldOptionValue } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Option stat rows in play: the start, a switch on the in-play tab, and nothing in the AI request (Q5). */
 
@@ -39,8 +40,8 @@ const golemWorld = (values: WorldOptionValue[], persona = false, gates: { gold?:
 /** An Enabled gate that holds while Difficulty is `valueId`, or while it is not. */
 const onAt = (valueId: string, not = false): Stat['enabledWhen'] => [{ all: [{ kind: 'option', id: 'diff', valueId, ...(not && { not }) }] }];
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useReducer, useRef } from 'react';
+import { useStoreSlice } from '@/contexts/storeSlice';
 import { usePlaythroughStore, usePlaythroughStoreOptional } from '@/contexts/GameplayContext';
-import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
+import type { PlaythroughState } from '@/lib/playthroughState';
 
 /** One Playthrough Store slice; re-renders only when that slice changes. Writes go through the store's setters. */
 export function usePlaythroughSlice<K extends keyof PlaythroughState>(key: K): PlaythroughState[K] {
@@ -12,15 +13,26 @@ export function usePlaythroughSliceOptional<K extends keyof PlaythroughState>(ke
   return useStoreSlice(usePlaythroughStoreOptional(), key);
 }
 
-function useStoreSlice<K extends keyof PlaythroughState>(store: PlaythroughStore | null, key: K): PlaythroughState[K] | undefined {
-  const [value, setValue] = useState(() => store?.get(key));
-  // A setState bridge, as in the provider: a write schedules its render and never forces a sync one.
+/**
+ * A value `select` reads from the store; re-renders only when it changes (`Object.is`). `select` returns a slice, a
+ * part of one or a primitive, never a new object.
+ */
+export function usePlaythroughSelector<T>(select: (state: Readonly<PlaythroughState>) => T): T {
+  const store = usePlaythroughStore();
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const value = select(store.getSnapshot());
+  const latest = useRef({ select, value });
+  latest.current = { select, value };
+  // A setState bridge, as the slice hooks: a write schedules the render and never forces a sync one.
   useLayoutEffect(() => {
-    if (!store) return;
-    const read = () => setValue(() => store.get(key));
-    // A child's mount effect may have written before this subscribed.
+    const read = () => {
+      if (!Object.is(latest.current.select(store.getSnapshot()), latest.current.value)) rerender();
+    };
     read();
     return store.subscribe(read);
-  }, [store, key]);
+  }, [store]);
   return value;
 }
+
+/** The whole committed playthrough; re-renders on every store change. For the game view, which reads it all. */
+export const usePlaythroughState = (): Readonly<PlaythroughState> => usePlaythroughSelector((state) => state);

@@ -2,23 +2,24 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
 import { heldEffects } from '@/test/heldEffects';
 import type { Effect, ModifierLedger, Entity, GameLocation, SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
 }
 
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData() });
   return null;
 };
 

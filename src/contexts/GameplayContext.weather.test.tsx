@@ -2,17 +2,18 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord } from '@/components/modals/dbUtils';
 import type { GameState, SaveRecord } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 const mount = () => {
-  let live: ReturnType<typeof useGameplay> | null = null;
-  const Expose = () => { live = useGameplay(); return null; };
+  let live: TestGameplay | null = null;
+  const Expose = () => { live = useTestGameplay(); return null; };
   render(
     <GameDataProvider>
       <PlaceholderSessionProvider>

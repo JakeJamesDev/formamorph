@@ -7,7 +7,7 @@ import type { ActionSnapshot } from '@/lib/actionList';
 import type { ActionHandlers, ActionListRunnerPort } from '@/lib/actionListRunner';
 import { inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
 import { cascadeReason, type CascadeReason } from '@/lib/cascadeReason';
-import type { FollowerState } from '@/lib/entityFollowing';
+import { applyFollowerState } from '@/lib/followerBook';
 import { hidesAfterUndo, withStateHides } from '@/lib/entityHides';
 import { storyMinute } from '@/lib/gameClock';
 import { applyInventoryOps } from '@/lib/inventory';
@@ -19,8 +19,7 @@ import { fallbackSeededOwners, handOverPersona } from '@/lib/personaHandOver';
 import { samePersonaRef } from '@/lib/personaPick';
 import { inSceneIdsOf } from '@/lib/playScene';
 import type { PlayReads, PlayState, PlayWorld } from '@/lib/playReads';
-import { followerIds, type PositionWorld } from '@/lib/positionPlay';
-import { sceneAfterMove } from '@/lib/presence';
+import { movePlayer } from '@/lib/playerMove';
 import { KEPT_ON_TURN_RESTORE, buildStateSnapshot, stateSlicesOf, writeSlices } from '@/lib/saveCodec';
 import { getGameplayText } from '@/lib/gameplayTextStore';
 import type { SoundValue } from '@/lib/mediaSounds';
@@ -61,8 +60,6 @@ export interface ActionListContext {
   world: PlayWorld;
   /** The player pages through the past, where the list refuses. */
   viewingPast(): boolean;
-  /** GameplayContext's follower-book writers over the store. */
-  followers: { apply(book: FollowerState): void; placeCast(world: PositionWorld): void };
   /** The Turn Landing a clock edit lands through, under `play` when given. */
   clockLanding(play?: AbortSignal): TurnLanding<TurnCodeState>;
 }
@@ -174,10 +171,7 @@ export function actionListOver(at: ActionListLanding): { port: ActionListRunnerP
     scripts.port.weatherChange(landedWeatherChange({
       before: s.weather, after: s.weather, from: r.location(), to, isOpeningTurn: !s.isGameStarted, nightfall: false,
     }));
-    write((step) => step.set('currentLocation', to));
-    context.followers.placeCast(reads(now()).positionWorld(storyMinute(s.gameTime, r.calendar()), to.id));
-    const followers = followerIds(now().uniqueStates);
-    write((step) => step.set('visibleEntities', (rows) => sceneAfterMove(rows, followers, readsNow().allEntities())));
+    write((step) => movePlayer(step, () => reads(step.state), to));
     port.ambientSound(to.ambientSound ?? null);
   };
 
@@ -318,8 +312,8 @@ export function actionListOver(at: ActionListLanding): { port: ActionListRunnerP
       write((step) => {
         if (location) step.set('currentLocation', location);
         step.set('weather', state.weather ?? 'clear');
+        applyFollowerState(step, snapshotBook(state));
       });
-      context.followers.apply(snapshotBook(state));
     },
     log: port.systemLog,
   };

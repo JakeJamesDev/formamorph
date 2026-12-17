@@ -2,10 +2,11 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { AITurnResult, ChatMessage, Entity, GameLocation, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A script's `inScene` on a mounted game agrees with the Entities tab's In Scene. */
 
@@ -40,9 +41,9 @@ const closedTurn: ChatMessage[] = [
   { role: 'assistant', content: serializeTurnContent({ id: 't1', sentence: 'Mira waves.', choices: [], entities: ['Mira'], locationId: 'harbor' } as unknown as AITurnResult) },
 ];
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

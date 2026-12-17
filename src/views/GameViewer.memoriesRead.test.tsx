@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { layerOf } from '@/test/memoryChanges';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { ChatMessage, PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A script in play reads `memories` from the Memory panel's ledger. */
 
@@ -34,7 +35,7 @@ let seed = () => {};
 let showTraits = () => {};
 let vigorNow: number | undefined;
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   vigorNow = play.globalStats.find((s) => s.id === 'vigor')?.value;
   showTraits = () => play.setActiveTab('traits');
   seed = () => {

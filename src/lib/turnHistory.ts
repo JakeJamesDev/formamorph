@@ -40,6 +40,18 @@ export const MESSAGES_PER_PAGE = 2;
 /** The pages a history of `historyLength` messages fills, at least one. */
 export const pageCount = (historyLength: number) => Math.max(1, Math.ceil(historyLength / MESSAGES_PER_PAGE));
 
+/** The past page's snapshot on show, or null on the latest page and on a page with none (it shows live). */
+export const viewedSnapshotOf = <S>(historyLength: number, gameStates: readonly S[], userPage: number | null): S | null => {
+  const page = pageOn(historyLength, userPage);
+  return page < pageCount(historyLength) ? (gameStates[page - 1] ?? null) : null;
+};
+
+/** The page on show: the latest unless the player paged back to `userPage`, clamped so a shrunk history can't strand it. */
+export const pageOn = (historyLength: number, userPage: number | null) => {
+  const total = pageCount(historyLength);
+  return userPage === null ? total : Math.min(Math.max(1, userPage), total);
+};
+
 /** The gameStates slot a post-turn snapshot belongs in, derived from the snapshot's *own* message-history
  *  length (two messages per turn). Indexing off the snapshot — not a closure variable that goes stale
  *  inside the async turn flow — keeps the slot aligned with the turn it represents. */

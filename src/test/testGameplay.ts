@@ -1,0 +1,114 @@
+// Tests read the playthrough as one object: the store's slices and setters beside GameplayContext's UI state and calls.
+
+import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from '@/contexts/GameplayContext';
+import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
+import { usePlaythroughState } from '@/contexts/usePlaythroughSlice';
+import {
+  useCalendar, useCorrectedReadings, useEntityFollowers, useEntityWaiting, useLibraryDictionaries, usePageWrites, usePlayLog, usePlayPage,
+  usePlaythroughDictionaries, useRuntimeDictionary, useViewEntityStatChanges, useViewTurn, useViewed,
+} from '@/contexts/usePlayView';
+import * as followerBook from '@/lib/followerBook';
+import { logTo, resetEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
+import { i18n } from '@/i18n/instance';
+import type { SliceSetter } from '@/lib/sliceStore';
+import type { PlaythroughState } from '@/lib/playthroughState';
+import type { FollowerState } from '@/lib/entityFollowing';
+import type { PositionWorld } from '@/lib/positionPlay';
+import type { StatDeltas } from '@/lib/useStatDeltas';
+import type { Dictionary, EntityStatValues, GameLocation } from '@/types';
+
+type SliceSetters = { [K in keyof PlaythroughState as `set${Capitalize<K & string>}`]: SliceSetter<PlaythroughState[K]> };
+
+/** What a test reads and writes: every slice (live), its setter, GameplayContext, and the playthrough calls. */
+export type TestGameplay = ReturnType<typeof useGameplay>
+  & Omit<PlaythroughState, 'statDeltas'>
+  & Omit<SliceSetters, 'setRuntimeDictionaries'>
+  & ReturnType<typeof usePageWrites>
+  & ReturnType<typeof usePlayLog>
+  & ReturnType<typeof useLibraryPersona>
+  & {
+    statDeltas: StatDeltas;
+    setRuntimeDictionaries: (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => void;
+    changeLocation: (location: GameLocation) => void;
+    resetEntityStats: (values: EntityStatValues) => void;
+    currentBook: () => FollowerState;
+    currentFollowers: () => string[];
+    applyFollowerState: (book: FollowerState) => void;
+    placeCast: (world: PositionWorld) => void;
+    placeholderRolls: ReturnType<typeof usePlaceholderSession>['rolls'];
+    setPlaceholderRolls: ReturnType<typeof usePlaceholderSession>['setRolls'];
+    calendar: ReturnType<typeof useCalendar>;
+    correctedReadings: ReturnType<typeof useCorrectedReadings>;
+    entityFollowers: readonly string[];
+    entityWaiting: readonly string[];
+    libraryDictionaries: ReturnType<typeof useLibraryDictionaries>;
+    playthroughDictionaries: ReturnType<typeof usePlaythroughDictionaries>;
+    runtimeDictionary: ReturnType<typeof useRuntimeDictionary>;
+    currentPage: number;
+    totalPages: number;
+    isViewingPast: boolean;
+    viewStats: PlaythroughState['globalStats'];
+    viewEntityStats: PlaythroughState['entityStats'];
+    viewItemInstances: PlaythroughState['itemInstances'];
+    viewEntityStatChanges: ReturnType<typeof useViewEntityStatChanges>;
+    viewChoices: ReturnType<typeof useViewTurn>['viewChoices'];
+    viewCharacterData: PlaythroughState['characterData'];
+    viewWeather: PlaythroughState['weather'];
+    viewWorldOptionValues: PlaythroughState['worldOptionValues'];
+  };
+
+const setterName = (key: string) => `set${key[0].toUpperCase()}${key.slice(1)}`;
+
+/** The playthrough as one object, for a test probe. Slices read the store live, so a read after a write sees it. */
+export function useTestGameplay(): TestGameplay {
+  const ui = useGameplay();
+  const store = usePlaythroughStore();
+  // Re-renders the probe on every store change, as the provider value did.
+  usePlaythroughState();
+  const { rolls, setRolls } = usePlaceholderSession();
+  const page = usePlayPage();
+  const extras = {
+    ...ui,
+    ...usePageWrites(),
+    ...usePlayLog(),
+    ...useLibraryPersona(),
+    statDeltas: useStatDeltaBars(),
+    setRuntimeDictionaries: (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => seedRuntimeDictionaries(store, books),
+    changeLocation: (location: GameLocation) => {
+      store.set('currentLocation', location);
+      logTo(store, i18n.t(($) => $.game.gameLog.enteredLocation, { name: location.name }), 'world', store.get('gameTime'));
+    },
+    resetEntityStats: (values: EntityStatValues) => resetEntityStats(store, values),
+    currentBook: () => followerBook.currentBook(store),
+    currentFollowers: () => followerBook.currentFollowers(store),
+    applyFollowerState: (book: FollowerState) => followerBook.applyFollowerState(store, book),
+    placeCast: (world: PositionWorld) => followerBook.placeCast(store, world),
+    placeholderRolls: rolls,
+    setPlaceholderRolls: setRolls,
+    calendar: useCalendar(),
+    correctedReadings: useCorrectedReadings(),
+    entityFollowers: useEntityFollowers(),
+    entityWaiting: useEntityWaiting(),
+    libraryDictionaries: useLibraryDictionaries(),
+    playthroughDictionaries: usePlaythroughDictionaries(),
+    runtimeDictionary: useRuntimeDictionary(),
+    currentPage: page.currentPage,
+    totalPages: page.totalPages,
+    isViewingPast: page.isViewingPast,
+    viewStats: useViewed('globalStats'),
+    viewEntityStats: useViewed('entityStats'),
+    viewItemInstances: useViewed('itemInstances'),
+    viewEntityStatChanges: useViewEntityStatChanges(),
+    viewChoices: useViewTurn().viewChoices,
+    viewCharacterData: useViewed('characterData'),
+    viewWeather: useViewed('weather'),
+    viewWorldOptionValues: useViewed('worldOptionValues'),
+  };
+  const value: Record<string, unknown> = { ...extras };
+  for (const key of Object.keys(store.getSnapshot()) as (keyof PlaythroughState)[]) {
+    if (key === 'statDeltas') continue;
+    Object.defineProperty(value, key, { get: () => store.get(key), enumerable: true });
+    if (key !== 'runtimeDictionaries') value[setterName(key)] = store.setters[key];
+  }
+  return value as TestGameplay;
+}

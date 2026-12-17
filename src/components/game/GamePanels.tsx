@@ -141,6 +141,8 @@ import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptPromptLine, ScriptTellLines } from './ScriptPromptLine';
 import { shownTells } from './ScriptImage';
 import { useMediaList } from '@/lib/useMediaList';
+import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewAppliedTraitValues, useViewEntityFollowers, useViewEntityStatChanges, useViewLocationId, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
+import { useStatDeltaBars } from '@/contexts/GameplayContext';
 
 /** The Entity View slide, on the nav rail's curve. */
 const ENTITY_VIEW_SLIDE_MS = 200;
@@ -200,22 +202,15 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   const { entities: authoredEntities, persona } = useResolvedWorld();
   // The played entity heads the Entities tab in every scene; the scene parse never lists it.
   const personaEntity = persona?.entity;
-  const {
-    // Aliased to the viewed-page values so paging back shows that turn's scene (they equal the live values
-    // on the latest page).
-    viewEntityFollowers: entityFollowers,
-    calendar,
-    logsEndRef,
-    // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
-    // routes to the right place). Notes stay editable on any page.
-    viewNotes: playerNotes,
-    setViewNotes: setPlayerNotes,
-    setIsEditMode,
-    // Shared with the stat panel's entity picker.
-    selectedEntityId,
-    setSelectedEntityId,
-    setEntityHidden,
-  } = useGameplay();
+  // Shared with the stat panel's entity picker.
+  const { logsEndRef, setIsEditMode, selectedEntityId, setSelectedEntityId } = useGameplay();
+  // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
+  // routes to the right place). Notes stay editable on any page.
+  const { viewNotes: playerNotes } = useViewTurn();
+  const { setViewNotes: setPlayerNotes, setEntityHidden } = usePageWrites();
+  // The viewed page's followers, so paging back shows that turn's scene.
+  const entityFollowers = useViewEntityFollowers();
+  const calendar = useCalendar();
   const logEntries = usePlaythroughSlice('logEntries');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
@@ -244,7 +239,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   // The played side with no played entity: the legacy fallback's Avatar, shown through the You row.
   const youRow = !personaEntity && !!avatars.played;
   const showable = (entity: Entity | undefined): entity is Entity => !!entity && avatars.shows(entity);
-  const { currentPage, isViewingPast } = useGameplay();
+  const { currentPage, isViewingPast } = usePlayPage();
   const { lookAround } = usePresence(isViewingPast ? currentPage : undefined);
   // A stranger shows its art under its label, as its popup does.
   const asSeen = (entity: Entity): Entity => {
@@ -729,26 +724,10 @@ export const MiddlePanel = ({
   onRescanNarration: (page: number, narration: string) => string[];
 }) => {
   const { t } = useTranslation('play');
-  const {
-    displayedMessages,
-    setDisplayedMessages,
-    currentPage,
-    playerInput,
-    setPlayerInput,
-    isRevealingNarration,
-    narrationSettled,
-    isFlashing,
-    isEditMode,
-    setIsEditMode,
-    ttsPlayback,
-    isViewingPast,
-    viewChoices: choices,
-    viewSelectedChoice,
-    viewContinueUsed,
-    pendingAttachments,
-    setPendingAttachments,
-    correctedReadings,
-  } = useGameplay();
+  const { displayedMessages, setDisplayedMessages, playerInput, setPlayerInput, isRevealingNarration, narrationSettled, isFlashing, isEditMode, setIsEditMode, ttsPlayback, pendingAttachments, setPendingAttachments } = useGameplay();
+  const { viewChoices: choices, viewSelectedChoice, viewContinueUsed } = useViewTurn();
+  const { currentPage, isViewingPast } = usePlayPage();
+  const correctedReadings = useCorrectedReadings();
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const globalStats = usePlaythroughSlice('globalStats');
   const latestChoices = usePlaythroughSlice('choices');
@@ -1471,36 +1450,25 @@ export const RightPanel = ({
   const { t, i18n } = useTranslation('play');
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
-  const {
-    // Aliased to the viewed-page values (equal to live on the latest page) so paging back shows that
-    // turn's stats/traits/time/deltas read-only. `commitManualStatEdit` writes live and rebaselines the
-    // snapshot — the edit control is disabled while viewing the past, so it only runs on the latest page.
-    viewGameTime: gameTime,
-    viewWeather: weather,
-    calendar,
-    viewLocationId,
-    isViewingPast,
-    isRevealingNarration,
-    currentPage,
-    totalPages,
-    activeTab,
-    setActiveTab,
-    traitsView,
-    setTraitsView,
-    commitManualStatEdit,
-    commitManualEntityStatEdit,
-    viewTraits: savedTraits,
-    viewDisabledTraitIds,
-    viewOwnedTraits,
-    viewAppliedTraitValues,
-    viewEntityStatChanges,
-    viewEntityStats,
-    viewStatChanges,
-    statDeltas,
-    setSelectedEntityId,
-    viewItemInstances: itemInstances,
-    viewWorldOptionValues,
-  } = useGameplay();
+  const { isRevealingNarration, activeTab, setActiveTab, traitsView, setTraitsView, setSelectedEntityId } = useGameplay();
+  // The viewed page's stats, traits, time and deltas, read-only on a past page. The manual edits write live and
+  // rebaseline the snapshot; their controls are disabled on a past page.
+  const gameTime = useViewed('gameTime');
+  const { commitManualStatEdit, commitManualEntityStatEdit } = usePageWrites();
+  const { isViewingPast, currentPage, totalPages } = usePlayPage();
+  const weather = useViewed('weather');
+  const calendar = useCalendar();
+  const viewLocationId = useViewLocationId();
+  const savedTraits = useViewed('globalTraits');
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewAppliedTraitValues = useViewAppliedTraitValues();
+  const viewEntityStatChanges = useViewEntityStatChanges();
+  const viewEntityStats = useViewed('entityStats');
+  const viewStatChanges = useViewStatChanges();
+  const statDeltas = useStatDeltaBars();
+  const itemInstances = useViewed('itemInstances');
+  const viewWorldOptionValues = useViewed('worldOptionValues');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const heldGlobalStats = usePlaythroughSlice('globalStats');
   const heldEntityStats = usePlaythroughSlice('entityStats');

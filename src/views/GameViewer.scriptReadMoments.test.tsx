@@ -6,10 +6,11 @@ import {
   callingTool, offerToolsToNarration, playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint,
 } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Entity, GameLocation, PlayerStat, SaveRecord, World } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** What a script reads of the cast at each moment of a turn, on a mounted game (Q218, Q220, Q232, Q234). */
 
@@ -64,9 +65,9 @@ const worldOf = (scripts: ReturnType<typeof recording>[], { located = true }: { 
   scripts,
 }) as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 beforeEach(resetMoveTurnStorage);

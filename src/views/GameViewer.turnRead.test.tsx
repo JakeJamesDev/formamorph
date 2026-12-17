@@ -2,12 +2,13 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { capabilityCheckReply, isCapabilityCheck, sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { useSettings } from '@/contexts/SettingsContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import type { ChatMessage, PlayerStat, Script, ScriptTiming, Trait, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** What `turn` reads on a mounted game: the live turn, both re-rolls, and switches in and between turns. */
 
@@ -58,7 +59,7 @@ let history: ChatMessage[] = [];
 let showTraits = () => {};
 let choicesOff = () => {};
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   const settings = useSettings();
   choicesOff = () => settings.setChoicesEnabled(false);
   seen = Object.fromEntries(TIMINGS.map((id) => [id, play.globalStats.find((s) => s.id === id)?.value ?? NaN])) as Seen;

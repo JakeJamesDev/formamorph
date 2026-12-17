@@ -3,8 +3,9 @@ import { migrateEntityRoutine } from '@/lib/version';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint as stubEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Connection, Entity, GameLocation, Item, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Moves of more than one step on a mounted game: where the player ends the turn, who comes along, and what the
  *  passes after the move read. */
@@ -62,9 +63,9 @@ const worldWith = (over: Partial<World> = {}): World => ({
   ...over,
 } as unknown as World);
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

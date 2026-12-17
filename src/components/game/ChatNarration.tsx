@@ -32,6 +32,7 @@ import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptTellLines } from './ScriptPromptLine';
 import type { BubbleAction } from '@/lib/bubbleActions';
 import type { ChatMessage } from '@/types';
+import { useCorrectedReadings, usePlayPage } from '@/contexts/usePlayView';
 
 // A first guess at a turn's height, until it mounts and measures.
 const ESTIMATED_TURN_PX = 400;
@@ -108,7 +109,9 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
   fadeUnderStrip?: boolean;
 }) {
   const { t } = useTranslation('play');
-  const { isRevealingNarration, narrationSettled, correctedReadings, currentPage, totalPages, setUserPage } = useGameplay();
+  const { isRevealingNarration, narrationSettled, setUserPage } = useGameplay();
+  const { currentPage, totalPages } = usePlayPage();
+  const correctedReadings = useCorrectedReadings();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const sceneImages = usePlaythroughSlice('sceneImages');

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { renderInGame, renderRightPanel, worldFixture, type TurnFixture } from '@/test/gamePanels';
 import { PersonaRow } from './PersonaRow';
 import { usePersonaNotice } from '@/lib/usePersonaNotice';
@@ -10,6 +10,7 @@ import { readWorldPersona } from '@/lib/personaPick';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import type { Entity, PersonaRef } from '@/types';
 import { entityImages } from '@/lib/entityImages';
+import { useTestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -25,11 +26,11 @@ const store = (entity: Entity) => EntityStorageService.storeEntity({ id: entity.
 
 const NoticeProbe = () => { usePersonaNotice(); return null; };
 // Remounts the probe on every notes edit, the way the mobile layout remounts a panel on a tab switch.
-const RemountingProbe = () => <NoticeProbe key={useGameplay().playerNotes} />;
+const RemountingProbe = () => <NoticeProbe key={useTestGameplay().playerNotes} />;
 const row = () =>screen.getByTestId('persona-row');
 /** The row with the persona set as the view's Runner sets it. */
 const SettingRow = () => {
-  const { setPersonaRef } = useGameplay();
+  const { setPersonaRef } = useTestGameplay();
   return <PersonaRow onChange={(ref) => { setPersonaRef(ref); return true; }} />;
 };
 const openPicker = async () => {

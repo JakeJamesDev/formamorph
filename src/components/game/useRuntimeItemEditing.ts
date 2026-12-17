@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { formatList } from '@/i18n/formatLocale';
 import { actionItemKey, type ItemEditFacts } from '@/lib/actionList';
@@ -12,6 +12,7 @@ import { usePresence } from '@/lib/usePresence';
 import type { ItemInstance } from '@/types';
 import type { ItemEditing } from '../modals/ItemModal';
 import type { InventoryPanelSettle } from './useInventoryPanel';
+import { usePlayPage } from '@/contexts/usePlayView';
 
 /** The part of the live game's settle an edit needs: where it lists, and whether item scripts still run. */
 export type ItemEditSettle = Pick<InventoryPanelSettle, 'act' | 'busy'>;
@@ -23,7 +24,7 @@ export type ItemEditSettle = Pick<InventoryPanelSettle, 'act' | 'busy'>;
 export function useRuntimeItemEditing(settle?: ItemEditSettle): (instance: ItemInstance) => ItemEditing | undefined {
   const { t } = useTranslation('play');
   const data = useGameDataOptional();
-  const { isViewingPast } = useGameplay();
+  const { isViewingPast } = usePlayPage();
   const runtimeItems = usePlaythroughSlice('runtimeItems');
   const itemRedos = usePlaythroughSlice('itemRedos');
   const itemInstances = usePlaythroughSlice('itemInstances');

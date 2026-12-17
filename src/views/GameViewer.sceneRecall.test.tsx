@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { serializeTurnContent } from '@/lib/turnDigest';
 import { embedTexts, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
@@ -10,6 +10,7 @@ import { vectorKey } from '@/lib/memoryRelevance';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import type { ChatMessage, PlayerStat } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** Which memories and scenes a turn's requests hold, with the stored settings of a player. */
 
@@ -53,7 +54,7 @@ const vectorOf = (text: string): Float32Array => {
 
 let seed: (memory?: { drop?: number[]; letGo?: number[]; rewrite?: number[] }) => void;
 function Seed() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   seed = ({ drop = [], letGo = [], rewrite = [] } = {}) => {
     play.setFullMessageHistory(numbers.flatMap((n): ChatMessage[] => [
       { role: 'user', content: `Action ${n}.` },

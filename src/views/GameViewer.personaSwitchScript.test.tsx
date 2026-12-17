@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import EntityStorageService from '@/services/EntityStorageService';
 import type { Entity, PlayerStat, Stat, Trait, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A persona change's When a Trait Switches run reads the cast the change left (Q4). */
 
@@ -38,7 +39,7 @@ let stats: PlayerStat[] = [];
 let traitsOn: string[] = [];
 let showTraits = () => {};
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   stats = play.globalStats;
   traitsOn = play.globalTraits.filter((t) => !play.disabledTraitIds.includes(t.id)).map((t) => t.id);
   showTraits = () => play.setActiveTab('traits');
