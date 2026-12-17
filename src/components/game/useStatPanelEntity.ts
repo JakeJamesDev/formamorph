@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameView } from '@/contexts/useGameViewSlice';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePresence } from '@/lib/usePresence';
@@ -29,7 +29,7 @@ const ownerOf = (entity: Entity, values: Readonly<Record<string, readonly Player
  * player can see. `off` gives each entity's stats whose Enabled gate fails.
  */
 export function useStatPanelEntity(off: OwnerStatsOff) {
-  const { selectedEntityId } = useGameplay();
+  const selectedEntityId = useGameView('selectedEntityId');
   const { currentPage, isViewingPast } = usePlayPage();
   const viewEntityStats = useViewed('entityStats');
   const personaRef = usePlaythroughSlice('personaRef');

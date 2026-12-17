@@ -1,6 +1,8 @@
-// Tests read the playthrough as one object: the store's slices and setters beside GameplayContext's UI state and calls.
+// Tests read the playthrough as one object: the store's slices and setters beside the Game View Store's fields and GameplayContext's calls.
 
-import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from '@/contexts/GameplayContext';
+import { useReducer, useLayoutEffect } from 'react';
+import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars, useTtsEngine } from '@/contexts/GameplayContext';
+import { useGameViewStore } from '@/contexts/GameViewStoreContext';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { usePlaythroughState } from '@/contexts/usePlaythroughSlice';
 import {
@@ -12,6 +14,8 @@ import { logTo, resetEntityStats, seedRuntimeDictionaries } from '@/lib/playthro
 import { i18n } from '@/i18n/instance';
 import type { SliceSetter } from '@/lib/sliceStore';
 import type { PlaythroughState } from '@/lib/playthroughState';
+import type { GameViewState, GameViewStore } from '@/lib/gameViewState';
+import type { TtsPlayback } from '@/lib/useTtsPlayback';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { PositionWorld } from '@/lib/positionPlay';
 import type { StatDeltas } from '@/lib/useStatDeltas';
@@ -19,8 +23,16 @@ import type { Dictionary, EntityStatValues, GameLocation } from '@/types';
 
 type SliceSetters = { [K in keyof PlaythroughState as `set${Capitalize<K & string>}`]: SliceSetter<PlaythroughState[K]> };
 
+/** The read-aloud values are read through the `ttsPlayback` member. */
+type TtsKey = Extract<keyof GameViewState, `tts${string}`>;
+type ViewKey = Exclude<keyof GameViewState, TtsKey>;
+type ViewSetters = { [K in ViewKey as `set${Capitalize<K>}`]: SliceSetter<GameViewState[K]> };
+
 /** What a test reads and writes: every slice (live), its setter, GameplayContext, and the playthrough calls. */
 export type TestGameplay = ReturnType<typeof useGameplay>
+  & Pick<GameViewState, ViewKey>
+  & ViewSetters
+  & { ttsPlayback: TtsPlayback }
   & Omit<PlaythroughState, 'statDeltas'>
   & Omit<SliceSetters, 'setRuntimeDictionaries'>
   & ReturnType<typeof usePageWrites>
@@ -59,9 +71,18 @@ export type TestGameplay = ReturnType<typeof useGameplay>
 
 const setterName = (key: string) => `set${key[0].toUpperCase()}${key.slice(1)}`;
 
+/** Re-renders the probe on every Game View Store change. */
+function useGameViewTick(view: GameViewStore) {
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => view.subscribe(rerender), [view]);
+}
+
 /** The playthrough as one object, for a test probe. Slices read the store live, so a read after a write sees it. */
 export function useTestGameplay(): TestGameplay {
   const ui = useGameplay();
+  const engine = useTtsEngine();
+  const view = useGameViewStore();
+  useGameViewTick(view);
   const store = usePlaythroughStore();
   // Re-renders the probe on every store change, as the provider value did.
   usePlaythroughState();
@@ -105,6 +126,23 @@ export function useTestGameplay(): TestGameplay {
     viewWorldOptionValues: useViewed('worldOptionValues'),
   };
   const value: Record<string, unknown> = { ...extras };
+  for (const key of Object.keys(view.getSnapshot()) as (keyof GameViewState)[]) {
+    if (key.startsWith('tts')) continue;
+    Object.defineProperty(value, key, { get: () => view.get(key), enumerable: true });
+    value[setterName(key)] = view.setters[key];
+  }
+  Object.defineProperty(value, 'ttsPlayback', {
+    enumerable: true,
+    get: () => ({
+      ...engine,
+      position: view.get('ttsPosition'),
+      duration: view.get('ttsDuration'),
+      paused: view.get('ttsPaused'),
+      ended: view.get('ttsEnded'),
+      activeSentenceIndex: view.get('ttsActiveSentenceIndex'),
+      sentenceTexts: view.get('ttsSentenceTexts'),
+    }),
+  });
   for (const key of Object.keys(store.getSnapshot()) as (keyof PlaythroughState)[]) {
     if (key === 'statDeltas') continue;
     Object.defineProperty(value, key, { get: () => store.get(key), enumerable: true });

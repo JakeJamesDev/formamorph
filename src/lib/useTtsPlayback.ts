@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { positionToSentenceIndex } from '@/lib/ttsHighlight';
+import type { GameViewStore } from '@/lib/gameViewState';
 
 /** Which sentence a chunk belongs to (chunks may be many-to-one for an over-long sentence). */
 export interface ChunkMeta { sentenceIndex: number; text?: string }
 
-export interface TtsPlayback {
+/** The engine's calls; one identity each for the game's life. */
+export interface TtsEngine {
   /** Stop playback and begin a fresh session (clears the clip). */
   reset: () => void;
   /** Append a generated sentence; plays immediately (gapless) and grows the clip's duration. */
@@ -16,6 +18,10 @@ export interface TtsPlayback {
   togglePlay: () => void;
   /** Seek to `seconds` within the generated audio. */
   seek: (seconds: number) => void;
+}
+
+/** What a reader sees of playback: the engine's calls and the Game View Store's read-aloud values. */
+export interface TtsPlayback extends TtsEngine {
   position: number;
   duration: number;
   paused: boolean;
@@ -31,8 +37,9 @@ interface Chunk { data: Float32Array; sampleRate: number; start: number; duratio
 // Single Web Audio engine that both plays progressive TTS (sentences scheduled gaplessly as they
 // generate) AND backs the seek-bar widget — so there's no hand-off between a streaming player and a
 // finished clip. Sentences accumulate into `chunksRef`, which lets us reschedule from any position
-// for seek/replay. Position is derived from the AudioContext clock while playing.
-export function useTtsPlayback(): TtsPlayback {
+// for seek/replay. Position is derived from the AudioContext clock while playing. The values readers show live in
+// the Game View Store; the calls read them when they run, so each keeps one identity.
+export function useTtsPlayback(store: GameViewStore): TtsEngine {
   const { ttsVolume } = useSettings();
 
   const ctxRef = useRef<AudioContext | null>(null);
@@ -47,12 +54,17 @@ export function useTtsPlayback(): TtsPlayback {
   const userPausedRef = useRef(false);
   const volumeRef = useRef(ttsVolume);
 
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [paused, setPaused] = useState(true);
-  const [ended, setEnded] = useState(false);
-  const [activeSentenceIndex, setActiveSentenceIndex] = useState(-1);
-  const [sentenceTexts, setSentenceTexts] = useState<string[]>([]);
+  const setPosition = store.setters.ttsPosition;
+
+  // The clip has played out: park the playhead at its end.
+  const markEnded = useCallback(() => {
+    pausedPosRef.current = totalRef.current;
+    store.land((draft) => {
+      draft.set('ttsPosition', totalRef.current);
+      draft.set('ttsPaused', true);
+      draft.set('ttsEnded', true);
+    });
+  }, [store]);
 
   const ensure = useCallback((): { ctx: AudioContext; gain: GainNode } | null => {
     if (!ctxRef.current) {
@@ -71,9 +83,9 @@ export function useTtsPlayback(): TtsPlayback {
 
   const currentPos = useCallback((): number => {
     const ctx = ctxRef.current;
-    if (paused || !ctx) return pausedPosRef.current;
+    if (store.get('ttsPaused') || !ctx) return pausedPosRef.current;
     return Math.min(Math.max(ctx.currentTime - startTimeRef.current, 0), totalRef.current);
-  }, [paused]);
+  }, [store]);
 
   const stopSources = useCallback(() => {
     sourcesRef.current.forEach((s) => {
@@ -102,13 +114,10 @@ export function useTtsPlayback(): TtsPlayback {
       activeRef.current -= 1;
       if (activeRef.current <= 0) {
         if (generatingRef.current || userPausedRef.current) return; // underrun: next chunk continues
-        pausedPosRef.current = totalRef.current;
-        setPosition(totalRef.current);
-        setPaused(true);
-        setEnded(true);
+        markEnded();
       }
     };
-  }, []);
+  }, [markEnded]);
 
   // Restart playback from position `from`, scheduling every still-upcoming chunk.
   const playFrom = useCallback((from: number) => {
@@ -124,9 +133,11 @@ export function useTtsPlayback(): TtsPlayback {
       const skip = from > chunk.start ? from - chunk.start : 0;
       scheduleChunk(ctx, gain, chunk, startTimeRef.current + chunk.start + skip, skip);
     }
-    setEnded(false);
-    setPaused(false);
-  }, [ensure, stopSources, scheduleChunk]);
+    store.land((draft) => {
+      draft.set('ttsEnded', false);
+      draft.set('ttsPaused', false);
+    });
+  }, [store, ensure, stopSources, scheduleChunk]);
 
   const reset = useCallback(() => {
     stopSources();
@@ -136,13 +147,15 @@ export function useTtsPlayback(): TtsPlayback {
     startTimeRef.current = 0;
     generatingRef.current = true;
     userPausedRef.current = false;
-    setDuration(0);
-    setPosition(0);
-    setPaused(true);
-    setEnded(false);
-    setActiveSentenceIndex(-1);
-    setSentenceTexts([]);
-  }, [stopSources]);
+    store.land((draft) => {
+      draft.set('ttsDuration', 0);
+      draft.set('ttsPosition', 0);
+      draft.set('ttsPaused', true);
+      draft.set('ttsEnded', false);
+      draft.set('ttsActiveSentenceIndex', -1);
+      draft.set('ttsSentenceTexts', []);
+    });
+  }, [store, stopSources]);
 
   const append = useCallback((data: Float32Array, sampleRate: number, meta: ChunkMeta) => {
     const nodes = ensure();
@@ -153,19 +166,20 @@ export function useTtsPlayback(): TtsPlayback {
     const chunk: Chunk = { data, sampleRate, start, duration: dur, sentenceIndex: meta.sentenceIndex };
     chunksRef.current.push(chunk);
     totalRef.current = start + dur;
-    setDuration(totalRef.current);
 
     // Record the spoken sentence text (needle for the highlighter); over-long sentences append
     // multiple audio chunks under one index — they carry the same text, so this is idempotent.
-    if (meta.text != null) {
-      const text = meta.text;
-      setSentenceTexts((prev) => {
+    const text = meta.text;
+    store.land((draft) => {
+      draft.set('ttsDuration', totalRef.current);
+      if (text == null) return;
+      draft.set('ttsSentenceTexts', (prev) => {
         if (prev[meta.sentenceIndex] === text) return prev;
         const next = prev.slice();
         next[meta.sentenceIndex] = text;
         return next;
       });
-    }
+    });
 
     if (userPausedRef.current) return; // honor an explicit pause; the chunk waits in the buffer
 
@@ -175,61 +189,70 @@ export function useTtsPlayback(): TtsPlayback {
       startTimeRef.current = ctx.currentTime - start;
     }
     scheduleChunk(ctx, gain, chunk, startTimeRef.current + start);
-    setPaused(false);
-    setEnded(false);
-  }, [ensure, scheduleChunk]);
+    store.land((draft) => {
+      draft.set('ttsPaused', false);
+      draft.set('ttsEnded', false);
+    });
+  }, [store, ensure, scheduleChunk]);
 
   const finalize = useCallback(() => {
     generatingRef.current = false;
     if (activeRef.current === 0 && !userPausedRef.current) {
-      pausedPosRef.current = totalRef.current;
-      setPosition(totalRef.current);
-      setPaused(true);
-      setEnded(true);
+      markEnded();
     }
-  }, []);
+  }, [markEnded]);
 
   const pause = useCallback(() => {
     pausedPosRef.current = currentPos();
     userPausedRef.current = true;
     stopSources();
-    setPosition(pausedPosRef.current);
-    setPaused(true);
-  }, [currentPos, stopSources]);
+    store.land((draft) => {
+      draft.set('ttsPosition', pausedPosRef.current);
+      draft.set('ttsPaused', true);
+    });
+  }, [store, currentPos, stopSources]);
 
   const play = useCallback(() => {
     userPausedRef.current = false;
-    playFrom(ended ? 0 : pausedPosRef.current);
-  }, [ended, playFrom]);
+    playFrom(store.get('ttsEnded') ? 0 : pausedPosRef.current);
+  }, [store, playFrom]);
 
-  const togglePlay = useCallback(() => { (paused ? play : pause)(); }, [paused, play, pause]);
+  const togglePlay = useCallback(() => { (store.get('ttsPaused') ? play : pause)(); }, [store, play, pause]);
 
   const seek = useCallback((seconds: number) => {
     const t = Math.min(Math.max(seconds, 0), totalRef.current);
-    if (paused) {
+    if (store.get('ttsPaused')) {
       pausedPosRef.current = t;
-      setPosition(t);
-      setEnded(false); // so a later play resumes from here, not the start
+      store.land((draft) => {
+        draft.set('ttsPosition', t);
+        draft.set('ttsEnded', false); // so a later play resumes from here, not the start
+      });
     } else {
       playFrom(t);
     }
-  }, [paused, playFrom]);
+  }, [store, playFrom]);
 
-  // Drive the position readout from the AudioContext clock while playing.
+  // Drive the position readout from the AudioContext clock while playing, and derive the sentence under the
+  // playhead from the position and duration (per frame while playing, on seek while paused).
   useEffect(() => {
-    if (paused || duration === 0) return;
     let raf = 0;
+    let seen: { position: number; duration: number } | null = null;
     const tick = () => { setPosition(currentPos()); raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [paused, duration, currentPos]);
-
-  // Derive the sentence under the playhead from `position` (updated per frame while playing, and on
-  // seek while paused). setState no-ops when unchanged, so this only re-renders on a sentence change.
-  useEffect(() => {
-    const idx = positionToSentenceIndex(chunksRef.current, position);
-    setActiveSentenceIndex((prev) => (prev === idx ? prev : idx));
-  }, [position, duration]);
+    const follow = () => {
+      const position = store.get('ttsPosition');
+      const duration = store.get('ttsDuration');
+      if (seen?.position !== position || seen.duration !== duration) {
+        seen = { position, duration };
+        store.set('ttsActiveSentenceIndex', positionToSentenceIndex(chunksRef.current, position));
+      }
+      const playing = !store.get('ttsPaused') && duration !== 0;
+      if (playing && !raf) raf = requestAnimationFrame(tick);
+      if (!playing && raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    follow();
+    const unsubscribe = store.subscribe(follow);
+    return () => { unsubscribe(); cancelAnimationFrame(raf); };
+  }, [store, currentPos, setPosition]);
 
   // Keep the master gain in sync with the persisted TTS volume.
   useEffect(() => {
@@ -240,5 +263,5 @@ export function useTtsPlayback(): TtsPlayback {
   // Release the AudioContext on unmount.
   useEffect(() => () => { ctxRef.current?.close().catch(() => {}); }, []);
 
-  return { reset, append, finalize, togglePlay, seek, position, duration, paused, ended, activeSentenceIndex, sentenceTexts };
+  return useMemo(() => ({ reset, append, finalize, togglePlay, seek }), [reset, append, finalize, togglePlay, seek]);
 }

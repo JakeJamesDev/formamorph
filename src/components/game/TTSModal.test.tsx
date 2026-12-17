@@ -28,7 +28,7 @@ vi.mock('@/contexts/SettingsContext', () => ({
     streamNarrationAudio: false, setStreamNarrationAudio: vi.fn(), ttsHighlight: false, setTtsHighlight: vi.fn(),
   }),
 }));
-vi.mock('@/contexts/GameplayContext', () => ({ useGameplay: () => ({ ttsPlayback: playback }) }));
+vi.mock('@/contexts/GameplayContext', () => ({ useTtsEngine: () => playback }));
 vi.mock('@/lib/useVramStats', () => ({
   useVramStats: () => ({ status: 'offline', gpus: [], processes: [], selfPid: null, lastUpdated: null }),
 }));

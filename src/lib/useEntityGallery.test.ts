@@ -16,15 +16,15 @@ const state = vi.hoisted(() => ({
 vi.mock('@/contexts/GameplayContext', async () => {
   const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
   const { usePlaythroughStore } = seededPlaythroughStore(() => ({ personaRef: { source: 'none' } }));
-  const play = () => ({
-    entityImageIndex: state.index,
-    setEntityImageIndex: (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
-      state.index = typeof update === 'function' ? update(state.index) : update;
-    },
-    userPage: null,
-  });
-  return { useGameplay: play, useGameplayOptional: play, usePlaythroughStoreOptional: usePlaythroughStore };
+  return { usePlaythroughStoreOptional: usePlaythroughStore };
 });
+vi.mock('@/contexts/useGameViewSlice', () => ({
+  useGameView: () => state.index,
+  useGameViewOptional: () => null,
+  useGameViewSetter: () => (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
+    state.index = typeof update === 'function' ? update(state.index) : update;
+  },
+}));
 
 // The world's Media List: the pictures a script can name.
 vi.mock('./useMediaList', () => ({

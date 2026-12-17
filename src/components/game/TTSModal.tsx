@@ -39,7 +39,7 @@ import { useVramStats } from "@/lib/useVramStats";
 import { toastError } from "@/lib/linkToast";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { useSettings } from "@/contexts/SettingsContext";
-import { useGameplay } from "@/contexts/GameplayContext";
+import { useTtsEngine } from "@/contexts/GameplayContext";
 import { splitForTTS, splitSentenceSegments, stripMarkdownForSpeech } from "@/lib/ttsChunks";
 /** Reports generation progress as `done` of `total` sentence-chunks. */
 export type TTSProgress = { done: number; total: number };
@@ -107,7 +107,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
     ttsHighlight,
     setTtsHighlight,
   } = useSettings();
-  const { ttsPlayback } = useGameplay();
+  const ttsPlayback = useTtsEngine();
   const mountedRef = useMountedRef();
   const [errorRoom, setErrorRoom] = useState<HTMLElement | null>(null);
   const vramStats = useVramStats(vramHelperUrl, { enabled: isOpen });

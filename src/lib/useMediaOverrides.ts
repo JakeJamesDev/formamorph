@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameplayOptional } from '@/contexts/GameplayContext';
+import { useGameViewOptional } from '@/contexts/useGameViewSlice';
 import { usePlaythroughSliceOptional } from '@/contexts/usePlaythroughSlice';
 import { viewedSnapshotOf } from './turnHistory';
 import { NO_MEDIA_OVERRIDES } from './playthroughState';
@@ -11,7 +11,7 @@ import { useMediaList } from './useMediaList';
 
 /** The script overrides of the turn on screen, live or paged back; none outside a game. */
 export function useViewedMediaOverrides(): MediaOverrideReader {
-  const userPage = useGameplayOptional()?.userPage ?? null;
+  const userPage = useGameViewOptional('userPage') ?? null;
   const media = useMediaList();
   const history = usePlaythroughSliceOptional('fullMessageHistory');
   const pages = usePlaythroughSliceOptional('gameStates');

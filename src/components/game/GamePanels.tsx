@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -203,7 +204,10 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   // The played entity heads the Entities tab in every scene; the scene parse never lists it.
   const personaEntity = persona?.entity;
   // Shared with the stat panel's entity picker.
-  const { logsEndRef, setIsEditMode, selectedEntityId, setSelectedEntityId } = useGameplay();
+  const { logsEndRef } = useGameplay();
+  const setIsEditMode = useGameViewSetter('isEditMode');
+  const selectedEntityId = useGameView('selectedEntityId');
+  const setSelectedEntityId = useGameViewSetter('selectedEntityId');
   // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
   // routes to the right place). Notes stay editable on any page.
   const { viewNotes: playerNotes } = useViewTurn();
@@ -724,7 +728,20 @@ export const MiddlePanel = ({
   onRescanNarration: (page: number, narration: string) => string[];
 }) => {
   const { t } = useTranslation('play');
-  const { displayedMessages, setDisplayedMessages, playerInput, setPlayerInput, isRevealingNarration, narrationSettled, isFlashing, isEditMode, setIsEditMode, ttsPlayback, pendingAttachments, setPendingAttachments } = useGameplay();
+  const displayedMessages = useGameView('displayedMessages');
+  const setDisplayedMessages = useGameViewSetter('displayedMessages');
+  const playerInput = useGameView('playerInput');
+  const setPlayerInput = useGameViewSetter('playerInput');
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const narrationSettled = useGameView('narrationSettled');
+  const isFlashing = useGameView('isFlashing');
+  const isEditMode = useGameView('isEditMode');
+  const setIsEditMode = useGameViewSetter('isEditMode');
+  const ttsDuration = useGameView('ttsDuration');
+  const ttsActiveSentenceIndex = useGameView('ttsActiveSentenceIndex');
+  const ttsSentenceTexts = useGameView('ttsSentenceTexts');
+  const pendingAttachments = useGameView('pendingAttachments');
+  const setPendingAttachments = useGameViewSetter('pendingAttachments');
   const { viewChoices: choices, viewSelectedChoice, viewContinueUsed } = useViewTurn();
   const { currentPage, isViewingPast } = usePlayPage();
   const correctedReadings = useCorrectedReadings();
@@ -823,13 +840,13 @@ export const MiddlePanel = ({
   React.useEffect(() => { if (!isWaitingForAI) setChoicesRegenerating(false); }, [isWaitingForAI]);
 
   // Whether TTS has produced playable audio for the current text (drives the frozen top row).
-  const hasAudio = ttsPlayback.duration > 0;
+  const hasAudio = ttsDuration > 0;
 
   // Karaoke highlighter: paint the spoken sentence in the current page's narration as audio plays.
   const narrationRef = useRef<HTMLDivElement>(null);
   useSentenceHighlight(narrationRef, {
-    activeSentenceIndex: ttsPlayback.activeSentenceIndex,
-    sentenceTexts: ttsPlayback.sentenceTexts,
+    activeSentenceIndex: ttsActiveSentenceIndex,
+    sentenceTexts: ttsSentenceTexts,
     enabled: ttsHighlight,
   });
 
@@ -1450,7 +1467,12 @@ export const RightPanel = ({
   const { t, i18n } = useTranslation('play');
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
-  const { isRevealingNarration, activeTab, setActiveTab, traitsView, setTraitsView, setSelectedEntityId } = useGameplay();
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const activeTab = useGameView('activeTab');
+  const setActiveTab = useGameViewSetter('activeTab');
+  const traitsView = useGameView('traitsView');
+  const setTraitsView = useGameViewSetter('traitsView');
+  const setSelectedEntityId = useGameViewSetter('selectedEntityId');
   // The viewed page's stats, traits, time and deltas, read-only on a past page. The manual edits write live and
   // rebaseline the snapshot; their controls are disabled on a past page.
   const gameTime = useViewed('gameTime');

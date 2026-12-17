@@ -54,3 +54,13 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
 **Discard by replacing the store from a snapshot at send.** It would erase what the player and background passes wrote during narration.
 
 **A store library.** A hand-rolled store with a `setState` bridge for its hooks is about a hundred lines and fits the save codec's slices. A library adds a dependency for no gain here.
+
+## Amendment: UI state moves to the Game View Store (2026-12-17)
+
+The render counts of the game-view-renders spec showed that UI state in one GameplayContext value re-renders every reader on each keystroke and each read-aloud frame. UI state now has its own slice store.
+
+- **"GameplayContext holds only UI state and the save and load calls"** becomes: it holds only the save and load calls and the log's end ref. Each call keeps one identity for the game's life and reads its inputs when it runs. The value is stable across every write.
+- **"UI state stays in React"** becomes: UI state is in the **Game View Store**, a second store built on the same slice-store module. One exists for each mounted game; tests and the Test Bench make their own. Readers use per-value hooks, and an optional hook returns nothing outside a game. The store holds no save data and no playthrough state.
+- **The read-aloud line stands, and the code now matches it.** Playback keeps one owner, the engine, in a small context that exposes stable calls only. Its position, duration, paused and ended flags, active sentence and sentence texts are Game View Store fields.
+- **"Never on the rest" holds** after the slice hook fix: a reader renders once on a write to its slice and never on another.
+

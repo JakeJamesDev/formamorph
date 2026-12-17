@@ -11,7 +11,7 @@ import { Download, MoreHorizontal, Save, FolderOpen, SquarePen, ScrollText, Sett
 import { getAllSaveRecords } from './dbUtils';
 import { useDevRoute } from '../../lib/devRouter';
 import { LoadGameDialog } from './LoadGameDialog';
-import { useGameplay } from '../../contexts/GameplayContext';
+import { useGameView } from '../../contexts/useGameViewSlice';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useClosingSnapshot } from '@/lib/useClosingSnapshot';
 import { sceneImageWeight } from '@/lib/sceneImages';
@@ -89,7 +89,7 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
   const [records, setRecords] = React.useState<SaveRecord[]>([]);
   const [dupConflict, setDupConflict] = React.useState<{ name: string; existingId: string } | null>(null);
 
-  const { lastSaveName } = useGameplay();
+  const lastSaveName = useGameView('lastSaveName');
   const sceneImages = usePlaythroughSlice('sceneImages');
   // Scene images are dropped from a save unless asked for — they dwarf everything else in it. The row only
   // appears once the session actually has some, with the real weight rather than a vague warning.

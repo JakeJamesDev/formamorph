@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameView } from '@/contexts/useGameViewSlice';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { playedVrmPick, playVrmContext } from '@/lib/vrmResolver';
@@ -22,7 +22,7 @@ export interface AvatarEditTarget {
 
 export function useAvatarEditTarget(): AvatarEditTarget {
   const { entities: allEntities, worldOverview } = useGameData();
-  const { playerLookStats } = useGameplay();
+  const playerLookStats = useGameView('playerLookStats');
   const characterData = usePlaythroughSlice('characterData');
   const globalTraits = usePlaythroughSlice('globalTraits');
   const personaRef = usePlaythroughSlice('personaRef');

@@ -9,7 +9,9 @@ import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
-import { useTtsPlayback } from '../lib/useTtsPlayback';
+import { useTtsPlayback, type TtsEngine } from '../lib/useTtsPlayback';
+import { createGameViewStore, type GameViewStore } from '@/lib/gameViewState';
+import { GameViewStoreContext } from './GameViewStoreContext';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
   buildSaveRecord, buildStateSnapshot, decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, perSaveOf, stateSlicesOf, storedFormOf, writeSlices,
@@ -21,7 +23,6 @@ import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
 import { usePlaceholderSession } from './PlaceholderSessionContext';
 import { useStoreSlice } from './storeSlice';
-import type { LookStats, LookTraits } from '../lib/avatarLook';
 import { pageOn } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
 import { backfillEntityStats, entityStatDeltas } from '../lib/entityStats';
@@ -38,18 +39,15 @@ import { libraryBooksInPlay } from '../lib/dictionarySelection';
 import type {
   Entity,
   Connection,
-  ImageAttachment,
   Item,
   Effect,
   GameLocation,
   Stat,
-  ChatMessage,
   GameState,
   WeatherKind,
   SaveObject,
   SaveRecord,
   PersonaRef,
-  TraitsPanelView,
   WorldVrmStore,
 } from '@/types';
 import WorldStorageService from '../services/WorldStorageService';
@@ -69,7 +67,6 @@ const shownBeforeRestore = (notice: LoadNotice): boolean => notice.kind === 'leg
 /** A save write's outcome; a failure carries what the write rejected with. */
 type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
 
-const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
 const EMPTY_STATS = {};
 
 /** The provider's store, for one mounted game; the state reads and writes go through it (ADR-0023). */
@@ -78,6 +75,13 @@ function useOwnPlaythroughStore(): PlaythroughStore {
   useEffect(() => () => store.dispose(), [store]);
   // Every runtime character id seen this session joins the slice the follower writers read.
   useLayoutEffect(() => trackRuntimeIds(store), [store]);
+  return store;
+}
+
+/** The provider's Game View Store, for one mounted game. */
+function useOwnGameViewStore(): GameViewStore {
+  const [store] = useState(() => createGameViewStore());
+  useEffect(() => () => store.dispose(), [store]);
   return store;
 }
 
@@ -155,51 +159,10 @@ function useProvideStatDeltas(store: PlaythroughStore): StatDeltas {
   return useStatDeltas(store, statDeltaState, entityStatChanges);
 }
 
-/** The game's UI state and its save and load calls; the playthrough itself lives in the store. */
-function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void) {
+/** The game's save and load calls; the playthrough lives in the Playthrough Store and the UI state in the Game View Store. */
+function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearStatDeltas: () => void) {
   const { setRolls: setPlaceholderRolls, rolls: placeholderRolls } = usePlaceholderSession();
   const { statGroups: worldStatGroups, supporterCopy: worldSupporterCopy, worldId: openWorldId } = useGameData();
-  // Which picture of each entity's gallery is on screen, keyed by entity id. Runtime-only and deliberately
-  // absent from the save envelope: where you had paged to is a property of looking at something, not of the
-  // playthrough, so a load starts every entity back at its primary.
-  const [entityImageIndex, setEntityImageIndex] = useState<Record<string, number>>({});
-  // The same for each location's backdrop, keyed by location id.
-  const [locationImageIndex, setLocationImageIndex] = useState<Record<string, number>>({});
-  // The images waiting in the action box.
-  const [pendingAttachments, setPendingAttachments] = useState<ImageAttachment[]>([]);
-  // eslint-disable-next-line i18next/no-literal-string -- a tab id
-  const [activeTab, setActiveTab] = useState("stats");
-  // The entity the entity view and the stat panel both show: an id, null for (None), undefined before any
-  // pick. Runtime-only, like the gallery position. An id that matches no entity reads as no pick.
-  const [selectedEntityId, setSelectedEntityId] = useState<string | null | undefined>(undefined);
-  // The Traits tab's arrangement lives out here for the same reason `activeTab` does: the panel is unmounted
-  // the moment the player looks at another tab.
-  const [traitsView, setTraitsView] = useState<TraitsPanelView>({
-    query: '', keys: null, open: new Set(), openDisabled: new Set(), expanded: new Set(),
-  });
-  // The player's stats that drive the played Avatar, on the turn on screen.
-  const [playerLookStats, setPlayerLookStats] = useState<LookStats>(NO_LOOK_STATS);
-  // Each entity's stats switched on or off under its own traits, on the turn on screen, by entity id.
-  const [viewEntityStatEnabled, setViewEntityStatEnabled] = useState<Readonly<Record<string, Record<string, boolean>>>>({});
-  // Each entity's own active traits for its Avatar, on the turn on screen, by entity id.
-  const [viewEntityLookTraits, setViewEntityLookTraits] = useState<Readonly<Record<string, LookTraits>>>({});
-  const [isFlashing, setIsFlashing] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [playerInput, setPlayerInput] = useState('');
-  // True only while the narration is actively streaming into the reveal — distinct from isWaitingForAI,
-  // which is true across the whole turn (setup/thinking/aux). The reveal view keys on this so the stale
-  // last-turn text can't animate during setup (e.g. the regenerate flash).
-  const [isRevealingNarration, setIsRevealingNarration] = useState(false);
-  // False from a turn's start until its narration's last word has faded in; the turn card's action row
-  // opens then, ahead of the choices.
-  const [narrationSettled, setNarrationSettled] = useState(true);
-  const [displayedMessages, setDisplayedMessages] = useState<ChatMessage[]>([]);
-  // The page the player has deliberately paged back to; null means "follow the latest turn".
-  const [userPage, setUserPage] = useState<number | null>(null);
-
-  // Web Audio engine for progressive (gapless) TTS playback as sentences generate.
-  const ttsPlayback = useTtsPlayback();
-
   const logsEndRef = useRef<HTMLDivElement>(null);
 
   // Log lines carry the clock this render holds.
@@ -209,7 +172,7 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
 
   /** The state snapshot of the store's state `s`, stamped now, on the page `s` shows. */
   const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => buildStateSnapshot(s, {
-    timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage: pageOn(s.fullMessageHistory.length, userPage),
+    timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage: pageOn(s.fullMessageHistory.length, view.get('userPage')),
   }));
   /** Snapshot the store's latest state through the Save Codec.
    *
@@ -229,12 +192,12 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
   const afterRestore = useCallback((gameState: GameState, freshView: boolean) => {
     if (freshView) {
       // A loaded save is another playthrough: the old pick may name an entity this one never met.
-      setSelectedEntityId(undefined);
+      view.set('selectedEntityId', undefined);
       clearStatDeltas();
       setLiveReasoning({ text: "", ms: 0, active: false });
     }
     setGameplayText(gameState.gameplayText);
-  }, [clearStatDeltas]);
+  }, [view, clearStatDeltas]);
 
   /** Restore a `GameState` into the store through the Save Codec's field list, resolving `locationId` against
    *  `locations`. `keepLiveHistory` (rollback, regenerate, undo) keeps what the player wrote since the snapshot.
@@ -254,12 +217,6 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
   /** Persist the current turn to IndexedDB as a flat envelope (`currentState` + `stateHistory` +
    *  `APP_VERSION`), stamping `worldName`/`worldId` for per-world folders. A fresh `id` creates a new save;
    *  passing `saveId` overwrites that record in place (the dup-name "overwrite" path). Returns success. */
-  // The name of the save the player is currently "in" this session (last loaded or saved). Not persisted —
-  // used to prefill the Save dialog so re-saving over the same slot is one step. Cleared per fresh session.
-  const [lastSaveName, setLastSaveName] = useState('');
-  // Counts successful save loads, so the view settles traits against its world once per load.
-  const [saveLoads, setSaveLoads] = useState(0);
-
   /** Captures the save record now and returns its write, so a later write still holds this moment's state. */
   const prepareSave = useCallback((saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { isAutosave?: boolean; includeSceneImages?: boolean }): () => Promise<SaveWriteResult> => {
     const isAutosave = opts?.isAutosave ?? false;
@@ -294,7 +251,7 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
         await putSaveRecord(supporterCopy ? { ...record, supporterCopy } : record);
         // Autosave is silent and doesn't become the "current slot": no prefill name, no log line, no toast.
         if (!isAutosave) {
-          setLastSaveName(saveName);
+          view.set('lastSaveName', saveName);
           addSystemLogEntry(i18n.t(($) => $.game.gameLog.savedAs, { name: saveName }));
         }
         return { ok: true };
@@ -302,7 +259,7 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
         return failed(error);
       }
     };
-  }, [snapshotOf, placeholderRolls, addSystemLogEntry, worldSupporterCopy, openWorldId, store]);
+  }, [snapshotOf, placeholderRolls, addSystemLogEntry, worldSupporterCopy, openWorldId, store, view]);
 
   const saveGame = useCallback(async (...args: Parameters<typeof prepareSave>) => (await prepareSave(...args)()).ok, [prepareSave]);
 
@@ -344,11 +301,13 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
     afterRestore(playthrough.state, true);
     const { placeholderRolls: rolls, entityImageIndex: imageIndex, locationImageIndex: locationIndex, pendingAttachments: pending } = playthrough.perSave;
     setPlaceholderRolls(rolls);
-    setEntityImageIndex(imageIndex);
-    setLocationImageIndex(locationIndex);
-    setPendingAttachments(pending);
+    view.land((draft) => {
+      draft.set('entityImageIndex', imageIndex);
+      draft.set('locationImageIndex', locationIndex);
+      draft.set('pendingAttachments', pending);
+    });
     return true;
-  }, [store, restoreFailed, afterRestore, setPlaceholderRolls]);
+  }, [store, view, restoreFailed, afterRestore, setPlaceholderRolls]);
 
   /** Shows what a load reported. */
   const showLoadNotice = useCallback((notice: LoadNotice) => {
@@ -399,7 +358,7 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
       if (form.kind !== 'locked') {
         const saveName = recordName ?? i18n.t(($) => $.game.gameLog.defaultSaveName);
         // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
-        setLastSaveName((savedData as SaveRecord).isAutosave ? '' : saveName);
+        view.set('lastSaveName', (savedData as SaveRecord).isAutosave ? '' : saveName);
       }
       // A legacy record converts in the worker, which can take a while on a large save.
       const progressToast = form.kind === 'legacy'
@@ -426,7 +385,7 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
       if (success) {
         addSystemLogEntry(loadedLine(recordName, notices.some((n) => n.kind === 'conversionFailed')));
         shownAfterRestore.forEach(showLoadNotice);
-        setSaveLoads((n) => n + 1);
+        view.set('saveLoads', (n) => n + 1);
       }
       return success;
     } catch (error) {
@@ -436,66 +395,34 @@ function useProvideGameplay(store: PlaythroughStore, clearStatDeltas: () => void
       addSystemLogEntry(loadFailed);
       return false;
     }
-  }, [applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
+  }, [view, applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
 
   useEffect(() => terminateWorker, []);
 
+  // The calls read the latest render's values when they run, so each keeps one identity for the game's life.
+  const stableSaveGame = useStableCallback(saveGame);
+  const stableAutosaveGame = useStableCallback(autosaveGame);
+  const stableLoadGame = useStableCallback(loadGame);
+  const stableLoadGameState = useStableCallback(loadGameState);
+  const stableRestoreFailed = useStableCallback(restoreFailed);
+
   return useMemo(() => ({
-    playerLookStats,
-    setPlayerLookStats,
-    viewEntityStatEnabled,
-    setViewEntityStatEnabled,
-    viewEntityLookTraits,
-    setViewEntityLookTraits,
-    restoreFailed,
-    pendingAttachments,
-    setPendingAttachments,
-    entityImageIndex,
-    setEntityImageIndex,
-    locationImageIndex,
-    setLocationImageIndex,
-    activeTab,
-    setActiveTab,
-    traitsView,
-    setTraitsView,
-    selectedEntityId,
-    setSelectedEntityId,
+    restoreFailed: stableRestoreFailed,
     logsEndRef,
-    isFlashing,
-    setIsFlashing,
-    isEditMode,
-    setIsEditMode,
-    ttsPlayback,
-    playerInput,
-    setPlayerInput,
-    isRevealingNarration,
-    setIsRevealingNarration,
-    narrationSettled,
-    setNarrationSettled,
-    displayedMessages,
-    setDisplayedMessages,
-    userPage,
-    setUserPage,
-    saveGame,
-    autosaveGame,
-    loadGame,
-    saveLoads,
-    lastSaveName,
+    saveGame: stableSaveGame,
+    autosaveGame: stableAutosaveGame,
+    loadGame: stableLoadGame,
     saveCurrentGameState,
-    loadGameState,
-  }), [
-    playerLookStats, viewEntityStatEnabled, viewEntityLookTraits, restoreFailed, pendingAttachments, entityImageIndex, locationImageIndex,
-    activeTab, traitsView, selectedEntityId, isFlashing, isEditMode, ttsPlayback, playerInput, isRevealingNarration, narrationSettled,
-    displayedMessages, userPage, saveGame, autosaveGame, loadGame, saveLoads, lastSaveName, saveCurrentGameState, loadGameState,
-  ]);
+    loadGameState: stableLoadGameState,
+  }), [stableRestoreFailed, stableSaveGame, stableAutosaveGame, stableLoadGame, saveCurrentGameState, stableLoadGameState]);
 }
 
 type GameplayContextValue = ReturnType<typeof useProvideGameplay>;
 
 const GameplayContext = createContext<GameplayContextValue | null>(null);
 
-/** The game's UI state (tabs, the input box, the page on show, the reveal flags), TTS playback, and the save and
- *  load calls. The playthrough lives in the Playthrough Store. Throws if called outside a `GameplayProvider`. */
+/** The game's save and load calls and the log's end ref, each with one identity for the game's life. The playthrough
+ *  lives in the Playthrough Store and the UI state in the Game View Store. Throws outside a `GameplayProvider`. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplay = () => {
   const context = useContext(GameplayContext);
@@ -505,9 +432,19 @@ export const useGameplay = () => {
   return context;
 };
 
-/** The game's UI state, or null outside a `GameplayProvider`, such as in the World Editor. */
+/** The game's calls, or null outside a `GameplayProvider`, such as in the World Editor. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplayOptional = () => useContext(GameplayContext);
+
+const TtsEngineContext = createContext<TtsEngine | null>(null);
+
+/** The read-aloud engine's calls; its values are Game View Store fields. Throws outside a `GameplayProvider`. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const useTtsEngine = (): TtsEngine => {
+  const engine = useContext(TtsEngineContext);
+  if (!engine) throw new Error('useTtsEngine must be used within a GameplayProvider');
+  return engine;
+};
 
 const PlaythroughStoreContext = createContext<PlaythroughStore | null>(null);
 
@@ -546,24 +483,30 @@ export const useStatDeltaBars = (): StatDeltas => {
   return value;
 };
 
-/** Provides the game's store, its UI state (see `useGameplay`) and the owners the store cannot hold; terminates the
+/** Provides the game's stores, its calls (see `useGameplay`) and the owners the stores cannot hold; terminates the
  *  save-conversion worker on unmount. */
 export const GameplayProvider = ({ children }: { children: ReactNode }) => {
   const store = useOwnPlaythroughStore();
+  const viewStore = useOwnGameViewStore();
+  const ttsEngine = useTtsPlayback(viewStore);
   const libraryPersona = useProvideLibraryPersona(store);
   usePlayFollowers(store);
   const statDeltas = useProvideStatDeltas(store);
-  const value = useProvideGameplay(store, statDeltas.clear);
+  const value = useProvideGameplay(store, viewStore, statDeltas.clear);
 
   return (
     <PlaythroughStoreContext.Provider value={store}>
-      <LibraryPersonaContext.Provider value={libraryPersona}>
-        <StatDeltasContext.Provider value={statDeltas}>
-          <GameplayContext.Provider value={value}>
-            {children}
-          </GameplayContext.Provider>
-        </StatDeltasContext.Provider>
-      </LibraryPersonaContext.Provider>
+      <GameViewStoreContext.Provider value={viewStore}>
+        <LibraryPersonaContext.Provider value={libraryPersona}>
+          <StatDeltasContext.Provider value={statDeltas}>
+            <TtsEngineContext.Provider value={ttsEngine}>
+              <GameplayContext.Provider value={value}>
+                {children}
+              </GameplayContext.Provider>
+            </TtsEngineContext.Provider>
+          </StatDeltasContext.Provider>
+        </LibraryPersonaContext.Provider>
+      </GameViewStoreContext.Provider>
     </PlaythroughStoreContext.Provider>
   );
 };

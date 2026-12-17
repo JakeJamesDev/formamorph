@@ -16,9 +16,9 @@ vi.mock('@/contexts/GameplayContext', async () => {
   const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
   return {
     usePlaythroughStore: seededPlaythroughStore(() => ({})).usePlaythroughStore,
-    useGameplay: () => ({ lastSaveName: '' }),
   };
 });
+vi.mock('@/contexts/useGameViewSlice', () => ({ useGameView: () => '' }));
 
 function mount(sample: DownloadSample, directActions = false) {
   const source = app.source = sampleDownloads(sample);

@@ -55,6 +55,7 @@ import {
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
+import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
 import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, mergeWorldWrites } from "@/lib/worldWrites";
 import { pruneScriptPins } from "@/lib/scriptPins";
@@ -778,12 +779,24 @@ const GameViewer = ({
     resolveWorldPrompt(worldOverview, 'statUpdates', statUpdatesPrompt, declinedWorldPrompts);
   const worldStatPromptApplies = appliedWorldPrompt(worldOverview, 'statUpdates', declinedWorldPrompts) !== null;
 
-  const {
-    setSelectedEntityId, logsEndRef, playerInput, setPlayerInput, isRevealingNarration, setIsRevealingNarration, setNarrationSettled,
-    setDisplayedMessages, setUserPage, setPlayerLookStats, setViewEntityStatEnabled, setViewEntityLookTraits, saveGame, autosaveGame,
-    loadGame, saveLoads, saveCurrentGameState, loadGameState, restoreFailed, setEntityImageIndex, setLocationImageIndex, pendingAttachments,
-    setPendingAttachments, setActiveTab: setRightTab,
-  } = useGameplay();
+  const { logsEndRef, saveGame, autosaveGame, loadGame, saveCurrentGameState, loadGameState, restoreFailed } = useGameplay();
+  const playerInput = useGameView('playerInput');
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const saveLoads = useGameView('saveLoads');
+  const pendingAttachments = useGameView('pendingAttachments');
+  const setSelectedEntityId = useGameViewSetter('selectedEntityId');
+  const setPlayerInput = useGameViewSetter('playerInput');
+  const setIsRevealingNarration = useGameViewSetter('isRevealingNarration');
+  const setNarrationSettled = useGameViewSetter('narrationSettled');
+  const setDisplayedMessages = useGameViewSetter('displayedMessages');
+  const setUserPage = useGameViewSetter('userPage');
+  const setPlayerLookStats = useGameViewSetter('playerLookStats');
+  const setViewEntityStatEnabled = useGameViewSetter('viewEntityStatEnabled');
+  const setViewEntityLookTraits = useGameViewSetter('viewEntityLookTraits');
+  const setEntityImageIndex = useGameViewSetter('entityImageIndex');
+  const setLocationImageIndex = useGameViewSetter('locationImageIndex');
+  const setPendingAttachments = useGameViewSetter('pendingAttachments');
+  const setRightTab = useGameViewSetter('activeTab');
   const playStore = usePlaythroughStore();
   const {
     globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats,

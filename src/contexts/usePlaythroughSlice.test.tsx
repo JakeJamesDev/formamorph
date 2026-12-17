@@ -3,7 +3,8 @@ import 'fake-indexeddb/auto';
 import { useLayoutEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, screen, cleanup } from '@testing-library/react';
-import { GameplayProvider, useGameplay, usePlaythroughStore } from './GameplayContext';
+import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
+import { useGameView } from './useGameViewSlice';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { usePlaythroughSelector, usePlaythroughSlice, usePlaythroughSliceOptional } from './usePlaythroughSlice';
@@ -104,7 +105,7 @@ describe('the per-value play hooks', () => {
     let renders = 0;
     const Tab = () => {
       renders++;
-      return <output>{useGameplay().activeTab}</output>;
+      return <output>{useGameView('activeTab')}</output>;
     };
     const store = mount(<Tab />);
     const settled = renders;

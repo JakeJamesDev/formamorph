@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useGameplay, usePlaythroughStore, useStatDeltaBars } from '@/contexts/GameplayContext';
+import { usePlaythroughStore, useStatDeltaBars } from '@/contexts/GameplayContext';
+import { useGameView } from '@/contexts/useGameViewSlice';
 import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaythroughSelector, usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { calendarOf } from '@/lib/playReads';
@@ -32,7 +33,7 @@ const EMPTY_ENTITY_STATS: EntityStatValues = {};
 
 /** The page on show and, while it is a past page with a snapshot, that snapshot. A page with none shows live. */
 export function usePlayPage(): { currentPage: number; totalPages: number; isViewingPast: boolean; viewedSnapshot: GameState | null } {
-  const { userPage } = useGameplay();
+  const userPage = useGameView('userPage');
   const historyLength = usePlaythroughSelector((s) => s.fullMessageHistory.length);
   const totalPages = pageCount(historyLength);
   const currentPage = pageOn(historyLength, userPage);

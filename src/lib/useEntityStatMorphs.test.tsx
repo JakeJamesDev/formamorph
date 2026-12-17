@@ -11,11 +11,11 @@ const play = vi.hoisted(() => ({
 vi.mock('@/contexts/GameplayContext', async () => {
   const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
   const { usePlaythroughStore } = seededPlaythroughStore(() => ({}));
-  return {
-    useGameplay: () => ({ userPage: null, viewEntityStatEnabled: {}, viewEntityLookTraits: {}, playerLookStats: play.playerLookStats }),
-    usePlaythroughStore,
-  };
+  return { usePlaythroughStore };
 });
+vi.mock('@/contexts/useGameViewSlice', () => ({
+  useGameView: (key: string) => ({ userPage: null, viewEntityStatEnabled: {}, viewEntityLookTraits: {}, playerLookStats: play.playerLookStats })[key],
+}));
 
 import { useEntityStatMorphs } from './useEntityStatMorphs';
 

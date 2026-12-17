@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
 import { visibleImages } from './imageVisibility';
 import { useViewedGateInput } from './useViewedGateInput';
 import { useMediaList } from './useMediaList';
@@ -13,7 +13,8 @@ import type { Entity } from '@/types';
  * zoom viewer page together and reopening a panel returns to the image you were on. Session-only.
  */
 export function useEntityGallery(entity?: Pick<Entity, 'id' | 'images'> | null) {
-  const { entityImageIndex, setEntityImageIndex } = useGameplay();
+  const entityImageIndex = useGameView('entityImageIndex');
+  const setEntityImageIndex = useGameViewSetter('entityImageIndex');
   const input = useViewedGateInput();
   const media = useMediaList();
   const overrides = useViewedMediaOverrides();
