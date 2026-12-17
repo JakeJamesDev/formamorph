@@ -61,6 +61,8 @@ describe('panel actions through a turn', () => {
 
     for (const lines of [['Wave'], ['Wave', 'Ask about the ship'], ['Wave', 'Ask about the ship', 'Leave']]) {
       act(() => { gameplay().setChoices(lines); });
+      // The memoized right panel renders on a write it reads, not on choices; the clock is one it reads.
+      act(() => { gameplay().setGameTime(gameplay().gameTime + 1); });
     }
     expect(settles.length).toBeGreaterThan(rendersBefore);
     expect(latestSettle()).toBe(settle);

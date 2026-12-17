@@ -14,6 +14,7 @@ Model rationale: Default rule: removing reads that the family tickets made dead;
 - [ ] Every ADR-0023 edit the spec's Records section lists is in place.
 - [ ] The settle after a loaded save reads its inputs from the stores when it runs, not from a render ref (ticket 05 left it).
 - [ ] The Tools and Help snapshots read the stores at call time; the game view's scene-on-screen adapter that a persona-readers test checks is gone or moved (ticket 05 left it).
+- [ ] The Game View Store's state types import nothing from components; the command choices and read-aloud types live in lib or `@/types` (ticket 04 left them).
 - [ ] No `react-hooks/exhaustive-deps` warning in the game view names a run-control holder field (ticket 03 left about 12).
 
 For you: Nothing a player sees changes.

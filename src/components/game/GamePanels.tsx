@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
@@ -177,7 +177,8 @@ type EntityViewSubject = { kind: 'entity'; entity: Entity } | { kind: 'played' }
 const PLAYED_SIDE_ID = '__you';
 
 
-export const LeftPanel = ({ rowStart, rowEnd, onEntityClick, onStrangerClick, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
+/** The unwrapped function, so the render guard counts inside the memo boundary. */
+export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
   /** Opens the Memory tab, then Memories on it; see `MemoryPanel`. */
   memoriesRequest?: MemoriesRequest | null;
   onMemoriesOpened?: () => void;
@@ -532,6 +533,9 @@ export const LeftPanel = ({ rowStart, rowEnd, onEntityClick, onStrangerClick, re
   );
 };
 
+/** The Left panel, memoized: it renders again only on a prop or a value it reads. */
+export const LeftPanel = memo(LeftPanelBody);
+
 // One-line anchor height (matches the Send button) and the cap the popover grows to before it scrolls.
 const ACTION_INPUT_LINE_H = 40;
 const ACTION_INPUT_MAX_H = 240;
@@ -610,8 +614,8 @@ const parseAssistantMessage = (content: string) => narrationOf(content) ?? '';
 
 const EMPTY_IMAGES: string[] = [];
 
-/** The Middle panel: the story, its action box and the footer. It reads its own state; the props are placement and openers. */
-export const MiddlePanel = ({
+/** The Middle panel's unwrapped function (the guard counts inside the memo): the story, its action box and the footer. It reads its own state; the props are placement and openers. */
+export const MiddlePanelBody = ({
   onTTSClick,
   onExportStory,
   onOpenDemoAI,
@@ -1351,6 +1355,9 @@ export const MiddlePanel = ({
   );
 };
 
+/** The Middle panel, memoized: it renders again only on a prop or a value it reads. */
+export const MiddlePanel = memo(MiddlePanelBody);
+
 /** The (None) item's value: Radix Select has no empty item value. */
 // eslint-disable-next-line no-restricted-syntax -- a Select value
 const NO_ENTITY = '__none';
@@ -1361,7 +1368,8 @@ const entityItems = (options: StatPanelOption[]) =>
     <SelectItem key={option.id} value={option.id}>{option.label}{option.you && <YouMark />}</SelectItem>
   ));
 
-export const RightPanel = ({
+/** The unwrapped function, so the render guard counts inside the memo boundary. */
+export const RightPanelBody = ({
   onLocationClick,
   collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
 }: {
@@ -1909,3 +1917,6 @@ export const RightPanel = ({
     </div>
   );
 };
+
+/** The Right panel, memoized: it renders again only on a prop or a value it reads. */
+export const RightPanel = memo(RightPanelBody);

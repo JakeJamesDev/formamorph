@@ -1,11 +1,12 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { memo } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 import type { PlayerStat, World } from '@/types';
 
-// One write, one render: a write that moves the look costs each panel one render. A wrapper runs the panel's
-// own function, so it counts each render of the panel, whether its parent or its own hooks drove it.
+// One write, one render: a write that moves the look costs each panel one render. A memoized wrapper counts
+// runs of the panel's own function, so a render its parent drove with equal props does not count.
 const { renders } = vi.hoisted(() => ({ renders: { left: 0, middle: 0, right: 0 } }));
 
 vi.mock('@/hooks/useLoopingAudio', () => ({ useLoopingAudio: () => {} }));
@@ -16,9 +17,9 @@ vi.mock('react-toastify', () => ({
 }));
 vi.mock('@/components/game/GamePanels', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/game/GamePanels')>();
-  const { LeftPanel: Left, MiddlePanel: Middle, RightPanel: Right } = actual;
+  const { LeftPanelBody: Left, MiddlePanelBody: Middle, RightPanelBody: Right } = actual;
   const counted = <P extends object>(Panel: (props: P) => React.ReactNode, key: keyof typeof renders) =>
-    (props: P) => { renders[key] += 1; return Panel(props); };
+    memo(function Counted(props: P) { renders[key] += 1; return Panel(props); });
   return { ...actual, LeftPanel: counted(Left, 'left'), MiddlePanel: counted(Middle, 'middle'), RightPanel: counted(Right, 'right') };
 });
 
@@ -61,9 +62,9 @@ describe('one write, one render', () => {
     expect(count).toEqual({ left: 1, middle: 1, right: 1 });
   });
 
-  it('renders each panel once for a game time write', async () => {
+  it('renders the panels that show the clock once for a game time write', async () => {
     await mount();
-    expect(await rendersOf(() => gameplay().setGameTime(gameplay().gameTime + 60))).toEqual({ left: 1, middle: 1, right: 1 });
+    expect(await rendersOf(() => gameplay().setGameTime(gameplay().gameTime + 60))).toEqual({ left: 1, middle: 0, right: 1 });
   });
 
   it('follows the location on screen with its ambient sound in the write that moves the player', async () => {
