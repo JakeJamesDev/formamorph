@@ -1,6 +1,6 @@
 # 06: The Live Turn Landing Over the Store
 
-Status: ready-for-human
+Status: done
 Blocked by: 05
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -12,7 +12,7 @@ Model rationale: Concurrency risk: step order while an After the AI script waits
 - [x] A test shows an After the AI script that waits on the player leaves the stat changes, regen and the clock already in the store.
 - [x] Tests show the settle and the Each Turn ticks see earlier writes in the same landing.
 - [x] The clock edit lands as today.
-- [ ] The Turn Landing's port holds only effects; the settle effect and `useLandedWrites` are gone.
+- [x] The Turn Landing's port holds only effects; the settle effect and `useLandedWrites` are gone.
 
 For you: Nothing a player sees changes.
 

@@ -1,8 +1,8 @@
 # Spec: Playthrough Store
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-16 · tickets 01–13 done, last landing 35eaa32ac. Review: spec text corrected. 3 gaps deferred to the backlog. Gates green on 2026-12-16.
 Spec session: playthrough-store — spec
-Status note: 2026-12-16 · adversarial review and mediation folded in; Q1, Q5, Q9, Q10, Q11, Q12, Q14, Q15 and Q17 revised on its evidence.
 
 ## Problem Statement
 
@@ -130,7 +130,7 @@ Every GameplayContext field, by class. The store holds the first three classes; 
 | Unsaved runtime state | Store | `contextMemoryIds`, `rehydratedMemoryIds`, `entityStatBaseline`, `itemRedos`, `isWaitingForAI` |
 | Unsaved runtime state | React, until its ticket | `statDeltas` (the bar deltas: ticket 06; the before box's share: ticket 08) |
 | UI state | React, in the provider | `activeTab`, `traitsView`, `selectedEntityId`, `isFlashing`, `isEditMode`, `playerInput`, `pendingAttachments`, `userPage`, `entityImageIndex`, `locationImageIndex`, `displayedMessages`, `isRevealingNarration`, `narrationSettled`, `lastSaveName`, `saveLoads`, `playerLookStats`, `viewEntityStatEnabled`, `viewEntityLookTraits` |
-| Derived or action, not state | Provider | `calendar`, `currentPage`, `totalPages`, `isViewingPast`, every `view*` value, `correctedReadings`, `entityFollowers`, `entityWaiting`, `playthroughDictionaries`, `runtimeDictionary`, `libraryDictionaries`, `libraryPersona`, `personaPending`, `ttsPlayback`, `logsEndRef`, and the calls: `addLogEntry`, `addSystemLogEntry`, `changeLocation`, `resetEntityStats`, `currentBook`, `currentFollowers`, `applyFollowerState`, `placeCast`, `setEntityHidden`, `setViewNotes`, `commitManualStatEdit`, `commitManualEntityStatEdit`, `revertManualStatEditPage`, `saveGame`, `autosaveGame`, `loadGame`, `saveCurrentGameState`, `loadGameState` |
+| Derived or action, not state | Provider | `calendar`, `currentPage`, `totalPages`, `isViewingPast`, every `view*` value, `correctedReadings`, `entityFollowers`, `entityWaiting`, `playthroughDictionaries`, `runtimeDictionary`, `libraryDictionaries`, `libraryPersona`, `personaPending`, `ttsPlayback`, `logsEndRef`, and the calls: `addLogEntry`, `addSystemLogEntry`, `changeLocation`, `resetEntityStats`, `currentBook`, `currentFollowers`, `applyFollowerState`, `placeCast`, `setEntityHidden`, `setViewNotes`, `commitManualStatEdit`, `commitManualEntityStatEdit`, `saveGame`, `autosaveGame`, `loadGame`, `saveCurrentGameState`, `loadGameState` |
 
 Q1's unsaved runtime state outside GameplayContext stays in the game view until its ticket moves it: the held writes and the player's changes (ticket 05); the trait cascade and the Effect time (ticket 06). The script book stays on the Running Turn (Q28).
 
