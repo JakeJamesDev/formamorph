@@ -17,6 +17,7 @@ describe('entity readers in play', () => {
   const panels = read('src/components/game/GamePanels.tsx');
   const liveScene = read('src/lib/chipValues/liveScene.ts');
   const playReads = read('src/lib/playReads.ts');
+  const turnReads = read('src/lib/gameActions/turnReads.ts');
 
   it('builds the game view cast from the resolved world, plus the discovered characters that are in play', () => {
     expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual(['entities']);
@@ -36,7 +37,7 @@ describe('entity readers in play', () => {
     { reader: 'stranger labels over the store', source: playReads, pattern: /strangerLabelsIn\(of \?\? held\.entities, / },
     { reader: 'roster chip, live view hands the adapter both casts', source: viewer, pattern: /entities,\s*allEntities,\s*standings: liveStandings,\s*participants,/ },
     { reader: 'prose parse for participation', source: viewer, pattern: /readNarration\(\{[^}]*entities: allEntities,/ },
-    { reader: 'participation fan-out', source: viewer, pattern: /splitParticipants\(turnParticipants, liveScene\(null, codeView\)\.entities,/ },
+    { reader: 'participation fan-out', source: viewer, pattern: /splitParticipants\(turnParticipants, turnReads\.liveScene\(null, codeView\)\.entities,/ },
     { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(target\.name, allEntities\);/ },
     { reader: 'diaries, text resolved with its owner', source: viewer, pattern: /entity: found && resolveEntityTexts\(\[found\], resolveEntityText\)\[0\]/ },
     { reader: 'discovery matching', source: viewer, pattern: /entityNames: allEntities\.map\(\(e\) => e\.name\),/ },
@@ -56,7 +57,7 @@ describe('entity readers in play', () => {
     { reader: 'narration edit rescan', source: viewer, pattern: /useNarrationRescan\(\{ entities: allEntities,/ },
     // The agreement test calls each of these; the scan pins the game view to the call.
     { reader: 'present ids', source: viewer, pattern: /presentEntityIds\(allEntities, liveStandings, loc\?\.id\)/ },
-    { reader: 'scene roster override', source: viewer, pattern: /sceneRosterValues\(liveScene\(sceneLoc, box\), sceneLoc, sceneEntities, mention\)/ },
+    { reader: 'scene roster override', source: turnReads, pattern: /sceneRosterValues\(liveScene\(sceneLoc, box\), sceneLoc, sceneEntities, mention\)/ },
     { reader: 'Inventory pass owners', source: read('src/lib/turnPipeline/inventoryPassLanding.ts'), pattern: /inventoryOwnersIn\(reads\(\)\.chipScene\(location, null\), location, discovered, standings\)/ },
   ];
 
