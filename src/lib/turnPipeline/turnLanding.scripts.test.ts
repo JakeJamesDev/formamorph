@@ -57,7 +57,7 @@ async function landLive(
     assemblerOver: () => (input) => assembleScriptRun(world, { ...livePlaythrough(input.before, [worn]), ...(prompts && { prompts: () => prompts }) }, input),
     mode: 'live',
     // The reply opened no output run.
-    live: { takeOutputRun: () => null, readOnCallState: () => null, assembleOutput: () => null, holdBeforeBoxUndo: () => {} },
+    live: { takeOutputRun: () => null, readOnCallState: () => null, assembleOutput: () => null, target: script.landing.target },
     resolvePH: (text) => text,
   }));
   return { script, turn, landed };

@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, landScriptRun, type ScriptRunInput } from './scriptLanding';
 import { fireSwitchRuns, landBetweenTurnsRun, runEffectTickRuns, runItemEventRuns, runPanelCommit } from './scriptLandingBetweenTurns';
 import { fakeScriptLanding, type FakeLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
-import { authoredData, bold, held, instance, items, livePlaythrough, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { authoredData, bold, instance, items, livePlaythrough, stat, strength, worn } from '@/test/scriptLandingFixture';
 import { liveItemsOf } from '@/lib/playReads';
 import { actionTotals, ITEM_EVENT_DEPTH, runStatCodeTurn } from '@/lib/statCodeTurn';
-import { discardRunningTurn, endRunningTurn, startRunningTurn } from './runningTurn';
+import { discardRunningTurn, endRunningTurn, recordTurnWrites, startRunningTurn } from './runningTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
 import type { Effect, Item, ItemScriptTiming, ModifierCopy, Script, Trait } from '@/types';
@@ -253,10 +253,10 @@ describe('a run started under a Running Turn', () => {
 });
 
 describe('a run started with no Running Turn', () => {
-  /** A later turn whose discard puts its start items back, as a Stop before narration does. */
+  /** A later turn whose Before the AI run wrote the Item Instances, so its discard puts them back, as a Stop before narration does. */
   const laterTurn = () => {
     const turn = startRunningTurn('live');
-    turn.undo.startItems = { ...held([gemInstance]), instances: [gemInstance] };
+    recordTurnWrites(turn, { itemInstances: [gemInstance] });
     return turn;
   };
 

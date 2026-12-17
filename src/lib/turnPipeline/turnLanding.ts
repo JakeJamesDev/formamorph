@@ -60,7 +60,7 @@ export interface TurnLandingEffects extends PlayEffects, BetweenTurnsEffects {
   clearMoveOffer(): void;
   offerEntityMoves(offer: EntityMoveOffer): void;
   armSnapshot(): void;
-  /** The turn committed, so the before box's writes stand. */
+  /** The turn committed, so its runs' writes stand. */
   turnLanded(): void;
   /** Resolves once a render holds the writes so far; the Each Turn ticks read pins as the render holds them until ticket 08. */
   awaitRender(): Promise<void>;
@@ -141,8 +141,8 @@ export interface LandingSteps {
   worldWeather: boolean;
   placeFollowers: boolean;
   discoveries: boolean;
-  /** Clears the before box's undo and the turn-start items. */
-  clearBeforeBoxUndo: boolean;
+  /** Ends the Running Turn as landed, so no discard puts its writes back. */
+  endTurnLanded: boolean;
   /** The stored turn is written whole. Off, the landing writes the fields it changes. */
   writeWholeTurn: boolean;
   /** A Stop leaves the landing running. Off, the landing ends at its next await, and the caller puts the turn back. */
@@ -155,7 +155,7 @@ export interface LandingSteps {
 
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
-  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
+  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, endTurnLanded: true, writeWholeTurn: true, landsAfterStop: true,
   liveOwners: true, codeHours: true,
 };
 
@@ -176,8 +176,8 @@ const STAT_REROLL_STEPS: LandingSteps = {
   worldWeather: false,
   placeFollowers: false,
   discoveries: false,
-  // The turn already landed, so any undo held now is a newer turn's (Q27).
-  clearBeforeBoxUndo: false,
+  // The turn already landed, so a Running Turn open now is a newer turn's (Q27).
+  endTurnLanded: false,
   // The turn is stored already, and a background pass can add to it during the re-roll (Q30).
   writeWholeTurn: false,
   // A stopped re-roll lands nothing more, so the turn goes back whole (Q9, Q27).
@@ -427,7 +427,7 @@ function landWeather<S>(at: TurnLanding<S, TurnLandingEffects>, change: WeatherC
  * regen, the nightfall rule, character placement at the new minute, Effect expiry and settle in full. Backward,
  * a correction (Q6), it moves the clock alone and runs placement, settle and the nightfall rule. Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
  * Each Turn Effect ticks (Q12), copy retiming, the stored turn, script memory and pins, the turn's read record,
- * bar deltas, item events, followers' turn moves, the before box's undo reset and the turn snapshot. False when
+ * bar deltas, item events, followers' turn moves, the Running Turn's end and the turn snapshot. False when
  * the player left.
  */
 export async function landClockEdit<S>(
@@ -710,7 +710,7 @@ export async function landTurn<S>(
   // The end-of-turn placement is live for every later run.
   setScriptBook(null);
   port.armSnapshot();
-  // The turn committed, so the before box's writes stand.
-  if (steps.clearBeforeBoxUndo) port.turnLanded();
+  // The turn committed, so its runs' writes stand.
+  if (steps.endTurnLanded) port.turnLanded();
   return { final, location };
 }

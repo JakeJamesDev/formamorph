@@ -4,10 +4,10 @@
  */
 import { playStateOf, type PlayState } from '@/lib/playReads';
 import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
-import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
+import type { LandDraft, WrittenSlices } from '@/lib/sliceStore';
 
 /** One land step's reads and writes. `state` reads the step's own writes. */
-export interface LandStep extends SliceAccess<PlaythroughState> {
+export interface LandStep extends LandDraft<PlaythroughState> {
   readonly state: PlayState;
 }
 
@@ -38,7 +38,7 @@ export function storeLandTarget(store: PlaythroughStore): LandTarget {
         starts = mine;
         let out: unknown;
         try {
-          out = fn({ get: draft.get, set: draft.set, state: playStateOf(draft, store.snapshot()) });
+          out = fn({ get: draft.get, set: draft.set, written: draft.written, state: playStateOf(draft, store.snapshot()) });
         } finally {
           starts = outer;
         }

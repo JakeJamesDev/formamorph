@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, type ScriptRunInput, type TurnCodeState } from './scriptLanding';
 import { turnScripts, type HeldOutputRun, type LiveOutputSource, type TurnRunInput } from './scriptLandingTurn';
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
+import type { LandTarget } from './landTarget';
+import { startRunningTurn, turnLandTarget, turnWrites } from './runningTurn';
 import { authoredData, livePlaythrough, scripts, stat, strength, worn } from '@/test/scriptLandingFixture';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
 import type { StatResponse } from '@/lib/statRequest';
@@ -29,9 +31,9 @@ const RESPONSE: StatResponse = {
 };
 
 /** A live turn whose reply opened no output run. */
-const NO_OUTPUT_RUN: LiveOutputSource = {
-  takeOutputRun: () => null, readOnCallState: () => null, assembleOutput: () => null, holdBeforeBoxUndo: () => {},
-};
+const NO_OUTPUT_RUN = (target: LandTarget): LiveOutputSource => ({
+  takeOutputRun: () => null, readOnCallState: () => null, assembleOutput: () => null, target,
+});
 
 /** The Script Landing for the Turn Landing over `worldScripts`, with the real sandbox and a recording port. */
 const landingOver = (worldScripts: Script[], live = NO_OUTPUT_RUN) => {
@@ -39,7 +41,7 @@ const landingOver = (worldScripts: Script[], live = NO_OUTPUT_RUN) => {
   const world = authoredData(worldScripts);
   const assembled: TurnRunInput[] = [];
   const landing = turnScripts({
-    landing: fake.landing, mode: 'live', live, resolvePH: (text) => text,
+    landing: fake.landing, mode: 'live', live: live(fake.landing.target), resolvePH: (text) => text,
     assemblerOver: () => (input) => {
       assembled.push(input);
       return assembleScriptRun(world, livePlaythrough(input.before, [worn]), input);
@@ -99,17 +101,17 @@ describe('the live During AI Output landing', () => {
     const assembly = assembleScriptRun(authoredData([{ id: 'out', timing: 'output', code }]), livePlaythrough([strength(6)], [worn]), input);
     return { landing: () => runStatCodeTurn(assembly.turn), assembly };
   };
-  const source = (held: HeldOutputRun | null, calls: string[]): LiveOutputSource => ({
+  const source = (held: HeldOutputRun | null, calls: string[]) => (target: LandTarget): LiveOutputSource => ({
     takeOutputRun: () => { calls.push('takeOutputRun'); return held; },
     readOnCallState: () => null,
     assembleOutput: () => { calls.push('assembleOutput'); return null; },
-    holdBeforeBoxUndo: () => calls.push('holdBeforeBoxUndo'),
+    target,
   });
 
   it('settles the held run’s item write over the changes that landed while the reply streamed', async () => {
     const fake = fakeScriptLanding({ stats: [strength(6)], instances: [worn] });
     const landing = turnScripts({
-      landing: fake.landing, mode: 'live', live: source(heldRun('items.Gem.give(persona);'), []), resolvePH: (text) => text, assemblerOver: () => () => null,
+      landing: fake.landing, mode: 'live', live: source(heldRun('items.Gem.give(persona);'), [])(fake.landing.target), resolvePH: (text) => text, assemblerOver: () => () => null,
     });
     // A change lands after the run read Strength 6; the settle reads it with no render between.
     fake.store.set('globalStats', [strength(3)]);
@@ -119,11 +121,13 @@ describe('the live During AI Output landing', () => {
     expect(fake.state().itemInstances.map((c) => [c.item.kind === 'item' && c.item.itemId, !!c.equipped])).toEqual([['sword', false], ['gem', false]]);
   });
 
-  it('lands the held run once and holds its writes for the before box’s undo', async () => {
+  it('lands the held run once, through the turn’s target, so a discard puts its writes back', async () => {
     const calls: string[] = [];
-    const { fake, landing } = landingOver([], source(heldRun('stats.Strength.value = 7;'), calls));
+    const turn = startRunningTurn('live');
+    const { fake, landing } = landingOver([], (target) => source(heldRun('stats.Strength.value = 7;'), calls)(turnLandTarget(target, turn)));
     const output = await landing.landOutputRun();
-    expect(calls).toEqual(['takeOutputRun', 'holdBeforeBoxUndo']);
+    expect(calls).toEqual(['takeOutputRun']);
+    expect(turnWrites(turn).globalStats).toEqual([strength(6)]);
     expect(output.written?.globalStats).toMatchObject([{ id: 'strength', value: 7 }]);
     expect(fake.state().globalStats).toMatchObject([{ id: 'strength', value: 7 }]);
   });

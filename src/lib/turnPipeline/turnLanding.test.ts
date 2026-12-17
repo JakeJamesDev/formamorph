@@ -361,7 +361,7 @@ describe('landTurn — parity of the two modes', () => {
     'World Weather': { live: ['weatherChange'] },
     'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
     'stat gates read as they stand (Q36)': { live: ['statGates'] },
-    'before-box undo clear (Q27)': { live: ['turnLanded'] },
+    'Running Turn end (Q27)': { live: ['turnLanded'] },
     'script memory over the player\'s changes (Q14)': { reroll: ['landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
   };
 

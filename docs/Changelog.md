@@ -113,6 +113,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A new story now starts at the time of day its opening action names, such as "two hours past noon".** Before, the AI read the time from the first page alone, and that page often left the time out or changed it.
     - **You can now undo a use of an item that never runs out.** It joins Since Last Turn like any other use.
     - **Persona can no longer change while you read an earlier page.** The Change button beside your persona turns off there, as the other panel controls do. Go back to the newest page to change it.
+    - **A turn that ends before its reply now undoes only what its scripts changed.** A trait you switched while the AI was thinking stays switched, unless a script of that turn changed your traits too.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

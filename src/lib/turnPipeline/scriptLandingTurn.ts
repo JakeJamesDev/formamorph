@@ -20,6 +20,7 @@ import type { ItemScriptEvent } from '@/lib/inventory';
 import type { EffectTickCopy } from './turnEffects';
 import { runEffectTickRuns, runItemEventRuns, runTurnSettleRuns } from './scriptLandingBetweenTurns';
 import type { PlayLanding } from './playEffects';
+import type { LandTarget } from './landTarget';
 import {
   executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
   type ScriptLandingContext, type TurnCodeState,
@@ -89,8 +90,8 @@ export interface LiveOutputSource {
   readOnCallState: () => TurnCodeState | null;
   /** The output run over `base`. */
   assembleOutput: (base: TurnCodeState) => ScriptAssembly | null;
-  /** A turn that never commits puts the output writes back with the before box's. */
-  holdBeforeBoxUndo: () => void;
+  /** The turn's own target, so a turn that never commits puts the run's writes back with its other runs'. */
+  target: LandTarget;
 }
 
 /** A stat re-roll's side of the replayed During AI Output landing. */
@@ -158,8 +159,7 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     if (!held || !result || !context.mounted() || play.aborted) return { written: onCalled };
     const run = onCalled ? live.assembleOutput(onCalled) : held.assembly;
     if (!run) return { written: onCalled };
-    const { written, world } = landScriptRun(landing, run, result, { mode: 'live' });
-    if (written) live.holdBeforeBoxUndo();
+    const { written, world } = landScriptRun({ ...landing, target: live.target }, run, result, { mode: 'live' });
     return { written: written ?? onCalled, world, writes: result.outputWrites };
   };
 

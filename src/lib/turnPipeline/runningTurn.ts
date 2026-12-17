@@ -5,8 +5,11 @@
 import type { OutputRun } from '@/lib/outputRun';
 import type { SandboxMemory, SandboxTurn } from '@/lib/statCodeExecutor';
 import type { WorldToolTurn } from '@/lib/tools/worldToolTurn';
-import type { GameLocation, ItemInstance, WorldOptionValues } from '@/types';
-import type { HeldItems, ScriptAssembly, TurnCodeState } from './scriptLanding';
+import type { PlaythroughState } from '@/lib/playthroughState';
+import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
+import type { Choice, GameLocation, WorldOptionValues } from '@/types';
+import type { LandTarget } from './landTarget';
+import type { ScriptAssembly, TurnCodeState } from './scriptLanding';
 import type { ScriptBook } from './turnLanding';
 
 export type RunningTurnKind = 'live' | 'reroll';
@@ -33,19 +36,8 @@ export interface TurnScriptReads {
   options: { over: WorldOptionValues; sent: WorldOptionValues } | null;
 }
 
-/** The Item Instances and item effects a turn started with. */
-export type TurnStartItems = HeldItems & { instances: ItemInstance[] };
-
-/** What a discard can put back, and the before box's two states the undo is taken from. */
-export interface TurnUndo {
-  startItems: TurnStartItems | null;
-  /** Stats, Code Pins and traits before the before box, held once a run moved something. Undoing the box alone
-   *  spares a trait the player switched by hand while the AI was thinking. */
-  beforeBoxUndo: TurnCodeState | null;
-  /** The state before and after the before box, which the turn's later runs read and undo against. */
-  preBox: TurnCodeState | null;
-  beforeBox: TurnCodeState | null;
-}
+/** Each slice the turn's runs wrote, with its value from before their first write (Q17). */
+export type TurnWrites = Readonly<Partial<PlaythroughState>>;
 
 /** The During AI Output run, held until the Turn Landing lands its writes. */
 export interface HeldOutputRun {
@@ -55,6 +47,8 @@ export interface HeldOutputRun {
 
 /** What the turn carries between its runs. */
 export interface TurnRunState {
+  /** The state the Before the AI runs left, which the turn's later runs read. */
+  beforeBox: TurnCodeState | null;
   /** The state the On Call runs left, which the output run and the After batch land over. */
   onCall: TurnCodeState | null;
   output: HeldOutputRun | null;
@@ -65,22 +59,32 @@ export interface TurnRunState {
 export interface RunningTurn {
   readonly kind: RunningTurnKind;
   readonly reads: TurnScriptReads;
-  readonly undo: TurnUndo;
   readonly carried: TurnRunState;
 }
 
-/** What a discard hands back for the view to apply. */
+/** What a discard hands back: the slices to put back, and whether the turn's runs wrote any slice. */
 export interface TurnPutBack {
-  items: TurnStartItems | null;
-  code: TurnCodeState | null;
+  slices: TurnWrites;
+  wrote: boolean;
 }
 
-export const NOTHING_BACK: TurnPutBack = { items: null, code: null };
+export const NOTHING_BACK: TurnPutBack = { slices: {}, wrote: false };
+
+type SliceSet = Partial<Record<keyof PlaythroughState, true>>;
+
+/** The slices a discard clears instead of putting back: the view drops the bar deltas whole. */
+const CLEARED_SLICES: SliceSet = { statDeltas: true };
+
+/** The item slices whose put-back drops runs in flight. */
+const ITEM_SLICES: SliceSet = { itemInstances: true, itemEffects: true, modifiers: true, bodies: true };
 
 /** How each record ended; absent while it runs. */
 const ends = new WeakMap<RunningTurn, RunningTurnEnd | 'discarded'>();
 
-/** How many discards put back Item Instances so far; one count for the one game view. */
+/** What each record's runs wrote, kept apart from the record so only this module writes it. */
+const writes = new WeakMap<RunningTurn, Partial<PlaythroughState>>();
+
+/** How many discards put back an item slice so far; one count for the one game view. */
 let itemPutBacks = 0;
 
 /** A new record of `kind`, reading `reads` and live for the rest. */
@@ -88,8 +92,7 @@ export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScrip
   return {
     kind,
     reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, options: null, ...reads },
-    undo: { startItems: null, beforeBoxUndo: null, preBox: null, beforeBox: null },
-    carried: { onCall: null, output: null, worldTools: null },
+    carried: { beforeBox: null, onCall: null, output: null, worldTools: null },
   };
 }
 
@@ -98,12 +101,46 @@ export function endRunningTurn(turn: RunningTurn, how: RunningTurnEnd): void {
   if (!ends.has(turn)) ends.set(turn, how);
 }
 
-/** Discards `turn` and hands back what it still holds to put back; nothing when it already ended. */
+/** Adds one land step's written-slice record to `turn`'s; a slice keeps the value from before its first write. */
+export function recordTurnWrites(turn: RunningTurn, written: WrittenSlices<PlaythroughState>): void {
+  const mine = writes.get(turn) ?? {};
+  writes.set(turn, { ...written, ...mine });
+}
+
+/** What `turn`'s runs wrote so far. */
+export const turnWrites = (turn: RunningTurn): TurnWrites => writes.get(turn) ?? {};
+
+/** `target` for `turn`'s own runs: each land step's written slices join the turn's record. */
+export function turnLandTarget(target: LandTarget, turn: RunningTurn): LandTarget {
+  return {
+    state: target.state,
+    afterLand: target.afterLand,
+    land: (fn) => target.land((step) => {
+      fn(step);
+      recordTurnWrites(turn, step.written());
+    }),
+  };
+}
+
+/** Discards `turn` and hands back the slices its runs wrote, at their values from before; nothing when it already ended. */
 export function discardRunningTurn(turn: RunningTurn): TurnPutBack {
   if (ends.has(turn)) return NOTHING_BACK;
   ends.set(turn, 'discarded');
-  if (turn.undo.startItems) itemPutBacks += 1;
-  return { items: turn.undo.startItems, code: turn.undo.beforeBoxUndo };
+  const written = turnWrites(turn);
+  const keys = Object.keys(written) as (keyof PlaythroughState)[];
+  if (keys.some((key) => ITEM_SLICES[key])) itemPutBacks += 1;
+  const slices = Object.fromEntries(keys.filter((key) => !CLEARED_SLICES[key]).map((key) => [key, written[key]]));
+  return { slices, wrote: keys.length > 0 };
+}
+
+/** Lands a discard in `step`: the turn's slices go back, a lone user message goes, and `choices` show again. A
+ *  partly streamed reply stays. */
+export function landDiscard(step: SliceAccess<PlaythroughState>, back: TurnPutBack, choices: Choice[]): void {
+  // Each key comes from the record itself, so its value is present.
+  const putBack = <K extends keyof PlaythroughState>(key: K) => step.set(key, back.slices[key] as PlaythroughState[K]);
+  for (const key of Object.keys(back.slices) as (keyof PlaythroughState)[]) putBack(key);
+  step.set('fullMessageHistory', (prev) => (prev.at(-1)?.role === 'user' ? prev.slice(0, -1) : prev));
+  step.set('choices', choices);
 }
 
 /** Whether a run's captured record was discarded, so the run writes nothing. */
@@ -119,13 +156,8 @@ export interface RunCapture {
 
 export const captureRun = (turn: RunningTurn | null): RunCapture => ({ turn, itemPutBacks });
 
-/** Whether a captured run writes nothing: its record was discarded, or a discard put Item Instances back since it started. */
+/** Whether a captured run writes nothing: its record was discarded, or a discard put an item slice back since it started. */
 export const runDropped = (run: RunCapture): boolean => isDiscarded(run.turn) || run.itemPutBacks !== itemPutBacks;
 
-/** The state a run over the turn's start reads: what the On Call runs left, else what the before box left. */
-export const turnCodeBase = (turn: RunningTurn): TurnCodeState | null => turn.carried.onCall ?? turn.undo.beforeBox;
-
-/** A run moved something, so a discard puts back the state from before the before box. */
-export function holdBeforeBoxUndo(turn: RunningTurn): void {
-  turn.undo.beforeBoxUndo ??= turn.undo.preBox;
-}
+/** The state a run over the turn's start reads: what the On Call runs left, else what the Before the AI runs left. */
+export const turnCodeBase = (turn: RunningTurn): TurnCodeState | null => turn.carried.onCall ?? turn.carried.beforeBox;

@@ -26,6 +26,9 @@ export interface StoreDraft<S> extends SliceAccess<S> {
   drop(): WrittenSlices<S>;
 }
 
+/** A short land draft as its step sees it. */
+export type LandDraft<S> = SliceAccess<S> & Pick<StoreDraft<S>, 'written'>;
+
 export interface SliceStore<S> extends SliceAccess<S> {
   readonly setters: SliceSetters<S>;
   /** For `useSyncExternalStore`. */
@@ -39,7 +42,7 @@ export interface SliceStore<S> extends SliceAccess<S> {
   /** Opens a draft. Throws while one is open. While it is open, outside writes queue in call order. */
   draft(): StoreDraft<S>;
   /** Runs synchronous `fn` on a short draft and commits it. While another draft is open, queues `fn` and returns nothing. */
-  land(fn: (draft: SliceAccess<S>) => void): WrittenSlices<S> | undefined;
+  land(fn: (draft: LandDraft<S>) => void): WrittenSlices<S> | undefined;
   /** Drops an open draft, empties the queue and forgets every listener. */
   dispose(): void;
 }
@@ -124,7 +127,7 @@ export function createSliceStore<S extends object>(initial: S): SliceStore<S> {
     };
   };
 
-  const land = (fn: (draft: SliceAccess<S>) => void): WrittenSlices<S> | undefined => {
+  const land = (fn: (draft: LandDraft<S>) => void): WrittenSlices<S> | undefined => {
     if (open) {
       queue.push(() => { land(fn); });
       return undefined;
