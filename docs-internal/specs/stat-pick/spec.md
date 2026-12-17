@@ -30,6 +30,7 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 - **Q7 (ticket 01 evidence).** An endpoint whose stat pass runs as text gets no pick: it keeps today's full stat pass every turn. On cloud the text-form pick let through only 78.1% of changed turns. This narrows Q2.
 - **Q8 (ticket 01 evidence).** A world with its own Stats prompt gets no pick: it keeps today's full stat pass every turn. The pick can't see an authored rule such as a stat that moves every turn.
 - **Q9 (ticket 01 evidence).** The bar holds with one small loss per model. Against the shipped full pass: cloud lost Vigor −1 on look-vane-57 (3/5 runs); the 31B lost Faith +2 on roles-emberwatch-31 (3/3). Every other changed turn matched.
+- **Q10 (ticket 02 evidence).** The narrowed stat pass lands on every endpoint. End to end against the full pass: the 31B gains (exact +2.4 points, invented 18 → 0, input tokens per turn 2,214 → 1,496 with the pick); cloud loses entity stats the pick doesn't name (exact −5.3 points, gold cells 185 → 152 of 270). Standing rule: no endpoint-based prompts or behavior; a result that works best on Formamorph AI is a win. Overturn only on new evidence.
 - **Q3.** A pick that names only fully locked stats still sends the stat pass. Scripts read the AI's raw ask through `delta.ai`; Glowing Forest's curses advance that way.
 - **Q4.** The pick omits the Game World block. Probed: no world text let every changed turn through on the bundled cases (98.1%) and on the community cases (33/33), at about 70% of the with-world request.
 - **Q5.** The pick fails open. Anything other than a readable pick sends the full stat pass, so a pick problem can cost tokens but never a stat change.
@@ -72,7 +73,7 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 - **Worlds with a Script Tool for stats.** An empty pick skips the whole stat pass, tool offer included. A narrowed stat pass still offers the world's tools exactly as today. Probed: tool-earning turns were let through 30/30 on cloud and 12/12 on the 31B.
 - **Pick reply reader.** The reader accepts `Owner/Stat`, `Owner - Stat` and `Owner: Stat`. On cloud, 10% of text-form replies used the last two, and a fail-open reply pays for both calls.
 - **Reply form.** The pick names moved stats as a list. A yes/no field per stat is out: on cloud it padded whitespace to the output cap in 4% of replies under a strict schema.
-- **Text stat pass.** The narrowed snapshot applies to the text pass too: it lists only the picked player and global stats.
+- **Narrowed readings (ticket 02 ruling).** A narrowed stat pass holds only the picked stats in every owner's readings: global, Player Character and in-scene entities. Narrowing is owner-scoped. The Inventory pass's currency omit keeps today's global-only scope. The re-roll's stat pass narrows too. The text stat pass never narrows, because a text-pass endpoint gets no pick (Q7).
 - **Prompt home.** The pick prompt lives with the other prompts in `GamePrompts.ts`, as an editable default like the stat pass's, with its own prompt group entry.
 - **Pick readings (ticket 01 ruling).** The pick carries every reading the stat pass's system prompt carries except the Game World block: stat descriptions, traits, persona, in-scene entities with stats, and notes. That matches the probed arm. The wording is the probe's list form.
 - **Editable parts (ticket 01 ruling).** A system prompt and a user prompt, each an editable default, in the Trackers prompt group beside Stats. The text form's reply line rides after the user message, out of the author's reach, as the Inventory pass does.
@@ -112,3 +113,18 @@ End to end on the community cases (3 runs): the full stat pass found 36/36 gold 
 **Cloud evidence is still to come for the shipped arm (no world).** The one cloud run so far (with world, 5 runs) let 98.9% of changed turns through, named 69.6% of gold cells (188/270) against the full pass's 65.6% in the same batch, and skipped 48% of idle turns. A cell the pick misses is lost for that turn, so the probe bar above must hold on cloud before landing. The cloud saving is small: half its idle turns still send the full pass, plus a pick call on every turn.
 
 The pick costs one extra serial call before the stat pass, about 2.6 s median on the 31B.
+
+### Ticket 01 probe rows (shipped wording, JSON pick, no world text)
+
+| Case set | Model | Changed turns let through | Idle turns skipped | Pick input tokens |
+|---|---|---|---|---|
+| Bundled (129) | cloud, 5 runs | 100% (265/265) | 55.2% (196/355) | ~767 |
+| Bundled | cloud, with-world control | 97.0% (257/265) | 31.0% (110/355) | ~1,096 |
+| Community (32) | cloud, 5 runs | 55/55 | 45/105 | ~2,352 |
+| Community | cloud, with-world control | 55/55 | 47/105 | ~3,016 |
+| Bundled (129) | hosted 31B, 3 runs | 96.9% (154/159) | 97.2% (207/213) | ~745 |
+| Community (32) | hosted 31B, 3 runs | 33/33 | 51/63 | ~2,328 |
+
+- Tool turns: 30/30 cloud, 18/18 31B. Unreadable replies: 0.
+- Losses against the shipped full stat pass (Q9): cloud none with the reworded opening (look-vane-57 Vigor −1 was lost 3/5 before it). 31B: roles-emberwatch-31 Faith +2 lost 3/3; cap2-slime-13 Assimilation +1/+2 lost 1/3.
+- The 31B pick probe sent `promptType: "statUpdates"` through live:hosted-ai until ticket 03 deploys.

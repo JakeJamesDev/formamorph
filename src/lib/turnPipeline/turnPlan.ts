@@ -218,6 +218,8 @@ export interface TurnMaterial {
   /** The stats the Stat Pick named: empty skips the stat pass, null is a reply it could not read. Absent when
    *  no pick answered. */
   statPick?: StatRequestTarget[] | null;
+  /** The stat request and its readings over only the `picked` stats, as the stat pass sends them after a pick. */
+  pickedStatRequest?: (picked: readonly StatRequestTarget[]) => Pick<TurnMaterial, 'statRequest' | 'statCtx'>;
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   statItemNames?: string[];
   /** The context values the stat pass renders from: `ctx` over a scene whose stats carry their request keys.

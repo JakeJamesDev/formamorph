@@ -321,7 +321,7 @@ import { currenciesSettle } from "../lib/currency";
 import type { TurnStory } from "../lib/currency/storyPrice";
 import type { OwnerId } from "../lib/scope";
 
-import { createStatRequest, keyedScene, readStatResponse, type StatRequestSnapshot } from "../lib/statRequest";
+import { createStatRequest, keyedScene, readStatResponse, statAddress, type StatRequestSnapshot, type StatRequestTarget } from "../lib/statRequest";
 import { resolveDictionaryEntryNames, resolveEntityTexts, resolveStatGroupTexts, resolveStatNames } from "../lib/resolveWorldNames";
 import { loreEntries, withLoreToggles } from "../lib/loreToggles";
 import { AiContextRequestCard, type AiContextCardSection, type AiContextTextSlot } from "@/components/aiContext/AiContextRequestCard";
@@ -2371,21 +2371,27 @@ const GameViewer = ({
           const askPins = optionValues && reads.pinsFor(landTarget.state().codePins, { optionValues }).world;
           const resolve = askPins ? (text: string) => pins.resolveFor(askPins, text) : pins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
-          const snapshot = statRequestFor(
+          const snapshotOf = (picked?: readonly StatRequestTarget[]) => statRequestFor(
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
             presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, codeView).entities, []).diary),
-            owners, gates.sent, resolve,
+            owners, { statsOff: gates.sent, resolve, picked },
           );
+          const snapshot = snapshotOf();
           // A turn with nothing to ask about, or a pick of none, replays its regen and code over no asks, as the live turn did.
           const noAsks = { requestId: snapshot.id, updates: [], diagnostics: [] };
           if (!statRequestReady(snapshot)) return noAsks;
           const ctx = contextValues(null, codeView, snapshot);
           const narration = prev.narration ?? "";
-          const sendStats = () => requestStats(ctx, snapshot, action, narration, signal);
-          const raw = worldStatPromptApplies
-            ? await sendStats()
+          // A pick narrows the stat request to the stats it named, as the live turn's does.
+          const sendStats = async (picked: readonly StatRequestTarget[] | null) => {
+            const asked = picked ? snapshotOf(picked) : snapshot;
+            const raw = await requestStats(picked ? contextValues(null, codeView, asked) : ctx, asked, action, narration, signal);
+            return readStatResponse(raw, asked);
+          };
+          const response = worldStatPromptApplies
+            ? await sendStats(null)
             : await statsAfterPick(snapshot, () => requestStatPick(ctx, snapshot, narration, signal), sendStats, signal);
-          return raw === null ? noAsks : readStatResponse(raw, snapshot);
+          return response ?? noAsks;
         },
         armSnapshot: () => armTurnSnapshot((live) => listRunner?.statRerollPage(live) ?? live),
         diaryNames: () => diaryNames,
@@ -4010,12 +4016,15 @@ const GameViewer = ({
             const fanOut = splitParticipants(turnParticipants, liveScene(null, codeView).entities, suppressedCharacterNames);
             // The stat request follows the same confirmed participants: those who took part bring their stats.
             const statsNow = playReadsNow().traitState();
-            const statRequest = statRequestFor(
-              enabledStats(statsNow.stats, statEnabledRef.current), presentEntitiesOf(fanOut.diary), statsNow.entityStats ?? {},
-            );
+            const statStats = enabledStats(statsNow.stats, statEnabledRef.current);
+            const statPresent = presentEntitiesOf(fanOut.diary);
+            const statValues = statsNow.entityStats ?? {};
+            const statRequest = statRequestFor(statStats, statPresent, statValues);
             // A call during the narration never rebuilds its text; the passes after it read the change (Q44).
             const ctx = ctxStale ? { ctx: contextValues(turnLocation, sceneBox()) } : {};
             ctxStale = false;
+            const statPlace = turnLocation;
+            const statBox = sceneBox();
             return {
               ...place,
               ...ctx,
@@ -4024,7 +4033,11 @@ const GameViewer = ({
                 ...(planHasPass(plan, "entityLocationSuggest") && { entityLocationSuggest: moveSubjects() }),
               },
               statRequest,
-              statCtx: contextValues(turnLocation, sceneBox(), statRequest),
+              statCtx: contextValues(statPlace, statBox, statRequest),
+              pickedStatRequest: (picked) => {
+                const narrowed = statRequestFor(statStats, statPresent, statValues, { picked });
+                return { statRequest: narrowed, statCtx: contextValues(statPlace, statBox, narrowed) };
+              },
               statItemNames: statItemNames(turnLocation),
             };
           }
@@ -5179,8 +5192,14 @@ const GameViewer = ({
     });
 
   /** A stat request snapshot over the player's live `stats`, the played entities' live stats and the live stats
-   *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema. */
-  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = pinsNow().resolvePH): StatRequestSnapshot => {
+   *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema.
+   *  `picked` narrows it to the stats a Stat Pick named. */
+  const statRequestFor = (
+    stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues,
+    { statsOff = inPlay.offStats, resolve = pinsNow().resolvePH, picked }: {
+      statsOff?: typeof inPlay.offStats; resolve?: (text: string) => string; picked?: readonly StatRequestTarget[];
+    } = {},
+  ): StatRequestSnapshot => {
     const offOf = (ownerId: string) => statsOffFor(statsOff, ownerId);
     const playedOwners = personaStatOwners(
       playedEntities, values, (owned) => resolveStatNames(owned, resolve), offOf,
@@ -5198,6 +5217,7 @@ const GameViewer = ({
       ),
       inSceneIds: present.map((entity) => entity.id),
       omit: statPassOmits(standalonePassInput(), worldCurrencies),
+      ...(picked && { keep: new Set(picked.map(statAddress)) }),
     });
   };
   /** The defined entities among a turn's participants, as the diary fan-out resolves them. */

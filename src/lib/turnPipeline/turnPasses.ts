@@ -871,22 +871,20 @@ export const statPickPass: TurnPassRecord<StatRequestTarget[] | null> = {
 
 /**
  * A stat pass sent outside a turn, behind its Stat Pick as a turn sends it. Null when the pick named no stat, so no
- * stat request went out; any other pick outcome sends it.
+ * stat request went out; any other pick outcome sends it, given the picked stats or null for the full request.
  */
-export async function statsAfterPick(
+export async function statsAfterPick<T>(
   snapshot: StatRequestSnapshot,
   sendPick: () => Promise<string>,
-  sendStats: () => Promise<string>,
+  sendStats: (picked: readonly StatRequestTarget[] | null) => Promise<T>,
   signal?: AbortSignal,
-): Promise<string | null> {
-  if (statPickReady(snapshot)) {
-    const picked = await sendPick().then((raw) => readStatPick(raw, snapshot), (error: unknown) => {
-      if (signal?.aborted) throw error;
-      return null;
-    });
-    if (picked?.length === 0) return null;
-  }
-  return sendStats();
+): Promise<T | null> {
+  if (!statPickReady(snapshot)) return sendStats(null);
+  const picked = await sendPick().then((raw) => readStatPick(raw, snapshot), (error: unknown) => {
+    if (signal?.aborted) throw error;
+    return null;
+  });
+  return picked?.length === 0 ? null : sendStats(picked);
 }
 
 /** How the turn moved every present owner's stats. */
@@ -899,14 +897,18 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
   after: 'statPick',
   // Entities join once the narration names who is present, and the text pass skips them. An empty pick sends none.
   isReady: (material) => statRequestReady(material.statRequest) && material.statPick?.length !== 0,
-  buildRequest: (input, material) => statUpdatesRequest(
-    { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
-    { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
-    {
-      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input),
-      ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
-    },
-  ),
+  buildRequest: (input, turn) => {
+    // A pick narrows the request to the stats it named.
+    const material = turn.statPick?.length && turn.pickedStatRequest ? { ...turn, ...turn.pickedStatRequest(turn.statPick) } : turn;
+    return statUpdatesRequest(
+      { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
+      { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
+      {
+        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input),
+        ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
+      },
+    );
+  },
   parseResponse: (raw) => parseStatUpdates(raw),
 };
 

@@ -2,10 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
 import { runTurn, type TurnRequestAdapter } from './turnRunner';
 import { readStatPick, statsAfterPick } from './turnPasses';
-import { testInput } from './turnTestInputs';
-import { emptyTurnMaterial, type TurnPassRequest, type TurnSettings } from './turnPlan';
-import { createStatRequest, type StatRequestSnapshot } from '@/lib/statRequest';
-import type { PlayerStat } from '@/types';
+import { testInput, TEST_PROMPTS } from './turnTestInputs';
+import { emptyTurnMaterial, type TurnMaterial, type TurnPassRequest, type TurnSettings } from './turnPlan';
+import { createStatRequest, keyedScene, statAddress, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
+import { chipValues } from '@/lib/chipValues/chipValues';
+import { ownerStatParts } from '@/lib/statContext';
+import { testScene } from '@/lib/storyPlanning/testScene';
+import { toolsOfferedTo } from '@/lib/tools/toolOffer';
+import { defaultStatUpdatesPrompt } from '@/components/game/GamePrompts';
+import type { Entity, PlayerStat, Tool } from '@/types';
 
 /**
  * The Stat Pick through the turn runner: a fake request adapter stands in for the model, and the real pass records
@@ -27,14 +32,19 @@ const SETTINGS: Partial<TurnSettings> = {
 
 const STATS_REPLY = '{"Global Stats":{"Health":-5,"Health max":0,"Gold":0,"Gold max":0}}';
 
+/** The view's narrowing over `stats`: the same request again, holding only the picked stats. */
+const narrowedOver = (stats: readonly PlayerStat[], omit?: ReadonlySet<string>) =>
+  (picked: readonly StatRequestTarget[]) => ({ statRequest: createStatRequest(stats, { omit, keep: new Set(picked.map(statAddress)) }) });
+
 interface Options {
   pick: string | (() => never);
   concurrent?: boolean;
   settings?: Partial<TurnSettings>;
   snapshot?: StatRequestSnapshot;
+  narrow?: TurnMaterial['pickedStatRequest'];
 }
 
-async function run({ pick, concurrent = true, settings = {}, snapshot = createStatRequest(STATS) }: Options) {
+async function run({ pick, concurrent = true, settings = {}, snapshot = createStatRequest(STATS), narrow = narrowedOver(STATS) }: Options) {
   const sent: TurnPassRequest[] = [];
   const adapter: TurnRequestAdapter = async (request) => {
     sent.push(request);
@@ -52,7 +62,8 @@ async function run({ pick, concurrent = true, settings = {}, snapshot = createSt
     material: emptyTurnMaterial({ action: 'I climb.', effectiveAction: 'I climb.', turnId: 't', baseCtx: {}, destinations: [] }),
     request: adapter,
     signal: new AbortController().signal,
-    advance: (event) => (event.at === 'stage' && event.stage === 'postNarration' ? { statRequest: snapshot } : undefined),
+    advance: (event) => (event.at === 'stage' && event.stage === 'postNarration'
+      ? { statRequest: snapshot, pickedStatRequest: narrow } : undefined),
   });
   expect(result.status).toBe('ok');
   return { sent, types: sent.map((request) => request.type), statRequest: sent.find((request) => request.type === 'statUpdates') };
@@ -63,10 +74,11 @@ describe.each([true, false])('the Stat Pick, concurrent requests %s', (concurren
     expect((await run({ pick: '{"stats":[]}', concurrent })).types).not.toContain('statUpdates');
   });
 
-  it('sends the full stat request when it picks a stat', async () => {
+  it('sends a stat request whose schema holds only the stat it picks', async () => {
     const { types, statRequest } = await run({ pick: '{"stats":["Global Stats/Health"]}', concurrent });
     expect(types.indexOf('statPick')).toBeLessThan(types.indexOf('statUpdates'));
-    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['health', 'gold']);
+    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['health']);
+    expect(statRequest?.responseSchema?.schema).toMatchObject({ properties: { 'Global Stats': { required: ['Health', 'Health max'] } } });
   });
 
   it('sends no pick and the full stat request where the world runs its own stat prompt', async () => {
@@ -101,8 +113,84 @@ describe.each([true, false])('the Stat Pick, concurrent requests %s', (concurren
   it('still sends the stat request when the pick names only a stat the AI may not change', async () => {
     const locked = stat({ id: 'oath', name: 'Oath', noIncrease: true, noDecrease: true, noIncreaseMax: true, noDecreaseMax: true });
     const snapshot = createStatRequest([stat(), locked]);
-    const { types } = await run({ pick: '{"stats":["Global Stats/Oath"]}', concurrent, snapshot });
-    expect(types).toContain('statUpdates');
+    const { statRequest } = await run({ pick: '{"stats":["Global Stats/Oath"]}', concurrent, snapshot, narrow: narrowedOver([stat(), locked]) });
+    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['oath']);
+  });
+});
+
+describe('the stat request after a pick across owners', () => {
+  // Wren and Dunn share one blueprint stat id, so only the owner tells their Moods apart.
+  const mood = (owner: string, value: number) => stat({ id: 'mood', name: 'Mood', description: `${owner} mood.`, value });
+  const mira: Entity = { id: 'mira', name: 'Mira', persona: true };
+  const [wren, dunn] = testScene().entities;
+  const owned = { mira: [mood('Mira', 55)], wren: [mood('Wren', 30)], dunn: [mood('Dunn', 70)] };
+  const scene = testScene({
+    stats: STATS, entities: [mira, wren, dunn], presentIds: ['mira', 'wren', 'dunn'], inSceneIds: ['wren', 'dunn'],
+    persona: { entity: mira, source: 'library' }, ownedStats: owned, playedStats: ownerStatParts([mira], owned),
+  });
+  const owners = {
+    persona: { id: 'mira', name: 'Mira', stats: owned.mira },
+    entities: [{ id: 'wren', name: wren.name, stats: owned.wren }, { id: 'dunn', name: dunn.name, stats: owned.dunn }],
+    inSceneIds: ['wren', 'dunn'],
+  };
+  const narrow = (picked: readonly StatRequestTarget[]) => {
+    const statRequest = createStatRequest(STATS, { ...owners, keep: new Set(picked.map(statAddress)) });
+    return { statRequest, statCtx: chipValues(keyedScene(scene, statRequest)) };
+  };
+
+  async function runAcross(pick: string[], concurrent: boolean) {
+    const sent: TurnPassRequest[] = [];
+    const adapter: TurnRequestAdapter = async (request) => {
+      sent.push(request);
+      if (request.type === 'statPick') return JSON.stringify({ stats: pick });
+      return request.type === 'narration' ? 'Wren scowls at you; you wince at your bruised ribs.' : '{}';
+    };
+    const plan = planTurn(testInput(
+      { prompts: { ...TEST_PROMPTS, statUpdates: defaultStatUpdatesPrompt } },
+      { ...SETTINGS, concurrentTurnRequests: concurrent, statCount: 5 },
+    ));
+    const snapshot = createStatRequest(STATS, owners);
+    await runTurn({
+      plan,
+      material: emptyTurnMaterial({ action: 'I climb.', effectiveAction: 'I climb.', turnId: 't', baseCtx: {}, destinations: [] }),
+      request: adapter,
+      signal: new AbortController().signal,
+      advance: (event) => (event.at === 'stage' && event.stage === 'postNarration'
+        ? { statRequest: snapshot, statCtx: chipValues(keyedScene(scene, snapshot)), pickedStatRequest: narrow } : undefined),
+    });
+    return sent.find((request) => request.type === 'statUpdates')!;
+  }
+
+  it.each([true, false])('keeps each owner\'s picked stat under its owner key, and reads only those (concurrent %s)', async (concurrent) => {
+    const request = await runAcross(['Global Stats/Health', `${wren.name}/Mood`], concurrent);
+    expect(request.statRequest?.targets.map((target) => `${target.ownerKey}/${target.key}`)).toEqual(['Global Stats/Health', `${wren.name}/Mood`]);
+    expect(Object.keys((request.responseSchema?.schema as { properties: object }).properties)).toEqual(['Global Stats', wren.name]);
+    expect(request.systemPrompt).toContain('Physical condition.');
+    expect(request.systemPrompt).toContain('Wren mood.');
+    for (const unpicked of ['Coins carried.', 'Dunn mood.', 'Mira mood.']) expect(request.systemPrompt).not.toContain(unpicked);
+  });
+
+  it('keeps the full readings when the pick cannot be read', async () => {
+    const request = await runAcross([`${wren.name}/Mana`], true);
+    for (const reading of ['Coins carried.', 'Dunn mood.', 'Mira mood.', 'Wren mood.']) expect(request.systemPrompt).toContain(reading);
+  });
+});
+
+describe('a narrowed stat request', () => {
+  it('still leaves out a stat the Inventory pass settles, whatever the pick names', () => {
+    const omit = new Set(['gold']);
+    const keep = new Set(createStatRequest(STATS).targets.map(statAddress));
+    expect(createStatRequest(STATS, { omit, keep }).targets.map((target) => target.id)).toEqual(['health']);
+  });
+
+  it('is the stat request a world\'s stat Tools are offered to', async () => {
+    const tool: Tool = {
+      id: 'roll', name: 'roll_check', description: 'Rolls a check.', params: [], handler: { kind: 'template', body: '1' },
+      emptyResult: '', offeredTo: ['statUpdates'],
+    };
+    const { statRequest } = await run({ pick: '{"stats":["Global Stats/Health"]}' });
+    expect(statRequest?.statRequest?.targets).toHaveLength(1);
+    expect(toolsOfferedTo(statRequest!.type, [], {}, true, [tool])).toEqual([tool]);
   });
 });
 
@@ -151,10 +239,15 @@ describe('a stat request sent outside a turn', () => {
     expect(picked).toBe(false);
   });
 
-  it('is sent after a pick, an unreadable reply or a failed pick', async () => {
-    expect(await statsAfterPick(snapshot, async () => '{"stats":["Global Stats/Health"]}', stats)).toBe(STATS_REPLY);
-    expect(await statsAfterPick(snapshot, async () => 'Hm.', stats)).toBe(STATS_REPLY);
-    expect(await statsAfterPick(snapshot, () => Promise.reject(new Error('timeout')), stats)).toBe(STATS_REPLY);
+  it('is sent for the picked stats after a pick', async () => {
+    const picked = await statsAfterPick(snapshot, async () => '{"stats":["Global Stats/Health"]}', async (targets) => targets);
+    expect(picked?.map((target) => target.id)).toEqual(['health']);
+  });
+
+  it('is sent in full after an unreadable reply or a failed pick', async () => {
+    const full = async (targets: readonly StatRequestTarget[] | null) => (targets === null ? STATS_REPLY : 'narrowed');
+    expect(await statsAfterPick(snapshot, async () => 'Hm.', full)).toBe(STATS_REPLY);
+    expect(await statsAfterPick(snapshot, () => Promise.reject(new Error('timeout')), full)).toBe(STATS_REPLY);
   });
 
   it('is not sent when a stop ends the pick', async () => {
