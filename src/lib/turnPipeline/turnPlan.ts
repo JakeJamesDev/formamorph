@@ -2,7 +2,7 @@ import type { WorldCalendar } from '@/lib/gameClock';
 import type { AIRequestType, ChatMessage, Entity, GameLocation, ImageAttachment, RequestMessage, WeatherKind } from '@/types';
 import type { AnatomyRun, RequestAnatomy } from '@/lib/requestAnatomy';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
-import type { StatRequestSnapshot } from '@/lib/statRequest';
+import type { StatRequestSnapshot, StatRequestTarget } from '@/lib/statRequest';
 import type { StatText } from '@/lib/statTextPrompts';
 import type { TokenValues } from '@/lib/promptValues';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
@@ -31,6 +31,7 @@ export type TurnPassId =
   | 'narration'
   | 'narratedMove'
   | 'choices'
+  | 'statPick'
   | 'statUpdates'
   | 'locationSuggest'
   | 'entityLocationSuggest'
@@ -57,6 +58,8 @@ export interface TurnSettings {
   concurrentTurnRequests: boolean;
   choicesEnabled: boolean;
   statUpdatesEnabled: boolean;
+  /** The world's own Stat Updates prompt runs, which the preset's Stat Pick does not read. */
+  worldStatPrompt: boolean;
   /** Live stats the request could hold: the player's and every entity's that can be present. With none, the
    *  stat pass would only invent names that match nothing. */
   statCount: number;
@@ -119,6 +122,8 @@ export interface TurnPrompts {
   openingCue: string;
   choices: string;
   choicesUser: string;
+  statPick: string;
+  statPickUser: string;
   statUpdates: string;
   statUpdatesUser: string;
   /** The built-in preset's text pass prompts. */
@@ -210,6 +215,9 @@ export interface TurnPassSubject {
  */
 export interface TurnMaterial {
   statRequest?: StatRequestSnapshot;
+  /** The stats the Stat Pick named: empty skips the stat pass, null is a reply it could not read. Absent when
+   *  no pick answered. */
+  statPick?: StatRequestTarget[] | null;
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   statItemNames?: string[];
   /** The context values the stat pass renders from: `ctx` over a scene whose stats carry their request keys.
@@ -353,6 +361,11 @@ export interface TurnPassRecord<TParsed = unknown> {
    * nothing to ask about. Absent means always ready.
    */
   isReady?(material: TurnMaterial): boolean;
+  /**
+   * The pass whose answer this one reads. In a batch it is built once that pass settles, with its answer folded
+   * in; the stage's other passes do not wait.
+   */
+  after?: TurnPassId;
   /**
    * Sent in the same dispatch as its stage's other passes when the concurrency is parallel, after them when
    * it is serial. A failed request is dropped instead of ending the turn.

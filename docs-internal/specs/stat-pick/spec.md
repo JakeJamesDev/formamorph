@@ -27,6 +27,9 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 
 - **Q1.** Test seam: one seam, the turn runner with a fake request adapter (ADR 0001). It asserts: an empty pick sends no stat request; a pick sends a stat request holding only the picked stats; an unreadable or failed pick sends the full stat request. Prompt quality is proven by probe numbers, not unit tests.
 - **Q2.** The Stat Pick runs on every endpoint, on by default. One behavior everywhere.
+- **Q7 (ticket 01 evidence).** An endpoint whose stat pass runs as text gets no pick: it keeps today's full stat pass every turn. On cloud the text-form pick let through only 78.1% of changed turns. This narrows Q2.
+- **Q8 (ticket 01 evidence).** A world with its own Stats prompt gets no pick: it keeps today's full stat pass every turn. The pick can't see an authored rule such as a stat that moves every turn.
+- **Q9 (ticket 01 evidence).** The bar holds with one small loss per model. Against the shipped full pass: cloud lost Vigor −1 on look-vane-57 (3/5 runs); the 31B lost Faith +2 on roles-emberwatch-31 (3/3). Every other changed turn matched.
 - **Q3.** A pick that names only fully locked stats still sends the stat pass. Scripts read the AI's raw ask through `delta.ai`; Glowing Forest's curses advance that way.
 - **Q4.** The pick omits the Game World block. Probed: no world text let every changed turn through on the bundled cases (98.1%) and on the community cases (33/33), at about 70% of the with-world request.
 - **Q5.** The pick fails open. Anything other than a readable pick sends the full stat pass, so a pick problem can cost tokens but never a stat change.
@@ -71,6 +74,11 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 - **Reply form.** The pick names moved stats as a list. A yes/no field per stat is out: on cloud it padded whitespace to the output cap in 4% of replies under a strict schema.
 - **Text stat pass.** The narrowed snapshot applies to the text pass too: it lists only the picked player and global stats.
 - **Prompt home.** The pick prompt lives with the other prompts in `GamePrompts.ts`, as an editable default like the stat pass's, with its own prompt group entry.
+- **Pick readings (ticket 01 ruling).** The pick carries every reading the stat pass's system prompt carries except the Game World block: stat descriptions, traits, persona, in-scene entities with stats, and notes. That matches the probed arm. The wording is the probe's list form.
+- **Editable parts (ticket 01 ruling).** A system prompt and a user prompt, each an editable default, in the Trackers prompt group beside Stats. The text form's reply line rides after the user message, out of the author's reach, as the Inventory pass does.
+- **Endpoint and reasoning (ticket 01 ruling).** `statPick` is its own request type with its own sampler row (temperature 0.2, no penalty) and its own reasoning row. Its endpoint always follows the Stats endpoint, so the schema-or-text choice matches the stat pass.
+- **Concurrent requests (ticket 01 ruling).** With Concurrent Requests on, the stat pass waits for the pick inside the post-narration batch and every other pass goes out at once. Serial: the pick goes right before the stat pass.
+- **Not a Tool target (ticket 01 ruling).** The pick is not in the Tools tab's Offered To list, and `offeredTo` parsing does not accept it. Tools stay on the stat pass. The prompt preset gains the two pick prompts (additive shape change).
 - **Out of the save.** The pick result is a per-turn request detail. It doesn't join the stored turn or the save envelope. No export-shape change.
 
 ## Testing Decisions

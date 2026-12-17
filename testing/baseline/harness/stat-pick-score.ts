@@ -8,9 +8,15 @@ export function readPick(form: PickForm, raw: string, owners: Record<string, str
   const known = new Set(statIds(owners));
   const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   if (form === 'text') {
-    const lines = text.split('\n').map((line) => line.trim().replace(/^[-*]\s*/, '').replace(/\s*\/\s*/, '/')).filter(Boolean);
+    const lines = text.split('\n').map((line) => line.trim().replace(/^[-*]\s+/, '')).filter(Boolean);
     if (lines.length === 1 && /^none\.?$/i.test(lines[0])) return [];
-    return lines.every((line) => known.has(line)) && lines.length ? [...new Set(lines)] : null;
+    // The app's reader: a slash, a spaced dash or a colon between owner and stat.
+    const ids = lines.map((line) => [...known].find((id) => {
+      const [owner, stat] = [id.slice(0, id.indexOf('/')), id.slice(id.indexOf('/') + 1)];
+      const rest = line.startsWith(owner) ? line.slice(owner.length) : null;
+      return rest !== null && [/^\s*\/\s*/, /^\s+-\s+/, /^\s*:\s*/].some((sep) => sep.test(rest) && rest.replace(sep, '') === stat);
+    }));
+    return ids.every(Boolean) && ids.length ? [...new Set(ids as string[])] : null;
   }
   let reply: unknown;
   try { reply = JSON.parse(text); } catch { return null; }

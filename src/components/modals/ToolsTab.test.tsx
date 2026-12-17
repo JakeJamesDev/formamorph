@@ -8,6 +8,7 @@ import type { ToolFileTransfer } from './ToolsTab';
 import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
 import { withCatalogOverrides } from '@/lib/tools/catalogOverrides';
 import { toolsOfferedTo } from '@/lib/tools/toolOffer';
+import { isToolTarget } from '@/lib/tools/toolValidation';
 import { PROMPT_TAB_REQUESTS, REQUEST_LABELS } from '@/lib/promptGroups';
 import { toastTexts } from '@/test/toastText';
 
@@ -207,7 +208,7 @@ describe('Offered To', () => {
     render(<Harness initial={userState()} />);
     await user.click(offeredTo());
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
-    expect(options).toEqual(['Select All',...Object.values(PROMPT_TAB_REQUESTS).map((k) => REQUEST_LABELS[k]), 'Clear', 'Close']);
+    expect(options).toEqual(['Select All',...Object.values(PROMPT_TAB_REQUESTS).filter(isToolTarget).map((k) => REQUEST_LABELS[k]), 'Clear', 'Close']);
   });
 
   it('keeps Clear and Close in a footer outside the scroll list, through any search', async () => {
@@ -226,7 +227,7 @@ describe('Offered To', () => {
 
   it('checks every prompt with Select All and shows one All Prompts chip, then clears them all', async () => {
     const user = userEvent.setup();
-    const every = Object.values(PROMPT_TAB_REQUESTS);
+    const every = Object.values(PROMPT_TAB_REQUESTS).filter(isToolTarget);
     render(<Harness initial={userState([tool()])} />);
     await user.click(list().getByRole('button', { name: 'get_weather' }));
     await pick(user, /^Select all \d+ options$/);

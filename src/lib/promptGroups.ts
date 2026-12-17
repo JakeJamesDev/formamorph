@@ -19,7 +19,7 @@ export interface PromptGroup {
 export const PROMPT_GROUPS: PromptGroup[] = [
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.story); }, tabs: ['narration', 'thinking', 'director', 'character', 'discover', 'storyboard', 'choices'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.movement); }, tabs: ['location', 'movecheck', 'narratedmove', 'entitylocation'] },
-  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statupdates', 'inventory', 'timepassed', 'timeopening', 'weather'] },
+  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statpick', 'statupdates', 'inventory', 'timepassed', 'timeopening', 'weather'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.memory); }, tabs: ['summary', 'milestone', 'diary'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.images); }, tabs: ['scenetags'] },
 ];
@@ -30,7 +30,7 @@ export const PROMPT_GROUPS: PromptGroup[] = [
 export type PromptTab =
   | 'narration' | 'thinking' | 'director' | 'character' | 'discover' | 'storyboard' | 'choices'
   | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation'
-  | 'statupdates' | 'inventory' | 'timepassed' | 'timeopening' | 'weather'
+  | 'statpick' | 'statupdates' | 'inventory' | 'timepassed' | 'timeopening' | 'weather'
   | 'summary' | 'milestone' | 'diary'
   | 'scenetags';
 
@@ -44,6 +44,7 @@ export const PROMPT_TAB_REQUESTS: Record<PromptTab, AIRequestType> = {
   discover: 'discoverEntity',
   storyboard: 'storyboard',
   choices: 'choices',
+  statpick: 'statPick',
   statupdates: 'statUpdates',
   inventory: 'inventory',
   location: 'locationChange',
@@ -69,6 +70,7 @@ export const PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   get narration() { return i18n.t(($) => $.game.promptGroups.labels.narration); },
   get thinking() { return i18n.t(($) => $.game.promptGroups.labels.thinking); },
   get choices() { return i18n.t(($) => $.game.promptGroups.labels.choices); },
+  get statpick() { return i18n.t(($) => $.game.promptGroups.labels.statpick); },
   get statupdates() { return i18n.t(($) => $.game.promptGroups.labels.statupdates); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.labels.inventory); },
   get location() { return i18n.t(($) => $.game.promptGroups.labels.location); },
@@ -93,6 +95,7 @@ export const FIXED_PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   narration: fixedEnglish('Narration'),
   thinking: fixedEnglish('Planning'),
   choices: fixedEnglish('Choices'),
+  statpick: fixedEnglish('Stat Pick'),
   statupdates: fixedEnglish('Stat Updates'),
   inventory: fixedEnglish('Inventory'),
   location: fixedEnglish('Player Move: Action'),
@@ -136,6 +139,7 @@ export const PROMPT_DESCRIPTIONS: Readonly<Record<string, string>> = {
   get narration() { return i18n.t(($) => $.game.promptGroups.descriptions.narration); },
   get thinking() { return i18n.t(($) => $.game.promptGroups.descriptions.thinking); },
   get choices() { return i18n.t(($) => $.game.promptGroups.descriptions.choices); },
+  get statpick() { return i18n.t(($) => $.game.promptGroups.descriptions.statpick); },
   get statupdates() { return i18n.t(($) => $.game.promptGroups.descriptions.statupdates); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.descriptions.inventory); },
   get location() { return i18n.t(($) => $.game.promptGroups.descriptions.location); },

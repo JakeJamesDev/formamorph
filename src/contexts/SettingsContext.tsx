@@ -990,7 +990,7 @@ function useProvideSettings() {
     diaryPrompt, directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt,
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
-    milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt,
+    milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt,
   } = promptValues;
   const setSystemPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'systemPrompt', v));
   const setNarrationUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'narrationUserPrompt', v));
@@ -1011,6 +1011,8 @@ function useProvideSettings() {
   const setStoryboardPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'storyboardPrompt', v));
   const setChoicesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'choicesUserPrompt', v));
   const setStatUpdatesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesUserPrompt', v));
+  const setStatPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statPickPrompt', v));
+  const setStatPickUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statPickUserPrompt', v));
   const setLocationChangeUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'locationChangeUserPrompt', v));
   const setMoveCheckPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'moveCheckPrompt', v));
   const setMoveCheckUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'moveCheckUserPrompt', v));
@@ -2114,6 +2116,10 @@ function useProvideSettings() {
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
     setStatUpdatesUserPrompt,
+    statPickPrompt,
+    setStatPickPrompt,
+    statPickUserPrompt,
+    setStatPickUserPrompt,
     locationChangeUserPrompt,
     setLocationChangeUserPrompt,
     moveCheckPrompt,

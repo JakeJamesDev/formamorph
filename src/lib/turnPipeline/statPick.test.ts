@@ -1,0 +1,168 @@
+import { describe, it, expect } from 'vitest';
+import { planTurn } from './planTurn';
+import { runTurn, type TurnRequestAdapter } from './turnRunner';
+import { readStatPick, statsAfterPick } from './turnPasses';
+import { testInput } from './turnTestInputs';
+import { emptyTurnMaterial, type TurnPassRequest, type TurnSettings } from './turnPlan';
+import { createStatRequest, type StatRequestSnapshot } from '@/lib/statRequest';
+import type { PlayerStat } from '@/types';
+
+/**
+ * The Stat Pick through the turn runner: a fake request adapter stands in for the model, and the real pass records
+ * build, parse and gate. The stat request snapshot joins at the post-narration stage, as the view supplies it.
+ */
+
+const stat = (over: Partial<PlayerStat> = {}): PlayerStat => ({
+  id: 'health', name: 'Health', type: 'number', description: 'Physical condition.', min: 0, max: 100,
+  value: 100, regen: 0, descriptors: [], ...over,
+});
+
+const STATS = [stat(), stat({ id: 'gold', name: 'Gold', description: 'Coins carried.' })];
+
+/** Settings with only the narration, the choices and the stat passes around them. */
+const SETTINGS: Partial<TurnSettings> = {
+  thinkingMode: 'off', locationChangeEnabled: false, memoryDigests: false, characterDiaries: false,
+  describeCharacters: false, aiClock: false, statCount: STATS.length,
+};
+
+const STATS_REPLY = '{"Global Stats":{"Health":-5,"Health max":0,"Gold":0,"Gold max":0}}';
+
+interface Options {
+  pick: string | (() => never);
+  concurrent?: boolean;
+  settings?: Partial<TurnSettings>;
+  snapshot?: StatRequestSnapshot;
+}
+
+async function run({ pick, concurrent = true, settings = {}, snapshot = createStatRequest(STATS) }: Options) {
+  const sent: TurnPassRequest[] = [];
+  const adapter: TurnRequestAdapter = async (request) => {
+    sent.push(request);
+    await Promise.resolve();
+    switch (request.type) {
+      case 'narration': return 'You trip on the stairs and bark your shin.';
+      case 'statPick': return typeof pick === 'function' ? pick() : pick;
+      case 'statUpdates': return STATS_REPLY;
+      default: return request.type;
+    }
+  };
+  const plan = planTurn(testInput({}, { ...SETTINGS, concurrentTurnRequests: concurrent, ...settings }));
+  const result = await runTurn({
+    plan,
+    material: emptyTurnMaterial({ action: 'I climb.', effectiveAction: 'I climb.', turnId: 't', baseCtx: {}, destinations: [] }),
+    request: adapter,
+    signal: new AbortController().signal,
+    advance: (event) => (event.at === 'stage' && event.stage === 'postNarration' ? { statRequest: snapshot } : undefined),
+  });
+  expect(result.status).toBe('ok');
+  return { sent, types: sent.map((request) => request.type), statRequest: sent.find((request) => request.type === 'statUpdates') };
+}
+
+describe.each([true, false])('the Stat Pick, concurrent requests %s', (concurrent) => {
+  it('sends no stat request when it picks no stat', async () => {
+    expect((await run({ pick: '{"stats":[]}', concurrent })).types).not.toContain('statUpdates');
+  });
+
+  it('sends the full stat request when it picks a stat', async () => {
+    const { types, statRequest } = await run({ pick: '{"stats":["Global Stats/Health"]}', concurrent });
+    expect(types.indexOf('statPick')).toBeLessThan(types.indexOf('statUpdates'));
+    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['health', 'gold']);
+  });
+
+  it('sends no pick and the full stat request where the world runs its own stat prompt', async () => {
+    const { types, statRequest } = await run({ pick: '{"stats":[]}', concurrent, settings: { worldStatPrompt: true } });
+    expect(types).not.toContain('statPick');
+    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['health', 'gold']);
+  });
+
+  it('sends no pick and the full stat request where the stat pass runs as text', async () => {
+    const { types, statRequest } = await run({ pick: '{"stats":[]}', concurrent, snapshot: createStatRequest(STATS, { textPass: true }) });
+    expect(types).not.toContain('statPick');
+    expect(statRequest?.statRequest?.targets.map((target) => target.id)).toEqual(['health', 'gold']);
+  });
+
+  it('sends the full stat request when it cannot read the reply', async () => {
+    for (const pick of ['The player got hurt.', 'NONE', 'Global Stats/Health', '{"stats":"Health"}', '{"stats":["Global Stats/Mana"]}', '']) {
+      expect((await run({ pick, concurrent })).types).toContain('statUpdates');
+    }
+  });
+
+  it('sends the full stat request when the pick call fails, and the turn goes on', async () => {
+    const { types } = await run({ pick: () => { throw new Error('502 Bad Gateway'); }, concurrent });
+    expect(types).toContain('statUpdates');
+  });
+
+  it('sends no pick when stat updates are off', async () => {
+    const { types } = await run({ pick: '{"stats":[]}', concurrent, settings: { statUpdatesEnabled: false } });
+    expect(types).not.toContain('statPick');
+    expect(types).not.toContain('statUpdates');
+  });
+
+  it('still sends the stat request when the pick names only a stat the AI may not change', async () => {
+    const locked = stat({ id: 'oath', name: 'Oath', noIncrease: true, noDecrease: true, noIncreaseMax: true, noDecreaseMax: true });
+    const snapshot = createStatRequest([stat(), locked]);
+    const { types } = await run({ pick: '{"stats":["Global Stats/Oath"]}', concurrent, snapshot });
+    expect(types).toContain('statUpdates');
+  });
+});
+
+describe('the Stat Pick in a batch', () => {
+  it('holds back only the stat request', async () => {
+    const { types } = await run({ pick: '{"stats":["Global Stats/Health"]}' });
+    // The choices go out with the pick; the stat request waits for its answer.
+    expect(types.slice(0, 3)).toEqual(['narration', 'choices', 'statPick']);
+    expect(types.at(-1)).toBe('statUpdates');
+  });
+});
+
+describe('the Stat Pick request', () => {
+  it('sends the stats as a schema of ids, with no text fallback', async () => {
+    const pick = (await run({ pick: '{"stats":[]}' })).sent.find((request) => request.type === 'statPick')!;
+    expect(pick.responseSchema?.schema).toMatchObject({ properties: { stats: { items: { enum: ['Global Stats/Health', 'Global Stats/Gold'] } } } });
+    expect(pick.textFallback).toBeUndefined();
+  });
+
+  it('reads the owner and stat across a slash, a spaced dash or a colon', () => {
+    for (const id of ['Global Stats / Gold', 'Global Stats - Gold', 'Global Stats: Gold']) {
+      expect(readStatPick(JSON.stringify({ stats: [id] }), createStatRequest(STATS))?.map((target) => target.id)).toEqual(['gold']);
+    }
+  });
+
+  it('renders the preset prompts it is given', async () => {
+    const { sent } = await run({ pick: '{"stats":[]}' });
+    const pick = sent.find((request) => request.type === 'statPick')!;
+    expect(pick.systemPrompt.startsWith('PICK ')).toBe(true);
+    expect(pick.messages.at(-1)?.content).toBe('Pick: You trip on the stairs and bark your shin.');
+  });
+});
+
+describe('a stat request sent outside a turn', () => {
+  const snapshot = createStatRequest(STATS);
+  const stats = async () => STATS_REPLY;
+
+  it('is not sent after a pick of none', async () => {
+    expect(await statsAfterPick(snapshot, async () => '{"stats":[]}', stats)).toBeNull();
+  });
+
+  it('is sent without a pick where the stat pass runs as text', async () => {
+    let picked = false;
+    const sendPick = async () => { picked = true; return '{"stats":[]}'; };
+    expect(await statsAfterPick(createStatRequest(STATS, { textPass: true }), sendPick, stats)).toBe(STATS_REPLY);
+    expect(picked).toBe(false);
+  });
+
+  it('is sent after a pick, an unreadable reply or a failed pick', async () => {
+    expect(await statsAfterPick(snapshot, async () => '{"stats":["Global Stats/Health"]}', stats)).toBe(STATS_REPLY);
+    expect(await statsAfterPick(snapshot, async () => 'Hm.', stats)).toBe(STATS_REPLY);
+    expect(await statsAfterPick(snapshot, () => Promise.reject(new Error('timeout')), stats)).toBe(STATS_REPLY);
+  });
+
+  it('is not sent when a stop ends the pick', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    let sent = false;
+    const pick = statsAfterPick(snapshot, () => Promise.reject(new Error('aborted')), async () => { sent = true; return STATS_REPLY; }, stop.signal);
+    await expect(pick).rejects.toThrow('aborted');
+    expect(sent).toBe(false);
+  });
+});

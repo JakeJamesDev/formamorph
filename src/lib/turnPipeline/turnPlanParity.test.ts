@@ -125,8 +125,10 @@ describe('turn plan parity with the recorded run', () => {
       // Collapse repeats of a fan-out pass: how many characters the director named is the model's answer.
       const collapsed = recorded.filter((id, i) => id !== recorded[i - 1] || !record(id).fanOut);
       // A due pass that asks about the turn's subjects sends nothing without one, so it may be absent from the
-      // recording: the fan-outs, and the one entity location request.
-      const asksSubjects = (p: TurnPassRecord) => p.fanOut || p.id === 'entityLocationAuto' || p.id === 'entityLocationSuggest';
+      // recording: the fan-outs, and the one entity location request. The Stat Pick reads a stat request snapshot,
+      // which the recording predates.
+      const asksSubjects = (p: TurnPassRecord) =>
+        p.fanOut || p.id === 'entityLocationAuto' || p.id === 'entityLocationSuggest' || p.id === 'statPick';
       const expected = plan.passes
         .filter((p) => !asksSubjects(p) || collapsed.includes(p.id))
         .map((p) => p.id);

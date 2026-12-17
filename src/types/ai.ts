@@ -82,6 +82,7 @@ export type AIRequestType =
   | 'storyboard'
   | 'narration'
   | 'choices'
+  | 'statPick'
   | 'statUpdates'
   | 'locationChange'
   | 'moveCheck'
@@ -97,6 +98,9 @@ export type AIRequestType =
   | 'sceneTags'
   | 'inventory'
   | EditorRequestType;
+
+/** The requests a Tool can be offered to. The Stat Pick is not one: tools ride on the stat pass it gates. */
+export type ToolTargetType = Exclude<AIRequestType, 'statPick'>;
 
 /** The World Editor's generate buttons and the Formaquestion help prompt. No preset rows: they follow the
  *  active endpoint with reasoning off. */
@@ -155,7 +159,7 @@ export interface Tool {
   /** The text the AI receives when the handler finds nothing. */
   emptyResult: string;
   /** The prompts that send this Tool. */
-  offeredTo: AIRequestType[];
+  offeredTo: ToolTargetType[];
   /** Formaquestion Tools only: the Intents that send this Tool. Absent reads as Help, Code and World. */
   intents?: Intent[];
   /** Calls allowed per request; absent uses the global default. */

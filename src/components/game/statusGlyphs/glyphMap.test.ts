@@ -10,6 +10,7 @@ const SPEC: Record<AIRequestType, [label: string, glyph: string]> = {
   discoverEntity: ['Generating Discover Entity…', 'masks'],
   narration: ['Generating Narration…', 'quill'],
   choices: ['Generating Choices…', 'split'],
+  statPick: ['Generating Stat Pick…', 'chartColumnIncreasing'],
   statUpdates: ['Generating Stat Updates…', 'chartColumnIncreasing'],
   summary: ['Generating Summaries…', 'bookOpen'],
   milestoneSelect: ['Generating Milestone Select…', 'bookOpen'],

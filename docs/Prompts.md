@@ -176,6 +176,7 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Player Move: Check** | Movement | Asks, after narration, if the narration took you out of your location. If the answer is no, **Player Move: Narration** isn't sent. If you clear this prompt, **Player Move: Narration** goes out without the question. | **Location Change** is on |
 | **Player Move: Narration** | Movement | Decides after narration if the narration ends with you in a new location. With **Move Automatically** on, it runs when your action went nowhere, and the move applies at once. Otherwise it offers the move. When the narration ends somewhere it can't move you to, it answers **Elsewhere**, and you stay where you are. It isn't sent when **Player Move: Check** says no. | **Location Change** is on |
 | **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The game adds the time and each entity's list of answers after the User Message. | **Location Change** and **Entity Movement** are on |
+| **Stat Pick** | Trackers | Names the stats the turn changed, after narration. If it names none, **Stat Updates** isn't sent. Skipped when the **Stat Updates** endpoint can't reply in JSON. | **Stat Updates** is on, and the world has no custom **Stat Updates** prompt |
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
 | **Inventory** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
 | **Clock** | Trackers | Measures how much story time the turn took. Runs after narration. | **Measured Clock** is on |
@@ -197,7 +198,7 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Updates**, **Inventory**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Milestone Select**, **Director**, **Discover Entity**, **Scene Tags** |
+| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Inventory**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Milestone Select**, **Director**, **Discover Entity**, **Scene Tags** |
 | **Messages** | Extra lines in the narration history | **Narration**, while one of its messages is live |
 | **Options** | Per-prompt settings | Every prompt |
 
@@ -242,7 +243,7 @@ A field shows only while its feature can send it.
 
 | Option | What it does | Shows on |
 |---|---|---|
-| **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt |
+| **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt but **Stat Pick**, which goes where **Stat Updates** goes |
 | **Include Attachments** | Sends the images attached to your action with this prompt. On for **Narration** only, by default. | Prompts that send your action, while **Image Attachments** is on |
 | **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Milestone Select**, **Diary**, **Scene Tags**, **Inventory** |
 | **Verbatim Turns** | Sets how many recent turns go word for word. Older turns go as summaries. | **Narration**, **Planning**, **Choices**, **Stat Updates**, **Player Move: Action**, **Summaries**, while **Memory Summaries** is on |

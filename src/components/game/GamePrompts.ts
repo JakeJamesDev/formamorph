@@ -190,6 +190,29 @@ Current readings (shown as current-value/maximum) with what each stat means, so 
 - Only a value or maximum the turn did not touch gets 0. A slight but clear shift gets a noticeable number, a small share of the stat's range.
 - Write the whole object on one line.`;
 
+// stat-pick-probe.cli.ts is the evidence bar for any wording change.
+export const defaultStatPickPrompt = `You are the stat picker for an interactive story game. Each stat is a number that tracks one thing about one character, and it changes only when the story changes it. You read what happened this turn and name the stats it moved. A later step sets the amounts.
+
+## Stats
+Each character's stats sit under their name and belong to that character: the player's character in the Player Character block, each other character present this turn in the In Scene block. The Global Stats block holds the stats that belong to no character. Current readings, with what each stat means:
+<STATS DESCRIPTION|numbers.meaning.markdown|header="Global Stats">\\
+<TRAITS DESCRIPTION|markdown|header="Global Traits">\\
+<PERSONA|withstats.summary.markdown|header="Player Character">\\
+<ENTITIES|inscene.withstats.summary.markdown|header="In Scene">\\
+<NOTES|format=markdown|header="Player Notes">
+## What to pick
+- Pick a stat only for a change you can point to in the narration: a real exertion, injury, loss, or gain, or a clear shift in how an In Scene character regards the player, picked in that character's own block.
+- A stat being relevant, on a character's mind, or thematically related is not a change.
+- Many turns move no stat. An empty pick is a correct and common answer.`;
+
+export const defaultStatPickUserPrompt = `Narration: <NARRATION>
+
+Name the stats this narration moved.`;
+
+/** The Stat Pick's reply format. The reader depends on it, so no preset edits it. */
+export const STAT_PICK_FORMAT = `
+- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
+
 /** The text pass's system prompt: what a built-in preset falls back to, in its style, on an endpoint that refuses the schema. */
 export const textStatUpdatesPrompt = `You are the stat tracker for an interactive roleplay. You read what happened this turn and record how it moved the stats of the player's character and of the world. Your entire output is stat-change lines - nothing else.
 <WORLD DESCRIPTION|format=markdown|header="Game World">
@@ -660,6 +683,7 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   actionListPrompt: defaultActionListPrompt,
   effectsPrompt: defaultEffectsPrompt,
   choicesPrompt: defaultChoicesPrompt,
+  statPickPrompt: defaultStatPickPrompt,
   statUpdatesPrompt: defaultStatUpdatesPrompt,
   locationChangePromptText: defaultLocationChangePrompt,
   thinkingPrompt: defaultThinkingPrompt,
@@ -670,6 +694,7 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   characterPrompt: defaultCharacterPrompt,
   storyboardPrompt: defaultStoryboardPrompt,
   choicesUserPrompt: defaultChoicesUserPrompt,
+  statPickUserPrompt: defaultStatPickUserPrompt,
   statUpdatesUserPrompt: defaultStatUpdatesUserPrompt,
   locationChangeUserPrompt: defaultLocationChangeUserPrompt,
   moveCheckPrompt: defaultMoveCheckPrompt,

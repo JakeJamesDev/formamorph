@@ -228,7 +228,7 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
     settings: {
       thinkingMode: settings.thinkingMode,
       concurrentTurnRequests: true,
-      choicesEnabled: true, statUpdatesEnabled: true, statCount: 3,
+      choicesEnabled: true, statUpdatesEnabled: true, worldStatPrompt: false, statCount: 3,
       locationChangeEnabled: true, locationAutoApply: settings.locationAutoApply, entityMovement: true,
       aiClock: true, memoryDigests: recap, characterDiaries: true, describeCharacters: true,
       inventoryDue: true, inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
@@ -296,6 +296,7 @@ const hubPass: Record<string, TurnPassId> = {
   discover: 'discoverEntity',
   storyboard: 'storyboard',
   choices: 'choices',
+  statpick: 'statPick',
   statupdates: 'statUpdates',
   inventory: 'inventory',
   summary: 'summary',

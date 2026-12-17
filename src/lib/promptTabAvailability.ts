@@ -27,6 +27,7 @@ export function computePromptTabAvailability(flags: PromptTabFlags): Record<stri
     narration: true,
     thinking: thinkingMode === 'precall',
     choices: choicesEnabled,
+    statpick: statUpdatesEnabled,
     statupdates: statUpdatesEnabled,
     location: locationChangeEnabled,
     movecheck: locationChangeEnabled,

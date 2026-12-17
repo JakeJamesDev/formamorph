@@ -83,7 +83,7 @@ export interface PromptVariable {
 }
 
 /** Every prompt editor maps to one of these kinds (mirrors the Settings → Output → Turn Extras toggles). */
-export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'milestone' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory';
+export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statpick' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'milestone' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory';
 
 /** Reads one catalog text when a field is read, so the registry follows the UI Language. */
 type Text = () => string;
@@ -406,6 +406,7 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   thinking: [...CONTEXT_VARS],
   // The two prompts the player reads the output of, and so the two the language directive is worded for.
   choices: [...CONTEXT_VARS, LANGUAGE],
+  statpick: [...CONTEXT_VARS],
   statupdates: [...CONTEXT_VARS],
   location: [...CONTEXT_VARS],
   movecheck: [...CONTEXT_VARS],
@@ -431,6 +432,7 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
 export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariable[]>> = {
   narration: [PLAYER_ACTION],
   choices: [PLAYER_ACTION, NARRATION],
+  statpick: [NARRATION],
   statupdates: [PLAYER_ACTION, NARRATION],
   location: [PLAYER_ACTION],
   movecheck: [PLAYER_ACTION, NARRATION],

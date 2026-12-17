@@ -37,6 +37,7 @@ export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
   storyboard: { kind: 'storyboard', get name() { return REQUEST_LABELS.storyboard; }, glyph: 'scroll' },
   narration: { kind: 'narration', get name() { return REQUEST_LABELS.narration; }, glyph: 'quill' },
   choices: { kind: 'choices', get name() { return REQUEST_LABELS.choices; }, glyph: 'split' },
+  statPick: { kind: 'statPick', get name() { return REQUEST_LABELS.statPick; }, glyph: 'chartColumnIncreasing' },
   statUpdates: { kind: 'statUpdates', get name() { return REQUEST_LABELS.statUpdates; }, glyph: 'chartColumnIncreasing' },
   locationChange: { kind: 'locationChange', get name() { return REQUEST_LABELS.locationChange; }, glyph: 'mapPin' },
   moveCheck: { kind: 'moveCheck', get name() { return REQUEST_LABELS.moveCheck; }, glyph: 'mapPin' },
@@ -78,6 +79,7 @@ export function requestLabel(status: RequestStatus): string {
     case 'storyboard': return i18n.t(($) => $.game.requestStatus.generating.storyboard);
     case 'narration': return i18n.t(($) => $.game.requestStatus.generating.narration);
     case 'choices': return i18n.t(($) => $.game.requestStatus.generating.choices);
+    case 'statPick': return i18n.t(($) => $.game.requestStatus.generating.statPick);
     case 'statUpdates': return i18n.t(($) => $.game.requestStatus.generating.statUpdates);
     case 'locationChange': return i18n.t(($) => $.game.requestStatus.generating.locationChange);
     case 'moveCheck': return i18n.t(($) => $.game.requestStatus.generating.moveCheck);

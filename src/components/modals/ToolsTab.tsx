@@ -4,7 +4,7 @@ import { Copy, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { formatList } from '@/i18n/formatLocale';
-import type { AIRequestType, Tool, ToolEnabledMap, ToolParam } from '@/types';
+import type { Tool, ToolEnabledMap, ToolParam, ToolTargetType } from '@/types';
 import { INTENTS, intentLabel, toolIntents } from '@/lib/formaquestion/intents';
 import { Button } from '@/components/ui/button';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
@@ -25,7 +25,7 @@ import { randomUUID } from '@/lib/uuid';
 import { cn } from '@/lib/utils';
 import { isCatalogToolId } from '@/lib/tools/toolCatalog';
 import { buildToolPack, copyTool, parseToolPack, planToolImport } from '@/lib/tools/toolPack';
-import { userCanStore } from '@/lib/tools/toolValidation';
+import { isToolTarget, userCanStore } from '@/lib/tools/toolValidation';
 import { blankTool, finishDraft } from '@/lib/tools/toolDraft';
 import type { OfferedFunction } from '@/lib/tools/toolSchema';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
@@ -44,6 +44,7 @@ const iconButton = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text
 
 /** The prompts a Tool can be offered to, in the Prompts rail's order. */
 const offerOptions = (): MultiSelectOption[] => Object.values(PROMPT_TAB_REQUESTS)
+  .filter(isToolTarget)
   .map((kind) => ({ value: kind, label: REQUEST_LABELS[kind] }));
 
 /** Max Calls per Request: a blank field is the default. */
@@ -113,7 +114,7 @@ export function AvailabilityFields({ tool, onChange, offeredTo, intents = false 
         <Hint>{t(($) => $.game.toolsTab.offeredToHint)}</Hint>
         <MultiSelect
           aria-labelledby={`${id}-offered`} options={offerOptions()} placeholder={t(($) => $.game.toolsTab.noPrompts)} allSelectedLabel={t(($) => $.game.toolsTab.allPrompts)}
-          defaultValue={tool.offeredTo} onValueChange={(kinds) => onChange({ ...tool, offeredTo: kinds as AIRequestType[] })}
+          defaultValue={tool.offeredTo} onValueChange={(kinds) => onChange({ ...tool, offeredTo: kinds as ToolTargetType[] })}
         />
       </div>
       {limit}

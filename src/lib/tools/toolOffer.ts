@@ -4,6 +4,9 @@ import { runToolCall } from './toolRunner';
 import type { ToolSnapshot } from './toolSnapshot';
 import { sameToolName } from './toolValidation';
 
+/** Whether `tool` is offered to `kind`; the Stat Pick takes none. */
+const offered = (tool: Tool, kind: AIRequestType): boolean => (tool.offeredTo as readonly AIRequestType[]).includes(kind);
+
 /** The Tools `kind` offers, in list order: those `enabled` (the active preset's map) switches on, then every
  *  World Tool. `tools` is the catalog, then the user Tools. A World Tool replaces a same-name Tool for every
  *  prompt (Q20). `toolsEnabled` is the global Tools switch; off offers none. */
@@ -13,8 +16,8 @@ export function toolsOfferedTo(
   if (!toolsEnabled) return [];
   const replaced = (tool: Tool) => worldTools.some((mine) => sameToolName(mine.name, tool.name));
   return [
-    ...tools.filter((tool) => enabled[tool.id] === true && tool.offeredTo.includes(kind) && !replaced(tool)),
-    ...worldTools.filter((tool) => tool.offeredTo.includes(kind)),
+    ...tools.filter((tool) => enabled[tool.id] === true && offered(tool, kind) && !replaced(tool)),
+    ...worldTools.filter((tool) => offered(tool, kind)),
   ];
 }
 

@@ -2,7 +2,7 @@
  * The edit-mode rules for a user Tool: what blocks Save, how a parameter rename carries the lookup, the
  * handler each kind starts from, and the arguments Try It sends. React-free.
  */
-import type { AIRequestType, Tool, ToolHandler, ToolParam } from '@/types';
+import type { Tool, ToolHandler, ToolParam, ToolTargetType } from '@/types';
 import { toolNameProblem, type ToolNameProblem } from './toolValidation';
 
 /** Why a parameter blocks Save: no name, a name another parameter uses, or a list with no options. */
@@ -33,7 +33,7 @@ function paramProblem(param: ToolParam, params: readonly ToolParam[]): ParamProb
 
 /** A new Tool: a lookup on entities with no parameters yet, offered to narration, or to no prompt where one request takes every Tool. */
 // eslint-disable-next-line no-restricted-syntax -- a prompt id
-export const blankTool = (id: string, offeredTo: AIRequestType[] = ['narration']): Tool => ({
+export const blankTool = (id: string, offeredTo: ToolTargetType[] = ['narration']): Tool => ({
   id, name: '', description: '', params: [],
   handler: { kind: 'lookup', source: 'entities', param: '', returns: 'full' },
   // eslint-disable-next-line i18next/no-literal-string -- an empty lookup result, as the model reads it

@@ -133,27 +133,29 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   let failedRequest: TurnPassRequest | undefined;
   const run = (): TurnRun => ({ material, passes });
 
+  /** `over` with each answered outcome's own fold applied. */
+  const folded = (over: TurnMaterial, outcomes: readonly TurnPassOutcome[]): TurnMaterial =>
+    outcomes.reduce((acc, outcome) => {
+      const fold = outcome.error ? undefined : plan.passes.find((pass) => pass.id === outcome.id)?.fold;
+      return fold ? { ...acc, ...fold(outcome.parsed) } : acc;
+    }, over);
+
   const applyAdvance = async (event: TurnAdvanceEvent): Promise<void> => {
-    if (event.at === 'pass') {
-      for (const outcome of event.outcomes) {
-        const fold = outcome.error ? undefined : plan.passes.find((pass) => pass.id === outcome.id)?.fold;
-        if (fold) material = { ...material, ...fold(outcome.parsed) };
-      }
-    }
+    if (event.at === 'pass') material = folded(material, event.outcomes);
     const patch = await advance?.(event, material);
     if (patch) material = { ...material, ...patch };
   };
 
   /** The requests a pass sends this turn: one per subject when it fans out, one otherwise, none when it
    *  is due but has nothing to ask about. */
-  const requestsFor = (pass: TurnPassRecord): PlannedRequest[] => {
-    if (pass.isReady && !pass.isReady(material)) return [];
+  const requestsFor = (pass: TurnPassRecord, over: TurnMaterial = material): PlannedRequest[] => {
+    if (pass.isReady && !pass.isReady(over)) return [];
     if (!pass.fanOut) {
-      return [{ pass, request: withAttachments(pass, pass.buildRequest(plan.input, material)) }];
+      return [{ pass, request: withAttachments(pass, pass.buildRequest(plan.input, over)) }];
     }
-    const subjects = material.subjects?.[pass.id] ?? [];
+    const subjects = over.subjects?.[pass.id] ?? [];
     return subjects.map((subject) => {
-      const scoped = { ...material, subject };
+      const scoped = { ...over, subject };
       return { pass, subject, request: withAttachments(pass, pass.buildRequest(plan.input, scoped)) };
     });
   };
@@ -202,10 +204,10 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   });
 
   /** Read an answer through the pass that asked for it, with the subject its parser may need. */
-  const outcomeOf = (planned: PlannedRequest, raw: string): TurnPassOutcome => ({
+  const outcomeOf = (planned: PlannedRequest, raw: string, over: TurnMaterial = material): TurnPassOutcome => ({
     ...envelope(planned),
     raw,
-    parsed: planned.pass.parseResponse(raw, { ...material, subject: planned.subject }),
+    parsed: planned.pass.parseResponse(raw, { ...over, subject: planned.subject }),
   });
 
   const failedOutcome = (planned: PlannedRequest, error: unknown): TurnPassOutcome => ({
@@ -229,16 +231,30 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
       if (stagePasses.length === 0) continue;
 
       if (isBatched(stage, plan)) {
-        // One batch: every request the stage sends, in plan order, dispatched together and settled together.
-        const planned = stagePasses.flatMap(requestsFor);
-        const settled = await Promise.allSettled(planned.map(send));
+        // One batch: every request the stage sends, dispatched together and settled together. A pass that reads
+        // another's answer goes out once that one settles; the rest do not wait for it.
+        const dispatch = (pass: TurnPassRecord, over: TurnMaterial) => {
+          const planned = requestsFor(pass, over);
+          // A failed request contributes an empty outcome rather than ending the turn — its feature is either
+          // backfilled by the Background Pass Queue or simply absent this turn.
+          const outcomes = Promise.allSettled(planned.map(send)).then((settled) => planned.map((entry, i) => {
+            const answer = settled[i];
+            return answer.status === 'fulfilled' ? outcomeOf(entry, answer.value, over) : failedOutcome(entry, answer.reason);
+          }));
+          return { sent: planned.length > 0, outcomes };
+        };
+        const answered = new Map<TurnPassRecord['id'], { sent: boolean; outcomes: Promise<TurnPassOutcome[]> }>();
+        for (const pass of stagePasses) {
+          const prior = pass.after ? answered.get(pass.after) : undefined;
+          answered.set(pass.id, prior?.sent
+            ? {
+                sent: true,
+                outcomes: prior.outcomes.then((outcomes) => (signal.aborted ? [] : dispatch(pass, folded(material, outcomes)).outcomes)),
+              }
+            : dispatch(pass, material));
+        }
+        const batch = (await Promise.all(stagePasses.map((pass) => answered.get(pass.id)?.outcomes ?? []))).flat();
         if (signal.aborted) return { status: 'aborted', run: run() };
-        // A failed request contributes an empty outcome rather than ending the turn — its feature is either
-        // backfilled by the Background Pass Queue or simply absent this turn.
-        const batch = planned.map((entry, i) => {
-          const answer = settled[i];
-          return answer.status === 'fulfilled' ? outcomeOf(entry, answer.value) : failedOutcome(entry, answer.reason);
-        });
         passes.push(...batch);
         // A pass that sent nothing has nothing to advance from, exactly as when it is dispatched alone.
         for (const pass of stagePasses) {

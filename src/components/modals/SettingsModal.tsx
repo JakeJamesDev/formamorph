@@ -42,6 +42,7 @@ import { usePresetPublish } from '@/components/modals/usePresetPublish';
 import { type SharedPreset } from '@/lib/promptPresetShare';
 import { APP_VERSION } from '@/lib/version';
 import { computePromptTabAvailability } from '@/lib/promptTabAvailability';
+import { hasOwnEndpoint } from '@/lib/promptEndpoints';
 import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
@@ -193,7 +194,8 @@ function AttachmentsControl({ checked, disabled, onChange }: AttachmentsControlP
  *  `disabled` locks every control when the active prompt preset is built-in (Default/Simple). */
 function PromptOptionsPanel({ endpoint, attachments, maxOutput, verbatim, reasoning, samplers, disabled, readOnlyReason, onRequestEdit }: {
   /** Read-only under a built-in prompt preset, like the rest of the panel. */
-  endpoint: React.ComponentProps<typeof EndpointRouteField>;
+  /** Null on a prompt that sends where another prompt sends. */
+  endpoint: React.ComponentProps<typeof EndpointRouteField> | null;
   /** Absent while Image Attachments is off. */
   attachments: Omit<AttachmentsControlProps, 'disabled'> | null;
   /** Absent on a prompt without a Max Output row. */
@@ -218,9 +220,11 @@ function PromptOptionsPanel({ endpoint, attachments, maxOutput, verbatim, reason
       {/* Flush with the editor beside it. The slider thumb's clearance is on the slider rows themselves, so
           it no longer narrows the whole panel; the scroll frame supplies the right-hand gutter. */}
       <div className="space-y-5 py-3">
-        <div {...targetAttribute('settingsPromptSurfaces.options', 'prompt-endpoint')}>
-          <EndpointRouteField {...endpoint} disabled={disabled} />
-        </div>
+        {endpoint && (
+          <div {...targetAttribute('settingsPromptSurfaces.options', 'prompt-endpoint')}>
+            <EndpointRouteField {...endpoint} disabled={disabled} />
+          </div>
+        )}
         {attachments && <AttachmentsControl {...attachments} disabled={disabled} />}
         {maxOutput && <MaxOutputControl {...maxOutput} disabled={disabled} />}
         {verbatim && <VerbatimTurnsField id="promptVerbatim" value={verbatim.value} onChange={verbatim.set} disabled={disabled} />}
@@ -458,6 +462,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
     setStatUpdatesUserPrompt,
+    statPickPrompt,
+    setStatPickPrompt,
+    statPickUserPrompt,
+    setStatPickUserPrompt,
     locationChangeUserPrompt,
     setLocationChangeUserPrompt,
     moveCheckPrompt,
@@ -786,6 +794,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     narration: { label: PROMPT_LABELS.narration, value: systemPrompt, def: styledDefaults.systemPrompt, set: setSystemPrompt, variables: PROMPT_KIND_VARIABLES.narration },
     thinking: { label: PROMPT_LABELS.thinking, value: thinkingPrompt, def: styledDefaults.thinkingPrompt, set: setThinkingPrompt, variables: PROMPT_KIND_VARIABLES.thinking },
     choices: { label: PROMPT_LABELS.choices, value: choicesPrompt, def: styledDefaults.choicesPrompt, set: setChoicesPrompt, variables: PROMPT_KIND_VARIABLES.choices },
+    statpick: { label: PROMPT_LABELS.statpick, value: statPickPrompt, def: styledDefaults.statPickPrompt, set: setStatPickPrompt, variables: PROMPT_KIND_VARIABLES.statpick },
     statupdates: { label: PROMPT_LABELS.statupdates, value: statUpdatesPrompt, def: styledDefaults.statUpdatesPrompt, set: setStatUpdatesPrompt, variables: PROMPT_KIND_VARIABLES.statupdates },
     location: { label: PROMPT_LABELS.location, value: locationChangePromptText, def: styledDefaults.locationChangePromptText, set: setLocationChangePromptText, variables: PROMPT_KIND_VARIABLES.location },
     movecheck: { label: PROMPT_LABELS.movecheck, value: moveCheckPrompt, def: styledDefaults.moveCheckPrompt, set: setMoveCheckPrompt, variables: PROMPT_KIND_VARIABLES.movecheck },
@@ -890,6 +899,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     // in other modes so a change there can't silently do nothing.
     ...(thinkingMode === 'off' ? { narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES } } : {}),
     choices: { value: choicesUserPrompt, set: setChoicesUserPrompt, def: styledDefaults.choicesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.choices ?? NO_VARIABLES },
+    statpick: { value: statPickUserPrompt, set: setStatPickUserPrompt, def: styledDefaults.statPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statpick ?? NO_VARIABLES },
     statupdates: { value: statUpdatesUserPrompt, set: setStatUpdatesUserPrompt, def: styledDefaults.statUpdatesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statupdates ?? NO_VARIABLES },
     location: { value: locationChangeUserPrompt, set: setLocationChangeUserPrompt, def: styledDefaults.locationChangeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.location ?? NO_VARIABLES },
     movecheck: { value: moveCheckUserPrompt, set: setMoveCheckUserPrompt, def: styledDefaults.moveCheckUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.movecheck ?? NO_VARIABLES },
@@ -1003,6 +1013,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       discoverEntityUser: discoverEntityUserPrompt,
       choices: choicesPrompt,
       choicesUser: choicesUserPrompt,
+      statPick: statPickPrompt,
+      statPickUser: statPickUserPrompt,
       statUpdates: statUpdatesPrompt,
       statUpdatesUser: statUpdatesUserPrompt,
       statText: statTextFor(statTextPrompts, { worldPrompt: false }),
@@ -1026,7 +1038,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
     locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, directorPrompt, directorUserPrompt,
     characterPrompt, storyboardPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
-    choicesPrompt, choicesUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
+    choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
     discoverEntityPrompt, discoverEntityUserPrompt, milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt,
@@ -1723,7 +1735,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {showingOptions && (
                 <ScrollArea landingRoom className="mt-4 flex-1 min-h-0">
                   <PromptOptionsPanel
-                    endpoint={endpointControl}
+                    endpoint={hasOwnEndpoint(activeKind) ? endpointControl : null}
                     attachments={attachmentsControl}
                     maxOutput={maxOutputControl}
                     verbatim={verbatimApplicable ? activeVerbatimEntry : null}
@@ -1843,6 +1855,23 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     onChange={showingUser ? setChoicesUserPrompt : setChoicesPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.choices ?? []) : PROMPT_KIND_VARIABLES.choices}
                     previewValues={choicesPreviewValues}
+                    sampleData={usingSampleValues}
+                    readOnlyReason={readOnlyReason}
+                    onRequestEdit={duplicatePreset}
+                    fullscreen={promptsFullscreen}
+                    onRequestFullscreen={promptsMorph.toggle}
+                    readOnly={activePresetIsBuiltIn}
+                  />
+                </TabsContent>
+              )}
+
+              {statUpdatesEnabled && (
+                <TabsContent value="statpick" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
+                  <PromptField
+                    value={showingUser ? statPickUserPrompt : statPickPrompt}
+                    onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
+                    previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicatePreset}

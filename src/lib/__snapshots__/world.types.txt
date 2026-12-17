@@ -1,5 +1,4 @@
 root World
-AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
 Backdrop = { image: GalleryLink; kind: "image"; opacity?: number | undefined } | { kind: "humanoid" | "plain" | "quadruped" }
 BlueprintOverride<"alwaysOn" | "hidden" | "optional"> = { blueprint: "alwaysOn" | "hidden" | "optional"; value: "alwaysOn" | "hidden" | "optional" }
 BlueprintOverride<ColorBinding[]> = { blueprint: ColorBinding[]; value: ColorBinding[] }
@@ -120,12 +119,13 @@ StatType = "number" | "percentage"
 StatUpdate = { id: string; messageHistory: ChatMessage[]; name: string; prompt: string; stats: string[] }
 ThresholdUnit = "percent" | "raw"
 TimeRequirement = { dayparts: Daypart[]; id?: undefined; kind: "time"; name?: undefined; not?: true | undefined; owner?: undefined }
-Tool = { callLimit?: number | undefined; description: string; emptyResult: string; handler: ToolHandler; id: string; intents?: Intent[] | undefined; name: string; offeredTo: AIRequestType[]; params: ToolParam[] }
+Tool = { callLimit?: number | undefined; description: string; emptyResult: string; handler: ToolHandler; id: string; intents?: Intent[] | undefined; name: string; offeredTo: ToolTargetType[]; params: ToolParam[] }
 ToolHandler = ToolScriptHandler | { body: string; kind: "template" } | { kind: "lookup"; param: string; returns: "full" | "summary"; source: ToolLookupSource }
 ToolLookupSource = "dictionary" | "entities" | "locations" | "memories"
 ToolParam = { description: string; name: string; options: string[]; required: false | true; type: ToolParamType }
 ToolParamType = "boolean" | "enum" | "number" | "string"
 ToolScriptHandler = { code: string; kind: "script"; reply?: string | undefined; stack?: false | true | undefined; timing?: "after" | "call" | "output" | undefined }
+ToolTargetType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
 Trait = { aiDescription?: string | undefined; colorPins?: ColorPin[] | undefined; groupId?: null | string | undefined; id: string; isDefault?: false | true | undefined; mode?: "alwaysOn" | "hidden" | undefined; modifiers: TraitRow[]; morphPins?: MorphPin[] | undefined; name: string; order?: number | undefined; placeholderPins?: PlaceholderPin[] | undefined; playerDescription?: string | undefined; playerToggle?: false | true | undefined; requires?: TraitRequirementRow[] | undefined; scripts?: Script[] | undefined }
 TraitGroup = { aiDescription?: string | undefined; aiVisible?: false | true | undefined; id: string; maxPicks?: number | undefined; minPicks?: number | undefined; name: string; order?: number | undefined; parentId: null | string; playerDescription?: string | undefined; system?: "blueprints" | undefined }
 TraitLink = { groupId: null | string; id: string; keyNames?: undefined | { [key: string]: string }; kind: "group" | "trait"; order?: number | undefined; originalId: string; originalName: string; overrides?: undefined | { [key: string]: BlueprintOverrides<TraitLinkFields> } }

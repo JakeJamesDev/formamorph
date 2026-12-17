@@ -234,7 +234,9 @@ import { recordParityTurn } from "../lib/turnPipeline/parityRecorder";
 import {
   statPassOmits,
   statRequestReady,
+  statsAfterPick,
   choicesPass,
+  statPickPass,
   statUpdatesPass,
   diaryPass,
   discoverEntityPass,
@@ -729,6 +731,8 @@ const GameViewer = ({
     rehydrateUserPrompt,
     choicesUserPrompt,
     statUpdatesUserPrompt,
+    statPickPrompt,
+    statPickUserPrompt,
     locationChangeUserPrompt,
     moveCheckPrompt,
     moveCheckUserPrompt,
@@ -2424,10 +2428,16 @@ const GameViewer = ({
             presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, codeView).entities, []).diary),
             owners, gates.sent, resolve,
           );
-          // A turn with nothing to ask about replays its regen and code over no asks, as the live turn did.
-          return statRequestReady(snapshot)
-            ? readStatResponse(await requestStats(contextValues(null, codeView, snapshot), snapshot, action, prev.narration ?? "", signal), snapshot)
-            : { requestId: snapshot.id, updates: [], diagnostics: [] };
+          // A turn with nothing to ask about, or a pick of none, replays its regen and code over no asks, as the live turn did.
+          const noAsks = { requestId: snapshot.id, updates: [], diagnostics: [] };
+          if (!statRequestReady(snapshot)) return noAsks;
+          const ctx = contextValues(null, codeView, snapshot);
+          const narration = prev.narration ?? "";
+          const sendStats = () => requestStats(ctx, snapshot, action, narration, signal);
+          const raw = worldStatPromptApplies
+            ? await sendStats()
+            : await statsAfterPick(snapshot, () => requestStatPick(ctx, snapshot, narration, signal), sendStats, signal);
+          return raw === null ? noAsks : readStatResponse(raw, snapshot);
         },
         landMemoryWrites,
         setClock: setGameTime,
@@ -3150,6 +3160,8 @@ const GameViewer = ({
     openingCue: resolveDrawn(openingCue()),
     choices: resolvedChoicesPrompt,
     choicesUser: choicesUserPrompt,
+    statPick: statPickPrompt,
+    statPickUser: statPickUserPrompt,
     statUpdates: resolvedStatUpdatesPrompt,
     statUpdatesUser: statUpdatesUserPrompt,
     statText: statTextFor(statTextPrompts, { worldPrompt: worldStatPromptApplies }),
@@ -3258,6 +3270,7 @@ const GameViewer = ({
     concurrentTurnRequests,
     choicesEnabled,
     statUpdatesEnabled,
+    worldStatPrompt: worldStatPromptApplies,
     statCount: requestStatCount,
     locationChangeEnabled,
     locationAutoApply,
@@ -5287,6 +5300,19 @@ const GameViewer = ({
     sendAiRequest({
       ...statUpdatesPass.buildRequest(standalonePassInput(), {
         ...rerollMaterial(ctx, action, narration), statRequest: snapshot, statItemNames: statItemNames(currentLocation),
+      }),
+      quiet: false,
+      signal,
+    });
+  const requestStatPick = (
+    ctx: TokenValues,
+    snapshot: StatRequestSnapshot,
+    narration: string,
+    signal: AbortSignal,
+  ): Promise<string> =>
+    sendAiRequest({
+      ...statPickPass.buildRequest(standalonePassInput(), {
+        ...rerollMaterial(ctx, "", narration), statRequest: snapshot, statItemNames: statItemNames(currentLocation),
       }),
       quiet: false,
       signal,

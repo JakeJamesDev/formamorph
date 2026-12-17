@@ -31,7 +31,7 @@ import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inve
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
 import type { Currency, InventoryPassOp } from '@/types';
-import { statRequestSchema, textPassTargets, type StatRequestSnapshot } from '@/lib/statRequest';
+import { statRequestSchema, textPassTargets, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import {
   CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT, clockReadingSchema, parseClockReply, parseOpeningDaypart, type ClockReading,
 } from '@/lib/gameClock';
@@ -48,6 +48,7 @@ import {
   stripOocDirectives,
   planDirective,
   INLINE_THINKING_DIRECTIVE,
+  STAT_PICK_FORMAT,
 } from '@/components/game/GamePrompts';
 
 /**
@@ -734,9 +735,11 @@ The world's slots: ${names.join(', ')}.
 A new item is one that Items Here does not list. It arrives by a gain, or by a buy from its seller, and never by a transfer. An item Items Here marks hidden is already listed, so it has a reveal when it comes into view.`;
 
 /** A system prompt with the line `lineOf` words after it, when there are names for it. */
-const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, lineOf: (names: readonly string[]) => string): TiledRuns => {
-  if (!names?.length) return system;
-  const line = lineOf(names);
+const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, lineOf: (names: readonly string[]) => string): TiledRuns =>
+  (names?.length ? withModeLine(system, lineOf(names)) : system);
+
+/** A system prompt with `line` after it, out of the author's reach. */
+const withModeLine = (system: TiledRuns, line: string): TiledRuns => {
   const end = system.content.length;
   return { content: system.content + line, runs: [...system.runs, { start: end, end: end + line.length, contextLabel: 'mode-directive' }] };
 };
@@ -783,16 +786,119 @@ export function statUpdatesRequest(
 export const statRequestReady = (snapshot: StatRequestSnapshot | undefined): boolean =>
   !snapshot || (snapshot.textPass ? textPassTargets(snapshot) : snapshot.targets).length > 0;
 
+// A world with no live stats would only get hallucinated stat names that match nothing.
+const statPassDue = (input: TurnPlanInput): boolean => input.settings.statUpdatesEnabled && input.settings.statCount > 0;
+
+/** Whether a turn picks before its stat pass: a schema stat request with a stat to ask about. */
+export const statPickReady = (snapshot: StatRequestSnapshot | undefined): snapshot is StatRequestSnapshot =>
+  !!snapshot && !snapshot.textPass && snapshot.targets.length > 0;
+
+/** A short reply: a few ids, or none. */
+export const statPickCap = (statCount: number): number => 16 * statCount + 40;
+
+/** A stat as the pick names it: its owner's key, a slash, and its own key. */
+const statPickId = (target: StatRequestTarget): string => `${target.ownerKey}/${target.key}`;
+
+/** The pick's schema: the moved stats, each one of the request's ids. */
+export const statPickSchema = (snapshot: StatRequestSnapshot): ResponseSchema => ({
+  name: 'stat_pick',
+  schema: {
+    type: 'object', additionalProperties: false, required: ['stats'],
+    properties: { stats: { type: 'array', items: { type: 'string', enum: snapshot.targets.map(statPickId) } } },
+  },
+});
+
+/** The Stat Pick's schema request. Its format line sits outside the author's prompt, since the reader depends on it. */
+export function statPickRequest(
+  prompts: { system: string; user: string },
+  values: { ctx: TokenValues; narration: string },
+  base: { statCount: number; statRequest?: StatRequestSnapshot; quiet: boolean; itemNames?: readonly string[] },
+): TurnPassRequest<ChatMessage> {
+  const { statRequest } = base;
+  const shared = {
+    type: 'statPick' as const, silent: false, quiet: base.quiet, statRequest,
+    maxTokens: statPickCap(statRequest ? statRequest.targets.length : base.statCount),
+  };
+  const readings = layerValues(values.ctx, statRequest?.context);
+  const system = (format: string, ctx: TokenValues) =>
+    withNamesLine(withModeLine(systemTiled(prompts.system, ctx), format), base.itemNames, statItemEffectsLine);
+  const user = userTiled(prompts.user, { '<NARRATION>': values.narration });
+  const request = labeledRequest(shared, system(STAT_PICK_FORMAT, readings), user);
+  return statRequest ? { ...request, responseSchema: statPickSchema(statRequest) } : request;
+}
+
+/** `Owner/Stat`, `Owner - Stat` or `Owner: Stat`, read against the request's targets. */
+const pickedTarget = (id: string, targets: readonly StatRequestTarget[]): StatRequestTarget | undefined =>
+  targets.find((target) => {
+    if (!id.startsWith(target.ownerKey)) return false;
+    const rest = id.slice(target.ownerKey.length);
+    return [/^\s*\/\s*/, /^\s+-\s+/, /^\s*:\s*/].some((sep) => sep.test(rest) && rest.replace(sep, '') === target.key);
+  });
+
+/** The stats a pick reply's `stats` array names, in reply order. Null when it is unreadable or names a stat not asked. */
+export function readStatPick(raw: string, snapshot: StatRequestSnapshot): StatRequestTarget[] | null {
+  const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const reply = text.startsWith('{') ? parseJsonReply(text) : null;
+  const ids = reply && typeof reply === 'object' && !Array.isArray(reply) ? (reply as { stats?: unknown }).stats : undefined;
+  if (!Array.isArray(ids)) return null;
+  const picked = ids.map((id) => (typeof id === 'string' ? pickedTarget(id.trim(), snapshot.targets) : undefined));
+  return picked.every((target) => target !== undefined) ? [...new Set(picked as StatRequestTarget[])] : null;
+}
+
+/**
+ * The stats the turn moved, named before the stat pass. Its answer decides whether the stat pass goes out; a failed
+ * call drops it and the stat pass goes out as without it.
+ */
+export const statPickPass: TurnPassRecord<StatRequestTarget[] | null> = {
+  id: 'statPick',
+  type: 'statPick',
+  stage: 'postNarration',
+  fanOut: false,
+  companion: true,
+  isDue: (input) => statPassDue(input) && !input.settings.worldStatPrompt,
+  isReady: (material) => statPickReady(material.statRequest),
+  buildRequest: (input, material) => statPickRequest(
+    { system: input.prompts.statPick, user: input.prompts.statPickUser },
+    { ctx: material.statCtx ?? material.ctx, narration: material.narration },
+    {
+      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input),
+      ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
+    },
+  ),
+  parseResponse: (raw, material) => (material.statRequest ? readStatPick(raw, material.statRequest) : null),
+  fold: (statPick) => ({ statPick }),
+};
+
+/**
+ * A stat pass sent outside a turn, behind its Stat Pick as a turn sends it. Null when the pick named no stat, so no
+ * stat request went out; any other pick outcome sends it.
+ */
+export async function statsAfterPick(
+  snapshot: StatRequestSnapshot,
+  sendPick: () => Promise<string>,
+  sendStats: () => Promise<string>,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  if (statPickReady(snapshot)) {
+    const picked = await sendPick().then((raw) => readStatPick(raw, snapshot), (error: unknown) => {
+      if (signal?.aborted) throw error;
+      return null;
+    });
+    if (picked?.length === 0) return null;
+  }
+  return sendStats();
+}
+
 /** How the turn moved every present owner's stats. */
 export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>> = {
   id: 'statUpdates',
   type: 'statUpdates',
   stage: 'postNarration',
   fanOut: false,
-  // A world with no live stats would only get hallucinated stat names that match nothing.
-  isDue: (input) => input.settings.statUpdatesEnabled && input.settings.statCount > 0,
-  // Entities join once the narration names who is present, and the text pass skips them.
-  isReady: (material) => statRequestReady(material.statRequest),
+  isDue: statPassDue,
+  after: 'statPick',
+  // Entities join once the narration names who is present, and the text pass skips them. An empty pick sends none.
+  isReady: (material) => statRequestReady(material.statRequest) && material.statPick?.length !== 0,
   buildRequest: (input, material) => statUpdatesRequest(
     { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
     { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
@@ -1095,6 +1201,7 @@ export const TURN_PASSES: TurnPassRecord[] = [
   narrationPass,
   narratedMovePass,
   choicesPass,
+  statPickPass,
   statUpdatesPass,
   inventoryPass,
   locationSuggestPass,
