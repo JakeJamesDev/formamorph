@@ -1,6 +1,6 @@
 /** A Character Mentions controller over a fake model server, cache, storage and worker. The real code runs between them. */
 import { vi, expect, type Mock } from 'vitest';
-import { createCharacterMentions, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from '@/lib/coref/characterMentions';
+import { createCharacterMentions, type CharacterMentions, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from '@/lib/coref/characterMentions';
 import { createCorefClient } from '@/lib/coref/corefClient';
 import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from '@/lib/coref/corefModelStore';
 import { PROBE_PASSAGE } from '@/lib/coref/probePassage';
@@ -184,6 +184,17 @@ export interface CorefRig {
   crash: () => void;
 }
 
+/** The controllers rigs made since the last `forgetRigs`. */
+const controllers = new Set<CharacterMentions>();
+
+/** Waits until every rig's controller has ended its queued runs and reloads. */
+export const rigsIdle = async () => {
+  await Promise.all([...controllers].map((controller) => controller.whenIdle()));
+};
+
+/** Drops the controllers of an ended test, whose held downloads never end. */
+export const forgetRigs = () => controllers.clear();
+
 export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs' | 'readMs'>> = {}, shared?: Pick<CorefRig, 'server' | 'caches' | 'storage'>) {
   const server = shared?.server ?? new FakeServer();
   const caches = shared?.caches ?? new FakeCaches();
@@ -213,6 +224,7 @@ export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs' | 're
     manifestUrl: `${COREF_ORIGIN}manifest.json`, store, host: r.host, hasWebGpu: async () => r.gpu, now: () => clock, storage,
   };
   const controller = createCharacterMentions(deps);
+  controllers.add(controller);
   const settled = () => vi.waitFor(() => {
     const { status } = controller.getState();
     if (status !== 'ready' && status !== 'error') throw new Error(`still ${status}`);
