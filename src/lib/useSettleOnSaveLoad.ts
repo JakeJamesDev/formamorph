@@ -45,19 +45,24 @@ export function useSettleOnSaveLoad(
   recordOwned: RecordOwned = (owned) => owned,
 ): void {
   const settledLoads = useRef(loads);
+  // The effect reads the latest render's inputs when it runs; only a load or the persona turning ready starts it.
+  const latest = useRef({ state, world, nameOf, commit, history, settle, recordOwned });
+  latest.current = { state, world, nameOf, commit, history, settle, recordOwned };
   useEffect(() => {
     if (!ready || loads === settledLoads.current) return;
     settledLoads.current = loads;
-    const at = world();
-    const recorded = withOwnedRecorded(state, recordOwned);
+    const run = latest.current;
+    const at = run.world();
+    const recorded = withOwnedRecorded(run.state, run.recordOwned);
     const stats = statsWithCodeDeltas(recorded.stats, recorded, at);
-    const result = settle(stats === recorded.stats ? recorded : { ...recorded, stats }, at, nameOf);
-    if (result.state !== state) commit(result);
+    const result = run.settle(stats === recorded.stats ? recorded : { ...recorded, stats }, at, run.nameOf);
+    if (result.state !== run.state) run.commit(result);
+    const { history } = run;
     if (!history) return;
     const states = history.states.map((snapshot) => {
-      const page = withOwnedRecorded(snapshot, recordOwned);
+      const page = withOwnedRecorded(snapshot, run.recordOwned);
       return snapshotWithCodeDeltas(page, worldWithRecords(at, page.ownedTraits));
     });
     if (states.some((snapshot, i) => snapshot !== history.states[i])) history.commit(states);
-  }, [loads, ready, state, world, nameOf, commit, history, settle, recordOwned]);
+  }, [loads, ready]);
 }

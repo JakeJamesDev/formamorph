@@ -11,6 +11,7 @@ import {
 } from '@/contexts/usePlayView';
 import * as followerBook from '@/lib/followerBook';
 import { logTo, resetEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
+import { MESSAGES_PER_PAGE, pageCount, pageMessages, pageOn } from '@/lib/turnHistory';
 import { i18n } from '@/i18n/instance';
 import type { SliceSetter } from '@/lib/sliceStore';
 import type { PlaythroughState } from '@/lib/playthroughState';
@@ -19,7 +20,7 @@ import type { TtsPlayback } from '@/lib/useTtsPlayback';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { PositionWorld } from '@/lib/positionPlay';
 import type { StatDeltas } from '@/lib/useStatDeltas';
-import type { Dictionary, EntityStatValues, GameLocation } from '@/types';
+import type { ChatMessage, Dictionary, EntityStatValues, GameLocation } from '@/types';
 
 type SliceSetters = { [K in keyof PlaythroughState as `set${Capitalize<K & string>}`]: SliceSetter<PlaythroughState[K]> };
 
@@ -67,7 +68,14 @@ export type TestGameplay = ReturnType<typeof useGameplay>
     viewCharacterData: PlaythroughState['characterData'];
     viewWeather: PlaythroughState['weather'];
     viewWorldOptionValues: PlaythroughState['worldOptionValues'];
+    /** The messages on the page on show, which the panels derive from the history and the page. */
+    displayedMessages: ChatMessage[];
+    /** Stages `messages` as the page on show: the page that holds them, else a history of just them. */
+    setDisplayedMessages: (messages: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => void;
   };
+
+const shownMessages = (history: readonly ChatMessage[], userPage: number | null) =>
+  pageMessages(history, pageOn(history.length, userPage));
 
 const setterName = (key: string) => `set${key[0].toUpperCase()}${key.slice(1)}`;
 
@@ -126,6 +134,22 @@ export function useTestGameplay(): TestGameplay {
     viewWorldOptionValues: useViewed('worldOptionValues'),
   };
   const value: Record<string, unknown> = { ...extras };
+  Object.defineProperty(value, 'displayedMessages', {
+    enumerable: true, get: () => shownMessages(store.get('fullMessageHistory'), view.get('userPage')),
+  });
+  value.setDisplayedMessages = (update: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
+    const history = store.get('fullMessageHistory');
+    const messages = typeof update === 'function' ? update(shownMessages(history, view.get('userPage'))) : update;
+    const at = messages.length ? history.indexOf(messages[0]) : -1;
+    const holds = at >= 0 && at % MESSAGES_PER_PAGE === 0 && messages.every((message, i) => history[at + i] === message);
+    if (holds) {
+      const page = at / MESSAGES_PER_PAGE + 1;
+      view.set('userPage', page === pageCount(history.length) ? null : page);
+    } else {
+      store.set('fullMessageHistory', messages);
+      view.set('userPage', null);
+    }
+  };
   for (const key of Object.keys(view.getSnapshot()) as (keyof GameViewState)[]) {
     if (key.startsWith('tts')) continue;
     Object.defineProperty(value, key, { get: () => view.get(key), enumerable: true });

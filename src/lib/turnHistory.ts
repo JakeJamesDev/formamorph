@@ -37,6 +37,9 @@ export function appendCurrentToHistory<S>(stateHistory: readonly S[], currentSta
 
 /** Two messages per turn: the player's action and the AI's reply. */
 export const MESSAGES_PER_PAGE = 2;
+/** The messages on `page`. */
+export const pageMessages = <M>(history: readonly M[], page: number): M[] =>
+  history.slice((page - 1) * MESSAGES_PER_PAGE, page * MESSAGES_PER_PAGE);
 /** The pages a history of `historyLength` messages fills, at least one. */
 export const pageCount = (historyLength: number) => Math.max(1, Math.ceil(historyLength / MESSAGES_PER_PAGE));
 

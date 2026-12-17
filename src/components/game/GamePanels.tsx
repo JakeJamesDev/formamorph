@@ -47,7 +47,7 @@ import { SentActions } from './ActionListTray';
 import { StatsActions } from './StatsActions';
 import { bubbleActions, choicesActions, playerBubbleActions, withEndpoints } from '@/lib/bubbleActions';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
-import { rewriteTurnAction } from '@/lib/turnHistory';
+import { pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
 import { copyWithToast } from '@/lib/clipboard';
 import { useLiveReasoning } from '@/lib/reasoningStreamStore';
 import { useAutoGrowTextarea } from '@/lib/useAutoGrowTextarea';
@@ -696,8 +696,7 @@ export const MiddlePanel = ({
     pageHistory: { handlePageChange },
     narrationTools: { onRegenerateTTS, onDismissCommandPreview, onRescanNarration },
   } = useGameActions();
-  const displayedMessages = useGameView('displayedMessages');
-  const setDisplayedMessages = useGameViewSetter('displayedMessages');
+  const history = usePlaythroughSlice('fullMessageHistory');
   const playerInput = useGameView('playerInput');
   const setPlayerInput = useGameViewSetter('playerInput');
   const isRevealingNarration = useGameView('isRevealingNarration');
@@ -712,6 +711,11 @@ export const MiddlePanel = ({
   const setPendingAttachments = useGameViewSetter('pendingAttachments');
   const { viewChoices: choices, viewSelectedChoice, viewContinueUsed } = useViewTurn();
   const { currentPage, isViewingPast } = usePlayPage();
+  // The messages on the page on show.
+  const displayedMessages = useMemo(
+    () => pageMessages(history, currentPage),
+    [history, currentPage],
+  );
   const correctedReadings = useCorrectedReadings();
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const globalStats = usePlaythroughSlice('globalStats');
@@ -1261,33 +1265,6 @@ export const MiddlePanel = ({
                   return clearTurnDerived(updatedHistory, cleared, { diaries: true }) ?? updatedHistory;
                 }
                 return updatedHistory;
-              });
-              // Force update of displayed messages, which hold the viewed page only
-              if (page === currentPage) setDisplayedMessages(prev => {
-                const updatedMessages = [...prev];
-                const assistantMessageIndex = updatedMessages.findIndex(m => m.role === 'assistant');
-                if (assistantMessageIndex !== -1) {
-                  const content = parseTurnContent(updatedMessages[assistantMessageIndex].content);
-                  if (content) {
-                    updatedMessages[assistantMessageIndex] = {
-                      role: 'assistant',
-                      content: JSON.stringify({
-                        ...content,
-                        narration: text
-                      })
-                    };
-                  } else {
-                    updatedMessages[assistantMessageIndex] = {
-                      role: 'assistant',
-                      content: JSON.stringify({
-                        narration: text,
-                        choices: choices,
-                        stat_changes: []
-                      })
-                    };
-                  }
-                }
-                return updatedMessages;
               });
             }}
           />

@@ -55,7 +55,10 @@ export interface ViewRequests {
 
 /** What the active view lends Settings. */
 export interface SettingsExtras {
-  previewValues?: TokenValues;
+  /** The live prompt values, built when Settings asks. */
+  readPreviewValues?: () => TokenValues;
+  /** Calls the listener when what `readPreviewValues` builds may have changed. */
+  subscribePreviewValues?: (listener: () => void) => () => void;
   toolWorld?: () => ToolSnapshot;
 }
 
@@ -119,8 +122,11 @@ export function useViewRequests(view: DevView, requests: ViewRequests): void {
 /** Lends Settings the active view's extras while it is mounted. */
 export function useSettingsExtras(extras: SettingsExtras): void {
   const { setSettingsExtras } = useDialogHost();
-  const { previewValues, toolWorld } = extras;
-  useEffect(() => { setSettingsExtras({ previewValues, toolWorld }); }, [setSettingsExtras, previewValues, toolWorld]);
+  const { readPreviewValues, subscribePreviewValues, toolWorld } = extras;
+  useEffect(
+    () => { setSettingsExtras({ readPreviewValues, subscribePreviewValues, toolWorld }); },
+    [setSettingsExtras, readPreviewValues, subscribePreviewValues, toolWorld],
+  );
   useEffect(() => () => setSettingsExtras(null), [setSettingsExtras]);
 }
 
@@ -450,7 +456,8 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
               setSettingsOpen(open);
               if (!open) { setSettingsTab(undefined); setEndpointTab(undefined); }
             }}
-            previewValues={extras?.previewValues}
+            readPreviewValues={extras?.readPreviewValues}
+            subscribePreviewValues={extras?.subscribePreviewValues}
             toolWorld={extras?.toolWorld}
             initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
             initialEndpointTab={endpointTab}

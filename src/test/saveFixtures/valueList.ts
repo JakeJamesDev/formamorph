@@ -98,6 +98,8 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   logsEndRef: { leftOut: NOT_DATA },
   isFlashing: { leftOut: RUNTIME },
   isEditMode: { leftOut: RUNTIME },
+  ambientSound: { leftOut: RUNTIME },
+  committedTurns: { leftOut: RUNTIME },
   ttsPlayback: { leftOut: NOT_DATA },
   choices: 'state',
   isGameStarted: 'state',

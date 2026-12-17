@@ -1,18 +1,19 @@
-import { resolveSound, type SoundValue } from '@/lib/mediaSounds';
+import { resolveSound } from '@/lib/mediaSounds';
+import { useAmbientSoundFollow, useViewedLookFollow } from '@/lib/useViewedFollows';
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import {
   settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
-import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
+import { useStatGatesOffAt } from '@/lib/useInPlayWorld';
 import {
   activeTraitsFrom, entityInForceIn, entityStatsOffUnder, gatedWorldFrom, inventoryWorldOf,
   metTestOf, castWithDiscovered, positionWorldFrom, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf,
   traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayState, type PlayWorld,
 } from '@/lib/playReads';
 import {
-  activeUnderTraits, chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
+  chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
 } from '@/lib/playScene';
 import { usePlaythroughSlice, usePlaythroughState } from '@/contexts/usePlaythroughSlice';
 import {
@@ -33,7 +34,7 @@ import { actionListOver, type ActionListContext, type ActionListEffects } from '
 import { clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, laterDiscovered, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
-import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
+import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, type RecordOwned } from '@/lib/ownedTraitState';
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
 import { openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
@@ -145,10 +146,7 @@ import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey, sandboxOpeningOf 
 import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
 import { wearableSlots } from "@/lib/bodies";
-import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
 import { playStatWorld } from "@/lib/statLinks";
-import { traitSourcesOn } from "@/lib/bodySources";
-import { statsInTreeOrder } from "@/lib/statGroupTree";
 import { type PersonaPick } from "@/lib/persona";
 import { resolveWorldPrompt, appliedWorldPrompt, worldPromptChipValues, useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { statTextFor } from "@/lib/statTextPrompts";
@@ -346,12 +344,12 @@ import { downloadBlob } from "../lib/downloadBlob";
 import { rollbackState, regenerateState, canRegenerate, lastTurnAction, markRegeneratedTurn, markPrunedTurns, snapshotPageIndex, placeSnapshot, sliceHistoryToPage, pageAssistantIndex } from "../lib/turnHistory";
 import { useDeferredSnapshot } from "../lib/useDeferredSnapshot";
 import {
-  inAuthoredOrder, refreshChosenTraits, activeStatEnabled, enabledStats, statsOffFor,
+  refreshChosenTraits, activeStatEnabled, enabledStats, statsOffFor,
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
   startingTraitLog,
-  traitForceScope, traitNameIn,
+  traitNameIn,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
@@ -788,11 +786,7 @@ const GameViewerView = ({
   const setPlayerInput = useGameViewSetter('playerInput');
   const setIsRevealingNarration = useGameViewSetter('isRevealingNarration');
   const setNarrationSettled = useGameViewSetter('narrationSettled');
-  const setDisplayedMessages = useGameViewSetter('displayedMessages');
   const setUserPage = useGameViewSetter('userPage');
-  const setPlayerLookStats = useGameViewSetter('playerLookStats');
-  const setViewEntityStatEnabled = useGameViewSetter('viewEntityStatEnabled');
-  const setViewEntityLookTraits = useGameViewSetter('viewEntityLookTraits');
   const setEntityImageIndex = useGameViewSetter('entityImageIndex');
   const setLocationImageIndex = useGameViewSetter('locationImageIndex');
   const setPendingAttachments = useGameViewSetter('pendingAttachments');
@@ -833,11 +827,6 @@ const GameViewerView = ({
   const correctedReadings = useCorrectedReadings();
   const playthroughDictionaries = usePlaythroughDictionaries();
   const { currentPage, totalPages, isViewingPast } = usePlayPage();
-  const viewTraits = useViewed('globalTraits');
-  const viewDisabledTraitIds = useViewed('disabledTraitIds');
-  const viewOwnedTraits = useViewed('ownedTraits');
-  const viewEntityStats = useViewed('entityStats');
-  const viewBodies = useViewed('bodies');
   const viewWeather = useViewed('weather');
   const viewGameTime = useViewed('gameTime');
   const viewLocationId = useViewLocationId();
@@ -900,7 +889,7 @@ const GameViewerView = ({
   // an entity/location/stat/trait/dictionary name is a plain string with no chips left in it. The `raw*`
   // values above stay untouched for roll priming, which has to see the chips it is rolling for.
   const {
-    entities, locations, connections, stats, traits, traitGroups, dictionary, globalStats, viewStats,
+    entities, locations, connections, stats, traits, traitGroups, dictionary, globalStats,
     currentLocation, traitOrder, resolvePH, resolveWith, resolveOpening, resolveTraitText,
     resolveEntityText, playerNames, persona, traitEntities, traitLibrary, codeEntities,
     presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
@@ -1405,7 +1394,7 @@ const GameViewerView = ({
   const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
   const [isEntityModalOpen, setIsEntityModalOpen] = useState(false);
   const [selectedStranger, setSelectedStranger] = useState<{ entityId: string; label: string } | null>(null);
-  const [ambientSound, setAmbientSound] = useState<SoundValue>(null);
+  const ambientSound = useGameView('ambientSound');
   // Settings, the AI setup gate and the LLM setup guide live in the dialog host.
   const { openSettings, requestGate, openLlmGuide } = useDialogHost();
   const { settingsOpen: isSettingsOpen, gateOpen: aiGateOpen, ai: { reachable: aiReachable } } = useDialogHostState();
@@ -1986,14 +1975,15 @@ const GameViewerView = ({
   // defer the snapshot to the next commit (after the batch lands) and index it by its own history length.
   // Bumped when a turn's snapshot commits (forward turn or regenerate — undo restores state without committing
   // a new snapshot, so it never bumps this). Drives the autosave effect below.
-  const [turnCommitNonce, setTurnCommitNonce] = useState(0);
+  const committedTurns = useGameView('committedTurns');
+  const setCommittedTurns = useGameViewSetter('committedTurns');
   const { arm: armTurnSnapshot, flush: flushTurnSnapshot } = useDeferredSnapshot(
     fullMessageHistory,
     saveCurrentGameState,
     (snapshot) => {
       const pageIndex = snapshotPageIndex(snapshot.fullMessageHistory?.length ?? 0, messagesPerPage);
       setGameStates((prev) => placeSnapshot(prev, pageIndex, snapshot));
-      setTurnCommitNonce((n) => n + 1);
+      setCommittedTurns((n) => n + 1);
     },
   );
 
@@ -2001,15 +1991,15 @@ const GameViewerView = ({
   // turn). First fire is the opening scene; loaded games fire on their next completed turn. Silent on success,
   // toasts once on failure (see autosaveGame). Gated on the setting.
   useEffect(() => {
-    if (turnCommitNonce === 0 || !autosaveEnabled) return;
+    if (committedTurns === 0 || !autosaveEnabled) return;
     void autosaveGame(worldOverview.name, worldId ? String(worldId) : undefined, totalPages, autosaveSlots);
     // Only re-fire on a new committed turn — reading the latest setting/world at fire time is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fires per committed turn only
-  }, [turnCommitNonce]);
+  }, [committedTurns]);
 
   // Ask once, after enough turns, whether this downloaded world is worth a like. On the same committed
   // turn as the autosave above, so a save restored past the threshold is asked on its next turn.
-  const likeAsk = useLikePrompt(worldId ? String(worldId) : null, turnCommitNonce, fullMessageHistory);
+  const likeAsk = useLikePrompt(worldId ? String(worldId) : null, committedTurns, fullMessageHistory);
   const [pendingTurnNonce, setPendingTurnNonce] = useState(0);
 
   /** The list the turn on `page` was sent with. */
@@ -2650,55 +2640,9 @@ const GameViewerView = ({
     [activeStats, playedEntities, statEntities, entityStats, personaRef, entityStatsOffIn],
   );
 
-  // The turn on screen's stat gates: a past page reads its own.
-  const viewedStatsOff = useViewedStatGatesOff(inPlay.offStats);
-  // The same derivation for a paged-back turn, so history shows the stats that were live on that turn.
-  const viewChosenTraits = useMemo(() => refreshChosenTraits(viewTraits, traits), [viewTraits, traits]);
-  const viewActiveStats = useMemo(
-    () => activeUnderTraits(viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder, statsOffFor(viewedStatsOff, null)).activeStats,
-    [viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder, viewedStatsOff],
-  );
-  // Each Avatar's active traits on the turn on screen, in the switch-on order that turn kept.
-  const viewLookTraits = useMemo(() => {
-    const scope = traitForceScope({
-      traits: viewChosenTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, entityStats: viewEntityStats,
-    }, worldWithRecords(gatedWorld(), viewOwnedTraits));
-    return avatarLookTraits({ ...scope, global: inAuthoredOrder(scope.global, traitOrder) }, traitSourcesOn(viewBodies.sourcesOn ?? []));
-  }, [viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, viewBodies, traitOrder, gatedWorld]);
-
-  // Tree order, which orders color blends.
-  const authoredLookStats = useMemo(() => statsInTreeOrder(authoredStatGroups, stats), [authoredStatGroups, stats]);
-  // The played entities' own stats, which join the player's on the played Avatar.
-  const playedLookOwners = useMemo(() => playedEntities.map((entity) => {
-    const held = viewEntityStats[entity.id] ?? [];
-    return {
-      id: entity.id, held,
-      authored: statsInTreeOrder(entity.statGroups ?? [], entity.stats ?? []),
-      enabled: activeStatEnabled(held, statsOffFor(viewedStatsOff, entity.id)),
-    };
-  }), [playedEntities, viewEntityStats, viewedStatsOff]);
-  useEffect(() => {
-    // Authored stats anchor the slider scale, so a max the AI raised grows the slider rather than shrinking it.
-    // The traits in force already chose the global stats, so each one is on whatever its authored flag says.
-    const enabled = Object.fromEntries(viewActiveStats.map((s) => [s.id, true]));
-    const look = playedLook({ stats: viewActiveStats, authored: authoredLookStats, enabled }, playedLookOwners);
-    setPlayerLookStats({ ...look, traits: viewLookTraits.player });
-  }, [viewActiveStats, authoredLookStats, playedLookOwners, viewLookTraits, setPlayerLookStats]);
-
-  useEffect(() => { setViewEntityLookTraits(viewLookTraits.owners); }, [viewLookTraits, setViewEntityLookTraits]);
-
-  useEffect(() => {
-    setViewEntityStatEnabled(Object.fromEntries(Object.entries(viewEntityStats)
-      .map(([id, held]) => [id, activeStatEnabled(held, statsOffFor(viewedStatsOff, id))])));
-  }, [viewEntityStats, viewedStatsOff, setViewEntityStatEnabled]);
-
-  // Ambient audio follows the viewed location (the paged turn's when browsing history, the live one
-  // otherwise). Centralizing it here also fixes the load/rollback gap where `loadGameState` set the
-  // location without its ambient sound (only `changeLocation` did).
-  useEffect(() => {
-    const loc = locations.find((l) => l.id === viewLocationId);
-    setAmbientSound(loc?.ambientSound ?? null);
-  }, [viewLocationId, locations]);
+  // The look of the turn on screen and the ambient sound of its place land in the write that moves them.
+  useViewedLookFollow(playReadsOf, playWorld);
+  useAmbientSoundFollow(locations);
 
   // The stranger labels of a cast plus the discovered characters, and the world a turn's passes read under what its
   // code wrote, at the time its clock advances reached.
@@ -2849,7 +2793,8 @@ const GameViewerView = ({
   // (action / narration / speaking character) are assembled fresh per request, so there is nothing live to
   // show between turns — those fall through to the shared pool's samples rather than to a second set of
   // placeholder strings kept here, so the two copies can't disagree.
-  const promptPreviewValues = useMemo<TokenValues>(() => sceneValues(sceneOnScreen), [sceneValues, sceneOnScreen]);
+  const readPreviewValues = useCallback((): TokenValues => sceneValues(liveScene), [sceneValues, liveScene]);
+  const subscribePreviewValues = useCallback((listener: () => void) => playStore.subscribe(listener), [playStore]);
   // Recall searches the committed history as the narration prompt's memory reads it; digests off, no memory.
   // Its meaning match reads the drainer's vectors, and needs no setting.
   const toolMemorySource = useCallback(
@@ -2892,7 +2837,7 @@ const GameViewerView = ({
     () => buildToolSnapshot(sceneOnScreen(), withLoreToggles(playthroughDictionaries, loreToggles), toolMemorySource(), betweenTurnsScript()),
     [sceneOnScreen, playthroughDictionaries, loreToggles, toolMemorySource, betweenTurnsScript],
   );
-  useSettingsExtras({ previewValues: promptPreviewValues, toolWorld });
+  useSettingsExtras({ readPreviewValues, subscribePreviewValues, toolWorld });
   // The authored world minus what the gates turn off, for every in-play reader of `getWorldData`.
   const getInPlayWorldData = useCallback(() => inPlayWorldData(getWorldData(), inPlay), [getWorldData, inPlay]);
   /** The Player View of the current snapshot, with its chain of the turns up to it. */
@@ -4117,12 +4062,6 @@ const GameViewerView = ({
       }
     }
   };
-
-  useEffect(() => {
-    const startIndex = (currentPage - 1) * messagesPerPage;
-    const endIndex = startIndex + messagesPerPage;
-    setDisplayedMessages(fullMessageHistory.slice(startIndex, endIndex));
-  }, [fullMessageHistory, currentPage, setDisplayedMessages]);
 
   // Fires the re-send half of a regenerate, once the restored pre-turn state has committed. A new game
   // that drew an Opening Narration starts through here too, once its seeded state has committed.
@@ -5444,7 +5383,8 @@ const GameViewerView = ({
   const listEffectsRef = useRef<ActionListEffects | null>(null);
   listEffectsRef.current = {
     systemLog: addSystemLogEntry,
-    ambientSound: setAmbientSound,
+    // The ambient follow writes the sound; the landing still names the move.
+    ambientSound: () => {},
     restoreFailed: (error) => { restoreFailed(error); },
     // Item script runs still in flight belong to the undone action.
     itemRunsEnded: () => { itemRunGenerationRef.current += 1; },
@@ -5558,7 +5498,6 @@ const GameViewerView = ({
         }));
       }
       movePlayer(playStore, () => playReadsOf(playStore.snapshot()), newLocation, !options.followersLater);
-      setAmbientSound(newLocation.ambientSound ?? null);
     },
     [playStore, playReadsOf, reportWeather],
   );

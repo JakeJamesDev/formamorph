@@ -1,6 +1,7 @@
 import { createSliceStore, type SliceStore } from '@/lib/sliceStore';
 import type { LookStats, LookTraits } from '@/lib/avatarLook';
-import type { ChatMessage, ImageAttachment, TraitsPanelView } from '@/types';
+import type { SoundValue } from '@/lib/mediaSounds';
+import type { ImageAttachment, TraitsPanelView } from '@/types';
 
 const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
 
@@ -23,6 +24,8 @@ export interface GameViewState {
   viewEntityStatEnabled: Readonly<Record<string, Record<string, boolean>>>;
   /** Each entity's own active traits for its Avatar, on the turn on screen, by entity id. */
   viewEntityLookTraits: Readonly<Record<string, LookTraits>>;
+  /** The ambient sound of the location on screen. */
+  ambientSound: SoundValue;
   isFlashing: boolean;
   isEditMode: boolean;
   playerInput: string;
@@ -30,13 +33,14 @@ export interface GameViewState {
   isRevealingNarration: boolean;
   /** False from a turn's start until its narration's last word has faded in. */
   narrationSettled: boolean;
-  displayedMessages: ChatMessage[];
   /** The page the player paged back to; null follows the latest turn. */
   userPage: number | null;
   /** The save the player is "in": the Save dialog's prefill. */
   lastSaveName: string;
   /** Successful save loads, so the view settles once per load. */
   saveLoads: number;
+  /** Turns whose snapshot has committed this session; a save load does not count. */
+  committedTurns: number;
   // Read-aloud playback, written by the engine.
   ttsPosition: number;
   ttsDuration: number;
@@ -62,15 +66,16 @@ export const emptyGameView = (): GameViewState => ({
   playerLookStats: NO_LOOK_STATS,
   viewEntityStatEnabled: {},
   viewEntityLookTraits: {},
+  ambientSound: null,
   isFlashing: false,
   isEditMode: false,
   playerInput: '',
   isRevealingNarration: false,
   narrationSettled: true,
-  displayedMessages: [],
   userPage: null,
   lastSaveName: '',
   saveLoads: 0,
+  committedTurns: 0,
   ttsPosition: 0,
   ttsDuration: 0,
   ttsPaused: true,

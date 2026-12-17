@@ -12,5 +12,6 @@ Model rationale: Default rule: removing reads that the family tickets made dead;
 - [ ] Each composite hook read moved to the render, panel, call time or effect that needs it.
 - [ ] The render guard asserts the game view renders zero times on a write to a slice its render does not read.
 - [ ] Every ADR-0023 edit the spec's Records section lists is in place.
+- [ ] No `react-hooks/exhaustive-deps` warning in the game view names a run-control holder field (ticket 03 left about 12).
 
 For you: Nothing a player sees changes.

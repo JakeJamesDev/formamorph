@@ -63,6 +63,18 @@ const VIEWED = {
   weather: (snap: GameState): WeatherKind => snap.weather ?? START_WEATHER,
 } satisfies { [K in keyof PlaythroughState]?: (snap: GameState) => PlaythroughState[K] | undefined };
 
+/** `state` with the past page's own value in each slice its snapshot holds; `state` itself on a live page. */
+export function viewedStateOf(state: PlaythroughState, viewedSnapshot: GameState | null): PlaythroughState {
+  if (!viewedSnapshot) return state;
+  const viewed: Record<string, unknown> = { ...state };
+  for (const [key, read] of Object.entries(VIEWED)) {
+    const past = (read as (snap: GameState) => unknown)(viewedSnapshot);
+    if (past !== undefined) viewed[key] = past;
+  }
+  // Each key is overwritten with the value its VIEWED reader gives for that slice, so the shape holds.
+  return viewed as unknown as PlaythroughState;
+}
+
 /** The slices a page snapshot holds as they are. */
 export type ViewedSlice = keyof typeof VIEWED;
 

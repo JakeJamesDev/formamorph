@@ -1,6 +1,7 @@
 import { PromptNavigationRail } from './PromptNavigationRail';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useLivePreviewValues } from '@/components/modals/useLivePreviewValues';
 import { Trans, useTranslation } from 'react-i18next';
 import { formatList } from '@/i18n/formatLocale';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -241,7 +242,7 @@ const MODE_SELECT_TARGETS: Record<string, TargetAttribute> & { data: TargetAttri
   data: targetAttribute('settings.data', 'settings-mode'),
 };
 
-export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
+export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreviewValues, readPreviewValues, subscribePreviewValues, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after Restore Default Worlds re-seeds, so a world list on screen can refresh. */
@@ -252,6 +253,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   onOpenBackup?: (start: BackupStart) => void;
   /** Live variable values for the prompt-editor Preview tab. Supplied only in game; absent, it shows samples. */
   previewValues?: TokenValues;
+  /** Builds the live values when asked; read and followed while the Prompts tab shows. Wins over `previewValues`. */
+  readPreviewValues?: () => TokenValues;
+  /** Calls the listener when `readPreviewValues` may build something new. */
+  subscribePreviewValues?: (listener: () => void) => () => void;
   /** The open world as a Tool Snapshot, for Try It. Supplied only in game; absent, Try It uses the sample world. */
   toolWorld?: () => ToolSnapshot;
   /** DEV dev-router: open on this top-level tab instead of the default (see `devRouter.ts`). */
@@ -752,6 +757,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // so the stand-in content is never mistaken for the player's own world.
   // Guidance follows the player's own settings and is real either way; only the world-state tokens are
   // stand-ins, which is what the badge speaks to.
+  const livePreviewValues = useLivePreviewValues(readPreviewValues, subscribePreviewValues, isOpen && activeTab === 'prompts');
+  const previewValues = livePreviewValues ?? heldPreviewValues;
   const usingSampleValues = !previewValues;
   // Both preview surfaces describe narration, so use the exact cap its request resolves to.
   const narrationPreviewMaxTokens = resolveEndpointForKind('narration').maxTokens;

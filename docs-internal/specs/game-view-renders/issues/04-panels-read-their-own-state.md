@@ -12,5 +12,6 @@ Model rationale: Default rule: pattern work following the Playthrough Store hook
 - [ ] No slot prop carries state from the game view's render; each slot component reads its own sources.
 - [ ] The mention cards provider and the callouts provider take no value from the game view's render.
 - [ ] Panel-only slices (the memory bar inputs, scene images, the Action List, the trait cascade and the rest in the slice map) leave the game view's reads.
+- [ ] The seven bound methods ticket 03 left without a reader (the location offer's Go and Dismiss, the Action List undo and hide, the slash commands, the mention pick and correct) reach their slots and the mention cards provider through the Game Actions context, not as raw functions.
 
 For you: Nothing a player sees changes; check the memory bar, story card and Action List tray during a turn.
