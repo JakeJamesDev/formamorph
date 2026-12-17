@@ -1,6 +1,7 @@
 # Spec: Stat Pick
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-16 · tickets 01–03 landed, last landing f6fe1a002 · Review: spec text corrected. 2 gaps deferred to the backlog. · Closed red: eslint.rules.test.ts, src/lib/coref/characterMentions.test.ts, src/lib/formaquestion/worldIndex.test.ts (none in this effort's files).
 Spec session: stat-pick — spec
 
 Before the stat pass, a short call names the stats the turn moved. An empty pick skips the stat pass. A pick sends the stat pass with only the picked stats. The goal is fewer Formamorph AI tokens per turn, so a player's weekly allowance goes further; the cloud default must stay about as good as today.
@@ -65,7 +66,7 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 
 ## Implementation Decisions
 
-- **A new turn pass, `statPick`.** It runs in the post-narration stage, due when the stat pass is due. Its request carries the narration and the stat request's readings (the same snapshot the stat pass builds), without the Game World block. It replies with a JSON object holding a `stats` array of `Owner/Stat` ids, with a schema where the endpoint takes one and a text fallback where it doesn't (`withTextFallback`, as the other passes use).
+- **A new turn pass, `statPick`.** It runs in the post-narration stage, due when the stat pass is due. Its request carries the narration and the stat request's readings (the same snapshot the stat pass builds), without the Game World block. It replies with a JSON object holding a `stats` array of `Owner/Stat` ids, as a schema request only; an endpoint whose stat pass runs as text gets no pick (Q7).
 - **The stat pass depends on the pick.** Its readiness waits for the pick's result. Its request builds with `omit` holding every stat the pick didn't name. An empty pick marks the stat pass not due for the turn. Every pick outcome other than a readable list (unreadable, unknown stat names, failed call) leaves the stat pass as today.
 - **Pick ids resolve against the stat request snapshot.** An id names an owner key and a stat key as the snapshot exposes them, so numbered keys and owner keys stay unique as they are today.
 - **The stat pass prompt and its response schema don't change.** The schema narrows because the snapshot narrows.
@@ -75,8 +76,8 @@ The player sees the same stat changes as today on turns that move stats, fewer i
 - **Reply form.** The pick names moved stats as a list. A yes/no field per stat is out: on cloud it padded whitespace to the output cap in 4% of replies under a strict schema.
 - **Narrowed readings (ticket 02 ruling).** A narrowed stat pass holds only the picked stats in every owner's readings: global, Player Character and in-scene entities. Narrowing is owner-scoped. The Inventory pass's currency omit keeps today's global-only scope. The re-roll's stat pass narrows too. The text stat pass never narrows, because a text-pass endpoint gets no pick (Q7).
 - **Prompt home.** The pick prompt lives with the other prompts in `GamePrompts.ts`, as an editable default like the stat pass's, with its own prompt group entry.
-- **Pick readings (ticket 01 ruling).** The pick carries every reading the stat pass's system prompt carries except the Game World block: stat descriptions, traits, persona, in-scene entities with stats, and notes. That matches the probed arm. The wording is the probe's list form.
-- **Editable parts (ticket 01 ruling).** A system prompt and a user prompt, each an editable default, in the Trackers prompt group beside Stats. The text form's reply line rides after the user message, out of the author's reach, as the Inventory pass does.
+- **Pick readings (ticket 01 ruling).** The pick carries every reading the stat pass's system prompt carries except the Game World block: stat descriptions, traits, persona, in-scene entities with stats, and notes. That matches the probed arm. The wording is the probe's list form. While the Inventory pass is due, the pick's system prompt also carries the item-effects line, as the stat pass's does.
+- **Editable parts (ticket 01 ruling).** A system prompt and a user prompt, each an editable default, in the Trackers prompt group beside Stats. The reply format line rides on the system prompt, out of the author's reach.
 - **Endpoint and reasoning (ticket 01 ruling).** `statPick` is its own request type with its own sampler row (temperature 0.2, no penalty) and its own reasoning row. Its endpoint always follows the Stats endpoint, so the schema-or-text choice matches the stat pass.
 - **Concurrent requests (ticket 01 ruling).** With Concurrent Requests on, the stat pass waits for the pick inside the post-narration batch and every other pass goes out at once. Serial: the pick goes right before the stat pass.
 - **Not a Tool target (ticket 01 ruling).** The pick is not in the Tools tab's Offered To list, and `offeredTo` parsing does not accept it. Tools stay on the stat pass. The prompt preset gains the two pick prompts (additive shape change).
@@ -128,3 +129,20 @@ The pick costs one extra serial call before the stat pass, about 2.6 s median on
 - Tool turns: 30/30 cloud, 18/18 31B. Unreadable replies: 0.
 - Losses against the shipped full stat pass (Q9): cloud none with the reworded opening (look-vane-57 Vigor −1 was lost 3/5 before it). 31B: roles-emberwatch-31 Faith +2 lost 3/3; cap2-slime-13 Assimilation +1/+2 lost 1/3.
 - The 31B pick probe sent `promptType: "statUpdates"` through live:hosted-ai until ticket 03 deploys.
+
+### Ticket 02 end-to-end rows (pick plus narrowed stat pass against the full pass, one batch per model)
+
+| Set | Model | Arm | Exact | Gold cells | Invented | In tok/turn | Out tok/turn | Stat calls |
+|---|---|---|---|---|---|---|---|---|
+| Bundled (124) | cloud, 5 runs | full | 82.1% | 185/270 | 13 | 2245 | 64 | 100% |
+| Bundled | cloud | picked | 76.8% | 152/270 | 29 | 2097 | 37 | 69.4% |
+| Community (32) | cloud, 5 runs | full | 68.1% | 25/60 | 113 | 3548 | 254 | 100% |
+| Community | cloud | picked | 63.1% | 15/60 | 37 | 4019 | 56 | 71.9% |
+| Bundled (124) | hosted 31B, 3 runs | full | 95.2% | 159/162 | 18 | 2214 | 84 | 100% |
+| Bundled | hosted 31B | picked | 97.6% | 156/162 | 0 | 1496 | 33 | 42.5% |
+| Community (32) | hosted 31B, 3 runs | full | 79.2% | 25/36 | 3 | 3491 | 249 | 100% |
+| Community | hosted 31B | picked | 87.5% | 36/36 | 0 | 3291 | 25 | 46.9% |
+
+- Tokens per turn count every call, the pick included. Paired exact, picked − full: cloud bundled −5.3 [−9.3, −1.4], 31B bundled +2.4 [−0.1, +4.9].
+- Cloud losses are mostly entity stats the pick never names (Bram Vigor, Odette Stock, Wick Trust). Landed per Q10.
+- On the turn an endpoint first refuses the schema, the stat pass's text fallback goes out narrowed. Later turns take the text pass with no pick (Q7).

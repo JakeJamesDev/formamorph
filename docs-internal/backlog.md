@@ -594,3 +594,9 @@ One line per gap, newest last:
 - 2026-12-16 · action-list-runner · src/lib/actionListHandlers.ts:24,32,35,37,51,53,55,56,82,86,90,109,113 · 14 ConditionalExpression, OptionalChaining, StringLiteral and ArrowFunction mutants survive in lines the effort changed.
 - 2026-12-16 · action-list-runner · src/lib/inventory/panelOp.ts:8,15,18,19,24,49,52 · 17 LogicalOperator, ConditionalExpression, StringLiteral and ArrowFunction mutants survive in lines the effort changed.
 - 2026-12-16 · action-list-runner · src/lib/inventory/edit.ts:29 · 1 ArrowFunction mutant survives in lines the effort changed.
+- 2026-12-16 · stat-pick · Q5 (fails open) · When an endpoint takes the pick's schema but refuses the stat schema and the pick names only entity stats, the narrowed stat request carries no text fallback, so that turn's stat pass is lost.
+- 2026-12-16 · stat-pick · Pick readings (ticket 01 ruling) · The item-effects line on the pick's system prompt while Inventory is due was never probed.
+- 2026-12-16 · stat-pick · src/lib/statRequest.ts:127-188 · ArrayDeclaration, ConditionalExpression, LogicalOperator, EqualityOperator, MethodExpression and ArrowFunction mutants survive the per-owner keep narrowing under its colocated tests.
+- 2026-12-16 · stat-pick · src/lib/turnPipeline/pendingRequests.ts:6 · StringLiteral mutants survive the label order list ("" in place of each kind).
+- 2026-12-16 · stat-pick · src/lib/promptEndpoints.ts:74,77 · ObjectLiteral, StringLiteral and ArrowFunction mutants survive the Stat Pick endpoint-follows row.
+- 2026-12-16 · stat-pick · src/lib/turnPipeline/turnRunner.ts:139,251,256 · OptionalChaining and BooleanLiteral mutants survive the `after` wait.
