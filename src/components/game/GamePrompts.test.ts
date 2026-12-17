@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as GamePrompts from './GamePrompts';
 import {
   defaultSystemPrompt,
   defaultChoicesPrompt,
@@ -237,5 +238,15 @@ describe('markdownGuidance', () => {
   it('defines the syntax while Markdown is on and sends nothing while it is off', () => {
     expect(markdownGuidance(true)).toContain('`**text**` displays text in bold.');
     expect(markdownGuidance(false)).toBe('');
+  });
+});
+
+describe('default prompt text', () => {
+  // A doubled backslash at a line end keeps a literal "\" in the prompt instead of joining the lines.
+  it('holds no backslash before a line break in any exported prompt', () => {
+    const texts: [string, unknown][] = Object.entries(GamePrompts).flatMap(([name, value]): [string, unknown][] =>
+      value && typeof value === 'object' ? Object.entries(value).map(([key, text]): [string, unknown] => [`${name}.${key}`, text]) : [[name, value]]);
+    const strays = texts.filter(([, text]) => typeof text === 'string' && /\\\r?\n/.test(text)).map(([name]) => name);
+    expect(strays).toEqual([]);
   });
 });

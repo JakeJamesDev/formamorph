@@ -195,10 +195,10 @@ export const defaultStatPickPrompt = `You are the stat picker for an interactive
 
 ## Stats
 Each character's stats sit under their name and belong to that character: the player's character in the Player Character block, each other character present this turn in the In Scene block. The Global Stats block holds the stats that belong to no character. Current readings, with what each stat means:
-<STATS DESCRIPTION|numbers.meaning.markdown|header="Global Stats">\\
-<TRAITS DESCRIPTION|markdown|header="Global Traits">\\
-<PERSONA|withstats.summary.markdown|header="Player Character">\\
-<ENTITIES|inscene.withstats.summary.markdown|header="In Scene">\\
+<STATS DESCRIPTION|numbers.meaning.markdown|header="Global Stats">\
+<TRAITS DESCRIPTION|markdown|header="Global Traits">\
+<PERSONA|withstats.summary.markdown|header="Player Character">\
+<ENTITIES|inscene.withstats.summary.markdown|header="In Scene">\
 <NOTES|format=markdown|header="Player Notes">
 ## What to pick
 - Pick a stat only for a change you can point to in the narration: a real exertion, injury, loss, or gain, or a clear shift in how an In Scene character regards the player, picked in that character's own block.
