@@ -5,7 +5,7 @@ Spec session: item-pick — spec
 
 Before the Inventory pass, a short call names the item and money changes the turn made. An empty pick skips the Inventory pass. Any other outcome sends today's Inventory pass unchanged. The goal is fewer Formamorph AI tokens per turn, so a player's weekly allowance goes further. This is the Stat Pick pattern applied to items.
 
-Probe evidence: a scratch probe (`.scratch/inv-split/gate-probe.cli.ts` with `gate-prompt.ts` and the case file `inventory-gate-cases.json`). Ticket 01 moves it into `testing/baseline/harness/`. The cases come from private and community worlds, so the case file stays out of the repo, as the Stat Pick community cases did.
+Probe evidence: a scratch probe (`.scratch/inv-split/gate-probe.cli.ts` with `gate-prompt.ts` and the case file `inventory-gate-cases.json`). Ticket 02 moves it into `testing/baseline/harness/`. The cases come from private and community worlds, so the case file stays out of the repo, as the Stat Pick community cases did.
 
 ## Problem Statement
 
@@ -111,6 +111,18 @@ Probe rows, scratch probe, 81 cases (39 changed, 40 idle, 2 either, excluded), f
 - verb-act's idle let-throughs on the 31B: an NPC using an item on the player (consecrated oil), an NPC serving tea, an NPC handing over a board. The full pass let 15 idle turns through on the same cases.
 - Billed cost is not yet measured. Cached prompt tokens cost less, and the Inventory pass's system prefix is stable, so the billed saving may be smaller than the raw count.
 - Run times: 31B main run 27m52s (729 requests), verb-act 7m19s (243 requests); cloud verb-act 1m43s (405 requests).
+
+### Real idle share (ticket 01)
+
+Of 28,040 hosted Inventory calls from 2026-11-18 to 2026-12-18 (Gemma 4 31B, 117 subjects, ok and not retried), **about 88% were idle**, far above the ~34% break-even.
+
+- Method: the server keeps no reply text, only output tokens. An empty reply is 6–10 tokens on the server; probe replies with operations start at 41.
+- Split: ≤15 tokens 24,168 · 16–34 tokens 526 · ≥35 tokens 3,346. Idle share is 86.2% at a ≤15 cutoff and 88.1% at ≤34.
+- Stable: daily 82–93%, by client version 85–89%, by tier 87–88%.
+- Per world: not available. The usage table has no world field.
+- 102 calls hit the output cap and count as changed.
+
+At 88% idle, the 31B probe's per-turn figures (idle ~2,220 → ~870, changed ~2,260 → ~2,960) give about 0.88 × 870 + 0.12 × 2,960 ≈ 1,120 tokens per turn against ~2,230 today, roughly half.
 
 ### Wording review (2026-12-18)
 
