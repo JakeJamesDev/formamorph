@@ -32,6 +32,7 @@ import { withOptionWrites } from '@/lib/worldOptions';
 import type { GateStats } from '@/lib/traitGates';
 import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import { replayOutputRun } from '@/lib/outputRun';
+import { markLanding } from '@/lib/devScriptSlices';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { PlayState } from '@/lib/playReads';
@@ -822,6 +823,8 @@ export async function runScriptRun(at: ScriptLanding, run: ScriptAssembly, how: 
   const { mode, signal } = how;
   const { context } = at;
   const play = context.playSignal();
+  const timing = run.turn.timing ?? 'after';
+  const marked = import.meta.env.DEV ? markLanding(timing) : undefined;
   try {
     const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(run.turn) : executeReplayRun(run, how.input));
     if (!context.mounted() || play.aborted || signal?.aborted) return null;
@@ -829,5 +832,7 @@ export async function runScriptRun(at: ScriptLanding, run: ScriptAssembly, how: 
   } catch (error) {
     console.error("Error processing stat code:", error);
     return null;
+  } finally {
+    marked?.();
   }
 }

@@ -78,6 +78,8 @@ $env:E2E_PERF = '1'; npx playwright test e2e/perf --project=desktop
 
 Headless software compositing is a proxy, not a phone GPU. `E2E_PERF_THROTTLE` and `E2E_PERF_RUNS` change the throttle and the run count.
 
+`script-landing-chain.spec.ts` plays two turns on the generated many-runs world (`fixture=scriptLandingMany`: 21 runs on send, 52 at the landing). It prints the longest slice the Script Chain's recorder saw, the long tasks and the largest frame gap over each landing, and the chain and turn wall times. It fails only when the fixture's run counts drift.
+
 ## Overflow check
 
 `e2e/overflow/` checks one UI Language for text that does not fit its box. It opens every player-facing screen, dialog and tab, on both viewports, and fails on each element whose text:

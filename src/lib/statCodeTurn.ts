@@ -12,6 +12,7 @@ import {
   type StatTurnInputs, type StatWrite, type SandboxTurn, type SandboxOpening, type TraitWrite, type ValueAndMax, type SandboxMemory, type SandboxPlace, type WorldWrites,
   type SandboxMedia, type SandboxWeather,
 } from './statCodeExecutor';
+import { hookSliceRecorder, sliceRecorder } from './devScriptSlices';
 import { mergeWorldWrites } from './worldWrites';
 import { withWorldWrites } from './chainedWorld';
 import { applyInventoryOps, type ItemUse, type InventoryOp, type InventoryResult, type ItemScriptEvent } from './inventory';
@@ -1281,6 +1282,19 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
  * nested run belongs to.
  */
 async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, parent?: ActionRuns): Promise<StatCodeTurnResult> {
+  // A nested run belongs to its parent's slices.
+  if (!import.meta.env.DEV || parent) return runScriptsBody(turn, nesting, parent);
+  hookSliceRecorder();
+  const timing = turn.timing ?? 'after';
+  const end = sliceRecorder.begin(timing);
+  try {
+    return await runScriptsBody(turn, nesting, parent);
+  } finally {
+    end();
+  }
+}
+
+async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: ActionRuns): Promise<StatCodeTurnResult> {
   const action = parent ?? actionRunsOf(turn);
   const timing = turn.timing ?? 'after';
   const began = beganOf(turn);
@@ -1331,6 +1345,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     now = { ...now, state: at.state };
   };
   const runUnit = async (unit: ScriptUnit, ownerId: OwnerId) => {
+    if (import.meta.env.DEV) sliceRecorder.touch();
     const snapshot = snapshotOf(now.state, { readings: planNow().readings });
     // A replayed unit holds its saved writes already and runs no script.
     if (unit.writes) {
@@ -1366,6 +1381,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     if (kept) outputWrites.push(kept);
     if (!turn.choicesOnly) warnDroppedWrites(whoRan(unit), result);
     if (landsAnything(writes)) await land(unit, writes, snapshot);
+    if (import.meta.env.DEV) sliceRecorder.touch();
   };
   for (const unit of [...replayed, ...triggers]) await runUnit(unit, null);
   // Every script's place is fixed from the start, so one switched on runs only if it is lower than the one that

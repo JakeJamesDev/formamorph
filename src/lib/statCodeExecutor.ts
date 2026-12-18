@@ -11,6 +11,7 @@ import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
 import { clamp } from './utils';
 import { activeDescriptor } from './statContext';
 import { runInSandbox, type SandboxEngine, type SandboxHostFunction } from './scriptSandbox';
+import { sliceRecorder } from './devScriptSlices';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -3365,6 +3366,7 @@ export const executeStatCode = async (
       `  ${CHOICES_AT_END}(turn.choices), ${STRINGIFY}(${OPTIONS_GLOBAL})];`,
     ].join('\n');
 
+    if (import.meta.env.DEV) sliceRecorder.program(program.length);
     return await runInSandbox(program, ({ vm, result, consoleOutput, timedOut }): StatCodeResult => {
       if (canceled) return { value: null, error: 'The player closed the prompt', kind: 'canceled' };
       if (result.error) {

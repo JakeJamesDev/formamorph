@@ -13,3 +13,4 @@ Model rationale: Only a player on real hardware can judge it.
 
 For you: on Fantasy Futanari, the page keeps drawing on send and when choices show, and the avatar never snaps.
 For you: on both worlds, a turn's added length feels acceptable (Q9).
+For you: ticket 01 added no spring-bone sub-step and took no per-frame sample. If hair or skirt still flings after a long stall, the 0.1 s step needs sub-stepping (a follow-up to ticket 01).

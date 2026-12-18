@@ -3,6 +3,8 @@ import {
   type QuickJSAsyncContext, type QuickJSAsyncWASMModule, type QuickJSContext, type QuickJSHandle, type QuickJSWASMModule,
 } from 'quickjs-emscripten';
 
+import { sliceRecorder } from './devScriptSlices';
+
 // Untrusted scripts get a fresh QuickJS runtime per run: no page globals, a timeout interrupt, memory and stack caps.
 const EXECUTION_TIMEOUT_MS = 1000;
 const MEMORY_LIMIT_BYTES = 16 * 1024 * 1024;
@@ -49,9 +51,17 @@ export async function runInSandbox<T>(
   // eslint-disable-next-line no-restricted-syntax -- an engine id
   engine: SandboxEngine = 'sync',
 ): Promise<T> {
-  if (engine === 'sync') return runOn(await loadQuickJS(), program, read, hostFunctions, engine);
+  if (import.meta.env.DEV) sliceRecorder.touch();
+  if (engine === 'sync') {
+    const QuickJS = await loadQuickJS();
+    if (import.meta.env.DEV) sliceRecorder.touch();
+    return runOn(QuickJS, program, read, hostFunctions, engine);
+  }
   const QuickJS = await loadAsyncQuickJS();
-  const run = () => runOn(QuickJS, program, read, hostFunctions, engine);
+  const run = () => {
+    if (import.meta.env.DEV) sliceRecorder.touch();
+    return runOn(QuickJS, program, read, hostFunctions, engine);
+  };
   const turn = asyncTurn.then(run, run);
   asyncTurn = turn.catch(() => undefined);
   return turn;
@@ -95,19 +105,23 @@ async function runOn<T>(
       const handle = asyncVm
         ? asyncVm.newAsyncifiedFunction(name, async (...args) => {
           const started = Date.now();
+          const hosted = import.meta.env.DEV ? sliceRecorder.hostCall() : undefined;
           try {
             return await fn(vm, ...args);
           } finally {
+            hosted?.();
             deadline += Date.now() - started;
           }
         })
         : vm.newFunction(name, (...args) => {
           const started = Date.now();
+          const hosted = import.meta.env.DEV ? sliceRecorder.hostCall() : undefined;
           try {
             const returned = fn(vm, ...args);
             if (returned instanceof Promise) throw new Error(`${name} returned a promise on the sync engine`);
             return returned;
           } finally {
+            hosted?.();
             deadline += Date.now() - started;
           }
         });
@@ -115,7 +129,9 @@ async function runOn<T>(
       handle.dispose();
     }
 
+    const evalStart = import.meta.env.DEV ? performance.now() : 0;
     const result = asyncVm ? await asyncVm.evalCodeAsync(program) : vm.evalCode(program);
+    if (import.meta.env.DEV) sliceRecorder.evaluated(performance.now() - evalStart);
     try {
       return read({ vm, result, consoleOutput, timedOut, engine });
     } finally {
