@@ -1162,6 +1162,15 @@ export function withSchemaRejected(stored: ReasoningCapability | null): Reasonin
   });
 }
 
+/** Whether two records give the same answers from the same sources. */
+export function sameReasoningCapability(a: ReasoningCapability, b: ReasoningCapability): boolean {
+  const sameLevels = a.levels === b.levels
+    || (!!a.levels && !!b.levels && a.levels.length === b.levels.length && a.levels.every((level, i) => level === b.levels?.[i]));
+  return sameLevels && a.dialect === b.dialect && CAPABILITY_QUESTIONS.every((question) => (
+    a.sources[question] === b.sources[question] && (question === 'levels' || question === 'dialect' || a[question] === b[question])
+  ));
+}
+
 /**
  * Folds a fresh resolve onto a stored record. Each question takes the fresh answer where the resolve has
  * one and keeps the stored answer otherwise, so a source that just spoke outranks whatever the cache held.

@@ -26,7 +26,7 @@ import { useStoreSlice } from './storeSlice';
 import { pageOn } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
 import { backfillEntityStats, entityStatDeltas } from '../lib/entityStats';
-import { useStatDeltas, type StatDeltas } from '../lib/useStatDeltas';
+import { useShownStatDeltas, useStatDeltaTimers, type FollowedStatDeltas, type StatDeltaCalls, type StatDeltas } from '../lib/useStatDeltas';
 import { logTo } from '../lib/playthroughWrites';
 import { trackRuntimeIds } from '../lib/followerBook';
 import { registerDevHook } from '../lib/devRouter';
@@ -91,7 +91,6 @@ const useOwnSlice = <K extends keyof PlaythroughState>(store: PlaythroughStore, 
 /** The library persona, read live: its copies bind to this world's blueprints, its stat Links resolve against them. */
 function useProvideLibraryPersona(store: PlaythroughStore) {
   const personaRef = useOwnSlice(store, 'personaRef');
-  const entityStats = useOwnSlice(store, 'entityStats');
   const { entity: storedPersona, pending: personaPending } = useLibraryEntity(
     personaRef?.source === 'library' ? personaRef.entityId : null,
   );
@@ -113,14 +112,21 @@ function useProvideLibraryPersona(store: PlaythroughStore) {
   // load backfills the world's.
   useEffect(() => {
     if (personaRef?.source !== 'library' || !libraryPersona) return;
-    store.set('entityStats', (prev) => backfillEntityStats(prev, [libraryPersona]));
-  }, [store, personaRef, libraryPersona, entityStats]);
+    // A subscription, not a slice read, so a stat write renders no provider.
+    let seen: PlaythroughState['entityStats'];
+    // An updater, so a write queued behind an open draft backfills the stats that draft lands.
+    const backfill = () => {
+      store.set('entityStats', (prev) => backfillEntityStats(prev, [libraryPersona]));
+      seen = store.get('entityStats');
+    };
+    backfill();
+    return store.subscribe(() => { if (store.get('entityStats') !== seen) backfill(); });
+  }, [store, personaRef, libraryPersona]);
   return useMemo(() => ({ libraryPersona, personaPending }), [libraryPersona, personaPending]);
 }
 
 /** The play effects that follow the store: the turn activity, the library additions and the dev hooks. */
 function usePlayFollowers(store: PlaythroughStore) {
-  const isWaitingForAI = useOwnSlice(store, 'isWaitingForAI');
   const discoveredEntities = useOwnSlice(store, 'discoveredEntities');
   const runtimeDictionaries = useOwnSlice(store, 'runtimeDictionaries');
   const { dictionaries: worldBooks } = useGameData();
@@ -130,8 +136,12 @@ function usePlayFollowers(store: PlaythroughStore) {
   // Added characters' and library books' placeholders join the session's set, and their Wildcards are drawn.
   useEffect(() => { setSessionLibraryAdditions(added, libraryDictionaries); }, [added, libraryDictionaries, setSessionLibraryAdditions]);
   // Formaquestion holds its Send while a turn generates. Leaving the game ends the turn.
-  useEffect(() => { turnActivity.set(isWaitingForAI); }, [isWaitingForAI]);
-  useEffect(() => () => turnActivity.set(false), []);
+  useEffect(() => {
+    const follow = () => turnActivity.set(store.get('isWaitingForAI'));
+    follow();
+    const stop = store.subscribe(follow);
+    return () => { stop(); turnActivity.set(false); };
+  }, [store]);
   // The live thought is module state; the next game must not open on this one's.
   useEffect(() => () => setLiveReasoning({ text: "", ms: 0, active: false }), []);
   useEffect(() => {
@@ -149,15 +159,9 @@ function usePlayFollowers(store: PlaythroughStore) {
   }, [store]);
 }
 
-/** Every live chip and band, with their timers. Entity rows follow the turn's entity deltas; the global ones are written. */
-function useProvideStatDeltas(store: PlaythroughStore): StatDeltas {
-  const statDeltaState = useOwnSlice(store, 'statDeltas');
-  const entityStats = useOwnSlice(store, 'entityStats');
-  const baseline = useOwnSlice(store, 'entityStatBaseline');
-  const entityStatChanges = useMemo(() => entityStatDeltas(entityStats ?? EMPTY_STATS, baseline ?? EMPTY_STATS), [entityStats, baseline]);
-  // A stats updater runs at its write, so a regen `add` after it reads the changes it filled.
-  return useStatDeltas(store, statDeltaState, entityStatChanges);
-}
+/** Each entity owner's change this turn, from the held entity stats over the turn's baseline. */
+const followedDeltas = (entityStats: PlaythroughState['entityStats'], baseline: PlaythroughState['entityStatBaseline']): FollowedStatDeltas =>
+  entityStatDeltas(entityStats ?? EMPTY_STATS, baseline ?? EMPTY_STATS);
 
 /** The game's save and load calls; the playthrough lives in the Playthrough Store and the UI state in the Game View Store. */
 function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearStatDeltas: () => void) {
@@ -165,10 +169,9 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
   const { statGroups: worldStatGroups, supporterCopy: worldSupporterCopy, worldId: openWorldId } = useGameData();
   const logsEndRef = useRef<HTMLDivElement>(null);
 
-  // Log lines carry the clock this render holds.
-  const gameTime = useOwnSlice(store, 'gameTime');
-  /** Log something that happened to the app rather than in the story; shown without a timestamp. */
-  const addSystemLogEntry = useStableCallback((entry: string) => logTo(store, entry, 'system', gameTime));
+  /** Log something that happened to the app rather than in the story; shown without a timestamp. `at` is the clock
+   *  it carries, the store's when omitted. */
+  const addSystemLogEntry = useStableCallback((entry: string, at: number = store.get('gameTime')) => logTo(store, entry, 'system', at));
 
   /** The state snapshot of the store's state `s`, stamped now, on the page `s` shows. */
   const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => buildStateSnapshot(s, {
@@ -309,11 +312,11 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     return true;
   }, [store, view, restoreFailed, afterRestore, setPlaceholderRolls]);
 
-  /** Shows what a load reported. */
-  const showLoadNotice = useCallback((notice: LoadNotice) => {
+  /** Shows what a load reported; a log line carries the clock `at`. */
+  const showLoadNotice = useCallback((notice: LoadNotice, at: number) => {
     switch (notice.kind) {
       case 'lockedFormat': offerContentUpdate('save', notice.format); return;
-      case 'orphansRemoved': addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: notice.count })); return;
+      case 'orphansRemoved': addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: notice.count }), at); return;
       case 'legacyConverted':
         toast.success(i18n.t(($) => $.game.gameLog.converted), {
           position: "top-right", autoClose: 3000, hideProgressBar: false, closeOnClick: true, pauseOnHover: true, draggable: true,
@@ -327,7 +330,7 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
         console.error('Error loading game after conversion failure:', notice.error);
         const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
         toastError(notice.error, { headline: loadFailed });
-        addSystemLogEntry(loadFailed);
+        addSystemLogEntry(loadFailed, at);
         return;
       }
       default: notice satisfies never;
@@ -345,12 +348,14 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     const world: SaveWorld = {
       locations, worldStats, worldEntities, vrmStore, items, ownerStatTraits, connections, entityOn, effects, statGroups: worldStatGroups,
     };
+    // The load's log lines carry the clock the game had when the load started.
+    const clock = store.get('gameTime');
     try {
       // IndexedDB returns dynamically-shaped data; the codec reads its form.
       const savedData = await getSaveRecord(saveId) as SaveObject | null;
 
       if (!savedData) {
-        addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData));
+        addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData), clock);
         return false;
       }
       const form = storedFormOf(savedData);
@@ -375,16 +380,17 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
         if (progressToast !== undefined) toast.dismiss(progressToast);
       }
       const { playthrough, notices } = decoded;
-      notices.filter(shownBeforeRestore).forEach(showLoadNotice);
+      const show = (notice: LoadNotice) => showLoadNotice(notice, clock);
+      notices.filter(shownBeforeRestore).forEach(show);
       const shownAfterRestore = notices.filter((n) => !shownBeforeRestore(n));
       if (!playthrough) {
-        shownAfterRestore.forEach(showLoadNotice);
+        shownAfterRestore.forEach(show);
         return false;
       }
       const success = applyLoaded(playthrough, locations);
       if (success) {
-        addSystemLogEntry(loadedLine(recordName, notices.some((n) => n.kind === 'conversionFailed')));
-        shownAfterRestore.forEach(showLoadNotice);
+        addSystemLogEntry(loadedLine(recordName, notices.some((n) => n.kind === 'conversionFailed')), clock);
+        shownAfterRestore.forEach(show);
         view.set('saveLoads', (n) => n + 1);
       }
       return success;
@@ -392,10 +398,10 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
       console.error('Error loading game:', error);
       const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
       toastError(error, { headline: loadFailed });
-      addSystemLogEntry(loadFailed);
+      addSystemLogEntry(loadFailed, clock);
       return false;
     }
-  }, [view, applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
+  }, [store, view, applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
 
   useEffect(() => terminateWorker, []);
 
@@ -473,18 +479,6 @@ export const useLibraryPersona = (): LibraryPersona => {
   return value;
 };
 
-const StatDeltasContext = createContext<StatDeltas | null>(null);
-
-/** The bar deltas as the rows read them, and their calls. */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export const useStatDeltaBars = (): StatDeltas => {
-  const value = useContext(StatDeltasContext);
-  if (!value) throw new Error('useStatDeltaBars must be used within a GameplayProvider');
-  return value;
-};
-
-/** The bar delta calls alone; their value holds still while the deltas change. */
-export type StatDeltaCalls = Pick<StatDeltas, 'settle' | 'drain' | 'drop' | 'timeChips' | 'clear'>;
 const StatDeltaCallsContext = createContext<StatDeltaCalls | null>(null);
 
 /** The bar delta calls, for a reader that shows no delta. */
@@ -495,6 +489,18 @@ export const useStatDeltaCalls = (): StatDeltaCalls => {
   return value;
 };
 
+/** The bar deltas as the rows read them, and their calls. The reader follows the delta slices itself. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const useStatDeltaBars = (): StatDeltas => {
+  const store = usePlaythroughStore();
+  const calls = useStatDeltaCalls();
+  const state = useOwnSlice(store, 'statDeltas');
+  const entityStats = useOwnSlice(store, 'entityStats');
+  const baseline = useOwnSlice(store, 'entityStatBaseline');
+  const followed = useMemo(() => followedDeltas(entityStats, baseline), [entityStats, baseline]);
+  return useShownStatDeltas(state, followed, calls);
+};
+
 /** Provides the game's stores, its calls (see `useGameplay`) and the owners the stores cannot hold; terminates the
  *  save-conversion worker on unmount. */
 export const GameplayProvider = ({ children }: { children: ReactNode }) => {
@@ -503,24 +509,21 @@ export const GameplayProvider = ({ children }: { children: ReactNode }) => {
   const ttsEngine = useTtsPlayback(viewStore);
   const libraryPersona = useProvideLibraryPersona(store);
   usePlayFollowers(store);
-  const statDeltas = useProvideStatDeltas(store);
-  const { settle, drain, drop, timeChips, clear } = statDeltas;
-  const statDeltaCalls = useMemo(() => ({ settle, drain, drop, timeChips, clear }), [settle, drain, drop, timeChips, clear]);
-  const value = useProvideGameplay(store, viewStore, clear);
+  // A drain reads the totals when it runs.
+  const statDeltaCalls = useStatDeltaTimers(store, () => followedDeltas(store.get('entityStats'), store.get('entityStatBaseline')));
+  const value = useProvideGameplay(store, viewStore, statDeltaCalls.clear);
 
   return (
     <PlaythroughStoreContext.Provider value={store}>
       <GameViewStoreContext.Provider value={viewStore}>
         <LibraryPersonaContext.Provider value={libraryPersona}>
-          <StatDeltasContext.Provider value={statDeltas}>
-            <StatDeltaCallsContext.Provider value={statDeltaCalls}>
-              <TtsEngineContext.Provider value={ttsEngine}>
-                <GameplayContext.Provider value={value}>
-                  {children}
-                </GameplayContext.Provider>
-              </TtsEngineContext.Provider>
-            </StatDeltaCallsContext.Provider>
-          </StatDeltasContext.Provider>
+          <StatDeltaCallsContext.Provider value={statDeltaCalls}>
+            <TtsEngineContext.Provider value={ttsEngine}>
+              <GameplayContext.Provider value={value}>
+                {children}
+              </GameplayContext.Provider>
+            </TtsEngineContext.Provider>
+          </StatDeltaCallsContext.Provider>
         </LibraryPersonaContext.Provider>
       </GameViewStoreContext.Provider>
     </PlaythroughStoreContext.Provider>

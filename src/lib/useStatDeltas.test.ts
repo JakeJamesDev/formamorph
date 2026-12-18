@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { CHIP_MS, DRAIN_MS, FADE_MS, NO_DELTAS, rowDelta, useStatDeltas, type FollowedStatDeltas } from './useStatDeltas';
+import {
+  CHIP_MS, DRAIN_MS, FADE_MS, NO_DELTAS, rowDelta, useShownStatDeltas, useStatDeltaTimers, type FollowedStatDeltas, type StatDeltaCell,
+} from './useStatDeltas';
 import { createSliceStore } from './sliceStore';
 import { deltasAdded, deltasHeld, deltasShown, NO_STAT_DELTAS } from './statDeltaState';
 import type { OwnerId } from './scope';
 
 const ASH = 'ash';
 
+/** The calls over `cell` and the rows' view of it, as the provider and a row reader split them. */
+function useStatDeltas(cell: StatDeltaCell & { subscribe: (listener: () => void) => () => void }, followed: FollowedStatDeltas) {
+  const followedRef = useRef(followed);
+  followedRef.current = followed;
+  const calls = useStatDeltaTimers(cell, () => followedRef.current);
+  return useShownStatDeltas(useSyncExternalStore(cell.subscribe, () => cell.get('statDeltas')), followed, calls);
+}
+
 let store = createSliceStore({ statDeltas: NO_STAT_DELTAS });
 let hook: { result: { current: ReturnType<typeof useStatDeltas> } };
 const setup = (initial: FollowedStatDeltas = {}) => {
   store = createSliceStore({ statDeltas: NO_STAT_DELTAS });
   const rendered = renderHook(
-    ({ followed }: { followed: FollowedStatDeltas }) => useStatDeltas(store, useSyncExternalStore(store.subscribe, () => store.get('statDeltas')), followed),
+    ({ followed }: { followed: FollowedStatDeltas }) => useStatDeltas(store, followed),
     { initialProps: { followed: initial } },
   );
   hook = rendered;
@@ -112,7 +122,7 @@ describe('useStatDeltas', () => {
 
   it('times out chips a land step showed, and keeps the band', () => {
     const store = createSliceStore({ statDeltas: NO_STAT_DELTAS });
-    const { result } = renderHook(() => useStatDeltas(store, useSyncExternalStore(store.subscribe, () => store.get('statDeltas')), {}));
+    const { result } = renderHook(() => useStatDeltas(store, {}));
     act(() => store.set('statDeltas', (prev) => deltasShown(prev, null, { health: -5 })));
     act(() => result.current.timeChips());
     wait(CHIP_MS - 1);

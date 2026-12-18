@@ -80,7 +80,7 @@ import type { ParagraphLimit } from '../lib/outputLength';
 import {
   resolveReasoningCapability, storedAfterResolve, withSchemaRejected, reasoningRereadsPerSession, isReasoningEngaged, parseReasoningSetting,
   parsePromptReasoningSetting, resolveReasoningSetting, resolvePromptReasoningSetting, DEFAULT_REASONING_SETTING,
-  parseReasoningCapability, reasoningNeedsResolve, reasoningAwaitingProof, UNKNOWN_REASONING_CAPABILITY,
+  parseReasoningCapability, reasoningNeedsResolve, reasoningAwaitingProof, sameReasoningCapability, UNKNOWN_REASONING_CAPABILITY,
   type PromptReasoning, type ReasoningSetting, type PromptReasoningSetting, type ReasoningCapability,
   type ReasoningEffortField,
 } from '../lib/reasoningEffort';
@@ -794,6 +794,8 @@ function useProvideSettings() {
   /** One record into the cache, dropping the oldest entry once the cache is over its cap. */
   const storeCapability = useCallback(
     (cache: Record<string, ReasoningCapability>, sig: string, record: ReasoningCapability) => {
+      // A record the cache already holds keeps the cache, so no settings reader renders.
+      if (cache[sig] && sameReasoningCapability(cache[sig], record)) return cache;
       const next = { ...cache, [sig]: record };
       const keys = Object.keys(next);
       if (keys.length > REASONING_CACHE_CAP) delete next[keys[0]];
@@ -821,7 +823,8 @@ function useProvideSettings() {
 
   // What each endpoint-and-model pair's last answering reply showed. A ref, so recording one re-renders nothing.
   const reasoningObservationsRef = useRef<Record<string, ReasoningObservation>>({});
-  const [reasoningObserved, setReasoningObserved] = useState(0);
+  // Re-runs the observation resolve with the latest render's values; set beside that resolve below.
+  const resolveObservationRef = useRef<() => void>(() => {});
 
   /**
    * Records what one reply showed about its model's reasoning, keyed by the endpoint and model that answered.
@@ -846,7 +849,7 @@ function useProvideSettings() {
     // field both read as reasoning, so without this the second kind never wakes the resolve.
     const proved = observation.sawSeparateReasoning && !prior?.sawSeparateReasoning;
     reasoningObservationsRef.current[sig] = observation;
-    if (answer !== before || proved) setReasoningObserved((n) => n + 1);
+    if (answer !== before || proved) resolveObservationRef.current();
   }, []);
 
   /** Records that an endpoint-and-model pair refused a JSON-schema response format, so its stat requests take the text pass. */
@@ -1094,9 +1097,11 @@ function useProvideSettings() {
   // A reply that settled the reasons question re-runs the chain with that observation in hand, so the Native
   // Reasoning controls follow what the player can see happening without a reload. Once per signature and
   // answer, and only where a reply is allowed to correct the source that answered.
+  // A reply calls the resolve directly rather than through state, so recording one renders no settings reader.
   const observedSignatures = useRef(new Set<string>());
-  useEffect(() => {
-    if (hostedActive || !reasoningEngaged) return;
+  const stopObservationResolve = useRef<(() => void) | undefined>(undefined);
+  const resolveObservation = (): (() => void) | undefined => {
+    if (hostedActive || !reasoningEngaged) return undefined;
     const sig = reasoningCapabilitySig;
     const observation = reasoningObservationsRef.current[sig];
     const answer = observationAnswer(observation);
@@ -1105,9 +1110,9 @@ function useProvideSettings() {
     // alone. So such a reply gets its resolve even where an advertisement or the catalog already answered
     // reasons, and the key carries the proof so an earlier inline reply has not already spent it.
     const proves = observation?.sawSeparateReasoning === true && reasoningAwaitingProof(reasoningCapability);
-    if (!proves && (answer === null || !observationMayCorrect(reasoningCapability))) return;
+    if (!proves && (answer === null || !observationMayCorrect(reasoningCapability))) return undefined;
     const key = `${sig}|${answer}|${observation?.sawSeparateReasoning ?? false}`;
-    if (observedSignatures.current.has(key)) return;
+    if (observedSignatures.current.has(key)) return undefined;
     observedSignatures.current.add(key);
     const controller = new AbortController();
     void resolveReasoningCapability(
@@ -1118,10 +1123,20 @@ function useProvideSettings() {
       if (record && !controller.signal.aborted) cacheReasoningCapability(sig, record);
     }).catch(() => { /* an unreachable endpoint surfaces as a request failure, not here */ });
     return () => controller.abort();
+  };
+  // A new run, from either path, aborts the one in flight.
+  resolveObservationRef.current = () => {
+    stopObservationResolve.current?.();
+    stopObservationResolve.current = resolveObservation();
+  };
+  useEffect(() => {
+    // The ref runs this render's resolve; these are what it reads.
+    resolveObservationRef.current();
   }, [
-    hostedActive, reasoningObserved, reasoningEngaged, reasoningCapabilitySig, reasoningCapability,
+    hostedActive, reasoningEngaged, reasoningCapabilitySig, reasoningCapability,
     activeEndpointUrl, activeApiToken, activeModelName, activeServed.id, cacheReasoningCapability,
   ]);
+  useEffect(() => () => stopObservationResolve.current?.(), []);
 
   const verbatimMap = useMemo(() => activeVerbatim(effectiveStore), [effectiveStore]);
   const globalForSampler = useCallback(

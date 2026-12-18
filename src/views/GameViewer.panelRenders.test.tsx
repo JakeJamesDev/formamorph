@@ -2,6 +2,10 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { memo, useId, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameViewStore } from '@/contexts/GameViewStoreContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { usePlaythroughStore } from '@/contexts/GameplayContext';
+import type { PlaythroughStore } from '@/lib/playthroughState';
+import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { settleSides } from '@/test/sideMotion';
@@ -11,7 +15,7 @@ import type { PlayerStat, Trait, World } from '@/types';
 // The render guard. A wrapper counts each run of a panel's own function inside the memo boundary. A count
 // outside it rises on every game view render, so it could never read zero. A descendant's own render is not
 // counted. Counts are per mounted panel instance.
-const { renders, viewRuns } = vi.hoisted(() => ({ renders: new Map<string, number>(), viewRuns: { n: 0 } }));
+const { renders, viewRuns, providerRuns } = vi.hoisted(() => ({ renders: new Map<string, number>(), viewRuns: { n: 0 }, providerRuns: { gameplay: 0, settings: 0 } }));
 
 vi.mock('@/hooks/useLoopingAudio', () => ({ useLoopingAudio: () => {} }));
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -47,6 +51,18 @@ vi.mock('@/contexts/GameActionsContext', async (importOriginal) => {
   };
 });
 
+// The Gameplay provider calls `useTtsPlayback` once in its own function, so each call is one provider render.
+vi.mock('@/lib/useTtsPlayback', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/useTtsPlayback')>();
+  return {
+    ...actual,
+    useTtsPlayback: (...args: Parameters<typeof actual.useTtsPlayback>) => {
+      providerRuns.gameplay += 1;
+      return actual.useTtsPlayback(...args);
+    },
+  };
+});
+
 /** The device's layout. */
 const device = vi.hoisted(() => ({ mobile: false, listeners: new Set<() => void>() }));
 vi.mock('@/lib/useIsMobile', async (original) => ({
@@ -67,7 +83,8 @@ const toggleKeen = (ids: string[]) => (ids.includes(keen.id) ? ids.filter((id) =
 
 let live: TestGameplay | null = null;
 let view: GameViewStore | null = null;
-const Probe = () => { live = useTestGameplay(); view = useGameViewStore(); return null; };
+let playStore: PlaythroughStore | null = null;
+const Probe = () => { live = useTestGameplay(); view = useGameViewStore(); playStore = usePlaythroughStore(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -217,3 +234,81 @@ describe('the panel render guard', () => {
     });
   }
 });
+
+// A turn landing: the choices land with the turn commit, then the turn's wait ends. The game view reads neither.
+describe('the turn landing', () => {
+  afterEach(() => { cleanup(); live = null; view = null; playStore = null; localStorage.clear(); });
+
+  /** Counts Settings provider renders: its value is a new object on each one. */
+  let lastSettings: unknown = null;
+  const SettingsReader = () => {
+    const settings = useSettings();
+    if (settings !== lastSettings) { providerRuns.settings += 1; lastSettings = settings; }
+    return null;
+  };
+
+  /** Sends `action` and waits until the turn's choices show and the input box opens. */
+  async function playTurn(action: string, choice: string) {
+    const box = screen.getByPlaceholderText(/Type your action/);
+    fireEvent.change(box, { target: { value: action } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(choice);
+    await waitFor(() => expect(box).toBeEnabled());
+  }
+
+  it('renders no game view and no Gameplay or Settings provider', async () => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+    localStorage.setItem('FORMAMORPH_choicesEnabled', 'true');
+    mountedAt = Date.now();
+    renderGameViewer(world(), { inGameplay: <><Probe /><SettingsReader /></>, initialTraits: [keen.id] });
+    await screen.findByPlaceholderText(/Type your action/);
+    let turn = 0;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
+      const system = messages.find((m) => m.role === 'system')?.content ?? '';
+      if (system.includes('player choice writer')) return sseResponse(sseReply(`1. Ring bell ${turn}\n2. Wait at the dock`));
+      return sseResponse(sseReply('The ferry bell rings twice across the water.'));
+    }));
+    await wait(Math.max(0, MOUNT_SETTLE_MS - (Date.now() - mountedAt)));
+    // The first turn's requests teach the app the endpoint's capabilities, once per endpoint; the second turn
+    // lands as every later one does.
+    turn = 1;
+    await playTurn('I walk the pier.', 'Ring bell 1');
+    await settle();
+
+    const store = playStore;
+    if (!store) throw new Error('no playthrough store yet');
+    let cleared = false;
+    let atLanding: { view: number; gameplay: number; settings: number } | null = null;
+    // The count starts at the choices write, before React renders it.
+    const stop = store.subscribe(() => {
+      const choices = store.get('choices');
+      if (choices.length === 0) cleared = true;
+      else if (cleared && atLanding === null) atLanding = { view: viewRuns.n, ...providerRuns };
+    });
+    try {
+      turn = 2;
+      await playTurn('I ring the bell.', 'Ring bell 2');
+      await settleCounting();
+    } finally {
+      stop();
+    }
+    if (atLanding === null) throw new Error('the choices never landed');
+    const { view: views, gameplay, settings } = atLanding;
+    // Each counter saw the mount, so a zero below is a quiet provider, not a dead count point.
+    expect(Math.min(views, gameplay, settings), 'renders counted at mount').toBeGreaterThan(0);
+    expect({ view: viewRuns.n - views, gameplay: providerRuns.gameplay - gameplay, settings: providerRuns.settings - settings }, 'renders at the turn landing')
+      .toEqual({ view: 0, gameplay: 0, settings: 0 });
+  });
+});
+
+/** Waits until the game view stays quiet for a full window, keeping its count. */
+async function settleCounting() {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const before = viewRuns.n;
+    await wait(120);
+    if (viewRuns.n === before) return;
+  }
+  throw new Error('the game view never went quiet');
+}

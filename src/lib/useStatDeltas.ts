@@ -46,13 +46,15 @@ const shown = (s: StatDeltaState, followed: FollowedStatDeltas) => ({
   held: following(s.held, followed),
 });
 
+/** The bar delta calls: the chip and drain timers over `cell`. */
+export type StatDeltaCalls = Pick<StatDeltas, 'settle' | 'drain' | 'drop' | 'timeChips' | 'clear'>;
+
 /**
- * The live change feedback of every scope's stat rows: the chip, the held band and the draining band, with
- * their timers. The state is `cell`'s, and `state` is it as this render holds it. Event scopes (global scope) write through the calls. Followed owners take `followed`, each
- * owner's change this turn, as their band, and as their chip while a chip write keeps the chips open. Read in
- * the render that moves them, so a followed row never paints a frame behind its value.
+ * The calls that move every scope's chips and bands, with their timers. The state is `cell`'s. Event scopes
+ * (global scope) write through the calls. `followed` reads each followed owner's change this turn when a call
+ * runs; a drain freezes it as the bands and chips. Every call keeps one identity per `cell`.
  */
-export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, followed: FollowedStatDeltas): StatDeltas {
+export function useStatDeltaTimers(cell: StatDeltaCell, followed: () => FollowedStatDeltas): StatDeltaCalls {
   const followedRef = useRef(followed);
   followedRef.current = followed;
   // One timer for the chips: the 10 s clear or the submit fade, whichever was set last.
@@ -74,8 +76,8 @@ export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, follow
   const settle = useCallback(() => write(deltasSettled), [write]);
 
   const drain = useCallback(() => {
-    // The totals as this render read them, before the turn's new baseline zeroes them.
-    const totals = followedRef.current;
+    // The totals before the turn's new baseline zeroes them.
+    const totals = followedRef.current();
     const now = shown(cell.get('statDeltas'), totals);
     if (anyMoved(now.held)) {
       write((prev) => ({ ...prev, draining: shown(prev, totals).held, held: NO_DELTAS }));
@@ -104,12 +106,18 @@ export function useStatDeltas(cell: StatDeltaCell, state: StatDeltaState, follow
     write(() => NO_STAT_DELTAS);
   }, [write]);
 
+  return useMemo(() => ({ settle, drain, drop, timeChips: startChipTimer, clear }), [settle, drain, drop, startChipTimer, clear]);
+}
+
+/**
+ * The bar deltas as the rows read them, with `calls`. Followed owners take `followed`, each owner's change this
+ * turn, as their band, and as their chip while a chip write keeps the chips open. Read in the render that moves
+ * them, so a followed row never paints a frame behind its value.
+ */
+export function useShownStatDeltas(state: StatDeltaState, followed: FollowedStatDeltas, calls: StatDeltaCalls): StatDeltas {
   const { recent, held } = useMemo(() => shown(state, followed), [state, followed]);
   const { fading, draining } = state;
-  return useMemo(
-    () => ({ recent, fading, held, draining, settle, drain, drop, timeChips: startChipTimer, clear }),
-    [recent, fading, held, draining, settle, drain, drop, startChipTimer, clear],
-  );
+  return useMemo(() => ({ recent, fading, held, draining, ...calls }), [recent, fading, held, draining, calls]);
 }
 
 const NONE: Record<string, number> = {};

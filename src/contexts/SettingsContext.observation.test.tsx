@@ -238,3 +238,27 @@ describe('a vLLM server proving it separates its reasoning', () => {
     expect(view.result.current.reasoningCapability?.budget).toBe(true);
   });
 });
+
+describe('a reply that teaches what the cache already holds', () => {
+  it('renders no settings reader, though the resolve still runs', async () => {
+    const reply = () => [{ url: `${ENDPOINT}/chat/completions`, model: MODEL }, 'The player wants the door opened.', 'You open the door.', 'high'] as const;
+    // A first session learns the record and keeps it.
+    const first = await engagedSettings();
+    await act(async () => { first.result.current.noteReasoningReply(...reply()); });
+    await waitFor(() => expect(first.result.current.reasoningCapability?.reasons).toBe(true));
+    first.unmount();
+
+    // The next session's first reply shows the same thing.
+    let renders = 0;
+    const next = renderHook(() => { renders += 1; return useSettings(); }, { wrapper });
+    await waitFor(() => expect(next.result.current.reasoningCapability?.reasons).toBe(true));
+    await act(async () => { next.result.current.setNativeReasoning({ enabled: true, level: 'high' }); });
+    const before = renders;
+    const asked = silentFetch.mock.calls.length;
+    await act(async () => { next.result.current.noteReasoningReply(...reply()); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+    expect(silentFetch.mock.calls.length, 'the resolve asked the endpoint').toBeGreaterThan(asked);
+    expect(renders - before, 'settings reader renders').toBe(0);
+    expect(next.result.current.reasoningCapability?.reasons).toBe(true);
+  });
+});
