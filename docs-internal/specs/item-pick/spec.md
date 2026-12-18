@@ -1,11 +1,12 @@
 # Spec: Item Pick
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-18, tickets 01–03, last landing 5075a5a44 (server 72fa1ed8db). Review: spec text corrected; one comment fixed in ea10d7781. Closed red: src/App.screenFocus.shell.test.tsx (2 tests fail under full-suite load and pass alone; not Item Pick code). 10 mutant gaps deferred to the backlog.
 Spec session: item-pick — spec
 
 Before the Inventory pass, a short call names the item and money changes the turn made. An empty pick skips the Inventory pass. Any other outcome sends today's Inventory pass unchanged. The goal is fewer Formamorph AI tokens per turn, so a player's weekly allowance goes further. This is the Stat Pick pattern applied to items.
 
-Probe evidence: a scratch probe (`.scratch/inv-split/gate-probe.cli.ts` with `gate-prompt.ts` and the case file `inventory-gate-cases.json`). Ticket 02 moves it into `testing/baseline/harness/`. The cases come from private and community worlds, so the case file stays out of the repo, as the Stat Pick community cases did.
+Probe evidence: `testing/baseline/harness/item-pick-probe.cli.ts` (sampled) and `item-pick-lik.cli.ts` (P(skip)), which read the app's prompt. They started as a scratch probe; ticket 02 moved them into the harness. The case file stays untracked. The cases come from private and community worlds, so the case file stays out of the repo, as the Stat Pick community cases did.
 
 ## Problem Statement
 
@@ -143,7 +144,7 @@ A review proposed three variants of the verb-act wording. None beat it, so the p
 - The 31B's remaining idle let-throughs are NPCs handling scene props (consecrated oil, tea, a contract board). A player-scope wording would drop them but would also skip NPC-only item changes, which the Inventory pass records today. That is a scope decision, not wording, and the case set has no NPC-only changes to measure it.
 - Gap: the deed list has nothing for an item changing state or being destroyed (the Inventory pass's `change` and `lose` ops). No case tests either one alone.
 
-**Gold likelihood fits this pass on the 31B.** The scorer reads P(skip), the probability that the `changes` array closes empty, from one greedy decode with `n_probs` plus a forced step after `[`. It agreed with the sampled 3-run majority on 321 of 324 case-arms. Only 6 values fell between 0.05 and 0.95. Two of the three disagreements were on `emberwatch-q-haggle` (P 0.82–0.89, sampled 0/3 skips), and the third was an "either" case. It took 12m49s for four arms, against about 35 min sampled. Use it to rank wordings on the 31B, then confirm the winner with a sampled run. Cloud stays sampled. Scorer: `.scratch/inv-split/gate-lik.cli.ts`.
+**Gold likelihood fits this pass on the 31B.** The scorer reads P(skip), the probability that the `changes` array closes empty, from one greedy decode with `n_probs` plus a forced step after `[`. It agreed with the sampled 3-run majority on 321 of 324 case-arms. Only 6 values fell between 0.05 and 0.95. Two of the three disagreements were on `emberwatch-q-haggle` (P 0.82–0.89, sampled 0/3 skips), and the third was an "either" case. It took 12m49s for four arms, against about 35 min sampled. Use it to rank wordings on the 31B, then confirm the winner with a sampled run. Cloud stays sampled. Scorer: `testing/baseline/harness/item-pick-lik.cli.ts`.
 
 ### Ticket 02 probe rows (app wording, 84 cases: 42 changed, 40 idle, 2 either)
 

@@ -818,3 +818,13 @@ One line per gap, newest last:
 - 2026-12-18 · game-view-renders · src/lib/gameActions/turnTransport.ts:238,265,298,311 · 4 ArrayDeclaration mutants survive in lines the effort changed.
 - 2026-12-18 · game-view-renders · src/lib/gameActions/turnTransport.ts:255,370 · 2 CallExpression mutants survive in lines the effort changed.
 - 2026-12-18 · game-view-renders · src/lib/gameActions/turnTransport.ts:290,291,348 · 3 ArrowFunction mutants survive in lines the effort changed.
+- 2026-12-18 · item-pick · src/lib/turnPipeline/turnPasses.ts · The mutant run timed out at 5 minutes, so the Item Pick pass has no mutant result.
+- 2026-12-18 · item-pick · src/lib/aiRequest/responseSchema.ts:38 · ConditionalExpression and StringLiteral mutants survive the new maxItems check.
+- 2026-12-18 · item-pick · src/lib/hostedAi/breakdownRollup.ts:31 · BlockStatement, ObjectLiteral, StringLiteral and ArrayDeclaration mutants survive the Inventory group row.
+- 2026-12-18 · item-pick · src/lib/turnPipeline/pendingRequests.ts:6 · 9 StringLiteral mutants survive the request-kind list that gained itemPick.
+- 2026-12-18 · item-pick · src/lib/promptEndpoints.ts:75 · StringLiteral and ObjectLiteral mutants survive the ENDPOINT_FOLLOWS map.
+- 2026-12-18 · item-pick · src/lib/promptGroups.ts:22,49,102,103 · StringLiteral, ObjectLiteral and ArrayDeclaration mutants survive the trackers tab list and the Item Pick labels.
+- 2026-12-18 · item-pick · src/lib/promptSamplers.ts:18 · An ObjectLiteral mutant survives the itemPick sampler row.
+- 2026-12-18 · item-pick · src/lib/promptTabAvailability.ts:49 · A BooleanLiteral mutant survives the Item Pick tab row.
+- 2026-12-18 · item-pick · src/lib/promptVariables.ts:410,437 · 2 ArrayDeclaration mutants survive in lines the effort changed.
+- 2026-12-18 · item-pick · src/lib/anatomyPreview.ts:301 · A StringLiteral mutant survives in a line the effort changed.

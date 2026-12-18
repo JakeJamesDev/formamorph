@@ -1,6 +1,6 @@
 # 03: Server Books Item Pick as Its Own Call
 
-Status: ready-for-human
+Status: done
 Base: 3dfa2f0
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
