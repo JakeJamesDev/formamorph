@@ -10,6 +10,7 @@ Model rationale: Named risk: concurrency and the landing hooks. The send drives 
 
 - [ ] Send and abort read the stores when they run and take run control from the run-control holder.
 - [ ] A send keeps the settings it started with for every build in its turn, as before ticket 11 (ticket 11 left the reads following a Settings change mid-turn).
+- [ ] A send also keeps its start values for four transport reads that ticket 14 left at request time: the can't-fit landing's location, the scene-list cast, the streaming read-aloud gate, and the reveal mode (a Fade-in toggle mid-turn must not skip the drain wait).
 - [ ] After a turn, the snapshot holds the same state and the autosave the same bytes as before this ticket.
 - [ ] The probe hook no longer waits for a render to refresh a closure.
 - [ ] Unmounted tests cover the main path, Stop, and the snapshot parity (seam 2).

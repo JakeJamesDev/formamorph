@@ -1,4 +1,6 @@
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
+import type { DirectorCastMember } from '@/lib/stagedPlanning';
+import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
 
@@ -37,6 +39,22 @@ export interface RunControl {
   choicesHeld: Handle<boolean>;
   /** The followers the location offer lets come along; the turn writes it, Go reads it. */
   entityOffer: Handle<EntityMoveOffer>;
+  /** Counts turn starts, so a late reveal of an older turn lands nothing. */
+  turnSeq: Handle<number>;
+  /** The turn end being landed: its turn and the promise the second caller awaits. */
+  landing: Handle<{ turn: number; landed: Promise<void> } | null>;
+  /** The world's After the AI scripts may change this turn's choices, so the narration does not release them. */
+  choicesScripted: Handle<boolean>;
+  /** The latest streamed choices, held until the turn end lands. */
+  heldChoices: Handle<string[] | null>;
+  /** The turn's reasoning and think time, which the committed turn stores. */
+  turnReasoning: Handle<{ text: string; ms: number }>;
+  /** The turn's dictionary activation, which the narration request's capture carries. */
+  pendingDictionaryDebug: Handle<DictionaryDebug | null>;
+  /** The scene list's inputs for this turn's narration: the planner cast, the prior narration, the hidden ids. */
+  sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>;
+  /** The running turn's id, stamped into its assistant message. */
+  currentTurnId: Handle<string>;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -52,4 +70,12 @@ export const createRunControl = (): RunControl => ({
   choicesReroll: { current: null },
   choicesHeld: { current: false },
   entityOffer: { current: NO_ENTITY_OFFER },
+  turnSeq: { current: 0 },
+  landing: { current: null },
+  choicesScripted: { current: false },
+  heldChoices: { current: null },
+  turnReasoning: { current: { text: '', ms: 0 } },
+  pendingDictionaryDebug: { current: null },
+  sceneListContext: { current: { cast: null, prior: '' } },
+  currentTurnId: { current: '' },
 });

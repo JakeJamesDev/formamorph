@@ -123,6 +123,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   statCallouts: { leftOut: RUNTIME },
   bodyPicks: { leftOut: RUNTIME },
   mentionPickBase: { leftOut: RUNTIME },
+  debugTurns: { leftOut: RUNTIME },
   committedTurns: { leftOut: RUNTIME },
   ttsPlayback: { leftOut: NOT_DATA },
   choices: 'state',

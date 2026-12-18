@@ -9,9 +9,25 @@ import type { BackgroundPassKind } from '@/lib/backgroundPassQueue/backgroundPas
 import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
 import { NO_SHOWS, type ScriptImageTell } from '@/lib/scriptTells';
 import type { BandCounts } from '@/lib/turnBanding';
+import type { AiRequestRecord } from '@/lib/aiContext/requestRecord';
 import type { AIRequestType, GameLocation, ImageAttachment, TraitsPanelView } from '@/types';
 
 const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
+
+/** One turn of the AI-context viewer: the action and every request captured for it. A narration request carries
+ *  its dictionary activation, so the viewer marks real matches even on turns whose live state has moved on. */
+export interface DebugTurn {
+  action: string;
+  requests: AiRequestRecord[];
+  /** Ties this turn to its assistant message, so the viewer can show its memory digest. */
+  turnId?: string;
+  /** A regenerate of the same action superseded this turn. */
+  regenerated?: boolean;
+  /** A rollback to an earlier page discarded this turn. */
+  pruned?: boolean;
+  /** A Stop ended this turn before any narration landed. */
+  aborted?: boolean;
+}
 
 /** One mounted game's UI state as named slices: what the panels show that no save records (ADR-0023). */
 export interface GameViewState {
@@ -102,6 +118,8 @@ export interface GameViewState {
   bodyPicks: BodyPicks;
   /** The ids the mention cards offer a pick list before a turn's own narrowing. */
   mentionPickBase: ReadonlySet<string>;
+  /** The AI-context viewer's turns, the last 50. */
+  debugTurns: DebugTurn[];
 }
 
 /** What the memory bar shows: the history numbers hold while a turn runs; the window and the reserve stay live. */
@@ -171,6 +189,7 @@ export const emptyGameView = (): GameViewState => ({
   statCallouts: new Map(),
   bodyPicks: {},
   mentionPickBase: new Set(),
+  debugTurns: [],
 });
 
 /** One mounted game's UI store. */

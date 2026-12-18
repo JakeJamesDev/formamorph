@@ -40,10 +40,10 @@ const gameplay = () => {
 };
 
 /**
- * How the narration request answers: in full, with a server error, or held open after `partial` (empty: no
- * text) until the turn is stopped.
+ * How the narration request answers: in full, with a server error, held open after `partial` (empty: no
+ * text) until the turn is stopped, or cut off a moment after `partial`.
  */
-type Narration = { kind: 'reply' } | { kind: 'fail' } | { kind: 'hold'; partial: string };
+type Narration = { kind: 'reply' } | { kind: 'fail' } | { kind: 'hold'; partial: string } | { kind: 'breaks'; partial: string };
 let narration: Narration = { kind: 'reply' };
 let opened = 0;
 let requests: string[][] = [];
@@ -65,10 +65,13 @@ function stubEndpoint() {
     if (narration.kind === 'reply') return sseResponse(sseReply(NARRATION));
     const encoder = new TextEncoder();
     const partial = narration.partial;
+    const breaks = narration.kind === 'breaks';
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         if (partial) controller.enqueue(encoder.encode(sseFrame({ content: partial })));
         init.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+        // The connection drops once the partial reply has rendered.
+        if (breaks) setTimeout(() => controller.error(new TypeError('network connection lost')), 100);
       },
     });
     return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
@@ -231,6 +234,17 @@ describe('a Chat regenerate that fails', () => {
     await send('I wait.');
     expect(Object.values(gameplay().sentActions).map((r) => r.entries.length)).toEqual([1]);
     expect(tonics()).toBe(2);
+  });
+});
+
+describe('a turn whose reply breaks after its narration started', () => {
+  it('puts back the choices of the turn before it', async () => {
+    await start();
+    const before = gameplay().choices;
+    expect(before).toEqual(['Ring the bell', 'Wait at the dock']);
+    await endTurn({ kind: 'breaks', partial: 'The tide turns. ' }, typeAndSend('I wait.'));
+    expect(history().at(-1)?.content).toContain('The tide turns.');
+    expect(gameplay().choices).toEqual(before);
   });
 });
 

@@ -78,6 +78,7 @@ import {
 import { commitGatedTraits } from "@/lib/turnPipeline/storeSettle";
 import { NO_BOX_SHARE, NO_EARLY_GO } from "@/lib/playthroughState";
 import { latestPort } from "@/lib/latestPort";
+import { turnTransportOver, type TurnTransportPort } from "@/lib/gameActions/turnTransport";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
 import { personaEntities, statOwnerEntities } from "@/lib/entityStats";
 import type { RunTiming } from "@/lib/statCodeTiming";
@@ -160,18 +161,17 @@ import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, ItemInstance, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, ItemInstance, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
-import { narrationOf, storyText, stripReasoningLive, extractReasoning, extractReasoningLive } from "../lib/aiResponse";
-import { setLiveReasoning, getLiveReasoning } from "../lib/reasoningStreamStore";
+import { narrationOf, storyText } from "../lib/aiResponse";
+import { setLiveReasoning } from "../lib/reasoningStreamStore";
 import { activeCharacterGuidance } from "../components/game/GamePrompts";
 import {
   buildStagedPlan,
   matchCastToEntities,
   classifyCast,
   sanitizePlanForReveal,
-  buildSceneList,
   type DirectorCastMember,
   type ParsedDirector,
 } from "../lib/stagedPlanning";
@@ -184,19 +184,15 @@ import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../li
 import { EMPTY_BOOK } from "../lib/positionEngine";
 import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
 import { selectRegenFallback, buildRegenContext, collectAppearances } from "../lib/discoveredRegen";
-import { DEFAULT_REASONING_THROTTLE_MS, isCantFit } from "../lib/aiRequest/aiStream";
+import { isCantFit } from "../lib/aiRequest/aiStream";
 import { useAiSettingsSnapshot } from "../lib/aiRequest/useAiSettingsSnapshot";
 import { surfaceRejectedEndpointOverride } from "../lib/aiRequest/rejectedOverrideNotice";
-import { transportRequest, type TransportContext, type TransportRequest, type TransportSink } from "../lib/aiRequest/requestTransport";
 import { hostedSession } from "../lib/hostedAi/hostedSession";
 import { showCantFitNotice, showHostedNotices } from "../components/modals/hostedNotices";
 import { toastAiRequestFailure } from "../lib/aiRequest/aiRequestFailureToast";
 import { toolsSupported } from "../lib/reasoningEffort";
-import { completeSentenceCount, completeSentencePrefix, narrationStream, type NarrationListener } from "../lib/aiRequest/narrationStream";
-import { narrationRevealListener } from "../lib/narrationRevealListener";
+import { completeSentenceCount, completeSentencePrefix, type NarrationListener } from "../lib/aiRequest/narrationStream";
 import { getRevealReleased } from "../lib/revealTimingStore";
-import { fanOut } from "../lib/aiRequest/fanOut";
-import { rewriteSentences } from "../lib/aiRequest/narrationRewrite";
 import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, survivingTurnIds, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory } from "../lib/turnDigest";
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
 import { entityStatsField, playerEffectLines } from "../lib/chipValues/chipValues";
@@ -277,8 +273,8 @@ import {
   type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
-import { hiddenNameCheck, namedHidden, withShown, withStateHides } from "../lib/entityHides";
-import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
+import { namedHidden, withShown, withStateHides } from "../lib/entityHides";
+import { classifyTurnError } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
 import { extractKeywords } from "../lib/turnBanding";
 import { anatomyRegions, toAnatomyBlocks } from "../lib/requestAnatomy";
@@ -302,7 +298,6 @@ import { useSmoothedReveal } from "../lib/useSmoothedReveal";
 import { revealActive } from "../lib/narrationRevealConfig";
 import { CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION, type RevealArrivalEvent } from "../lib/revealTestScripts";
 import { scriptedFetch } from "../lib/scriptedFetch";
-import { turnChromeEnterMs } from "../lib/turnChrome";
 import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
 import { parseSlashCommand } from "../lib/slashCommands";
 
@@ -398,18 +393,6 @@ interface GameViewerProps {
   onExitToMenu: () => void;
 }
 
-// One turn of the AI-context viewer: the action and every request captured for it (lib/aiContext/requestRecord).
-// A narration request carries its dictionary activation, so the viewer marks real matches, and only real
-// matches, even on historical turns whose live state has moved on.
-interface DebugTurn {
-  action: string;
-  requests: AiRequestRecord[];
-  turnId?: string; // ties this turn to its assistant message, so the viewer can show its memory digest
-  regenerated?: boolean; // this turn was superseded by a regenerate of the same action
-  pruned?: boolean; // this turn was discarded by a rollback to an earlier page
-  aborted?: boolean; // this turn was stopped before any narration landed (its user message was dropped)
-}
-
 /** A turn waiting for restored or seeded state to commit before it is sent. */
 interface PendingTurn {
   action: string;
@@ -468,32 +451,8 @@ type MobilePanel = (typeof MOBILE_PANEL_TABS)[number]["value"];
 // Past the 300 ms quote recolor fade, so dropping a turn's early quotes changes nothing on screen.
 const RECOLOR_SETTLE_MS = 400;
 
-// What each named turn failure tells the player. `connection` and `emptyNarration` speak for themselves at
-// the call site, so they get their own text there rather than a case here.
-const turnErrorMessage = (kind: TurnErrorKind): string => {
-  switch (kind) {
-    case "notFound": return i18n.t(($) => $.play.gameView.turnError.notFound);
-    case "badRequest": return i18n.t(($) => $.play.gameView.turnError.badRequest);
-    case "parse": return i18n.t(($) => $.play.gameView.turnError.parse);
-    case "connection":
-    case "emptyNarration":
-    case "unknown":
-      return i18n.t(($) => $.play.gameView.turnError.other);
-  }
-};
-
 const NO_OWNED_TRAITS: OwnedTraitPicks = {};
 const NO_PASSES: ReadonlySet<BackgroundPassKind> = new Set();
-
-/** A transport request plus the view's own status-label switch. */
-interface ViewRequest extends TransportRequest {
-  /** Skips the status label; a concurrent batch sets one label itself. */
-  quiet?: boolean;
-  /** Answers the request in place of the network, for a scripted turn. */
-  fetchImpl?: typeof fetch;
-  /** The player turn a pipeline pass belongs to; a call with none and no `attachTurnId` is a Formamorph AI turn of its own. */
-  turnKey?: string;
-}
 
 /** A scripted turn's stand-in replies: its narration and choices streams. */
 interface TurnScript {
@@ -531,7 +490,9 @@ const GameViewerView = ({
   const {
     abortController: abortControllerRef, landingController: landingControllerRef, playController: playControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef, choicesReroll: choicesRerollRef,
-    choicesHeld: choicesHeldRef, entityOffer: entityOfferRef,
+    choicesHeld: choicesHeldRef, entityOffer: entityOfferRef, turnSeq: turnSeqRef, landing: landingRef,
+    choicesScripted: choicesScriptedRef, heldChoices: heldChoicesRef, turnReasoning: turnReasoningRef,
+    pendingDictionaryDebug: pendingDictionaryDebugRef, sceneListContext: sceneListContextRef, currentTurnId: currentTurnIdRef,
   } = runControl;
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
@@ -905,6 +866,10 @@ const GameViewerView = ({
   );
   const setBodyPicks = useGameViewSetter('bodyPicks');
   const viewStore = useGameViewStore();
+  // The turn's transport and reveal, one per mounted game; its port is this render's, set once it commits.
+  const transportPortRef = useRef<TurnTransportPort | null>(null);
+  const [transport] = useState(() => turnTransportOver({ playStore, viewStore, play, run: runControl, port: latestPort(transportPortRef) }));
+  const { sendAiRequest, landNarration, releaseChoices, reportTurnFailure } = transport;
   // A write that leaves the picks as they were costs no panel a render.
   useLayoutEffect(() => {
     if (JSON.stringify(viewStore.get('bodyPicks')) !== JSON.stringify(bodyPicks)) setBodyPicks(bodyPicks);
@@ -1233,12 +1198,7 @@ const GameViewerView = ({
   const setTtsGenerating = useGameViewSetter('voiceGenerating');
   const setTtsProgress = useGameViewSetter('voiceProgress');
   const ttsModalRef = useRef<TTSModalHandle>(null);
-  // This turn's scene-list inputs, read by the narration's scene-list listener (which lives at component
-  // scope, not inside the turn function): the planner cast (null in Off/Inline) and the prior-narration
-  // reveal corpus, and the ids hidden at the turn's place. Set just before the narration request each turn.
-  const sceneListCtxRef = useRef<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>({ cast: null, prior: "" });
   const userTurnAddedRef = useRef(false); // whether this turn's user message has been appended to history yet
-  const currentTurnIdRef = useRef(""); // stable id for the in-progress turn, stamped into its assistant JSON
   // The turn a `player.tell` belongs to while a sent turn runs; between turns a tell joins the latest one (Q53).
   const tellTurnRef = useRef<string | null>(null);
   // The sent turn's id while it runs, so its Before images show before its narration lands (Q11).
@@ -1259,12 +1219,6 @@ const GameViewerView = ({
     // Through the land target: a re-roll's tells go into its draft, and a Stop drops them.
     if (turnId) landTarget.land((step) => step.set('scriptTells', (prev) => addTell(prev, turnId, tell)));
   }, (text) => { toast.info(text); }))), [landTarget, playSignal, playStore]);
-  // This turn's dictionary activation, computed at narration-assembly time and consumed by the narration
-  // request's AI-context capture (reset per turn so a turn without one never reuses a stale report).
-  const pendingDictionaryDebugRef = useRef<DictionaryDebug | null>(null);
-  // This turn's captured reasoning (native `reasoning` stream field + inline <think>) + think duration (ms),
-  // set by the narration request's stream and read into the committed turn JSON. Also drives the live block.
-  const turnReasoningRef = useRef<{ text: string; ms: number }>({ text: "", ms: 0 });
   const embedDrainingRef = useRef(false); // an embedding batch is in flight (serializes the drainer)
   const [embedDrains, setEmbedDrains] = useState(0); // clean drains so far; each one re-runs the drainer
   const embedModelKickedRef = useRef(false); // one background model (re)load attempt per session
@@ -1509,7 +1463,8 @@ const GameViewerView = ({
   const [isDebugOpen, setIsDebugOpen] = useState(false);
   const [devMentionReadingOpen, setDevMentionReadingOpen] = useState(false);
   // One entry per game turn, each holding the AI requests captured that turn (newest last).
-  const [debugTurns, setDebugTurns] = useState<DebugTurn[]>([]);
+  const debugTurns = useGameView('debugTurns');
+  const setDebugTurns = useGameViewSetter('debugTurns');
   const [debugPage, setDebugPage] = useState(1); // 1-based page = index into visibleDebugTurns
   const [disabledHighlights, setDisabledHighlights] = useState<Record<string, boolean>>({});
   // AI-context highlight mode: dictionary entries vs the per-turn rehydration ("hydration") signal.
@@ -2540,8 +2495,6 @@ const GameViewerView = ({
     };
   }, [turnReads, turnTextEdits, memoryNotes, milestoneSelection, memoryPins, fullMessageHistory, playerViewReach, memoryDigests, narrationVerbatimTurns, stripMedia, dictionary, semanticLore, resolvePH]);
   useHelpWorldSource(helpToolWorld, helpAuthoredWorld, { lean: 'game', game: helpGameWorld, supporterCopy: () => supporterCopy, carriedSupporterCopy: () => carriedSupporterCopy });
-  // Each request's round between its Tool calls and the next round's first token, as the called Tool names.
-  const setToolLookups = useGameViewSetter('toolLookups');
 
 
 
@@ -2611,53 +2564,6 @@ const GameViewerView = ({
     const daylight = openingHourPending || isDaylight(gameTime, calendar);
     return { current: weather, offered: offeredWeatherKinds(worldWeather, daylight), startWeatherSet: startWeatherSetRef.current };
   };
-
-
-  /**
-   * What one failure tells the player. Recovery guidance is the toast's own text. `spokeForItself` is the
-   * failed request when sendAiRequest already surfaced its own toast — it does that for foreground
-   * requests only, so a silent pass that can't reach the server still needs the generic one.
-   */
-  const reportTurnFailure = (kind: TurnErrorKind, error: unknown, spokeForItself: boolean, isOpeningTurn: boolean, running: RunningTurn) => {
-    // An empty narration is its own exit: nothing was thrown, so the opening turn's started flag was
-    // never set and is left alone. Silence here would be indistinguishable from a dead submit button.
-    if (kind === "emptyNarration") {
-      discardUnpairedUserTurn(running);
-      addSystemLogEntry(i18n.t(($) => $.play.gameView.log.emptyNarration));
-      toast.error(i18n.t(($) => $.play.gameView.turnError.emptyResponse), {
-        position: "top-right",
-        autoClose: 5000,
-      });
-      return;
-    }
-    // Drop this turn's dangling user message, unless narration had already streamed a partial assistant
-    // reply — the guard inside leaves a valid [user, assistant] pair intact.
-    discardUnpairedUserTurn(running);
-    // Reset game started state if the opening turn fails
-    if (isOpeningTurn) setIsGameStarted(false);
-    // A foreground request's connection failure already surfaced its own guide toast — don't stack a
-    // second on top of it.
-    if (kind === "connection" && spokeForItself) {
-      addSystemLogEntry(i18n.t(($) => $.play.gameView.log.unreachable));
-      return;
-    }
-    const errorMessage = turnErrorMessage(kind);
-    // One failure carries one View Details link: a foreground request's own toast already has it.
-    if (spokeForItself) {
-      toast.error(errorMessage, {
-        position: "top-right",
-        autoClose: 3000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-      });
-    } else {
-      toastError(error, { headline: errorMessage });
-    }
-    addSystemLogEntry(errorMessage);
-  };
-
 
   /** The Script Landing for the Turn Landing to call, over this render's reads. */
   const turnScriptsOf = (
@@ -2993,7 +2899,7 @@ const GameViewerView = ({
     );
 
     const reportFailure = (error: unknown) =>
-      reportTurnFailure(classifyTurnError(error), error, false, isOpeningTurn, running);
+      reportTurnFailure(classifyTurnError(error), error, false, isOpeningTurn, running, fullMessageHistory);
 
     try {
       // Drain last turn's stat-bar colors and fade any lingering delta text now (they clear during the AI
@@ -3380,7 +3286,7 @@ const GameViewerView = ({
               .flatMap(([id, place]) => (place === turnLocation?.id ? [id] : []));
             // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
             // keep the Entities tab live per sentence.
-            sceneListCtxRef.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration };
+            sceneListContextRef.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration };
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
@@ -3568,7 +3474,7 @@ const GameViewerView = ({
         // A written page one is already the story, whatever failed after it: keep the turn as Stop keeps a
         // narration that came through, so the next submit is a normal turn and not a second opening.
         const pageOneStands = plan.writtenNarration !== null && result.run.material.narration !== "";
-        reportTurnFailure(result.kind, result.error, result.request ? !result.request.silent : false, isOpeningTurn && !pageOneStands, running);
+        reportTurnFailure(result.kind, result.error, result.request ? !result.request.silent : false, isOpeningTurn && !pageOneStands, running, fullMessageHistory);
         if (pageOneStands) {
           setIsGameStarted(true);
           setChoicesReady(true);
@@ -3872,7 +3778,7 @@ const GameViewerView = ({
   // corrupts history pairing — page math and parseTurns both walk strict index pairs — and silently drops
   // every later turn from the model's context. Guarded on the tail actually being a lone user message, so a
   // partially-streamed assistant turn is kept intact. Also restores the choices cleared at turn start.
-  const discardUnpairedUserTurn = (running: RunningTurn | null) => {
+  const discardUnpairedUserTurn = (running: RunningTurn | null, history: readonly ChatMessage[] = fullMessageHistory) => {
     // Half a turn leaves no trace: the slices its runs wrote go back. The bar deltas clear outright, since the
     // turn drained the previous ones before it ran.
     const back = discardTurn(running);
@@ -3880,10 +3786,9 @@ const GameViewerView = ({
       playStore.set('beforeBoxShare', NO_BOX_SHARE);
       dropStatDeltas();
     }
-    // Restore the previous turn's choices from the last committed assistant turn. Reverse-find is
-    // closure-agnostic: it lands on the prior assistant whether or not this turn's user message is in the
-    // current render's history snapshot (it is in abortGeneration, isn't yet inside sendGameAction).
-    const lastAssistant = [...fullMessageHistory].reverse().find((m) => m.role === "assistant");
+    // Restore the previous turn's choices from the caller's history: the send's start for a failed turn, the
+    // press for a Stop. Reverse-find lands on the prior assistant whether or not this turn's user message is in it.
+    const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
     const restored = lastAssistant ? parseTurnContent(lastAssistant.content)?.choices : undefined;
     playStore.land((step) => landDiscard(step, back, Array.isArray(restored) ? [...restored] : []));
     // This turn never made it into the context; flag it so the AI-context viewer can hide it.
@@ -3963,212 +3868,36 @@ const GameViewerView = ({
   // its own controller, so it gets the same treatment — otherwise it keeps the image server busy after exit.
   useEffect(() => () => { abortControllerRef.current?.abort(); sceneImageAbortRef.current?.abort(); }, []);
 
-  // The Request Transport's context: plain values, read once per request.
-  const transportContext = (): TransportContext => ({
-    settings: aiSnapshot,
-    resolveEndpoint: resolveEndpointForKind,
-    tools: allTools,
-    worldTools,
-    enabledTools,
-    toolsEnabled,
-    toolSnapshot: toolWorld,
-    showSilentRequests,
-    noteReasoningReply,
-    noteSchemaRejected,
+  // The transport's effects, as this render committed them.
+  useLayoutEffect(() => {
+    transportPortRef.current = {
+      settings: () => ({
+        settings: aiSnapshot, resolveEndpoint: resolveEndpointForKind, tools: allTools, worldTools, enabledTools, toolsEnabled,
+        toolSnapshot: toolWorld, showSilentRequests, noteReasoningReply, noteSchemaRejected, streamNarrationAudio,
+      }),
+      reveal: () => ({ fade: fadeReveal, crawl: smoothReveal, paced: fadeRevealActive }),
+      readAloud: () => ttsModalRef.current,
+      quoteReading: quoteReadingListener,
+      showFailure: (failure, landing) => {
+        if (failure.kind === "rejectedOverride") surfaceRejectedEndpointOverride(failure, disableEndpointOverride);
+        else toastAiRequestFailure(failure.error, openLlmGuide, cantFitTurnFor(landing));
+      },
+      notify: (notice) => {
+        if (notice.kind === "emptyNarration") {
+          toast.error(i18n.t(($) => $.play.gameView.turnError.emptyResponse), { position: "top-right", autoClose: 5000 });
+        } else if (notice.spokeForItself) {
+          toast.error(notice.message, {
+            position: "top-right", autoClose: 3000, hideProgressBar: false, closeOnClick: true, pauseOnHover: true, draggable: true,
+          });
+        } else {
+          toastError(notice.error, { headline: notice.message });
+        }
+      },
+      mounted: () => mounted.current,
+      openOutputRun: startOutputRun,
+      discardUnpaired: discardUnpairedUserTurn,
+    };
   });
-
-  /** Updates the debug turn a capture belongs to: the current turn, or the turn a silent request names. */
-  const updateDebugTurn = (attachTo: string | null, update: (turn: DebugTurn) => DebugTurn) => setDebugTurns((prev) => {
-    if (!prev.length) return prev;
-    const idx = attachTo === null ? prev.length - 1 : prev.findIndex((t) => t.turnId === attachTo);
-    if (idx === -1) return prev;
-    const next = prev.slice();
-    next[idx] = update(next[idx]);
-    return next;
-  });
-
-  /** The AI-context viewer's sink: each capture lands on its turn, the response on its own request. */
-  const captureSink = (requestType: AIRequestType): TransportSink => (event) => {
-    if (event.type === "requestCaptured") {
-      // The dictionary activation rides the narration request only, the sole request that injects lore.
-      const dictionary = requestType === "narration" ? pendingDictionaryDebugRef.current ?? undefined : undefined;
-      updateDebugTurn(event.attachTo, (turn) => ({ ...turn, requests: [...turn.requests, { ...event.record, dictionary }] }));
-    } else if (event.type === "responseCaptured") {
-      updateDebugTurn(event.attachTo, (turn) => ({
-        ...turn,
-        requests: turn.requests.map((r) => (r.id === event.id ? { ...r, ...event.response } : r)),
-      }));
-    }
-  };
-
-  /** Shows what a failure needs: the rejected override's notice, or the one failure toast, naming `turn`. */
-  const failureSinkFor = (turn: CantFitTurn): TransportSink => (event) => {
-    if (event.type !== "failure") return;
-    const { failure } = event;
-    if (failure.kind === "rejectedOverride") surfaceRejectedEndpointOverride(failure, disableEndpointOverride);
-    else toastAiRequestFailure(failure.error, openLlmGuide, turn);
-  };
-
-  /** From a round's Tool calls until the next round's first token, the request waits on those Tools. */
-  const lookupSink = (): { sink: TransportSink; end: () => void } => {
-    let waiting: readonly string[] | null = null;
-    const end = () => {
-      const done = waiting;
-      if (!done) return;
-      waiting = null;
-      setToolLookups((rounds) => rounds.filter((round) => round !== done));
-    };
-    const sink: TransportSink = (event) => {
-      if (event.type === "toolCalls") {
-        end();
-        const round = event.names;
-        waiting = round;
-        setToolLookups((rounds) => [...rounds, round]);
-      }
-      if (event.type === "roundStarted") end();
-    };
-    return { sink, end };
-  };
-
-  // The turn end plays in order: the narration's last word fades in, its action row opens, then the choices
-  // stream. A turn holds its choices from its start until `landNarration` resolves, or, in a world whose After
-  // the AI scripts can change them, until that batch lands.
-  const turnSeqRef = useRef(0);
-  const landingRef = useRef<{ turn: number; landed: Promise<void> } | null>(null);
-  const choicesScriptedRef = useRef(false);
-  const heldChoicesRef = useRef<string[] | null>(null);
-
-  const releaseChoices = () => {
-    choicesHeldRef.current = false;
-    const held = heldChoicesRef.current;
-    heldChoicesRef.current = null;
-    if (held) setChoices((prev) => keepSameRows(prev, held));
-  };
-
-  /** Waits out the narration's reveal (none for written narration), opens the action row, then releases the
-   *  choices once it has opened. Called at the narration's end and again by the commit; the first call runs it. */
-  const landNarration = (written = false): Promise<void> => {
-    const turn = turnSeqRef.current;
-    if (landingRef.current?.turn === turn) return landingRef.current.landed;
-    const landed = (fadeRevealActive && !written ? fadeReveal.drained() : Promise.resolve()).then(() => {
-      if (turnSeqRef.current !== turn) return;
-      setNarrationSettled(true);
-      return new Promise<void>((resolve) => setTimeout(() => {
-        if (turnSeqRef.current === turn && !choicesScriptedRef.current) releaseChoices();
-        resolve();
-      }, turnChromeEnterMs()));
-    });
-    landingRef.current = { turn, landed };
-    return landed;
-  };
-
-  /** Starts landing the turn end as soon as the narration stream finishes. */
-  const landingListener: NarrationListener = (event) => {
-    if (event.type === "finished") void landNarration();
-  };
-
-  /** Live choices: each delta parses the list, and a retracted round clears it. Until the turn end lands they
-   *  wait in `heldChoicesRef`, so none shows before the narration settles and its action row opens. */
-  const choicesSink: TransportSink = (event) => {
-    if (event.type === "retract") {
-      heldChoicesRef.current = null;
-      setChoices([]);
-    }
-    if (event.type !== "delta") return;
-    const choicesList = parseStreamingChoices(stripReasoningLive(event.content));
-    if (choicesList.length === 0) return;
-    if (choicesHeldRef.current) heldChoicesRef.current = choicesList;
-    else setChoices((prev) => keepSameRows(prev, choicesList));
-  };
-
-  /**
-   * The live reasoning block, from the transport's reasoning and delta events: it shows the thinking until
-   * narration starts, then collapses with the think time (first token to first visible narration).
-   */
-  const liveReasoningSink = (): TransportSink => {
-    let content = "";
-    let reasoningText = "";
-    let firstTokenAt = 0;
-    let narrationAt = 0;
-    let lastLiveReasoningTick = 0;
-
-    // Two sources: the native `reasoning` field, and an inline <think> body still open inside `content`.
-    const renderLiveReasoning = () => {
-      lastLiveReasoningTick = performance.now();
-      const liveText = [reasoningText.trim(), extractReasoningLive(content)].filter(Boolean).join("\n\n").trim();
-      if (liveText) setLiveReasoning({ text: liveText, ms: 0, active: true });
-    };
-
-    return (event) => {
-      if (event.type === "opened") {
-        turnReasoningRef.current = { text: "", ms: 0 };
-        setLiveReasoning({ text: "", ms: 0, active: false });
-      } else if (event.type === "reasoning") {
-        if (!firstTokenAt) firstTokenAt = performance.now();
-        reasoningText = event.text;
-        if (!narrationAt) renderLiveReasoning();
-      } else if (event.type === "delta") {
-        if (!firstTokenAt) firstTokenAt = performance.now();
-        content = event.content;
-        if (narrationAt) return;
-        // Inline <think> rides content, which is unthrottled; reasoning events arrive already throttled.
-        if (performance.now() - lastLiveReasoningTick > DEFAULT_REASONING_THROTTLE_MS) renderLiveReasoning();
-        if (!stripReasoningLive(content).trim()) return;
-        narrationAt = performance.now();
-        const lr = getLiveReasoning();
-        if (lr.active) setLiveReasoning({ text: lr.text, ms: Math.max(0, Math.round(narrationAt - firstTokenAt)), active: false });
-      } else if (event.type === "retract") {
-        content = "";
-        narrationAt = 0;
-      } else if (event.type === "done") {
-        // The native field plus any inline <think> body. Stored for the block and the committed turn.
-        const reasoning = [event.reasoningText.trim(), extractReasoning(event.raw)].filter(Boolean).join("\n\n").trim();
-        const ms = reasoning ? Math.max(0, Math.round((narrationAt || performance.now()) - (firstTokenAt || narrationAt || performance.now()))) : 0;
-        turnReasoningRef.current = { text: reasoning, ms };
-        setLiveReasoning({ text: reasoning, ms, active: false });
-      }
-    };
-  };
-
-  /** The reveal: fade releases whole sentences paced to Streamdown's per-word fade; smooth crawls the text. */
-  const revealListenerFor = (wholeSentences: boolean): NarrationListener => narrationRevealListener({
-    fade: fadeReveal, crawl: smoothReveal, paced: fadeRevealActive, wholeSentences,
-    onOpened: () => setIsRevealingNarration(true),
-  });
-
-  /** Streaming read-aloud: synthesizes each sentence as it completes. */
-  const readAloudListener: NarrationListener = (event) => {
-    const tts = ttsModalRef.current;
-    if (event.type === "opened" || event.type === "retract") tts?.streamStart();
-    else if (event.type === "sentence") tts?.streamSentence(event.text);
-    else if (event.type === "finished") tts?.streamEnd();
-    else if (event.type === "canceled") tts?.streamCancel();
-  };
-
-  /**
-   * The scene list, rebuilt per completed sentence: a name flips from its alias to the real name the moment
-   * the narration says it. The turn reapplies it authoritatively at the end.
-   */
-  const sceneListListener: NarrationListener = (event) => {
-    if (event.type !== "display" || !event.boundary) return;
-    const { cast, prior, hidden } = sceneListCtxRef.current;
-    const isHidden = hiddenNameCheck(hidden, allEntities);
-    setVisibleEntities((previous) => buildSceneList({ cast, entities: allEntities, narrationSoFar: event.text, priorNarration: prior, previous })
-      .filter((row) => !isHidden(row.name)));
-  };
-
-  /** The in-progress assistant message in history. The turn commits the final text when it finishes. */
-  const historyListener: NarrationListener = (event) => {
-    if (event.type === "partial") {
-      const message = {
-        role: "assistant" as const,
-        content: JSON.stringify(startedTurn(event.text, currentTurnIdRef.current)),
-      };
-      setFullMessageHistory((prev) => (prev.at(-1)?.role === "assistant" ? [...prev.slice(0, -1), message] : [...prev, message]));
-    } else if (event.type === "retract" && event.hadPartial) {
-      setFullMessageHistory((prev) => (prev.at(-1)?.role === "assistant" ? prev.slice(0, -1) : prev));
-    }
-  };
 
   /** Opens this turn's During AI Output run over the state the before box left; null when no script or World
    *  Tool has one. */
@@ -4202,47 +3931,6 @@ const GameViewerView = ({
     const played = openingPersonaOf(personaRef, { libraryEntity: persona?.entity });
     const state = prepareTurnStartCode(base)?.turn.state ?? standaloneStateOf(world, played, scriptPlacesNow());
     return { state, authored: world };
-  };
-
-  /**
-   * The narration's sink: live reasoning on the transport, the rest on the Narration Stream. `settled` answers
-   * the narration after its During AI Output scripts, once the last sentence has passed; undefined with none.
-   */
-  const narrationSink = (): { sink: TransportSink; settled: () => Promise<string | undefined> } => {
-    const output = startOutputRun();
-    // An output script rewrites whole sentences, so the crawl must not show the raw tail.
-    // The quote reader goes first: it must see each arrival before the pacer does.
-    const listeners = [quoteReadingListener, revealListenerFor(output !== null), landingListener, sceneListListener, historyListener];
-    // Opt-in streaming read-aloud needs a loaded model.
-    if (streamNarrationAudio && ttsLoaded) listeners.push(readAloudListener);
-    const rewriting = output && rewriteSentences(output.rewrite, ...listeners);
-    const toScreen = fanOut([liveReasoningSink(), narrationStream(...(output && rewriting ? [output.listener, rewriting.listener] : listeners))]);
-    // Unmount aborts the turn, and its canceled event must not reach the screen. The turn stops waiting on the scripts.
-    return {
-      sink: (event) => { if (mounted.current) toScreen(event); else rewriting?.abandon(); },
-      settled: rewriting ? rewriting.final : () => Promise.resolve(undefined),
-    };
-  };
-
-  /** Sends one request through the Request Transport, with the sinks its type reports to. */
-  const sendAiRequest = async ({ fetchImpl, turnKey, ...args }: ViewRequest): Promise<string> => {
-    const { type: requestType, silent = false, quiet = false } = args;
-    if (!silent && !quiet) setAiRequestType(requestType);
-    const lookups = lookupSink();
-    const sinks = [captureSink(requestType), failureSinkFor(cantFitTurnNow()), lookups.sink];
-    const narration = requestType === "narration" ? narrationSink() : null;
-    if (narration) sinks.push(narration.sink);
-    if (requestType === "choices") sinks.push(choicesSink);
-    try {
-      // Every pass of a turn shares its Formamorph AI turn, a background pass the turn it belongs to.
-      const key = turnKey ?? args.attachTurnId;
-      const hostedTurn = key ? hostedSession.turnFor(key) : undefined;
-      const text = await transportRequest(args, { ...transportContext(), hostedTurn, ...(fetchImpl && { fetchImpl }) }, fanOut(sinks));
-      // The turn reads the narration its scripts left, which is what the screen and the save already hold.
-      return (narration && text ? await narration.settled() : undefined) ?? text;
-    } finally {
-      lookups.end();
-    }
   };
 
   // --- Scene images ---------------------------------------------------------------------------------
@@ -4284,11 +3972,6 @@ const GameViewerView = ({
     () => watchSceneImageQueue({ playStore, viewStore, run: runControl, family: () => sceneImageRef.current }),
     [playStore, viewStore, runControl],
   );
-
-  // Hold the latest sendAiRequest so the background passes always call a fresh closure without
-  // re-running its effect every render (sendAiRequest is rebuilt each render by design).
-  const sendAiRequestRef = useRef(sendAiRequest);
-  sendAiRequestRef.current = sendAiRequest;
 
   // The choices/stats requests for the standalone re-rolls (handleRegenerateChoices/Stats), built by the pass
   // records a live turn uses. Callers own the enable-guard and result handling. `quiet: false` keeps the
@@ -4370,7 +4053,7 @@ const GameViewerView = ({
   const [passQueue, setPassQueue] = useState<BackgroundPassQueue | null>(null);
   useEffect(() => {
     const queue = createBackgroundPassQueue({
-      send: (request) => sendAiRequestRef.current(request),
+      send: (request) => sendAiRequest(request),
       digestRequest: (target) => buildDigestRequestRef.current(target),
       discoverRequest: (target) => buildDiscoverRequestRef.current({
         name: target.name, turnId: target.turnId, firstPassage: target.narration,
@@ -4395,7 +4078,7 @@ const GameViewerView = ({
     });
     setPassQueue(queue);
     return () => queue.dispose();
-  }, [setFullMessageHistory, setMilestoneSelection, setDiscoveredEntities, setRuntimeItems]);
+  }, [setFullMessageHistory, setMilestoneSelection, setDiscoveredEntities, setRuntimeItems, sendAiRequest]);
   const subscribePasses = useCallback(
     (listener: () => void) => passQueue?.subscribe(listener) ?? (() => {}),
     [passQueue],
@@ -4464,7 +4147,7 @@ const GameViewerView = ({
         // Read at start: a pass that ran first may have written this turn's digest.
         const target = digestTarget(playStore.get('fullMessageHistory'), turnId);
         if (!target) return null;
-        const digest = await sendAiRequestRef.current({ ...buildDigestRequestRef.current(target), signal: queueSignal });
+        const digest = await sendAiRequest({ ...buildDigestRequestRef.current(target), signal: queueSignal });
         const trimmed = (digest ?? "").trim();
         if (!trimmed || queueSignal.aborted || !mounted.current) return null;
         // The fresh digest replaces the AI's text only; the turn's `memories.append` lines still follow it.
@@ -4475,7 +4158,7 @@ const GameViewerView = ({
     } catch {
       return null;
     }
-  }, [passQueue, mounted]);
+  }, [passQueue, mounted, sendAiRequest]);
 
   // Regenerate one diary entry on demand (Memories): the background diary pass's request for that turn and name,
   // run as a foreground queue job like `regenerateMemory`. Resolves the new entry, null on failure, undefined when canceled.
@@ -4487,7 +4170,7 @@ const GameViewerView = ({
       const run = await passQueue.runForeground(async (queueSignal): Promise<string | null> => {
         const input = diaryPassInput(playStore.get('fullMessageHistory'), turnId, name, memoryNarrationRef.current);
         if (!input) return null;
-        const reply = await sendAiRequestRef.current({ ...buildDiaryRequestRef.current(input.target), signal: queueSignal });
+        const reply = await sendAiRequest({ ...buildDiaryRequestRef.current(input.target), signal: queueSignal });
         const entry = input.scrub(reply ?? "").trim();
         if (!entry || queueSignal.aborted || !mounted.current) return null;
         return entry;
@@ -4496,7 +4179,7 @@ const GameViewerView = ({
     } catch {
       return null;
     }
-  }, [passQueue, mounted]);
+  }, [passQueue, mounted, sendAiRequest]);
 
   // Embedding drainer: keep a vector on hand for everything the semantic features and the recall Tool score —
   // turn digests, diary entries and dictionary entries — so scoring is a sync lookup.
@@ -4608,7 +4291,7 @@ const GameViewerView = ({
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
-    const response = await sendAiRequestRef.current({
+    const response = await sendAiRequest({
       ...buildDiscoverRequestRef.current({
         name,
         turnId: record?.sourceTurnId,
@@ -4619,7 +4302,7 @@ const GameViewerView = ({
     });
     if (signal.aborted) return null;
     return cleanDiscoveredDescription(response ?? "", name) || null;
-  }, [discoveredEntities, characterDiaries, memoryDigests, playStore]);
+  }, [discoveredEntities, characterDiaries, memoryDigests, playStore, sendAiRequest]);
 
   const regenerateDiscoveredDescription = useCallback(
     async (entity: Entity, signal: AbortSignal): Promise<string | null | undefined> => {
