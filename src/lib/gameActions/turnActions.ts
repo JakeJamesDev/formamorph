@@ -6,6 +6,7 @@ import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
 import { type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
 import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationBudgetOf, presentEntitiesOf, turnReadsOver } from './turnReads';
+import { type OpeningRedraw, turnRerollsOver } from './turnRerollActions';
 import { type TurnStart, type TurnStartValues, frozenPlay, withPort } from './turnStart';
 import type { TurnTransport } from './turnTransport';
 import { activeCharacterGuidance } from '@/components/game/GamePrompts';
@@ -137,6 +138,14 @@ export interface TurnActionsPort {
   toolScriptSource: (base: TurnCodeState | null) => ToolScriptSource | undefined;
   showHostedNotices: (switchBack: () => void) => void;
   mounted: () => boolean;
+  /** Restores `state` into the store, keeping the live narration and notes; false when it failed. */
+  restoreState: (state: GameState) => boolean;
+  /** Stops a scene render aimed at a turn about to go. */
+  cancelSceneImage: () => void;
+  /** Page one's next unseen Opening; null when the pool has none. */
+  redrawOpening: () => OpeningRedraw | null;
+  /** Sends once the next render committed, for a restore or redraw that changed what the play context reads. */
+  sendAfterRender: (action: string, options: SendOptions) => void;
 }
 
 export interface TurnActionsDeps {
@@ -158,7 +167,7 @@ export interface TurnActionsDeps {
 }
 
 /**
- * Send and Stop. A send reads the stores when it runs, and keeps the store, the play inputs and the settings it
+ * The turn actions. A send reads the stores when it runs, and keeps the store, the play inputs and the settings it
  * started with for every build of its turn (Q12, Q34).
  */
 export const turnActionsOver = (deps: TurnActionsDeps) => {
@@ -187,16 +196,16 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     return { ...start, play: fixed };
   };
 
-  /** Places the store's snapshot on the page its history length falls on. */
-  const placePageSnapshot = () => {
-    const snapshot = port.saveGameState();
+  /** Places the store's snapshot, changed by `adjust`, on the page its history length falls on. */
+  const placePageSnapshot = (adjust: (snapshot: GameState) => GameState = (snapshot) => snapshot) => {
+    const snapshot = adjust(port.saveGameState());
     const pageIndex = snapshotPageIndex(snapshot.fullMessageHistory?.length ?? 0, MESSAGES_PER_PAGE);
     playStore.set('gameStates', (prev) => placeSnapshot(prev, pageIndex, snapshot));
   };
 
   /** The turn's page snapshot, the committed-turn count and the autosave, once its landing's writes are down. */
-  const snapshotTurn = () => {
-    placePageSnapshot();
+  const snapshotTurn = (adjust?: (snapshot: GameState) => GameState) => {
+    placePageSnapshot(adjust);
     viewStore.set('committedTurns', (n) => n + 1);
     port.autosave();
   };
@@ -1175,5 +1184,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     }
   };
 
-  return { send, handleSendAction, handleKeyPress, abortGeneration };
+  const rerolls = turnRerollsOver(deps, { send, snapshotTurn });
+
+  return { ...rerolls, send, handleSendAction, handleKeyPress, abortGeneration };
 };

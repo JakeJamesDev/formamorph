@@ -70,7 +70,7 @@ describe('the game view renders every opening through resolveOpening', () => {
       /resolveOpening\(drawn\.opening\.text, \{\s*extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: \[\.\.\.picked, \.\.\.libraryBooks\], owner: drawnOwner,\s*\}\)/,
     );
     expect(viewer).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
-    expect(viewer).toMatch(/const redrawText = redraw \? resolveDrawn\(redraw\)/);
+    expect(viewer).toMatch(/const text = resolveDrawn\(redraw\)/);
     expect(viewer).toMatch(/openingCue: \(\) => resolveDrawn\(openingCue\(\)\)/);
     expect(viewer).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\(\))/);
   });

@@ -2,6 +2,7 @@ import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionLi
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
+import type { DraftLanding } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
 import type { EntityHides, GameState, ImageAttachment } from '@/types';
@@ -44,6 +45,8 @@ export interface RunControl {
   runningTurn: Handle<RunningTurn | null>;
   /** The running stat re-roll. */
   reroll: Handle<StatRerollHandle | null>;
+  /** The running stat re-roll's draft, while it is open. */
+  rerollDraft: Handle<DraftLanding | null>;
   /** The running choices re-roll. */
   choicesReroll: Handle<{ abandon: () => void; restore: () => void } | null>;
   /** The turn holds its choices from its start until its narration lands. */
@@ -98,6 +101,7 @@ export const createRunControl = (): RunControl => ({
   knownSceneTags: { current: null },
   runningTurn: { current: null },
   reroll: { current: null },
+  rerollDraft: { current: null },
   choicesReroll: { current: null },
   choicesHeld: { current: false },
   entityOffer: { current: NO_ENTITY_OFFER },

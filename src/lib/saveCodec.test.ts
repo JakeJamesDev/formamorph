@@ -13,6 +13,7 @@ import {
 } from '@/lib/saveCodec';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
+import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { APP_VERSION, migrateLegacySaveState, migrateWorld, stripSnapshotHistory } from '@/lib/version';
 import type { LoadedState } from '@/test/saveFixtures/harness';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, playedStates, type Playthrough } from '@/test/saveFixtures/playthroughs';
@@ -367,6 +368,22 @@ describe('the Save Codec round-trips a playthrough', () => {
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
     expect({ carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, locationImageIndex: {}, pendingAttachments: [] });
+  });
+
+  it('loads a save without its opening action as the stand-in once the game has started, and as none before', async () => {
+    const decodedOpening = async (p: Playthrough) => {
+      const { record } = writtenParts({ ...p, openingAction: undefined }, { ...manual, id: 'old', name: 'Old' });
+      expect(record).not.toHaveProperty('openingAction');
+      const { playthrough } = await decodeSave(decode<SaveRecord>(encode(record)), saveWorldOf(BASE_WORLD, true), noFlatten);
+      return playthrough?.perSave.openingAction;
+    };
+    expect(await decodedOpening(FULL_PLAYTHROUGH)).toBe(OPENING_STAND_IN);
+    expect(await decodedOpening({ ...FULL_PLAYTHROUGH, fullMessageHistory: [] })).toBeNull();
+
+    // A legacy record never kept it.
+    const started = { ...NESTED_RECORD, fullMessageHistory: FULL_PLAYTHROUGH.fullMessageHistory } as unknown as SaveRecord;
+    expect((await decodeSave(started, saveWorldOf(BASE_WORLD), directFlatten)).playthrough?.perSave.openingAction).toBe(OPENING_STAND_IN);
+    expect((await decodeSave(NESTED_RECORD, saveWorldOf(BASE_WORLD), directFlatten)).playthrough?.perSave.openingAction).toBeNull();
   });
 
   it("keeps a runtime item's Either of Slot Rule, and loads one with a malformed rule as slot-less", async () => {

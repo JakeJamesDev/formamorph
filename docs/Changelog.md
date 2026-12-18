@@ -89,6 +89,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Game View Renders:**
     - **The game panels read their own state, so a store write no longer renders the whole game view.** Left, Middle and Right take layout props only, and each slot reads its stores and Game Actions itself.
     - **Send and Stop run as Game Actions, so the baseline probe hook plays scripted turns without a render wait.** A send keeps the settings and play state it started with for every request and landing of its turn.
+    - **Regenerate, rollback and both re-rolls run as Game Actions over the stores.** A regenerate sends again in the same call, and the Turn Replay reads the stores when it runs.
   - **The change gate probe tests whether one short AI call can spot turns that change no stat or item.** Run `npx vite-node testing/baseline/harness/change-gate-probe.cli.ts`. It scores 211 labeled turns for changes caught and idle turns skipped. Nothing in play uses the gate yet.
   - **The stat invention probe counts how often the AI changes a stat on a turn that moved none.** Run `npx vite-node testing/baseline/harness/stat-invention-probe.cli.ts`. It also scores real changes caught and Script Tool calls, so a fix for one can't hide a loss in another.
   - **The stat pick probe tests a short call that names which stats a turn moved before the Stats pass runs.** Run `npx vite-node testing/baseline/harness/stat-pick-probe.cli.ts`. It compares a JSON list, a yes/no per stat and plain text lines.

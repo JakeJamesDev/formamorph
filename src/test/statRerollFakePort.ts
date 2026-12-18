@@ -99,9 +99,8 @@ export function fakeStatRerollPort(store: PlaythroughStore, land: FakeLandOption
         land.order.push('statRequest');
         return land.statRequest ? land.statRequest(reads) : NO_ASKS;
       },
-      armSnapshot: () => land.order.push('armSnapshot'),
       diaryNames: () => undefined,
-      relandLiveList: async () => { relands.push({ draftOpen: draftOpen(), state: store.snapshot() }); },
+      landed: async () => { relands.push({ draftOpen: draftOpen(), state: store.snapshot() }); },
     },
     startRunningTurn: () => {
       running = startRunningTurn('reroll');

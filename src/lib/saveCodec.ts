@@ -32,6 +32,7 @@ import { backfillGameStateStats, refreshGameStateBindings } from './statBackfill
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import { pageOneLocationId } from './turnDigest';
+import { OPENING_STAND_IN } from './turnPipeline/turnPasses';
 import {
   APP_VERSION, isSaveEnvelope, migrateLegacySaveState, migrateSave, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory,
 } from './version';
@@ -592,6 +593,10 @@ const withHeld = (state: GameState, world: SaveWorld, persona: PersonaRef | unde
   : state);
 
 /** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
+/** The saved opening action; a started game saved before it was kept holds only the stand-in. */
+const openingActionOf = (saved: unknown, state: GameState): string | null =>
+  typeof saved === 'string' ? saved : (state.fullMessageHistory?.length ?? 0) > 0 ? OPENING_STAND_IN : null;
+
 function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<string>): LoadedPlaythrough {
   const migrated = migrateSave(record);
   const persona = migrated.persona;
@@ -622,7 +627,7 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       mentionReadings: restoreMentionReadings(migrated.mentionReadings),
       mentionCorrections: restoreMentionCorrections(migrated.mentionCorrections),
       sentActions: mapSentSnapshots(restoreSent(migrated.sentActions, isActionSnapshot), loadedSnapshot),
-      openingAction: typeof migrated.openingAction === 'string' ? migrated.openingAction : null,
+      openingAction: openingActionOf(migrated.openingAction, state),
       drawnOpening: readOpeningKey(migrated.drawnOpening),
       pendingAttachments: [],
       actionList: mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot),
@@ -642,7 +647,7 @@ export async function decodeSave(record: unknown, world: SaveWorld, flatten: Fla
 }
 
 /** The per-save values of a legacy record: its dictionaries and Supporter Copy marker, every other value at its default. */
-function legacyPerSave(record: unknown): LoadedPerSave {
+function legacyPerSave(record: unknown, state: GameState): LoadedPerSave {
   const legacy = record as Partial<SaveRecord>;
   return {
     runtimeDictionaries: Array.isArray(legacy.dictionaries) ? legacy.dictionaries : null,
@@ -662,7 +667,7 @@ function legacyPerSave(record: unknown): LoadedPerSave {
     mentionReadings: {},
     mentionCorrections: {},
     sentActions: {},
-    openingAction: null,
+    openingAction: openingActionOf(undefined, state),
     drawnOpening: null,
     pendingAttachments: [],
     actionList: [],
@@ -682,7 +687,7 @@ async function decodeLegacy(record: unknown, world: SaveWorld, flatten: FlattenS
     if (rollbackStates.length) notices.push({ kind: 'legacyConverted' });
     const state = fit(convertedData);
     if (orphans.size) notices.push({ kind: 'orphansRemoved', count: orphans.size });
-    return { playthrough: { state, rollbackStates, perSave: legacyPerSave(record) }, notices };
+    return { playthrough: { state, rollbackStates, perSave: legacyPerSave(record, state) }, notices };
   } catch (error) {
     return decodeRaw(record, world, [...notices, { kind: 'conversionFailed', error }]);
   }
@@ -694,7 +699,7 @@ function decodeRaw(record: unknown, world: SaveWorld, notices: LoadNotice[]): De
   try {
     const migrated = migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(record as GameState)));
     const state = withChosenVrmRemapped(migrated, world.vrmStore);
-    return { playthrough: { state, rollbackStates: state.gameStates ?? [], perSave: legacyPerSave(record) }, notices };
+    return { playthrough: { state, rollbackStates: state.gameStates ?? [], perSave: legacyPerSave(record, state) }, notices };
   } catch (error) {
     return { playthrough: null, notices: [...notices, { kind: 'rawLoadFailed', error }] };
   }

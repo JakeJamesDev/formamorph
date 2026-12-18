@@ -7,6 +7,7 @@ import { deleteSaveRecord, getAllSaveRecords, getSaveRecord, putSaveRecord } fro
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { closedTurns } from '@/lib/memoryView';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
+import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import type { ChatMessage, PlayerStat, SaveRecord, Script, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
@@ -178,7 +179,7 @@ describe('a page-one re-roll reads the saved cue', () => {
     expect(read).toBe(1000 + WADE.length);
   });
 
-  it('reads the drawn opening on a save written before the field', async () => {
+  it('reads the stand-in on a save written before the field', async () => {
     const world = actionWorld();
     await enter(world);
     await send(OPENING);
@@ -186,7 +187,7 @@ describe('a page-one re-roll reads the saved cue', () => {
     await putSaveRecord(older as SaveRecord);
     await reload('older', world);
     await rerollStats();
-    expect(read).toBe(1000 + OPENING_SCENE_CUE.trim().length);
+    expect(read).toBe(1000 + OPENING_STAND_IN.length);
   });
 });
 

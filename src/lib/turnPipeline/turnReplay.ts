@@ -149,11 +149,9 @@ export interface StatRerollPort {
     turnScripts: (reads: LandingRunReads, replayed: ReplayedOutputSource, target: LandTarget) => TurnScripts<TurnCodeState>;
     /** Builds the stat request over `reads` and sends it. */
     statRequest: (reads: RerollStatRequest) => Promise<StatResponse>;
-    /** Arms the page snapshot, which keeps the turn's location, weather and cast. */
-    armSnapshot: () => void;
     diaryNames: () => Readonly<Record<string, string>> | undefined;
-    /** Lands the live list again between turns. */
-    relandLiveList: () => Promise<void>;
+    /** Takes the landed re-roll's page snapshot, then lands the live list again between turns. */
+    landed: () => Promise<void>;
   };
   startRunningTurn: () => RunningTurn;
   endTurn: (turn: RunningTurn, how: RunningTurnEnd) => void;
@@ -758,7 +756,7 @@ export async function statReroll(
     return done;
   });
   // The live entries land again between turns, outside the draft (ADR-0022).
-  if (landed) await land.relandLiveList();
+  if (landed) await land.landed();
   return landed;
 }
 
@@ -854,7 +852,8 @@ async function landStatReroll(
           clock: advanced, ...(optionValues && { optionValues: replay.optionValues }), gates, signal,
         });
       },
-      armSnapshot: land.armSnapshot,
+      // The re-roll snapshots its page once its draft commits.
+      armSnapshot: () => {},
     } satisfies StatRerollEffects<TurnCodeState>,
   }, scripts) !== null;
 }

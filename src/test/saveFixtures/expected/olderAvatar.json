@@ -266,7 +266,7 @@
     "scriptTells": {},
     "mentionReadings": {},
     "mentionCorrections": {},
-    "openingAction": null,
+    "openingAction": "START GAME",
     "drawnOpening": null,
     "pendingAttachments": [],
     "actionList": [],
