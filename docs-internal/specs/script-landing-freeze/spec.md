@@ -152,6 +152,11 @@ What the player sees after stage 1, on a many-runs world: the Script Chain no lo
 - **Console.** The Worker does not forward `console.log` itself; the main thread logs the returned output, as it already does.
 - **During AI Output** keeps its order: its queue is serial, and a retract moves its round on. The reveal per sentence waits on one extra hop to the Worker.
 - The Worker file follows the `src/lib/<name>Worker.ts` convention and joins the Worker bundle test.
+- **Spike results (ticket 09, 2026-12-18; shipping numbers in headless Chromium on the dev server, the check page also in Electron 42.5, one machine; `e2e/perf/worker-spike.spec.ts`, `worker-spike-page.spec.ts`).**
+  - **Shipping does not eat the gain (Q8, Q14).** On the second fixture a run ships 1414 KB in 465 slots (every slot; the run reads 1.1 KB of it). Building every answer costs the main thread 2.7 ms (sync) and 3.3 ms (Asyncify) and the post's clone 0.7 ms: 3.4 ms and 4.0 ms a run, 6.4 ms at most, against 55.6 ms (sync) and 89.3 ms (Asyncify) of evaluation moved off. The Worker's transit (clone and deserialize together) is 4.3–5.0 ms. On the first fixture it is 0.4 ms against 9.2 ms. None of the 102 runs exceeds 50 ms or its moved-off evaluation, so lazy round trips stay unneeded. The moved-off figure still holds the roll, money and tell calls, which stay on the main thread.
+  - **Workers run both engines.** In a module Worker on web and in Electron over `app://local`, both engines load (sync 15 ms, Asyncify 19–30 ms, once), and a replay of every captured run returns the result of the main-thread run that read the same shipped answers. QuickJS's wasm files load as separate assets in the Worker, from our test server on web and over `app://local` in Electron; how Cloudflare Pages serves them is not tried. The Worker's own `console.log` reaches the page's log on both.
+  - **The channel works.** Replies match by request id: a sync run finishes while an Asyncify run waits on a prompt, and each gets its own reply.
+  - **Not verified:** the Android APK (no device); the check page `scripts/workerSpike/` is the user's step, listed in the ticket.
 
 **Two world shapes (Q10–Q12, Q15–Q16)**
 

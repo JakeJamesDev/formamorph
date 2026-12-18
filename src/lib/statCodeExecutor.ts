@@ -13,6 +13,7 @@ import { activeDescriptor } from './statContext';
 import { runInSandbox, type SandboxEngine, type SandboxHostFunction } from './scriptSandbox';
 import { sliceRecorder } from './devScriptSlices';
 import { dietSettings, namesAnswerCall, oneWayPlayer, prepareProgram, SEG_MARK } from './devPreludeDiet';
+import { beginSpikeCapture } from './devWorkerSpike';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -612,6 +613,8 @@ interface HostReads {
   deferred(build: () => unknown): number;
   /** A slot's value as JSON, so every string crosses into the VM intact. */
   answer(at: number): string;
+  /** How many slots the run holds. */
+  count(): number;
 }
 
 function hostReads(): HostReads {
@@ -629,6 +632,7 @@ function hostReads(): HostReads {
     },
     deferred,
     answer: (at) => JSON.stringify(slots[at]?.() ?? null),
+    count: () => slots.length,
   };
 }
 
@@ -3389,7 +3393,12 @@ export const executeStatCode = async (
       : raw;
 
     if (import.meta.env.DEV) sliceRecorder.program(program.length);
+    const capture = import.meta.env.DEV
+      ? beginSpikeCapture({ engine, program, hostFunctions, readHook: HOST_READ_HOOK, slotCount: reads.count(), answerSlot: reads.answer })
+      : null;
+    capture?.begin();
     return await runInSandbox(program, ({ vm, result, consoleOutput, timedOut }): StatCodeResult => {
+      capture?.end(() => (result.error ? undefined : vm.dump(result.value)));
       if (canceled) return { value: null, error: 'The player closed the prompt', kind: 'canceled' };
       if (result.error) {
         const dumped = vm.dump(result.error) as { name?: string; message?: string; stack?: string } | string;
@@ -3571,7 +3580,7 @@ export const executeStatCode = async (
       if (!currentStat || returnsSentence) return settled(null);
       if (returned.type === 'number') return settled(returned.number);
       return settled(Object.is(written.number, selfData.value) ? null : written.number);
-    }, hostFunctions, engine);
+    }, capture?.hostFunctions ?? hostFunctions, engine);
   } catch (error) {
     console.error('Error in executeStatCode:', error);
 

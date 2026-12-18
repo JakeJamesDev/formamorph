@@ -126,6 +126,10 @@ src/lib/devPreludeDiet.ts
 src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/devScriptSlices.ts
+src/lib/devWorkerSpike.ts
+src/lib/devWorkerSpike.worker.ts
+src/lib/devWorkerSpikeClient.ts
+src/lib/devWorkerSpikeReplay.ts
 src/lib/dictionaryFile.ts
 src/lib/dictionaryScan.ts
 src/lib/dictionarySelection.ts
