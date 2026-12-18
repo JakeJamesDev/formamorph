@@ -3,6 +3,7 @@
  * object stores), cache a connection, prune by recency, and settle requests and transactions as promises.
  */
 import { atCaller } from './callerStack';
+import { noteDataLoss } from './storageDataLoss';
 
 export interface StoreSpec {
   name: string;
@@ -21,7 +22,8 @@ export function openDatabase(
   const origin = new Error();
   return new Promise((resolve, reject) => {
     const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
+      noteDataLoss(name, event);
       const db = request.result;
       for (const store of stores) {
         if (!db.objectStoreNames.contains(store.name)) {

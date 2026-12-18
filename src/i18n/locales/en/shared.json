@@ -99,6 +99,9 @@
   "toast": {
     "viewDetails": "View Details →"
   },
+  "storageDataLoss": {
+    "notice": "Formamorph's saved data was damaged and had to be cleared. If you have a backup, use Backup & Restore to get your data back."
+  },
   "import": {
     "imported": {
       "save_one": "Imported {{count, number}} save.",

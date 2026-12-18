@@ -434,6 +434,7 @@ src/lib/statOwners.ts
 src/lib/statRequest.ts
 src/lib/statTextPrompts.ts
 src/lib/statToggleMigration.ts
+src/lib/storageDataLoss.ts
 src/lib/stripLinksAndImages.ts
 src/lib/stripMarkdown.ts
 src/lib/supporterCopyVisibility.ts

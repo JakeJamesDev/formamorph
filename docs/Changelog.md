@@ -66,6 +66,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
   - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
   - **A new on-device model finds the right memory and lore more often.** Memory Priority, Diary Priority, Scene Recall, Semantic Lore and Semantic Search use it. It downloads once, about 23 MB. In the Test Bench, **Semantic** stays off for a world until you play it once with **Semantic Lore** on.
+  - **A message now tells you when Formamorph finds at start that its saved data was cleared.** The browser or the desktop app clears damaged data by itself, for example after a forced shutdown. To get your data back, use Backup & Restore.
   - **Automatic quote colors change in your existing worlds, so two speakers are easier to tell apart.** A large cast now repeats colors only after 21. Authors can also pick from 12 new entity quote colors, for 32 in all.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**

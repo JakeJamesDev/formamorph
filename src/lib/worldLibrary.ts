@@ -13,6 +13,7 @@ import { migrateCarriedPlaceholders } from './version';
 import { atCaller } from './callerStack';
 import { getAllReadable, isReadable, promisifyRequest, readOrNull, transactionDone } from './idb';
 import { announceWorldSaved } from './worldChangeSignal';
+import { noteDataLoss } from './storageDataLoss';
 import { READABLE_FORMATS, gateContent } from './contentFormat';
 
 export const WORLD_LIBRARY_DB = 'worldsDB';
@@ -161,6 +162,7 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
     let metaCreated = false;
     let rederive = false;
     request.onupgradeneeded = (event) => {
+      noteDataLoss(WORLD_LIBRARY_DB, event);
       const db = request.result;
       // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
       if (!db.objectStoreNames.contains(WORLD_STORE)) db.createObjectStore(WORLD_STORE, { keyPath: 'id' });

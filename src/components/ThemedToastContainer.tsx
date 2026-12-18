@@ -1,6 +1,8 @@
-import { useState, type ComponentProps, type CSSProperties } from "react";
+import { useEffect, useState, type ComponentProps, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ToastContainer, type ToastClassName } from "react-toastify";
+import { ToastContainer, toast, type ToastClassName } from "react-toastify";
+import { i18n } from "@/i18n/instance";
+import { hasDataLoss, subscribeDataLoss } from "@/lib/storageDataLoss";
 import "react-toastify/dist/ReactToastify.css";
 import { useTheme } from "./theme-provider";
 import { ensureShieldedLayer } from "./ui/shielded-layer";
@@ -38,6 +40,19 @@ const withBorder = (caller?: ToastClassName): ToastClassName =>
     ? (context) => `${caller(context)} ${TOAST_BORDER}`
     : [caller, TOAST_BORDER].filter(Boolean).join(" ");
 
+const DATA_LOSS_TOAST = "storage-data-loss";
+
+/** One lasting error toast once the browser reports it cleared the app's stored data. */
+function useDataLossNotice() {
+  useEffect(() => {
+    const notify = () => {
+      toast.error(i18n.t(($) => $.shared.storageDataLoss.notice), { toastId: DATA_LOSS_TOAST, autoClose: false });
+    };
+    if (hasDataLoss()) notify();
+    return subscribeDataLoss(notify);
+  }, []);
+}
+
 /**
  * A `ToastContainer` whose theme tracks the app's resolved light/dark theme (so toasts don't stay dark on a
  * light app) and whose panel and accents come from our design tokens. Forwards any other props. Also mounts
@@ -50,6 +65,7 @@ const withBorder = (caller?: ToastClassName): ToastClassName =>
 export function ThemedToastContainer(props: ComponentProps<typeof ToastContainer>) {
   const { resolvedTheme } = useTheme();
   const [layer] = useState(() => ensureShieldedLayer("toasts"));
+  useDataLossNotice();
   return (
     <>
       {createPortal(
