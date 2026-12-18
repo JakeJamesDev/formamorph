@@ -7,26 +7,26 @@ import {
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt } from '@/lib/useInPlayWorld';
-import { activeTraitsFrom, entityInForceIn, gatedWorldFrom, inventoryWorldOf, metTestOf, castWithDiscovered, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf, traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import {
-  chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
-} from '@/lib/playScene';
+  activeTraitsFrom, entityInForceIn, gatedWorldFrom, inventoryWorldOf, metTestOf, castWithDiscovered, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf, traitStateFrom, createPlayReads, type PlayReads, type PlayState, type PlayWorld,
+} from '@/lib/playReads';
+import { chipTimeOf, chipWeatherOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn } from '@/lib/playScene';
 import { usePlaythroughState } from '@/contexts/usePlaythroughSlice';
 import {
   useCalendar, useCorrectedReadings, usePlayLog, usePlayPage, usePlaythroughDictionaries, useViewed, useViewLocationId,
 } from '@/contexts/usePlayView';
 import * as followerBook from '@/lib/followerBook';
-import { inventoryPassOf } from '@/lib/turnPipeline/inventoryPassLanding';
 import { resetEntityStats as resetStoredEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
-import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type DraftLanding, type LandTarget } from '@/lib/turnPipeline/landTarget';
+import { landed, openDraftLanding, routedLandTarget, storeLandTarget, type DraftLanding } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
 
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
-import { actionListOver, type ActionListContext, type ActionListEffects } from '@/lib/actionListLanding';
-import { clockOffsetOf, closeList, listCounts, recordSent, reopenSent, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import {
+  clockOffsetOf, closeList, listCounts, recordSent, reopenSent, toldActions, type ActionSnapshot, type SentActionList,
+} from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, laterDiscovered, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, type RecordOwned } from '@/lib/ownedTraitState';
@@ -54,34 +54,22 @@ import { GameActionsProvider, usePlayContext, useRefreshGameActions, useRunContr
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
 import { generateVoiceOver, meetNamedOver, narrationToolsOver, type NarrationToolsPort } from "@/lib/gameActions/narrationToolActions";
-import { sceneImageOver, watchSceneImageQueue } from "@/lib/gameActions/sceneImageActions";
+import { sceneImageOver, watchSceneImageQueue, type SceneImageFamily } from "@/lib/gameActions/sceneImageActions";
+import { turnLandingOver, type TurnLandingPort } from "@/lib/gameActions/turnLandingActions";
 import { createTurnReadBook, modelNeedsUnder, narrationBudgetOf, presentEntitiesOf, turnReadsOver, type HistoryTurnView, type TurnReadsPort } from "@/lib/gameActions/turnReads";
 import { changeLocationOver, type ChangeLocationOptions } from "@/lib/gameActions/changeLocation";
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
-import { EMPTY_REPLY, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
+import { EMPTY_REPLY, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, mergeWorldWrites } from "@/lib/worldWrites";
-import { pruneScriptPins } from "@/lib/scriptPins";
-import { pruneNamedMemories } from "@/lib/namedMemories";
 import type { MemoryFields } from "@/lib/memoryUndo";
 import { buildDiaries, readEntryCount } from "@/lib/diaryView";
-import {
-  actionTotals, type ActionTotals,
-  type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
-} from "@/lib/statCodeTurn";
-import {
-  fireSwitchRuns,
-} from "@/lib/turnPipeline/scriptLandingBetweenTurns";
-import {
-  assembleScriptRun, codeStateOf, landScriptRun, playthroughReadOf, runScriptRun, withReplayView,
-  type LandedScriptRun, type ScriptLandingContext, type ScriptLandingMode, type PlaythroughRead, type PreTurnCodeState, type AuthoredData, type ScriptAssembly, type TurnCodeState,
-} from "@/lib/turnPipeline/scriptLanding";
+import { codeStateOf, type TurnCodeState } from "@/lib/turnPipeline/scriptLanding";
 import { commitGatedTraits } from "@/lib/turnPipeline/storeSettle";
 import { NO_BOX_SHARE, NO_EARLY_GO } from "@/lib/playthroughState";
 import { latestPort } from "@/lib/latestPort";
 import { turnTransportOver, type TurnTransportPort } from "@/lib/gameActions/turnTransport";
-import { openOutputRun, type OutputRun } from "@/lib/outputRun";
-import { personaEntities, statOwnerEntities } from "@/lib/entityStats";
+import { personaEntities } from "@/lib/entityStats";
 import type { RunTiming } from "@/lib/statCodeTiming";
 import { Button } from "@/components/ui/button";
 import {
@@ -116,8 +104,8 @@ import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { LoadFailureBoundary } from "@/components/LoadFailureBoundary";
 import { cancelOpenPrompts, scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
-import { addTell, latestTurnId, NO_SHOWS, pruneTells, tellHost } from "@/lib/scriptTells";
-import { newestTurnNarration, pruneByNarration, turnMentionReading } from "@/lib/coref/mentionReadings";
+import { addTell, latestTurnId, NO_SHOWS, tellHost } from "@/lib/scriptTells";
+import { newestTurnNarration, turnMentionReading } from "@/lib/coref/mentionReadings";
 import { learnSpeakerNames } from "@/lib/coref/learnedSpeakerNames";
 
 
@@ -139,7 +127,7 @@ import ReadmeModal from "../components/game/ReadmeModal";
 import { useReadmeVisibility } from "@/lib/useReadmeVisibility";
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, openingPool, type DrawnOpening } from "@/lib/openings";
 import { drawNewGameOpening } from "@/lib/newGameOpening";
-import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey, sandboxOpeningOf } from "@/lib/drawnOpening";
+import { drawnOpeningKey, sameOpeningKey } from "@/lib/drawnOpening";
 import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
 import { playStatWorld } from "@/lib/statLinks";
@@ -179,7 +167,7 @@ import { splitLimit } from "../lib/entrySplit";
 import { findEntityByCharacterName, materializeDiscoveredEntity, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, type Standings } from "../lib/entityPresence";
 import { castCourses } from "../lib/entityKind";
-import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
+import { placeAll, positionWorld, type PositionWorld } from "../lib/positionPlay";
 import { EMPTY_BOOK } from "../lib/positionEngine";
 import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
 import { selectRegenFallback, buildRegenContext, collectAppearances } from "../lib/discoveredRegen";
@@ -191,14 +179,15 @@ import { showCantFitNotice, showHostedNotices } from "../components/modals/hoste
 import { toastAiRequestFailure } from "../lib/aiRequest/aiRequestFailureToast";
 import { toolsSupported } from "../lib/reasoningEffort";
 import { type NarrationListener } from "../lib/aiRequest/narrationStream";
-import { getRevealReleased } from "../lib/revealTimingStore";
-import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, survivingTurnIds, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory } from "../lib/turnDigest";
+import {
+  pageOneLocationId, pageOneNarration, parseTurnContent, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory,
+} from "../lib/turnDigest";
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
 import { entityStatsField, playerEffectLines } from "../lib/chipValues/chipValues";
 import { useLiveChipScene, type SceneWrites } from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
 
-import { recallOnOffer, snapshotToolExecutor, toolsOfferedTo } from "../lib/tools/toolOffer";
+import { recallOnOffer, snapshotToolExecutor } from "../lib/tools/toolOffer";
 import { openWorldToolTurn } from "../lib/tools/worldToolTurn";
 import { onCallRunner } from "../lib/tools/onCallRunner";
 import { useHelpWorldSource } from "../lib/formaquestion/helpWorld";
@@ -246,26 +235,16 @@ import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/
 import { buildPlannerBand, plannerBandFit, type PlannerBandInput } from "../lib/turnPipeline/plannerBand";
 import { budgetFit } from "@/lib/hostedAi/hostedFit";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
-import { choicesPatch, startedTurn, turnReply, withLatestTurnPatched } from "../lib/turnPipeline/storedTurn";
-import {
-  rerunChoiceScripts, statReroll, turnCast, underChoicesSetting,
-  type ChoicesRerun, type LandingRunReads, type ReplayRunReads, type TurnReplayPort,
-} from "../lib/turnPipeline/turnReplay";
-import { landTurn, type TurnLanding } from "../lib/turnPipeline/turnLanding";
-import {
-  discardRunningTurn, endRunningTurn, landDiscard, NOTHING_BACK, startRunningTurn, turnCodeBase, optionFollowingTarget, turnLandTarget, type RunningTurn,
-  type RunningTurnEnd, type TurnPutBack,
-} from "../lib/turnPipeline/runningTurn";
-import { turnScripts, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts, type TurnScriptsLanding, type TurnScriptsPort } from "../lib/turnPipeline/scriptLandingTurn";
+import { choicesPatch, startedTurn, withLatestTurnPatched } from "../lib/turnPipeline/storedTurn";
+import { rerunChoiceScripts, statReroll, turnCast, type ChoicesRerun, type TurnReplayPort } from "../lib/turnPipeline/turnReplay";
+import { landDiscard, startRunningTurn, turnCodeBase, type RunningTurn } from "../lib/turnPipeline/runningTurn";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
 import { regenUnitOf } from "@/lib/regenUnits";
 import { useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { GLOBAL_STATS_HOLDER } from "@/lib/traitCopies";
-import {
-  computeTurnCommit, entityMovesOf, type TurnCommit, type TurnCommitContext,
-} from "../lib/turnPipeline/computeTurnCommit";
+import { computeTurnCommit, entityMovesOf, type TurnCommitContext } from "../lib/turnPipeline/computeTurnCommit";
 import {
   entityMoveRequests, joinEntityMoves,
   NO_ENTITY_MOVES, NO_ENTITY_OFFER,
@@ -307,7 +286,7 @@ import { playBlock } from "@/lib/supporterCopy";
 import type { AiRequestRecord } from "@/lib/aiContext/requestRecord";
 import { loadDanbooruTags } from "../lib/danbooruTags";
 import { pruneSceneImages } from "../lib/sceneImages";
-import { addToPending, setTurnAttachments, latestTurnAttachments, pageTurnId, pruneAttachments } from "../lib/actionAttachments";
+import { addToPending, setTurnAttachments, latestTurnAttachments, pageTurnId } from "../lib/actionAttachments";
 import { useImageAttachments } from "../lib/useImageAttachments";
 import { useMountedRef } from "../lib/useMountedRef";
 import { generateImage } from "../lib/imageGen";
@@ -320,10 +299,7 @@ import {
   refreshChosenTraits, activeStatEnabled, enabledStats, statsOffFor,
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
-import {
-  startingTraitLog,
-  type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
-} from "../lib/traitRuntime";
+import { startingTraitLog, type GatedTraitResult, type TraitRuntimeState, type TraitWorld } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
 import { playedSideOf, type PlayedSideStats } from "../lib/starvation";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
@@ -355,7 +331,6 @@ import { MusicVolumeControl } from "../components/game/MusicVolumeControl";
 import { DemoAINotice, type DemoAINoticeHandle } from "../components/game/DemoAINotice";
 
 import { openRoadScene } from "../components/road/roadSceneStore";
-import { countCardTurn } from "../components/road/useDemoAIOffer";
 import { MentionCardsHost } from "@/components/game/MentionCardsHost";
 import { useGameViewStore } from "@/contexts/GameViewStoreContext";
 
@@ -423,17 +398,6 @@ const newOpeningSession = (): OpeningSession => ({
 
 /** Whether two lists hold the same Item Instances. A commit stores an instance of the list, so identity can't say. */
 
-/** A stat-code run set up but not yet executed: its turn, and the step that lays the result onto live state. */
-interface PreparedStatCode {
-  turn: StatCodeTurn;
-  assembly: ScriptAssembly;
-  /** `totals` are those of the action this run is a pass of; absent = the run is its own action. */
-  finish: (result: StatCodeTurnResult, totals?: ActionTotals) => LandedScriptRun;
-  /** What the run left, with nothing landed: `finish`'s `written`. */
-  writtenBy: (result: StatCodeTurnResult) => TurnCodeState | null;
-  /** Runs the turn and lands it; null when the run failed or a replay's `signal` or the play's stop fired while it ran. */
-  runAndLand: (signal?: AbortSignal) => Promise<LandedScriptRun | null>;
-}
 
 // The mobile game view's three panels, left to right.
 const MOBILE_PANEL_TABS = [
@@ -488,6 +452,7 @@ const GameViewerView = ({
     choicesHeld: choicesHeldRef, entityOffer: entityOfferRef, turnSeq: turnSeqRef, landing: landingRef,
     choicesScripted: choicesScriptedRef, heldChoices: heldChoicesRef, turnReasoning: turnReasoningRef,
     pendingDictionaryDebug: pendingDictionaryDebugRef, sceneListContext: sceneListContextRef, currentTurnId: currentTurnIdRef,
+    unlandedList: unlandedListRef, redoTurn: redoTurnRef,
   } = runControl;
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
@@ -611,10 +576,6 @@ const GameViewerView = ({
     characterDiaries,
     describeCharacters,
     recapUserPrompt,
-    // Scene images: the toggles. buildImageRequest reads the rest of the
-    // provider config off `settings`; provider and model pick the scene line's form.
-    sceneImageAuto,
-    imageGenDisabled,
     showSilentRequests,
     activeSectionStyle,
     locationBackground,
@@ -653,9 +614,9 @@ const GameViewerView = ({
     entityPositions, uniqueStates, genericStates, entityHides, metEntities, strangerAliases, loreToggles, mediaOverrides, worldOptionValues,
     itemInstances, itemEffects, modifiers: modifierCopies, bodies, runtimeItems, logEntries, gameTime, startHour, weather,
     openingPlacement, isGameStarted, isWaitingForAI, fullMessageHistory, gameStates, playerNotes,
-    discoveredEntities, suppressedCharacterNames, runtimeDictionaries, memoryPins, personaRef, milestoneSelection, turnTextEdits,
+    discoveredEntities, suppressedCharacterNames, memoryPins, personaRef, milestoneSelection, turnTextEdits,
     memoryNotes, contextMemoryIds, rehydratedMemoryIds, actionAttachments, actionList, sentActions, mentionReadings,
-    mentionCorrections, openingAction: openingTurnAction, drawnOpening, itemInstances: heldItemInstances, carriedSupporterCopy,
+    mentionCorrections, openingAction: openingTurnAction, itemInstances: heldItemInstances, carriedSupporterCopy,
   } = renderedPlay;
   const {
     characterData: setCharacterData, visibleEntities: setVisibleEntities, globalStats: setGlobalStats,
@@ -673,8 +634,8 @@ const GameViewerView = ({
     discoveredEntities: setDiscoveredEntities, memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference,
     personaRef: setPersonaRef, milestoneSelection: setMilestoneSelection, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
     sceneImages: setSceneImages, actionAttachments: setActionAttachments, actionList: setActionList, itemRedos: setItemRedos,
-    sentActions: setSentActions, scriptTells: setScriptTells, mentionReadings: setMentionReadings,
-    mentionCorrections: setMentionCorrections, openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening,
+    sentActions: setSentActions, mentionReadings: setMentionReadings,
+    openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening,
   } = playStore.setters;
   const statDeltas = useStatDeltaBars();
   const { libraryPersona, personaPending } = useLibraryPersona();
@@ -807,11 +768,6 @@ const GameViewerView = ({
     scripts: worldScripts, stats: worldStats, statGroups: authoredStatGroups, traits: authoredTraits, traitGroups: worldTraitGroups,
     entities: [...codeEntities.world, ...codeEntities.library], placeholders: worldPlaceholders,
   }), [worldScripts, worldStats, authoredStatGroups, authoredTraits, worldTraitGroups, codeEntities, worldPlaceholders]);
-  // The world as the Scripts tab reads it, whose row order a turn's scripts run in. The library entities have no row.
-  const scriptTabWorld = useMemo(() => ({
-    scripts: worldScripts, stats: worldStats, statGroups: authoredStatGroups, traits: authoredTraits, traitGroups: worldTraitGroups,
-    entities: codeEntities.world, placeholders: worldPlaceholders,
-  }), [worldScripts, worldStats, authoredStatGroups, authoredTraits, worldTraitGroups, codeEntities, worldPlaceholders]);
 
   // --- Active traits and what they switch on ------------------------------------------------------------
   // A chosen trait the player has switched off contributes nothing: no AI text, no stat toggle, no pin. Its
@@ -862,7 +818,18 @@ const GameViewerView = ({
   const viewStore = useGameViewStore();
   // The turn's transport and reveal, one per mounted game; its port is this render's, set once it commits.
   const transportPortRef = useRef<TurnTransportPort | null>(null);
-  const [transport] = useState(() => turnTransportOver({ playStore, viewStore, play, run: runControl, port: latestPort(transportPortRef) }));
+  // The turn's landing and stat code, one per mounted game; its port is this render's, set once it commits.
+  const landingPortRef = useRef<TurnLandingPort | null>(null);
+  const sceneImageRef = useRef<SceneImageFamily | null>(null);
+  const [sceneImageLatest] = useState(() => latestPort(sceneImageRef));
+  const [landing] = useState(() => turnLandingOver({
+    playStore, viewStore, play, run: runControl, target: landTarget, reads: turnReads, sceneImage: sceneImageLatest,
+    port: latestPort(landingPortRef),
+  }));
+  const { scriptLanding, endTurn, discardTurn, prepareTurnStartCode, betweenTurnsRead } = landing;
+  const [transport] = useState(() => turnTransportOver({
+    playStore, viewStore, play, run: runControl, statCode: landing, port: latestPort(transportPortRef),
+  }));
   const { sendAiRequest, landNarration, releaseChoices, reportTurnFailure } = transport;
   // A write that leaves the picks as they were costs no panel a render.
   useLayoutEffect(() => {
@@ -1017,14 +984,6 @@ const GameViewerView = ({
   const setLiveTurnId = useGameViewSetter('liveTurnId');
   // The running reply's During AI Output images: on screen as it reveals, saved only when the reply lands (Q4).
   const setLiveShows = useGameViewSetter('liveShows');
-  // The sent turn's live list, sent lists, box contents and Hides from before its send, which come back if the turn never lands.
-  const unlandedListRef = useRef<{
-    turnId: string; list: ListedAction<ActionSnapshot>[]; sent: SentActionMap<ActionSnapshot>;
-    box: { text: string; images: ImageAttachment[] } | null;
-    hides?: Readonly<EntityHides>;
-  } | null>(null);
-  // The sent turn whose landing clears Redo. Apart from `unlandedListRef`, which a load that then fails also empties.
-  const redoTurnRef = useRef<string | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(playStore.get('fullMessageHistory'));
@@ -1192,30 +1151,8 @@ const GameViewerView = ({
   // its user message can commit before `isWaitingForAI` does.
   useEffect(() => {
     if (isWaitingForAI || abortControllerRef.current) return;
-    // A turn that left no message in history gives its list back, unsent, and the older lists their snapshots.
-    const unlanded = unlandedListRef.current;
-    unlandedListRef.current = null;
-    if (unlanded && !survivingTurnIds(fullMessageHistory).has(unlanded.turnId)) {
-      setActionList(unlanded.list);
-      setSentActions(unlanded.sent);
-      if (unlanded.hides) setEntityHides(unlanded.hides);
-      // Anything typed or attached during the wait wins over the unsent turn's own.
-      const box = unlanded.box;
-      if (box) {
-        setPlayerInput((now) => now || box.text);
-        if (box.images.length) setPendingAttachments((now) => (now.length ? now : box.images));
-      }
-    }
-    const sentTurn = redoTurnRef.current;
-    redoTurnRef.current = null;
-    if (sentTurn && survivingTurnIds(fullMessageHistory).has(sentTurn)) setItemRedos(NO_ITEM_REDOS);
-    setActionAttachments((prev) => pruneAttachments(prev, fullMessageHistory));
-    setScriptTells((prev) => pruneTells(prev, fullMessageHistory));
-    setMentionReadings((prev) => pruneByNarration(prev, fullMessageHistory));
-    setMentionCorrections((prev) => pruneByNarration(prev, fullMessageHistory));
-    setSentActions((prev) => pruneTurnMap(prev, fullMessageHistory));
-    setMemoryNotes((prev) => pruneNamedMemories(pruneScriptPins(prev, fullMessageHistory), fullMessageHistory));
-  }, [isWaitingForAI, fullMessageHistory, setEntityHides, setActionAttachments, setScriptTells, setMentionReadings, setMentionCorrections, setSentActions, setMemoryNotes, setActionList, setItemRedos, setPlayerInput, setPendingAttachments]);
+    landing.cleanupBetweenTurns();
+  }, [isWaitingForAI, fullMessageHistory, abortControllerRef, landing]);
   const characterMentionsState = useCharacterMentionsState();
   const personaId = persona?.entity.id;
   const mentionPlayer = useMemo(() => (personaId ? { id: personaId, names: playerNames } : undefined), [personaId, playerNames]);
@@ -1607,15 +1544,6 @@ const GameViewerView = ({
   const resolveDrawn = (drawn: DrawnOpening): string => resolveOpening(drawn.opening.text, {
     owner: openingOwner(drawn.ownerId, [...entities, ...pickedAtStart(discoveredInPlay)], persona, customPersona),
   });
-  // The Drawn Opening as scripts read it, built from the render that runs them: its text filled in as `resolveDrawn` fills it.
-  const scriptOpeningRef = useRef<() => SandboxOpening | null>(() => null);
-  scriptOpeningRef.current = () => sandboxOpeningOf(
-    resolveDrawnOpening(drawnOpening, {
-      overview: worldOverview, locations,
-      entities: [...entities, ...pickedAtStart(discoveredInPlay), ...(persona ? [persona.entity] : []), ...(customPersona ? [customPersona] : [])],
-    }),
-    (text, owner) => resolveOpening(text, { owner }),
-  );
   /** The `turn.action` a re-rolled turn reads: history's "START GAME" proxy stands for the opening cue. */
   const rerolledAction = (action: string): string => {
     if (action !== OPENING_STAND_IN) return action.trim();
@@ -1834,24 +1762,11 @@ const GameViewerView = ({
     }
   };
 
-  /** Ends `turn` as `how` names. When it was the current one, runs read the live game again. */
-  const endTurn = (turn: RunningTurn | null, how: RunningTurnEnd) => {
-    if (!turn) return;
-    endRunningTurn(turn, how);
-    if (runningTurnRef.current === turn) runningTurnRef.current = null;
-  };
-  /** Discards `turn` and hands back what to put back. */
-  const discardTurn = (turn: RunningTurn | null): TurnPutBack => {
-    if (!turn) return NOTHING_BACK;
-    if (runningTurnRef.current === turn) runningTurnRef.current = null;
-    return discardRunningTurn(turn);
-  };
-
   /** What the Turn Replay reads the playthrough through, as this render holds it. */
   const turnReplayPort = (): TurnReplayPort => ({
     script: scriptLanding,
-    read: playthroughReadNow,
-    authored: () => authoredScriptData,
+    read: landing.playthroughRead,
+    authored: landing.authored,
     calendar: () => calendar,
     history: () => playStore.get('fullMessageHistory'),
     priorHistory: () => fullMessageHistory.slice(0, -messagesPerPage),
@@ -1879,7 +1794,7 @@ const GameViewerView = ({
     gameTime: () => gameTime,
     runClock: () => runningTurnRef.current?.reads.clock ?? gameTime,
     inventoryPass: (ops, location, owners, base, from, world, gates) =>
-      inventoryPass.over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
+      landing.inventoryPass().over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
     playedSideFor,
     pinsFor,
     resolvePH: (text) => pinsNow().resolvePH(text),
@@ -1901,8 +1816,8 @@ const GameViewerView = ({
         liveItems: () => playReadsNow().liveItems(),
         callPrompts: replayedCallPrompts,
         runningTurn: () => runningTurnRef.current,
-        turnLanding: (running, afterTriggers, runtimeItemsBefore) => turnLandingOf(running, afterTriggers, runtimeItemsBefore),
-        turnScripts: (reads, replayed, target) => turnScriptsOf(reads, { replayed }, target),
+        turnLanding: (running, afterTriggers, runtimeItemsBefore) => landing.landingOf(running, afterTriggers, runtimeItemsBefore),
+        turnScripts: (reads, replayed, target) => landing.turnScripts(reads, { replayed }, target),
         statRequest: async ({ prev, action, asked, owners, clock, optionValues, gates, signal }) => {
           const codeView = turnCodeView(asked, clock, optionValues);
           const reads = playReadsNow();
@@ -2054,8 +1969,6 @@ const GameViewerView = ({
     return { pins: state.memoryPins, textEdits: state.turnTextEdits, notes: state.memoryNotes };
   };
 
-  // Narration's resolved target; the tool offer reads its capability.
-  const narrationEndpoint = useMemo(() => resolveEndpointForKind('narration'), [resolveEndpointForKind]);
 
   // The per-call settings snapshot the AI Request Spec layer reads. Every engine-shaped decision
   // (sampler resolution, the reasoning budget/effort split, the `/no_think` switch, penalty spellings)
@@ -2120,7 +2033,6 @@ const GameViewerView = ({
     (state: GameState, persona?: PersonaRef) => entityInForceUnder(state.ownedTraits ?? {}, gatedWorld(persona)),
     [entityInForceUnder, gatedWorld],
   );
-  const statEntities = useMemo(() => statOwnerEntities(codeEntities), [codeEntities]);
   // The entities whose stats are the player's: the played one, and the Custom Persona entity whose traits are.
   const playedEntities = useMemo(
     () => personaEntities(persona?.entity, traitEntities, personaRef), [persona, traitEntities, personaRef],
@@ -2251,24 +2163,6 @@ const GameViewerView = ({
   const toolScriptSourceRef = useRef<((base: TurnCodeState | null) => ToolScriptSource) | null>(null);
   const choicesEnabledRef = useRef(choicesEnabled);
   choicesEnabledRef.current = choicesEnabled;
-  /** The `turn` a run between turns reads: no action, and the last finished turn. While a turn runs, its page
-   *  and choices read empty until its reply lands (Q22). */
-  const betweenTurnsRead = useCallback((): SandboxTurn => {
-    const history = playStore.get('fullMessageHistory');
-    const turnRead = runningTurnRef.current?.reads.turn;
-    const reply = turnRead
-      ? { narration: turnRead.narration, choices: turnRead.choices }
-      : turnReply(parseTurnContent(history.findLast((message) => message.role === "assistant")?.content ?? ""));
-    return underChoicesSetting({ action: "", number: closedTurns(history), ...reply }, choicesEnabledRef.current);
-  }, [playStore]);
-  /** The turn in progress as a run reads it, else the between-turns read. */
-  const currentTurnRead = useCallback(
-    (): SandboxTurn => {
-      const turnRead = runningTurnRef.current?.reads.turn;
-      return turnRead ? underChoicesSetting(turnRead, choicesEnabledRef.current) : betweenTurnsRead();
-    },
-    [betweenTurnsRead],
-  );
   // A call outside the turn's requests reads between turns, even while a turn runs.
   const betweenTurnsScript = useCallback((): ToolScriptSource | undefined => {
     const source = toolScriptSourceRef.current?.(null);
@@ -2387,185 +2281,6 @@ const GameViewerView = ({
     return { current: weather, offered: offeredWeatherKinds(worldWeather, daylight), startWeatherSet: startWeatherSetRef.current };
   };
 
-  /** The Script Landing for the Turn Landing to call, over this render's reads. */
-  const turnScriptsOf = (
-    { signal, source, replayView }: LandingRunReads,
-    /** The live turn's held output run, or a stat re-roll's replay of the saved one. */
-    output: { live: LiveOutputSource } | { replayed: ReplayedOutputSource },
-    /** Where the runs land; a stat re-roll passes its draft. */
-    target: LandTarget = scriptLanding.target,
-  ): TurnScripts<TurnCodeState> => turnScripts({
-    landing: { ...scriptLanding, target },
-    // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
-    assemblerOver: (base) => {
-      const reads = { source, replayView: replayView?.() };
-      return ({ before, afterAsks, asks, clock, timing, entityTurn, thresholdStats, gates, triggers }) => prepareStatCode(
-        before, afterAsks, asks, clock, base ?? undefined, timing, { ...reads, entityTurn, thresholdStats, gates, triggers },
-      )?.assembly ?? null;
-    },
-    signal,
-    resolvePH: (text) => pinsNow().resolvePH(text),
-    ...('live' in output ? { mode: 'live', live: output.live } : { mode: 'replay', replayed: output.replayed }),
-  });
-
-  /** The live turn's During AI Output run, whose writes land once, ahead of the After batch. */
-  const liveOutputSourceOf = (running: RunningTurn): LiveOutputSource => ({
-    takeOutputRun: () => {
-      const held = running.carried.output;
-      running.carried.output = null;
-      // The reply landed, so its images join the turn's saved list.
-      const shows = held?.run.shows() ?? [];
-      const turnId = currentTurnIdRef.current;
-      if (shows.length) setScriptTells((prev) => shows.reduce((map, show) => addTell(map, turnId, show), prev));
-      setLiveShows(NO_SHOWS);
-      return held && { landing: () => held.run.landing(), assembly: held.assembly };
-    },
-    readOnCallState: () => running.carried.onCall,
-    assembleOutput: (base) => prepareTurnStartCode(base, 'output')?.assembly ?? null,
-    target: ownRunsOf(running).target,
-  });
-  /** Where `running`'s own runs land, so a discard puts back what they wrote (Q17). */
-  const ownRunsOf = (running: RunningTurn): TurnScriptsLanding => ({ ...scriptLanding, target: turnLandTarget(scriptLanding.target, running) });
-
-  /** The Turn Landing over the store: this render's play inputs and effects, for the landing to call in its order. */
-  const turnLandingOf = (
-    /** The turn the landing writes: its cast and its turn read. Null for a clock edit, which starts none. */
-    running: RunningTurn | null,
-    afterTriggers: () => readonly ScriptTrigger[], runtimeItemsBefore: typeof runtimeItems,
-    play = playSignal(),
-  ): TurnLanding<TurnCodeState> => ({
-    target: landTarget,
-    reads: (state) => playReadsRef.current(state),
-    context: {
-      turnReads: running?.reads ?? null,
-      effects: worldEffects ?? [],
-      items: worldItems,
-      choicesHeldForScripts: () => choicesScriptedRef.current,
-      turnSeq: () => turnSeqRef.current,
-      choicesEnabled: () => choicesEnabledRef.current,
-      afterTriggers,
-      inventoryOwnersAt: inventoryPass.ownersAt,
-      landInventoryPass: (ops, location, owners, base, totals, told, gates, story, sent) =>
-        inventoryPass.land(ops, location, owners, base, { ...playReadsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story, sent),
-      // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
-      statGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
-      resolvePH: (text) => pinsNow().resolvePH(text),
-      hasLeft: () => !mounted.current || play.aborted,
-    },
-    port: {
-      log: addLogEntry,
-      callouts: announceCallouts,
-      startTotals: startActionTotals,
-      weatherChange: reportWeather,
-      releaseHeldChoices: (ready) => {
-        choicesHeldRef.current = false;
-        heldChoicesRef.current = null;
-        if (ready) setChoicesReady(true);
-      },
-      clearMoveOffer: () => setSuggestedLocation(null),
-      offerEntityMoves: (offer) => { entityOfferRef.current = offer; },
-      armSnapshot: armTurnSnapshot,
-      // The turn committed and its snapshot is armed, so it ends as landed and its writes stand (R5).
-      turnLanded: () => endTurn(running, 'landed'),
-    },
-  });
-
-  /**
-   * Apply one Turn Commit: the move offer and the reveal hold, then the Turn Landing, then the turn count and
-   * the scene image. The turn's own locals ride in `turn`.
-   */
-  const applyTurnCommit = async (
-    commit: TurnCommit,
-    turn: {
-      signal: AbortSignal; location: GameLocation | null; participants: string[]; destinations: GameLocation[];
-      /** Page one came from an Opening Narration, so no reveal ran and there is none to wait out. */
-      written: boolean;
-      /** The turn adds to the story, rather than replacing the latest turn or playing a canned test. */
-      isNewTurn: boolean;
-      /** What the commit was computed from, which the later code writes lay over. */
-      context: TurnCommitContext;
-      /** Where tracked entities stood and who followed when the turn began, where the player stood, and what
-       *  the turn already applied when its move committed. */
-      entityMove: { start: FollowerState; from: string | undefined; applied: FollowerState };
-      /** The narration outside its dialogue, which pulls the characters it names into the final place. */
-      prose: string;
-      /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
-      told: readonly ToldAction[];
-      /** The action as the Inventory pass was sent it. */
-      action: string;
-      /** What the turn's On Call runs wrote. */
-      onCallWorld?: WorldWrites;
-      running: RunningTurn;
-    },
-  ) => {
-    const { signal } = turn;
-    // The move offer lands before the reveal is held below — it is the one result that has always
-    // appeared while the narration was still fading. Scoped to the places a move can reach: the router's
-    // reply named one of these or nothing.
-    // A During AI Output move already beats the offer, so it never shows.
-    const { running } = turn;
-    const toolCalls = running.carried.worldTools;
-    running.carried.worldTools = null;
-    const outputMoved = running.carried.output?.run.result()?.worldWrites?.location !== undefined;
-    if (commit.suggestedLocation && !outputMoved) {
-      const target = turn.destinations.find((loc) => loc.name === commit.suggestedLocation);
-      if (target) {
-        playStore.set('earlyGo', { pending: true });
-        setSuggestedLocation(target);
-      }
-    }
-
-    // The turn's results wait for its end to land: the narration settled and its action row open, so the
-    // choices and stat changes never appear over a still-fading narration.
-    await landNarration(turn.written);
-    // Stop pressed while the reveal was still draining — bail before committing choices/stats/snapshot.
-    // abortGeneration already kept the narration.
-    if (signal.aborted) return;
-    landingControllerRef.current = abortControllerRef.current;
-    const landed = await landTurn({
-      mode: 'live', commit, signal, location: turn.location, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), context: turn.context, entityMove: turn.entityMove,
-      prose: turn.prose, told: turn.told, action: turn.action, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
-    }, turnLandingOf(running, () => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSourceOf(running) }, optionFollowingTarget(scriptLanding.target, running)));
-    if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
-    if (!landed) return;
-    const { final, location } = landed;
-    countCardTurn({
-      narrationIsDemoAI: settings.narrationIsDemoAI,
-      narrationIsBuiltInEngine: settings.narrationIsBuiltInEngine,
-      isOpeningTurn: commit.isOpeningTurn,
-      isNewTurn: turn.isNewTurn,
-    });
-
-    // Only set game as started after a successful opening turn
-    if (commit.isOpeningTurn) {
-      setIsGameStarted(true);
-    }
-
-    // Scene image (auto): drawn last, once every language-model request for this turn has finished, and
-    // awaited inside the turn on purpose — the input stays blocked until the picture is done, because a
-    // diffusion pass running against the model on one graphics card spills both to system memory.
-    if (sceneImageAuto && !imageGenDisabled) {
-      // Own controller, chained to the turn's signal: the panel's Stop aborts through
-      // `sceneImageAbortRef` while the main turn Stop still reaches the render via the chain.
-      const imageController = new AbortController();
-      const onAbort = () => imageController.abort();
-      if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true });
-      sceneImageAbortRef.current = imageController;
-      try {
-        await sceneImageRef.current.run({
-          turnId: currentTurnIdRef.current,
-          narration: final.turn.narration,
-          participants: turn.participants,
-          locationId: location?.id,
-          playerInFrame: final.turn.playerInFrame,
-          signal: imageController.signal,
-        });
-      } finally {
-        signal.removeEventListener('abort', onAbort);
-      }
-    }
-  };
-
   /**
    * Run one turn: plan it, execute the plan through the Turn Pipeline, and apply what it produced. The
    * pipeline owns the turn's control flow — which passes run, in what order, and how failures are named;
@@ -2601,7 +2316,8 @@ const GameViewerView = ({
     setUserPage(null); // taking an action resumes following, so the player sees their new turn land
     narrationTools.onDismissCommandPreview(); // a real turn supersedes any command preview
     // Who the turn meets reads the cast and positions as the send found them.
-    const startReads = playReadsOf(playStore.snapshot());
+    const sentStore = playStore.snapshot();
+    const startReads = playReadsOf(sentStore);
     // A state kept for a restore holds the Hides from before the action's names ended some.
     const stateAtSend = () => (hidesBefore ? withStateHides(saveCurrentGameState(), hidesBefore) : saveCurrentGameState());
     // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
@@ -2771,12 +2487,12 @@ const GameViewerView = ({
       // reading turn start. Its writes reach live state at once and ride into every prompt below through
       // `codeView`, which React has not re-rendered for.
       playStore.set('beforeBoxShare', NO_BOX_SHARE);
-      const ownRuns = ownRunsOf(running);
+      const ownRuns = landing.ownRuns(running);
       // The At Game Start scripts shape the opening: once per new playthrough, ahead of the before box.
       const turnRead = { action: scriptActionFor(planInput), number: closedTurns(fullMessageHistory) + 1, id: turnId, ...EMPTY_REPLY };
       Object.assign(running.reads, { location: turnLocation, memories: playReadsNow().scriptMemories(), turn: turnRead });
       if (isOpeningTurn) setOpeningTurnAction(turnRead.action);
-      const { written: beforeBox, world: beforeWorld } = await runBeforeAI(
+      const { written: beforeBox, world: beforeWorld } = await landing.runBeforeAI(
         playStore.get('globalStats'), { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current,
         { signal, landing: ownRuns },
       );
@@ -3329,7 +3045,7 @@ const GameViewerView = ({
       };
       const commit = computeTurnCommit({ result, plan, context: commitContext });
       if (!commit) return;
-      await applyTurnCommit(commit, {
+      await landing.commit(commit, {
         signal,
         location: turnLocation,
         participants: turnParticipants,
@@ -3342,6 +3058,7 @@ const GameViewerView = ({
         told,
         action: effectiveAction,
         onCallWorld,
+        start: sentStore,
         running,
       });
       // The allowance notice comes after the commit, never while the stream runs.
@@ -3387,10 +3104,6 @@ const GameViewerView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- needs this render's closure
   }, [pendingTurnNonce]);
 
-  // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
-  const startActionTotals = useCallback(() => actionTotals(addLogEntry), [addLogEntry]);
-  // Bumped when a listed action is undone, so item runs it started land nothing.
-  const itemRunGenerationRef = useRef(0);
   const commitTraitState = useCallback(
     (committed: TraitRuntimeState) => {
       const next = withOwnedRecorded(committed, recordOwned);
@@ -3405,102 +3118,10 @@ const GameViewerView = ({
     },
     [recordOwned, setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats],
   );
-  /** The places a script reads now. */
-  const scriptPlacesNow = useCallback(() => {
-    const turnBook = runningTurnRef.current?.reads.book;
-    return scriptPlaces(turnBook?.book ?? currentBook(), turnReads.positionWorldAt(renderedPlay, turnBook?.now ?? storyNow, undefined));
-  }, [currentBook, turnReads, renderedPlay, storyNow]);
   // The Memory panel's rows as a script's `memories` reads them, from the ledger the panel builds.
   const scriptMemoriesOf = useCallback((history: ChatMessage[], fields: MemoryFields) => scriptMemoriesFrom(
     history, fields, { milestoneSelection, contextMemoryIds, rehydratedMemoryIds }, narrationVerbatimTurns, calendar,
   ), [milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar]);
-
-  // The world's list and books; the run joins the library entities' and library books' pools itself.
-  const statCodePlaceholders = useMemo(
-    () => statCodePlaceholdersOf(playWorld, runtimeDictionaries, sessionRolls), [playWorld, runtimeDictionaries, sessionRolls],
-  );
-
-  // The authored slice every run reads.
-  const authoredScriptData = useMemo<AuthoredData>(() => ({
-    traits, stats: authoredStats, statEntities, entities: codeEntities, scripts: worldScripts, scriptTab: scriptTabWorld,
-    placeholders: statCodePlaceholders, locations, connections, mediaList: worldOverview?.mediaList, music: worldOverview?.bgm,
-    weather: worldOverview.weather, items: worldItems, slots: worldSlots, effects: worldEffects,
-    currencies: worldCurrencies, placements: worldPlacements, inventoryWorld,
-  }), [traits, authoredStats, statEntities, codeEntities, worldScripts, scriptTabWorld, statCodePlaceholders, locations, connections,
-    worldOverview?.mediaList, worldOverview?.bgm, worldOverview.weather, worldItems, worldSlots, worldEffects, worldCurrencies,
-    worldPlacements, inventoryWorld]);
-
-  /** Every value one run reads, taken now: the store as it stands, and what this render holds of pins, presence and places. */
-  const playthroughReadNow = useCallback((
-    preTurn: PreTurnCodeState | undefined,
-    { source, gates, traitWorld, items, optionValues, pinsAt, replayView }: ReplayRunReads & {
-      /** The world the run's traits hold under, when it differs from the state's own. Absent ⇒ the state's. */
-      traitWorld?: TraitWorld;
-    },
-  ): PlaythroughRead => {
-    const turnReads = runningTurnRef.current?.reads;
-    // A run reads the store, or the stat re-roll's draft, so it sees earlier runs' writes at once (Q26, Q27).
-    const state = landTarget.state();
-    const reads = playReadsOf(state);
-    const { pinSet: _pinSet, ...resolvers } = reads.resolvers();
-    const read = playthroughReadOf(state, reads, {
-      // Under the Options a run reads, which hold the sent ones through the turn's own writes (Q44).
-      pins: reads.pinsFor(state.codePins).world, location: turnReads?.location ?? state.currentLocation,
-      inSceneIds: turnReads?.scene ?? inSceneIdsOf(reads.presence()),
-      memories: turnReads?.memories ?? reads.scriptMemories(), notes: state.playerNotes, turn: currentTurnRead(),
-      opening: scriptOpeningRef.current(), places: scriptPlacesNow(),
-      generics: (turnReads?.book?.book ?? currentBook()).generics, effectNow: state.effectTime ?? state.gameTime,
-      discovered: laterDiscovered(discoveredInPlay),
-      pinsFor: reads.pinsFor, ...resolvers, prompts: playPrompts,
-    }, {
-      source, ...(preTurn && { base: preTurn }), ...(traitWorld && { worldOverride: traitWorld }), items, gates, optionValues, pinsAt,
-    }, () => landTarget.state().effectTime);
-    return withReplayView(read, replayView);
-  }, [landTarget, playReadsOf, currentBook, discoveredInPlay, scriptPlacesNow, playPrompts, currentTurnRead]);
-
-
-  // This render's side of the Script Landing: what its runs read, and its effects. The landing reads the latest
-  // render's through `scriptLanding`.
-  const scriptContextRef = useRef<ScriptLandingContext | null>(null);
-  scriptContextRef.current = {
-    mounted: () => mounted.current,
-    playSignal,
-    turnRead: currentTurnRead,
-    assemble: (stats, base, timing, clock, world) => prepareStatCode(
-      stats, stats, [], clock, base, timing, { source: 'liveBase', ...(world && { traitWorld: world }) },
-    )?.assembly ?? null,
-    turnRunning: () => !!abortControllerRef.current,
-    reroll: () => rerollRef.current,
-    items: worldItems,
-    effects: worldEffects,
-    holderOf: (holderId) => {
-      const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, traitEntities).includes(holderId));
-      return played ? { kind: 'you' } : { kind: 'entity', id: holderId };
-    },
-    resolvePH: (text) => pinsNow().resolvePH(text),
-    itemRunGeneration: () => itemRunGenerationRef.current,
-    runningTurn: () => runningTurnRef.current,
-    diaryNames,
-  };
-  const scriptPortRef = useRef<TurnScriptsPort | null>(null);
-  scriptPortRef.current = {
-    log: addLogEntry,
-    callouts: announceCallouts,
-    startTotals: startActionTotals,
-    statDiagnostics: (requestId, diagnostics) => setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
-      request.statRequestId === requestId ? { ...request, statDiagnostics: [...diagnostics] } : request,
-    ) }))),
-    // The chips show the changes for 10 s; the bands take them over the per-turn reset, so AI changes and regen
-    // combine into one turn delta.
-    chipsShown: statDeltas.timeChips,
-    weatherChange: reportWeather,
-  };
-  const playReadsRef = useRef(playReadsOf);
-  playReadsRef.current = playReadsOf;
-  // What every script run lands through, for the view's life: the store, its reads and the latest render's port.
-  const [scriptLanding] = useState<TurnScriptsLanding>(() => ({
-    target: landTarget, reads: (state) => playReadsRef.current(state), context: latestPort(scriptContextRef), port: latestPort(scriptPortRef),
-  }));
   // The writes of runs that ended while a turn ran land once it ends: its stream and commit rewrite its message.
   useEffect(() => {
     if (isWaitingForAI || abortControllerRef.current || !playStore.get('heldWrites')) return;
@@ -3511,91 +3132,6 @@ const GameViewerView = ({
       landOnLatestTurn(scriptLanding, step, heldWrites, heldChanges);
     });
   }, [isWaitingForAI, fullMessageHistory, playStore, scriptLanding]);
-
-  // Set up one timing's scripts over this turn, regen included: the run's turn, and `finish`, which folds the
-  // result into live state and the delta feedback. A re-roll passes the pre-turn state, so code reads
-  // placeholders and traits as the turn it replaces did. `finish` hands back what the run left, for the before
-  // box's caller, and the run's stat snapshot, for the per-turn settle. Null when the set-up failed. During AI
-  // Output executes apart from its landing, so it uses the two halves itself.
-  const prepareStatCode = useCallback(
-    (
-      before: PlayerStat[], afterAsks: PlayerStat[], asks: StatCodeTurn["asks"], clock: StatClock,
-      preTurn?: PreTurnCodeState,
-      // eslint-disable-next-line no-restricted-syntax -- a timing id, not text
-      timing: RunTiming = 'after',
-      { entityTurn, thresholdStats, triggers, landing = scriptLanding, ...reads }: ReplayRunReads & {
-        /** Where the run lands; a Running Turn's own runs pass its target. Absent ⇒ the view's. */
-        landing?: TurnScriptsLanding;
-        /** World Tool calls that run ahead of the timing's scripts. */
-        triggers?: readonly ScriptTrigger[];
-        /** The entities' values after this turn's AI asks, and the asks, by owner. */
-        entityTurn?: { values: EntityStatValues; asks: Record<string, StatCodeTurn["asks"]> };
-        /** The played side's pre-turn stats the regen tick's starvation check reads. Absent ⇒ no penalty lands beside the run. */
-        thresholdStats?: PlayedSideStats;
-        /** The world the run's traits hold under, when it differs from the state's own. Absent ⇒ the state's. */
-        traitWorld?: TraitWorld;
-        /** A stat re-roll's. Aborted while the run executes, the run lands nothing. */
-        signal?: AbortSignal;
-      } = {},
-    ): PreparedStatCode | null => {
-      try {
-        const read = playthroughReadNow(preTurn, reads);
-        const mode: ScriptLandingMode = reads.replayView ? 'replay' : 'live';
-        const assembly = assembleScriptRun(authoredScriptData, read, { before, afterAsks, asks, clock, timing, triggers, entityTurn, thresholdStats });
-        const { turn, writtenBy } = assembly;
-        /** Lays the run's result onto live state and hands back what it left. */
-        const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => landScriptRun(landing, assembly, result, { mode, totals });
-        return {
-          turn, assembly, finish, writtenBy,
-          runAndLand: (signal) => runScriptRun(landing, assembly, { mode, signal }),
-        };
-      } catch (error) {
-        console.error("Error processing stat code:", error);
-        return null;
-      }
-    },
-    [playthroughReadNow, authoredScriptData, startActionTotals, scriptLanding],
-  );
-
-  // Runs one timing's scripts over this turn and lays the result: a turn with no stat response runs it directly.
-  // Null when the run failed.
-  const runStatCode = useCallback<(...args: Parameters<typeof prepareStatCode>) => Promise<ReturnType<PreparedStatCode["finish"]> | null>>(
-    async (before, afterAsks, asks, clock, preTurn, timing, reads) => {
-      const prepared = prepareStatCode(before, afterAsks, asks, clock, preTurn, timing, reads);
-      return prepared ? prepared.runAndLand(reads?.signal) : null;
-    },
-    [prepareStatCode],
-  );
-
-  // The When a Trait Switches runs of every trait an in-play action switched, through the between-turns mode.
-  const fireSwitchScripts = useCallback(
-    (from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals, switched?: { fromWorld?: TraitWorld; toggled?: CausedSwitch }) =>
-      // Pinned, so a run that ends after a re-roll's drop lands nothing (Q31).
-      fireSwitchRuns({ ...scriptLanding, target: landTarget.pinned() }, from, to, world, totals, switched),
-    [scriptLanding, landTarget],
-  );
-
-  // The runs before the AI, over a turn's starting stats: on an opening that runs the start scripts, the start
-  // scripts first, then the before box over the state they left. Hands back what the runs left, null when
-  // neither wrote, and their world writes. The opening of a fresh game restarts from its pre-start state on
-  // every redo, so each redo passes `opening`.
-  const runBeforeAI = async (
-    stats: PlayerStat[], clock: StatClock, preTurn: PreTurnCodeState | undefined, opening: boolean,
-    replay: ReplayRunReads & { signal?: AbortSignal; landing?: TurnScriptsLanding } = {},
-  ): Promise<{
-    written: TurnCodeState | null; world?: WorldWrites; optionWrites?: StatCodeTurnResult["optionWrites"]; settled?: TurnCodeState;
-  }> => {
-    const start = opening ? await runStatCode(stats, stats, [], clock, preTurn, 'start', replay) : null;
-    if (replay.signal?.aborted) return { written: null };
-    const started = start?.written ?? null;
-    const base = started?.globalStats ?? stats;
-    const before = await runStatCode(base, base, [], clock, started ?? preTurn, 'before', replay);
-    return {
-      written: before?.written ?? started, world: mergeWorldWrites(start?.world, before?.world),
-      optionWrites: [...start?.optionWrites ?? [], ...before?.optionWrites ?? []],
-      settled: before?.settled ?? (before?.written ? undefined : start?.settled),
-    };
-  };
 
   // Discard a turn's dangling, unpaired user message. The failure exits (empty narration, request error)
   // and user-initiated Stop can all leave the user message with no assistant reply; left in place it
@@ -3718,42 +3254,29 @@ const GameViewerView = ({
         }
       },
       mounted: () => mounted.current,
-      openOutputRun: startOutputRun,
       discardUnpaired: discardUnpairedUserTurn,
     };
   });
 
-  /** Opens this turn's During AI Output run over the state the before box left; null when no script or World
-   *  Tool has one. */
-  const startOutputRun = (): OutputRun | null => {
-    const running = runningTurnRef.current;
-    const prepared = prepareTurnStartCode(running && turnCodeBase(running), 'output');
-    // The narration's own offer, as the transport builds it: a Tool it can't call never opens the run.
-    const offered = toolsSupported(narrationEndpoint.reasoning)
-      ? toolsOfferedTo("narration", allTools, enabledTools, toolsEnabled, worldTools) : [];
-    const triggers = running?.carried.worldTools?.outputTriggers(offered);
-    // The crawl shows each sentence as it passes, so only the fade reveal holds any back.
-    const run = prepared && openOutputRun(prepared.turn, {
-      released: fadeRevealActive ? getRevealReleased : undefined, triggers,
-      onShows: (shows) => { if (mounted.current) setLiveShows(shows); },
-    });
-    if (running) running.carried.output = prepared && run ? { run, assembly: prepared.assembly } : null;
-    return run;
-  };
+  // The landing's effects, as this render committed them.
+  useLayoutEffect(() => {
+    landingPortRef.current = {
+      settings: () => settings,
+      mounted: () => mounted.current,
+      callouts: announceCallouts,
+      chipsShown: statDeltas.timeChips,
+      weatherChange: reportWeather,
+      prompts: playPrompts,
+      landNarration,
+      armSnapshot: () => armTurnSnapshot(),
+      restoreFailed: (error) => { restoreFailed(error); },
+    };
+  });
 
-  /** A run over the turn's start as code has left it: `base`, else the live state; no asks, no regen. */
-  const prepareTurnStartCode = (
-    // eslint-disable-next-line no-restricted-syntax -- a timing id, not text
-    base: TurnCodeState | null, timing: RunTiming = 'before', landing?: TurnScriptsLanding,
-  ) => {
-    const stats = base?.globalStats ?? playStore.get('globalStats');
-    const elapsedHours = runningTurnRef.current?.reads.clock ?? gameTime;
-    return prepareStatCode(stats, stats, [], { deltaHours: 0, elapsedHours, calendar }, base ?? undefined, timing, { landing });
-  };
   toolScriptSourceRef.current = (base) => {
     const world = getInPlayWorldData();
     const played = openingPersonaOf(personaRef, { libraryEntity: persona?.entity });
-    const state = prepareTurnStartCode(base)?.turn.state ?? standaloneStateOf(world, played, scriptPlacesNow());
+    const state = prepareTurnStartCode(base)?.turn.state ?? standaloneStateOf(world, played, landing.scriptPlacesNow());
     return { state, authored: world };
   };
 
@@ -3764,7 +3287,7 @@ const GameViewerView = ({
   // memory, so the auto path is awaited inside the turn and a manual click waits for the turn to finish.
   const sceneImageJob = useGameView('sceneImageJob');
   const sceneImage = sceneImageOver({
-    playStore, viewStore, play, run: runControl,
+    playStore, viewStore, play, run: runControl, reads: turnReads,
     port: {
       settings: () => settings,
       aiSnapshot: () => aiSnapshot,
@@ -3772,8 +3295,6 @@ const GameViewerView = ({
       generateImage,
       buildImagePrompt,
       loadKnownTags: loadDanbooruTags,
-      standalonePassInput: () => turnReads.standalonePassInput(renderedPlay),
-      contextValues: () => turnReads.contextValues(),
       notify: (notice) => {
         switch (notice.kind) {
           case "noScene": toast.info(i18n.t(($) => $.play.gameView.scene.noScene)); return;
@@ -3789,12 +3310,11 @@ const GameViewerView = ({
       },
     },
   });
-  // The auto path and the queue watch call the latest family.
-  const sceneImageRef = useRef(sceneImage);
-  sceneImageRef.current = sceneImage;
+  // The turn commit and the queue watch call the latest family.
+  useLayoutEffect(() => { sceneImageRef.current = sceneImage; });
   useEffect(
-    () => watchSceneImageQueue({ playStore, viewStore, run: runControl, family: () => sceneImageRef.current }),
-    [playStore, viewStore, runControl],
+    () => watchSceneImageQueue({ playStore, viewStore, run: runControl, family: () => sceneImageLatest }),
+    [playStore, viewStore, runControl, sceneImageLatest],
   );
 
   // The choices/stats requests for the standalone re-rolls (handleRegenerateChoices/Stats), built by the pass
@@ -4151,27 +3671,8 @@ const GameViewerView = ({
     if (authoredLocations.every((l) => inPlay.isLocationOn(l.id))) return;
     placeCast(turnReads.positionWorldAt(renderedPlay, storyNow, currentLocation?.id));
   }, [saveLoads, authoredLocations, inPlay, placeCast, turnReads, renderedPlay, storyNow, currentLocation]);
-  // The Action List Runner (ADR-0022) over the store: one per mounted view. Its handlers read the store.
-  const listContextRef = useRef<ActionListContext | null>(null);
-  listContextRef.current = {
-    world: playWorld,
-    viewingPast: () => isViewingPast,
-    clockLanding: (play) => turnLandingOf(null, () => [], playStore.get('runtimeItems'), play),
-  };
-  const listEffectsRef = useRef<ActionListEffects | null>(null);
-  listEffectsRef.current = {
-    systemLog: addSystemLogEntry,
-    // The ambient follow writes the sound; the landing still names the move.
-    ambientSound: () => {},
-    restoreFailed: (error) => { restoreFailed(error); },
-    // Item script runs still in flight belong to the undone action.
-    itemRunsEnded: () => { itemRunGenerationRef.current += 1; },
-    newId: randomUUID,
-  };
-  const [listLanding] = useState(() => actionListOver({
-    scripts: { ...scriptLanding, target: landTarget, reads: (state) => playReadsRef.current(state) },
-    context: latestPort(listContextRef), port: latestPort(listEffectsRef),
-  }));
+  // The Action List Runner (ADR-0022) over the store: one per mounted view. Its landing is in gameActions/turnLandingActions.
+  const { listLanding } = landing;
   const [listRunner, setListRunner] = useState<ActionListRunner | null>(null);
   useEffect(() => {
     const runner = createActionListRunner(() => listLanding.port);
@@ -4189,14 +3690,6 @@ const GameViewerView = ({
     statEffectItems(landTarget.state().itemInstances, worldItems, { locationId: location?.id, entityIds: turnReads.liveScene(location, null).presentIds })
       .map((item) => pinsNow().resolvePH(item.name));
 
-
-  // The Inventory pass over the store or the open draft (Q53, Q62).
-  const inventoryPass = inventoryPassOf(landTarget, playReadsOf, playWorld, {
-    strangerAliases: () => playStore.get('strangerAliases'), newId: randomUUID,
-  }, {
-    log: addLogEntry, callouts: announceCallouts, systemLog: addSystemLogEntry,
-    switchRuns: (before, after, world, totals) => { void fireSwitchScripts(before, after, world, totals); },
-  });
 
   useEffect(() => {
     if (!personaPending && personaRef) listRunner?.personaLoaded(personaKey(personaRef));

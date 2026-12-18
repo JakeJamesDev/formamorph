@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
-import { resolveEntityText as resolveEntityCore, resolvePlaceholders } from '@/lib/placeholders';
 import { addedCharacters, inPlayLibrary, type PinBlueprints, type PinSet } from '@/lib/ownedTraitsInPlay';
 import {
   heldPinSet, heldUnder, personaNameOf, pinBlueprintsFrom, pinResolversOf, playNamesOf, type PinWorld,
@@ -12,7 +11,7 @@ import { presentEntitiesUnderOf, traitEntitiesOf, type PlayNames } from '@/lib/p
 import { customPersonaEntity } from '@/lib/blueprints';
 import type { InPlayGateView, InPlayWorld } from '@/lib/inPlayWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
-import { libraryPlaceholderSet, type LibraryCarrier } from '@/lib/libraryPlaceholders';
+import { resolveOpeningText, type OpeningOverrides } from '@/lib/libraryPlaceholders';
 import { traitOrderIndex } from '@/lib/traitEffects';
 import {
   resolveConnectionHints, resolveEntityNames, resolveLocationNames, resolveOwnedTraitNames, resolveStatNames, resolveCastNames, resolveTraitNames, resolveTraitGroupNames,
@@ -118,18 +117,6 @@ export interface ResolvedWorld {
   resolveTraitText: (trait: Trait, text: string, owner?: Entity | null) => string;
 }
 
-/** What a new game's first draw knows before React renders it into state. */
-export interface OpeningOverrides {
-  extraPins?: Record<string, string>;
-  /** The persona chosen at entry. Absent, the persona in state is named. */
-  persona?: ResolvedPersona | null;
-  /** The rolls drawn for that persona and the added items, which state does not hold yet. */
-  rolls?: PlaceholderRolls;
-  /** The characters and library books added at entry, whose placeholders state does not hold yet. */
-  libraryAdditions?: readonly LibraryCarrier[];
-  /** The entity whose opening this is, which the Entity Name chip names. Absent or null for the world's. */
-  owner?: Entity | null;
-}
 
 /** The pin-carrying state `pinsFor` reads, where the caller has a copy newer than the one in state. */
 export interface PinSources {
@@ -184,18 +171,10 @@ export function useResolvedAuthoredWorld(
     (extraPins: Record<string, string>, text: string) => resolveFor({ ...pins, ...extraPins }, text),
     [resolveFor, pins],
   );
-  const resolveOpening = useCallback((text: string, over: OpeningOverrides = {}) => {
-    const withPins = { ...pins, ...over.extraPins };
-    const set = libraryPlaceholderSet(placeholders, [
-      over.persona?.source === 'library' ? over.persona.entity : null, ...over.libraryAdditions ?? [],
-    ]);
-    const withRolls = over.rolls ?? rolls;
-    const name = over.persona === undefined
-      ? personaName
-      : over.persona && resolvePlaceholders(over.persona.entity.name, { placeholders: set, rolls: withRolls, pins: withPins });
-    const opts = { placeholders: set, rolls: withRolls, pins: withPins, player: { name, kind: 'opening' as const } };
-    return resolveEntityCore(over.owner ?? null, text, opts);
-  }, [placeholders, rolls, pins, personaName]);
+  const resolveOpening = useCallback(
+    (text: string, over: OpeningOverrides = {}) => resolveOpeningText(text, { placeholders, rolls }, pins, personaName, over),
+    [placeholders, rolls, pins, personaName],
+  );
 
   // Each mapper hands back the original array when nothing held a chip, so a world without placeholders
   // produces no new identities and nothing downstream re-renders for this.

@@ -1,11 +1,22 @@
+import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
+import type { EntityHides, ImageAttachment } from '@/types';
 
 /** A queued scene image click: the turn to draw and how. */
 export interface PendingSceneImage { turnId: string; tags?: string; tagsOnly?: boolean }
+
+/** The sent turn's live list, sent lists, box contents and Hides from before its send, which come back if it never lands. */
+export interface UnlandedList {
+  turnId: string;
+  list: ListedAction<ActionSnapshot>[];
+  sent: SentActionMap<ActionSnapshot>;
+  box: { text: string; images: ImageAttachment[] } | null;
+  hides?: Readonly<EntityHides>;
+}
 
 /** A mutable handle that nothing renders. */
 export interface Handle<T> { current: T }
@@ -59,6 +70,12 @@ export interface RunControl {
   commandTimer: Handle<ReturnType<typeof setTimeout> | null>;
   /** Bumped per command run, so a stopped run's pending drain cannot commit into the next one. */
   commandRun: Handle<number>;
+  /** The sent turn's list and box, until the cleanup between turns sees whether it landed. */
+  unlandedList: Handle<UnlandedList | null>;
+  /** The sent turn whose landing clears Redo. A load that then fails empties only `unlandedList`. */
+  redoTurn: Handle<string | null>;
+  /** Bumped when a listed action is undone, so item runs it started land nothing. */
+  itemRunGeneration: Handle<number>;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -84,4 +101,7 @@ export const createRunControl = (): RunControl => ({
   currentTurnId: { current: '' },
   commandTimer: { current: null },
   commandRun: { current: 0 },
+  unlandedList: { current: null },
+  redoTurn: { current: null },
+  itemRunGeneration: { current: 0 },
 });

@@ -95,10 +95,9 @@ const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {})
     showFailure: (failure: TransportFailure, landing: CantFitLanding) => failures.push({ failure, landing }),
     notify: (notice: TurnFailureNotice) => notices.push(notice),
     mounted: () => true,
-    openOutputRun: () => null,
     discardUnpaired: (running: unknown, history: readonly ChatMessage[]) => discarded.push({ running, history }),
   };
-  const transport = turnTransportOver({ playStore, viewStore, play, run, port });
+  const transport = turnTransportOver({ playStore, viewStore, play, run, statCode: { prepareTurnStartCode: () => null }, port });
   // The transport reads the scripted fetch through the request; tests swap it per call.
   const send = (over: Partial<Parameters<typeof transport.sendAiRequest>[0]> = {}) => transport.sendAiRequest({
     systemPrompt: 'You narrate.', messages: [{ role: 'user', content: 'go' }], type: 'narration', fetchImpl, ...over,

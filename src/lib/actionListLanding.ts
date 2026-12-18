@@ -24,8 +24,7 @@ import { KEPT_ON_TURN_RESTORE, buildStateSnapshot, stateSlicesOf, writeSlices } 
 import { getGameplayText } from '@/lib/gameplayTextStore';
 import type { SoundValue } from '@/lib/mediaSounds';
 import type { PlaythroughState } from '@/lib/playthroughState';
-import { playedSideOf } from '@/lib/starvation';
-import { resolveStatNames } from '@/lib/resolveWorldNames';
+import { playedSideAt } from '@/lib/starvation';
 import type { ActionTotals } from '@/lib/statCodeTurn';
 import {
   switchPersonaStats, switchPlayerTrait, traitGateInput, type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
@@ -179,12 +178,7 @@ export function actionListOver(at: ActionListLanding): { port: ActionListRunnerP
   const landClockAt = (from: number, to: number, play?: AbortSignal) => {
     const s = now();
     const r = reads(s);
-    const { resolvePH, resolveEntityText } = r.resolvers();
-    const played = r.playedEntities();
-    const thresholdStats = playedSideOf(resolveStatNames(s.globalStats, resolvePH), s.entityStats, played.map((e) => e.id), (id, stats) => {
-      const entity = played.find((e) => e.id === id);
-      return entity ? resolveStatNames(stats, (text) => resolveEntityText(entity, text)) : stats;
-    });
+    const thresholdStats = playedSideAt(r, s);
     return landClockEdit(
       { from, to, calendar: r.calendar(), thresholdStats, location: r.location(), book: snapshotBook(s) },
       context.clockLanding(play), { runSettleRuns: (...args) => runTurnSettleRuns(scripts, ...args) },

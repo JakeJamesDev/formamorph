@@ -75,10 +75,12 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
     buildImagePrompt: vi.fn(async (subject: { description: string }) => { derived.push(subject.description); return 'tall, sailor cap'; }),
     loadKnownTags: async () => ['harbor', 'dock', 'smiling'],
     notify: (notice: SceneNotice) => notices.push(notice),
+  };
+  const reads = {
     standalonePassInput: () => ({ prompts: { sceneTags: 'tag it', sceneTagsUser: '<NARRATION>' } }) as unknown as TurnPlanInput,
     contextValues: () => ({}),
   };
-  const family = sceneImageOver({ playStore, viewStore, play, run, port: port as never });
+  const family = sceneImageOver({ playStore, viewStore, play, run, reads, port: port as never });
   return { playStore, viewStore, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
 };
 

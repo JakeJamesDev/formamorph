@@ -7,18 +7,18 @@ import { buildImageRequest, takesCharacterPrompts, type generateImage } from '@/
 import type { buildImagePrompt } from '@/lib/imagePrompt';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
-import type { TokenValues } from '@/lib/promptValues';
 import { resolveEntityTexts } from '@/lib/resolveWorldNames';
 import { addSceneImage, removeSceneImage, sceneDrawTags, setSceneTags } from '@/lib/sceneImages';
 import { composeSceneTags, pickSceneCast, splitTags, stripPlaces, type SceneCharacter } from '@/lib/sceneTags';
 import { pageAssistantIndex, pageOn, MESSAGES_PER_PAGE } from '@/lib/turnHistory';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sceneTagsPass } from '@/lib/turnPipeline/turnPasses';
-import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
+import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
 import { delegate, type FamilyShape } from './delegate';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
+import type { TurnReads } from './turnReads';
 
 /** Scene image actions: draw, tag, cancel, delete. */
 export interface SceneImageActions {
@@ -50,7 +50,7 @@ export type SceneNotice =
   | { kind: 'subjectTagsFailed'; error: unknown }
   | { kind: 'failed'; tagsOnly: boolean; error: unknown };
 
-/** The effects the family needs outside the stores, and the two reads that no store holds yet. */
+/** The effects the family needs outside the stores. */
 export interface SceneImagePort {
   settings: () => SceneImageSettings;
   aiSnapshot: () => AiSettingsSnapshot;
@@ -60,16 +60,14 @@ export interface SceneImagePort {
   /** The shipped tag vocabulary. */
   loadKnownTags: () => Promise<readonly string[]>;
   notify: (notice: SceneNotice) => void;
-  /** The plan input a pass outside a turn builds from. */
-  standalonePassInput: () => TurnPlanInput;
-  /** The prompt chip values now. */
-  contextValues: () => TokenValues;
 }
 
 export interface SceneImageDeps {
   playStore: PlaythroughStore;
   viewStore: GameViewStore;
   port: SceneImagePort;
+  /** The turn reads the tag pass builds its request from. */
+  reads: Pick<TurnReads, 'standalonePassInput' | 'contextValues'>;
   play: PlayContext;
   run: Pick<RunControl, 'sceneImageAbort' | 'pendingSceneImage' | 'derivedSceneTags' | 'knownSceneTags' | 'runningTurn'>;
 }
@@ -96,7 +94,7 @@ export interface SceneImageFamily {
 
 /** The family over both stores. Each action reads the stores, the play context and the run handles when it runs. */
 export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
-  const { playStore, viewStore, port, play, run } = deps;
+  const { playStore, viewStore, port, reads: turnReads, play, run } = deps;
   const reads = () => playReadsFrom(playStore.snapshot(), play, run);
   const logSystem = (text: string) => logTo(playStore, text, 'system', playStore.get('gameTime'));
 
@@ -176,9 +174,9 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     const locationTags = location ? await resolveSubjectTags(location, 'location', signal, scrubPlaces, fresh) : '';
     if (signal.aborted) return '';
     // Silent and attached to this turn, so the AI-context viewer shows it under the scene it describes.
-    const request = sceneTagsPass.buildRequest(port.standalonePassInput(), {
+    const request = sceneTagsPass.buildRequest(turnReads.standalonePassInput(playStore.snapshot()), {
       ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId, baseCtx: {}, destinations: [] }),
-      ctx: port.contextValues(),
+      ctx: turnReads.contextValues(),
       narration,
       sceneCast: cast.map((c) => c.name),
     });

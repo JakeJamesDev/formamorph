@@ -18,6 +18,7 @@ describe('entity readers in play', () => {
   const liveScene = read('src/lib/chipValues/liveScene.ts');
   const playReads = read('src/lib/playReads.ts');
   const turnReads = read('src/lib/gameActions/turnReads.ts');
+  const turnLanding = read('src/lib/gameActions/turnLandingActions.ts');
 
   it('builds the game view cast from the resolved world, plus the discovered characters that are in play', () => {
     expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual(['entities']);
@@ -67,7 +68,7 @@ describe('entity readers in play', () => {
     { reader: 'Formaquestion Player View', source: viewer, pattern: /buildPlayerView\(\{\s*world: getInPlayWorldData\(\)[^}]*isEntityOn: inPlay\.isEntityOn/ },
     { reader: 'Formaquestion authored world', source: viewer, pattern: /playerViewWorld\(getInPlayWorldData\(\), playerViewReach\(\)\)/ },
     { reader: "Tool script's standalone state", source: viewer, pattern: /toolScriptSourceRef\.current = \(base\) => \{\s*const world = getInPlayWorldData\(\);/ },
-    { reader: 'script entities, runtime characters', source: viewer, pattern: /discovered: laterDiscovered\(discoveredInPlay\)/ },
+    { reader: 'script entities, runtime characters', source: turnLanding, pattern: /discovered: laterDiscovered\(reads\.discovered\(\)\)/ },
     { reader: 'script and pin entities, authored', source: read('src/lib/useResolvedWorld.ts'), pattern: /codeEntities = useMemo\(\(\) => \(\{ world: inPlay\.runningEntities, library: libraryOn \}\)/ },
     { reader: 'pins', source: read('src/lib/playPins.ts'), pattern: /world: \{ traits: world\.traits, traitGroups: world\.traitGroups, entities: inPlay\.runningEntities \}/ },
     { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /heldPinSet\(\s*\{[^}]*\},\s*inPlay,/ },

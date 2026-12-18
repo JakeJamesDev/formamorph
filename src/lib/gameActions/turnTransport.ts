@@ -14,7 +14,10 @@ import type { DebugTurn, GameViewStore } from '@/lib/gameViewState';
 import { cantFitLanding, type CantFitLanding } from '@/lib/hostedAi/cantFitTurn';
 import { hostedSession } from '@/lib/hostedAi/hostedSession';
 import { narrationRevealListener, type CrawlReveal, type PacedReveal } from '@/lib/narrationRevealListener';
-import type { OutputRun } from '@/lib/outputRun';
+import { openOutputRun, type OutputRun } from '@/lib/outputRun';
+import { toolsSupported } from '@/lib/reasoningEffort';
+import { getRevealReleased } from '@/lib/revealTimingStore';
+import { toolsOfferedTo } from '@/lib/tools/toolOffer';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
 import { getLiveReasoning, setLiveReasoning } from '@/lib/reasoningStreamStore';
@@ -22,12 +25,13 @@ import { buildSceneList } from '@/lib/stagedPlanning';
 import { turnChromeEnterMs } from '@/lib/turnChrome';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { TurnErrorKind } from '@/lib/turnPipeline/turnErrors';
-import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
+import { turnCodeBase, type RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import { startedTurn } from '@/lib/turnPipeline/storedTurn';
 import type { AIRequestType, ChatMessage } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
+import type { TurnLandingFamily } from './turnLandingActions';
 
 /** The narration reveal: the paced fade, the crawl, and which one drives this turn. */
 export interface TurnReveal {
@@ -70,8 +74,6 @@ export interface TurnTransportPort {
   showFailure: (failure: TransportFailure, landing: CantFitLanding) => void;
   notify: (notice: TurnFailureNotice) => void;
   mounted: () => boolean;
-  /** Opens the turn's During AI Output run over the game view's stat-code prepare; null when no script or World Tool has one. */
-  openOutputRun: () => OutputRun | null;
   /** Drops a failed turn's unpaired user message and restores the choices of `history`'s last reply. */
   discardUnpaired: (running: RunningTurn, history: readonly ChatMessage[]) => void;
 }
@@ -85,6 +87,8 @@ export interface TurnTransportDeps {
     'runningTurn' | 'choicesHeld' | 'turnSeq' | 'landing' | 'choicesScripted' | 'heldChoices' | 'turnReasoning'
     | 'pendingDictionaryDebug' | 'sceneListContext' | 'currentTurnId'
   >;
+  /** The stat-code prepare the During AI Output run opens over. */
+  statCode: Pick<TurnLandingFamily, 'prepareTurnStartCode'>;
   port: TurnTransportPort;
 }
 
@@ -102,7 +106,7 @@ const turnErrorMessage = (kind: TurnErrorKind): string => {
 };
 
 /** The turn's transport and reveal: the AI request and its sinks, the narration landing, the choices release and the failure report. */
-export const turnTransportOver = ({ playStore, viewStore, play, run, port }: TurnTransportDeps) => {
+export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, port }: TurnTransportDeps) => {
   const logSystem = (text: string) => logTo(playStore, text, 'system', playStore.get('gameTime'));
 
   /** Updates the debug turn a capture belongs to: the current turn, or the turn a silent request names. */
@@ -294,12 +298,30 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, port }: Tur
     }
   };
 
+  /** Opens this turn's During AI Output run over the state the before box left; null when no script or World Tool has one. */
+  const openTurnOutputRun = (): OutputRun | null => {
+    const running = run.runningTurn.current;
+    const prepared = statCode.prepareTurnStartCode(running && turnCodeBase(running), 'output');
+    // The narration's own offer: a Tool it can't call never opens the run.
+    const { resolveEndpoint, tools, enabledTools, toolsEnabled, worldTools } = port.settings();
+    const offered = toolsSupported(resolveEndpoint('narration').reasoning)
+      ? toolsOfferedTo('narration', tools, enabledTools, toolsEnabled, worldTools) : [];
+    const triggers = running?.carried.worldTools?.outputTriggers(offered);
+    // The crawl shows each sentence as it passes, so only the fade reveal holds any back.
+    const output = prepared && openOutputRun(prepared.turn, {
+      released: port.reveal().paced ? getRevealReleased : undefined, triggers,
+      onShows: (shows) => { if (port.mounted()) viewStore.set('liveShows', shows); },
+    });
+    if (running) running.carried.output = prepared && output ? { run: output, assembly: prepared.assembly } : null;
+    return output;
+  };
+
   /**
    * The narration's sink: live reasoning on the transport, the rest on the Narration Stream. `settled` answers
    * the narration after its During AI Output scripts, once the last sentence has passed; undefined with none.
    */
   const narrationSink = (): { sink: TransportSink; settled: () => Promise<string | undefined> } => {
-    const output = port.openOutputRun();
+    const output = openTurnOutputRun();
     const { fade, crawl, paced } = port.reveal();
     // An output script rewrites whole sentences, so the crawl must not show the raw tail.
     const reveal = narrationRevealListener({
