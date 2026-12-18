@@ -993,7 +993,7 @@ function useProvideSettings() {
     diaryPrompt, directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt,
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
-    milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt,
+    milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt, itemPickPrompt, itemPickUserPrompt,
   } = promptValues;
   const setSystemPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'systemPrompt', v));
   const setNarrationUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'narrationUserPrompt', v));
@@ -1039,6 +1039,8 @@ function useProvideSettings() {
   const setDiscoverEntityUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'discoverEntityUserPrompt', v));
   const setInventoryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inventoryPrompt', v));
   const setInventoryUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inventoryUserPrompt', v));
+  const setItemPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickPrompt', v));
+  const setItemPickUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickUserPrompt', v));
 
   // Preset-scoped tuning derives from the active preset (built-ins → empty → defaults); setters patch the
   // active preset and no-op under a built-in, mirroring the text setters above.
@@ -2180,6 +2182,10 @@ function useProvideSettings() {
     setInventoryPrompt,
     inventoryUserPrompt,
     setInventoryUserPrompt,
+    itemPickPrompt,
+    setItemPickPrompt,
+    itemPickUserPrompt,
+    setItemPickUserPrompt,
     setSummaryUserPrompt,
     promptPresets,
     builtinPresets,

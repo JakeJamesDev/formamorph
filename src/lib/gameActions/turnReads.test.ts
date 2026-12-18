@@ -119,6 +119,12 @@ describe('the prompt build', () => {
     expect(reads.turnPrompts().choices).toBe('PRESET CHOICES');
   });
 
+  it('sends the Item Pick prompts as the player edited them', () => {
+    const { reads, port } = setup();
+    port.current = { ...port.current, settings: settingsOf({ itemPickPrompt: 'EDITED PICK', itemPickUserPrompt: 'EDITED PICK USER' }) };
+    expect(reads.turnPrompts()).toMatchObject({ itemPick: 'EDITED PICK', itemPickUser: 'EDITED PICK USER' });
+  });
+
   it("reads the world's current lore for a state it read before", () => {
     const book = (value: string): Dictionary => ({ id: 'b1', name: 'Book', entries: [{ id: 'e1', name: 'Bell', key: ['bell'], value }] });
     const { reads, playStore, setWorld } = setup({ books: [book('The bell is silent.')] });

@@ -14,6 +14,8 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   // A pick from a closed list of stat names: a penalty would reword the names it echoes.
   statPick: { temperature: 0.2, repetitionPenalty: 1 },
   statUpdates: { temperature: 0.2 },
+  // A yes-or-no in effect: the reader only checks for an empty list.
+  itemPick: { temperature: 0.2, repetitionPenalty: 1 },
   // An extraction: it lists what the narration did to items, and a penalty would reword the item names it echoes.
   inventory: { temperature: 0.1, repetitionPenalty: 1 },
   locationChange: { temperature: 0.15 },

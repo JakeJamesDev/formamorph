@@ -28,7 +28,7 @@ describe('the prompt type list', () => {
     expect(new Set<string>(ALL_REQUEST_KINDS)).toEqual(new Set([
       'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
       'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime',
-      'weather', 'sceneTags', 'inventory', 'statPick', 'descriptionSummary', 'descriptionBridge', 'imageTags', 'help',
+      'weather', 'sceneTags', 'inventory', 'statPick', 'itemPick', 'descriptionSummary', 'descriptionBridge', 'imageTags', 'help',
     ]));
   });
 });

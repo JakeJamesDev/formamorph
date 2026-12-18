@@ -69,9 +69,10 @@ export function isRoutableId(store: TextEndpointPresetStore, id: string | undefi
   return isBuiltInPresetId(id) || store.presets.some((p) => p.id === id);
 }
 
-/** The kinds that send where another kind sends, with no pin of their own: the Stat Pick reads the Stats endpoint, so
+/** The kinds that send where another kind sends, with no pin of their own: each pick follows the pass it gates, so
  *  both take the same schema or text path. */
-const ENDPOINT_FOLLOWS: Partial<Record<AIRequestType, AIRequestType>> = { statPick: 'statUpdates' };
+// eslint-disable-next-line no-restricted-syntax -- request type ids
+const ENDPOINT_FOLLOWS: Partial<Record<AIRequestType, AIRequestType>> = { statPick: 'statUpdates', itemPick: 'inventory' };
 
 /** Whether a kind takes its own endpoint pin. */
 export const hasOwnEndpoint = (kind: AIRequestType): boolean => !ENDPOINT_FOLLOWS[kind];

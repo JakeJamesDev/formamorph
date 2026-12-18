@@ -392,7 +392,7 @@ describe('anatomyToggleAvailability', () => {
 /** Which template each prompt's hub renders as its system prompt, so an edit to it can be traced through. */
 const SYSTEM_TEMPLATE: Record<string, string> = {
   narration: 'system', thinking: 'thinking', director: 'director', character: 'character',
-  storyboard: 'storyboard', choices: 'choices', statpick: 'statPick', statupdates: 'statUpdates',
+  storyboard: 'storyboard', choices: 'choices', statpick: 'statPick', statupdates: 'statUpdates', itempick: 'itemPick',
   location: 'locationChange', movecheck: 'moveCheck', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
   timepassed: 'timePassed', timeopening: 'openingTime', weather: 'weather', scenetags: 'sceneTags',
   discover: 'discoverEntity', milestone: 'milestoneSelect', inventory: 'inventory',

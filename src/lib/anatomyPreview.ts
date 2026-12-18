@@ -298,6 +298,7 @@ const hubPass: Record<string, TurnPassId> = {
   choices: 'choices',
   statpick: 'statPick',
   statupdates: 'statUpdates',
+  itempick: 'itemPick',
   inventory: 'inventory',
   summary: 'summary',
   timepassed: 'timePassed',

@@ -416,6 +416,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       sceneTagsUser: settings.sceneTagsUserPrompt,
       inventory: settings.inventoryPrompt,
       inventoryUser: settings.inventoryUserPrompt,
+      itemPick: settings.itemPickPrompt,
+      itemPickUser: settings.itemPickUserPrompt,
     };
   };
 

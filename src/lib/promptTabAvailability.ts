@@ -46,6 +46,7 @@ export function computePromptTabAvailability(flags: PromptTabFlags): Record<stri
     weather: true,
     scenetags: sceneImages,
     // Due in any world with items, so no setting hides it.
+    itempick: true,
     inventory: true,
   };
 }

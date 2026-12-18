@@ -4,7 +4,7 @@ import { runToolCall } from './toolRunner';
 import type { ToolSnapshot } from './toolSnapshot';
 import { sameToolName } from './toolValidation';
 
-/** Whether `tool` is offered to `kind`; the Stat Pick takes none. */
+/** Whether `tool` is offered to `kind`; the picks take none. */
 const offered = (tool: Tool, kind: AIRequestType): boolean => (tool.offeredTo as readonly AIRequestType[]).includes(kind);
 
 /** The Tools `kind` offers, in list order: those `enabled` (the active preset's map) switches on, then every

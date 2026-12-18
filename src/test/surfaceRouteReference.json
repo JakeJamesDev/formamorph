@@ -829,6 +829,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.itempick": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.itempick",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.inventory": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -2098,6 +2111,19 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.statupdates",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.itempick": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.itempick",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,

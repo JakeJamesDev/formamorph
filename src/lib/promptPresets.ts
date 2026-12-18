@@ -64,6 +64,8 @@ export const PROMPT_TEXT_KEYS = [
   'inventoryUserPrompt',
   'statPickPrompt',
   'statPickUserPrompt',
+  'itemPickPrompt',
+  'itemPickUserPrompt',
 ] as const;
 
 export type PromptTextKey = (typeof PROMPT_TEXT_KEYS)[number];

@@ -96,11 +96,12 @@ export type AIRequestType =
   | 'openingTime'
   | 'weather'
   | 'sceneTags'
+  | 'itemPick'
   | 'inventory'
   | EditorRequestType;
 
-/** The requests a Tool can be offered to. The Stat Pick is not one: tools ride on the stat pass it gates. */
-export type ToolTargetType = Exclude<AIRequestType, 'statPick'>;
+/** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. */
+export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick'>;
 
 /** The World Editor's generate buttons and the Formaquestion help prompt. No preset rows: they follow the
  *  active endpoint with reasoning off. */

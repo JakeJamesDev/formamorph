@@ -797,9 +797,9 @@ describe('turn pass requests', () => {
     it('skips the storyboard when the director cast nobody — there is nothing to reconcile', () => {
       expect(pass('storyboard').isReady?.(material({ npcCastSize: 0 }))).toBe(false);
       expect(pass('storyboard').isReady?.(material())).toBe(true);
-      // Every other pass but the stat pick, the stat request, the narrated move and the entity location requests is
-      // ready the moment it is due.
-      const gated = ['storyboard', 'statPick', 'statUpdates', 'narratedMove', 'entityLocationAuto', 'entityLocationSuggest'];
+      // Every other pass but the stat pick, the stat request, the Inventory pass, the narrated move and the entity
+      // location requests is ready the moment it is due.
+      const gated = ['storyboard', 'statPick', 'statUpdates', 'inventory', 'narratedMove', 'entityLocationAuto', 'entityLocationSuggest'];
       for (const record of TURN_PASSES) {
         if (!gated.includes(record.id)) expect([record.id, record.isReady]).toEqual([record.id, undefined]);
       }

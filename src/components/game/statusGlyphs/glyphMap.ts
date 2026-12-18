@@ -51,6 +51,7 @@ export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
   openingTime: { kind: 'openingTime', get name() { return REQUEST_LABELS.openingTime; }, glyph: 'hourglass' },
   weather: { kind: 'weather', get name() { return REQUEST_LABELS.weather; }, glyph: 'sparkles' },
   sceneTags: { kind: 'sceneTags', get name() { return REQUEST_LABELS.sceneTags; }, glyph: 'sparkles' },
+  itemPick: { kind: 'itemPick', get name() { return REQUEST_LABELS.itemPick; }, glyph: 'sparkles' },
   inventory: { kind: 'inventory', get name() { return REQUEST_LABELS.inventory; }, glyph: 'sparkles' },
   descriptionSummary: { kind: 'descriptionSummary', get name() { return responseName(); }, glyph: 'sparkles' },
   descriptionBridge: { kind: 'descriptionBridge', get name() { return responseName(); }, glyph: 'sparkles' },
@@ -93,6 +94,7 @@ export function requestLabel(status: RequestStatus): string {
     case 'openingTime': return i18n.t(($) => $.game.requestStatus.generating.openingTime);
     case 'weather': return i18n.t(($) => $.game.requestStatus.generating.weather);
     case 'sceneTags': return i18n.t(($) => $.game.requestStatus.generating.sceneTags);
+    case 'itemPick': return i18n.t(($) => $.game.requestStatus.generating.itemPick);
     case 'inventory': return i18n.t(($) => $.game.requestStatus.generating.inventory);
     case 'descriptionSummary':
     case 'descriptionBridge':

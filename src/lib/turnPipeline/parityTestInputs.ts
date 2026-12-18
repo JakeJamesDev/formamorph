@@ -15,6 +15,8 @@ import {
   defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
   defaultStatPickPrompt,
+  defaultItemPickPrompt,
+  defaultItemPickUserPrompt,
   defaultStatPickUserPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
@@ -107,6 +109,8 @@ export const PARITY_PROMPTS: TurnPrompts = {
   sceneTagsUser: defaultSceneTagsUserPrompt,
   inventory: defaultInventoryPrompt,
   inventoryUser: defaultInventoryUserPrompt,
+  itemPick: defaultItemPickPrompt,
+  itemPickUser: defaultItemPickUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.

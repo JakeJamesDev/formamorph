@@ -22,6 +22,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
     - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
     - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
+    - **A turn that moves no item and no money now skips the Inventory Updates request.** A short new prompt, **Item Pick**, names the item and money changes first. On Formamorph AI, those turns use less of your weekly allowance. The Inventory prompt is now called Inventory Updates.
   - **Wiki:**
     - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
     - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.

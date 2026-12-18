@@ -49,6 +49,8 @@ import {
   planDirective,
   INLINE_THINKING_DIRECTIVE,
   STAT_PICK_FORMAT,
+  ITEM_PICK_DEEDS,
+  ITEM_PICK_FORMAT,
 } from '@/components/game/GamePrompts';
 
 /**
@@ -94,6 +96,8 @@ export const TURN_PASS_CAPS = {
   inventory: 320,
   /** The same turn with a slot on each new item: about 65 tokens an operation, and an equip for each item put on. */
   inventorySlots: 800,
+  /** A few short `who`/`did`/`item` entries, or none. */
+  itemPick: 160,
 } as const;
 
 /** One stat line (a name, a sign and a number) per live stat, plus slack for a stray word. */
@@ -835,11 +839,16 @@ const pickedTarget = (id: string, targets: readonly StatRequestTarget[]): StatRe
     return [/^\s*\/\s*/, /^\s+-\s+/, /^\s*:\s*/].some((sep) => sep.test(rest) && rest.replace(sep, '') === target.key);
   });
 
-/** The stats a pick reply's `stats` array names, in reply order. Null when it is unreadable or names a stat not asked. */
-export function readStatPick(raw: string, snapshot: StatRequestSnapshot): StatRequestTarget[] | null {
+/** One field of a JSON-object reply, any code fence removed. Undefined when the reply is not an object. */
+function replyField(raw: string, field: string): unknown {
   const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   const reply = text.startsWith('{') ? parseJsonReply(text) : null;
-  const ids = reply && typeof reply === 'object' && !Array.isArray(reply) ? (reply as { stats?: unknown }).stats : undefined;
+  return reply && typeof reply === 'object' && !Array.isArray(reply) ? (reply as Record<string, unknown>)[field] : undefined;
+}
+
+/** The stats a pick reply's `stats` array names, in reply order. Null when it is unreadable or names a stat not asked. */
+export function readStatPick(raw: string, snapshot: StatRequestSnapshot): StatRequestTarget[] | null {
+  const ids = replyField(raw, 'stats');
   if (!Array.isArray(ids)) return null;
   const picked = ids.map((id) => (typeof id === 'string' ? pickedTarget(id.trim(), snapshot.targets) : undefined));
   return picked.every((target) => target !== undefined) ? [...new Set(picked as StatRequestTarget[])] : null;
@@ -942,12 +951,74 @@ export const inventoryPass: TurnPassRecord<InventoryPassOp[]> = {
   stage: 'postNarration',
   fanOut: false,
   isDue: (input) => input.settings.inventoryDue && input.prompts.inventory !== '',
+  after: 'itemPick',
+  // An empty pick skips it; an unreadable or failed pick leaves it due.
+  isReady: (material) => material.itemPick?.length !== 0,
   buildRequest: (input, material) => inventoryRequest(
     { system: input.prompts.inventory, user: input.prompts.inventoryUser },
     { ctx: material.ctx, action: material.effectiveAction, narration: material.narration },
     { textPass: input.settings.inventoryTextPass, quiet: quietInBatch(input), slotNames: input.settings.inventorySlots },
   ),
   parseResponse: (raw) => parseInventoryReply(raw),
+};
+
+/** The Item Pick's schema: at most eight changes, each a person, a deed from the closed list, and an item or "money". */
+export const ITEM_PICK_SCHEMA: ResponseSchema = {
+  name: 'item_pick',
+  schema: {
+    type: 'object', additionalProperties: false, required: ['changes'],
+    properties: {
+      changes: {
+        type: 'array', maxItems: 8,
+        items: {
+          type: 'object', additionalProperties: false, required: ['who', 'did', 'item'],
+          properties: { who: { type: 'string' }, did: { type: 'string', enum: [...ITEM_PICK_DEEDS] }, item: { type: 'string' } },
+        },
+      },
+    },
+  },
+};
+
+/** The Item Pick's schema request. Its format line sits outside the author's prompt, since the reader depends on it. */
+export function itemPickRequest(
+  prompts: { system: string; user: string },
+  values: { ctx: TokenValues; action: string; narration: string },
+  base: { quiet: boolean },
+): TurnPassRequest<ChatMessage> {
+  return {
+    ...labeledRequest(
+      { type: 'itemPick', maxTokens: TURN_PASS_CAPS.itemPick, silent: false, quiet: base.quiet },
+      withModeLine(systemTiled(prompts.system, values.ctx), ITEM_PICK_FORMAT),
+      userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration }),
+    ),
+    responseSchema: ITEM_PICK_SCHEMA,
+  };
+}
+
+/** The changes a pick reply's `changes` array holds. Null when the reply is unreadable; only emptiness is read. */
+export function readItemPick(raw: string): unknown[] | null {
+  const changes = replyField(raw, 'changes');
+  return Array.isArray(changes) ? changes : null;
+}
+
+/**
+ * The item and money changes the turn made, named before the Inventory pass. Due when that pass is due as a schema
+ * request. An empty pick skips the Inventory pass; any other outcome sends it unchanged.
+ */
+export const itemPickPass: TurnPassRecord<unknown[] | null> = {
+  id: 'itemPick',
+  type: 'itemPick',
+  stage: 'postNarration',
+  fanOut: false,
+  companion: true,
+  isDue: (input) => inventoryPass.isDue(input) && !input.settings.inventoryTextPass,
+  buildRequest: (input, material) => itemPickRequest(
+    { system: input.prompts.itemPick, user: input.prompts.itemPickUser },
+    { ctx: material.ctx, action: material.effectiveAction, narration: material.narration },
+    { quiet: quietInBatch(input) },
+  ),
+  parseResponse: (raw) => readItemPick(raw),
+  fold: (itemPick) => ({ itemPick }),
 };
 
 /** The stats the stat pass can't write this turn: what backs a Currency, while the Inventory pass settles money (Q9, Q27). */
@@ -1205,6 +1276,7 @@ export const TURN_PASSES: TurnPassRecord[] = [
   choicesPass,
   statPickPass,
   statUpdatesPass,
+  itemPickPass,
   inventoryPass,
   locationSuggestPass,
   entityLocationSuggestPass,

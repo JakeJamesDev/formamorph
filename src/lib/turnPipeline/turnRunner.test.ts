@@ -256,11 +256,15 @@ describe('the concurrency knob', () => {
 
   it('dispatches the Inventory pass in the post-narration batch, and parses its reply', async () => {
     const reply = JSON.stringify({ operations: [{ op: 'gain', item: 'Rusty Key', quantity: 1, owner: '', to: 'you' }] });
-    const { result, seen } = await run({ settings: { inventoryDue: true }, answers: { inventory: reply } });
+    const pick = JSON.stringify({ changes: [{ who: 'you', did: 'found', item: 'Rusty Key' }] });
+    const { result, seen } = await run({ settings: { inventoryDue: true }, answers: { itemPick: pick, inventory: reply } });
     ok(result);
     const postNarration = seen.slice(seen.findIndex((s) => s.type === 'narration') + 1);
-    expect(postNarration.map((s) => s.type)).toContain('inventory');
-    expect(postNarration.map((s) => s.inFlight)).toEqual(postNarration.map((_, i) => i + 1));
+    // The Item Pick goes out with the batch; the Inventory pass goes once it answers.
+    const batch = postNarration.filter((s) => s.type !== 'inventory');
+    expect(batch.map((s) => s.type)).toContain('itemPick');
+    expect(batch.map((s) => s.inFlight)).toEqual(batch.map((_, i) => i + 1));
+    expect(postNarration.at(-1)?.type).toBe('inventory');
     expect(result.run.passes.find((p) => p.id === 'inventory')?.parsed)
       .toEqual([{ op: 'gain', item: 'Rusty Key', quantity: 1, owner: '', to: 'you' }]);
   });

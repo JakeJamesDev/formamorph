@@ -178,7 +178,8 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The game adds the time and each entity's list of answers after the User Message. | **Location Change** and **Entity Movement** are on |
 | **Stat Pick** | Trackers | Names the stats the turn changed, after narration. If it names none, **Stat Updates** isn't sent. Skipped when the **Stat Updates** endpoint can't reply in JSON. | **Stat Updates** is on, and the world has no custom **Stat Updates** prompt |
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
-| **Inventory** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
+| **Item Pick** | Trackers | Names the items and money the turn changed, after narration. If it names none, **Inventory Updates** isn't sent. Skipped when the **Inventory Updates** endpoint can't reply in JSON. | Always |
+| **Inventory Updates** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
 | **Clock** | Trackers | Measures how much story time the turn took. Runs after narration. | **Measured Clock** is on |
 | **Opening** | Trackers | Reads the opening scene once, at the start, to set the time of day | **Measured Clock** is on |
 | **Summaries** | Memory | Condenses an older turn into one line that the AI can still read later. Runs when a turn is too old to go word for word. | **Memory Summaries** is on |
@@ -198,7 +199,7 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Inventory**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Milestone Select**, **Director**, **Discover Entity**, **Scene Tags** |
+| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Milestone Select**, **Director**, **Discover Entity**, **Scene Tags** |
 | **Messages** | Extra lines in the narration history | **Narration**, while one of its messages is live |
 | **Options** | Per-prompt settings | Every prompt |
 
@@ -243,9 +244,9 @@ A field shows only while its feature can send it.
 
 | Option | What it does | Shows on |
 |---|---|---|
-| **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt but **Stat Pick**, which goes where **Stat Updates** goes |
+| **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt but **Stat Pick**, which goes where **Stat Updates** goes, and **Item Pick**, which goes where **Inventory Updates** goes |
 | **Include Attachments** | Sends the images attached to your action with this prompt. On for **Narration** only, by default. | Prompts that send your action, while **Image Attachments** is on |
-| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Milestone Select**, **Diary**, **Scene Tags**, **Inventory** |
+| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Milestone Select**, **Diary**, **Scene Tags**, **Inventory Updates** |
 | **Verbatim Turns** | Sets how many recent turns go word for word. Older turns go as summaries. | **Narration**, **Planning**, **Choices**, **Stat Updates**, **Player Move: Action**, **Summaries**, while **Memory Summaries** is on |
 | **Native Reasoning** | Sets whether this prompt reasons, and how hard. Clear the checkbox and the prompt does no reasoning. **Global** follows **Native Reasoning** in Settings → **Output**. **Model Default** sends no hint. Where no **Reasoning Budget** slider shows, a readout gives the prompt's Thinking Room, such as "Low · 1,024 tok". | Endpoints whose model reasons. Not on **Narration** with **Thinking** set to **Inline**. |
 | **Reasoning Budget** | Sets the reasoning tokens as a percent of the endpoint's **Max Output Tokens**. The answer keeps its full length. | Endpoints that take a token budget, such as the desktop engine and llama.cpp |

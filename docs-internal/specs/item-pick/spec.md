@@ -30,6 +30,9 @@ The player sees the same item and money changes as today, and no Inventory pass 
 - **Q5.** The reply form is verb-act: a `changes` array of `{who, did, item}` entries. `did` comes from a closed list of deeds. `item` is free text, or "money". The pick reads the player action as well as the narration: without the action, the pick missed a gift whose narration starts after the handoff.
 - **Q6.** Item Pick gets the same four surfaces as Stat Pick: an editable prompt in Settings, its own request type and endpoint row (following the Inventory endpoint), a request-line glyph and a hosted breakdown row.
 - **Q7.** The name is **Item Pick**.
+- **Q8 (ticket 02).** The deed list gains "broke or destroyed" if it holds. Ticket 02 adds 3–4 yes cases where `lose` or `change` is the only op, ranks with and without the deed by P(skip) on the 31B, confirms sampled, and ships the deed only if no case regresses.
+- **Q9 (ticket 02).** No re-roll sends the Inventory pass alone today; the turn runner covers re-rolls, so no re-roll code. The user prompt keeps the probed wording and the raw player action.
+- **Q10 (ticket 02, user).** The Inventory prompt's label becomes "Inventory Updates", mirroring "Stat Pick" and "Stat Updates". Item Pick joins the breakdown's Inventory group, which keeps its "Inventory" label, so no group shares a name with one of its prompts.
 - **Seam.** One seam: the turn runner with a fake request adapter, as Stat Pick Q1.
 
 ## User Stories
@@ -141,3 +144,25 @@ A review proposed three variants of the verb-act wording. None beat it, so the p
 - Gap: the deed list has nothing for an item changing state or being destroyed (the Inventory pass's `change` and `lose` ops). No case tests either one alone.
 
 **Gold likelihood fits this pass on the 31B.** The scorer reads P(skip), the probability that the `changes` array closes empty, from one greedy decode with `n_probs` plus a forced step after `[`. It agreed with the sampled 3-run majority on 321 of 324 case-arms. Only 6 values fell between 0.05 and 0.95. Two of the three disagreements were on `emberwatch-q-haggle` (P 0.82–0.89, sampled 0/3 skips), and the third was an "either" case. It took 12m49s for four arms, against about 35 min sampled. Use it to rank wordings on the 31B, then confirm the winner with a sampled run. Cloud stays sampled. Scorer: `.scratch/inv-split/gate-lik.cli.ts`.
+
+### Ticket 02 probe rows (app wording, 84 cases: 42 changed, 40 idle, 2 either)
+
+The 84 cases are the 81 plus 3 where only `lose` or `change` happens (Q8).
+
+**Deed check (P(skip), 31B).** With "broke or destroyed", 42.0/42 changed turns were let through and 36.0/40 idle turns skipped. Without it, 42.0/42 and 37.0/40. The deed flipped `emberwatch-q-haggle` (P(skip) 1.00 → 0.00), so it is not shipped. The 3 new cases scored P(skip) ≈ 0 both ways.
+
+**Sampled, full pass vs pick in the same batch:**
+
+| Model | Arm | Changed let through | Idle skipped | Unreadable | Tokens per turn |
+|---|---|---|---|---|---|
+| 31B (server-pc), 3 runs | full | 126/126 | 105/120 | 0 | 2,248 |
+| 31B (server-pc) | pick | 126/126 | 111/120 | 3 | 1,952 (87%) |
+| hosted 31B (live:hosted-ai, testing key), 3 runs | full | 126/126 | 116/120 | 0 | 2,214 |
+| hosted 31B | pick | 126/126 | 113/120 | 3 | 1,894 (86%) |
+| cloud, 5 runs | full | 202/210 | 184/200 | 0 | 2,260 |
+| cloud | pick | 210/210 | 148/200 | 2 | 2,170 (96%) |
+
+- No run lost a changed turn that the full pass caught. On cloud, the full pass missed 8 changed turns that the pick let through.
+- The case set is about half idle. At the real 88% idle share (ticket 01), the saving is much larger than the table's 86–87%.
+- Cloud skips 74% of idle turns, so its saving is small. That is a report, not a veto.
+

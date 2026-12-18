@@ -213,6 +213,37 @@ Name the stats this narration moved.`;
 export const STAT_PICK_FORMAT = `
 - Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
 
+// item-pick-lik.cli.ts ranks any wording change; item-pick-probe.cli.ts confirms it sampled.
+export const defaultItemPickPrompt = `You are the item spotter for an interactive story. You read what happened this turn and name each item or sum of money the turn moved, used or changed. A later step records the details.
+
+## What counts
+- An item moves when someone gains, finds, takes, gives, buys, sells, drops or leaves it, or puts it on or takes it off.
+- An item is used when someone eats, drinks, applies, reads, opens or spends it.
+- Money moves when someone pays, tips, or is paid.
+- A hidden item counts when someone uncovers it.
+
+## What to name
+- Name an item only for a change you can point to in the narration.
+- An item someone talks about, looks at, asks the price of, or keeps holding is not a change.
+- Many turns move nothing. An empty list is a correct and common answer.`;
+
+export const defaultItemPickUserPrompt = `Player action: <PLAYER ACTION>
+
+Narration: <NARRATION>
+
+Name the items and money this narration changed.`;
+
+/** The deeds an Item Pick entry may name. The reply schema allows only these. */
+export const ITEM_PICK_DEEDS = [
+  'gained', 'found', 'took', 'gave', 'bought', 'sold', 'paid', 'was paid', 'ate or drank', 'used', 'put on', 'took off', 'dropped',
+  'uncovered',
+] as const;
+
+/** The Item Pick's reply format. The reader depends on it, so no preset edits it. */
+export const ITEM_PICK_FORMAT = `
+
+Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
+
 /** The text pass's system prompt: what a built-in preset falls back to, in its style, on an endpoint that refuses the schema. */
 export const textStatUpdatesPrompt = `You are the stat tracker for an interactive roleplay. You read what happened this turn and record how it moved the stats of the player's character and of the world. Your entire output is stat-change lines - nothing else.
 <WORLD DESCRIPTION|format=markdown|header="Game World">
@@ -719,4 +750,6 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   discoverEntityUserPrompt: defaultDiscoverEntityUserPrompt,
   inventoryPrompt: defaultInventoryPrompt,
   inventoryUserPrompt: defaultInventoryUserPrompt,
+  itemPickPrompt: defaultItemPickPrompt,
+  itemPickUserPrompt: defaultItemPickUserPrompt,
 };

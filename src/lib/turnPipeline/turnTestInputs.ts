@@ -50,6 +50,8 @@ export const TEST_PROMPTS: TurnPrompts = {
   sceneTagsUser: 'Draw: <NARRATION> | In frame: <IN FRAME>',
   inventory: 'ITEMS <WORLD DESCRIPTION>',
   inventoryUser: 'Items: <PLAYER ACTION> | <NARRATION>',
+  itemPick: 'ITEMPICK',
+  itemPickUser: 'Item pick: <PLAYER ACTION> | <NARRATION>',
 };
 
 /** Everything on — the shape the parity capture ran in, so switching one thing off isolates it. */

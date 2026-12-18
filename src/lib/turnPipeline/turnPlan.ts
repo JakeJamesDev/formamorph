@@ -43,6 +43,7 @@ export type TurnPassId =
   | 'discoverEntity'
   | 'sceneTags'
   | 'milestoneSelect'
+  | 'itemPick'
   | 'inventory';
 
 /** Where a pass sits relative to the narration. Passes run in stage order, then in plan order. */
@@ -145,6 +146,8 @@ export interface TurnPrompts {
   sceneTagsUser: string;
   inventory: string;
   inventoryUser: string;
+  itemPick: string;
+  itemPickUser: string;
 }
 
 /** Everything the planner decides from. Plain values only — no React, no clock, no globals. */
@@ -218,6 +221,9 @@ export interface TurnMaterial {
   /** The stats the Stat Pick named: empty skips the stat pass, null is a reply it could not read. Absent when
    *  no pick answered. */
   statPick?: StatRequestTarget[] | null;
+  /** The changes the Item Pick named: empty skips the Inventory pass, null is a reply it could not read. Absent
+   *  when no pick answered. */
+  itemPick?: unknown[] | null;
   /** The stat request and its readings over only the `picked` stats, as the stat pass sends them after a pick. */
   pickedStatRequest?: (picked: readonly StatRequestTarget[]) => Pick<TurnMaterial, 'statRequest' | 'statCtx'>;
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
