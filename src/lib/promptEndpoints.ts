@@ -70,7 +70,7 @@ export function isRoutableId(store: TextEndpointPresetStore, id: string | undefi
 }
 
 /** The kinds that send where another kind sends, with no pin of their own: each pick follows the pass it gates, so
- *  both take the same schema or text path. */
+ *  the pick and its pass take the same schema or text path. */
 // eslint-disable-next-line no-restricted-syntax -- request type ids
 const ENDPOINT_FOLLOWS: Partial<Record<AIRequestType, AIRequestType>> = { statPick: 'statUpdates', itemPick: 'inventory' };
 
