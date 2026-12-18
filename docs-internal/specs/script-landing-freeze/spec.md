@@ -1,7 +1,8 @@
 # Spec: Script Landing Freeze
 
 Status: ready-for-agent
-Status note: 2026-12-18 · three adversarial review rounds (A1–A19, B1–B19, C1–C11), each mediated with measurements; the user adopted all three mediations (round two: Q5–Q9; round three: Q13–Q17). Q10–Q12 cover a second world shape, measured on a large community world. No tickets yet.
+Spec session: script-landing-freeze — spec
+Status note: 2026-12-18 · three adversarial review rounds (A1–A19, B1–B19, C1–C11), each mediated with measurements; the user adopted all three mediations (round two: Q5–Q9; round three: Q13–Q17). Q10–Q12 cover a second world shape, measured on a large community world. 11 tickets published 2026-12-18.
 
 ## Problem Statement
 
