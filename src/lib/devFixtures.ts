@@ -21,7 +21,7 @@ const BUNDLED_PREFIX = 'bundled-';
 export const DEV_FIXTURES = [
   'whiteRoom', 'thousandTurns', 'writtenOpening', 'pickedOpening', 'entityStats', 'entityMorphs', 'entityAvatars', 'avatarIcon',
   'entityPresence', 'entityFollowers', 'mapStrangers', 'mapBackground', 'items', 'options', 'lockedPlaces', 'speakerQuotes', 'scriptImages',
-  'enterOptions', 'diaries', 'entityEffects', 'layeredImages', 'layeredPerf', 'scriptLandingMany', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
+  'enterOptions', 'diaries', 'entityEffects', 'layeredImages', 'layeredPerf', 'scriptLandingMany', 'scriptLandingBig', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
 ];
 
 // Real-sized images for the long save, fetched from the dev server.
@@ -611,6 +611,23 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         world: devScriptLandingWorld(world.default as unknown as World, WHITE_ROOM_ID),
         save: save.default as unknown as SaveObject,
         saveName: 'DEV: Script Landing Many Runs',
+      };
+    }
+    case 'scriptLandingBig': {
+      // The white room with a few huge Scripts over a large world's counts; `autoAnswerPrompts` answers the player's prompts.
+      const [world, save, { devScriptLandingBigWorld }, { setAutoAnswer, answeredPrompts }, { registerDevHook }] = await Promise.all([
+        import('./devFixtures/whiteRoomWorld.json'),
+        import('./devFixtures/whiteRoomSave.json'),
+        import('./devScriptLandingBig'),
+        import('./devScriptPrompts'),
+        import('./devRouter'),
+      ]);
+      registerDevHook('autoAnswerPrompts', (on: boolean = true) => setAutoAnswer(on));
+      registerDevHook('answeredPrompts', answeredPrompts);
+      return {
+        world: devScriptLandingBigWorld(world.default as unknown as World, WHITE_ROOM_ID),
+        save: save.default as unknown as SaveObject,
+        saveName: 'DEV: Script Landing Few Huge Scripts',
       };
     }
     case 'thousandTurns': {

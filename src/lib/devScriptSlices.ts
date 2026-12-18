@@ -9,8 +9,10 @@ export interface RunRecord {
   programBytes: number;
   /** The QuickJS evaluation, host calls included. */
   evalMs: number;
-  /** Time inside host functions; on a prompt it holds the wait. */
+  /** Time inside host functions other than the wait on the player. */
   hostMs: number;
+  /** Time the run waited on the player's answers; `evalMs` leaves it out. */
+  waitMs: number;
 }
 
 export interface SliceRecord {
@@ -41,6 +43,8 @@ interface LiveChain {
   pendingBytes: number;
   /** Host-call time since the last evaluation finished. */
   pendingHostMs: number;
+  /** The part of it spent waiting on the player. */
+  pendingWaitMs: number;
 }
 
 const KEPT_CHAINS = 40;
@@ -99,7 +103,7 @@ export function createSliceRecorder({ now = () => performance.now(), probe = fal
         };
       }
       const t = now();
-      const chain: LiveChain = { record: { timing, start: t, end: t, wallMs: 0, runs: [], slices: [] }, open: null, broken: false, pendingBytes: 0, pendingHostMs: 0 };
+      const chain: LiveChain = { record: { timing, start: t, end: t, wallMs: 0, runs: [], slices: [] }, open: null, broken: false, pendingBytes: 0, pendingHostMs: 0, pendingWaitMs: 0 };
       live.push(chain);
       touch();
       return () => {
@@ -137,13 +141,25 @@ export function createSliceRecorder({ now = () => performance.now(), probe = fal
         if (chain) chain.pendingHostMs += ms;
       };
     },
-    /** One finished evaluation. */
+    /** A wait on the player's answer, inside a host call; call the result when it returns. */
+    waitCall(): () => void {
+      const chain = top();
+      const t0 = now();
+      return () => {
+        if (chain) chain.pendingWaitMs += now() - t0;
+      };
+    },
+    /** One finished evaluation; `evalMs` still holds the waits, which the record takes out. */
     evaluated(evalMs: number) {
       const chain = top();
       if (!chain) return;
       touch();
-      chain.record.runs.push({ programBytes: chain.pendingBytes, evalMs, hostMs: chain.pendingHostMs });
+      const waitMs = chain.pendingWaitMs;
+      chain.record.runs.push({
+        programBytes: chain.pendingBytes, evalMs: evalMs - waitMs, hostMs: Math.max(0, chain.pendingHostMs - waitMs), waitMs,
+      });
       chain.pendingHostMs = 0;
+      chain.pendingWaitMs = 0;
       if (chain.open) chain.open.runs += 1;
     },
     chains: (): readonly ChainRecord[] => done,

@@ -80,6 +80,8 @@ Headless software compositing is a proxy, not a phone GPU. `E2E_PERF_THROTTLE` a
 
 `script-landing-chain.spec.ts` plays two turns on the generated many-runs world (`fixture=scriptLandingMany`: 21 runs on send, 52 at the landing). It prints the longest slice the Script Chain's recorder saw, the long tasks and the largest frame gap over each landing, and the chain and turn wall times. It fails only when the fixture's run counts drift.
 
+`script-landing-big.spec.ts` does the same on the few-huge-Scripts world (`fixture=scriptLandingBig`: 6 Before and 8 After runs, 15 During AI Output runs from a mock reply of 15 sentences, 6 prompts answered by `__fmDev.autoAnswerPrompts()`). It fails when a run count or a per-run evaluation time leaves its stated target, or a prompt goes unanswered. Both are off unless `E2E_PERF` is set.
+
 ## Overflow check
 
 `e2e/overflow/` checks one UI Language for text that does not fit its box. It opens every player-facing screen, dialog and tab, on both viewports, and fails on each element whose text:

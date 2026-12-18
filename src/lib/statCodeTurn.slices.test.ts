@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runStatCodeTurn, type StatCodeTurn } from './statCodeTurn';
 import { sliceRecorder } from './devScriptSlices';
+import type { ScriptPromptHost } from './scriptPrompts';
 import type { StatCodeOwners } from './statCodeTraits';
 import type { PlayerStat, Script } from '@/types';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
@@ -37,5 +38,16 @@ describe('the Script Chain loop records its slices', () => {
     expect(chain.runs).toHaveLength(2);
     // Nothing leaves the task between two synchronous runs once QuickJS has loaded.
     expect(chain.slices.at(-1)?.runs).toBe(2);
+  });
+
+  it('keeps a prompting run\'s wait on the player apart from its evaluation time', async () => {
+    const prompts: ScriptPromptHost = {
+      prompt: () => new Promise((resolve) => { setTimeout(() => resolve(true as never), 600); }),
+    };
+    const asks = { id: 'ask', timing: 'after', code: 'player.confirm("Go on?");' } satisfies Script;
+    await runStatCodeTurn(turnAt('after', { worldScripts: [asks], prompts }));
+    const [run] = sliceRecorder.chains()[0].runs;
+    expect(run.waitMs).toBeGreaterThanOrEqual(550);
+    expect(run.evalMs).toBeLessThan(300);
   });
 });

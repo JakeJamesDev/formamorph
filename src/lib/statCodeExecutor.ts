@@ -3272,12 +3272,15 @@ export const executeStatCode = async (
         [PROMPT_HOOK]: async (vm, requestHandle) => {
           // The prelude built the request from checked arguments, so it is one of the kinds.
           const request = JSON.parse(vm.getString(requestHandle)) as ScriptPromptRequest;
+          const waited = import.meta.env.DEV ? sliceRecorder.waitCall() : undefined;
           try {
             const answer: unknown = await prompts.prompt(request);
             return vm.newString(JSON.stringify(answer ?? null));
           } catch (error) {
             if (isPromptCanceled(error)) canceled = true;
             return { error: vm.newError(error instanceof Error ? error.message : String(error)) };
+          } finally {
+            waited?.();
           }
         },
       }),

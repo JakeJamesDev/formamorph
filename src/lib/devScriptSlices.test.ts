@@ -79,8 +79,25 @@ describe('the slice recorder', () => {
     recorder.evaluated(8);
     end();
     const [chain] = recorder.chains();
-    expect(chain.runs).toEqual([{ programBytes: 2048, evalMs: 8, hostMs: 2 }]);
+    expect(chain.runs).toEqual([{ programBytes: 2048, evalMs: 8, hostMs: 2, waitMs: 0 }]);
     expect(chain.slices[0].runs).toBe(1);
+  });
+
+  it('takes the wait on the player out of the evaluation time and the host time', () => {
+    const { recorder, at } = recorderAt();
+    const end = recorder.begin('before');
+    recorder.program(1024);
+    at(1);
+    const host = recorder.hostCall();
+    const wait = recorder.waitCall();
+    at(41);
+    wait();
+    host();
+    at(50);
+    recorder.evaluated(50);
+    end();
+    expect(recorder.chains()[0].runs).toEqual([{ programBytes: 1024, evalMs: 10, hostMs: 0, waitMs: 40 }]);
+    expect(summarize(recorder.chains()).timings.before.avgEvalMs).toBe(10);
   });
 
   it('ignores a touch outside any chain', () => {
