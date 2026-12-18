@@ -125,6 +125,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A turn that ends before its reply now undoes only what its scripts changed.** A trait you switched while the AI was thinking stays switched, unless a script of that turn changed your traits too.
     - **Regenerate Stats now leaves the stat bars, traits and inventory as they were until the new stats land.** Stop it and nothing changes. Scripts in a turn also see what an earlier script in that turn changed, and After the AI scripts see who is with you where the turn ended.
     - **Sending an action no longer freezes the game for seconds in worlds with large After the AI Scripts.** A 339 KB Script now takes milliseconds to check, not five seconds.
+  - **Avatars:**
+    - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
