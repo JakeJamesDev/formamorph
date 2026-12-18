@@ -30,7 +30,7 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { setGameplayText } from '@/lib/gameplayTextStore';
 import { pageAssistantIndex } from '@/lib/turnHistory';
-import { useNarrationRescan } from '@/components/game/useNarrationRescan';
+import { rescanSceneOver } from '@/lib/gameActions/narrationToolActions';
 import { LeftPanel, MiddlePanel, RightPanel } from '@/components/game/GamePanels';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -504,7 +504,8 @@ const NO_EXCLUSIONS = {};
 /** MiddlePanel with the view's narration rescan, read against the staged world's entities and no exclusions. */
 // eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
 const RescanningMiddlePanel = ({ entities, defaultTurnId, onRescanNarration, ...props }: HarnessMiddlePanelProps & { entities: Entity[]; defaultTurnId?: string }) => {
-  const rescan = useNarrationRescan({ entities, exclusions: NO_EXCLUSIONS });
+  const playStore = usePlaythroughStore();
+  const rescan = (page: number, narration: string) => rescanSceneOver(playStore, { entities, exclusions: NO_EXCLUSIONS }, page, narration);
   const { onTTSClick, onExportStory, onOpenDemoAI, onOpenRoadScene, storyWidth, onStoryWidthChange } = props;
   return (
     <WithActions spies={{ ...props, onRescanNarration: onRescanNarration ?? rescan }}>

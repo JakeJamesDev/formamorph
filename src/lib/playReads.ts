@@ -9,7 +9,7 @@ import { entityStatOwners, personaEntities, statOwnerEntities } from '@/lib/enti
 import { castCourses, withoutRoutinePlace, type RoutinePick } from '@/lib/entityKind';
 import type { Course } from '@/lib/positionEngine';
 import type { WorldCalendar } from '@/lib/gameClock';
-import { positionedCast } from '@/lib/entityPresence';
+import { positionedCast, presentEntityIds } from '@/lib/entityPresence';
 import { positionWorld, type PositionWorld } from '@/lib/positionPlay';
 import { runtimePositions } from '@/lib/entityFollowing';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
@@ -41,7 +41,9 @@ import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { StrangerLabels } from '@/lib/locationContext';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
-import { resolveConnectionHints, resolveLocationNames, resolveStatNames } from '@/lib/resolveWorldNames';
+import { resolveConnectionHints, resolveDictionaryEntryNames, resolveLocationNames, resolveStatNames } from '@/lib/resolveWorldNames';
+import { worldNameExclusions } from '@/lib/characterCandidates';
+import { loreEntries, playthroughBooks } from '@/lib/loreToggles';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess } from '@/lib/sliceStore';
 import type { SandboxMemory } from '@/lib/statCodeExecutor';
@@ -469,13 +471,27 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const placesOf = (on: InPlayWorld, names: PlayNames) => ({
     locations: resolveLocationNames(on.locations, names.text), connections: resolveConnectionHints(on.connections, names.text),
   });
-  const metIds = (met: readonly string[] = state.metEntities) => {
+  /** The met test for `met`, with the start rule for the played persona. */
+  const metTest = (met: readonly string[] = state.metEntities) => {
+    const on = inPlay();
+    const names = namesOf(on);
+    return metTestOf(met, cast(on, names).persona, placesOf(on, names).locations, discovered(on));
+  };
+  const metIds = (met: readonly string[] = state.metEntities) => allEntities().filter(metTest(met)).map((entity) => entity.id);
+  /** The ids of everyone at `locationId`, runtime characters included. */
+  const presentIdsAt = (locationId: string | null | undefined) => presentEntityIds(allEntities(), standingsOf(state), locationId);
+  /** What a capitalized narration word might be other than a new character. */
+  const exclusions = () => {
     const on = inPlay();
     const names = namesOf(on);
     const held = cast(on, names);
     const runtime = discovered(on);
-    const isMet = metTestOf(met, held.persona, placesOf(on, names).locations, runtime);
-    return castWithDiscovered(held.entities, runtime).filter(isMet).map((entity) => entity.id);
+    return worldNameExclusions({
+      entities: castWithDiscovered(held.entities, runtime), playerNames: held.playerNames, locations: placesOf(on, names).locations,
+      stats: resolveStatNames(world.playStats, names.text), traits: names.traits(world.traits),
+      dictionary: resolveDictionaryEntryNames(loreEntries(playthroughBooks(state.runtimeDictionaries, world.dictionaries), state.loreToggles), names.text),
+      placeholders: context.session.placeholders, playerNotes: state.playerNotes,
+    });
   };
   /** What a run's inventory step reads at each write. `effectTime` is the story time an application starts at. */
   const inventoryReads = (effectTime: () => number | null): InventoryReads => ({
@@ -606,7 +622,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   };
   return {
     calendar, optionValues, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, liveItems,
-    inventoryWorld, settleWorldOf, inventoryReads, metIds, everyOwnerTree,
+    inventoryWorld, settleWorldOf, inventoryReads, metTest, metIds, presentIdsAt, exclusions, everyOwnerTree,
     pinSet, pinsFor, resolvers, names: namesOf, presence, inSceneBeforeTurn, strangerLabels, chipSceneSources, sceneWrites,
     chipScene: (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(chipSceneSources(), location, box),
     /** The world's placeholders and books as every run reads them, short of the pins each run reads at its base. */

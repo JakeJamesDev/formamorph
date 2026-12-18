@@ -54,9 +54,9 @@ describe('entity readers in play', () => {
     // The redraw reads where the cast stood when the game opened, never where it stands now (Q24).
     { reader: 'opening pool, the placement it reads', source: viewer, pattern: /placesOf: openingPlacesOf\(openingPlacement, entities,/ },
     { reader: 'panels, scene list', source: panels, pattern: /const \{ entities: authoredEntities(?:, \w+)* \} = useResolvedWorld\(\)/ },
-    { reader: 'narration edit rescan', source: viewer, pattern: /useNarrationRescan\(\{ entities: allEntities,/ },
+    { reader: 'narration edit rescan', source: read('src/lib/gameActions/narrationToolActions.ts'), pattern: /\{ entities: reads\.allEntities\(\), exclusions:/ },
     // The agreement test calls each of these; the scan pins the game view to the call.
-    { reader: 'present ids', source: viewer, pattern: /presentEntityIds\(allEntities, liveStandings, loc\?\.id\)/ },
+    { reader: 'present ids', source: playReads, pattern: /presentEntityIds\(allEntities\(\), standingsOf\(state\), locationId\)/ },
     { reader: 'scene roster override', source: turnReads, pattern: /sceneRosterValues\(liveScene\(sceneLoc, box\), sceneLoc, sceneEntities, mention\)/ },
     { reader: 'Inventory pass owners', source: read('src/lib/turnPipeline/inventoryPassLanding.ts'), pattern: /inventoryOwnersIn\(reads\(\)\.chipScene\(location, null\), location, discovered, standings\)/ },
   ];

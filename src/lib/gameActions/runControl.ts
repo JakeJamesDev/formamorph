@@ -55,6 +55,10 @@ export interface RunControl {
   sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>;
   /** The running turn's id, stamped into its assistant message. */
   currentTurnId: Handle<string>;
+  /** The slash-command preview's pending replay step. */
+  commandTimer: Handle<ReturnType<typeof setTimeout> | null>;
+  /** Bumped per command run, so a stopped run's pending drain cannot commit into the next one. */
+  commandRun: Handle<number>;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -78,4 +82,6 @@ export const createRunControl = (): RunControl => ({
   pendingDictionaryDebug: { current: null },
   sceneListContext: { current: { cast: null, prior: '' } },
   currentTurnId: { current: '' },
+  commandTimer: { current: null },
+  commandRun: { current: 0 },
 });

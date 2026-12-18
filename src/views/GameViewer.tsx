@@ -7,7 +7,7 @@ import {
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt } from '@/lib/useInPlayWorld';
-import { activeTraitsFrom, entityInForceIn, gatedWorldFrom, inventoryWorldOf, metTestOf, castWithDiscovered, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf, traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayState, type PlayWorld } from '@/lib/playReads';
+import { activeTraitsFrom, entityInForceIn, gatedWorldFrom, inventoryWorldOf, metTestOf, castWithDiscovered, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf, traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import {
   chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
 } from '@/lib/playScene';
@@ -35,7 +35,7 @@ import { openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { usePresence } from '@/lib/usePresence';
 import {
-  IN_SCENE_TURNS, hasStrangerFace, introducedIds, strangersInPlay, strangerAliasesFromCast, withMet,
+  IN_SCENE_TURNS, hasStrangerFace, strangersInPlay, strangerAliasesFromCast,
 } from '@/lib/presence';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
@@ -53,6 +53,7 @@ import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, usePlayContext, useRefreshGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
+import { generateVoiceOver, meetNamedOver, narrationToolsOver, type NarrationToolsPort } from "@/lib/gameActions/narrationToolActions";
 import { sceneImageOver, watchSceneImageQueue } from "@/lib/gameActions/sceneImageActions";
 import { createTurnReadBook, modelNeedsUnder, narrationBudgetOf, presentEntitiesOf, turnReadsOver, type HistoryTurnView, type TurnReadsPort } from "@/lib/gameActions/turnReads";
 import { changeLocationOver, type ChangeLocationOptions } from "@/lib/gameActions/changeLocation";
@@ -117,14 +118,12 @@ import { cancelOpenPrompts, scriptPrompts, stoppableHost, type ScriptPromptHost 
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
 import { addTell, latestTurnId, NO_SHOWS, pruneTells, tellHost } from "@/lib/scriptTells";
 import { newestTurnNarration, pruneByNarration, turnMentionReading } from "@/lib/coref/mentionReadings";
-import { applyCardCorrection } from "@/lib/coref/mentionCorrections";
 import { learnSpeakerNames } from "@/lib/coref/learnedSpeakerNames";
 
 
 
 import { knownNameFor, memoryNarrationFor, readingNamesFor } from "@/lib/coref/mentionMemory";
 
-import { turnPickList, type CardCorrection } from "@/components/game/MentionCards";
 import { entityExclusions, worldNameExclusions } from "@/lib/characterCandidates";
 
 
@@ -156,7 +155,7 @@ import { COMMUNITY_ENABLED } from "@/lib/featureFlags";
 import AuthService from "@/services/AuthService";
 import { registerDevHook, useDevRoute } from "../lib/devRouter";
 import { DEV_ATTACH_SAMPLE } from "../lib/devRoutes";
-import { loadDevFixture, speakerQuotesPassage } from "../lib/devFixtures";
+import { loadDevFixture } from "../lib/devFixtures";
 import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
@@ -178,7 +177,7 @@ import {
 import { selectDiary } from "../lib/semanticDiary";
 import { splitLimit } from "../lib/entrySplit";
 import { findEntityByCharacterName, materializeDiscoveredEntity, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
-import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
+import { positionedCast, type Standings } from "../lib/entityPresence";
 import { castCourses } from "../lib/entityKind";
 import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
 import { EMPTY_BOOK } from "../lib/positionEngine";
@@ -191,7 +190,7 @@ import { hostedSession } from "../lib/hostedAi/hostedSession";
 import { showCantFitNotice, showHostedNotices } from "../components/modals/hostedNotices";
 import { toastAiRequestFailure } from "../lib/aiRequest/aiRequestFailureToast";
 import { toolsSupported } from "../lib/reasoningEffort";
-import { completeSentenceCount, completeSentencePrefix, type NarrationListener } from "../lib/aiRequest/narrationStream";
+import { type NarrationListener } from "../lib/aiRequest/narrationStream";
 import { getRevealReleased } from "../lib/revealTimingStore";
 import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, survivingTurnIds, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory } from "../lib/turnDigest";
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
@@ -235,7 +234,7 @@ import {
   OPENING_STAND_IN,
 } from "../lib/turnPipeline/turnPasses";
 import {
-  createBackgroundPassQueue, diaryPassInput, digestTarget,
+  createBackgroundPassQueue,
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
 import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
@@ -291,15 +290,13 @@ import { embedForRewrite, fillVectors } from "../lib/embeddingIndex";
 import { useRecallModel } from "../lib/tools/useRecallModel";
 import { needsEmbeddingModel } from "../lib/embeddingModelNeeds";
 import { findEntityNames, matchNames, sameCharacterName } from "../lib/entityMatch";
-import { keepSameRows, parseChoices, parseStreamingChoices } from "../lib/choices";
+import { parseChoices } from "../lib/choices";
 import { setGameplayText } from "../lib/gameplayTextStore";
 import { useSentenceReveal } from "../lib/useSentenceReveal";
 import { useSmoothedReveal } from "../lib/useSmoothedReveal";
 import { revealActive } from "../lib/narrationRevealConfig";
-import { CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION, type RevealArrivalEvent } from "../lib/revealTestScripts";
+import { REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION } from "../lib/revealTestScripts";
 import { scriptedFetch } from "../lib/scriptedFetch";
-import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
-import { parseSlashCommand } from "../lib/slashCommands";
 
 import { readStatResponse, type StatRequestSnapshot, type StatRequestTarget } from "../lib/statRequest";
 import { resolveEntityTexts, resolveStatNames } from "../lib/resolveWorldNames";
@@ -310,7 +307,7 @@ import { playBlock } from "@/lib/supporterCopy";
 import type { AiRequestRecord } from "@/lib/aiContext/requestRecord";
 import { loadDanbooruTags } from "../lib/danbooruTags";
 import { pruneSceneImages } from "../lib/sceneImages";
-import { addToPending, setTurnAttachments, latestTurnAttachments, pageTurnId, pruneAttachments, turnPage } from "../lib/actionAttachments";
+import { addToPending, setTurnAttachments, latestTurnAttachments, pageTurnId, pruneAttachments } from "../lib/actionAttachments";
 import { useImageAttachments } from "../lib/useImageAttachments";
 import { useMountedRef } from "../lib/useMountedRef";
 import { generateImage } from "../lib/imageGen";
@@ -339,7 +336,6 @@ import {
   LeftPanel,
   MiddlePanel,
   RightPanel,
-  type CommandChoices,
 } from "../components/game/GamePanels";
 import type { MemoriesRequest } from "../components/game/MemoryPanel";
 import { EdgeToggle, EdgeToggleSpacer, GAME_VIEW_CONTAINER, GAME_VIEW_PROPS, NarrationColumn, PanelDrawer, PanelRail, RailAction, SideColumn, useHeaderWidthVar, useSideMotion, type PanelPlacement, type PanelSide } from "@/components/game/PanelRail";
@@ -364,7 +360,6 @@ import { MentionCardsHost } from "@/components/game/MentionCardsHost";
 import { useGameViewStore } from "@/contexts/GameViewStoreContext";
 
 
-import { useNarrationRescan } from "../components/game/useNarrationRescan";
 import { nextEntryDialog } from "@/lib/entryDialogOrder";
 import { useLoopingAudio } from "@/hooks/useLoopingAudio";
 import { formatList, formatNumber } from '@/i18n/formatLocale';
@@ -692,7 +687,6 @@ const GameViewerView = ({
   const viewGameTime = useViewed('gameTime');
   const viewLocationId = useViewLocationId();
   const currentBook = useCallback(() => followerBook.currentBook(playStore), [playStore]);
-  const currentFollowers = useCallback(() => followerBook.currentFollowers(playStore), [playStore]);
   const applyFollowerState = useCallback((book: FollowerState) => followerBook.applyFollowerState(playStore, book), [playStore]);
   const placeCast = useCallback((world: PositionWorld) => followerBook.placeCast(playStore, world), [playStore]);
   const resetEntityStats = useCallback((values: EntityStatValues) => resetStoredEntityStats(playStore, values), [playStore]);
@@ -923,11 +917,6 @@ const GameViewerView = ({
     [allEntities, playerNames, locations, stats, traits, dictionary, placeholders, playerNotes],
   );
 
-  const rescanExclusions = useMemo(
-    () => ({ ...characterExclusions, suppressed: suppressedCharacterNames }),
-    [characterExclusions, suppressedCharacterNames],
-  );
-  const rescanScene = useNarrationRescan({ entities: allEntities, exclusions: rescanExclusions });
   // Cluster pools read the world's own names only, so a pool keeps its name after a discovery or a deletion;
   // the discover pass blocks discovered and suppressed names itself (Q73).
   const clusterExclusions = useMemo(
@@ -938,16 +927,6 @@ const GameViewerView = ({
     [characterExclusions, entities, playerNames],
   );
 
-  /** Who belongs at `loc` — authored cast plus any discovered/visiting character anchored there. */
-  const presentIdsAt = useCallback(
-    (loc: GameLocation | null | undefined): string[] => presentEntityIds(allEntities, liveStandings, loc?.id),
-    [allEntities, liveStandings],
-  );
-  /** Meets each entity at `loc` that `narration` names. Followers count as here before their move renders. */
-  const meetNamed = useCallback((narration: string, loc: GameLocation | null | undefined) => {
-    const ids = introducedIds(narration, allEntities, [...presentIdsAt(loc), ...currentFollowers()]);
-    if (ids.length) setMetEntities((met) => withMet(met, ids));
-  }, [presentIdsAt, allEntities, currentFollowers, setMetEntities]);
   /** The met test for a met-in-play list, with the start rule for the played persona. */
   const metCheckFor = useCallback(
     (met: readonly string[]) => metTestOf(met, persona, locations, discoveredInPlay),
@@ -970,13 +949,6 @@ const GameViewerView = ({
     const { labels } = strangersInPlay(allEntities, isMet, strangerAliases);
     return memoryNarrationFor(settings.characterMentions, correctedReadings, knownNameFor(allEntities, isMet, labels));
   }, [settings.characterMentions, correctedReadings, allEntities, metCheckFor, metEntities, strangerAliases]);
-  // An edit to the latest page can name someone too.
-  const rescanNarration = useCallback((page: number, narration: string): string[] => {
-    const participants = rescanScene(page, narration);
-    if (page === totalPages) meetNamed(narration, currentLocation);
-    return participants;
-  }, [rescanScene, totalPages, meetNamed, currentLocation]);
-
   // Two narration reveal styles, chosen by the Fade-in Narration setting: `fadeReveal` releases whole
   // sentences paced to Streamdown's per-word fade; `smoothReveal` is the classic character crawl that
   // trails the stream at its arrival rate. Only the selected one is fed per turn.
@@ -1011,170 +983,12 @@ const GameViewerView = ({
   };
   useEffect(() => () => quoteReader.cancel(), [quoteReader]);
 
-  // Slash-command preview (e.g. `/markdown test`): drives the narration reveal with local text, off the AI path.
-  const setCommandPreview = useGameViewSetter('commandPreview');
-  // The `/choices test` choices; null for a narration-only preview.
-  const setCommandChoices = useGameViewSetter('commandChoices');
-  const commandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Bumped per run, so a stopped run's pending drain can't commit into the next one.
-  const commandRun = useRef(0);
-  const setCommandRunId = useGameViewSetter('commandRunId');
-
-  const stopCommandPreview = useCallback(() => {
-    commandRun.current++;
-    if (commandTimer.current !== null) {
-      clearTimeout(commandTimer.current);
-      commandTimer.current = null;
-    }
-    quoteReader.cancel();
-    setLiveQuotes(null);
-    setCommandPreview(false);
-    setCommandChoices(null);
-  }, [quoteReader]);
-
-  // Replays `text` at `schedule`'s wall-clock times through `onArrive`, then calls `onEnd`.
-  const replaySchedule = useCallback((
-    text: string, schedule: RevealArrivalEvent[], onArrive: (slice: string) => void, onEnd: () => void,
-  ) => {
-    const run = commandRun.current;
-    const startedAt = performance.now();
-    let i = 0;
-    const step = () => {
-      if (run !== commandRun.current) return;
-      // Fire every arrival event that's due, then reschedule for the next.
-      while (i < schedule.length && performance.now() - startedAt >= schedule[i].atMs) {
-        onArrive(text.slice(0, schedule[i].chars));
-        i++;
-      }
-      if (i >= schedule.length) {
-        commandTimer.current = null;
-        onEnd();
-        return;
-      }
-      commandTimer.current = setTimeout(step, Math.max(0, schedule[i].atMs - (performance.now() - startedAt)));
-    };
-    step();
-  }, []);
-
-  const pushPreviewNarration = useCallback((slice: string) => {
-    // The reader sees each arrival before the pacer, so a new quote is gated before it can show.
-    quoteReader.update(slice, false);
-    // Whole sentences only, so the fade never shows a late trim of the unfinished tail.
-    if (fadeRevealActive) fadeReveal.push(completeSentencePrefix(slice), completeSentenceCount(slice));
-    else smoothReveal.push(slice);
-  }, [fadeReveal, smoothReveal, fadeRevealActive, quoteReader]);
-
-  const finishPreviewNarration = useCallback((text: string) => {
-    quoteReader.update(text, true);
-    if (fadeRevealActive) fadeReveal.finish(text);
-    else smoothReveal.finish(text);
-  }, [fadeReveal, smoothReveal, fadeRevealActive, quoteReader]);
-
-  // `read` reads a preview's quotes early; without it the preview reads none.
-  const startCommandPreview = useCallback((choices: CommandChoices | null, read: ReadQuotes | null = null) => {
-    stopCommandPreview();
-    setCommandRunId(commandRun.current);
-    setCommandPreview(true);
-    setCommandChoices(choices);
-    beginQuoteReading(fadeRevealActive ? read : null);
-    fadeReveal.reset();
-    smoothReveal.reset();
-  }, [stopCommandPreview, fadeReveal, smoothReveal, beginQuoteReading, fadeRevealActive]);
-
-  // Replay a fixed narration through the REAL reveal path (pacer → renderer) at a scripted arrival
-  // timing, so the reveal can be eyeballed/recorded reproducibly without the AI. The profile (see
-  // revealTestScripts) picks the arrival pattern — default `burst` reproduces the LM Studio signature.
-  // The pacer measures arrival timing itself (via Date.now on each push), so replaying the schedule at
-  // real wall-clock times reproduces production pacing exactly, with no estimator to mirror here.
-  const runMarkdownTest = useCallback((profileName?: string, variant?: string, runArg?: string) => {
-    // No profile (and the explicit `render`) previews the markdown sample at a steady pace — the reading
-    // this command's name implies. Naming an arrival-timing profile instead replays the prose narration to
-    // test the reveal pacer.
-    const isRender = profileName === undefined || profileName === 'render';
-    const profile = isRender ? REVEAL_TEST_PROFILES.steady : REVEAL_TEST_PROFILES[profileName];
-    if (!profile) {
-      toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownProfileOrRender, { profiles: formatList(Object.keys(REVEAL_TEST_PROFILES), 'unit') }));
-      return;
-    }
-    if (import.meta.env.DEV && variant === 'quotes') {
-      // Dev only: the speakerQuotes fixture's passage, with its speakers read back after a fake run time.
-      const passage = speakerQuotesPassage();
-      const runMs = Number(runArg ?? 1250);
-      const read: ReadQuotes = (slice) => new Promise((resolve) => {
-        setTimeout(() => resolve(passage.quotes.filter((q) => q.end <= slice.length)), runMs);
-      });
-      startCommandPreview(null, read);
-      replaySchedule(passage.text, profile.schedule(passage.text.length), pushPreviewNarration, () => finishPreviewNarration(passage.text));
-      return;
-    }
-    const text = isRender ? MARKDOWN_SAMPLE : REVEAL_TEST_NARRATION;
-    startCommandPreview(null);
-    replaySchedule(text, profile.schedule(text.length), pushPreviewNarration, () => finishPreviewNarration(text));
-  }, [startCommandPreview, replaySchedule, pushPreviewNarration, finishPreviewNarration]);
-
-  // A scripted turn: one paragraph, then a choices reply streamed through the live turn's rules. Live
-  // updates wait out a still-fading narration, and the full list commits once the reveal drains.
-  // eslint-disable-next-line no-restricted-syntax -- a profile id, not text
-  const runChoicesTest = useCallback((profileName = 'steady') => {
-    const profile = REVEAL_TEST_PROFILES[profileName];
-    if (!profile) {
-      toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownProfile, { profiles: formatList(Object.keys(REVEAL_TEST_PROFILES), 'unit') }));
-      return;
-    }
-    startCommandPreview({ list: [], settled: false });
-    const run = commandRun.current;
-    const narration = CHOICES_TEST_NARRATION;
-    const streamChoices = () => replaySchedule(
-      CHOICES_TEST_CHOICES,
-      REVEAL_TEST_PROFILES.steady.schedule(CHOICES_TEST_CHOICES.length),
-      (slice) => {
-        const list = parseStreamingChoices(slice);
-        if (list.length > 0 && !(fadeRevealActive && !fadeReveal.isDrained())) {
-          setCommandChoices((prev) => (prev && !prev.settled && keepSameRows(prev.list, list) === prev.list ? prev : { list, settled: false }));
-        }
-      },
-      () => {
-        void (fadeRevealActive ? fadeReveal.drained() : Promise.resolve()).then(() => {
-          if (run === commandRun.current) setCommandChoices({ list: parseChoices(CHOICES_TEST_CHOICES), settled: true });
-        });
-      },
-    );
-    replaySchedule(narration, profile.schedule(narration.length), pushPreviewNarration, () => {
-      finishPreviewNarration(narration);
-      streamChoices();
-    });
-  }, [startCommandPreview, replaySchedule, pushPreviewNarration, finishPreviewNarration, fadeReveal, fadeRevealActive]);
-
   // Set once the turn function exists, below.
   const runTurnTestRef = useRef<(profileName?: string) => void>(() => {});
 
-  // Dispatch a parsed slash command; returns true if it was handled (caller then skips the AI).
-  const runSlashCommand = useCallback((input: string): boolean => {
-    const parsed = parseSlashCommand(input);
-    if (!parsed) return false;
-    if (parsed.command === "markdown" && parsed.args[0] === "test") {
-      // No arg renders the markdown sample; a profile name replays the prose reveal test instead.
-      // /markdown test [render|burst|steady|slow|fast|erratic]; in dev, `<profile> quotes [run ms]` streams quote colors.
-      runMarkdownTest(parsed.args[1], parsed.args[2], parsed.args[3]);
-      return true;
-    }
-    if (parsed.command === "choices" && parsed.args[0] === "test") {
-      // /choices test [burst|steady|slow|fast|erratic] — the profile paces the narration.
-      runChoicesTest(parsed.args[1]);
-      return true;
-    }
-    if (parsed.command === "turn" && parsed.args[0] === "test") {
-      // /turn test [burst|steady|slow|fast|erratic] — a real turn on canned replies; the profile paces the narration.
-      runTurnTestRef.current(parsed.args[1]);
-      return true;
-    }
-    toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownCommand, { command: parsed.command }));
-    return true;
-  }, [runMarkdownTest, runChoicesTest]);
-
   // Clear any running command preview when this view unmounts.
   useEffect(() => () => {
-    if (commandTimer.current !== null) clearInterval(commandTimer.current);
+    if (runControl.commandTimer.current !== null) clearInterval(runControl.commandTimer.current);
   }, []);
 
   useEffect(() => {
@@ -1195,8 +1009,6 @@ const GameViewerView = ({
   }, []);
   const ttsLoaded = useGameView('voiceLoaded');
   const setTtsLoaded = useGameViewSetter('voiceLoaded');
-  const setTtsGenerating = useGameViewSetter('voiceGenerating');
-  const setTtsProgress = useGameViewSetter('voiceProgress');
   const ttsModalRef = useRef<TTSModalHandle>(null);
   const userTurnAddedRef = useRef(false); // whether this turn's user message has been appended to history yet
   // The turn a `player.tell` belongs to while a sent turn runs; between turns a tell joins the latest one (Q53).
@@ -1229,24 +1041,34 @@ const GameViewerView = ({
   const lastRelevanceScoresRef = useRef<Map<string, number> | null>(null);
   const lastActionVecRef = useRef<Float32Array | null>(null);
 
-  // Generate TTS for `text` (or the current game text) with the busy flag set, so both the
-  // manual refresh button and auto-narration show the same spinner + chunk progress.
-  const generateTTS = async (text?: string): Promise<boolean> => {
-    setTtsGenerating(true);
-    setTtsProgress({ done: 0, total: 1 });
-    try {
-      return (await ttsModalRef.current?.regenerate(text, setTtsProgress)) ?? false;
-    } finally {
-      setTtsGenerating(false);
-      setTtsProgress(null);
-    }
+  // The narration tools' effects; the family is in gameActions/narrationToolActions.
+  const narrationToolsPort: NarrationToolsPort = {
+    mounted: () => mounted.current,
+    sendAiRequest: (request) => sendAiRequest(request),
+    digestRequest: (target) => buildDigestRequestRef.current(target),
+    diaryRequest: (target) => buildDiaryRequestRef.current(target),
+    regenerateVoice: async (text, onProgress) => (await ttsModalRef.current?.regenerate(text, onProgress)) ?? false,
+    openVoiceModal: () => setIsTTSModalOpen(true),
+    info: (text) => { toast.info(text); },
+    reveal: {
+      active: () => fadeRevealActive,
+      fadePush: (text, sentences) => fadeReveal.push(text, sentences),
+      crawlPush: (text) => smoothReveal.push(text),
+      finish: (text) => { if (fadeRevealActive) fadeReveal.finish(text); else smoothReveal.finish(text); },
+      reset: () => { fadeReveal.reset(); smoothReveal.reset(); },
+      isDrained: () => fadeReveal.isDrained(),
+      drained: () => fadeReveal.drained(),
+    },
+    quotes: {
+      begin: (read) => beginQuoteReading(read),
+      update: (text, done) => quoteReader.update(text, done),
+      cancel: () => quoteReader.cancel(),
+    },
+    runTurnTest: (profile) => runTurnTestRef.current(profile),
   };
-
-  // Refresh button: regenerate for `text` (default: the current text); if no model is loaded, open the modal.
-  const handleRegenerateTTS = async (text?: string) => {
-    const ok = await generateTTS(text);
-    if (!ok) setIsTTSModalOpen(true);
-  };
+  const narrationTools = narrationToolsOver({ playStore, viewStore, port: narrationToolsPort, play, run: runControl });
+  /** Meets each entity at a place that the narration names. */
+  const meetNamed = (narration: string, locationId: string | undefined, at: PlayReads) => meetNamedOver({ playStore, play, run: runControl }, narration, locationId, at);
   const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
   const [isEntityModalOpen, setIsEntityModalOpen] = useState(false);
   const [selectedStranger, setSelectedStranger] = useState<{ entityId: string; label: string } | null>(null);
@@ -2777,7 +2599,9 @@ const GameViewerView = ({
       return;
     }
     setUserPage(null); // taking an action resumes following, so the player sees their new turn land
-    stopCommandPreview(); // a real turn supersedes any command preview
+    narrationTools.onDismissCommandPreview(); // a real turn supersedes any command preview
+    // Who the turn meets reads the cast and positions as the send found them.
+    const startReads = playReadsOf(playStore.snapshot());
     // A state kept for a restore holds the Hides from before the action's names ended some.
     const stateAtSend = () => (hidesBefore ? withStateHides(saveCurrentGameState(), hidesBefore) : saveCurrentGameState());
     // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
@@ -3170,7 +2994,7 @@ const GameViewerView = ({
           changeLocation(turnLocation);
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: turnLocation.name }));
         }
-        meetNamed(turnNarration, turnLocation ?? currentLocation);
+        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads);
         const sceneEntities = presentSceneEntities(
           allEntities,
           turnParticipants,
@@ -3263,7 +3087,7 @@ const GameViewerView = ({
           // No reveal runs here, so page one sets the live text that Text to Speech and saves read.
           setGameplayText(event.narration);
           const patch = applyNarrationReading(event.narration);
-          if (ttsLoaded) await generateTTS(event.narration);
+          if (ttsLoaded) await generateVoiceOver({ viewStore, port: narrationToolsPort }, event.narration);
           return patch;
         }
         if (event.at === "stage") {
@@ -3425,7 +3249,7 @@ const GameViewerView = ({
             // Auto-narrate the new game text if a TTS model is loaded. When streaming is off, hold the
             // post-narration passes until the audio has finished generating (avoids GPU contention). When
             // streaming is on, narration was already synthesized sentence-by-sentence during the request.
-            if (ttsLoaded && !streamNarrationAudio) await generateTTS(first.raw);
+            if (ttsLoaded && !streamNarrationAudio) await generateVoiceOver({ viewStore, port: narrationToolsPort }, first.raw);
             return patch;
           }
           default:
@@ -4136,51 +3960,6 @@ const GameViewerView = ({
     return () => clearTimeout(timer);
   }, [devRoute?.modal, devRoute?.tab, isWaitingForAI, fullMessageHistory, playPrompts]);
 
-  // Regenerate one memory on demand (Memory Manager): re-run the digest prompt on that turn and resolve to the
-  // new text. The window previews it; Keep writes it to the text edit layer. Silent, like every other digest
-  // request. It is a foreground queue job: it waits for running passes, holds the queue, and `signal` cancels it.
-  // Returns null when the turn has nothing to summarize or the call fails, and undefined when canceled.
-  const regenerateMemory = useCallback(async (turnId: string, signal: AbortSignal): Promise<string | null | undefined> => {
-    if (!passQueue) return null;
-    try {
-      const run = await passQueue.runForeground(async (queueSignal): Promise<string | null> => {
-        // Read at start: a pass that ran first may have written this turn's digest.
-        const target = digestTarget(playStore.get('fullMessageHistory'), turnId);
-        if (!target) return null;
-        const digest = await sendAiRequest({ ...buildDigestRequestRef.current(target), signal: queueSignal });
-        const trimmed = (digest ?? "").trim();
-        if (!trimmed || queueSignal.aborted || !mounted.current) return null;
-        // The fresh digest replaces the AI's text only; the turn's `memories.append` lines still follow it.
-        const codeMemory = parsedTurnById(playStore.get('fullMessageHistory'), turnId)?.codeMemory;
-        return turnMemory({ summary: trimmed, codeMemory }) ?? trimmed;
-      }, signal);
-      return run ? run.value : undefined;
-    } catch {
-      return null;
-    }
-  }, [passQueue, mounted, sendAiRequest]);
-
-  // Regenerate one diary entry on demand (Memories): the background diary pass's request for that turn and name,
-  // run as a foreground queue job like `regenerateMemory`. Resolves the new entry, null on failure, undefined when canceled.
-  const memoryNarrationRef = useRef(memoryNarration);
-  memoryNarrationRef.current = memoryNarration;
-  const regenerateDiary = useCallback(async (turnId: string, name: string, signal: AbortSignal): Promise<string | null | undefined> => {
-    if (!passQueue) return null;
-    try {
-      const run = await passQueue.runForeground(async (queueSignal): Promise<string | null> => {
-        const input = diaryPassInput(playStore.get('fullMessageHistory'), turnId, name, memoryNarrationRef.current);
-        if (!input) return null;
-        const reply = await sendAiRequest({ ...buildDiaryRequestRef.current(input.target), signal: queueSignal });
-        const entry = input.scrub(reply ?? "").trim();
-        if (!entry || queueSignal.aborted || !mounted.current) return null;
-        return entry;
-      }, signal);
-      return run ? run.value : undefined;
-    } catch {
-      return null;
-    }
-  }, [passQueue, mounted, sendAiRequest]);
-
   // Embedding drainer: keep a vector on hand for everything the semantic features and the recall Tool score —
   // turn digests, diary entries and dictionary entries — so scoring is a sync lookup.
   // Cache-first (IndexedDB, hash-keyed so save/world switches just repopulate), then batch-embeds the
@@ -4724,23 +4503,6 @@ const GameViewerView = ({
   );
   const leftPanel = leftPanelAt('docked');
 
-  // The mention cards' pick list: the host's base, narrowed to who is here on that turn's page.
-  const pickable = useCallback(
-    (turnId: string) => {
-      const history = playStore.get('fullMessageHistory');
-      const states = playStore.get('gameStates');
-      // An older page reads its saved state, as Look Around does; the newest reads the live one.
-      const page = turnPage(history, turnId);
-      const saved = page !== undefined && page < totalPages ? states[page - 1] : undefined;
-      const here = saved ? presentInState(allEntities, saved, currentLocation?.id) : presentIdsAt(currentLocation);
-      return turnPickList(viewStore.get('mentionPickBase'), correctedReadings[turnId]?.reading, here);
-    },
-    [playStore, viewStore, correctedReadings, totalPages, allEntities, presentIdsAt, currentLocation],
-  );
-  const correctMention = useCallback((correction: CardCorrection) => {
-    setMentionCorrections((prev) => applyCardCorrection(prev, playStore.get('mentionReadings'), correction));
-  }, [playStore, setMentionCorrections]);
-
   const middlePanel = (
     <MentionCardsHost>
       <MiddlePanel
@@ -4939,10 +4701,7 @@ const GameViewerView = ({
     sceneImage: sceneImage.actions,
     pageHistory: pageHistoryOver({ playStore, viewStore }),
     clockPanel: clockPanelOver({ playStore, viewStore, port: { reportWeather }, play, run: runControl }),
-    narrationTools: {
-      onRegenerateMemory: regenerateMemory, onRegenerateDiary: regenerateDiary, onRegenerateTTS: handleRegenerateTTS,
-      onRescanNarration: rescanNarration, onDismissCommandPreview: stopCommandPreview, runSlashCommand, pickable, correctMention,
-    },
+    narrationTools,
   }, {
     gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue,
     playWorld, playSession, narrationVerbatimTurns, characterMentions: settings.characterMentions, sceneSwitches,

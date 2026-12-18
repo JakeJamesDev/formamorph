@@ -298,3 +298,27 @@ describe('the places a run takes', () => {
     expect([...(at.off ?? [])]).toEqual(['guard']);
   });
 });
+
+describe('the narration reads', () => {
+  it('lists who stands at a place, runtime characters included', () => {
+    const at = reads({
+      discoveredEntities: [{ entity: { id: 'wanderer', name: 'Wanderer', locations: ['harbor'] }, locationId: 'harbor', sourceTurnId: 't1' }],
+    });
+    expect(at.presentIdsAt('market').sort()).toEqual(['elder', 'tam']);
+    expect(at.presentIdsAt('harbor')).toContain('wanderer');
+  });
+
+  it('tests who the player has met by the start rule and the met list', () => {
+    const isMet = reads().metTest();
+    expect([isMet(tam), isMet(elder)]).toEqual([false, true]);
+    expect(reads().metTest(['tam'])(tam)).toBe(true);
+    expect(reads({ metEntities: ['tam'] }).metIds()).toContain('tam');
+  });
+
+  it('collects the names a narration word might be other than a new character, resolved', () => {
+    const { characters, terms } = reads({ playerNotes: 'Call me Skipper.' }).exclusions();
+    expect(characters).toEqual(expect.arrayContaining(['Guard', 'Tam', 'Elder']));
+    expect(terms).toEqual(expect.arrayContaining(['Harbor', 'Market', 'Ada the Brave', 'Calm', 'hero', 'a trader', 'Skipper']));
+    expect(terms).not.toContain(HERO);
+  });
+});
