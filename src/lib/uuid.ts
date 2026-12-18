@@ -1,4 +1,7 @@
-// `crypto.randomUUID` exists only in secure contexts, so this falls back to `crypto.getRandomValues`.
+// UUID generation with a non-secure-context fallback. `crypto.randomUUID` is only defined in secure contexts
+// (HTTPS or localhost); over plain-HTTP LAN — e.g. testing the dev server from a phone at http://<ip>:5173 —
+// it's undefined and calling it throws, which would blank the whole app. `crypto.getRandomValues` is NOT
+// secure-context-gated, so we build an RFC-4122 v4 UUID from it when the native API is missing.
 
 /** A v4 UUID. Uses `crypto.randomUUID` when available, else a `getRandomValues`-based fallback. */
 export function randomUUID(): string {

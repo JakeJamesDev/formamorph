@@ -1,6 +1,6 @@
 # Spec: Workflow Rehearsal
 
-Status: in-progress
+Status: wontfix
 
 ## Problem Statement
 
