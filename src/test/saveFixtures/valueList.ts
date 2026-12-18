@@ -124,6 +124,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   bodyPicks: { leftOut: RUNTIME },
   mentionPickBase: { leftOut: RUNTIME },
   debugTurns: { leftOut: RUNTIME },
+  aiContextView: { leftOut: RUNTIME },
   rightDots: { leftOut: RUNTIME },
   shownRightTab: { leftOut: RUNTIME },
   dotsWatching: { leftOut: RUNTIME },

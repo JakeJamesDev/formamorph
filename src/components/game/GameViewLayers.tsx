@@ -1,6 +1,5 @@
 // The game view's layers and dialogs: each reads its own slices, so a write renders the layer, never the view.
-import { memo, useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type { PlaythroughState } from '@/lib/playthroughState';
+import { memo, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,7 +35,7 @@ import { StrangerModal } from '@/components/modals/StrangerModal';
 import { LocationModal } from '@/components/modals/LocationModal';
 import { DevWeatherBar, type DevBackdrop } from '@/components/dev/DevWeatherBar';
 import { MentionReadingDevDialog } from '@/components/dev/MentionReadingDevDialog';
-import type { ChatMessage, DictionaryEntry, Entity, GameLocation, WeatherKind } from '@/types';
+import type { Entity, GameLocation, WeatherKind } from '@/types';
 
 /** The location art for the turn on screen: the paged turn's place when browsing history, else the live one. */
 function useGameBackdrop() {
@@ -242,23 +241,6 @@ export function GameMentionReadingDevDialog({ onOpenChange }: { onOpenChange: (o
   const readings = usePlaythroughSlice('mentionReadings');
   const cast = useAllEntities();
   return <MentionReadingDevDialog open onOpenChange={onOpenChange} history={history} readings={readings} cast={cast} />;
-}
-
-/** What the AI context body reads from the playthrough. */
-export interface AiContextReads {
-  dictionary: DictionaryEntry[];
-  allEntities: Entity[];
-  fullMessageHistory: ChatMessage[];
-  carriedSupporterCopy: PlaythroughState['carriedSupporterCopy'];
-}
-
-/** Renders the AI context body with the playthrough as it stands. Mounted only while the dialog is open. */
-export function AiContextReader({ render }: { render: (reads: AiContextReads) => ReactNode }) {
-  const { dictionary } = useResolvedWorld();
-  const allEntities = useAllEntities();
-  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
-  const carriedSupporterCopy = usePlaythroughSlice('carriedSupporterCopy');
-  return <>{render({ dictionary, allEntities, fullMessageHistory, carriedSupporterCopy })}</>;
 }
 
 /** Reads each finished turn's Mention Reading in the background. Renders nothing. */

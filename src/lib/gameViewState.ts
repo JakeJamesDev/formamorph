@@ -127,12 +127,29 @@ export interface GameViewState {
   mentionPickBase: ReadonlySet<string>;
   /** The AI-context viewer's turns, the last 50. */
   debugTurns: DebugTurn[];
+  /** What the AI context dialog's reader set, kept across closing it. Only the dialog body reads or writes it. */
+  aiContextView: AiContextViewState;
   /** The right rail's tabs whose view changed while out of sight. */
   rightDots: ReadonlySet<string>;
   /** The tab the open right panel or drawer shows. */
   shownRightTab: string | null;
   /** Whether the right rail takes dots: the side is collapsed on a desktop layout. */
   dotsWatching: boolean;
+}
+
+/** The AI context dialog's own controls. */
+export interface AiContextViewState {
+  search: string;
+  /** 1-based page, an index into the visible turns. */
+  page: number;
+  /** The visible turn count and newest turn id the page last followed. */
+  pagedTo: string;
+  collapsed: Record<string | number, boolean>;
+  highlightMode: 'dictionary' | 'hydrations';
+  disabledHighlights: Record<string, boolean>;
+  disabledHydrations: Record<string, boolean>;
+  /** Hides the regenerated, rolled-back and aborted turns. */
+  currentContextOnly: boolean;
 }
 
 /** What the memory bar shows: the history numbers hold while a turn runs; the window and the reserve stay live. */
@@ -204,6 +221,10 @@ export const emptyGameView = (): GameViewState => ({
   bodyPicks: {},
   mentionPickBase: new Set(),
   debugTurns: [],
+  aiContextView: {
+    search: '', page: 1, pagedTo: '', collapsed: {}, highlightMode: 'dictionary',
+    disabledHighlights: {}, disabledHydrations: {}, currentContextOnly: true,
+  },
   rightDots: NO_DOTS,
   shownRightTab: null,
   dotsWatching: false,

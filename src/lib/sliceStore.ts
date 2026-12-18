@@ -50,7 +50,7 @@ export interface SliceStore<S> extends SliceAccess<S> {
   dispose(): void;
 }
 
-const applyUpdate = <T>(update: SliceUpdate<T>, prev: T): T =>
+export const applyUpdate =<T>(update: SliceUpdate<T>, prev: T): T =>
   (typeof update === 'function' ? (update as (prev: T) => T)(prev) : update);
 
 const isThenable = (value: unknown): boolean =>

@@ -157,6 +157,9 @@ const WRITES: Write[] = [
   // A Game View Store field no panel reads.
   { name: 'lastSaveName', write: () => gameplay().setLastSaveName(`save ${Math.random()}`), owed: NONE },
   { name: 'committedTurns', write: () => viewStore().setters.committedTurns((n) => n + 1), owed: NONE },
+  // A request capture, and the AI Context dialog's own controls: only the dialog body reads them, and only while open.
+  { name: 'request capture (debugTurns)', write: () => viewStore().setters.debugTurns((turns) => [...turns, { action: 'go', requests: [], turnId: `t${Math.random()}` }]), owed: NONE },
+  { name: 'AI Context controls (aiContextView)', write: () => viewStore().setters.aiContextView((controls) => ({ ...controls, search: `q${Math.random()}` })), owed: NONE },
   // A read-aloud frame: playback writes its position on each animation frame.
   { name: 'read-aloud frame (ttsPosition)', write: () => viewStore().setters.ttsPosition((n) => n + 1), owed: NONE },
   // A frame that crosses a sentence also moves the active sentence, which only the Middle panel shows.
