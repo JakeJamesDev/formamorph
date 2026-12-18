@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import type { GameActions } from '@/lib/gameActions/gameActions';
 import { createPlayContext, type PlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl, type RunControl } from '@/lib/gameActions/runControl';
@@ -29,6 +29,8 @@ const buildHost = (): GameActionsHost => {
 /** One run-control holder, play context and set of Game Actions for each mounted game. */
 export function GameActionsProvider({ children }: { children: ReactNode }) {
   const [host] = useState(buildHost);
+  // Drops the reaches at unmount; a run still landing can refill the bounded memo until it is collected.
+  useEffect(() => () => host.play.gates?.clear(), [host]);
   return <GameActionsContext.Provider value={host}>{children}</GameActionsContext.Provider>;
 }
 

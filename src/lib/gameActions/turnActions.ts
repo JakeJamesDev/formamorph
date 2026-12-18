@@ -181,7 +181,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   const startTurn = () => {
     const values = port.startValues();
     const inputs = play.read();
-    const fixed = frozenPlay(inputs);
+    const fixed = frozenPlay(inputs, play);
     const state = playStore.snapshot();
     const turnReads = turnReadsOver({ ...deps.reads, play: fixed, port: withPort(deps.reads.port, { settings: () => values.reads }) });
     const landing = turnLandingOver({

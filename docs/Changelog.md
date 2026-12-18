@@ -139,6 +139,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **When your AI server refuses your API Token, the error now says so and links to the connection guide.** Before, it said only "Failed to process AI request".
   - **When your AI server is down, the error now says it isn't responding and to try again later.** Before, it said only "Failed to process AI request".
   - **The game stutters less when a turn ends and your choices appear.** Less of the screen redraws at that moment, most of all on your first turn after you open the game.
+  - **Large worlds whose characters and places appear only under conditions no longer stall for seconds each turn.** The game now works out who and what is present once per change, not again for every part of the screen. On one large world, that work fell from about 3.7 seconds a turn to under 0.1.
 - **🛠️ Developer tooling**
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
   - **Screen tests run about 5% faster.** The test setup now reuses one computed style for all reads in the same step, instead of computing it again for each property.

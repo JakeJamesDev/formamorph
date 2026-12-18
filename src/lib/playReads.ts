@@ -16,6 +16,7 @@ import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import { liveOpeningKey, type OpeningKey } from '@/lib/drawnOpening';
 import { evaluateGates, hasAnyGate, statGateHolders, worldHasGates, type InPlaySource, type StatGateHolder } from '@/lib/inPlayGates';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
+import type { GateMemo, GateReach } from '@/lib/gateMemo';
 import { addedCharacters, allOwnerTrees, inPlayLibrary, inPlayOwners, libraryUnder } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, worldWithRecords } from '@/lib/ownedTraitState';
 import { playGateInput } from '@/lib/statGates';
@@ -92,6 +93,8 @@ export interface PlayContext {
   /** The Character Mentions setting, whose readings join the turns presence reads. */
   characterMentions: boolean;
   switches: SceneSwitches;
+  /** The mounted game's gate memo. Absent, every read evaluates the gates. */
+  gates?: GateMemo;
 }
 
 /** The store's state read through `access` at each use, so a draft's write shows at once. */
@@ -188,17 +191,47 @@ export const inPlayGateOf = (
   },
 );
 
-/** The In-Play World the store state reaches. */
-export function inPlayOf(state: PlayState, world: PlayWorld, context: Pick<PlayContext, 'libraryPersona'>): InPlayWorld {
-  const cast = gateCastOf(world, context.libraryPersona, state.discoveredEntities);
+/** The state fields an In-Play World reads. */
+export type InPlayReadState = GateState & Pick<
+  PlayState, 'discoveredEntities' | 'personaRef' | 'drawnOpening' | 'gameTime' | 'startHour' | 'currentLocation'
+>;
+
+/** The authored lists an In-Play World reads. */
+export type InPlayWorldInput = Pick<
+  PlayWorld, 'playEntities' | 'locations' | 'connections' | 'traits' | 'traitGroups' | 'items' | 'options' | 'playStats' | 'worldOverview'
+>;
+
+/** What the gates reach from the store state, evaluated now. */
+export function gateReachOf(state: InPlayReadState, world: InPlayWorldInput, libraryPersona: Entity | null): GateReach {
+  const cast = gateCastOf(world, libraryPersona, state.discoveredEntities);
   const playedEntityId = playedEntityIdOf(state.personaRef, world.playEntities);
-  const opening = playOpeningOf(state.drawnOpening, state.discoveredEntities, context.libraryPersona, world);
+  const opening = playOpeningOf(state.drawnOpening, state.discoveredEntities, libraryPersona, world);
   const daypart = daypartAt(state.gameTime, calendarOf(state.startHour));
   const gate = playIsGated(world, cast) ? inPlayGateOf(state, daypart, state.personaRef, opening, world, cast) : undefined;
   const source = inPlaySourceOf(world, cast);
   const verdicts = evaluateGates(source, { playedEntityId, playerAt: state.currentLocation?.id ?? null, gate });
-  return inPlayWorldFrom(source, verdicts, playedEntityId, gate);
+  return { verdicts, gate, world: inPlayWorldFrom(source, verdicts, playedEntityId, gate) };
 }
+
+/** The gate memo's key: every input `gateReachOf` reads, by identity. The clock enters as its daypart. */
+export const gateKeyOf = (state: InPlayReadState, world: InPlayWorldInput, libraryPersona: Entity | null): unknown[] => [
+  world.playEntities, world.locations, world.connections, world.traits, world.traitGroups, world.items, world.options, world.playStats,
+  world.worldOverview, libraryPersona,
+  state.discoveredEntities, state.personaRef, state.drawnOpening, daypartAt(state.gameTime, calendarOf(state.startHour)),
+  state.currentLocation?.id ?? null, state.globalTraits, state.disabledTraitIds, state.ownedTraits, state.globalStats, state.entityStats,
+  state.weather, state.itemInstances, state.worldOptionValues,
+];
+
+/** What the gates reach, through `gates` when the game has one. */
+export const gateReachIn = (
+  gates: GateMemo | undefined, state: InPlayReadState, world: InPlayWorldInput, libraryPersona: Entity | null,
+): GateReach => (gates
+  ? gates.reach(gateKeyOf(state, world, libraryPersona), () => gateReachOf(state, world, libraryPersona))
+  : gateReachOf(state, world, libraryPersona));
+
+/** The In-Play World the store state reaches. */
+export const inPlayOf = (state: PlayState, world: PlayWorld, context: Pick<PlayContext, 'libraryPersona' | 'gates'>): InPlayWorld =>
+  gateReachIn(context.gates, state, world, context.libraryPersona).world;
 
 // --- Cast and traits ---------------------------------------------------------------------------------------
 

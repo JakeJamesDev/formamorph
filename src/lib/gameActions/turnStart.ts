@@ -29,8 +29,8 @@ export interface TurnStart extends TurnStartValues {
   landing: TurnLandingFamily;
 }
 
-/** A play context that always reads `inputs`. */
-export const frozenPlay = (inputs: PlayInputs): PlayContext => ({ read: () => inputs });
+/** A play context that always reads `inputs`, sharing `game`'s gate memo: its key holds the inputs it reads. */
+export const frozenPlay = (inputs: PlayInputs, game: Pick<PlayContext, 'gates'>): PlayContext => ({ read: () => inputs, gates: game.gates });
 
 /** `port` with `overrides` answering in place of its own members. */
 export function withPort<P extends object>(port: P, overrides: Partial<P>): P {

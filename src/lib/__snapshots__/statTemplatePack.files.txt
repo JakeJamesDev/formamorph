@@ -174,6 +174,7 @@ src/lib/fontTuning.ts
 src/lib/formaquestion/intents.ts
 src/lib/formaquestion/mascotTransition.ts
 src/lib/gameClock.ts
+src/lib/gateMemo.ts
 src/lib/gateStats.ts
 src/lib/globalSaveFields.ts
 src/lib/groupTree.ts

@@ -147,7 +147,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   /** A game pass's can't-fit form, read as the pass sends: the opening turn, or a turn at the player's location. */
   const cantFitLandingNow = (start?: TurnStart): CantFitLanding => {
     const state = playStore.snapshot();
-    const location = start ? playReadsFrom(start.state, frozenPlay(start.inputs), run).location() : playReadsFrom(state, play, run).location();
+    const location = start ? playReadsFrom(start.state, frozenPlay(start.inputs, play), run).location() : playReadsFrom(state, play, run).location();
     return cantFitLanding(committedMessages(state.fullMessageHistory), location, (start?.inputs ?? play.read()).playWorld.locations);
   };
 
@@ -333,7 +333,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
       onOpened: () => viewStore.set('isRevealingNarration', true),
     });
     const entities = start
-      ? playReadsFrom(start.state, frozenPlay(start.inputs), run).allEntities()
+      ? playReadsFrom(start.state, frozenPlay(start.inputs, play), run).allEntities()
       : playReadsFrom(playStore.snapshot(), play, run).allEntities();
     // The quote reader goes first: it must see each arrival before the pacer does.
     const listeners = [port.quoteReading, reveal, landingListenerOver(paced), sceneListListenerOver(entities), historyListener];

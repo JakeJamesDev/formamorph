@@ -269,6 +269,7 @@ src/lib/formaquestion/worldKinds/worldDetailsKind.ts
 src/lib/formaquestion/worldKinds/worldKind.ts
 src/lib/formaquestion/worldKinds/worldLists.ts
 src/lib/gameClock.ts
+src/lib/gateMemo.ts
 src/lib/gateStats.ts
 src/lib/globalSaveFields.ts
 src/lib/groupTree.ts
