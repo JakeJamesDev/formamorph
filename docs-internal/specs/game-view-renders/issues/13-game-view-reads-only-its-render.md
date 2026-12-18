@@ -1,6 +1,6 @@
 # 13: Game View Reads Only Its Render
 
-Status: ready-for-human
+Status: done
 Blocked by: 07, 08, 09, 10, 12, 16
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

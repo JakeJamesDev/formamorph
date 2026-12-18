@@ -1,6 +1,7 @@
 # Spec: Game View Renders
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-18 · tickets 01–17 · last landing 0c6c4e8b0. Review fixes in 56c147815. 3 gaps and 91 mutant-survivor lines deferred to the backlog. Gates green on 2026-12-18.
 Spec session: game-view-renders — spec
 
 > Revised 2026-12-17 from an adversarial review (claims A1 to A20) and its mediation. The owner settled the three reopened rulings as Q22 to Q24 and confirmed the handshake change as Q25.
