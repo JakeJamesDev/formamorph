@@ -1,6 +1,6 @@
 # Spec: Workflow Rehearsal
 
-Status: wontfix
+Status: in-progress
 
 ## Problem Statement
 
@@ -16,3 +16,4 @@ One ticket shortens the header comment of `src/lib/uuid.ts` to one line. The cod
 - Q2: The ticket's effort line is `high` so the review step runs both review agents, whatever the diff size.
 - Q3: No changelog entry: nothing a player or author sees changes.
 - Q4: This effort has no spec session. The ticket session decides intent questions from the ticket and logs each one.
+- Q5: Ticket 02 reruns the rehearsal on a low fan-in file after the first run's fixes, and checks them.
