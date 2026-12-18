@@ -122,6 +122,7 @@ src/lib/currency/storyPrice.ts
 src/lib/customPersona.ts
 src/lib/defaultAvatar.ts
 src/lib/defaultWorlds.ts
+src/lib/devPreludeDiet.ts
 src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/devScriptSlices.ts

@@ -68,10 +68,18 @@ const PLAYER_LINES: Record<NonNullable<BigScript['player']>, string> = {
   input: 'acc += player.input("A word?").length;',
 };
 
-/** Real author work (a fixed loop, a read and a write); `Math.random` never appears, so every run costs the same. */
+/** The globals a large-world Script reads: the entity, item, stat and placeholder maps. */
+const readsOf = (): string[] => [
+  // Named entries, never an enumeration: `Object.keys` on a map loads every entry.
+  `const seen = [entities[${JSON.stringify(nameOf('Character', 0))}], items[${JSON.stringify(nameOf('Item', 0))}], placeholders['Holder 1']]`,
+  '  .reduce((sum, entry) => sum + String(entry.id).length, stats.Tally.value);',
+];
+
+/** Real author work (reads of the world's globals, a fixed loop and a write); `Math.random` never appears, so every run costs the same. */
 function codeOf(script: BigScript, index: number): string {
   const work = [
-    'let acc = 0;',
+    ...readsOf(),
+    'let acc = seen % 2;',
     `for (let i = 0; i < ${script.iterations}; i += 1) acc += i % 7;`,
   ];
   if (script.timing === 'output') {
