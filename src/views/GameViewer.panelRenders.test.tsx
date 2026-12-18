@@ -11,7 +11,7 @@ import type { PlayerStat } from '@/types';
 // The render guard. A wrapper counts each run of a panel's own function inside the memo boundary. A count
 // outside it rises on every game view render, so it could never read zero. A descendant's own render is not
 // counted. Counts are per mounted panel instance.
-const { renders } = vi.hoisted(() => ({ renders: new Map<string, number>() }));
+const { renders, viewRuns } = vi.hoisted(() => ({ renders: new Map<string, number>(), viewRuns: { n: 0 } }));
 
 vi.mock('@/hooks/useLoopingAudio', () => ({ useLoopingAudio: () => {} }));
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -32,6 +32,18 @@ vi.mock('@/components/game/GamePanels', async (importOriginal) => {
     LeftPanel: counted(actual.LeftPanelBody, 'left'),
     MiddlePanel: counted(actual.MiddlePanelBody, 'middle'),
     RightPanel: counted(actual.RightPanelBody, 'right'),
+  };
+});
+
+// The weather foreground is a plain child of the game view's own JSX, so each run is one game view render.
+vi.mock('@/components/game/WeatherForeground', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/game/WeatherForeground')>();
+  return {
+    ...actual,
+    WeatherForeground: (props: Parameters<typeof actual.WeatherForeground>[0]) => {
+      viewRuns.n += 1;
+      return actual.WeatherForeground(props);
+    },
   };
 });
 
@@ -64,6 +76,8 @@ const viewStore = () => {
 /** The settings context resolves the endpoint's capabilities about a second after mount, which renders every reader once. */
 const MOUNT_SETTLE_MS = 3000;
 let mountedAt = 0;
+/** The game view's own renders for the last write `rendersOf` ran. */
+let viewRunsOfLastWrite = 0;
 const MEMO = Symbol.for('react.memo');
 type Panel = 'left' | 'middle' | 'right';
 const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
@@ -72,8 +86,9 @@ const wait = (ms: number) => act(async () => { await new Promise((resolve) => se
 async function settle() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     renders.clear();
+    const before = viewRuns.n;
     await wait(60);
-    if (renders.size === 0) return;
+    if (renders.size === 0 && viewRuns.n === before) return;
   }
   throw new Error('the game view never went quiet');
 }
@@ -82,8 +97,10 @@ async function settle() {
 async function rendersOf(write: () => void): Promise<[Panel, number][]> {
   await settle();
   renders.clear();
+  const before = viewRuns.n;
   await act(async () => { write(); });
   await wait(60);
+  viewRunsOfLastWrite = viewRuns.n - before;
   return [...renders].map(([key, count]) => [key.split(':')[0] as Panel, count]);
 }
 
@@ -125,6 +142,8 @@ interface Write {
   name: string;
   write: () => void;
   owed: Record<Panel, number>;
+  /** The renders the game view's own function owes: one on a slice its render reads, none on the rest. */
+  view?: number;
 }
 const NONE = { left: 0, middle: 0, right: 0 };
 const WRITES: Write[] = [
@@ -144,9 +163,9 @@ const WRITES: Write[] = [
   { name: 'isFlashing', write: () => gameplay().setIsFlashing(!gameplay().isFlashing), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'sceneImageProgress', write: () => gameplay().setSceneImageProgress(Math.random()), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'itemRedos', write: () => gameplay().setItemRedos({ ...gameplay().itemRedos }), owed: { left: 0, middle: 0, right: 1 } },
-  { name: 'gameTime', write: () => gameplay().setGameTime(gameplay().gameTime + 60), owed: { left: 1, middle: 0, right: 1 } },
-  { name: 'globalStats', write: () => gameplay().setGlobalStats((stats) => stats.map((s) => ({ ...s, value: s.value + 1 }))), owed: { left: 1, middle: 1, right: 1 } },
-  { name: 'fullMessageHistory', write: () => gameplay().setFullMessageHistory((history) => [...history]), owed: { left: 1, middle: 1, right: 1 } },
+  { name: 'gameTime', write: () => gameplay().setGameTime(gameplay().gameTime + 60), owed: { left: 1, middle: 0, right: 1 }, view: 1 },
+  { name: 'globalStats', write: () => gameplay().setGlobalStats((stats) => stats.map((s) => ({ ...s, value: s.value + 1 }))), owed: { left: 1, middle: 1, right: 1 }, view: 1 },
+  { name: 'fullMessageHistory', write: () => gameplay().setFullMessageHistory((history) => [...history]), owed: { left: 1, middle: 1, right: 1 }, view: 1 },
 ];
 
 describe('the panel render guard', () => {
@@ -175,8 +194,9 @@ describe('the panel render guard', () => {
       expect(screen.queryAllByRole('button', { name: /^(Collapse|Dock) Panel$/ }).length > 0, `the desktop strips in ${layout}`).toBe(!mobile);
       expect(await mountedPanels(), `the panels mounted in ${layout}`).toEqual(mounted);
 
-      for (const { name, write, owed } of WRITES) {
+      for (const { name, write, owed, view = 0 } of WRITES) {
         const ran = await rendersOf(write);
+        expect(viewRunsOfLastWrite, `game view renders in ${layout} after a write to ${name}`).toBe(view);
         for (const panel of ['left', 'middle', 'right'] as const) {
           const counts = ran.filter(([ranPanel]) => ranPanel === panel).map(([, count]) => count);
           // An instance that did not render has no entry: a panel owed nothing has none, one that is owed a render has all of them.

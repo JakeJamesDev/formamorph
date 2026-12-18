@@ -1,7 +1,7 @@
 import type { GameViewStore } from '@/lib/gameViewState';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { pageCount } from '@/lib/turnHistory';
-import { delegate, type FamilyShape } from './delegate';
+import type { FamilyShape } from './familyShape';
 
 /** Page and history actions. */
 export interface PageHistoryActions {
@@ -19,4 +19,3 @@ export const pageHistoryOver = (stores: { playStore: PlaythroughStore; viewStore
   },
 });
 
-export const createPageHistoryActions = (latest: () => PageHistoryActions): PageHistoryActions => delegate(PAGE_HISTORY_SHAPE, latest);

@@ -1,9 +1,10 @@
-import type { TTSProgress } from '@/components/game/TTSModal';
+import type { TTSProgress } from '@/lib/gameViewState';
+import { diaryPassInput, digestTarget, type DiaryTarget, type DigestTarget } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { turnPickList, type CardCorrection } from '@/components/game/MentionCards';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { completeSentenceCount, completeSentencePrefix } from '@/lib/aiRequest/narrationStream';
-import { diaryPassInput, digestTarget, type DiaryTarget, type DigestTarget, type QueueEnv } from '@/lib/backgroundPassQueue/backgroundPassQueue';
+
 import { keepSameRows, parseChoices, parseStreamingChoices } from '@/lib/choices';
 import { knownNameFor, memoryNarrationFor } from '@/lib/coref/mentionMemory';
 import { applyCardCorrection, correctedMentionReadings } from '@/lib/coref/mentionCorrections';
@@ -25,7 +26,8 @@ import { turnPage } from '@/lib/actionAttachments';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import type { Entity } from '@/types';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
-import { delegate, type FamilyShape } from './delegate';
+import type { FamilyShape } from './familyShape';
+import type { TurnTransport } from './turnTransport';
 import type { PlayContext } from './playContext';
 import type { PlayReads } from '@/lib/playReads';
 import { playReadsFrom } from './playReadsFrom';
@@ -72,9 +74,8 @@ export interface PreviewQuotes {
 /** The effects the family needs outside the stores. */
 export interface NarrationToolsPort {
   mounted: () => boolean;
-  sendAiRequest: QueueEnv['send'];
-  digestRequest: (target: DigestTarget) => Parameters<QueueEnv['send']>[0];
-  diaryRequest: (target: DiaryTarget) => Parameters<QueueEnv['send']>[0];
+  digestRequest: (target: DigestTarget) => Parameters<TurnTransport['sendAiRequest']>[0];
+  diaryRequest: (target: DiaryTarget) => Parameters<TurnTransport['sendAiRequest']>[0];
   /** Speaks `text`, or the current text when absent; false when no voice model is loaded. */
   regenerateVoice: (text: string | undefined, onProgress: (progress: TTSProgress) => void) => Promise<boolean>;
   openVoiceModal: () => void;
@@ -90,6 +91,8 @@ export interface NarrationToolDeps {
   playStore: PlaythroughStore;
   viewStore: GameViewStore;
   port: NarrationToolsPort;
+  /** The turn transport, which sends every AI request. */
+  transport: Pick<TurnTransport, 'sendAiRequest'>;
   play: PlayContext;
   run: Pick<RunControl, 'runningTurn' | 'commandTimer' | 'commandRun'>;
 }
@@ -167,7 +170,7 @@ export const stopCommandPreviewOver = (deps: Pick<NarrationToolDeps, 'viewStore'
 
 /** The family over both stores. Each action reads them, the play context and the run-control handles when it runs. */
 export const narrationToolsOver = (deps: NarrationToolDeps): NarrationToolActions => {
-  const { playStore, viewStore, port, play, run } = deps;
+  const { playStore, viewStore, port, transport, play, run } = deps;
   const reads = () => playReadsFrom(playStore.snapshot(), play, run);
   const corrected = () => correctedMentionReadings(playStore.get('mentionReadings'), playStore.get('mentionCorrections'));
   // The diary pass reads each name as the player knows it.
@@ -290,7 +293,7 @@ export const narrationToolsOver = (deps: NarrationToolDeps): NarrationToolAction
           // Read at start: a pass that ran first may have written this turn's digest.
           const target = digestTarget(playStore.get('fullMessageHistory'), turnId);
           if (!target) return null;
-          const digest = await port.sendAiRequest({ ...port.digestRequest(target), signal: queueSignal });
+          const digest = await transport.sendAiRequest({ ...port.digestRequest(target), signal: queueSignal });
           const trimmed = (digest ?? '').trim();
           if (!trimmed || queueSignal.aborted || !port.mounted()) return null;
           // The fresh digest replaces the AI's text only; the turn's `memories.append` lines still follow it.
@@ -310,7 +313,7 @@ export const narrationToolsOver = (deps: NarrationToolDeps): NarrationToolAction
         const result = await queue.runForeground(async (queueSignal): Promise<string | null> => {
           const input = diaryPassInput(playStore.get('fullMessageHistory'), turnId, name, memoryNarration());
           if (!input) return null;
-          const reply = await port.sendAiRequest({ ...port.diaryRequest(input.target), signal: queueSignal });
+          const reply = await transport.sendAiRequest({ ...port.diaryRequest(input.target), signal: queueSignal });
           const entry = input.scrub(reply ?? '').trim();
           if (!entry || queueSignal.aborted || !port.mounted()) return null;
           return entry;
@@ -365,4 +368,3 @@ export const narrationToolsOver = (deps: NarrationToolDeps): NarrationToolAction
   };
 };
 
-export const createNarrationToolActions = (latest: () => NarrationToolActions): NarrationToolActions => delegate(NARRATION_TOOL_SHAPE, latest);

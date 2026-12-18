@@ -197,3 +197,19 @@ describe('settling traits on save load', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('settling with inputs read when the load runs', () => {
+  it('settles over the state a getter returns at the load, not the one the last render held', () => {
+    const commit = vi.fn<(result: GatedTraitResult) => void>();
+    let current = saved();
+    const { rerender } = renderHook(
+      ({ loads }) => useSettleOnSaveLoad(loads, true, () => current, () => ({ traits: [sworn], groups: [] }), nameOf, commit),
+      { initialProps: { loads: 0 } },
+    );
+    // A write that lands after the last render and before the load is what the settle sees.
+    current = saved({ stats: [{ ...stat, value: 70 }] });
+    rerender({ loads: 1 });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(valueOf(commit.mock.calls[0][0].state)).toBe(80);
+  });
+});

@@ -8,7 +8,7 @@ import type { ChatMessage, Entity, GameLocation } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 import {
-  createSceneImageActions, sceneImageOver, watchSceneImageQueue,
+  sceneImageOver, watchSceneImageQueue,
   type SceneImageSettings, type SceneNotice,
 } from './sceneImageActions';
 
@@ -317,14 +317,5 @@ describe('a click made mid-turn', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(ctx.drawn).toEqual([]);
-  });
-});
-
-describe('the delegating family', () => {
-  it('reaches the bodies through the latest handlers', () => {
-    const ctx = setup();
-    ctx.playStore.set('sceneImages', { t1: ['a'] });
-    createSceneImageActions(() => ctx.actions).onDeleteSceneImage('t1', 0);
-    expect(ctx.playStore.get('sceneImages')).toEqual({});
   });
 });

@@ -1,9 +1,7 @@
 import { createSliceStore, type SliceStore } from '@/lib/sliceStore';
 import type { LookStats, LookTraits } from '@/lib/avatarLook';
 import type { SoundValue } from '@/lib/mediaSounds';
-import type { CommandChoices } from '@/components/game/GamePanels';
 import type { ModifierCalloutView } from '@/components/game/modifiers/types';
-import type { TTSProgress } from '@/components/game/TTSModal';
 import type { BodyPicks } from '@/lib/bodies';
 import type { BackgroundPassKind } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
@@ -11,6 +9,15 @@ import { NO_SHOWS, type ScriptImageTell } from '@/lib/scriptTells';
 import type { BandCounts } from '@/lib/turnBanding';
 import type { AiRequestRecord } from '@/lib/aiContext/requestRecord';
 import type { AIRequestType, GameLocation, ImageAttachment, TraitsPanelView } from '@/types';
+
+/** A slash-command preview's choices: the list so far, and whether its scripted turn has ended. */
+export interface CommandChoices {
+  list: string[];
+  settled: boolean;
+}
+
+/** Chunks of a read-aloud generation done, out of the total. */
+export type TTSProgress = { done: number; total: number };
 
 const NO_LOOK_STATS: LookStats = { stats: [], authored: [] };
 

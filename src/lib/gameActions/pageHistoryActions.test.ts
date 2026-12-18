@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { ChatMessage } from '@/types';
-import { createPageHistoryActions, pageHistoryOver } from './pageHistoryActions';
+import { pageHistoryOver } from './pageHistoryActions';
 
 const turns = (count: number): ChatMessage[] =>
   Array.from({ length: count * 2 }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `m${i}` }) as ChatMessage);
@@ -32,11 +32,5 @@ describe('page and history actions', () => {
     playStore.set('fullMessageHistory', turns(5));
     actions.handlePageChange(4);
     expect(viewStore.get('userPage')).toBe(4);
-  });
-
-  it('is reached through the delegating family', () => {
-    const { viewStore, actions } = setup(3);
-    createPageHistoryActions(() => actions).handlePageChange(1);
-    expect(viewStore.get('userPage')).toBe(1);
   });
 });

@@ -14,7 +14,7 @@ import { pageAssistantIndex, pageOn, MESSAGES_PER_PAGE } from '@/lib/turnHistory
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sceneTagsPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
-import { delegate, type FamilyShape } from './delegate';
+import type { FamilyShape } from './familyShape';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
@@ -324,4 +324,3 @@ export const watchSceneImageQueue = (deps: Pick<SceneImageDeps, 'playStore' | 'v
   return () => { offPlay(); offView(); };
 };
 
-export const createSceneImageActions = (latest: () => SceneImageActions): SceneImageActions => delegate(SCENE_IMAGE_SHAPE, latest);

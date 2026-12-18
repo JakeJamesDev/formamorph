@@ -8,20 +8,19 @@ import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import { GameplayProvider, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { GameActionsContext, type GameActionsHost } from '@/contexts/GameActionsContext';
-import type { GameActions } from '@/lib/gameActions/bindGameActions';
+import type { GameActions } from '@/lib/gameActions/gameActions';
 import { CLOCK_PANEL_SHAPE, type ClockPanelActions } from '@/lib/gameActions/clockPanelActions';
 import { NARRATION_TOOL_SHAPE, type NarrationToolActions } from '@/lib/gameActions/narrationToolActions';
 import { PAGE_HISTORY_SHAPE, type PageHistoryActions } from '@/lib/gameActions/pageHistoryActions';
 import { SCENE_IMAGE_SHAPE, type SceneImageActions } from '@/lib/gameActions/sceneImageActions';
 import { TURN_SHAPE, type TurnActions } from '@/lib/gameActions/turnActions';
-import type { FamilyShape } from '@/lib/gameActions/delegate';
+import type { FamilyShape } from '@/lib/gameActions/familyShape';
 import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { useGameViewStore } from '@/contexts/GameViewStoreContext';
 import type { GameViewState } from '@/lib/gameViewState';
 import type { TraitCascade } from '@/components/game/SetupTraitList';
 import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
-import type { CommandChoices } from '@/components/game/GamePanels';
-import type { TTSProgress } from '@/components/game/TTSModal';
+import type { CommandChoices, TTSProgress } from '@/lib/gameViewState';
 import type { ScriptImageTell } from '@/lib/scriptTells';
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { deltasShown } from '@/lib/statDeltaState';
@@ -107,7 +106,7 @@ function recordingHost(latest: () => ActionSpies, settle: () => InventoryPanelSe
     },
   };
   set({ listRunner, listLanding } as unknown as PlayInputs);
-  return { actions, runControl: createRunControl(), play, refresh: () => {} };
+  return { actions, runControl: createRunControl(), play, provide: () => {}, setInputs: () => {} };
 }
 
 /** Gives the panel its Game Actions from the spies; one host per mount. */

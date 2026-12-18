@@ -14,7 +14,7 @@ import type { WeatherChange } from '@/lib/weather';
 import { optionValue, optionValueRef } from '@/lib/worldOptions';
 import type { PersonaRef, ValuedWorldOption, WorldOptionValueOf } from '@/types';
 import { changeLocationOver } from './changeLocation';
-import { delegate, type FamilyShape } from './delegate';
+import type { FamilyShape } from './familyShape';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
@@ -134,4 +134,3 @@ export const clockPanelOver = (deps: ClockPanelDeps): ClockPanelActions => {
   };
 };
 
-export const createClockPanelActions = (latest: () => ClockPanelActions): ClockPanelActions => delegate(CLOCK_PANEL_SHAPE, latest);

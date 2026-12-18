@@ -1,32 +1,32 @@
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
-import { bindGameActions, type GameActionHandlers, type GameActions } from '@/lib/gameActions/bindGameActions';
+import type { GameActions } from '@/lib/gameActions/gameActions';
 import { createPlayContext, type PlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl, type RunControl } from '@/lib/gameActions/runControl';
 
 export interface GameActionsHost {
-  actions: GameActions;
+  /** The families the game view built; null until it renders its first time. */
+  actions: GameActions | null;
   runControl: RunControl;
   play: PlayContext;
-  /** Points the bound actions at the handlers and inputs of the render that committed. */
-  refresh: (handlers: GameActionHandlers, inputs: PlayInputs) => void;
+  /** The game view hands over its once-built families before it renders any panel. */
+  provide: (actions: GameActions) => void;
+  /** Points the play context at the inputs of the render that committed. */
+  setInputs: (inputs: PlayInputs) => void;
 }
 
 export const GameActionsContext = createContext<GameActionsHost | null>(null);
 
 const buildHost = (): GameActionsHost => {
-  let handlers: GameActionHandlers | null = null;
   const { play, set } = createPlayContext();
-  const actions = bindGameActions(() => {
-    if (!handlers) throw new Error('A game action ran before the game view mounted');
-    return handlers;
-  });
-  return {
-    actions, runControl: createRunControl(), play,
-    refresh: (next, inputs) => { handlers = next; set(inputs); },
+  const host: GameActionsHost = {
+    actions: null, runControl: createRunControl(), play,
+    provide: (actions) => { host.actions = actions; },
+    setInputs: set,
   };
+  return host;
 };
 
-/** One bound Game Actions object, run-control holder and play context for each mounted game. */
+/** One run-control holder, play context and set of Game Actions for each mounted game. */
 export function GameActionsProvider({ children }: { children: ReactNode }) {
   const [host] = useState(buildHost);
   return <GameActionsContext.Provider value={host}>{children}</GameActionsContext.Provider>;
@@ -40,7 +40,11 @@ const useHost = (): GameActionsHost => {
 
 /** The mounted game's bound actions; one identity for the game's life. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export const useGameActions = (): GameActions => useHost().actions;
+export const useGameActions = (): GameActions => {
+  const { actions } = useHost();
+  if (!actions) throw new Error('A game action was read before the game view built its families');
+  return actions;
+};
 
 /** The mounted game's run-control holder. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
@@ -50,9 +54,11 @@ export const useRunControl = (): RunControl => useHost().runControl;
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const usePlayContext = (): PlayContext => useHost().play;
 
-/** The game view calls this each render with its handlers and inputs. A render that never commits leaves nothing behind. */
+/** The game view calls this each render with its once-built families and the render's inputs. A render that never commits leaves no inputs behind. */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export function useRefreshGameActions(handlers: GameActionHandlers, inputs: PlayInputs): void {
-  const { refresh } = useHost();
-  useLayoutEffect(() => { refresh(handlers, inputs); });
+export function useProvideGameActions(actions: GameActions, inputs: PlayInputs): void {
+  const { provide, setInputs } = useHost();
+  // The families never change for a mounted game, so this write is the same object each render.
+  provide(actions);
+  useLayoutEffect(() => { setInputs(inputs); });
 }

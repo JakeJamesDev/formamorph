@@ -11,7 +11,7 @@ import type { TraitCascade } from '@/lib/cascadeReason';
 import { phValues } from '@/test/placeholderValues';
 import { oneRoutine } from '@/test/routines';
 import type { WeatherChange } from '@/lib/weather';
-import { clockPanelOver, createClockPanelActions } from './clockPanelActions';
+import { clockPanelOver } from './clockPanelActions';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 
@@ -265,14 +265,5 @@ describe('the Action List tray', () => {
     expect(playStore.get('actionList').map((e) => e.hidden)).toEqual([false, true]);
     actions.toggleActionHidden('b');
     expect(playStore.get('actionList').map((e) => e.hidden)).toEqual([false, false]);
-  });
-});
-
-describe('the delegating family', () => {
-  it('reaches the bodies through the latest handlers', () => {
-    const { actions, playStore } = setup();
-    playStore.set('traitCascade', { off: [], because: {} } as unknown as TraitCascade);
-    createClockPanelActions(() => actions).onDismissTraitCascade();
-    expect(playStore.get('traitCascade')).toBeNull();
   });
 });

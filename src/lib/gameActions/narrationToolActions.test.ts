@@ -5,7 +5,7 @@ import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { PlayWorld } from '@/lib/playReads';
 import type { ChatMessage, Entity, GameLocation } from '@/types';
-import { createNarrationToolActions, generateVoiceOver, meetNamedOver, narrationToolsOver, rescanSceneOver, type NarrationToolsPort } from './narrationToolActions';
+import { generateVoiceOver, meetNamedOver, narrationToolsOver, rescanSceneOver, type NarrationToolsPort } from './narrationToolActions';
 import { playReadsFrom } from './playReadsFrom';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
@@ -57,7 +57,6 @@ const setup = (options: { queue?: BackgroundPassQueue | null; history?: ChatMess
   const fadeActive = { on: false };
   const port: NarrationToolsPort = {
     mounted: vi.fn(() => true),
-    sendAiRequest: vi.fn(async (request) => { sent.push(request); return ' A fresh digest. '; }),
     digestRequest: (target) => ({ kind: 'digest', target }) as never,
     diaryRequest: (target) => ({ kind: 'diary', target }) as never,
     regenerateVoice: vi.fn(async (_text, onProgress) => { onProgress({ done: 1, total: 2 }); return options.voice ?? true; }),
@@ -72,8 +71,9 @@ const setup = (options: { queue?: BackgroundPassQueue | null; history?: ChatMess
     quotes: { begin: () => { calls.push('quotes.begin'); }, update: () => {}, cancel: () => { calls.push('quotes.cancel'); } },
     runTurnTest: (profile) => { calls.push(`runTurnTest:${profile}`); },
   };
-  const actions = narrationToolsOver({ playStore, viewStore, port, play, run });
-  return { playStore, viewStore, run, port, play, calls, infos, sent, actions, fadeActive };
+  const transport = { sendAiRequest: vi.fn(async (request: unknown) => { sent.push(request); return ' A fresh digest. '; }) };
+  const actions = narrationToolsOver({ playStore, viewStore, port, transport, play, run });
+  return { playStore, viewStore, run, port, transport, play, calls, infos, sent, actions, fadeActive };
 };
 
 afterEach(() => { vi.useRealTimers(); });
@@ -116,12 +116,6 @@ describe('mention corrections', () => {
     expect(here).toContain('tam');
     expect(here).not.toContain('wenna');
   });
-
-  it('is reached through the delegating family', () => {
-    const { actions, playStore } = setup();
-    createNarrationToolActions(() => actions).correctMention({ turnId: 't1', kind: 'nonMention', start: 0, end: 5, entityId: null });
-    expect(playStore.get('mentionCorrections').t1.corrections).toHaveLength(1);
-  });
 });
 
 describe('memory and diary regenerate', () => {
@@ -158,8 +152,8 @@ describe('memory and diary regenerate', () => {
   });
 
   it('resolves null when the request fails', async () => {
-    const { actions, port } = setup();
-    vi.mocked(port.sendAiRequest).mockRejectedValueOnce(new Error('down'));
+    const { actions, transport } = setup();
+    transport.sendAiRequest.mockRejectedValueOnce(new Error('down'));
     expect(await actions.onRegenerateMemory('t1', new AbortController().signal)).toBeNull();
   });
 

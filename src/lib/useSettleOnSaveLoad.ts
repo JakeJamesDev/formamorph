@@ -25,6 +25,10 @@ function snapshotWithCodeDeltas(snapshot: GameState, world: TraitWorld): GameSta
   return stats === globalStats ? snapshot : { ...snapshot, globalStats: stats };
 }
 
+/** A value, or a getter the effect calls when it runs, so the value is never one a render held. */
+export type Read<T> = T | (() => T);
+const readNow = <T extends object>(value: Read<T>): T => (typeof value === 'function' ? (value as () => T)() : value);
+
 /**
  * Settle every owner's traits against the current world once per save load (Q34), after the loaded state
  * and its world have rendered. Code bounds an older save stored become code deltas first, in the live state
@@ -36,11 +40,11 @@ function snapshotWithCodeDeltas(snapshot: GameState, world: TraitWorld): GameSta
 export function useSettleOnSaveLoad(
   loads: number,
   ready: boolean,
-  state: TraitRuntimeState,
+  state: Read<TraitRuntimeState>,
   world: () => TraitWorld,
   nameOf: (trait: Trait) => string,
   commit: (result: GatedTraitResult) => void,
-  history?: SettleHistory,
+  history?: Read<SettleHistory>,
   settle: TraitSettle = settleTraits,
   recordOwned: RecordOwned = (owned) => owned,
 ): void {
@@ -53,11 +57,12 @@ export function useSettleOnSaveLoad(
     settledLoads.current = loads;
     const run = latest.current;
     const at = run.world();
-    const recorded = withOwnedRecorded(run.state, run.recordOwned);
+    const held = readNow(run.state);
+    const recorded = withOwnedRecorded(held, run.recordOwned);
     const stats = statsWithCodeDeltas(recorded.stats, recorded, at);
     const result = run.settle(stats === recorded.stats ? recorded : { ...recorded, stats }, at, run.nameOf);
-    if (result.state !== run.state) run.commit(result);
-    const { history } = run;
+    if (result.state !== held) run.commit(result);
+    const history = run.history && readNow(run.history);
     if (!history) return;
     const states = history.states.map((snapshot) => {
       const page = withOwnedRecorded(snapshot, run.recordOwned);

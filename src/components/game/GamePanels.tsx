@@ -603,12 +603,6 @@ const ActionInput = ({
 };
 
 
-/** A slash-command preview's choices: the list so far, and whether its scripted turn has ended. */
-export interface CommandChoices {
-  list: string[];
-  settled: boolean;
-}
-
 /** The narration text of an assistant message. */
 const parseAssistantMessage = (content: string) => narrationOf(content) ?? '';
 

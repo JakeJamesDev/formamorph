@@ -1,5 +1,5 @@
 import { changeLocationOver } from './changeLocation';
-import { type FamilyShape, delegate } from './delegate';
+import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -89,7 +89,6 @@ export const TURN_SHAPE: FamilyShape<TurnActions> = {
   handleRegenerateChoices: true, handleRegenerateStats: true, abortGeneration: true,
 };
 
-export const createTurnActions = (latest: () => TurnActions): TurnActions => delegate(TURN_SHAPE, latest);
 
 /** A scripted turn's stand-in replies: its narration and choices streams. */
 export interface TurnScript {

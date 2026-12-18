@@ -33,11 +33,9 @@ describe('entity readers in play', () => {
     // the authored cast. liveScene.test.ts proves the rendering; this pins which list the scene is handed.
     { reader: 'roster chip', source: liveScene, pattern: /entities: allEntities,/ },
     { reader: 'roster chip, sublocations and reachable', source: liveScene, pattern: /outerScopeEntities: ownText\(underBox\(sources\.entities\)\),/ },
-    // A before box hands the scene its own cast and the labels read from it; the live labels read the same way.
+    // A before box hands the scene its own cast and the labels read from it.
     { reader: 'before box cast', source: playReads, pattern: /const boxCast = resolvePersona\(state\.personaRef, playNamesOf\(overPins, at\)\.cast\(on\.entities\), \[\]\)\.cast;[\s\S]*?entities: boxCast,\s*strangerLabels: strangerLabels\(boxCast\),/ },
-    { reader: 'live stranger labels', source: viewer, pattern: /const strangerLabels = useMemo\(\s*\(\) => strangerLabelsIn\(entities, / },
     { reader: 'stranger labels over the store', source: playReads, pattern: /strangerLabelsIn\(of \?\? held\.entities, / },
-    { reader: 'roster chip, live view hands the adapter both casts', source: viewer, pattern: /entities,\s*allEntities,\s*standings: liveStandings,\s*participants,/ },
     { reader: 'prose parse for participation', source: turnActions, pattern: /readNarration\(\{[^}]*entities: allEntities,/ },
     { reader: 'participation fan-out', source: turnActions, pattern: /splitParticipants\(turnParticipants, turnReads\.liveScene\(null, codeView\)\.entities,/ },
     { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(target\.name, allEntities\);/ },
@@ -75,7 +73,6 @@ describe('entity readers in play', () => {
     { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /heldPinSet\(\s*\{[^}]*\},\s*inPlay,/ },
     { reader: 'following, runtime characters', source: turnActions, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
     { reader: 'opening pool, picked characters', source: viewer, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
-    { reader: 'stranger labels, runtime characters', source: viewer, pattern: /strangerLabelsIn\(entities, discoveredInPlay, / },
     { reader: 'stranger labels over the store, runtime characters', source: playReads, pattern: /const discovered = \(on: InPlayWorld = inPlay\(\)\) => on\.discoveredOn\(state\.discoveredEntities\);[\s\S]*?strangerLabelsIn\([^,]+, discovered\(on\), / },
     { reader: 'Test Bench AI context', source: testBench, pattern: /buildAiContext\(benchPlay,/ },
     { reader: 'Test Bench gated world', source: testBench, pattern: /inPlayWorldOf\(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks\(lensWorld, benchLens\.lens\)\)/ },
