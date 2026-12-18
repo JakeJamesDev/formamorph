@@ -1,7 +1,4 @@
-/**
- * Chat layout's Jump to Latest geometry. All values are scroll offsets inside the Chat scroller: the
- * distance from the top of the list, not from the top of the screen.
- */
+/** Jump to Latest geometry; every value is a scroll offset inside the Chat scroller. */
 
 // Sub-pixel layout rounds a turn's end onto the viewport edge; this much overlap still counts as on screen.
 const EDGE_TOLERANCE_PX = 1;
