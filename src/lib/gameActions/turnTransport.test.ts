@@ -95,7 +95,6 @@ const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {})
     showFailure: (failure: TransportFailure, landing: CantFitLanding) => failures.push({ failure, landing }),
     notify: (notice: TurnFailureNotice) => notices.push(notice),
     mounted: () => true,
-    discardUnpaired: (running: unknown, history: readonly ChatMessage[]) => discarded.push({ running, history }),
   };
   const transport = turnTransportOver({ playStore, viewStore, play, run, statCode: { prepareTurnStartCode: () => null }, port });
   // The transport reads the scripted fetch through the request; tests swap it per call.
@@ -199,7 +198,7 @@ describe('turn transport', () => {
     expect(t.failures[0].landing.subject).toEqual({ kind: 'opening' });
 
     const atSend: ChatMessage[] = [];
-    t.transport.reportTurnFailure('unknown', new Error('boom'), true, true, running, atSend);
+    t.transport.reportTurnFailure('unknown', new Error('boom'), true, true, () => t.discarded.push({ running, history: atSend }));
     expect(t.discarded).toEqual([{ running, history: atSend }]);
     expect(t.playStore.get('isGameStarted')).toBe(false);
     expect(t.notices).toEqual([{ kind: 'failed', message: expect.any(String), error: expect.any(Error), spokeForItself: true }]);

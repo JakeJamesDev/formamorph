@@ -97,6 +97,9 @@ export interface TurnReadBook {
   lastBandCounts: Handle<BandCounts | null>;
   lastRecallTurn: Handle<number | null>;
   rehydrateLastFired: Handle<Map<string, number>>;
+  /** The last turn's relevance scores and action vector, which the memory bar re-trims with. */
+  lastRelevanceScores: Handle<Map<string, number> | null>;
+  lastActionVec: Handle<Float32Array | null>;
 }
 
 export const createTurnReadBook = (): TurnReadBook => ({
@@ -105,6 +108,8 @@ export const createTurnReadBook = (): TurnReadBook => ({
   lastBandCounts: { current: null },
   lastRecallTurn: { current: null },
   rehydrateLastFired: { current: new Map() },
+  lastRelevanceScores: { current: null },
+  lastActionVec: { current: null },
 });
 
 export interface TurnReadsDeps {
@@ -493,8 +498,11 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   /** The position engine's view of the world `at` holds at `now`, with the player at `playerAt`. */
   const positionWorldAt = (at: PlayState, now: number, playerAt: string | undefined) => readsOf(at).positionWorld(now, playerAt);
 
+  /** The lore `at` holds, resolved. One copy per state, so a turn can tell when its code changed the lore. */
+  const dictionaryAt = (at: PlayState): DictionaryEntry[] => resolved(at).dictionary;
+
   return {
-    liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop,
+    dictionaryAt, liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop,
     trimmedHistory, embedQuery, embedActionVec, relevanceScores, requestStatCount, turnPrompts, turnSettings, standalonePassInput,
     statRequestFor, positionWorldAt, worldStatPromptApplies,
   };

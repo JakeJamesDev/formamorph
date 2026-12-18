@@ -4,7 +4,7 @@ import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
-import type { EntityHides, ImageAttachment } from '@/types';
+import type { EntityHides, GameState, ImageAttachment } from '@/types';
 
 /** A queued scene image click: the turn to draw and how. */
 export interface PendingSceneImage { turnId: string; tags?: string; tagsOnly?: boolean }
@@ -76,6 +76,16 @@ export interface RunControl {
   redoTurn: Handle<string | null>;
   /** Bumped when a listed action is undone, so item runs it started land nothing. */
   itemRunGeneration: Handle<number>;
+  /** The turn a `player.tell` belongs to while a sent turn runs; between turns a tell joins the latest one (Q53). */
+  tellTurn: Handle<string | null>;
+  /** The running turn's user message is in the history. */
+  userTurnAdded: Handle<boolean>;
+  /** The state before the opening turn, which a regenerate of page one restores. */
+  initialState: Handle<GameState | null>;
+  /** The opening turn still runs the At Game Start scripts: this game was seeded here and no save has loaded since. */
+  newPlaythrough: Handle<boolean>;
+  /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
+  openingAction: Handle<string>;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -104,4 +114,9 @@ export const createRunControl = (): RunControl => ({
   unlandedList: { current: null },
   redoTurn: { current: null },
   itemRunGeneration: { current: 0 },
+  tellTurn: { current: null },
+  userTurnAdded: { current: false },
+  initialState: { current: null },
+  newPlaythrough: { current: false },
+  openingAction: { current: '' },
 });

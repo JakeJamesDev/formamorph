@@ -119,6 +119,8 @@ export interface CommitTurn {
   running: RunningTurn;
   /** The store as the send found it: the cast, places, threshold stats and sent gates the turn lands under. */
   start: PlayState;
+  /** The turn's snapshot step, once its landing's last write is down and before its scene image. */
+  landed: () => void;
 }
 
 /** The effects the landing needs outside the stores. */
@@ -133,8 +135,6 @@ export interface TurnLandingPort {
   prompts: (timing: RunTiming | 'call') => ScriptPromptHost;
   /** Waits for the narration to settle and its action row to open; `written` had no reveal. */
   landNarration: (written: boolean) => Promise<void>;
-  /** Arms the turn snapshot for the next commit. */
-  armSnapshot: () => void;
   /** A list restore could not read its snapshot. */
   restoreFailed: (error: unknown) => void;
 }
@@ -146,10 +146,12 @@ export interface TurnLandingDeps {
   run: RunControl;
   /** The store, or the stat re-roll's draft while it is open. */
   target: LandTarget & { pinned(): LandTarget };
-  reads: Pick<TurnReads, 'positionWorldAt'>;
+  reads: Pick<TurnReads, 'positionWorldAt' | 'standalonePassInput'>;
   /** The scene image family the commit starts the auto job through. */
   sceneImage: Pick<SceneImageFamily, 'run'>;
   port: TurnLandingPort;
+  /** The store a send started from. A turn's own family reads its clock, cast, opening and authored slice there. */
+  start?: PlayState;
 }
 
 /**
@@ -157,14 +159,16 @@ export interface TurnLandingDeps {
  * AI, and the cleanup between turns. Each reads the stores, the play context and the run handles when it runs.
  */
 export const turnLandingOver = (deps: TurnLandingDeps) => {
-  const { playStore, viewStore, play, run, target, reads: turnReads, sceneImage, port } = deps;
+  const { playStore, viewStore, play, run, target, reads: turnReads, sceneImage, port, start: sent } = deps;
   const readsOf = (state: PlayState) => playReadsFrom(state, play, run);
   const readsNow = () => readsOf(target.state());
   const pinsNow = () => readsNow().resolvers();
   const world = () => play.read().playWorld;
   const playSignal = () => (run.playController.current ??= new AbortController()).signal;
-  /** A story log line, stamped at `at` story hours. */
-  const log = (line: string, at: number = playStore.get('gameTime')) => logTo(playStore, line, 'world', at);
+  /** A story log line, stamped at `at` story hours: the send's, or the clock now. */
+  const log = (line: string, at: number = sent?.gameTime ?? playStore.get('gameTime')) => logTo(playStore, line, 'world', at);
+  /** The state a turn's start values come from: its send, else the store now. */
+  const startState = () => sent ?? playStore.snapshot();
   const logSystem = (line: string) => logTo(playStore, line, 'system', playStore.get('gameTime'));
   const startTotals = () => actionTotals((line) => log(line));
   const choicesEnabled = () => port.settings().choicesEnabled;
@@ -202,13 +206,14 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
   const scriptPlacesNow = () => {
     const turnBook = run.runningTurn.current?.reads.book;
     const state = playStore.snapshot();
-    const now = turnBook?.now ?? storyMinute(state.gameTime, readsOf(state).calendar());
+    const clock = sent ?? state;
+    const now = turnBook?.now ?? storyMinute(clock.gameTime, readsOf(clock).calendar());
     return scriptPlaces(turnBook?.book ?? followerBook.currentBook(playStore), turnReads.positionWorldAt(state, now, undefined));
   };
 
   /** The Drawn Opening as scripts read it, its text filled in as the opening's own resolve fills it. */
   const scriptOpening = (): SandboxOpening | null => {
-    const state = playStore.snapshot();
+    const state = startState();
     const r = readsOf(state);
     const inputs = play.read();
     const held = r.cast();
@@ -229,7 +234,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
 
   /** The authored slice every run reads, under the pins in force now. */
   const authored = (): AuthoredData => {
-    const r = readsNow();
+    const r = sent ? readsOf(sent) : readsNow();
     const w = world();
     const scripts = play.read().gameData.worldScripts;
     const names = r.names();
@@ -285,15 +290,15 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     get items() { return world().items; },
     get effects() { return world().effects; },
     holderOf: (holderId) => {
-      const personaRef = playStore.get('personaRef');
-      const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, readsNow().cast().traitEntities).includes(holderId));
+      const personaRef = (sent ?? playStore.snapshot()).personaRef;
+      const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, (sent ? readsOf(sent) : readsNow()).cast().traitEntities).includes(holderId));
       return played ? { kind: 'you' } : { kind: 'entity', id: holderId };
     },
     resolvePH: (text) => pinsNow().resolvePH(text),
     itemRunGeneration: () => run.itemRunGeneration.current,
     runningTurn: () => run.runningTurn.current,
     get diaryNames() {
-      const r = readsNow();
+      const r = sent ? readsOf(sent) : readsNow();
       return Object.fromEntries([...r.cast().traitLibrary, ...r.allEntities()].map((entity) => [entity.id, entity.name]));
     },
   };
@@ -353,8 +358,9 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     base: TurnCodeState | null, timing: RunTiming = 'before', landing?: TurnScriptsLanding,
   ) => {
     const stats = base?.globalStats ?? playStore.get('globalStats');
-    const elapsedHours = run.runningTurn.current?.reads.clock ?? playStore.get('gameTime');
-    const calendar = readsOf(playStore.snapshot()).calendar();
+    const clock = startState();
+    const elapsedHours = run.runningTurn.current?.reads.clock ?? clock.gameTime;
+    const calendar = readsOf(clock).calendar();
     return prepareStatCode(stats, stats, [], { deltaHours: 0, elapsedHours, calendar }, base ?? undefined, timing, { landing });
   };
 
@@ -483,8 +489,9 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
         },
         clearMoveOffer: () => viewStore.set('suggestedLocation', null),
         offerEntityMoves: (offer) => { run.entityOffer.current = offer; },
-        armSnapshot: () => port.armSnapshot(),
-        // The turn committed and its snapshot is armed, so it ends as landed and its writes stand (R5).
+        // The commit takes the live turn's snapshot itself, after the opening flag.
+        armSnapshot: () => {},
+        // The turn committed, so it ends as landed and its writes stand (R5).
         turnLanded: () => endTurn(running, 'landed'),
       },
     };
@@ -533,6 +540,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       isNewTurn: turn.isNewTurn,
     });
     if (turnCommit.isOpeningTurn) playStore.set('isGameStarted', true);
+    turn.landed();
 
     // The scene image is drawn last and awaited inside the turn: the input stays blocked until it is done, because a
     // diffusion pass beside the model on one graphics card spills both to system memory.
@@ -549,6 +557,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
         participants: turn.participants,
         locationId: location?.id,
         playerInFrame: final.turn.playerInFrame,
+        ...(sent && { passInput: turnReads.standalonePassInput(sent) }),
         signal: imageController.signal,
       });
     } finally {

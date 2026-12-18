@@ -19,6 +19,7 @@ describe('entity readers in play', () => {
   const playReads = read('src/lib/playReads.ts');
   const turnReads = read('src/lib/gameActions/turnReads.ts');
   const turnLanding = read('src/lib/gameActions/turnLandingActions.ts');
+  const turnActions = read('src/lib/gameActions/turnActions.ts');
 
   it('builds the game view cast from the resolved world, plus the discovered characters that are in play', () => {
     expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual(['entities']);
@@ -37,15 +38,15 @@ describe('entity readers in play', () => {
     { reader: 'live stranger labels', source: viewer, pattern: /const strangerLabels = useMemo\(\s*\(\) => strangerLabelsIn\(entities, / },
     { reader: 'stranger labels over the store', source: playReads, pattern: /strangerLabelsIn\(of \?\? held\.entities, / },
     { reader: 'roster chip, live view hands the adapter both casts', source: viewer, pattern: /entities,\s*allEntities,\s*standings: liveStandings,\s*participants,/ },
-    { reader: 'prose parse for participation', source: viewer, pattern: /readNarration\(\{[^}]*entities: allEntities,/ },
-    { reader: 'participation fan-out', source: viewer, pattern: /splitParticipants\(turnParticipants, turnReads\.liveScene\(null, codeView\)\.entities,/ },
+    { reader: 'prose parse for participation', source: turnActions, pattern: /readNarration\(\{[^}]*entities: allEntities,/ },
+    { reader: 'participation fan-out', source: turnActions, pattern: /splitParticipants\(turnParticipants, turnReads\.liveScene\(null, codeView\)\.entities,/ },
     { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(target\.name, allEntities\);/ },
     { reader: 'diaries, text resolved with its owner', source: viewer, pattern: /entity: found && resolveEntityTexts\(\[found\], resolveEntityText\)\[0\]/ },
     { reader: 'discovery matching', source: viewer, pattern: /entityNames: allEntities\.map\(\(e\) => e\.name\),/ },
     { reader: 'discovery exclusions', source: viewer, pattern: /worldNameExclusions\(\{ entities: allEntities,/ },
     // The persona joins the picture by its own slot, never through the cast.
     { reader: 'scene tags', source: read('src/lib/gameActions/sceneImageActions.ts'), pattern: /pickSceneCast\(\{\s*participants, entities: at\.allEntities\(\), persona: at\.cast\(\)\.persona\?\.entity \?\? null,/ },
-    { reader: "planner's cast", source: viewer, pattern: /classifyCast\(cast, allEntities, playerNames\)/ },
+    { reader: "planner's cast", source: turnActions, pattern: /classifyCast\(cast, allEntities, playerNames\)/ },
     { reader: 'in-game entity panel, reads the cast itself', source: panels, pattern: /useAllEntities\(\)/ },
     { reader: 'the cast the panel reads', source: read('src/lib/useAllEntities.ts'), pattern: /castWithDiscovered\(entities, inPlay\.discoveredOn\(discoveredEntities\)\)/ },
     // The seed resolves the pick itself, so it reads every world entity: a picked persona-only one is in no cast yet.
@@ -72,7 +73,7 @@ describe('entity readers in play', () => {
     { reader: 'script and pin entities, authored', source: read('src/lib/useResolvedWorld.ts'), pattern: /codeEntities = useMemo\(\(\) => \(\{ world: inPlay\.runningEntities, library: libraryOn \}\)/ },
     { reader: 'pins', source: read('src/lib/playPins.ts'), pattern: /world: \{ traits: world\.traits, traitGroups: world\.traitGroups, entities: inPlay\.runningEntities \}/ },
     { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /heldPinSet\(\s*\{[^}]*\},\s*inPlay,/ },
-    { reader: 'following, runtime characters', source: viewer, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
+    { reader: 'following, runtime characters', source: turnActions, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
     { reader: 'opening pool, picked characters', source: viewer, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
     { reader: 'stranger labels, runtime characters', source: viewer, pattern: /strangerLabelsIn\(entities, discoveredInPlay, / },
     { reader: 'stranger labels over the store, runtime characters', source: playReads, pattern: /const discovered = \(on: InPlayWorld = inPlay\(\)\) => on\.discoveredOn\(state\.discoveredEntities\);[\s\S]*?strangerLabelsIn\([^,]+, discovered\(on\), / },

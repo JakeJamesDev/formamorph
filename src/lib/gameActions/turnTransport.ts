@@ -25,11 +25,12 @@ import { buildSceneList } from '@/lib/stagedPlanning';
 import { turnChromeEnterMs } from '@/lib/turnChrome';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { TurnErrorKind } from '@/lib/turnPipeline/turnErrors';
-import { turnCodeBase, type RunningTurn } from '@/lib/turnPipeline/runningTurn';
+import { turnCodeBase } from '@/lib/turnPipeline/runningTurn';
 import { startedTurn } from '@/lib/turnPipeline/storedTurn';
 import type { AIRequestType, ChatMessage } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
+import { frozenPlay, type TurnStart } from './turnStart';
 import type { RunControl } from './runControl';
 import type { TurnLandingFamily } from './turnLandingActions';
 
@@ -48,6 +49,8 @@ export interface ViewRequest extends TransportRequest {
   fetchImpl?: typeof fetch;
   /** The player turn a pipeline pass belongs to; a call with none and no `attachTurnId` is a Formamorph AI turn of its own. */
   turnKey?: string;
+  /** The send of the live turn this request belongs to, whose settings, cast, place and reveal it reads. */
+  start?: TurnStart;
 }
 
 /** The settings a request reads when it is sent. */
@@ -74,8 +77,6 @@ export interface TurnTransportPort {
   showFailure: (failure: TransportFailure, landing: CantFitLanding) => void;
   notify: (notice: TurnFailureNotice) => void;
   mounted: () => boolean;
-  /** Drops a failed turn's unpaired user message and restores the choices of `history`'s last reply. */
-  discardUnpaired: (running: RunningTurn, history: readonly ChatMessage[]) => void;
 }
 
 export interface TurnTransportDeps {
@@ -144,9 +145,10 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** A game pass's can't-fit form, read as the pass sends: the opening turn, or a turn at the player's location. */
-  const cantFitLandingNow = (): CantFitLanding => {
+  const cantFitLandingNow = (start?: TurnStart): CantFitLanding => {
     const state = playStore.snapshot();
-    return cantFitLanding(committedMessages(state.fullMessageHistory), playReadsFrom(state, play, run).location(), play.read().playWorld.locations);
+    const location = start ? playReadsFrom(start.state, frozenPlay(start.inputs), run).location() : playReadsFrom(state, play, run).location();
+    return cantFitLanding(committedMessages(state.fullMessageHistory), location, (start?.inputs ?? play.read()).playWorld.locations);
   };
 
   const failureSinkFor = (landing: CantFitLanding): TransportSink => (event) => {
@@ -182,11 +184,12 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** Waits out the narration's reveal (none for written narration), opens the action row, then releases the
-   *  choices once it has opened. Called at the narration's end and again by the commit; the first call runs it. */
-  const landNarration = (written = false): Promise<void> => {
+   *  choices once it has opened. Called at the narration's end and again by the commit; the first call runs it.
+   *  `paced` is the reveal mode the turn was sent under. */
+  const landNarration = (written = false, paced = port.reveal().paced): Promise<void> => {
     const turn = run.turnSeq.current;
     if (run.landing.current?.turn === turn) return run.landing.current.landed;
-    const { fade, paced } = port.reveal();
+    const { fade } = port.reveal();
     const landed = (paced && !written ? fade.drained() : Promise.resolve()).then(() => {
       if (run.turnSeq.current !== turn) return;
       viewStore.set('narrationSettled', true);
@@ -200,8 +203,8 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** Starts landing the turn end as soon as the narration stream finishes. */
-  const landingListener: NarrationListener = (event) => {
-    if (event.type === 'finished') void landNarration();
+  const landingListenerOver = (paced: boolean): NarrationListener => (event) => {
+    if (event.type === 'finished') void landNarration(false, paced);
   };
 
   /** Live choices: each delta parses the list, and a retracted round clears it. Until the turn end lands they
@@ -299,17 +302,17 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** Opens this turn's During AI Output run over the state the before box left; null when no script or World Tool has one. */
-  const openTurnOutputRun = (): OutputRun | null => {
+  const openTurnOutputRun = (start: TurnStart | undefined, paced: boolean): OutputRun | null => {
     const running = run.runningTurn.current;
-    const prepared = statCode.prepareTurnStartCode(running && turnCodeBase(running), 'output');
+    const prepared = (start?.landing ?? statCode).prepareTurnStartCode(running && turnCodeBase(running), 'output');
     // The narration's own offer: a Tool it can't call never opens the run.
-    const { resolveEndpoint, tools, enabledTools, toolsEnabled, worldTools } = port.settings();
+    const { resolveEndpoint, tools, enabledTools, toolsEnabled, worldTools } = start?.transport ?? port.settings();
     const offered = toolsSupported(resolveEndpoint('narration').reasoning)
       ? toolsOfferedTo('narration', tools, enabledTools, toolsEnabled, worldTools) : [];
     const triggers = running?.carried.worldTools?.outputTriggers(offered);
     // The crawl shows each sentence as it passes, so only the fade reveal holds any back.
     const output = prepared && openOutputRun(prepared.turn, {
-      released: port.reveal().paced ? getRevealReleased : undefined, triggers,
+      released: paced ? getRevealReleased : undefined, triggers,
       onShows: (shows) => { if (port.mounted()) viewStore.set('liveShows', shows); },
     });
     if (running) running.carried.output = prepared && output ? { run: output, assembly: prepared.assembly } : null;
@@ -320,19 +323,23 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
    * The narration's sink: live reasoning on the transport, the rest on the Narration Stream. `settled` answers
    * the narration after its During AI Output scripts, once the last sentence has passed; undefined with none.
    */
-  const narrationSink = (): { sink: TransportSink; settled: () => Promise<string | undefined> } => {
-    const output = openTurnOutputRun();
-    const { fade, crawl, paced } = port.reveal();
+  const narrationSink = (start?: TurnStart): { sink: TransportSink; settled: () => Promise<string | undefined> } => {
+    const { fade, crawl } = port.reveal();
+    const paced = start?.paced ?? port.reveal().paced;
+    const output = openTurnOutputRun(start, paced);
     // An output script rewrites whole sentences, so the crawl must not show the raw tail.
     const reveal = narrationRevealListener({
       fade, crawl, paced, wholeSentences: output !== null,
       onOpened: () => viewStore.set('isRevealingNarration', true),
     });
-    const entities = playReadsFrom(playStore.snapshot(), play, run).allEntities();
+    const entities = start
+      ? playReadsFrom(start.state, frozenPlay(start.inputs), run).allEntities()
+      : playReadsFrom(playStore.snapshot(), play, run).allEntities();
     // The quote reader goes first: it must see each arrival before the pacer does.
-    const listeners = [port.quoteReading, reveal, landingListener, sceneListListenerOver(entities), historyListener];
+    const listeners = [port.quoteReading, reveal, landingListenerOver(paced), sceneListListenerOver(entities), historyListener];
     // Opt-in streaming read-aloud needs a loaded model.
-    if (port.settings().streamNarrationAudio && viewStore.get('voiceLoaded')) listeners.push(readAloudListener);
+    const streamsAudio = start ? start.transport.streamNarrationAudio && start.voiceLoaded : port.settings().streamNarrationAudio && viewStore.get('voiceLoaded');
+    if (streamsAudio) listeners.push(readAloudListener);
     const rewriting = output && rewriteSentences(output.rewrite, ...listeners);
     const toScreen = fanOut([liveReasoningSink(), narrationStream(...(output && rewriting ? [output.listener, rewriting.listener] : listeners))]);
     // Unmount aborts the turn, and its canceled event must not reach the screen. The turn stops waiting on the scripts.
@@ -343,19 +350,19 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** Sends one request through the Request Transport, with the sinks its type reports to. */
-  const sendAiRequest = async ({ fetchImpl, turnKey, ...args }: ViewRequest): Promise<string> => {
+  const sendAiRequest = async ({ fetchImpl, turnKey, start, ...args }: ViewRequest): Promise<string> => {
     const { type: requestType, silent = false, quiet = false } = args;
     if (!silent && !quiet) viewStore.set('aiRequestType', requestType);
     const lookups = lookupSink();
-    const sinks = [captureSink(requestType), failureSinkFor(cantFitLandingNow()), lookups.sink];
-    const narration = requestType === 'narration' ? narrationSink() : null;
+    const sinks = [captureSink(requestType), failureSinkFor(cantFitLandingNow(start)), lookups.sink];
+    const narration = requestType === 'narration' ? narrationSink(start) : null;
     if (narration) sinks.push(narration.sink);
     if (requestType === 'choices') sinks.push(choicesSink);
     try {
       // Every pass of a turn shares its Formamorph AI turn, a background pass the turn it belongs to.
       const key = turnKey ?? args.attachTurnId;
       const hostedTurn = key ? hostedSession.turnFor(key) : undefined;
-      const { streamNarrationAudio: _, ...context } = port.settings();
+      const { streamNarrationAudio: _, ...context } = start?.transport ?? port.settings();
       const text = await transportRequest(args, { ...context, hostedTurn, ...(fetchImpl && { fetchImpl }) }, fanOut(sinks));
       // The turn reads the narration its scripts left, which is what the screen and the save already hold.
       return (narration && text ? await narration.settled() : undefined) ?? text;
@@ -367,20 +374,18 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   /**
    * What one failure tells the player. `spokeForItself` is true when the failed request already showed its
    * own toast: the transport does that for foreground requests only, so a silent pass still needs the generic one.
-   * `history` is the caller's: a send passes the history it started from.
+   * `discard` drops the failed turn's unpaired user message and puts its choices back.
    */
-  const reportTurnFailure = (
-    kind: TurnErrorKind, error: unknown, spokeForItself: boolean, isOpeningTurn: boolean, running: RunningTurn, history: readonly ChatMessage[],
-  ) => {
+  const reportTurnFailure = (kind: TurnErrorKind, error: unknown, spokeForItself: boolean, isOpeningTurn: boolean, discard: () => void) => {
     // An empty narration threw nothing, so the opening turn's started flag was never set and is left alone.
     if (kind === 'emptyNarration') {
-      port.discardUnpaired(running, history);
+      discard();
       logSystem(i18n.t(($) => $.play.gameView.log.emptyNarration));
       port.notify({ kind: 'emptyNarration' });
       return;
     }
     // A partly streamed reply keeps its [user, assistant] pair; the discard drops only a lone user message.
-    port.discardUnpaired(running, history);
+    discard();
     if (isOpeningTurn) playStore.set('isGameStarted', false);
     // A foreground request's connection failure already showed its own guide toast.
     if (kind === 'connection' && spokeForItself) {

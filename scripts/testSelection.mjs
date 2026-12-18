@@ -186,6 +186,8 @@ export const PATH_TRIGGERS = {
   'index.html': ['src/components/themeBootstrap.test.ts'],
   // The counter's contract test reads the fixture shared with FormamorphServer as raw bytes, to check its hash.
   'src/test/fixtures/hostedWindowFit.json': ['src/lib/hostedAi/hostedPromptCount.test.ts'],
+  // The turn save parity test reads its record by path, since a re-record writes it.
+  'src/views/GameViewer.turnSaveParity.record.json': ['src/views/GameViewer.turnSaveParity.test.tsx'],
   // The generator reads its template and each language's landing and site catalogs by path, and the page's tests its scripts.
   'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
   'src/i18n/locales/*/{landing,site}.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],

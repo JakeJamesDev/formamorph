@@ -60,12 +60,14 @@ const setup = (options: { history?: ChatMessage[]; scripts?: Script[]; sceneImag
     prompts: () => ({}) as never,
     // The reveal drains when the test releases it.
     landNarration: () => new Promise<void>((resolve) => { reveal.release = resolve; }),
-    armSnapshot: () => { calls.push('armSnapshot'); },
     restoreFailed: () => {},
   };
   const family = turnLandingOver({
     playStore, viewStore, play, run, target: routedLandTarget(storeLandTarget(playStore), () => null),
-    reads: { positionWorldAt: (at, now, playerAt) => playReadsFrom(at, play, run).positionWorld(now, playerAt) },
+    reads: {
+      positionWorldAt: (at, now, playerAt) => playReadsFrom(at, play, run).positionWorld(now, playerAt),
+      standalonePassInput: () => { throw new Error('A landing with no send start reads the pass input itself'); },
+    },
     sceneImage: { run: async ({ signal: _signal, ...job }) => { drawn.push(job); } },
     port,
   });
@@ -106,6 +108,8 @@ describe('the turn commit', () => {
       signal: ctx.run.abortController.current.signal, location: harbor, participants: [], destinations: [harbor, hall], written: false,
       isNewTurn: true, context: facts.context, entityMove: facts.entityMove, prose: '', told: [], action: 'wave', running,
       start: ctx.playStore.snapshot(),
+      // Records where the snapshot step falls: after the opening flag, before the scene draw.
+      landed: () => { ctx.calls.push(`landed: started ${ctx.playStore.get('isGameStarted')}, drawn ${ctx.drawn.length}`); },
     };
     return { running, turn };
   };
@@ -121,7 +125,7 @@ describe('the turn commit', () => {
     await landing;
     expect(ctx.playStore.get('isGameStarted')).toBe(true);
     expect(ctx.playStore.get('gameTime')).toBe(11);
-    expect(ctx.calls).toEqual(['armSnapshot']);
+    expect(ctx.calls).toEqual(['landed: started true, drawn 0']);
     expect(ctx.run.runningTurn.current).toBeNull();
     expect(ctx.drawn).toEqual([{ turnId: 't1', narration: STORED_TURN.narration, participants: [], locationId: harbor.id, playerInFrame: undefined }]);
   });
@@ -145,7 +149,7 @@ describe('the turn commit', () => {
     ctx.settings.sceneImageAuto = false;
     ctx.reveal.release();
     await landing;
-    expect(ctx.calls).toEqual(['armSnapshot']);
+    expect(ctx.calls).toEqual(['landed: started false, drawn 0']);
     expect(ctx.drawn).toEqual([]);
   });
 

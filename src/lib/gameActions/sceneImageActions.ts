@@ -13,7 +13,7 @@ import { composeSceneTags, pickSceneCast, splitTags, stripPlaces, type SceneChar
 import { pageAssistantIndex, pageOn, MESSAGES_PER_PAGE } from '@/lib/turnHistory';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sceneTagsPass } from '@/lib/turnPipeline/turnPasses';
-import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
+import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
 import { delegate, type FamilyShape } from './delegate';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -81,6 +81,8 @@ export interface SceneJob {
   playerInFrame?: boolean;
   tags?: string;
   tagsOnly?: boolean;
+  /** The tag pass's standalone input as a turn's send read it; absent, the store now. */
+  passInput?: TurnPlanInput;
   signal: AbortSignal;
 }
 
@@ -174,7 +176,7 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     const locationTags = location ? await resolveSubjectTags(location, 'location', signal, scrubPlaces, fresh) : '';
     if (signal.aborted) return '';
     // Silent and attached to this turn, so the AI-context viewer shows it under the scene it describes.
-    const request = sceneTagsPass.buildRequest(turnReads.standalonePassInput(playStore.snapshot()), {
+    const request = sceneTagsPass.buildRequest(job.passInput ?? turnReads.standalonePassInput(playStore.snapshot()), {
       ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId, baseCtx: {}, destinations: [] }),
       ctx: turnReads.contextValues(),
       narration,
