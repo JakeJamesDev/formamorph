@@ -90,6 +90,7 @@ Q7 and Q11 were not asked. An amendment names the review claim whose evidence re
 | Q42 | (ticket 12 review, user on item 2) A page-one redraw's re-send is direct unless the redraw changes the start-weather flag; then it waits one render, as Q41 does for the persona. A save from before v3.10.0 has no saved Opening action, so its opening turn's re-roll drew a random cue from the view's opening session. The save decode fills the missing action with the stand-in when the history holds the opening turn, and the re-roll's draw fallback goes. |
 | Q43 | (ticket 13 question) The view's derived memos become call-time play reads; only a value that a panel or the view renders becomes a Game View Store field, written by one store subscription. The `latest()` delegate, its binding argument and the family refresh go; the port proxies for render-scoped members stay. One guarded store subscription in the Game Actions provider replaces the cleanup-between-turns effect, so a load and an edit keep their cleanup. |
 | Q44 | (user, after ticket 13's triage) One more ticket, 17, finishes the game view's zero-render bar: the Tools and Help snapshots read the stores at call time first, then the composite hook reads leave the render, with the `bodyPicks` subscription beside them. The type import from components (ticket 13's AC7) is dropped: it is type-only and would churn nine save-type snapshots. |
+| Q45 | (user, on ticket 17's question) Zero view renders on clock and stat writes needs the backdrop and weather out of the view, which Out of Scope excluded; the user moved them into scope. The backdrop and the weather layers become one component over their own slices; each dialog with store-derived props gets a small wrapper; the layout stays. The view drops the resolved-world hook and reads names at call time. The rail's change dots move to a Game Actions watch that keeps the dot set in a Game View Store field. The render guard counts view renders at the Game Actions provider. |
 
 ## User Stories
 
@@ -233,7 +234,7 @@ The 2026-12-17 measurement script is the starting point for seam 1. It lives out
 ## Out of Scope
 
 - Blanket memo on panel children (Q6).
-- Moving the game view's remaining render work (layout, backdrop, weather view) into components, beyond what the panel moves need.
+- Moving the game view's layout into components. (Q45 moved the backdrop, the weather view and the dialog inputs.)
 - Changes to the save shape, the export shape or the version.
 - Any visible change, including timing (Q8).
 - Landing modules beyond the two open ports (Q16).

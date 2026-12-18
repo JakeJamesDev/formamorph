@@ -20,11 +20,12 @@ describe('entity readers in play', () => {
   const turnReads = read('src/lib/gameActions/turnReads.ts');
   const turnLanding = read('src/lib/gameActions/turnLandingActions.ts');
   const turnActions = read('src/lib/gameActions/turnActions.ts');
+  const snapshots = read('src/lib/gameActions/gameSnapshots.ts');
 
-  it('builds the game view cast from the resolved world, plus the discovered characters that are in play', () => {
-    expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual(['entities']);
-    expect(viewer).toMatch(/const discoveredInPlay = useMemo\(\(\) => inPlay\.discoveredOn\(discoveredEntities\)/);
-    expect(viewer).toMatch(/const allEntities = useMemo\(\(\) => castWithDiscovered\(entities, discoveredInPlay\), /);
+  it('reads the game view cast from the play reads: the resolved cast, plus the discovered characters that are in play', () => {
+    expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual([]);
+    expect(playReads).toMatch(/const allEntities = \(\) => \{\s*const on = inPlay\(\);\s*return castWithDiscovered\(cast\(on\)\.entities, discovered\(on\)\);/);
+    expect(viewer).toMatch(/const allEntities = at\.allEntities\(\);/);
   });
 
   // One row per reader the spec names. Each pattern pins the list the reader is handed to a cast name.
@@ -41,7 +42,8 @@ describe('entity readers in play', () => {
     { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(target\.name, allEntities\);/ },
     { reader: 'diaries, text resolved with its owner', source: viewer, pattern: /entity: found && resolveEntityTexts\(\[found\], resolveEntityText\)\[0\]/ },
     { reader: 'discovery matching', source: viewer, pattern: /entityNames: allEntities\.map\(\(e\) => e\.name\),/ },
-    { reader: 'discovery exclusions', source: viewer, pattern: /worldNameExclusions\(\{ entities: allEntities,/ },
+    { reader: 'discovery exclusions', source: playReads, pattern: /worldNameExclusions\(\{\s*entities: castWithDiscovered\(held\.entities, runtime\),/ },
+    { reader: 'discovery exclusions, the view reads them', source: viewer, pattern: /\.\.\.at\.exclusions\(\),/ },
     // The persona joins the picture by its own slot, never through the cast.
     { reader: 'scene tags', source: read('src/lib/gameActions/sceneImageActions.ts'), pattern: /pickSceneCast\(\{\s*participants, entities: at\.allEntities\(\), persona: at\.cast\(\)\.persona\?\.entity \?\? null,/ },
     { reader: "planner's cast", source: turnActions, pattern: /classifyCast\(cast, allEntities, playerNames\)/ },
@@ -50,7 +52,7 @@ describe('entity readers in play', () => {
     // The seed resolves the pick itself, so it reads every world entity: a picked persona-only one is in no cast yet.
     // It reads them where the new game placed them.
     { reader: 'opening pool, new game', source: viewer, pattern: /drawNewGameOpening\(\{\s*pick: personaPick, worldEntities: traitEntities, placesOf: positionsIn\(startBook\),/ },
-    { reader: 'opening pool, regenerate and load', source: viewer, pattern: /const sessionPool = \(\) => \{[^}]*openingPool\(\{\s*overview: worldOverview,\s*entities,/ },
+    { reader: 'opening pool, regenerate and load', source: viewer, pattern: /const sessionPool = \(at: PlayReads = readsNow\(\)\) => \{[\s\S]*?const \{ entities, persona, traitEntities, codeEntities \} = at\.cast\(\);[\s\S]*?openingPool\(\{\s*overview: worldOverview,\s*entities,/ },
     // The redraw reads where the cast stood when the game opened, never where it stands now (Q24).
     { reader: 'opening pool, the placement it reads', source: viewer, pattern: /placesOf: openingPlacesOf\(openingPlacement, entities,/ },
     { reader: 'panels, scene list', source: panels, pattern: /const \{ entities: authoredEntities(?:, \w+)* \} = useResolvedWorld\(\)/ },
@@ -64,9 +66,10 @@ describe('entity readers in play', () => {
   // Readers of the authored world slice and of the runtime characters: each is handed the gated list.
   const testBench = read('src/lib/testBench/useTestBench.ts');
   const gated: Array<{ reader: string; source: string; pattern: RegExp }> = [
-    { reader: 'Formaquestion Player View', source: viewer, pattern: /buildPlayerView\(\{\s*world: getInPlayWorldData\(\)[^}]*isEntityOn: inPlay\.isEntityOn/ },
-    { reader: 'Formaquestion authored world', source: viewer, pattern: /playerViewWorld\(getInPlayWorldData\(\), playerViewReach\(\)\)/ },
-    { reader: "Tool script's standalone state", source: viewer, pattern: /toolScriptSourceRef\.current = \(base\) => \{\s*const world = getInPlayWorldData\(\);/ },
+    { reader: 'the in-play world the snapshots read', source: snapshots, pattern: /const inPlayWorldNow = \(\) => inPlayWorldData\(play\.read\(\)\.gameData\.getWorldData\(\), readsNow\(\)\.inPlay\(\)\);/ },
+    { reader: 'Formaquestion Player View', source: snapshots, pattern: /buildPlayerView\(\{\s*world: inPlayWorldNow\(\)[^}]*isEntityOn: inPlay\.isEntityOn/ },
+    { reader: 'Formaquestion authored world', source: snapshots, pattern: /playerViewWorld\(inPlayWorldNow\(\), playerViewReach\(\)\)/ },
+    { reader: "Tool script's standalone state", source: snapshots, pattern: /const toolScriptSource = \(base: TurnCodeState \| null\): ToolScriptSource => \{\s*const world = inPlayWorldNow\(\);/ },
     { reader: 'script entities, runtime characters', source: turnLanding, pattern: /discovered: laterDiscovered\(reads\.discovered\(\)\)/ },
     { reader: 'script and pin entities, authored', source: read('src/lib/useResolvedWorld.ts'), pattern: /codeEntities = useMemo\(\(\) => \(\{ world: inPlay\.runningEntities, library: libraryOn \}\)/ },
     { reader: 'pins', source: read('src/lib/playPins.ts'), pattern: /world: \{ traits: world\.traits, traitGroups: world\.traitGroups, entities: inPlay\.runningEntities \}/ },

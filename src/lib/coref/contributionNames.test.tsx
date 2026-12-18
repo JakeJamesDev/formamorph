@@ -78,13 +78,13 @@ describe('the names a contribution sends', () => {
 
 // A source scan, since the game view is too large to mount: the send reads the cast the reading names clusters with.
 describe('the game view names a contribution from the resolved world', () => {
-  const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
+  const reader = readFileSync(join(process.cwd(), 'src/components/game/GameViewLayers.tsx'), 'utf8');
 
   it('passes the reading cast and the resolved persona', () => {
     const host = readFileSync(join(process.cwd(), 'src/components/game/MentionCardsHost.tsx'), 'utf8');
     expect(host).toMatch(/const allEntities = useAllEntities\(\);/);
     expect(host).toMatch(/entities: allEntities,\s*persona: persona\?\.entity,/);
-    expect(viewer).toMatch(/const allEntities = useMemo\(\s*\(\) => castWithDiscovered\(entities, /);
-    expect(viewer).toMatch(/cast: allEntities,/);
+    // The turn reading reads the same cast the cards host does.
+    expect(reader).toMatch(/export function TurnMentionReader\(\) \{[\s\S]*?const cast = useAllEntities\(\);[\s\S]*?useTurnMentionReadings\(\{[^}]*\bcast,/);
   });
 });

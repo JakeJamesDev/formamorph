@@ -127,6 +127,12 @@ export interface GameViewState {
   mentionPickBase: ReadonlySet<string>;
   /** The AI-context viewer's turns, the last 50. */
   debugTurns: DebugTurn[];
+  /** The right rail's tabs whose view changed while out of sight. */
+  rightDots: ReadonlySet<string>;
+  /** The tab the open right panel or drawer shows. */
+  shownRightTab: string | null;
+  /** Whether the right rail takes dots: the side is collapsed on a desktop layout. */
+  dotsWatching: boolean;
 }
 
 /** What the memory bar shows: the history numbers hold while a turn runs; the window and the reserve stay live. */
@@ -141,6 +147,7 @@ export interface MemoryReading {
 }
 
 const NO_PASSES: ReadonlySet<BackgroundPassKind> = new Set();
+const NO_DOTS: ReadonlySet<string> = new Set();
 
 export type GameViewStore = SliceStore<GameViewState>;
 
@@ -197,6 +204,9 @@ export const emptyGameView = (): GameViewState => ({
   bodyPicks: {},
   mentionPickBase: new Set(),
   debugTurns: [],
+  rightDots: NO_DOTS,
+  shownRightTab: null,
+  dotsWatching: false,
 });
 
 /** One mounted game's UI store. */

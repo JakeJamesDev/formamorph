@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import ModelStorageService from '@/services/ModelStorageService';
 import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaythroughStore } from '@/contexts/GameplayContext';
-import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { seededCharacterData } from '@/lib/legacyVrm';
 import { playedVrmPick, playVrmContext, resolvePlayedVrm } from '@/lib/vrmResolver';
 import type { ResolvedPersona } from '@/lib/persona';
@@ -33,19 +32,19 @@ const NO_LIBRARY: ReadonlySet<string> = new Set();
  * After each save load, once the persona has resolved, seed default customization for a save that holds
  * none while its played side has an Avatar pick.
  */
-export function useSeedAvatarOnSaveLoad(loads: number, ready: boolean, persona: ResolvedPersona | null): void {
+export function useSeedAvatarOnSaveLoad(loads: number, ready: boolean, personaNow: () => ResolvedPersona | null): void {
   const { entities, worldOverview } = useGameData();
-  const characterData = usePlaythroughSlice('characterData');
-  const { characterData: setCharacterData } = usePlaythroughStore().setters;
+  const store = usePlaythroughStore();
   const seededLoads = useRef(loads);
   useEffect(() => {
     if (!ready || loads === seededLoads.current) return;
     seededLoads.current = loads;
+    const characterData = store.get('characterData');
     const ctx = playVrmContext({
-      persona, entities, overview: worldOverview, characterData, libraryIds: NO_LIBRARY, deviceDefault: undefined,
+      persona: personaNow(), entities, overview: worldOverview, characterData, libraryIds: NO_LIBRARY, deviceDefault: undefined,
     });
     // The pick counts on its own: an empty library list resolves User's Default to no Avatar.
     const seeded = seededCharacterData(characterData, !!resolvePlayedVrm(ctx) || !!playedVrmPick(ctx));
-    if (seeded !== characterData) setCharacterData(seeded);
-  }, [loads, ready, persona, entities, worldOverview, characterData, setCharacterData]);
+    if (seeded !== characterData) store.setters.characterData(seeded);
+  }, [loads, ready, entities, worldOverview, store, personaNow]);
 }

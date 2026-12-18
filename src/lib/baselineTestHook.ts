@@ -13,8 +13,8 @@ type SendAction = (action: string) => Promise<void>;
  * DEV-only browser hook for the baseline test harness (`testing/baseline/harness`). Exposes
  * `window.__baseline` so an automation script can drive the fixed action script and read the AI-context dump
  * without fragile DOM waits:
- *   - `runScript(actions)` runs each action through the turn's send. Before the next one it waits for the view to
- *     commit the finished turn, so the effects between turns (the background passes) see it, as in play.
+ *   - `runScript(actions)` runs each action through the turn's send. Before the next one it waits for the store
+ *     to settle on the finished turn, so the watches between turns (the background passes) see it, as in play.
  *   - `getDebugTurns()` returns the current AI-context turns (the same array the Export button downloads).
  *   - `getNarrations()` returns each stored turn's id and narration, the text the Mention Reading reads.
  *   - `isTurnRunning()` and `isGameStarted()` let a script wait out a turn the game started on its own (an
@@ -23,23 +23,34 @@ type SendAction = (action: string) => Promise<void>;
  *     the ordered request sequence the turn emits, recorded at the request seam.
  *
  * `import.meta.env.DEV` guards the body, so production builds dead-code-eliminate it (no `__baseline` ships).
- * Call it after the view's effects that read a settled turn: effects run in order, so they have run by its own.
+ * It settles a microtask after the write, so a store watch that runs in the write's own microtask reads the turn first.
  */
 export function useBaselineTestHook(
   send: SendAction,
   run: Pick<RunControl, 'abortController'>,
   view: Pick<GameViewStore, 'get'>,
-  play: Pick<SliceAccess<PlaythroughState>, 'get'>,
-  rendered: { history: readonly ChatMessage[]; waiting: boolean },
+  play: Pick<SliceAccess<PlaythroughState>, 'get'> & { subscribe: (listener: () => void) => () => void },
 ): void {
-  // The history of the last commit with no turn running, and the waits on it.
+  // The history of the last settled write with no turn running, and the waits on it.
   const settledHistory = useRef<readonly ChatMessage[] | null>(null);
   const settleWaits = useRef(new Set<() => void>());
   useEffect(() => {
-    if (!import.meta.env.DEV || rendered.waiting) return;
-    settledHistory.current = rendered.history;
-    for (const check of [...settleWaits.current]) check();
-  });
+    if (!import.meta.env.DEV) return;
+    let queued = false;
+    const settle = () => {
+      queued = false;
+      if (play.get('isWaitingForAI')) return;
+      settledHistory.current = play.get('fullMessageHistory');
+      for (const check of [...settleWaits.current]) check();
+    };
+    settle();
+    // One settle per task, queued so the next send waits behind the watches the write queued.
+    return play.subscribe(() => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(settle);
+    });
+  }, [play]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;

@@ -25,7 +25,7 @@ interface Live {
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
   const gameplay = useTestGameplay();
   const { persona } = useResolvedWorld();
-  useSeedAvatarOnSaveLoad(gameplay.saveLoads, !gameplay.personaPending, persona);
+  useSeedAvatarOnSaveLoad(gameplay.saveLoads, !gameplay.personaPending, () => persona);
   expose({ gameplay, gameData: useGameData() });
   return null;
 };

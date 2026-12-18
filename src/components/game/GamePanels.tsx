@@ -224,6 +224,13 @@ export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick
   const calendar = useCalendar();
   const logEntries = usePlaythroughSlice('logEntries');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  // A new log line scrolls the log to its end once it has rendered; a remount keeps the reader's place.
+  const scrolledLog = useRef(logEntries);
+  useEffect(() => {
+    if (scrolledLog.current === logEntries) return;
+    scrolledLog.current = logEntries;
+    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [logEntries, logsEndRef]);
   // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
   // occasional wrong guess (a place read as a person) needs a way out.
   const {
@@ -1362,10 +1369,15 @@ const entityItems = (options: StatPanelOption[]) =>
     <SelectItem key={option.id} value={option.id}>{option.label}{option.you && <YouMark />}</SelectItem>
   ));
 
+/** The right rail with its change dots, which only it reads. */
+const DottedRail = (props: Omit<React.ComponentProps<typeof PanelRail>, 'side' | 'dots'>) => (
+  <PanelRail side="right" dots={useGameView('rightDots')} {...props} />
+);
+
 /** The unwrapped function, so the render guard counts inside the memo boundary. */
 export const RightPanelBody = ({
   onLocationClick,
-  collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+  collapsed, placement = 'docked', railOpen, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1373,10 +1385,6 @@ export const RightPanelBody = ({
   placement?: PanelPlacement;
   /** The rail's drawer is open, on the tab the panel shows. */
   railOpen?: boolean;
-  /** The rail tabs that show a change dot. */
-  railDots?: ReadonlySet<string>;
-  /** Told the tab the panel shows while it is open, and null when it closes or collapses to its rail. */
-  onShownTab?: (tab: string | null) => void;
   onRailOpen?: (tab: string) => void;
   onRailClose?: () => void;
   onLocationClick: () => void;
@@ -1670,15 +1678,17 @@ export const RightPanelBody = ({
     : currentLocation;
   const showsWeather = hasWeather(gameData?.worldOverview.weather);
 
+  // The open panel or drawer reports the tab it shows, so the rail's dot watch leaves that tab's changes alone.
+  const setShownRightTab = useGameViewSetter('shownRightTab');
   React.useEffect(() => {
-    if (collapsed || !onShownTab) return;
-    onShownTab(shownTab);
-    return () => onShownTab(null);
-  }, [collapsed, shownTab, onShownTab]);
+    if (collapsed) return;
+    setShownRightTab(shownTab);
+    return () => setShownRightTab(null);
+  }, [collapsed, shownTab, setShownRightTab]);
 
   if (collapsed) {
     return (
-      <PanelRail side="right" label={t(($) => $.play.panels.status)} tabs={statusTabs} openTab={railOpen ? shownTab : undefined} dots={railDots} onOpen={onRailOpen} onClose={onRailClose} />
+      <DottedRail label={t(($) => $.play.panels.status)} tabs={statusTabs} openTab={railOpen ? shownTab : undefined} onOpen={onRailOpen} onClose={onRailClose} />
     );
   }
 

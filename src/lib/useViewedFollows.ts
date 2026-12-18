@@ -73,14 +73,15 @@ export function useViewedLookFollow(readsOf: (state: PlayState) => PlayReads, wo
   }, [readsOf, world]);
 }
 
-/** Keeps the ambient sound of the Game View Store on the location on screen. */
-export function useAmbientSoundFollow(locations: readonly GameLocation[]): void {
+/** Keeps the ambient sound of the Game View Store on the in-play location on screen. */
+export function useAmbientSoundFollow(readsOf: (state: PlayState) => PlayReads, world: PlayWorld): void {
   const view = useGameViewStore();
   const viewedNow = useViewedNow();
   useFollow(() => {
     const { state, snapshot } = viewedNow();
     const id = snapshot?.locationId ?? state.currentLocation?.id;
+    const locations: readonly GameLocation[] = readsOf(state).inPlay().locations;
     const sound: SoundValue = locations.find((location) => location.id === id)?.ambientSound ?? null;
     view.set('ambientSound', sound);
-  }, [locations]);
+  }, [readsOf, world]);
 }

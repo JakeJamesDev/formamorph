@@ -6,7 +6,7 @@ import type { GameViewStore } from '@/lib/gameViewState';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { settleSides } from '@/test/sideMotion';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
-import type { PlayerStat } from '@/types';
+import type { PlayerStat, Trait, World } from '@/types';
 
 // The render guard. A wrapper counts each run of a panel's own function inside the memo boundary. A count
 // outside it rises on every game view render, so it could never read zero. A descendant's own render is not
@@ -35,14 +35,14 @@ vi.mock('@/components/game/GamePanels', async (importOriginal) => {
   };
 });
 
-// The weather foreground is a plain child of the game view's own JSX, so each run is one game view render.
-vi.mock('@/components/game/WeatherForeground', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/game/WeatherForeground')>();
+// The game view calls `useProvideGameActions` once in its own function, so each call is one game view render.
+vi.mock('@/contexts/GameActionsContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/contexts/GameActionsContext')>();
   return {
     ...actual,
-    WeatherForeground: (props: Parameters<typeof actual.WeatherForeground>[0]) => {
+    useProvideGameActions: (...args: Parameters<typeof actual.useProvideGameActions>) => {
       viewRuns.n += 1;
-      return actual.WeatherForeground(props);
+      return actual.useProvideGameActions(...args);
     },
   };
 });
@@ -60,6 +60,10 @@ vi.mock('@/lib/useIsMobile', async (original) => ({
 const bloat: PlayerStat = {
   id: 'bloat', name: 'Bloat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
 } as PlayerStat;
+const keen: Trait = { id: 'keen', name: 'Keen', modifiers: [], playerToggle: true };
+const world = (): World => ({ ...harborWorld({ stats: [bloat] }), traits: [keen] });
+/** Switches the held trait off, or back on. */
+const toggleKeen = (ids: string[]) => (ids.includes(keen.id) ? ids.filter((id) => id !== keen.id) : [...ids, keen.id]);
 
 let live: TestGameplay | null = null;
 let view: GameViewStore | null = null;
@@ -142,7 +146,7 @@ interface Write {
   name: string;
   write: () => void;
   owed: Record<Panel, number>;
-  /** The renders the game view's own function owes: one on a slice its render reads, none on the rest. */
+  /** The renders the game view's own function owes; it reads no playthrough slice in its render. */
   view?: number;
 }
 const NONE = { left: 0, middle: 0, right: 0 };
@@ -163,9 +167,12 @@ const WRITES: Write[] = [
   { name: 'isFlashing', write: () => gameplay().setIsFlashing(!gameplay().isFlashing), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'sceneImageProgress', write: () => gameplay().setSceneImageProgress(Math.random()), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'itemRedos', write: () => gameplay().setItemRedos({ ...gameplay().itemRedos }), owed: { left: 0, middle: 0, right: 1 } },
-  { name: 'gameTime', write: () => gameplay().setGameTime(gameplay().gameTime + 60), owed: { left: 1, middle: 0, right: 1 }, view: 1 },
-  { name: 'globalStats', write: () => gameplay().setGlobalStats((stats) => stats.map((s) => ({ ...s, value: s.value + 1 }))), owed: { left: 1, middle: 1, right: 1 }, view: 1 },
-  { name: 'fullMessageHistory', write: () => gameplay().setFullMessageHistory((history) => [...history]), owed: { left: 1, middle: 1, right: 1 }, view: 1 },
+  { name: 'gameTime', write: () => gameplay().setGameTime(gameplay().gameTime + 60), owed: { left: 1, middle: 0, right: 1 } },
+  { name: 'globalStats', write: () => gameplay().setGlobalStats((stats) => stats.map((s) => ({ ...s, value: s.value + 1 }))), owed: { left: 1, middle: 1, right: 1 } },
+  { name: 'fullMessageHistory', write: () => gameplay().setFullMessageHistory((history) => [...history]), owed: { left: 1, middle: 1, right: 1 } },
+  // A trait change: the Body picks follow it in the Game View Store, not in a game view render. The Left and Right
+  // panels resolve names under the traits in force (`useResolvedWorld`); the Middle panel reads no trait.
+  { name: 'trait change (disabledTraitIds)', write: () => gameplay().setDisabledTraitIds(toggleKeen), owed: { left: 1, middle: 0, right: 1 } },
 ];
 
 describe('the panel render guard', () => {
@@ -185,7 +192,7 @@ describe('the panel render guard', () => {
     it(`counts each panel's own renders per write, ${layout}`, async () => {
       device.mobile = mobile;
       mountedAt = Date.now();
-      renderGameViewer(harborWorld({ stats: [bloat] }), { inGameplay: <Probe /> });
+      renderGameViewer(world(), { inGameplay: <Probe />, initialTraits: [keen.id] });
       await screen.findByPlaceholderText(/Type your action/);
       await waitFor(() => expect(live).not.toBeNull());
       await arrange();

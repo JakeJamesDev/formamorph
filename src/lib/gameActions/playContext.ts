@@ -32,18 +32,33 @@ export interface PlayInputs {
 /** The play context: the current `PlayInputs`, read when an action runs. One per mounted game. */
 export interface PlayContext {
   read: () => PlayInputs;
+  /** Calls `listener` after a set that changed an input; returns the stop. */
+  subscribe?: (listener: () => void) => () => void;
 }
+
+const sameInputs = (a: PlayInputs, b: PlayInputs): boolean =>
+  (Object.keys(a) as (keyof PlayInputs)[]).every((key) => Object.is(a[key], b[key]));
 
 /** The context and the setter that keeps it current. */
 export const createPlayContext = (): { play: PlayContext; set: (inputs: PlayInputs) => void } => {
   let inputs: PlayInputs | null = null;
+  const listeners = new Set<() => void>();
   return {
     play: {
       read: () => {
         if (!inputs) throw new Error('The play context is read before the game view mounted');
         return inputs;
       },
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+      },
     },
-    set: (next) => { inputs = next; },
+    set: (next) => {
+      // Equal inputs keep the held object, so a watch keyed on `read()` sees no change.
+      if (inputs && sameInputs(inputs, next)) return;
+      inputs = next;
+      for (const listener of [...listeners]) listener();
+    },
   };
 };

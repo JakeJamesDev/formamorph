@@ -25,7 +25,7 @@ const seededOn = (entities: Partial<Entity>[]) => {
   const setCharacterData = vi.fn();
   contexts.entities = entities;
   contexts.setCharacterData = setCharacterData;
-  const { rerender } = renderHook(({ loads }) => useSeedAvatarOnSaveLoad(loads, true, null), { initialProps: { loads: 0 } });
+  const { rerender } = renderHook(({ loads }) => useSeedAvatarOnSaveLoad(loads, true, () => null), { initialProps: { loads: 0 } });
   rerender({ loads: 1 });
   return setCharacterData;
 };

@@ -44,6 +44,7 @@ import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import { resolveConnectionHints, resolveDictionaryEntryNames, resolveLocationNames, resolveStatNames } from '@/lib/resolveWorldNames';
 import { worldNameExclusions } from '@/lib/characterCandidates';
 import { loreEntries, playthroughBooks } from '@/lib/loreToggles';
+import { resolveOpeningText, type OpeningOverrides } from '@/lib/libraryPlaceholders';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess } from '@/lib/sliceStore';
 import type { SandboxMemory } from '@/lib/statCodeExecutor';
@@ -428,7 +429,13 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const resolvers = (on: InPlayWorld = inPlay()) => {
     const set = pinSet(on);
     const personaName = personaNameOf(state.personaRef, world.playEntities, context.libraryPersona, session, set.world);
-    return { pinSet: set, ...pinResolversOf(set, personaName, session) };
+    const base = pinResolversOf(set, personaName, session);
+    return {
+      pinSet: set, ...base,
+      /** Resolves under pins the store does not hold yet, as a write that applies traits and logs in one pass reads them. */
+      resolveWith: (extraPins: Record<string, string>, text: string) => base.resolveFor({ ...set.world, ...extraPins }, text),
+      resolveOpening: (text: string, over: OpeningOverrides = {}) => resolveOpeningText(text, session, set.world, personaName, over),
+    };
   };
   const namesOf = (on: InPlayWorld = inPlay()) => {
     const at = resolvers(on);

@@ -483,6 +483,18 @@ export const useStatDeltaBars = (): StatDeltas => {
   return value;
 };
 
+/** The bar delta calls alone; their value holds still while the deltas change. */
+export type StatDeltaCalls = Pick<StatDeltas, 'settle' | 'drain' | 'drop' | 'timeChips' | 'clear'>;
+const StatDeltaCallsContext = createContext<StatDeltaCalls | null>(null);
+
+/** The bar delta calls, for a reader that shows no delta. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const useStatDeltaCalls = (): StatDeltaCalls => {
+  const value = useContext(StatDeltaCallsContext);
+  if (!value) throw new Error('useStatDeltaCalls must be used within a GameplayProvider');
+  return value;
+};
+
 /** Provides the game's stores, its calls (see `useGameplay`) and the owners the stores cannot hold; terminates the
  *  save-conversion worker on unmount. */
 export const GameplayProvider = ({ children }: { children: ReactNode }) => {
@@ -492,18 +504,22 @@ export const GameplayProvider = ({ children }: { children: ReactNode }) => {
   const libraryPersona = useProvideLibraryPersona(store);
   usePlayFollowers(store);
   const statDeltas = useProvideStatDeltas(store);
-  const value = useProvideGameplay(store, viewStore, statDeltas.clear);
+  const { settle, drain, drop, timeChips, clear } = statDeltas;
+  const statDeltaCalls = useMemo(() => ({ settle, drain, drop, timeChips, clear }), [settle, drain, drop, timeChips, clear]);
+  const value = useProvideGameplay(store, viewStore, clear);
 
   return (
     <PlaythroughStoreContext.Provider value={store}>
       <GameViewStoreContext.Provider value={viewStore}>
         <LibraryPersonaContext.Provider value={libraryPersona}>
           <StatDeltasContext.Provider value={statDeltas}>
-            <TtsEngineContext.Provider value={ttsEngine}>
-              <GameplayContext.Provider value={value}>
-                {children}
-              </GameplayContext.Provider>
-            </TtsEngineContext.Provider>
+            <StatDeltaCallsContext.Provider value={statDeltaCalls}>
+              <TtsEngineContext.Provider value={ttsEngine}>
+                <GameplayContext.Provider value={value}>
+                  {children}
+                </GameplayContext.Provider>
+              </TtsEngineContext.Provider>
+            </StatDeltaCallsContext.Provider>
           </StatDeltasContext.Provider>
         </LibraryPersonaContext.Provider>
       </GameViewStoreContext.Provider>
