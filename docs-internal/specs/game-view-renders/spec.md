@@ -1,7 +1,7 @@
 # Spec: Game View Renders
 
-Status: done
-Status note: 2026-12-18 · tickets 01–17 · last landing 0c6c4e8b0. Review fixes in 56c147815. 3 gaps and 91 mutant-survivor lines deferred to the backlog. Gates green on 2026-12-18.
+Status: ready-for-agent
+Status note: 2026-12-18 · reopened for tickets 18–19 (Q46). Tickets 01–17 closed in c63ed2f61.
 Spec session: game-view-renders — spec
 
 > Revised 2026-12-17 from an adversarial review (claims A1 to A20) and its mediation. The owner settled the three reopened rulings as Q22 to Q24 and confirmed the handshake change as Q25.
@@ -92,6 +92,7 @@ Q7 and Q11 were not asked. An amendment names the review claim whose evidence re
 | Q43 | (ticket 13 question) The view's derived memos become call-time play reads; only a value that a panel or the view renders becomes a Game View Store field, written by one store subscription. The `latest()` delegate, its binding argument and the family refresh go; the port proxies for render-scoped members stay. One guarded store subscription in the Game Actions provider replaces the cleanup-between-turns effect, so a load and an edit keep their cleanup. |
 | Q44 | (user, after ticket 13's triage) One more ticket, 17, finishes the game view's zero-render bar: the Tools and Help snapshots read the stores at call time first, then the composite hook reads leave the render, with the `bodyPicks` subscription beside them. The type import from components (ticket 13's AC7) is dropped: it is type-only and would churn nine save-type snapshots. |
 | Q45 | (user, on ticket 17's question) Zero view renders on clock and stat writes needs the backdrop and weather out of the view, which Out of Scope excluded; the user moved them into scope. The backdrop and the weather layers become one component over their own slices; each dialog with store-derived props gets a small wrapper; the layout stays. The view drops the resolved-world hook and reads names at call time. The rail's change dots move to a Game Actions watch that keeps the dot set in a Game View Store field. The render guard counts view renders at the Game Actions provider. |
+| Q46 | (user, after the choices-handoff diagnosis, 2026-12-18) The narration-to-choices handoff drops frames: 2–4 at the choices request and about 10 at the landing. Two more tickets fix it. Ticket 18 moves the `debugTurns` read into the AI Context dialog; this reopens the row in ticket 17's Landed table that kept it in the view, on new evidence (60 → 42 ms React at the request). Ticket 19 removes the landing's `GameplayProvider` and `SettingsProvider` writes. |
 
 ## User Stories
 
