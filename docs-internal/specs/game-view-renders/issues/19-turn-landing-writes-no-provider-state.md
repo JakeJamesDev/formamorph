@@ -1,6 +1,6 @@
 # 19: The Turn Landing Writes No Provider State
 
-Status: ready-for-human
+Status: done
 Blocked by: None (17 is done)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

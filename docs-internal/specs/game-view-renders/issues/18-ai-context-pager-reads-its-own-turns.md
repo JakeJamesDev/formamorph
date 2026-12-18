@@ -1,6 +1,6 @@
 # 18: AI Context Pager Reads Its Own Turns
 
-Status: ready-for-human
+Status: done
 Blocked by: None (17 is done)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

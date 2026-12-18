@@ -723,6 +723,9 @@ One line per gap, newest last:
 - 2026-12-16 · playthrough-store · src/lib/turnPipeline/turnLanding.ts:322,410,694 · 3 ArrowFunction mutants survive in lines the effort changed.
 - 2026-12-18 · game-view-renders · Seam 1 ("re-add … one whole-state read and watch it fail") · No ticket ran the whole-state bite proof on the render guard; only the inline-arrow bite ran.
 - 2026-12-18 · game-view-renders · Q13 ("a port that holds effects only") · The send's port still hands over five reads from the view (start settings, opening weather flag, Tool script source, saved game state, opening redraw).
+- 2026-12-18 · game-view-renders · Q46 ("0 game view renders, in all three layouts") · Ticket 19's turn-landing guard runs in the desktop docked layout only.
+- 2026-12-18 · game-view-renders · src/lib/useStatDeltas.ts:109 · 1 ArrayDeclaration mutant survives in lines the effort changed.
+- 2026-12-18 · game-view-renders · src/lib/sliceStore.ts:53 · 1 ArrowFunction mutant survives in lines the effort changed.
 - 2026-12-18 · game-view-renders · Q43 ("One guarded store subscription in the Game Actions provider") · The between-turns cleanup watch is a GameViewer effect, not a subscription in the Game Actions provider.
 - 2026-12-18 · game-view-renders · src/lib/gameActions/betweenTurnsCleanup.ts:33 · 1 ConditionalExpression mutant survives in lines the effort changed.
 - 2026-12-18 · game-view-renders · src/lib/gameActions/betweenTurnsCleanup.ts:39 · 1 BooleanLiteral mutant survives in lines the effort changed.
