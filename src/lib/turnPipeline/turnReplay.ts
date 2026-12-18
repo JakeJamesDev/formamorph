@@ -42,6 +42,7 @@ import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook
 import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type StatRerollEffects, type TurnLanding } from './turnLanding';
 import type { DraftLanding, LandStep, LandTarget } from './landTarget';
 import { optionFollowingTarget, type RunningTurn, type RunningTurnEnd } from './runningTurn';
+import { isChainStopped } from '@/lib/scriptChainPace';
 import type {
   AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
   RuntimeItem, WeatherKind, WorldOptionValues,
@@ -441,7 +442,7 @@ async function replayQuietlyToAfter(
     onWrites?: (writes: StatCodeTurnResult['optionWrites']) => void,
   ): Promise<TurnCodeState | null> => {
     const ran = run && await replayQuietly(port.script, run, {
-      ...input, over,
+      ...input, over, stop: () => signal.aborted,
       held: {
         items, runtimeItems: port.runtimeItems(), now: frame.effectTime ?? port.gameTime(),
         settleWorld: (held: HeldItems) => port.settleWorldOf(worldHolding(port.gatedWorld(), held, sentOptions)),
@@ -583,7 +584,7 @@ export async function rerunChoiceScripts(
       entityTurn, thresholdStats: thresholdStatsOf(port, preTurn, view.startLocation?.id, optionValues), triggers: afterTriggers,
     },
   );
-  const ran = run && await replayQuietly(port.script, run, { over: base, choicesOnly: true });
+  const ran = run && await replayQuietly(port.script, run, { over: base, choicesOnly: true, stop: () => signal.aborted });
   if (!ran) return { ran: false };
   return ran.result.choices ? { ran: true, changed: true, choices: ran.result.choices } : { ran: true, changed: false };
 }
@@ -678,7 +679,11 @@ async function replayLandedToAfter(
       gates: gatesOver(settled ?? over, land.liveItems().instances, optionValues), optionValues: outputOptions,
     }, startRun(over, over.globalStats ?? stats, 'before', { deltaHours: 0, elapsedHours: port.runClock(), calendar }));
     // Executed and landed apart, so a run that throws fails the re-roll as the live call did.
-    const called = call && await executeReplayRun(call, { prompts: land.callPrompts, replayed: [write], triggersOnly: true });
+    const called = call && await executeReplayRun(call, { prompts: land.callPrompts, replayed: [write], triggersOnly: true, stop: () => signal.aborted })
+      .catch((error: unknown) => {
+        if (isChainStopped(error)) return null;
+        throw error;
+      });
     if (signal.aborted) return null;
     if (!call || !called) continue;
     const landed = landScriptRun(port.script, call, called, { mode: 'replay' });

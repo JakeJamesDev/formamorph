@@ -4,6 +4,7 @@ import type { SentenceRewrite } from './aiRequest/narrationRewrite';
 import { filledScriptsAt } from './scripts';
 import { noticeHost, silentPrompts } from './scriptPrompts';
 import type { ScriptImageTell } from './scriptTells';
+import { isChainStopped } from './scriptChainPace';
 import {
   afterRun, chainedResult, runStatCodeTurn, timingStartOf, withSwitchRuns, type ReplayedTrigger, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from './statCodeTurn';
@@ -84,8 +85,15 @@ export function openOutputRun(
       onToast: () => {},
       onShow: ({ mediaId, size, wrap }) => { showed.push({ image: mediaId, size, wrap, sentence: index, timing: 'output' }); },
     });
-    const step = await runStatCodeTurn({ ...now, timing: 'output', narration, triggers: triggers?.(), timingStart: began, prompts });
-    if (mine !== round) return sentence;
+    const retracted = () => mine !== round;
+    let step: StatCodeTurnResult;
+    try {
+      step = await runStatCodeTurn({ ...now, timing: 'output', narration, triggers: triggers?.(), timingStart: began, prompts, stop: retracted });
+    } catch (error) {
+      if (isChainStopped(error)) return sentence;
+      throw error;
+    }
+    if (retracted()) return sentence;
     if (showed.length) {
       shows = [...shows, ...showed];
       onShows?.(shows);

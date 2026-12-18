@@ -6,6 +6,7 @@ import type { DraftLanding } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
 import type { EntityHides, GameState, ImageAttachment } from '@/types';
+import { createOutsideActions, type OutsideActions } from './outsideActions';
 
 /** A queued scene image click: the turn to draw and how. */
 export interface PendingSceneImage { turnId: string; tags?: string; tagsOnly?: boolean }
@@ -89,6 +90,8 @@ export interface RunControl {
   newPlaythrough: Handle<boolean>;
   /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
   openingAction: Handle<string>;
+  /** The panel actions that wait while a Script Landing runs (Q6). */
+  outsideActions: OutsideActions;
 }
 
 export const createRunControl = (): RunControl => ({
@@ -123,4 +126,5 @@ export const createRunControl = (): RunControl => ({
   initialState: { current: null },
   newPlaythrough: { current: false },
   openingAction: { current: '' },
+  outsideActions: createOutsideActions(),
 });

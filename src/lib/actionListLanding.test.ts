@@ -11,6 +11,7 @@ import { NO_STAT_DELTAS, type StatDeltaState } from '@/lib/statDeltaState';
 import type { CharacterData, PlayerStat } from '@/types';
 import { YOU } from '@/lib/inventory/panelOp';
 import { optionValueRef } from '@/lib/worldOptions';
+import { createOutsideActions } from '@/lib/gameActions/outsideActions';
 import { INSTANCES, START_STATS, asRook, lit, harbor, listFixture, market, note, noteKey, type ListFixture } from '@/test/actionListLandingFixture';
 
 const gem = { key: actionItemKey({ kind: 'item', itemId: 'gem' }), name: 'Gem' };
@@ -221,5 +222,100 @@ describe('an undo whose snapshot cannot be read', () => {
     fixture.runner.undo();
     expect(fixture.calls).toContain('restoreFailed');
     expect(strengthOf(fixture.state())).toBe(9);
+  });
+});
+
+describe('panel actions while a Script Landing holds them (Q6)', () => {
+  const statEdit: ActionInput = { kind: 'stat', stat: { id: 'strength', name: 'Strength' }, from: 6, to: 9 };
+  const drop: ActionInput = {
+    kind: 'drop', item: gem, quantity: 1, place: 'harbor', op: { kind: 'transfer', instanceId: 'c-gem', to: { kind: 'location', id: 'harbor' }, quantity: 1 },
+  };
+  const equip: ActionInput = { kind: 'equip', item: sword, instanceId: 'c-sword', op: { kind: 'equip', instanceId: 'c-sword' } };
+
+  it('queue a stat edit, an inventory write and an equip, then land them in click order once the landing ends', async () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({}, { outsideActions: outside });
+    const before = items(fixture.state());
+    const release = outside.hold();
+    expect([statEdit, drop, equip].map((act) => fixture.runner.act(act))).toEqual(['queued', 'queued', 'queued']);
+    expect(strengthOf(fixture.state())).toBe(6);
+    expect(items(fixture.state())).toEqual(before);
+    expect(fixture.state().actionList).toEqual([]);
+
+    release();
+    await idle(fixture);
+    expect(fixture.state().actionList.map((entry) => entry.facts.kind)).toEqual(['stat', 'drop', 'equip']);
+    expect(strengthOf(fixture.state())).toBe(9);
+    const after = items(fixture.state());
+    expect(after.find((c) => c.id === 'c-sword')?.equipped).toBeDefined();
+    expect(after.find((c) => c.id === 'c-gem')?.quantity).toBe(1);
+  });
+
+  it('queue an undo and an unlisted write the same way', async () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({}, { outsideActions: outside });
+    fixture.runner.act(statEdit);
+    const release = outside.hold();
+    let started = false;
+    expect(fixture.runner.undo()).toBeNull();
+    expect(fixture.runner.runUnlisted(() => { started = true; return undefined; })).toBe(true);
+    expect([strengthOf(fixture.state()), started]).toEqual([9, false]);
+    release();
+    expect([strengthOf(fixture.state()), started]).toEqual([6, true]);
+  });
+
+  it('keep click order when a new landing holds them while an earlier one’s runs go on', async () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({}, { outsideActions: outside });
+    let release = outside.hold();
+    expect([drop, statEdit, equip].map((act) => fixture.runner.act(act))).toEqual(['queued', 'queued', 'queued']);
+    release();
+    release = outside.hold();
+    await idle(fixture);
+    expect(fixture.state().actionList.map((entry) => entry.facts.kind)).toEqual(['drop']);
+    release();
+    await idle(fixture);
+    expect(fixture.state().actionList.map((entry) => entry.facts.kind)).toEqual(['drop', 'stat', 'equip']);
+  });
+
+  it('drop what waits when a loaded save replaces the play, though the old landing lets go after', async () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({}, { outsideActions: outside });
+    const releaseOld = outside.hold();
+    expect(fixture.runner.act(statEdit)).toBe('queued');
+    outside.clear();
+    releaseOld();
+    await idle(fixture);
+    expect(fixture.state().actionList).toEqual([]);
+    // The new play's first click, which nothing holds, runs alone.
+    expect(fixture.runner.act(drop)).toBe('landed');
+    await idle(fixture);
+    expect(fixture.state().actionList.map((entry) => entry.facts.kind)).toEqual(['drop']);
+    expect(strengthOf(fixture.state())).toBe(6);
+  });
+
+  it('drop what waits when a loaded save replaces the play, and queue the new play’s clicks alone', async () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({}, { outsideActions: outside });
+    const releaseOld = outside.hold();
+    expect(fixture.runner.act(statEdit)).toBe('queued');
+    outside.clear();
+    const release = outside.hold();
+    expect(fixture.runner.act(equip)).toBe('queued');
+    // The old play's landing stops at its next yield and lets go.
+    releaseOld();
+    release();
+    await idle(fixture);
+    expect(fixture.state().actionList.map((entry) => entry.facts.kind)).toEqual(['equip']);
+    expect(strengthOf(fixture.state())).toBe(6);
+  });
+
+  it('still refuse while the AI runs, as the live turn holds the panels anyway', () => {
+    const outside = createOutsideActions();
+    const fixture = listFixture({ isWaitingForAI: true }, { outsideActions: outside });
+    const release = outside.hold();
+    expect(fixture.runner.act(statEdit)).toBe('refused');
+    release();
+    expect(strengthOf(fixture.state())).toBe(6);
   });
 });

@@ -3,6 +3,7 @@ import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { ChatMessage } from '@/types';
 import { pageHistoryOver } from './pageHistoryActions';
+import { createOutsideActions } from './outsideActions';
 
 const turns = (count: number): ChatMessage[] =>
   Array.from({ length: count * 2 }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `m${i}` }) as ChatMessage);
@@ -32,5 +33,20 @@ describe('page and history actions', () => {
     playStore.set('fullMessageHistory', turns(5));
     actions.handlePageChange(4);
     expect(viewStore.get('userPage')).toBe(4);
+  });
+
+  it('turns the page after the panel actions a Script Landing holds, in click order (Q6)', () => {
+    const outsideActions = createOutsideActions();
+    const playStore = createPlaythroughStore({ ...emptyPlaythrough(), fullMessageHistory: turns(4) });
+    const viewStore = createGameViewStore();
+    const actions = pageHistoryOver({ playStore, viewStore, outsideActions });
+    const release = outsideActions.hold();
+    const pageAtClick: (number | null)[] = [];
+    outsideActions.run(() => { pageAtClick.push(viewStore.get('userPage')); });
+    actions.handlePageChange(2);
+    expect(viewStore.get('userPage')).toBeNull();
+    release();
+    expect(pageAtClick).toEqual([null]);
+    expect(viewStore.get('userPage')).toBe(2);
   });
 });

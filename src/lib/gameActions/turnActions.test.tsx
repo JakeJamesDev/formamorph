@@ -6,7 +6,8 @@ import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnCh
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sseTokens, sseResponse } from '@/test/aiTextFixtures';
 import { committedTurn, hanging, laterEndpoint, setupTurnActions as setup, startEndpoint } from '@/test/turnActionsFixture';
-import type { ChatMessage, Script } from '@/types';
+import { yieldAfterRun } from '@/test/chainPace';
+import type { ChatMessage, PlayerStat, Script } from '@/types';
 
 // The turn end waits out the action row's open time; these tests read the order, not the timing.
 beforeAll(() => setTurnChromeEnterMsForTests(0));
@@ -33,6 +34,42 @@ describe('a send', () => {
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.run.abortController.current).toBeNull();
     expect(t.run.runningTurn.current).toBeNull();
+  });
+
+  it('waits behind the panel actions a Script Landing holds, then sends (Q6)', async () => {
+    const t = setup();
+    const release = t.run.outsideActions.hold();
+    const waitingAtClick: boolean[] = [];
+    t.run.outsideActions.run(() => { waitingAtClick.push(t.playStore.get('isWaitingForAI')); });
+    const sending = t.actions.send('I wave.');
+    await Promise.resolve();
+    expect(t.playStore.get('isWaitingForAI')).toBe(false);
+    expect(t.sent).toEqual([]);
+    release();
+    await sending;
+    expect(waitingAtClick).toEqual([false]);
+    expect(t.viewStore.get('committedTurns')).toBe(1);
+  });
+
+  it('sends at once while a Script Landing holds with no click queued', async () => {
+    const t = setup();
+    const release = t.run.outsideActions.hold();
+    const sending = t.actions.send('I wave.');
+    expect(t.playStore.get('isWaitingForAI')).toBe(true);
+    await sending;
+    expect(t.viewStore.get('committedTurns')).toBe(1);
+    release();
+  });
+
+  it('sends nothing when a loaded save replaces the play it waited in', async () => {
+    const t = setup();
+    t.run.outsideActions.hold();
+    t.run.outsideActions.run(() => {});
+    const sending = t.actions.send('I wave.');
+    t.run.outsideActions.clear();
+    await sending;
+    expect(t.sent).toEqual([]);
+    expect(t.viewStore.get('committedTurns')).toBe(0);
   });
 
   it('sends every request of its turn to the endpoint it started on after a Settings change mid-turn', async () => {
@@ -162,6 +199,24 @@ describe('Stop while the turn lands', () => {
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.run.abortController.current).toBeNull();
+  });
+
+  it('runs the After chain on through the yield a Stop lands in, and commits every script’s write', async () => {
+    const count: PlayerStat = {
+      id: 'count', name: 'Count', type: 'number', description: '', min: 0, max: 10, value: 0, regen: 0, descriptors: [],
+    };
+    const bump = (id: string): Script => ({ id, timing: 'after', code: 'stats.Count.value += 1;' });
+    let t: ReturnType<typeof setup> | null = null;
+    t = setup({
+      stats: [count], scripts: [bump('a0'), bump('a1'), bump('a2')],
+      chainPace: () => yieldAfterRun(1, () => { if (t!.playStore.get('isWaitingForAI')) t!.actions.abortGeneration(); }),
+    });
+    await t.actions.send('I wave.');
+
+    expect(t.playStore.get('globalStats').find((s) => s.id === 'count')?.value).toBe(3);
+    expect(t.playStore.get('gameStates')).toHaveLength(2);
+    expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.playStore.get('isWaitingForAI')).toBe(false);
   });
 });
 

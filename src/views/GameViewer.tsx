@@ -12,6 +12,7 @@ import { gatePick } from '@/lib/inPlayGates';
 import { scoped } from '@/lib/scope';
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
+import { preloadEnginesFor } from '@/lib/sandboxPreload';
 import {
 } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
@@ -339,6 +340,7 @@ const GameViewerView = ({
     stats: worldStats,
     traitGroups: worldTraitGroups,
     worldTools,
+    worldScripts,
     items: worldItems,
     slots: worldSlots,
     bodies: worldBodies,
@@ -356,6 +358,12 @@ const GameViewerView = ({
     getWorldData,
     playEntities: authoredEntities,
   } = useGameData();
+  // The first turn pays no QuickJS load: the engines its Scripts need load as the game mounts.
+  useEffect(() => {
+    preloadEnginesFor({
+      scripts: worldScripts, stats: worldStats, traits: authoredTraits, items: worldItems, effects: worldEffects, tools: worldTools, entities: authoredEntities,
+    });
+  }, [worldScripts, worldStats, authoredTraits, worldItems, worldEffects, worldTools, authoredEntities]);
 
   // World README popup — shown once on entry (new game or save load) when the world has README text and
   // its per-world "show readme" flag is on. The flag is shared with the main-menu "Show Readme" toggle.
@@ -1107,7 +1115,10 @@ const GameViewerView = ({
    *  toasts once on failure (see autosaveGame). */
   const autosaveTurn = () => {
     if (!autosaveEnabled) return;
-    void autosaveGame(worldOverview.name, worldId ? String(worldId) : undefined, pageCount(playStore.get('fullMessageHistory').length), autosaveSlots);
+    // It waits for a Script Landing in progress, as a menu save does (Q6).
+    void runControl.outsideActions.idle().then((drained) => drained && autosaveGame(
+      worldOverview.name, worldId ? String(worldId) : undefined, pageCount(playStore.get('fullMessageHistory').length), autosaveSlots,
+    ));
   };
 
   const [pendingTurnNonce, setPendingTurnNonce] = useState(0);
@@ -2078,14 +2089,16 @@ const GameViewerView = ({
   };
 
   // Menu save/load handlers, extracted so the desktop (header) and mobile (tab-row) MenuModal instances share them.
+  // A save waits for a Script Landing in progress, so it records the state after it (Q6).
   const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) =>
-    saveGame(name, worldOverview.name, worldId ? String(worldId) : undefined, opts?.overwriteId, {
+    runControl.outsideActions.idle().then((drained) => drained && saveGame(name, worldOverview.name, worldId ? String(worldId) : undefined, opts?.overwriteId, {
       includeSceneImages: opts?.includeSceneImages,
-    });
+    }));
   /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
   const abandonPlay = () => {
     playControllerRef.current?.abort();
     playControllerRef.current = null;
+    runControl.outsideActions.clear();
     rerollRef.current?.abandon();
     choicesRerollRef.current?.abandon();
     abortControllerRef.current?.abort();
@@ -2174,7 +2187,7 @@ const GameViewerView = ({
   const [gameActions] = useState((): GameActions => ({
     turn: { handleSendAction, handleKeyPress, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
     sceneImage: sceneImage.actions,
-    pageHistory: pageHistoryOver({ playStore, viewStore }),
+    pageHistory: pageHistoryOver({ playStore, viewStore, outsideActions: runControl.outsideActions }),
     clockPanel: clockPanelOver({ playStore, viewStore, port: { reportWeather }, play, run: runControl }),
     narrationTools,
   }));

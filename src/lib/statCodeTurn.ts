@@ -12,7 +12,8 @@ import {
   type StatTurnInputs, type StatWrite, type SandboxTurn, type SandboxOpening, type TraitWrite, type ValueAndMax, type SandboxMemory, type SandboxPlace, type WorldWrites,
   type SandboxMedia, type SandboxWeather,
 } from './statCodeExecutor';
-import { hookSliceRecorder, sliceRecorder } from './devScriptSlices';
+import { hookSliceRecorder, sliceRecorder, type ChainSlices } from './devScriptSlices';
+import { browserPace, ScriptChainStopped, type ChainPace } from './scriptChainPace';
 import { mergeWorldWrites } from './worldWrites';
 import { withWorldWrites } from './chainedWorld';
 import { applyInventoryOps, type ItemUse, type InventoryOp, type InventoryResult, type ItemScriptEvent } from './inventory';
@@ -231,6 +232,35 @@ export interface StatCodeTurn {
   effectTick?: EffectTick;
   /** How a script's inventory writes apply, before the next script runs. */
   inventory: InventoryStep;
+  /** The chain's yield port. Absent ⇒ the browser's. */
+  pace?: ChainPace;
+  /** Read at each yield: true stops the chain there, and it throws {@link ScriptChainStopped}. */
+  stop?: () => boolean;
+  /** The chain this run belongs to, which a nested run shares. Set by the chain itself. */
+  chainLoop?: ChainLoop;
+}
+
+/** One top-level chain's pace and stop, shared by its nested runs. */
+interface ChainLoop {
+  pace: ChainPace;
+  stop?: () => boolean;
+  /** DEV only: the slice recorder's handle. */
+  slices?: ChainSlices;
+  ended: boolean;
+}
+
+/** Runs `run` as one Script Chain: the chain `turn` already belongs to, else a new one over its pace and stop. */
+async function inChain<T>(turn: StatCodeTurn, run: (turn: StatCodeTurn) => Promise<T>): Promise<T> {
+  if (turn.chainLoop && !turn.chainLoop.ended) return run(turn);
+  if (import.meta.env.DEV) hookSliceRecorder();
+  const slices = import.meta.env.DEV ? sliceRecorder.begin(turn.timing ?? 'after') : undefined;
+  const chainLoop: ChainLoop = { pace: turn.pace ?? browserPace(), ...(turn.stop && { stop: turn.stop }), ...(slices && { slices }), ended: false };
+  try {
+    return await run({ ...turn, chainLoop });
+  } finally {
+    chainLoop.ended = true;
+    slices?.end();
+  }
 }
 
 /** One Item Instance event and its item, with the item's name as the player reads it. */
@@ -721,10 +751,13 @@ function withActionItems(result: StatCodeTurnResult, { log, itemUses, offByBody 
 /** Run one timing's scripts over one turn in the sandbox. Each script's trait switches and inventory writes fire their
  *  runs at once, before the next script (Q5). An `output` run's fire with the After batch instead, where its writes
  *  apply (Q42). */
-export const runStatCodeTurn = (turn: StatCodeTurn): Promise<StatCodeTurnResult> => runScripts(turn);
+export const runStatCodeTurn = (turn: StatCodeTurn): Promise<StatCodeTurnResult> => inChain(turn, (chained) => runScripts(chained));
 
 /** An `output` run's `result` with the runs its switches and inventory writes fire, as one result over `turn`. */
-export async function withSwitchRuns(turn: StatCodeTurn, result: StatCodeTurnResult): Promise<StatCodeTurnResult> {
+export const withSwitchRuns = (turn: StatCodeTurn, result: StatCodeTurnResult): Promise<StatCodeTurnResult> =>
+  inChain(turn, (chained) => switchRunsAfter(chained, result));
+
+async function switchRunsAfter(turn: StatCodeTurn, result: StatCodeTurnResult): Promise<StatCodeTurnResult> {
   const after = afterRun(turn, result);
   const fired = scriptSwitchesBetween(turn, after, result);
   if (!fired.length && !result.items) return result;
@@ -806,7 +839,13 @@ export interface ItemRunsResult {
  * at once, whose inventory writes apply with the run's.
  */
 export async function runItemScripts(
-  turn: StatCodeTurn, events: readonly ItemScriptEvent[], inventory: InventoryStep, { depth = 1, totals }: ItemRunOptions = {},
+  turn: StatCodeTurn, events: readonly ItemScriptEvent[], inventory: InventoryStep, options: ItemRunOptions = {},
+): Promise<ItemRunsResult> {
+  return inChain(turn, (chained) => itemScriptsOf(chained, events, inventory, options));
+}
+
+async function itemScriptsOf(
+  turn: StatCodeTurn, events: readonly ItemScriptEvent[], inventory: InventoryStep, { depth = 1, totals }: ItemRunOptions,
 ): Promise<ItemRunsResult> {
   const start: StatCodeTurn = { ...turn, inventory };
   const action = actionRunsOf(start, totals);
@@ -823,7 +862,10 @@ export async function runItemScripts(
  * One Effect Copy's Each Turn scripts over `turn`, as an item run: their inventory writes apply through `inventory`
  * and fire item events, and their trait switches fire switch runs (R28).
  */
-export async function runEffectTick(turn: StatCodeTurn, tick: EffectTick, inventory: InventoryStep, totals?: ActionTotals): Promise<ItemRunsResult> {
+export const runEffectTick = (turn: StatCodeTurn, tick: EffectTick, inventory: InventoryStep, totals?: ActionTotals): Promise<ItemRunsResult> =>
+  inChain(turn, (chained) => effectTickOf(chained, tick, inventory, totals));
+
+async function effectTickOf(turn: StatCodeTurn, tick: EffectTick, inventory: InventoryStep, totals?: ActionTotals): Promise<ItemRunsResult> {
   const start: StatCodeTurn = { ...turn, inventory };
   const action = actionRunsOf(start, totals);
   const steps: StatCodeTurnResult[] = [];
@@ -915,6 +957,10 @@ export function withoutBodies(writes: WorldWrites | undefined): WorldWrites | un
  *  this batch is a pass of; absent = the batch is its own action. Null when no run fired. */
 export async function runSwitchScripts(turn: StatCodeTurn, events: readonly TraitSwitchEvent[], totals?: ActionTotals): Promise<StatCodeTurnResult | null> {
   if (!events.length) return null;
+  return inChain(turn, (chained) => switchScriptsOf(chained, events, totals));
+}
+
+async function switchScriptsOf(turn: StatCodeTurn, events: readonly TraitSwitchEvent[], totals?: ActionTotals): Promise<StatCodeTurnResult | null> {
   const action = actionRunsOf(turn, totals);
   const steps: StatCodeTurnResult[] = [];
   const now = await switchRuns(turn, events, ACTION_TOP, steps, action);
@@ -1282,19 +1328,6 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
  * nested run belongs to.
  */
 async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, parent?: ActionRuns): Promise<StatCodeTurnResult> {
-  // A nested run belongs to its parent's slices.
-  if (!import.meta.env.DEV || parent) return runScriptsBody(turn, nesting, parent);
-  hookSliceRecorder();
-  const timing = turn.timing ?? 'after';
-  const end = sliceRecorder.begin(timing);
-  try {
-    return await runScriptsBody(turn, nesting, parent);
-  } finally {
-    end();
-  }
-}
-
-async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: ActionRuns): Promise<StatCodeTurnResult> {
   const action = parent ?? actionRunsOf(turn);
   const timing = turn.timing ?? 'after';
   const began = beganOf(turn);
@@ -1323,6 +1356,14 @@ async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: 
   const prompts = turn.choicesOnly ? silentPrompts : turn.prompts;
   const steps: StatCodeTurnResult[] = [];
   let now = turn;
+  const loop = turn.chainLoop;
+  /** The break between runs: once the slice ran for the budget, the chain yields, then stops if a stop input fired. */
+  const between = async () => {
+    if (!loop?.pace.due()) return;
+    await loop.pace.yield();
+    if (import.meta.env.DEV) sliceRecorder.broke();
+    if (loop.stop?.()) throw new ScriptChainStopped();
+  };
   // The plan of `now`, dropped whenever a script's writes change it.
   let plan: RunPlan | undefined;
   const planNow = () => (plan ??= planOf(now, began));
@@ -1339,13 +1380,14 @@ async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: 
     if (!fired.length && !landed.events.length) return;
     // The nested runs read the choices so far. Their own switches hold under the world they ran in.
     const read = choices && now.state.turn ? { ...now.state, turn: { ...now.state.turn, choices } } : now.state;
-    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, penaltyStart: turn.penaltyStart ?? began };
+    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, penaltyStart: turn.penaltyStart ?? began, chainLoop: loop };
     if (fired.length) at = await switchRuns(at, fired, nesting, steps, action);
     if (landed.events.length) at = await itemRuns(at, landed.events, nesting, steps, action);
     now = { ...now, state: at.state };
   };
   const runUnit = async (unit: ScriptUnit, ownerId: OwnerId) => {
-    if (import.meta.env.DEV) sliceRecorder.touch();
+    await between();
+    loop?.slices?.touch();
     const snapshot = snapshotOf(now.state, { readings: planNow().readings });
     // A replayed unit holds its saved writes already and runs no script.
     if (unit.writes) {
@@ -1354,6 +1396,7 @@ async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: 
     }
     const { stat, script, args } = unit;
     const runArgs = args ?? (turn.effectTick && { minutes: turn.effectTick.minutes });
+    loop?.slices?.enter();
     const result = await snapshot.run({
       home: unit.home, timing, code: script.code, ...(runArgs && { args: runArgs }), ...(prompts && { prompts }),
       ...(timing === 'switch' && turn.switched && { switched: { event: turn.switched, world: switchedWorldOf(now, turn.switched) } }),
@@ -1381,7 +1424,7 @@ async function runScriptsBody(turn: StatCodeTurn, nesting: RunNesting, parent?: 
     if (kept) outputWrites.push(kept);
     if (!turn.choicesOnly) warnDroppedWrites(whoRan(unit), result);
     if (landsAnything(writes)) await land(unit, writes, snapshot);
-    if (import.meta.env.DEV) sliceRecorder.touch();
+    loop?.slices?.touch();
   };
   for (const unit of [...replayed, ...triggers]) await runUnit(unit, null);
   // Every script's place is fixed from the start, so one switched on runs only if it is lower than the one that

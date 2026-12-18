@@ -39,6 +39,7 @@ import { landClockEdit, type TurnLanding } from '@/lib/turnPipeline/turnLanding'
 import { landedWeatherChange } from '@/lib/weather';
 import { midGameOptions, optionValue, optionValueOfRef, optionValueRef } from '@/lib/worldOptions';
 import type { OwnerId } from '@/lib/scope';
+import type { OutsideActions } from '@/lib/gameActions/outsideActions';
 import type { GameLocation, GameState, ItemInstance, PersonaRef, ValuedWorldOption, WorldOptionValueOf } from '@/types';
 
 /** The list's own effects outside the playthrough; the shared ones come with the Script Landing's port. */
@@ -61,6 +62,8 @@ export interface ActionListContext {
   viewingPast(): boolean;
   /** The Turn Landing a clock edit lands through, under `play` when given. */
   clockLanding(play?: AbortSignal): TurnLanding<TurnCodeState>;
+  /** The panel actions that wait while a Script Landing runs (Q6). */
+  outsideActions?: OutsideActions;
 }
 
 export interface ActionListLanding {
@@ -292,6 +295,7 @@ export function actionListOver(at: ActionListLanding): { port: ActionListRunnerP
     aiRuns: () => now().isWaitingForAI,
     viewingPast: context.viewingPast,
     viewLeft: () => !scripts.context.mounted(),
+    ...(context.outsideActions && { outsideActions: context.outsideActions }),
     takeSnapshot,
     restoreSnapshot,
     stateOf: (snapshot) => snapshot.state,

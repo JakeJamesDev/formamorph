@@ -176,6 +176,7 @@ src/lib/formaquestion/intents.ts
 src/lib/formaquestion/mascot.ts
 src/lib/formaquestion/mascotCard.ts
 src/lib/formaquestion/mascotTransition.ts
+src/lib/gameActions/outsideActions.ts
 src/lib/gameClock.ts
 src/lib/gateMemo.ts
 src/lib/gateStats.ts
@@ -378,6 +379,7 @@ src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
 src/lib/sceneImages.ts
 src/lib/scope.ts
+src/lib/scriptChainPace.ts
 src/lib/scriptMemory.ts
 src/lib/scriptMoney.ts
 src/lib/scriptPins.ts
@@ -497,6 +499,7 @@ src/lib/turnDigest.ts
 src/lib/turnHistory.ts
 src/lib/turnPipeline/computeTurnCommit.ts
 src/lib/turnPipeline/landTarget.ts
+src/lib/turnPipeline/landingChain.ts
 src/lib/turnPipeline/latestTurnLanding.ts
 src/lib/turnPipeline/narrationPrompt.ts
 src/lib/turnPipeline/narrationReading.ts

@@ -213,7 +213,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
    * Runs one turn: plans it, executes the plan through the Turn Pipeline, and applies what it produced. The
    * pipeline owns the turn's control flow; the `advance` derivations below feed it and the Turn Commit receives it.
    */
-  const send = async (action: string, options: SendOptions = {}): Promise<void> => {
+  const sendNow = async (action: string, options: SendOptions = {}): Promise<void> => {
     const { writtenNarration, attachments, resentAttachments, resentList, regenerate = false, script, hidesBefore } = options;
     // A named entity is shown first, and the turn is sent again over the Hides that shows it.
     const atNamed = playStore.snapshot();
@@ -224,7 +224,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       ? namedHidden(action, atNamed.entityHides, namedPlace.id, namedCast, namedReads.strangerLabels(namedCast)) : [];
     if (named.length) {
       playStore.set('entityHides', withShown(atNamed.entityHides, named));
-      return send(action, { ...options, hidesBefore: atNamed.entityHides });
+      return sendNow(action, { ...options, hidesBefore: atNamed.entityHides });
     }
     viewStore.set('userPage', null); // taking an action resumes following, so the player sees their new turn land
     port.dismissCommandPreview(); // a real turn supersedes any command preview
@@ -728,7 +728,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         if (!prepared) throw new Error("The Tool's script could not start");
         return {
           // Its tells keep the On Call timing, so a re-roll, which lays its writes on with no run, keeps them (Q33).
-          turn: { ...prepared.turn, prompts: port.prompts('call') },
+          turn: { ...prepared.turn, prompts: port.prompts('call'), stop: () => !port.mounted() || playStop.aborted || signal.aborted },
+          holdActions: () => run.outsideActions.hold([playStop, signal]),
           land: (result) => {
             if (playStop.aborted || signal.aborted) return;
             const { written, world } = prepared.finish(result);
@@ -1164,6 +1165,19 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     logSystem(i18n.t(($) => $.play.gameView.log.stoppedAi));
   };
 
+
+  /** Runs one turn, after the panel actions a Script Landing holds (Q6); a loaded save drops it with them. */
+  const send = (action: string, options: SendOptions = {}): Promise<void> => {
+    const outside = run.outsideActions;
+    if (!outside.waiting()) return sendNow(action, options);
+    return new Promise<void>((resolve, reject) => {
+      outside.run(() => {
+        if (!port.mounted() || playStore.get('isWaitingForAI')) return resolve();
+        sendNow(action, options).then(resolve, reject);
+      });
+      void outside.idle().then((drained) => { if (!drained) resolve(); });
+    });
+  };
 
   /** Sends the action box, or the shown list entries when Pages with thinking off tells them (Q11, Q32). */
   const handleSendAction = () => {

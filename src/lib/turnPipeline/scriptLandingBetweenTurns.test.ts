@@ -10,6 +10,7 @@ import { authoredData, bold, instance, items, livePlaythrough, stat, strength, w
 import { liveItemsOf } from '@/lib/playReads';
 import { actionTotals, ITEM_EVENT_DEPTH, runStatCodeTurn } from '@/lib/statCodeTurn';
 import { discardRunningTurn, endRunningTurn, recordTurnWrites, startRunningTurn } from './runningTurn';
+import { createOutsideActions } from '@/lib/gameActions/outsideActions';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
 import type { Effect, Item, ItemScriptTiming, ModifierCopy, Script, Trait } from '@/types';
@@ -218,6 +219,22 @@ describe('a stop between turns', () => {
     await running;
     expect(fake.lands()).toBe(0);
     expect(fake.state()).toBe(before);
+  });
+});
+
+describe('panel actions while an item run lands (Q6)', () => {
+  it('wait for the run to land, then apply over what it wrote', async () => {
+    const outside = createOutsideActions();
+    const fake = betweenTurns({ items: gemUse(), context: { holdActions: () => outside.hold() } });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
+    expect(outside.held()).toBe(true);
+    const seen: (number | undefined)[] = [];
+    outside.run(() => { seen.push(strengthOf(fake)); });
+    expect(seen).toEqual([]);
+    await running;
+    expect(outside.held()).toBe(false);
+    expect(fake.lands()).toBe(1);
+    expect(seen).toEqual([7]);
   });
 });
 

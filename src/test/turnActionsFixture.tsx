@@ -5,6 +5,7 @@ import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContex
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { turnActionsOver, type SendOptions, type TurnActionsPort } from '@/lib/gameActions/turnActions';
 import { turnLandingOver, type TurnLandingDeps } from '@/lib/gameActions/turnLandingActions';
+import type { ChainPace } from '@/lib/scriptChainPace';
 import type { OpeningRedraw } from '@/lib/gameActions/turnRerollActions';
 import { createTurnReadBook, turnReadsOver, type TurnReadsDeps, type TurnReadSettings } from '@/lib/gameActions/turnReads';
 import type { TurnStartValues } from '@/lib/gameActions/turnStart';
@@ -104,6 +105,8 @@ export const setupTurnActions = (options: {
   scripts?: Script[];
   stats?: PlayerStat[];
   entities?: Entity[];
+  /** The Script Chains' yield port. */
+  chainPace?: () => ChainPace;
 } = {}) => {
   localStorage.clear();
   const stats = options.stats ?? [];
@@ -174,7 +177,7 @@ export const setupTurnActions = (options: {
     port: { settings: () => live.values.reads, openingCue: () => 'START' },
   };
   const landingDeps: TurnLandingDeps = {
-    playStore, viewStore, play, run, target, reads: turnReadsOver(readsDeps),
+    playStore, viewStore, play, run, target, reads: turnReadsOver(readsDeps), ...(options.chainPace && { chainPace: options.chainPace }),
     sceneImage: { run: async () => { effects.push('sceneImage'); } },
     port: {
       settings: () => live.values.reads.settings, mounted: () => true, callouts: () => {}, chipsShown: () => {}, weatherChange: () => {},

@@ -6,6 +6,8 @@ import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import type { EffectEvent } from '@/lib/modifierSettle';
 import type { PlayState } from '@/lib/playReads';
 import type { ActionTotals } from '@/lib/statCodeTurn';
+import type { ChainPace } from '@/lib/scriptChainPace';
+import type { HoldStop } from '@/lib/gameActions/outsideActions';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { RecordOwned } from '@/lib/ownedTraitState';
 import type { LandTarget } from './landTarget';
@@ -29,6 +31,14 @@ export interface LandingStops {
   mounted(): boolean;
   /** Aborts when play stops. */
   playSignal(): { readonly aborted: boolean };
+}
+
+/** How a Script Landing's chain shares the main thread with the player. */
+export interface ChainControls {
+  /** The chain's yield port. Absent ⇒ the browser's. */
+  chainPace?: () => ChainPace;
+  /** Holds the player's panel actions until the call it returns (Q6). Absent ⇒ nothing holds them. */
+  holdActions?: (stops?: readonly HoldStop[]) => () => void;
 }
 
 /** The derived reads a land step takes over one state (Q9). */

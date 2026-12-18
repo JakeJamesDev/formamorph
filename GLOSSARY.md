@@ -730,7 +730,7 @@ The **Scripts** of one **Timing** run one after another, each over the state the
 _Avoid_: script stack, pipeline
 
 **Script Landing**:
-One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it, and the **Test Bench** runs it with nothing landed.
+One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it. The **Test Bench** does not: its script check takes the chain's **Sandbox Snapshot** and walks the Scripts in its own loop.
 _Avoid_: stat code run, script apply, finish step
 
 **Sandbox Snapshot**:

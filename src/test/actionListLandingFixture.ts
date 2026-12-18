@@ -17,6 +17,7 @@ import type { TurnScriptsPort } from '@/lib/turnPipeline/scriptLandingTurn';
 import { bodyFixture } from '@/test/bodyFixture';
 import { stat, strength } from '@/test/scriptLandingFixture';
 import { fakeTurnLandingPort } from '@/test/turnLandingFakePort';
+import type { OutsideActions } from '@/lib/gameActions/outsideActions';
 import type { Connection, Entity, GameLocation, Item, ItemInstance, PersonaRef, RuntimeItem, Slot, Trait, ValuedWorldOption } from '@/types';
 
 export const harbor: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true, ambientSound: { mediaId: 'gulls' } };
@@ -79,7 +80,8 @@ export interface ListFixture {
   flags: { viewingPast: boolean; mounted: boolean };
 }
 
-export function listFixture(over: Partial<PlaythroughState> = {}): ListFixture {
+/** `outsideActions`: the queue a Script Landing holds the list's actions in (Q6). */
+export function listFixture(over: Partial<PlaythroughState> = {}, { outsideActions }: { outsideActions?: OutsideActions } = {}): ListFixture {
   const start: PlaythroughState = {
     ...emptyPlaythrough(), personaRef: asMira, currentLocation: harbor, gameTime: 10, isGameStarted: true,
     globalStats: START_STATS, itemInstances: INSTANCES, runtimeItems: [note],
@@ -121,6 +123,7 @@ export function listFixture(over: Partial<PlaythroughState> = {}): ListFixture {
     scripts: { target, reads, context: scriptContext, port: scriptPort },
     context: {
       world,
+      ...(outsideActions && { outsideActions }),
       viewingPast: () => flags.viewingPast,
       clockLanding: (play) => {
         clockSignals.push(play);

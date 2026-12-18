@@ -64,6 +64,7 @@ import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
 import type { SceneImageFamily } from './sceneImageActions';
 import type { TurnReads } from './turnReads';
+import type { ChainPace } from '@/lib/scriptChainPace';
 
 /** A stat-code run set up but not yet executed: its turn, and the step that lays the result onto live state. */
 export interface PreparedStatCode {
@@ -147,6 +148,8 @@ export interface TurnLandingDeps {
   /** The store, or the stat re-roll's draft while it is open. */
   target: LandTarget & { pinned(): LandTarget };
   reads: Pick<TurnReads, 'positionWorldAt' | 'standalonePassInput'>;
+  /** The Script Chains' yield port. Absent ⇒ the browser's. */
+  chainPace?: () => ChainPace;
   /** The scene image family the commit starts the auto job through. */
   sceneImage: Pick<SceneImageFamily, 'run'>;
   port: TurnLandingPort;
@@ -297,6 +300,8 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     resolvePH: (text) => pinsNow().resolvePH(text),
     itemRunGeneration: () => run.itemRunGeneration.current,
     runningTurn: () => run.runningTurn.current,
+    holdActions: (stops) => run.outsideActions.hold(stops),
+    ...(deps.chainPace && { chainPace: deps.chainPace }),
     get diaryNames() {
       const r = sent ? readsOf(sent) : readsNow();
       return Object.fromEntries([...r.cast().traitLibrary, ...r.allEntities()].map((entity) => [entity.id, entity.name]));
@@ -605,6 +610,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
         return viewedSnapshotOf(state.fullMessageHistory.length, state.gameStates, viewStore.get('userPage')) !== null;
       },
       clockLanding: (playAt) => landingOf(null, () => [], playStore.get('runtimeItems'), playAt),
+      outsideActions: run.outsideActions,
     },
     port: {
       systemLog: logSystem,

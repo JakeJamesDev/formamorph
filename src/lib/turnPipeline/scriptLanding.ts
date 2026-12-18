@@ -33,6 +33,7 @@ import type { GateStats } from '@/lib/traitGates';
 import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import { replayOutputRun } from '@/lib/outputRun';
 import { markLanding } from '@/lib/devScriptSlices';
+import { isChainStopped } from '@/lib/scriptChainPace';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { PlayState } from '@/lib/playReads';
@@ -41,7 +42,8 @@ import { applyScriptOps, landStatEvents, worldHolding } from './scriptOps';
 
 export { worldHolding };
 import type { LandStep } from './landTarget';
-import type { LandingStops, LandReads, PlayEffects, PlayLanding } from './playEffects';
+import type { ChainControls, LandingStops, LandReads, PlayEffects, PlayLanding } from './playEffects';
+import { chainedTurn, holdingActions } from './landingChain';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
@@ -624,13 +626,16 @@ export interface ReplayRunInput {
   choicesOnly?: boolean;
   /** A saved During AI Output run's writes, replayed in place of the output scripts. */
   outputWrites?: readonly ReplayedTrigger[];
+  /** Stops the chain at its next yield. */
+  stop?: () => boolean;
 }
 
 /** Executes `run` with a replay's run inputs. Lands nothing; throws as the run does. */
 export function executeReplayRun(run: ScriptAssembly, input: ReplayRunInput = {}): Promise<StatCodeTurnResult> {
-  const { prompts, replayed, triggersOnly, choicesOnly, outputWrites } = input;
+  const { prompts, replayed, triggersOnly, choicesOnly, outputWrites, stop } = input;
   const turn: StatCodeTurn = {
     ...run.turn, ...(prompts && { prompts }), ...(replayed && { replayed }), ...(triggersOnly && { triggersOnly }), ...(choicesOnly && { choicesOnly }),
+    ...(stop && { stop }),
   };
   return outputWrites ? replayOutputRun(turn, outputWrites) : runStatCodeTurn(turn);
 }
@@ -675,7 +680,7 @@ export async function replayQuietly(
     result = await executeReplayRun(run, { ...runInput, ...(!steps.asksPlayer && { prompts: silentPrompts }) });
     left = run.writtenBy(result);
   } catch (error) {
-    console.error("Error processing stat code:", error);
+    if (!isChainStopped(error)) console.error("Error processing stat code:", error);
     return null;
   }
   try {
@@ -704,7 +709,7 @@ export async function replayQuietly(
 export type ScriptLandingPort = PlayEffects & BetweenTurnsEffects;
 
 /** The play inputs a Script Landing run reads. */
-export type ScriptLandingContext = LandingStops & BetweenTurnsContext;
+export type ScriptLandingContext = LandingStops & BetweenTurnsContext & ChainControls;
 
 /** What the Script Landing lands through. */
 export type ScriptLanding = PlayLanding<ScriptLandingPort, ScriptLandingContext>;
@@ -824,15 +829,19 @@ export async function runScriptRun(at: ScriptLanding, run: ScriptAssembly, how: 
   const { context } = at;
   const play = context.playSignal();
   const timing = run.turn.timing ?? 'after';
-  const marked = import.meta.env.DEV ? markLanding(timing) : undefined;
-  try {
-    const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(run.turn) : executeReplayRun(run, how.input));
-    if (!context.mounted() || play.aborted || signal?.aborted) return null;
-    return landScriptRun(at, run, result, { mode });
-  } catch (error) {
-    console.error("Error processing stat code:", error);
-    return null;
-  } finally {
-    marked?.();
-  }
+  const stopped = () => !context.mounted() || play.aborted || !!signal?.aborted;
+  const paced = { ...run, turn: chainedTurn(context, run.turn, stopped) };
+  return holdingActions(context, [play, signal], async () => {
+    const marked = import.meta.env.DEV ? markLanding(timing) : undefined;
+    try {
+      const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(paced.turn) : executeReplayRun(paced, how.input));
+      if (stopped()) return null;
+      return landScriptRun(at, run, result, { mode });
+    } catch (error) {
+      if (!isChainStopped(error)) console.error("Error processing stat code:", error);
+      return null;
+    } finally {
+      marked?.();
+    }
+  });
 }

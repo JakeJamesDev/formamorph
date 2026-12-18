@@ -1,7 +1,7 @@
 # 10: Sandbox Contract Change
 
 Status: ready-for-agent
-Blocked by: 08, 09
+Blocked by: 08, 09, 12
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: Named risk: every Script result crosses the new encoding; a lost distinction changes landed values.

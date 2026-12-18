@@ -9,6 +9,8 @@ import {
 import { authoredData, held, instance, livePlaythrough, strength, worn } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import { phValues } from '@/test/placeholderValues';
+import { yieldAfterRun } from '@/test/chainPace';
+import { sliceRecorder } from '@/lib/devScriptSlices';
 import type { Entity, Placeholder, Script, ScriptTiming } from '@/types';
 
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
@@ -87,6 +89,18 @@ describe('the replay mode', () => {
     reroll.abort();
     expect(await landing).toBeNull();
     expect(fake.lands()).toBe(0);
+  });
+
+  it('stops a quiet replay at the yield its stop input fires in: no later script runs, and nothing is logged', async () => {
+    const bumps = [0, 1, 2].map((i) => script('after', 'stats.Strength.value += 1;', i));
+    const run = assembleScriptRun(world(...bumps), preTurnRead(), inputOf('after'));
+    let stopped = false;
+    const paced = { ...run, turn: { ...run.turn, pace: yieldAfterRun(1, () => { stopped = true; }) } };
+    sliceRecorder.reset();
+    const quiet = await replayQuietly(fakeScriptLanding().landing, paced, { over: preTurn, stop: () => stopped });
+    expect(quiet).toBeNull();
+    expect(sliceRecorder.chains().map((chain) => chain.runs.length)).toEqual([1]);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it('reads the fields a replay caller sets in place of the live ones', async () => {

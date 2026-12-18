@@ -85,14 +85,14 @@ export const clockPanelOver = (deps: ClockPanelDeps): ClockPanelActions => {
         kind: 'option', option: { id: option.id, name: option.name }, from: optionValueRef(option, from), to: optionValueRef(option, value),
       });
     },
-    // True when the persona moved: it landed or reversed.
+    // True when the persona moved or will: it landed, reversed or queued behind a Script Landing.
     onPersonaChange: (ref, name) => {
       const outcome = runner()?.act({
         kind: 'persona',
         from: { id: personaKey(playStore.get('personaRef') ?? { source: 'none' }), name: reads().cast().persona?.entity.name ?? null },
         to: { id: personaKey(ref), name }, ref,
       });
-      return outcome === 'landed' || outcome === 'reversed';
+      return outcome === 'landed' || outcome === 'reversed' || outcome === 'queued';
     },
     onDismissTraitCascade: () => playStore.set('traitCascade', null),
     goToSuggestedLocation: () => {

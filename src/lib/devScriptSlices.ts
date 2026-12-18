@@ -1,6 +1,6 @@
 // DEV only: the Script Chain's slice recorder. A slice is one stretch of main-thread work with no task break
-// inside it. Every call site sits behind `import.meta.env.DEV`, so production builds drop this module. Records go to
-// the newest live chain, so two chains that overlap in time share their runs and host time.
+// inside it. Every call site sits behind `import.meta.env.DEV`, so production builds drop this module. Each chain
+// records through its own handle, so two chains that overlap in time keep their runs and host time apart.
 
 import type { ScriptTiming } from '@/types';
 import { registerDevHook } from './devRouter';
@@ -31,20 +31,30 @@ export interface ChainRecord {
   start: number;
   end: number;
   wallMs: number;
+  /** Time the chain waited for a QuickJS engine to load. */
+  engineLoadMs: number;
   runs: RunRecord[];
   slices: SliceRecord[];
 }
 
-interface LiveChain {
-  record: ChainRecord;
-  open: SliceRecord | null;
-  /** A task break passed since the last touch. */
-  broken: boolean;
-  pendingBytes: number;
-  /** Host-call time since the last evaluation finished. */
-  pendingHostMs: number;
-  /** The part of it spent waiting on the player. */
-  pendingWaitMs: number;
+/** One live chain's side of the recorder. */
+export interface ChainSlices {
+  /** Marks that work is running now, so the current slice reaches this moment, or a new one starts after a break. */
+  touch(): void;
+  /** Makes this chain the one the next sandbox run records to; the run takes it before its first await. */
+  enter(): void;
+  /** The size of the program the next evaluation runs. */
+  program(bytes: number): void;
+  /** A host function call; call the result when it returns. */
+  hostCall(): () => void;
+  /** A wait on the player's answer, inside a host call; call the result when it returns. */
+  waitCall(): () => void;
+  /** One finished evaluation; `evalMs` still holds the waits, which the record takes out. */
+  evaluated(evalMs: number): void;
+  /** A wait for an engine to load. */
+  engineLoad(ms: number): void;
+  /** Ends the chain. */
+  end(): void;
 }
 
 const KEPT_CHAINS = 40;
@@ -57,110 +67,127 @@ export interface SliceRecorderOptions {
 
 export function createSliceRecorder({ now = () => performance.now(), probe = false }: SliceRecorderOptions = {}) {
   const done: ChainRecord[] = [];
-  const live: LiveChain[] = [];
+  const live = new Set<ChainSlices>();
+  const broken = new WeakMap<ChainSlices, boolean>();
+  let entered: ChainSlices | undefined;
+  // The chains inside a host call now, newest last.
+  const inHost: ChainSlices[] = [];
   let channel: MessageChannel | null = null;
   let armed = false;
 
-  const top = (): LiveChain | undefined => live[live.length - 1];
   const broke = () => {
-    for (const chain of live) chain.broken = true;
+    for (const chain of live) broken.set(chain, true);
   };
   const arm = () => {
     if (!channel || armed) return;
     armed = true;
     channel.port2.postMessage(0);
   };
-  const close = (chain: LiveChain) => {
-    const { open } = chain;
-    if (!open) return;
-    open.ms = open.end - open.start;
-    open.runMs = open.ms - open.hostMs;
-    chain.record.slices.push(open);
-    chain.open = null;
-  };
-  /** Marks that work is running now, so the current slice reaches this moment, or a new one starts after a break. */
-  const touch = () => {
-    const chain = top();
-    if (!chain) return;
-    const t = now();
-    if (chain.open && !chain.broken) chain.open.end = t;
-    else {
-      close(chain);
-      chain.open = { start: t, end: t, ms: 0, hostMs: 0, runMs: 0, runs: 0 };
-    }
-    chain.broken = false;
-    arm();
-  };
 
-  return {
-    /** Starts a chain; call the result when it ends. */
-    begin(timing: ScriptTiming): () => void {
-      if (probe && !channel && typeof MessageChannel !== 'undefined') {
-        channel = new MessageChannel();
-        channel.port1.onmessage = () => {
-          armed = false;
-          broke();
+  const begin = (timing: ScriptTiming): ChainSlices => {
+    if (probe && !channel && typeof MessageChannel !== 'undefined') {
+      channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        armed = false;
+        broke();
+      };
+    }
+    const t0 = now();
+    const record: ChainRecord = { timing, start: t0, end: t0, wallMs: 0, engineLoadMs: 0, runs: [], slices: [] };
+    let open: SliceRecord | null = null;
+    let pendingBytes = 0;
+    // Host-call time since the last evaluation finished, and the part of it spent waiting on the player.
+    let pendingHostMs = 0;
+    let pendingWaitMs = 0;
+    let ended = false;
+    const close = () => {
+      if (!open) return;
+      open.ms = open.end - open.start;
+      open.runMs = open.ms - open.hostMs;
+      record.slices.push(open);
+      open = null;
+    };
+    const chain: ChainSlices = {
+      touch() {
+        if (ended) return;
+        const t = now();
+        if (open && !broken.get(chain)) open.end = t;
+        else {
+          close();
+          open = { start: t, end: t, ms: 0, hostMs: 0, runMs: 0, runs: 0 };
+        }
+        broken.set(chain, false);
+        arm();
+      },
+      enter() { entered = chain; },
+      program(bytes) { pendingBytes = bytes; },
+      hostCall() {
+        chain.touch();
+        const slice = open;
+        const started = now();
+        inHost.push(chain);
+        return () => {
+          inHost.splice(inHost.lastIndexOf(chain), 1);
+          chain.touch();
+          const ms = now() - started;
+          if (slice && open === slice) slice.hostMs += ms;
+          pendingHostMs += ms;
         };
-      }
-      const t = now();
-      const chain: LiveChain = { record: { timing, start: t, end: t, wallMs: 0, runs: [], slices: [] }, open: null, broken: false, pendingBytes: 0, pendingHostMs: 0, pendingWaitMs: 0 };
-      live.push(chain);
-      touch();
-      return () => {
-        touch();
-        close(chain);
-        chain.record.end = now();
-        chain.record.wallMs = chain.record.end - chain.record.start;
-        live.splice(live.indexOf(chain), 1);
-        done.push(chain.record);
+      },
+      waitCall() {
+        const started = now();
+        return () => { pendingWaitMs += now() - started; };
+      },
+      evaluated(evalMs) {
+        chain.touch();
+        const waitMs = pendingWaitMs;
+        record.runs.push({ programBytes: pendingBytes, evalMs: evalMs - waitMs, hostMs: Math.max(0, pendingHostMs - waitMs), waitMs });
+        pendingHostMs = 0;
+        pendingWaitMs = 0;
+        if (open) open.runs += 1;
+      },
+      engineLoad(ms) { record.engineLoadMs += ms; },
+      end() {
+        if (ended) return;
+        chain.touch();
+        close();
+        ended = true;
+        record.end = now();
+        record.wallMs = record.end - record.start;
+        live.delete(chain);
+        if (entered === chain) entered = undefined;
+        done.push(record);
         if (done.length > KEPT_CHAINS) done.shift();
-        if (!live.length && channel) {
+        if (!live.size && channel) {
           channel.port1.close();
           channel = null;
           armed = false;
         }
-      };
-    },
-    touch,
+      },
+    };
+    live.add(chain);
+    chain.touch();
+    return chain;
+  };
+
+  return {
+    /** Starts a chain; end it through its handle. */
+    begin,
+    /** A task break passed: every live chain starts a new slice at its next touch. */
     broke,
-    /** The size of the program the next evaluation runs. */
+    /** Takes the chain that entered last, so a run outside any chain records to none. */
+    take(): ChainSlices | undefined {
+      const chain = entered;
+      entered = undefined;
+      return chain;
+    },
+    /** The size of the program the next evaluation runs, for the chain that entered last. */
     program(bytes: number) {
-      const chain = top();
-      if (chain) chain.pendingBytes = bytes;
+      entered?.program(bytes);
     },
-    /** A host function call; call the result when it returns. */
-    hostCall(): () => void {
-      touch();
-      const chain = top();
-      const slice = chain?.open;
-      const t0 = now();
-      return () => {
-        touch();
-        const ms = now() - t0;
-        if (chain && slice && chain.open === slice) slice.hostMs += ms;
-        if (chain) chain.pendingHostMs += ms;
-      };
-    },
-    /** A wait on the player's answer, inside a host call; call the result when it returns. */
+    /** A wait on the player's answer, for the chain whose host call it sits in. */
     waitCall(): () => void {
-      const chain = top();
-      const t0 = now();
-      return () => {
-        if (chain) chain.pendingWaitMs += now() - t0;
-      };
-    },
-    /** One finished evaluation; `evalMs` still holds the waits, which the record takes out. */
-    evaluated(evalMs: number) {
-      const chain = top();
-      if (!chain) return;
-      touch();
-      const waitMs = chain.pendingWaitMs;
-      chain.record.runs.push({
-        programBytes: chain.pendingBytes, evalMs: evalMs - waitMs, hostMs: Math.max(0, chain.pendingHostMs - waitMs), waitMs,
-      });
-      chain.pendingHostMs = 0;
-      chain.pendingWaitMs = 0;
-      if (chain.open) chain.open.runs += 1;
+      return inHost.at(-1)?.waitCall() ?? (() => {});
     },
     chains: (): readonly ChainRecord[] => done,
     reset() {
@@ -186,6 +213,7 @@ export function summarize(chains: readonly ChainRecord[]) {
       }];
     })),
     longestSliceMs: Math.max(0, ...chains.flatMap((chain) => chain.slices.map((slice) => slice.ms))),
+    engineLoadMs: chains.reduce((sum, chain) => sum + chain.engineLoadMs, 0),
   };
 }
 

@@ -56,7 +56,10 @@ export function useRuntimeItemEditing(settle?: ItemEditSettle): (instance: ItemI
     /** Lands the edit, listed when there is an Action List. False when the Action List did not take it. */
     const commit = (edited: EditedItem) => {
       const facts: ItemEditFacts = { kind: 'edit', item: { key, name: item.name }, ...edited.fields };
-      if (act) return act(facts) === 'landed';
+      if (act) {
+        const outcome = act(facts);
+        return outcome === 'landed' || outcome === 'queued';
+      }
       itemEditHandler({
         items: () => runtimeItems,
         replace: (next) => setRuntimeItems((now) => withRuntimeItem(now, next)),

@@ -11,6 +11,7 @@ import {
 import type { WorldCalendar } from '@/lib/gameClock';
 import type { InventoryOp } from '@/lib/inventory';
 import type { GameState, PersonaRef } from '@/types';
+import type { OutsideActions } from '@/lib/gameActions/outsideActions';
 
 type FactsOf<K extends ListedActionKind> = Extract<ListedActionFacts, { kind: K }>;
 
@@ -76,15 +77,18 @@ export interface ActionListRunnerPort<S> {
   /** Lays the location, weather and followers of `state` on the live game. */
   layWorld(state: GameState): void;
   log(line: string): void;
+  /** The panel actions that wait while a Script Landing runs (Q6). Absent ⇒ none wait. */
+  outsideActions?: OutsideActions;
 }
 
-export type ActOutcome = 'landed' | 'reversed' | 'unlanded' | 'refused';
+/** `queued`: a Script Landing runs, so the action applies once it ends (Q6). */
+export type ActOutcome = 'landed' | 'reversed' | 'unlanded' | 'refused' | 'queued';
 
 export interface ActionListRunner {
   act(facts: ActionInput): ActOutcome;
-  /** Undoes the newest entry: the facts it undid, or null when refused or the list is empty. */
+  /** Undoes the newest entry: the facts it undid, or null when refused, queued (Q6) or the list is empty. */
   undo(): ListedActionFacts | null;
-  /** Starts a panel write that never lists, under the guard and the busy count. False when refused. */
+  /** Starts a panel write that never lists, under the guard and the busy count, or queues it (Q6). False when refused. */
   runUnlisted(start: () => Promise<unknown> | undefined): boolean;
   /**
    * Lands the live list again on a stat re-rolled turn, once its page has rendered. Busy while it runs. Stops at
@@ -119,12 +123,17 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
   let waiting: ActionLanding['awaits'] | null = null;
   let disposed = false;
   const listeners = new Set<() => void>();
+  // The actions a Script Landing held (Q6), in click order, and the play they were clicked in.
+  const pending: (() => void)[] = [];
+  let pendingPlay = 0;
+  let draining = false;
   const busy = () => runs > 0 || waiting !== null;
-  /** Runs `change` and tells the listeners when busy flipped. */
+  /** Runs `change` and tells the listeners when busy flipped; once idle, starts the actions that waited on it. */
   const changing = (change: () => void) => {
     const was = busy();
     change();
     if (busy() !== was) for (const listener of [...listeners]) listener();
+    if (!busy()) drain();
   };
 
   const track = (run: Promise<unknown> | undefined) => {
@@ -181,45 +190,85 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
     if (relanded && !left()) portOf().writeList(() => relanded);
   };
 
+  /** Runs the held actions in click order while nothing holds them and no earlier one's runs go on. */
+  function drain() {
+    if (draining) return;
+    draining = true;
+    try {
+      const outside = portOf().outsideActions;
+      while (pending.length && !disposed) {
+        if (outside && outside.generation() !== pendingPlay) pending.length = 0;
+        else if (outside?.held()) return outside.run(drain);
+        else if (busy()) return;
+        else pending.shift()!();
+      }
+    } finally {
+      draining = false;
+    }
+  }
+  /** Whether `action` waits behind a Script Landing's hold (Q6); false when it may run now. */
+  const heldBack = (action: () => void): boolean => {
+    const outside = portOf().outsideActions;
+    if (!outside?.held()) return false;
+    if (outside.generation() !== pendingPlay) {
+      pending.length = 0;
+      pendingPlay = outside.generation();
+    }
+    pending.push(action);
+    outside.run(drain);
+    return true;
+  };
+
+  const actNow = (facts: ActionInput): ActOutcome => {
+    if (refused()) return 'refused';
+    const port = portOf();
+    const reversal = reversalOf(port.readList(), facts);
+    if (reversal) {
+      port.writeList((list) => reversalOf(list, facts)?.list ?? [...list]);
+      port.restoreSnapshot(reversal.restore);
+      return 'reversed';
+    }
+    const snapshot = port.takeSnapshot();
+    const handler = handlerFor(port.handlers(), facts.kind);
+    const landing = handler.land(facts);
+    if (landing === 'unlanded') return 'unlanded';
+    const id = port.newId();
+    port.writeList((list) => addAction(list, landing.facts, snapshot, id));
+    handler.actOnly?.(landing.facts);
+    track(landing.runs);
+    if (landing.awaits) {
+      const awaits = landing.awaits;
+      changing(() => { waiting = awaits; });
+    }
+    return 'landed';
+  };
+
+  const undoNow = (): ListedActionFacts | null => {
+    if (refused()) return null;
+    const port = portOf();
+    const list = port.readList();
+    const newest = list.at(-1);
+    const undo = undoNewest(list);
+    if (!newest || !undo) return null;
+    port.writeList((now) => undoNewest(now)?.list ?? [...now]);
+    port.restoreSnapshot(undo.restore);
+    // `never`: the handler is the one for the entry's kind, which the table's type cannot tie.
+    port.handlers()[newest.facts.kind]?.undo?.(newest.facts as never);
+    return newest.facts;
+  };
+
   return {
     act(facts) {
       if (refused()) return 'refused';
-      const port = portOf();
-      const reversal = reversalOf(port.readList(), facts);
-      if (reversal) {
-        port.writeList((list) => reversalOf(list, facts)?.list ?? [...list]);
-        port.restoreSnapshot(reversal.restore);
-        return 'reversed';
-      }
-      const snapshot = port.takeSnapshot();
-      const handler = handlerFor(port.handlers(), facts.kind);
-      const landing = handler.land(facts);
-      if (landing === 'unlanded') return 'unlanded';
-      const id = port.newId();
-      port.writeList((list) => addAction(list, landing.facts, snapshot, id));
-      handler.actOnly?.(landing.facts);
-      track(landing.runs);
-      if (landing.awaits) {
-        const awaits = landing.awaits;
-        changing(() => { waiting = awaits; });
-      }
-      return 'landed';
+      return heldBack(() => { actNow(facts); }) ? 'queued' : actNow(facts);
     },
     undo() {
       if (refused()) return null;
-      const port = portOf();
-      const list = port.readList();
-      const newest = list.at(-1);
-      const undo = undoNewest(list);
-      if (!newest || !undo) return null;
-      port.writeList((now) => undoNewest(now)?.list ?? [...now]);
-      port.restoreSnapshot(undo.restore);
-      // `never`: the handler is the one for the entry's kind, which the table's type cannot tie.
-      port.handlers()[newest.facts.kind]?.undo?.(newest.facts as never);
-      return newest.facts;
+      return heldBack(() => { undoNow(); }) ? null : undoNow();
     },
     runUnlisted(start) {
       if (refused()) return false;
+      if (heldBack(() => { if (!refused()) track(start()); })) return true;
       track(start());
       return true;
     },

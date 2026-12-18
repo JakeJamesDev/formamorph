@@ -3,7 +3,7 @@ import {
   type QuickJSAsyncContext, type QuickJSAsyncWASMModule, type QuickJSContext, type QuickJSHandle, type QuickJSWASMModule,
 } from 'quickjs-emscripten';
 
-import { sliceRecorder } from './devScriptSlices';
+import { sliceRecorder, type ChainSlices } from './devScriptSlices';
 
 // Untrusted scripts get a fresh QuickJS runtime per run: no page globals, a timeout interrupt, memory and stack caps.
 const EXECUTION_TIMEOUT_MS = 1000;
@@ -16,9 +16,27 @@ export type SandboxEngine = 'sync' | 'async';
 
 // Each engine loads once and is shared; each run gets its own disposable runtime and context.
 let quickJSPromise: Promise<QuickJSWASMModule> | null = null;
-const loadQuickJS = () => (quickJSPromise ??= getQuickJS());
+let quickJSLoaded = false;
+const loadQuickJS = () => (quickJSPromise ??= getQuickJS().then((module) => { quickJSLoaded = true; return module; }));
 let asyncQuickJSPromise: Promise<QuickJSAsyncWASMModule> | null = null;
-const loadAsyncQuickJS = () => (asyncQuickJSPromise ??= newQuickJSAsyncWASMModule());
+let asyncQuickJSLoaded = false;
+const loadAsyncQuickJS = () => (asyncQuickJSPromise ??= newQuickJSAsyncWASMModule().then((module) => { asyncQuickJSLoaded = true; return module; }));
+
+/** Starts loading the engines ahead of the first run: the sync one, and the Asyncify one when `withAsync`. Resolves
+ *  once both loaded; a failed load surfaces at the first run, which awaits the same promise. */
+export function preloadSandbox(withAsync: boolean): Promise<void> {
+  const loads: Promise<unknown>[] = [loadQuickJS(), ...(withAsync ? [loadAsyncQuickJS()] : [])];
+  return Promise.all(loads).then(() => undefined, () => undefined);
+}
+
+/** Awaits `load`, and records the wait on `slices` when the engine was not loaded yet. */
+async function loaded<M>(load: () => Promise<M>, ready: boolean, slices: ChainSlices | undefined): Promise<M> {
+  if (!import.meta.env.DEV || ready || !slices) return load();
+  const started = performance.now();
+  const module = await load();
+  slices.engineLoad(performance.now() - started);
+  return module;
+}
 
 // An Asyncify module suspends for one host call at a time, so async runs take turns on the shared module.
 let asyncTurn: Promise<unknown> = Promise.resolve();
@@ -51,16 +69,18 @@ export async function runInSandbox<T>(
   // eslint-disable-next-line no-restricted-syntax -- an engine id
   engine: SandboxEngine = 'sync',
 ): Promise<T> {
-  if (import.meta.env.DEV) sliceRecorder.touch();
+  // The chain that entered this run, taken before the first await.
+  const slices = import.meta.env.DEV ? sliceRecorder.take() : undefined;
+  slices?.touch();
   if (engine === 'sync') {
-    const QuickJS = await loadQuickJS();
-    if (import.meta.env.DEV) sliceRecorder.touch();
-    return runOn(QuickJS, program, read, hostFunctions, engine);
+    const QuickJS = await loaded(loadQuickJS, quickJSLoaded, slices);
+    slices?.touch();
+    return runOn(QuickJS, program, read, hostFunctions, engine, slices);
   }
-  const QuickJS = await loadAsyncQuickJS();
+  const QuickJS = await loaded(loadAsyncQuickJS, asyncQuickJSLoaded, slices);
   const run = () => {
-    if (import.meta.env.DEV) sliceRecorder.touch();
-    return runOn(QuickJS, program, read, hostFunctions, engine);
+    slices?.touch();
+    return runOn(QuickJS, program, read, hostFunctions, engine, slices);
   };
   const turn = asyncTurn.then(run, run);
   asyncTurn = turn.catch(() => undefined);
@@ -73,6 +93,7 @@ async function runOn<T>(
   read: (outcome: SandboxOutcome) => T,
   hostFunctions: Readonly<Record<string, SandboxHostFunction>>,
   engine: SandboxEngine,
+  slices: ChainSlices | undefined,
 ): Promise<T> {
   const runtime = QuickJS.newRuntime();
   // The budget moves out by the time each host call takes, so a prompt held open never times out.
@@ -105,7 +126,7 @@ async function runOn<T>(
       const handle = asyncVm
         ? asyncVm.newAsyncifiedFunction(name, async (...args) => {
           const started = Date.now();
-          const hosted = import.meta.env.DEV ? sliceRecorder.hostCall() : undefined;
+          const hosted = slices?.hostCall();
           try {
             return await fn(vm, ...args);
           } finally {
@@ -115,7 +136,7 @@ async function runOn<T>(
         })
         : vm.newFunction(name, (...args) => {
           const started = Date.now();
-          const hosted = import.meta.env.DEV ? sliceRecorder.hostCall() : undefined;
+          const hosted = slices?.hostCall();
           try {
             const returned = fn(vm, ...args);
             if (returned instanceof Promise) throw new Error(`${name} returned a promise on the sync engine`);
@@ -131,7 +152,7 @@ async function runOn<T>(
 
     const evalStart = import.meta.env.DEV ? performance.now() : 0;
     const result = asyncVm ? await asyncVm.evalCodeAsync(program) : vm.evalCode(program);
-    if (import.meta.env.DEV) sliceRecorder.evaluated(performance.now() - evalStart);
+    slices?.evaluated(performance.now() - evalStart);
     try {
       return read({ vm, result, consoleOutput, timedOut, engine });
     } finally {
