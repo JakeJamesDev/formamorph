@@ -497,12 +497,12 @@ const GameViewerView = ({
   const [landTarget] = useState(() => routedLandTarget(
     storeLandTarget(playStore), () => (runControl.rerollDraft.current?.isOpen() ? runControl.rerollDraft.current.target : null),
   ));
-  // The turn's pure reads, one per mounted game; their settings and opening cue are this render's, set once it commits.
   // Digest vectors by vectorKey, hydrated from the embedding cache and topped up by the drainer. Never saved.
   const embedVectorsRef = useRef(new Map<string, Float32Array>());
   // Scene-recall cooldown (T1): each rehydrated turn's last-fired turn number. Session-local, like the vectors.
   const rehydrateLastFiredRef = useRef(new Map<string, number>());
   const [readBook] = useState(() => ({ ...createTurnReadBook(), embedVectors: embedVectorsRef, rehydrateLastFired: rehydrateLastFiredRef }));
+  // The turn's pure reads, one per mounted game; their settings and opening cue are this render's, set once it commits.
   const turnPortRef = useRef<TurnReadsPort | null>(null);
   const [readsDeps] = useState((): TurnReadsDeps => ({
     playStore, play, run: runControl, target: () => landTarget.state(), port: latestPort(turnPortRef), book: readBook,

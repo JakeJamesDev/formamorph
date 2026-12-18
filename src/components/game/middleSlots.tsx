@@ -1,6 +1,5 @@
 // The Middle panel's state-dependent slots. Each reads its own sources, so the game view passes the panel none of it.
 
-
 import { Trans, useTranslation } from 'react-i18next';
 import { Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,19 +13,13 @@ import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { formatList } from '@/i18n/formatLocale';
 import { useDevRoute } from '@/lib/devRouter';
 
-
-
 import { ActionListTray } from './ActionListTray';
-
 import { DemoAIEntryLine } from './DemoAINotice';
 import { LikePrompt } from './LikePrompt';
-
 import { useLikePrompt } from './useLikePrompt';
-
 import { ENGINE_CARD_COPY, StoryCard } from '../road/StoryCard';
 import { MentionsStoryCard } from '../road/MentionsStoryCard';
 import type { StoryCardState } from './useMiddleCards';
-
 
 /** The context meter: the model's window against the prompt, the history and the reserved output. */
 export function MemoryBar() {

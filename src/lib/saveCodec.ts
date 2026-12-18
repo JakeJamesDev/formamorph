@@ -592,11 +592,11 @@ const withHeld = (state: GameState, world: SaveWorld, persona: PersonaRef | unde
   ? withHeldOwners(state, heldEntityIds(world.worldEntities.map((e) => e.id), state, persona))
   : state);
 
-/** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
 /** The saved opening action; a started game saved before it was kept holds only the stand-in. */
 const openingActionOf = (saved: unknown, state: GameState): string | null =>
   typeof saved === 'string' ? saved : (state.fullMessageHistory?.length ?? 0) > 0 ? OPENING_STAND_IN : null;
 
+/** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
 function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<string>): LoadedPlaythrough {
   const migrated = migrateSave(record);
   const persona = migrated.persona;
