@@ -1,5 +1,5 @@
 import type { Effect, Entity, Item, Script, Stat, Tool, Trait } from '@/types';
-import { namesPlayer } from './scriptPrompts';
+import { runsOnAsyncEngine } from './preludeDiet';
 import { preloadSandbox } from './scriptSandbox';
 import { hasCode } from './scripts';
 import { registerDevHook } from './devRouter';
@@ -31,12 +31,12 @@ export function* scriptCodes(world: ScriptedWorld): Generator<string> {
   }
 }
 
-/** Which engines `world`'s Scripts need: the sync one for any Script, the Asyncify one too when a Script names `player`. */
+/** Which engines `world`'s Scripts need: the sync one for any Script, the Asyncify one too when a Script may wait on the player. */
 export function enginesFor(world: ScriptedWorld): { sync: boolean; async: boolean } {
   let sync = false;
   for (const code of scriptCodes(world)) {
     sync = true;
-    if (namesPlayer(code)) return { sync, async: true };
+    if (runsOnAsyncEngine(code)) return { sync, async: true };
   }
   return { sync, async: false };
 }

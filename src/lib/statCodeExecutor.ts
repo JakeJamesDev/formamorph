@@ -12,8 +12,8 @@ import { clamp } from './utils';
 import { activeDescriptor } from './statContext';
 import { runInSandbox, type SandboxEngine, type SandboxHostFunction } from './scriptSandbox';
 import { sliceRecorder } from './devScriptSlices';
-import { dietSettings, namesAnswerCall, oneWayPlayer, prepareProgram, SEG_MARK } from './devPreludeDiet';
 import { beginSpikeCapture } from './devWorkerSpike';
+import { dietProgram, groupOfGlobal, keptGroups, runsOnAsyncEngine, type DroppableGroup, type PreludeSegment } from './preludeDiet';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -2685,6 +2685,9 @@ const ADVANCE_CLOCK = '__formamorphAdvanceClock';
 
 const MOVE_TURN = '__formamorphMoveTurn';
 
+/** JS source of a run's world writes before any write. */
+const EMPTY_WORLD_WRITES = '{ location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], effects: [], media: [], unknown: [], maybe: [], unknownMemories: [] }';
+
 /** The globals a read-only run reads through its view, the surface of a user Tool (Q24). */
 const READ_ONLY_GLOBALS = [
   'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'options', 'world',
@@ -2744,14 +2747,16 @@ const HIDDEN_GLOBALS = [
 
 /** `code` as a read-only run runs it: the hidden names shadowed, each surface global and `args` read through its
  *  view. The inner function lets code declare a name the outer one shadows. */
-const readOnlyCode = (code: string): string => {
+const readOnlyCode = (code: string, kept: ReadonlySet<string> | null): string => {
   const viewed = [...READ_ONLY_GLOBALS, 'args'];
+  // A global the diet dropped is one the code never names.
+  const present = (name: string) => { const group = groupOfGlobal(name); return !kept || !group || kept.has(group); };
   return [
     `return (function (${[...HIDDEN_GLOBALS, ...viewed].join(', ')}) {`,
     `  return (function () {`,
     code,
     `  })();`,
-    `})(${[...HIDDEN_GLOBALS.map(() => 'undefined'), ...viewed.map((name) => `${READ_ONLY_VIEW_OF}(${name}, '${name}')`)].join(', ')});`,
+    `})(${[...HIDDEN_GLOBALS.map(() => 'undefined'), ...viewed.map((name) => (present(name) ? `${READ_ONLY_VIEW_OF}(${name}, '${name}')` : 'undefined'))].join(', ')});`,
   ].join('\n');
 };
 
@@ -2773,7 +2778,7 @@ const worldPrelude = (
   bodies: readonly SandboxBodyDef[],
 ): string => [
   `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = ((places, cast, open, rows, lockEntry, note, bodies) => {`,
-  `  const writes = { location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], effects: [], media: [], unknown: [], maybe: [], unknownMemories: [] };`,
+  `  const writes = ${EMPTY_WORLD_WRITES};`,
   `  const fail = (message) => {`,
   `    writes.unknown.push(message);`,
   `    throw new Error(message);`,
@@ -3131,12 +3136,14 @@ const OUTPUT_PLAYER = [
 // The prelude takes it and deletes the global before user code runs.
 const PROMPT_HOOK = '__formamorphPrompt';
 
-/** The `player` prelude of a run on the async engine, after the media prelude. Each call checks its arguments in
- *  the VM, so a bad one throws a TypeError there, and sends the host labels only: `ask` answers with option
- *  indexes, which map back to the values the code passed, so a value never leaves the VM. A bad `show` fails the run (Q19). */
-const PLAYER_PRELUDE = [
+/** The `player` prelude, after the media prelude. Each call checks its arguments in the VM and sends the host labels
+ *  only: `ask` answers with option indexes, so a value never leaves the VM. A bad `show` fails the run (Q19).
+ *  `oneWay` calls wait on nothing, for the sync engine. */
+const playerPrelude = (oneWay: boolean): string => [
   `const player = ((prompt, stringify, parse, isArray, media) => {`,
-  `  const call = (request) => parse(prompt(stringify(request)));`,
+  oneWay
+    ? `  const call = (request) => { if (request.kind === 'confirm' || request.kind === 'ask' || request.kind === 'input') throw new Error('player.' + request.kind + ' needs the async engine'); prompt(stringify(request)); };`
+    : `  const call = (request) => parse(prompt(stringify(request)));`,
   `  const text = (name, what, value) => {`,
   `    if (typeof value !== 'string') throw new TypeError('player.' + name + ' needs ' + what + ' as text');`,
   `    return value;`,
@@ -3167,8 +3174,18 @@ const PLAYER_PRELUDE = [
   `delete globalThis.${PROMPT_HOOK};`,
 ].join('\n');
 
-/** A prelude group's source, behind a marker line in a DEV build so the prelude-diet probe can tell the groups apart. */
-const seg = (name: string, ...sources: string[]): string => `${import.meta.env.DEV ? `${SEG_MARK}${name}\n` : ''}${sources.join('\n')}`;
+/** One prelude group of a run's program. */
+const seg = (name: string, ...sources: string[]): PreludeSegment => ({ name, source: sources.join('\n') });
+
+/** What a dropped group leaves for the groups that always run: the writers the wrapper calls, and the world
+ *  hooks `clock` takes. One line each. */
+const DIET_STUBS: Readonly<Partial<Record<DroppableGroup, string>>> = {
+  placeholders: `const ${PLACEHOLDER_WRITES} = () => undefined;`,
+  traits: `const ${TRAIT_WRITES} = () => undefined;`,
+  entities: `const ${ENTITY_WRITES} = () => undefined, ${ENTITY_STAT_WRITES} = () => undefined;`,
+  dictionaries: `const ${DICTIONARY_WRITES} = () => undefined;`,
+  world: `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = [null, null, null, null, null, ${EMPTY_WORLD_WRITES}];`,
+};
 
 const EMPTY_PERSONA: SandboxEntity = { name: '', traits: [] };
 
@@ -3242,13 +3259,16 @@ export const executeStatCode = async (
     const blankStat = blankStatEntry(selfData);
     const reads = hostReads();
 
-    // A script that names `player.` waits on the host for its answers, which only the async engine can do
-    // (Q45). During AI Output keeps the sync engine: there `player` is the stub that throws (Q14).
-    // A read-only run has no `player`, so it never waits.
-    const waitsOnPlayer = import.meta.env.DEV && dietSettings.engineByNeed ? namesAnswerCall(code) : namesPlayer(code);
-    const engine: SandboxEngine = !narration && !readOnly && waitsOnPlayer ? 'async' : 'sync';
-    // Dev spike: a `player` Script that never waits runs its calls one-way on the sync engine.
-    const oneWay = import.meta.env.DEV && dietSettings.engineByNeed && engine === 'sync' && !narration && !readOnly && namesPlayer(code);
+    // Only a script that may wait on an answer takes the async engine (Q45, Q18). During AI Output's `player` is
+    // the stub that throws (Q14); a read-only run has none.
+    const playerRun = !narration && !readOnly && namesPlayer(code);
+    const engine: SandboxEngine = playerRun && runsOnAsyncEngine(code) ? 'async' : 'sync';
+    const oneWay = playerRun && engine === 'sync';
+    const selfEffectSource = selfEffectPrelude(effects, selfEffect);
+    const kept = keptGroups(code, [
+      ...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : []),
+    ], itemEvent ? ['items'] : []);
+    const keeps = (group: DroppableGroup) => !kept || kept.has(group);
     // Set when the player closed a prompt. The call throws in the VM, but a script may catch it, so the run
     // reads this and fails as canceled whatever the program then did (Q15).
     let canceled = false;
@@ -3268,10 +3288,15 @@ export const executeStatCode = async (
         ],
       };
     };
+    // A dropped group's hook stays out, as its prelude would have deleted it.
     const hostFunctions: Record<string, SandboxHostFunction> = {
-      [ROLL_HOOK]: (vm, indexHandle) => vm.newString(placeholderMap.nodes[vm.getNumber(indexHandle)]?.entry?.roll() ?? ''),
+      ...(keeps('placeholders') ? {
+        [ROLL_HOOK]: (vm, indexHandle) => vm.newString(placeholderMap.nodes[vm.getNumber(indexHandle)]?.entry?.roll() ?? ''),
+      } satisfies Record<string, SandboxHostFunction> : {}),
       [HOST_READ_HOOK]: (vm, slotHandle) => vm.newString(reads.answer(vm.getNumber(slotHandle))),
-      [MONEY_HOOK]: (vm, callHandle) => vm.newString(answerMoney(money, vm.getString(callHandle), readOnly, ownWritesOf)),
+      ...(keeps('currencies') ? {
+        [MONEY_HOOK]: (vm, callHandle) => vm.newString(answerMoney(money, vm.getString(callHandle), readOnly, ownWritesOf)),
+      } satisfies Record<string, SandboxHostFunction> : {}),
       // A During AI Output show waits on nothing, so the sync engine hands it to the host and runs on.
       ...(narration ? {
         [SHOW_HOOK]: (vm, requestHandle) => {
@@ -3308,8 +3333,7 @@ export const executeStatCode = async (
     // the readers' names shadowed as its parameters; the program's completion value pairs what it returned
     // with what `self`'s writable fields hold afterwards, then what it did to `placeholders`, `traits` and
     // the entities' traits.
-    const selfEffectSource = selfEffectPrelude(effects, selfEffect);
-    const raw = [
+    const segments = [
       seg('head', reseedRandom(randomSeed ?? [...crypto.getRandomValues(new Uint32Array(4))]), `const ${STRINGIFY} = JSON.stringify;`),
       seg('builtins', BUILT_INS_PRELUDE),
       seg('hostRead', HOST_READ_PRELUDE),
@@ -3357,7 +3381,7 @@ export const executeStatCode = async (
       ...(switchedTrait ? [seg('trait',
         `const trait = ((entry) => Object.freeze((${LOCK_FIELDS})(entry, Object.keys(entry), 'trait.', ${LOOSE_NOTE})))(`,
         `  ${JSON.stringify({ ...Object.values(traitData([switchedTrait]))[0], owner: switchedTrait.owner })});`)] : []),
-      ...(engine === 'async' ? [seg('player', PLAYER_PRELUDE)] : oneWay ? [seg('player', oneWayPlayer(PLAYER_PRELUDE))] : []),
+      ...(playerRun ? [seg('player', playerPrelude(oneWay))] : []),
       // A JSON string parsed in the VM, so a `__proto__` argument stays a plain key.
       // An item run's `args` comes with its event.
       ...(itemEvent ? [] : [seg('args', `const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`)]),
@@ -3379,18 +3403,13 @@ export const executeStatCode = async (
       seg('notes', `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
         ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : [])),
       seg('wrapper', `[(function(${PLACEHOLDER_WRITES}, ${TRAIT_WRITES}, ${ENTITY_WRITES}, ${STAT_WRITES}, ${LOOSE_WRITES}, ${LOOSE_NOTE}, ${DICTIONARY_WRITES}, ${OWNER_VIEW}, ${OWNER_STATS}, ${OWNER_STAT_WRITES}, ${ENTITY_STAT_WRITES}, ${HOST_READ}, ${OWNER_RESERVE}, ${ENTRY_MAP}, ${BUILT_INS}) {`,
-      readOnly ? readOnlyCode(code) : code,
+      readOnly ? readOnlyCode(code, kept) : code,
       `})(), ${selfRead('value')}, ${CODE_BOUND_FIELDS.map(selfRead).join(', ')}, ${PLACEHOLDER_WRITES}(), ${TRAIT_WRITES}(), ${ENTITY_WRITES}(),`,
       `  ${STAT_WRITES}(), ${DICTIONARY_WRITES}(), ${STRINGIFY}(${SELF_ASSIGNED}), ${OWNER_STAT_WRITES}(), ${STRINGIFY}(${LOOSE_WRITES}),`,
       `  ${ENTITY_STAT_WRITES}(), ${narration ? 'narration.sentence' : 'undefined'}, ${STRINGIFY}(${WORLD_WRITES}), ${selfRead('hidden')},`,
       `  ${CHOICES_AT_END}(turn.choices), ${STRINGIFY}(${OPTIONS_GLOBAL})];`),
-    ].join('\n');
-    const program = import.meta.env.DEV
-      ? await prepareProgram(raw, code, hostFunctions, {
-        // The clock group calls `advance`, so a run without the world group keeps this stub in its place.
-        world: `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = [null, null, null, () => undefined, null, {}];`,
-      })
-      : raw;
+    ];
+    const program = dietProgram(segments, kept, DIET_STUBS);
 
     if (import.meta.env.DEV) sliceRecorder.program(program.length);
     const capture = import.meta.env.DEV

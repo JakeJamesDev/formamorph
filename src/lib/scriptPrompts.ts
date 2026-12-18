@@ -75,6 +75,11 @@ export const isPromptCanceled = (error: unknown): error is PromptCanceled => err
  *  run is then slower, never wrong. */
 export const namesPlayer = (code: string): boolean => /\bplayer\s*\./.test(code);
 
+/** Whether `code` may wait on the player's answer, so it needs the async engine: it names `player.` and names
+ *  `player` once other than to call `tell`, `toast` or `show` (Q18). */
+export const awaitsPlayer = (code: string): boolean => namesPlayer(code)
+  && [...code.matchAll(/\bplayer\b/g)].some(({ index }) => !/^\s*\.\s*(?:tell|toast|show)\b/.test(code.slice(index + 'player'.length)));
+
 /** The store the UI subscribes to and answers. */
 export interface ScriptPromptStore extends ScriptPromptHost {
   /** Every open prompt, oldest first. The same array until it changes, so a React store hook can compare it. */

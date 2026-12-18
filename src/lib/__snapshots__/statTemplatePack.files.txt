@@ -122,7 +122,6 @@ src/lib/currency/storyPrice.ts
 src/lib/customPersona.ts
 src/lib/defaultAvatar.ts
 src/lib/defaultWorlds.ts
-src/lib/devPreludeDiet.ts
 src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/devScriptSlices.ts
@@ -333,6 +332,7 @@ src/lib/portableStats.ts
 src/lib/portableTraits.ts
 src/lib/positionEngine.ts
 src/lib/positionPlay.ts
+src/lib/preludeDiet.ts
 src/lib/presence.ts
 src/lib/previewTint.ts
 src/lib/probeBackoff.ts
