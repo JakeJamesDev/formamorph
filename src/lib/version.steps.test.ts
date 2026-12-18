@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WORLD_STEPS, dropEntityStartLocation, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
+  WORLD_STEPS, dropEntityStartLocation, entityWithTraitModifierArrays, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
   migrateEntityStatFields, migrateEntityStatScripts, migrateEntryKeys, type WorldStepEntityClass,
 } from './version';
 import { migrateEntityImages } from './entityImages';
@@ -22,6 +22,7 @@ const OLD_SHAPES = new Map<Lone['counterpart'], Record<string, unknown>>([
   [migrateEntityScriptText, { id: 'e', name: 'Mara', stats: [{ id: 's', scripts: [{ id: 'a', timing: 'after', code: 'diary(who, "Hi.");' }] }] }],
   [migrateEntityMorphBindings, { id: 'e', stats: [{ id: 'belly', morphBindings: ['Belly'] }] }],
   [migrateEntityTraitRows, { id: 'e', traits: [{ id: 't', statChanges: [{ statId: 'rage', value: 2, type: 'max' }] }] }],
+  [entityWithTraitModifierArrays, { id: 'e', name: 'Mara', traits: [{ id: 't', name: 'The Fixer' }] }],
   [migrateEntityStatToggles, { id: 'e', stats: [{ id: 'rage', enabled: false }] }],
 ]);
 
@@ -49,7 +50,7 @@ describe('the world migration step table', () => {
     const withWorldPart = WORLD_STEPS.flatMap((s) => (s.entity.kind === 'lone' && s.entity.worldPart?.trim() ? [label(s.run)] : []));
     expect(withWorldPart).toEqual([
       'migrateEntityRoutines', 'migrateStatLists', 'migrateStatScripts',
-      'migrateWorldScriptText', 'migrateTraitRows', 'migrateStatToggles',
+      'migrateWorldScriptText', 'migrateTraitRows', 'ensureModifierArrays', 'migrateStatToggles',
     ]);
   });
 });
