@@ -1,8 +1,9 @@
 # Spec: Script Landing Freeze
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-19 · tickets 01–13 · last landing f4ca552cd5 · Review: spec text corrected; one gap became ticket 13. Closed red: statCodeExecutor.preludeCost.test.ts (load timing, 1.58x against 1.5x under the full suite; 1.41x alone).
 Spec session: script-landing-freeze — spec
-Status note: 2026-12-18 · three adversarial review rounds (A1–A19, B1–B19, C1–C11), each mediated with measurements; the user adopted all three mediations (round two: Q5–Q9; round three: Q13–Q17). Q10–Q12 cover a second world shape, measured on a large community world. 11 tickets published 2026-12-18.
+Planning note: 2026-12-18 · three adversarial review rounds (A1–A19, B1–B19, C1–C11), each mediated with measurements; the user adopted all three mediations (round two: Q5–Q9; round three: Q13–Q17). Q10–Q12 cover a second world shape, measured on a large community world. 11 tickets published 2026-12-18; ticket 13 opened by the close review.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 13: Engine Load Failure
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-19: a QuickJS engine that fails to load inside the Worker reaches each run as a plain Script error, not as a sandbox failure.
 Blocked by: 11
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

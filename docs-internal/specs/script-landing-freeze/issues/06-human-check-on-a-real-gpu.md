@@ -1,6 +1,6 @@
 # 06: Human Check on a Real GPU
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 04, 05
 Recommended model: N/A — a human check on real hardware
 Reasoning effort: N/A

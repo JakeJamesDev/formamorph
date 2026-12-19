@@ -1,6 +1,6 @@
 # 10: Sandbox Contract Change
 
-Status: ready-for-human
+Status: done
 Blocked by: 08, 09, 12
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
