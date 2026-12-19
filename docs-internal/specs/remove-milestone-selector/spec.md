@@ -145,6 +145,8 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
 
 ### Blind scripts
 
+- Checkpoints sit in bands B3 and B4. No script reaches B5: at a 16K window, B4 already overfills the band in keep-all. B5 stays a limit that the cost gate covers (ticket 03 ruling).
+
 - At least four new scripts in different genres, written by an agent that has not read the prompts, the notes or any result.
 - Each holds planted open facts, threads that end, and at least two pairs of similar threads where only one ends.
 - Summaries at realistic length, and stories long enough to reach the long-save bands of step 1 at production's keep rate.
@@ -175,6 +177,7 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
   - The user rates a blind sample in a small tool before the judge's full ratings are read, drawn partly from positive-control pairs, where a right answer exists.
   - The judge counts only if its agreement with the user clears a bar set in the plan. If it fails, preference is report-only.
   - The judge model and its cost go to the user before the run.
+  - The judge is Claude Sonnet 5.5 on the API credit, independent of the narrator's family (ticket 03 ruling).
 - **Dialogue** is a scored submeasure: the share of turns where a character speaks, counting one sentence once when a tag splits it, per chain.
 - **Statistics:**
   - Each measure states its scale and primary unit (chain, thread or fact) in the plan.

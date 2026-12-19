@@ -56,6 +56,7 @@
     "build:help-pack": "npm run build:help-vectors && vite-node scripts/buildHelpPack.ts",
     "baseline": "node testing/baseline/harness/run.mjs",
     "probe-viewer": "node testing/baseline/viewer/server.mjs",
+    "probe:long-check": "vite-node testing/baseline/harness/memory-long-check.cli.ts --",
     "probe:retrieval": "vite-node testing/baseline/harness/retrieval-probe.cli.ts --",
     "probe:narration-ab": "vite-node testing/baseline/harness/narration-ab-probe.cli.ts --",
     "probe:planning": "vite-node testing/baseline/harness/planning-probe.cli.ts --",

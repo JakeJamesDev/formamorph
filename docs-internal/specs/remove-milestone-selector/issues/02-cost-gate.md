@@ -11,7 +11,7 @@ Model rationale: extends the existing turn cost model (memory-turn-model, memory
 The gate that decides, with no generation, whether removing the selector saves money (spec: Cost gate; Q7, Q10, Q23, Q24).
 
 - Build every request a turn sends with the app's own builders, in both arms, at each band from 01 and at all three tier windows: narration, planner, Formaquestion, selector, summary.
-- Today's arm drops summaries at 01's estimated keep rate, across its sensitivity range. Run with Limit Memories off and on.
+- Today's arm drops summaries at 01's estimated keep rate, across its sensitivity range. Run with Limit Memories off and on, and with Semantic Memory's Memory Cap off and on. Weigh the cap runs by 01's share of long-save players whose narration stops growing (01: Narration anomaly).
 - Simulate prefix caching per arm over consecutive turns: a band that changes misses the cache from the change onward. Report the no-cache and the prefix-cached bound per band and tier.
 - Price with production's prices and each request type's own cached share from the private note.
 - Formaquestion enters at a fixed assumed rate of questions per turn; report the break-even rate.

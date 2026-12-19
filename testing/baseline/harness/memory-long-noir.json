@@ -1,0 +1,3483 @@
+{
+ "world": "Port Verrin is a rain-soaked harbor city in the 1930s, where freighters anchor off the harbor mouth, cops can be leaned on and fixers keep ledgers in their heads. Quay Street runs along the water, with fish markets, cheap lunch counters and pawnshops. The harbor trade is run by Captain Brandt, a shipping owner with friends in every precinct, and a rival detective firm sells favors to anyone who can pay. The player is a newly licensed private investigator with a small office and a thin purse, taking whatever cases come through the door.",
+ "location": "Quay Street Office",
+ "trait": "A newly licensed private investigator, patient and observant, who is bad with money and never carries a gun.",
+ "entities": [
+  {
+   "name": "Ines Calloway",
+   "type": "NPC",
+   "description": "A widow in black who hires you to learn how her bookkeeper husband Walter drowned. Proper, stubborn and slow to trust."
+  },
+  {
+   "name": "Sergeant Tobias Rudd",
+   "type": "NPC",
+   "description": "A large, tired police sergeant with a soft spot for lemon pie. Honest, but boxed in by his superiors."
+  },
+  {
+   "name": "Lieutenant Pruitt",
+   "type": "NPC",
+   "description": "A cold, ambitious police lieutenant who despises private detectives and keeps friends in the harbor trade."
+  },
+  {
+   "name": "Sparrow Quill",
+   "type": "NPC",
+   "description": "A quick-witted boy who shines shoes and hears everything on the docks. Your first informant and first employee."
+  },
+  {
+   "name": "Gideon Marsh",
+   "type": "NPC",
+   "description": "A former police detective who runs a rival firm in a camel coat. Smooth, well connected and always offering a deal."
+  },
+  {
+   "name": "Lucien Ottoway",
+   "type": "NPC",
+   "description": "A courteous tailor and lender who works as the district fixer. He never writes anything down and never forgets."
+  },
+  {
+   "name": "Mrs. Pell",
+   "type": "NPC",
+   "description": "The sharp-tongued landlady of the building. Keeps a gray cat, a receipt book and a long memory for debts."
+  },
+  {
+   "name": "Captain Anselm Brandt",
+   "type": "NPC",
+   "description": "A prosperous shipping owner whose black freighter anchors off the harbor every month. Generous, powerful and ruthless."
+  },
+  {
+   "name": "Ned Corbin",
+   "type": "NPC",
+   "description": "A loader and enforcer in a gray overcoat who works for Brandt. Soft-spoken, nervous and armed."
+  }
+ ],
+ "opener": "I unlock the door of my new office on Quay Street, hang my hat on the nail and sit down to wait for my first client.",
+ "openerSummary": "You unlock your new office door on Quay Street, hang your hat on the nail and sit down to wait for a first client.",
+ "steps": [
+  {
+   "action": "I eat a bowl of soup slowly at a lunch counter and watch the other diners.",
+   "summary": "You eat a bowl of soup at a lunch counter without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk around the block twice after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice after the lamps come on and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I pin my fresh license to the wall above the desk and straighten it with a coin.",
+   "summary": "You pin your license, number 1127, to the wall above the desk and straighten the frame with a coin."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at a lunch counter and watch the clock on the wall.",
+   "summary": "You eat a modest breakfast at a lunch counter without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I step around the cat sitting on the landing and try not to breathe in.",
+   "summary": "You meet Mrs. Pell's gray cat, Admiral, on the stairs and sneeze through a whole flight, since cats always set you off."
+  },
+  {
+   "action": "I walk through the wet back lanes after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes after the lamps come on and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I tape a card reading Private Investigations, Room 3 to the street door and step back to look.",
+   "summary": "You tape a card reading Private Investigations, Room 3 to the street door, and the rain curls its corners within the hour."
+  },
+  {
+   "action": "I lean back and stretch my legs for half an hour and let the day go by.",
+   "summary": "You lean back and stretch your legs for half an hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I sign Mrs. Pell's rent book and hand over the first month in cash.",
+   "summary": "Mrs. Pell sets your rent at twenty dollars a month, due on the first, and gives you a receipt book for the proof."
+  },
+  {
+   "action": "I call the telephone company from the corner booth and ask for a line to the office.",
+   "summary": "You get the office telephone connected at Harbor 4417 and write the number on a card to tack beside the door."
+  },
+  {
+   "action": "I walk along the sea wall before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall before the shops open and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I stop at the Fulton Street corner where a boy is shining shoes and ask him what he knows.",
+   "summary": "You find Sparrow Quill shining shoes on the Fulton Street corner, and he boasts that he hears everything that happens on the docks."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a quiet booth and watch the street outside.",
+   "summary": "You eat an ordinary lunch at a quiet booth without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I climb the steps of the Calloway house on Gull Lane and ask for the lady of the house.",
+   "summary": "Ines Calloway hires you with a thirty dollar retainer to learn how her husband Walter really drowned off Pier Nine."
+  },
+  {
+   "action": "I walk along the waterfront before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront before the shops open and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I trade a few words about the fog with an old fellow on a bench and go on my way.",
+   "summary": "You swap a few words about the fog with an old fellow on a bench, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I thank her, take the matchbook and promise to report back within the week.",
+   "summary": "You promise Ines a first report within the week and leave with the matchbook from the Blue Heron club in your coat."
+  },
+  {
+   "action": "I walk up a long side street in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street in the gray morning and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I ask the watchman in the shed whether he saw anybody go out the night Walter drowned.",
+   "summary": "The watchman, a thin man called Abel Frost, claims he saw nobody and then asks you to leave him to his tea."
+  },
+  {
+   "action": "I wait on the landing for the rain to ease and watch the traffic crawl past.",
+   "summary": "You wait on the landing for the rain to ease, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the wet rooftops for a good while.",
+   "summary": "You stand at the window and look out at the wet rooftops for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I climb to the tailor shop on Mulberry Lane that Sparrow said lends to people with nowhere else to turn.",
+   "summary": "You borrow sixty dollars from Lucien Ottoway at his tailor shop on Mulberry Lane and he writes nothing down, which worries you."
+  },
+  {
+   "action": "I walk up the hill and back at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back at dusk and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I visit the newspaper office and ask to see the page where Walter Calloway's drowning was reported.",
+   "summary": "You find a four-line story in the Courier saying Walter Calloway drowned by accident and the police closed the matter in a day."
+  },
+  {
+   "action": "I ask the clerk who wrote the story and whether he would talk to me about it.",
+   "summary": "The Courier clerk gives you the name of a reporter, Dell Maddox, who drinks nightly at the Blue Heron club."
+  },
+  {
+   "action": "I leave the paper and walk west toward the Blue Heron, matchbook in my pocket.",
+   "summary": "You reach the Blue Heron club on Salt Row but the doorman will not let you in without a member's word."
+  },
+  {
+   "action": "I stand at the window and look out at the gray harbor for a good while.",
+   "summary": "You stand at the window and look out at the gray harbor for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I walk up a long side street after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street after the lamps come on and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I sit in the chair with my eyes closed for a good hour and let the day go by.",
+   "summary": "You sit in the chair with your eyes closed for a good hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I wake early and go to see the sergeant at the Third Precinct who handled the Calloway case.",
+   "summary": "You find Sergeant Tobias Rudd at the Third Precinct desk, a large tired man who calls your license a nice piece of paper."
+  },
+  {
+   "action": "I tell the landlady I'll be a little late with part of the rent but I will make it good.",
+   "summary": "You tell Mrs. Pell you will pay the sixty-five dollars of back rent she is owed by the first of December, and she says she will remember."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the wind to drop and watch the gutters run.",
+   "summary": "You wait at the foot of the stairs for the wind to drop, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk along the sea wall in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall in the gray morning and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I buy Rudd a cup of coffee from the desk urn and say I am not here to embarrass anybody.",
+   "summary": "Rudd softens a little over the coffee and says he can be found most evenings at Mabel's Diner on Cooper Street."
+  },
+  {
+   "action": "I walk to Cooper Street and look through the window of Mabel's before going in.",
+   "summary": "You see Rudd through the window of Mabel's Diner, eating alone at the counter beside a big slice of pie."
+  },
+  {
+   "action": "I slide onto the stool beside him and ask what the house recommends.",
+   "summary": "Rudd tells you the lemon pie is the only honest thing in the district and you order a slice on his word."
+  },
+  {
+   "action": "I wait on the landing for the wind to drop and watch the lamps flicker.",
+   "summary": "You wait on the landing for the wind to drop, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I pay for both coffees and thank him for his time without pushing further.",
+   "summary": "You pay for both coffees, and Rudd says that if you ever need a friend at the Third Precinct he will be at Mabel's, usually eating lemon pie."
+  },
+  {
+   "action": "I walk along the waterfront late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront late in the evening and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wait under an awning for the clock to strike the hour and watch the lamps flicker.",
+   "summary": "You wait under an awning for the clock to strike the hour, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I spend the evening reading the pawn ticket I copied from Walter's box.",
+   "summary": "The pawn ticket is from a shop on Anchor Row and is dated eight days before Walter died."
+  },
+  {
+   "action": "I trade a few words about the wind with a man under the next awning and go on my way.",
+   "summary": "You swap a few words about the wind with a man under the next awning, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I walk past rows of shuttered shops after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I look around and decide I need a faster way to cross the city on a budget.",
+   "summary": "You borrow a battered bicycle from the pawn clerk's nephew for a dime a day and wobble out into the rain."
+  },
+  {
+   "action": "I ride back to Quay Street, careful not to slide on the wet cobblestones.",
+   "summary": "You ride the borrowed bicycle home and chain it to the drainpipe behind Dunmore's, soaked to the knees."
+  },
+  {
+   "action": "I wait on the landing for a gap in the traffic and watch the traffic crawl past.",
+   "summary": "You wait on the landing for a gap in the traffic, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk across the old stone bridge after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I accept the assignment and ask whether I might visit Walter's employer.",
+   "summary": "Ines gives you the address of Brandt and Company, shipping agents, where Walter kept the books for eleven years."
+  },
+  {
+   "action": "I eat a plain supper slowly at a corner table and watch the steam on the window.",
+   "summary": "You eat a plain supper at a corner table without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk along the waterfront after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wait on the landing for the rain to ease and watch the lamps flicker.",
+   "summary": "You wait on the landing for the rain to ease, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk out and nearly collide with a man in a gray coat holding a manila envelope.",
+   "summary": "The man in the gray coat gives you a grey envelope addressed to Dr. Hollis of Linden Street and says to deliver it, never open it."
+  },
+  {
+   "action": "I ask who he is and why he picked me.",
+   "summary": "He will not give a name but pays you two dollars to carry the grey envelope to Dr. Hollis, and you put it in your coat."
+  },
+  {
+   "action": "I step into a doorway out of the rain and look the grey envelope over for a mark.",
+   "summary": "The grey envelope is sealed with plain wax and bears no sender mark, only the doctor's name in a hurried hand."
+  },
+  {
+   "action": "I go to the county morgue and ask to see the coroner's ruling on Walter Calloway.",
+   "summary": "The county coroner's ruling on Walter Calloway reads accident, death by drowning, with no mention of marks on the body."
+  },
+  {
+   "action": "I sit in the chair with my eyes closed for half an hour and let the day go by.",
+   "summary": "You sit in the chair with your eyes closed for half an hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I thank her and write down the wrist marks while I still have the picture in my head.",
+   "summary": "You note in the book that Walter had rope marks on both wrists, which an accident would hardly explain."
+  },
+  {
+   "action": "I ride the bicycle back to the office and find a woman waiting in the hallway.",
+   "summary": "A woman named Rosa's sister, Clara Lindqvist, waits outside Room 3 with a hat in her hands and a worn photograph."
+  },
+  {
+   "action": "I invite her in and ask her to sit by the radiator while I find a clean cup.",
+   "summary": "Clara Lindqvist says her sister Rosa, a seamstress, has not come home in five days, and she cannot pay a large fee."
+  },
+  {
+   "action": "I take down the details and promise I will consider the case alongside the Calloway matter.",
+   "summary": "You take Clara's details and agree to ask around about Rosa Lindqvist while you work on the Calloway drowning."
+  },
+  {
+   "action": "I take the photograph of Rosa to Sparrow on the corner and ask if he has seen her.",
+   "summary": "Sparrow studies Rosa's photograph and says he has seen her twice near the sail loft on Tar Street, once with a man."
+  },
+  {
+   "action": "I ride the tram uptown with my forehead against the cold glass and watch the city go by.",
+   "summary": "You ride the tram uptown among silent passengers and watch the wet streets slide past until the ride is over."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the street to quiet down and watch the traffic crawl past.",
+   "summary": "You wait at the foot of the stairs for the street to quiet down, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk up a long side street in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street in the early afternoon and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I ride off before the rain gets heavier and head for the harbor again.",
+   "summary": "You tell yourself the sail loft will wait and turn the bicycle toward Linden Street to deliver the grey envelope."
+  },
+  {
+   "action": "I wait on a bench for the clock to strike the hour and watch the gutters run.",
+   "summary": "You wait on a bench for the clock to strike the hour, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square in the early afternoon and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I go back to the office and lock the grey envelope in the desk drawer.",
+   "summary": "You lock the sealed grey envelope in the desk drawer rather than open it, a small matter of professional honor."
+  },
+  {
+   "action": "I make a list of everyone connected to Walter, Brandt and the black ship.",
+   "summary": "You fill a page with names: Walter, Captain Brandt, Abel Frost, the gray overcoat, Dr. Hollis and Rosa Lindqvist."
+  },
+  {
+   "action": "I read the list twice and decide the black freighter is the thread worth pulling.",
+   "summary": "You decide to learn the black freighter's name, and Sparrow later reports it is called the Marigold Star."
+  },
+  {
+   "action": "I wait under an awning for the clock to strike the hour and watch the gutters run.",
+   "summary": "You wait under an awning for the clock to strike the hour, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square at dusk and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I stand at the window and look out at the wet rooftops for a good while.",
+   "summary": "You stand at the window and look out at the wet rooftops for a good while, as the minutes slide past."
+  },
+  {
+   "action": "I sleep badly and wake up to a pounding at the door.",
+   "summary": "Sergeant Rudd stands in your doorway at dawn and says Lieutenant Pruitt has heard you are asking about Pier Nine."
+  },
+  {
+   "action": "I offer Rudd a chair and listen to what he has to say about it.",
+   "summary": "Rudd warns you to keep clear of Pier Nine for a few days, and says Pruitt may have a man watching your office."
+  },
+  {
+   "action": "I ride the tram across town standing and swaying with the strap and watch the city go by.",
+   "summary": "You ride the tram across town among silent passengers and watch the wet streets slide past until the ride is over."
+  },
+  {
+   "action": "I walk him to the stairs and tell him I will stay careful.",
+   "summary": "Rudd leaves and the landlady's cat, Admiral, trots up the stairs after him, so you sneeze again."
+  },
+  {
+   "action": "I trade a few words about the wind with a stranger at the tram stop and go on my way.",
+   "summary": "You swap a few words about the wind with a stranger at the tram stop, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I walk up a long side street in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street in the gray morning and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I put on my hat and decide the best defense is to follow him instead.",
+   "summary": "You pocket the notebook and follow the gray overcoat down Quay Street at a careful distance toward the fish market."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a lunch counter and watch the street outside.",
+   "summary": "You eat a bowl of soup at a lunch counter without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I follow him around the corner and watch him climb the steps of a brick building.",
+   "summary": "He enters a brick building whose brass plate reads Marsh and Associates, Confidential Inquiries, third floor."
+  },
+  {
+   "action": "I sit quietly by the radiator for a good hour and let the day go by.",
+   "summary": "You sit quietly by the radiator for a good hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I wait for Ottoway's boy to catch me at the corner, since Sparrow said a message was coming.",
+   "summary": "Ottoway's errand boy gives you a green envelope for Captain Brandt, and you carry it to the Harbor Street office and hand it over for three dollars."
+  },
+  {
+   "action": "I walk down the length of the avenue at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue at dusk and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I stop at the barber on Quay Street to ask whether anybody there knows Marsh and Associates.",
+   "summary": "The barber says Gideon Marsh was a police detective until a scandal two years ago and now charges high fees."
+  },
+  {
+   "action": "I wait by the window for the wind to drop and watch the puddles fill.",
+   "summary": "You wait by the window for the wind to drop, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I doze at the desk for half an hour and let the day go by.",
+   "summary": "You doze at the desk for half an hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk up a long side street after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street after the lamps come on and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I refuse his offer and ask him to leave.",
+   "summary": "You refuse the fifty dollars, and Marsh walks out saying you will regret it and tipping his hat at the cat on the stairs."
+  },
+  {
+   "action": "I lock the door behind him and check the desk drawer where the grey envelope still sits.",
+   "summary": "The grey envelope is still in the drawer, but one corner of the Calloway notes has been moved, so someone searched the desk."
+  },
+  {
+   "action": "I wait on the landing for the wind to drop and watch the puddles fill.",
+   "summary": "You wait on the landing for the wind to drop, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square in the gray morning and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I take the tram to the Blue Heron and decide the doorman will let me in tonight.",
+   "summary": "The Blue Heron doorman says a card is needed, but he mentions that members who know the knock are admitted."
+  },
+  {
+   "action": "I ask the doorman how a stranger might learn the knock.",
+   "summary": "The doorman tells you to ask Dell Maddox, the Courier reporter, who treats the club as his second home."
+  },
+  {
+   "action": "I find Dell Maddox at a bar two doors down and offer to buy his drink.",
+   "summary": "Maddox gives you the club knock, three taps then two, in exchange for a rye and your promise to share any story."
+  },
+  {
+   "action": "I stand at the window and look out at the clouds over the bay for a good while.",
+   "summary": "You stand at the window and look out at the clouds over the bay for a good while, while the light slowly changes."
+  },
+  {
+   "action": "I sit at the end of the bar and order a ginger beer to keep a clear head.",
+   "summary": "You keep a ginger beer in front of you and see Captain Anselm Brandt at a corner table with two bodyguards."
+  },
+  {
+   "action": "I walk up a long side street at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street at dusk and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I take a seat outside the club and write what I saw into the notebook.",
+   "summary": "You file the Calloway notes in the top drawer of the desk, and decide the Blue Heron is worth another visit."
+  },
+  {
+   "action": "I wait under an awning for a gap in the traffic and watch the clouds slide by.",
+   "summary": "You wait under an awning for a gap in the traffic, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through the wet back lanes at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes at dusk and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I stand at the window and look out at the street below for a good while.",
+   "summary": "You stand at the window and look out at the street below for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I stop by the Lindqvist flat to tell Clara what I have found about her sister.",
+   "summary": "You promise Clara Lindqvist you will keep looking for Rosa until she is found or you have proof, and she weeps a little."
+  },
+  {
+   "action": "I ask Clara whether Rosa had any quarrels or friends the family did not know.",
+   "summary": "Clara says Rosa sewed in the evenings for a woman on Tar Street and talked about leaving the city with a man."
+  },
+  {
+   "action": "I take the name of the woman on Tar Street and walk there under an umbrella.",
+   "summary": "The Tar Street woman is the one who runs the sail loft, and she says Rosa quit the work a week before she vanished."
+  },
+  {
+   "action": "I ask the sail loft woman where Rosa might have gone.",
+   "summary": "The sail loft woman does not know, but she gives you a pressed handkerchief Rosa left behind, stitched with a swallow."
+  },
+  {
+   "action": "I carry the handkerchief to the office and put it in the drawer beside the envelope.",
+   "summary": "You place the swallow handkerchief in the drawer and wonder whether the man Rosa left with was the gray overcoat."
+  },
+  {
+   "action": "I eat a plain supper slowly at a lunch counter and watch the other diners.",
+   "summary": "You eat a plain supper at a lunch counter without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I come home to a visitor sitting on the stairs, a big man with a folded cap in his hands.",
+   "summary": "Foreman Jesse Callan asks you to find his missing dockhand Emil Strand, who failed to show for work three days ago."
+  },
+  {
+   "action": "I ask the foreman how much he can pay and whether he knows where Emil lives.",
+   "summary": "Callan pays you five dollars for the job and says Emil rented a room at the Seafarers' Rest on Net Street."
+  },
+  {
+   "action": "I thank Callan and ask if Emil worked the night crew on Pier Nine.",
+   "summary": "The foreman admits Emil worked nights on Pier Nine and was nervous in the last week before he disappeared."
+  },
+  {
+   "action": "I walk across the old stone bridge before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge before the shops open and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wake her gently and ask which room is Emil Strand's.",
+   "summary": "The landlady gives you the key to Emil's room, number seven, after you tell her you work for his foreman."
+  },
+  {
+   "action": "I wait at the tram stop for a gap in the traffic and watch the puddles fill.",
+   "summary": "You wait at the tram stop for a gap in the traffic, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I slip the note in my pocket and ask the landlady when she last saw Emil.",
+   "summary": "The landlady last saw Emil Strand four days ago, when he left in a hurry carrying a small canvas bag."
+  },
+  {
+   "action": "I go back to Quay Street and sit down to read the boathouse note again.",
+   "summary": "The note is unsigned, but the handwriting looks like the same hurried hand that addressed the grey envelope."
+  },
+  {
+   "action": "I visit Mrs. Pell on the first of the month with my rent money.",
+   "summary": "Mrs. Pell raises your rent to twenty-six dollars a month, saying the building's taxes have gone up, and you grumble but pay."
+  },
+  {
+   "action": "I trade a few words about the rain with a stranger at the tram stop and go on my way.",
+   "summary": "You swap a few words about the rain with a stranger at the tram stop, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I wait at the tram stop for the rain to ease and watch the clouds slide by.",
+   "summary": "You wait at the tram stop for the rain to ease, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk up a long side street at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street at dusk and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I force the padlock with a borrowed pry bar and let myself in.",
+   "summary": "You pry open the boathouse padlock and find a cot, a stove and a brass key hanging by a nail."
+  },
+  {
+   "action": "I take the brass key from the nail and look it over.",
+   "summary": "The brass key is stamped with a tag marked Boathouse Pier Nine, and you pocket it as evidence."
+  },
+  {
+   "action": "I eat a plain supper slowly at the office desk and watch the other diners.",
+   "summary": "You eat a plain supper at the office desk without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait until the door swings open and step out with my fists up.",
+   "summary": "The man in the doorway is Emil Strand himself, thin and scared, and he begs you not to hand him to the police."
+  },
+  {
+   "action": "I tell Emil I was sent to find him and he can sit down.",
+   "summary": "You find Emil Strand alive in the boathouse and promise to tell his foreman Callan he is safe and sound."
+  },
+  {
+   "action": "I ask Emil why he ran.",
+   "summary": "Emil says he saw men moving crates by night at Pier Nine and was warned that he would end up like Walter Calloway."
+  },
+  {
+   "action": "I ask him who gave the warning.",
+   "summary": "Emil will only say the warning came from a man in a gray overcoat who works for someone on Harbor Street."
+  },
+  {
+   "action": "I buy Emil a hot meal at the Anchor Lunch and arrange a room for him at a cousin's place.",
+   "summary": "You pay for Emil's supper and arrange for him to hide at his cousin's in Redhook until the matter blows over."
+  },
+  {
+   "action": "I walk to the telegraph office to send word to the foreman.",
+   "summary": "You send a telegram telling Callan that Emil is safe and will be back to work when matters settle."
+  },
+  {
+   "action": "I walk along the sea wall before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall before the shops open and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait under an awning for the rain to ease and watch the traffic crawl past.",
+   "summary": "You wait under an awning for the rain to ease, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk along the waterfront late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront late in the evening and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I tell her I will look and take my leave.",
+   "summary": "You promise Ines to look for Walter's real book and walk out with a cup of her tea warming your stomach."
+  },
+  {
+   "action": "I walk to the Third Precinct to ask Rudd about the plate VX 2209.",
+   "summary": "Rudd tells you the plate belongs to a sedan registered to Marsh and Associates, and he has a mind to call on Gideon himself."
+  },
+  {
+   "action": "I wait for him to finish a call and ask him to sit on the information a little longer.",
+   "summary": "While you wait, Lieutenant Pruitt strides through the squad room and orders you out of the precinct house."
+  },
+  {
+   "action": "I wait by the window for a gap in the traffic and watch the gutters run.",
+   "summary": "You wait by the window for a gap in the traffic, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk across the old stone bridge before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge before the shops open and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait under an awning for the clock to strike the hour and watch the puddles fill.",
+   "summary": "You wait under an awning for the clock to strike the hour, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I write down Vera Ostrow's name and pay for both slices.",
+   "summary": "You note Vera Ostrow, harbor police records clerk, as a possible source and leave Mabel's with a full stomach."
+  },
+  {
+   "action": "I walk along the waterfront before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront before the shops open and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I fold the note into my breast pocket and go to find Sparrow.",
+   "summary": "You find Sparrow at the corner and give him a dime for the news about Hatch, the night foreman at Pier Nine."
+  },
+  {
+   "action": "I ask Sparrow whether Hatch has any habits or weak spots.",
+   "summary": "Sparrow says Hatch plays cards on Fridays at a back room over the Salt Row laundry and loses most of what he earns."
+  },
+  {
+   "action": "I decide to visit the card game and ask Sparrow to find me an introduction.",
+   "summary": "Sparrow agrees to introduce you to the Salt Row card game on Friday night through a pal who deals the cards."
+  },
+  {
+   "action": "I trade a few words about the cold with a stranger at the tram stop and go on my way.",
+   "summary": "You swap a few words about the cold with a stranger at the tram stop, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I walk through the wet back lanes in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes in the gray morning and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the clock to strike the hour and watch the traffic crawl past.",
+   "summary": "You wait at the foot of the stairs for the clock to strike the hour, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I doze at the desk for a good hour and let the day go by.",
+   "summary": "You doze at the desk for a good hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I ask Ottoway a few polite questions about Captain Brandt.",
+   "summary": "Ottoway says Brandt buys suits by the dozen, pays in cash and has never once asked a price."
+  },
+  {
+   "action": "I count sixty dollars onto the counter and say I came to square my account.",
+   "summary": "You repay Ottoway the sixty dollars you borrowed, and he wipes the debt from his memory with a shrug and a promise to remember you kindly."
+  },
+  {
+   "action": "I walk down the length of the avenue late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue late in the evening and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I leave the shop with my last few dollars and head for Mabel's.",
+   "summary": "You walk to Mabel's with four dollars left, and Rudd nods at your light purse and says you look like a man doing honest work."
+  },
+  {
+   "action": "I wait under an awning for the street to quiet down and watch the gutters run.",
+   "summary": "You wait under an awning for the street to quiet down, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk up the hill and back after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back after the lamps come on and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I ask Sparrow where he will set up now that the cop has run him off.",
+   "summary": "Sparrow says he is claiming the Ferry Steps down by the water, where the cops seldom go and the shoes are muddier."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a lunch counter and watch the street outside.",
+   "summary": "You eat an ordinary lunch at a lunch counter without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk through the wet back lanes in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes in the early afternoon and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I give Sparrow a nickel to mark his new post and ask him to watch for Marsh's sedan.",
+   "summary": "Sparrow now works the Ferry Steps instead of Fulton Street, and agrees to watch for Marsh's sedan."
+  },
+  {
+   "action": "I take a long look at the harbor and weigh the jobs on my desk.",
+   "summary": "You list the open jobs on a card: Calloway, Rosa Lindqvist, the grey envelope and Walter's real book."
+  },
+  {
+   "action": "I turn the bicycle toward the Salt Row laundry for Friday's card game.",
+   "summary": "You ride to the Salt Row laundry in the dark and find Sparrow's pal waiting by the stairs with a deck of cards."
+  },
+  {
+   "action": "I follow the dealer up the back stairs of the Salt Row laundry into a stuffy room of card tables.",
+   "summary": "The Salt Row card room smells of steam and tobacco, and Hatch, the Pier Nine night foreman, sits at the corner table losing steadily."
+  },
+  {
+   "action": "I trade a few words about the wind with an old fellow on a bench and go on my way.",
+   "summary": "You swap a few words about the wind with an old fellow on a bench, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I stand at the window and look out at the slow traffic for a good while.",
+   "summary": "You stand at the window and look out at the slow traffic for a good while, as the minutes slide past."
+  },
+  {
+   "action": "I lose the next hand and quietly offer to stake Hatch a few dollars.",
+   "summary": "You lend Hatch three dollars at the table, and he mutters that he will remember the favor."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at a corner table and watch the clock on the wall.",
+   "summary": "You eat a modest breakfast at a corner table without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk through the wet back lanes at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes at dusk and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I wait in a doorway for the rain to ease and watch the gutters run.",
+   "summary": "You wait in a doorway for the rain to ease, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk home through puddles, glad of the hour.",
+   "summary": "You ride home at midnight with a name, Corbin, and a lighter purse, and find the cat Admiral asleep on your step."
+  },
+  {
+   "action": "I wake the next day and go to report to Ines at the house on Gull Lane.",
+   "summary": "You tell Ines that Walter's death points to Brandt's crew and a man named Corbin, and she goes pale and asks for tea."
+  },
+  {
+   "action": "I stop at Ottoway's shop on the way home and ask whether he knows Corbin.",
+   "summary": "Ottoway tells you what he knows about Corbin and in return says you owe him a favor to be named later, which you accept."
+  },
+  {
+   "action": "I ask him whether the favor could be small and he only laughs.",
+   "summary": "You agree that your favor to Ottoway stays open until he calls it in, and he straightens a bolt of cloth with satisfaction."
+  },
+  {
+   "action": "I stand at the window and look out at the wet rooftops for a good while.",
+   "summary": "You stand at the window and look out at the wet rooftops for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I wait at the tram stop for a gap in the traffic and watch the lamps flicker.",
+   "summary": "You wait at the tram stop for a gap in the traffic, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk around the block twice in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice in the gray morning and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I ask whether Walter had a safe at home or at the office.",
+   "summary": "Ines says Walter kept a small safe in the cellar of the Brandt office, which only he and the captain could open."
+  },
+  {
+   "action": "I ride the tram out to the end of the line and back with my forehead against the cold glass and watch the city go by.",
+   "summary": "You ride the tram out to the end of the line and back among silent passengers and watch the wet streets slide past until the ride is over."
+  },
+  {
+   "action": "I walk across the old stone bridge at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge at dusk and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I ask what the records say about cargo.",
+   "summary": "Vera says the Marigold Star always lists coffee sacks but weighs far more than coffee should."
+  },
+  {
+   "action": "I wait in a doorway for the clock to strike the hour and watch the gutters run.",
+   "summary": "You wait in a doorway for the clock to strike the hour, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I give her the dollar and promise to meet again on Monday.",
+   "summary": "You hand Vera Ostrow a dollar for the typist and arrange to meet her again on Monday at the same bench."
+  },
+  {
+   "action": "I walk toward the Third Precinct to give Rudd what I learned.",
+   "summary": "Rudd listens on the precinct steps and says Brandt's ship is a federal matter, but the Pier Nine killing is his own."
+  },
+  {
+   "action": "I tell Rudd where Corbin drinks and offer him the name to settle my debt to him for the harbor boat.",
+   "summary": "You tell Rudd that Corbin drinks at the Blue Heron every Thursday, and Rudd calls your favor to him square."
+  },
+  {
+   "action": "I lie on the couch for a few minutes and let the day go by.",
+   "summary": "You lie on the couch for a few minutes while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I ride the bicycle back to the office and find a letter pushed under the door.",
+   "summary": "A letter from Marsh and Associates offers you a junior partnership at a salary of thirty dollars a week."
+  },
+  {
+   "action": "I stand at the window and look out at the clouds over the bay for a good while.",
+   "summary": "You stand at the window and look out at the clouds over the bay for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I eat supper at the Anchor Lunch and watch the rain pool against the curb.",
+   "summary": "You eat a bowl of fish stew at the Anchor Lunch and decide the boathouse key must open something at Pier Nine."
+  },
+  {
+   "action": "I walk up a long side street before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street before the shops open and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I wait on the landing for a gap in the traffic and watch the puddles fill.",
+   "summary": "You wait on the landing for a gap in the traffic, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I step onto the planks and move toward the boathouse at the far end.",
+   "summary": "You walk out along Pier Nine in the dark and find the boathouse door secured with a new steel padlock your brass key does not fit."
+  },
+  {
+   "action": "I try the key a second time and then give up and photograph nothing because I have no camera.",
+   "summary": "The brass key will not turn in the steel padlock, so you decide it opens something else and head back along the pier."
+  },
+  {
+   "action": "I doze at the desk for the better part of an afternoon and let the day go by.",
+   "summary": "You doze at the desk for the better part of an afternoon while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk across the old stone bridge in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge in the gray morning and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a corner table and watch the street outside.",
+   "summary": "You eat a bowl of soup at a corner table without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait in a doorway for the street to quiet down and watch the gutters run.",
+   "summary": "You wait in a doorway for the street to quiet down, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I wake at the desk when the telephone starts ringing.",
+   "summary": "Rudd calls to say he has been transferred out of the Third Precinct by Pruitt and is going to the dockside post."
+  },
+  {
+   "action": "I ask Rudd how bad the transfer is.",
+   "summary": "Rudd is moved to the Dockside Precinct, closer to the piers, and says it is not a punishment but Pruitt wants him watched."
+  },
+  {
+   "action": "I tell him I will find him at the new precinct.",
+   "summary": "You tell Rudd you will visit him at the Dockside Precinct and bring pie from Mabel's."
+  },
+  {
+   "action": "I walk along the sea wall in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall in the early afternoon and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I wait by the window for the rain to ease and watch the clouds slide by.",
+   "summary": "You wait by the window for the rain to ease, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk back and listen to Sparrow's report at the Ferry Steps.",
+   "summary": "Sparrow says a green automobile has been parked near the Ferry Steps for three evenings, and its driver watches him polish shoes."
+  },
+  {
+   "action": "I eat a plain supper slowly at a corner table and watch the clock on the wall.",
+   "summary": "You eat a plain supper at a corner table without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk up a long side street after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I pass by Mulberry Lane to see whether Ottoway has news.",
+   "summary": "You find the Mulberry Lane tailor shop locked, with a paper in the window saying the shop is closed for inventory."
+  },
+  {
+   "action": "I stand at the window and look out at the wet rooftops for a good while.",
+   "summary": "You stand at the window and look out at the wet rooftops for a good while, listening to the building creak."
+  },
+  {
+   "action": "I follow the neighbor's directions across the district to Canal Row.",
+   "summary": "Ottoway has moved his tailor shop to the back room of a cigar shop on Canal Row, and he receives you with a courteous bow."
+  },
+  {
+   "action": "I ask him about the raid and whether Pruitt ordered it.",
+   "summary": "Ottoway says Lieutenant Pruitt raided him on Marsh's tip, and he tells you Marsh wants everyone in the city to owe him."
+  },
+  {
+   "action": "I walk up a long side street at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street at dusk and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I eat a plain supper slowly at the office desk and watch the steam on the window.",
+   "summary": "You eat a plain supper at the office desk without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I thank him and ask which hotel might suit a nervous bookkeeper.",
+   "summary": "Ottoway suggests the Hotel Lamont on Dock Boulevard, where Walter once kept a room under a false name."
+  },
+  {
+   "action": "I ride to the Hotel Lamont and ask the clerk about the name Calloway.",
+   "summary": "The Lamont clerk says no Calloway has stayed, but a Mr. Walter Hayes kept room 412 for a year and paid the rent in advance."
+  },
+  {
+   "action": "I walk up the hill and back in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back in the early afternoon and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at a lunch counter and watch the street outside.",
+   "summary": "You eat a modest breakfast at a lunch counter without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait in a doorway for the clock to strike the hour and watch the traffic crawl past.",
+   "summary": "You wait in a doorway for the clock to strike the hour, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk up to the Packard and tap on the window.",
+   "summary": "Marsh rolls down the window of his green Packard and says you are two days from a bad decision, then drives off with a wave."
+  },
+  {
+   "action": "I decide to avoid the Lamont for a day and visit Vera instead.",
+   "summary": "You meet Vera Ostrow on Monday at the bench by the ferry slip, and she hands you copies of the Marigold Star log pages."
+  },
+  {
+   "action": "I scan the pages in the cold light and ask what she thinks.",
+   "summary": "The log pages show the Marigold Star docking on the first Tuesday of each month, and heavy crates unloaded after midnight."
+  },
+  {
+   "action": "I walk across the old stone bridge after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge after the lamps come on and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I ride to the office and lock the log pages in the drawer.",
+   "summary": "You file the Marigold Star log pages with the Calloway notes in the top drawer, beside the grey envelope and handkerchief."
+  },
+  {
+   "action": "I spend the evening typing a long report with two fingers.",
+   "summary": "You finish a long typed report for Ines on the Marigold Star log and Corbin, and you mail it from the box on Quay Street."
+  },
+  {
+   "action": "I wait on a bench for a gap in the traffic and watch the clouds slide by.",
+   "summary": "You wait on a bench for a gap in the traffic, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I open the window and ask Sparrow what is wrong.",
+   "summary": "Sparrow says Corbin was at the Ferry Steps asking for you, and he swears he saw the pistol bulge in the gray overcoat."
+  },
+  {
+   "action": "I tell Sparrow to stay home today and give him fifty cents.",
+   "summary": "You give Sparrow fifty cents and tell him to stay off the Steps for a day, and he grins about the unexpected holiday."
+  },
+  {
+   "action": "I walk past rows of shuttered shops in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops in the early afternoon and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wait in a doorway for the wind to drop and watch the traffic crawl past.",
+   "summary": "You wait in a doorway for the wind to drop, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the clouds over the bay for a good while.",
+   "summary": "You stand at the window and look out at the clouds over the bay for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I wait by the window for the clock to strike the hour and watch the gutters run.",
+   "summary": "You wait by the window for the clock to strike the hour, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square in the gray morning and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait at the foot of the stairs for a gap in the traffic and watch the lamps flicker.",
+   "summary": "You wait at the foot of the stairs for a gap in the traffic, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I wait until ten that night and walk to Harbor Street under an umbrella.",
+   "summary": "You walk to the Brandt office at ten, find the street empty, and let yourself in with Walter's key."
+  },
+  {
+   "action": "I creep to the cellar stairs and descend with the flashlight dimmed.",
+   "summary": "The cellar of Brandt and Company holds a dusty filing room and an iron safe bolted to the floor."
+  },
+  {
+   "action": "I walk around the block twice in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice in the early afternoon and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I flip through the pages and see two sets of figures for each shipment.",
+   "summary": "You see that the book records the real weight of each Marigold Star shipment beside a lower figure for customs, proving the smuggling."
+  },
+  {
+   "action": "I sit on the stairs for the better part of an afternoon and let the day go by.",
+   "summary": "You sit on the stairs for the better part of an afternoon while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I creep upstairs and hear a door close in the office above.",
+   "summary": "You hear a door close above and flatten yourself in the stairwell while Corbin walks the office floor whistling."
+  },
+  {
+   "action": "I walk through a quiet square late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square late in the evening and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I walk to Union Station and use a nickel key from my pocket on locker 58.",
+   "summary": "You open locker 58 at Union Station with the nickel key you found in Walter's box and pull out a canvas bag of old receipts."
+  },
+  {
+   "action": "I flip through the receipts in the station waiting room.",
+   "summary": "The receipts are dated across three years and match the Marigold Star's shipments, giving you a second proof of Brandt's smuggling."
+  },
+  {
+   "action": "I sit in the chair with my eyes closed for the better part of an afternoon and let the day go by.",
+   "summary": "You sit in the chair with your eyes closed for the better part of an afternoon while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk down the length of the avenue late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue late in the evening and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I sell my old coat, add my savings, and buy a used Ford coupe from a man at the Redhook garage.",
+   "summary": "You buy a used black Ford coupe for forty-five dollars and give the borrowed bicycle back to the pawn clerk's nephew."
+  },
+  {
+   "action": "I drive the coupe back to Quay Street and park it outside Dunmore's Pawn.",
+   "summary": "The Ford coupe starts on the third crank, and you park it outside Dunmore's Pawn and carry the receipts upstairs."
+  },
+  {
+   "action": "I wait on the landing for the clock to strike the hour and watch the clouds slide by.",
+   "summary": "You wait on the landing for the clock to strike the hour, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I make a list of everything I now know about Brandt, Corbin and Marsh.",
+   "summary": "You list the proof: Walter's real book, the log pages, the receipts and Corbin's name, and note you still lack a witness."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a lunch counter and watch the street outside.",
+   "summary": "You eat a hot dinner at a lunch counter without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait at the tram stop for the wind to drop and watch the puddles fill.",
+   "summary": "You wait at the tram stop for the wind to drop, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square late in the evening and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I knock again and wait on the doorstep in the drizzle.",
+   "summary": "A tired woman at the sail loft says Rosa was last seen leaving with a man in a gray overcoat, which fits Corbin."
+  },
+  {
+   "action": "I thank her and ask whether Rosa had any bag with her.",
+   "summary": "The woman says Rosa carried a small leather case with her initials, and she asks you to find the girl before it is too late."
+  },
+  {
+   "action": "I go downstairs to say good morning to the landlady's pet before starting my day.",
+   "summary": "Mrs. Pell's gray cat Admiral rubs against your trouser leg on the landing, and you sneeze twice before reaching the front door."
+  },
+  {
+   "action": "I go find Sparrow at his usual spot and ask him how business is.",
+   "summary": "Sparrow is back at the Ferry Steps, polishing the shoes of a ferry porter, and he says Corbin has not returned."
+  },
+  {
+   "action": "I sit at the landlady's table and count out the month's rent for her.",
+   "summary": "You pay Mrs. Pell twenty-six dollars for the month, and she records it in the receipt book with a sniff."
+  },
+  {
+   "action": "I drive the coupe down Harbor Street to see whether Marsh's car is outside his building.",
+   "summary": "Marsh's green Packard is parked outside the Marsh building, and you drive past slowly without stopping."
+  },
+  {
+   "action": "I step into the diner to meet Rudd, sit on the stool he usually takes, and ask for his order.",
+   "summary": "Rudd arrives at Mabel's and orders his usual lemon pie, then asks how your search for the book is going."
+  },
+  {
+   "action": "I tell Rudd I have a book that proves the smuggling and ask where it is safe.",
+   "summary": "Rudd tells you the Dockside Precinct has no safe room for it and tells you to keep it out of Pruitt's reach."
+  },
+  {
+   "action": "I check my coat pockets for the thing I still have to deliver.",
+   "summary": "You pat your coat and feel the sealed grey envelope for Dr. Hollis, still undelivered, in the inside pocket."
+  },
+  {
+   "action": "I go to the tailor's shop to find Ottoway and ask what the neighborhood is saying.",
+   "summary": "Ottoway welcomes you in the back room of the cigar shop and asks whether you have come to settle anything with him."
+  },
+  {
+   "action": "I ask Ottoway what the neighborhood is saying about Corbin.",
+   "summary": "Ottoway says Corbin is nervous because the captain suspects a leak, and men like Corbin kill when nervous."
+  },
+  {
+   "action": "I go to the precinct house where Rudd works to tell him what the neighbors told me.",
+   "summary": "Rudd in his Dockside Precinct office says he will have a patrol watch the pier road tonight, and he asks you to bring the book at nine."
+  },
+  {
+   "action": "I park the coupe outside the Anchor Lunch and order dinner.",
+   "summary": "You eat fried fish at the Anchor Lunch and watch a green Packard slow at the corner and speed away."
+  },
+  {
+   "action": "I carry my notebook to the window and review everything I know before turning in.",
+   "summary": "You review the Calloway notes by lamplight and decide to take the real book to the Dockside Precinct in the morning."
+  },
+  {
+   "action": "I drive to Union Station before dawn to fetch the book from the locker.",
+   "summary": "You pull Walter's real book from locker 58 at Union Station and wrap it in a newspaper under your arm."
+  },
+  {
+   "action": "I wait on a bench for the wind to drop and watch the puddles fill.",
+   "summary": "You wait on a bench for the wind to drop, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I lie on the couch for the better part of an afternoon and let the day go by.",
+   "summary": "You lie on the couch for the better part of an afternoon while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk across the old stone bridge late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge late in the evening and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I stand at the window and look out at the gray harbor for a good while.",
+   "summary": "You stand at the window and look out at the gray harbor for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I walk past rows of shuttered shops late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops late in the evening and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I protest that the book belongs to Walter's widow.",
+   "summary": "Pruitt says the book is evidence in a theft complaint from Brandt and Company, and he locks it in his own office safe."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the wind to drop and watch the lamps flicker.",
+   "summary": "You wait at the foot of the stairs for the wind to drop, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I sit on the cot and think about who might get me out.",
+   "summary": "You spend an uneasy night on the cot in the Dockside cell, listening to a drunk sing about a girl called Josephine."
+  },
+  {
+   "action": "I wake and ask the desk sergeant for my telephone call.",
+   "summary": "Your telephone call goes to Ines Calloway, who says she will send her lawyer, Mr. Ames, before noon."
+  },
+  {
+   "action": "I walk through the wet back lanes after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes after the lamps come on and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I wait by the window for a gap in the traffic and watch the lamps flicker.",
+   "summary": "You wait by the window for a gap in the traffic, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I thank Mr. Ames and ask how much I owe him.",
+   "summary": "Ames says Ines has paid him and that you owe nothing, but he advises you to stay clear of Pier Nine and the Brandt office."
+  },
+  {
+   "action": "I walk up the hill and back in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back in the gray morning and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I ask her where Walter might have put it.",
+   "summary": "Ines cannot name the place but remembers Walter writing a long letter to a relative the week before he died."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a corner table and watch the street outside.",
+   "summary": "You eat an ordinary lunch at a corner table without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk up the hill and back in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back in the gray morning and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I buy a cup of coffee for each of us at the Anchor Lunch.",
+   "summary": "You and Sparrow share coffee and doughnuts at the Anchor Lunch, and he tells you the post boys talk freely for pennies."
+  },
+  {
+   "action": "I go back to the office and read the day's mail.",
+   "summary": "The mail brings a bill from the telephone company and a note from Clara Lindqvist asking whether you have news of Rosa."
+  },
+  {
+   "action": "I write Clara a short reply and mail it.",
+   "summary": "You tell Clara that Rosa is still unfound, that you saw a woman who knew her at the sail loft, and that you are still looking."
+  },
+  {
+   "action": "I make notes on the three men who might have taken the book to Pruitt.",
+   "summary": "You list Corbin, Brandt and Marsh as the three men likeliest to have told Pruitt about the safe, and underline Marsh twice."
+  },
+  {
+   "action": "I decide to visit Marsh in his own office and ask him directly.",
+   "summary": "You climb to the third floor of the Harbor Street building and find the Marsh waiting room full of nervous clients."
+  },
+  {
+   "action": "I wait by the window for the street to quiet down and watch the puddles fill.",
+   "summary": "You wait by the window for the street to quiet down, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a quiet booth and watch the clock on the wall.",
+   "summary": "You eat a bowl of soup at a quiet booth without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk up the hill and back in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back in the early afternoon and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a corner table and watch the other diners.",
+   "summary": "You eat an ordinary lunch at a corner table without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk down the stairs and find Sparrow waiting on the pavement.",
+   "summary": "Sparrow brought a message from a ferry post boy, who remembers a thick letter from Walter to a Harlow Point address."
+  },
+  {
+   "action": "I ask Sparrow for the post boy's name and what he remembers.",
+   "summary": "The post boy, Tomas, says the letter went by ferry to a woman at Harlow Point, three hours down the coast."
+  },
+  {
+   "action": "I walk around the block twice late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice late in the evening and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait on the landing for the rain to ease and watch the puddles fill.",
+   "summary": "You wait on the landing for the rain to ease, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I sit quietly by the radiator for a few minutes and let the day go by.",
+   "summary": "You sit quietly by the radiator for a few minutes while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I drive south along the coast road with the rain thinning to mist.",
+   "summary": "The coast road to Harlow Point winds along a gray sea, and the Ford rattles over every puddle."
+  },
+  {
+   "action": "I wait by the window for the wind to drop and watch the gutters run.",
+   "summary": "You wait by the window for the wind to drop, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I reach the village and ask the first person I see about Calloways.",
+   "summary": "A net mender on the quay says the only Calloway in Harlow Point is a widow named Agnes who keeps the post office."
+  },
+  {
+   "action": "I walk to the post office and find a small gray woman sorting letters.",
+   "summary": "Agnes Calloway is Walter's sister, and she says she did not know Walter had died until your visit."
+  },
+  {
+   "action": "I walk along the sea wall after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I ask her whether she would let me read it.",
+   "summary": "Agnes says she will give you the letter only if Ines herself asks, and she asks you to bring Ines down to Harlow Point."
+  },
+  {
+   "action": "I accept the condition and promise to return with Ines the following Saturday.",
+   "summary": "You promise Agnes to bring Ines to Harlow Point on Saturday, and she gives you a jar of smoked fish for the road."
+  },
+  {
+   "action": "I wait by the window for the clock to strike the hour and watch the traffic crawl past.",
+   "summary": "You wait by the window for the clock to strike the hour, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I drive back to the city under a clearing sky.",
+   "summary": "You arrive in Port Verrin after midnight, park outside Dunmore's Pawn, and find a note from Rudd stuck in the door."
+  },
+  {
+   "action": "I stand at the window and look out at the empty pavement for a good while.",
+   "summary": "You stand at the window and look out at the empty pavement for a good while, while the light slowly changes."
+  },
+  {
+   "action": "I climb the stairs and fall into bed without taking off my shoes.",
+   "summary": "You sleep ten hours, waking to the bells of the harbor chapel and the smell of Mrs. Pell's burnt toast."
+  },
+  {
+   "action": "I go to the Hart office downtown and wait on a wooden bench.",
+   "summary": "You wait forty minutes in the District Attorney's anteroom with a clerk who stares at your damp coat."
+  },
+  {
+   "action": "I wait under an awning for the clock to strike the hour and watch the clouds slide by.",
+   "summary": "You wait under an awning for the clock to strike the hour, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a plain supper slowly at a lunch counter and watch the steam on the window.",
+   "summary": "You eat a plain supper at a lunch counter without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I leave the office and call Ines to ask about Saturday.",
+   "summary": "Ines agrees to travel to Harlow Point on Saturday, and she asks you to drive since she dislikes the train."
+  },
+  {
+   "action": "I stand at the window and look out at the gray harbor for a good while.",
+   "summary": "You stand at the window and look out at the gray harbor for a good while, while the light slowly changes."
+  },
+  {
+   "action": "I walk through the wet back lanes at dusk, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes at dusk and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a quiet booth and watch the other diners.",
+   "summary": "You eat a bowl of soup at a quiet booth without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I return to the office the next Monday and hear the telephone ringing.",
+   "summary": "The telephone company changes your office line to Harbor 4482 after a fault, and you write the new number on every card."
+  },
+  {
+   "action": "I reorder the cards and mail one to every client.",
+   "summary": "You mail the new Harbor 4482 cards to Clara Lindqvist, Ines Calloway, Foreman Callan and the Dockside Precinct."
+  },
+  {
+   "action": "I walk along the waterfront before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront before the shops open and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I lean back and stretch my legs for a few minutes and let the day go by.",
+   "summary": "You lean back and stretch your legs for a few minutes while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I give her my card and ask her to call if she remembers anything.",
+   "summary": "The receptionist, Miss Winnie Doyle, promises to ring you if she hears anything odd, and you suspect she means it."
+  },
+  {
+   "action": "I walk down the length of the avenue late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue late in the evening and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I wait on the landing for a gap in the traffic and watch the gutters run.",
+   "summary": "You wait on the landing for a gap in the traffic, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I find Sparrow polishing a banker's boots.",
+   "summary": "Sparrow says he has news about a girl who sells matches near the Net Street warehouse, and she is the one who talked to Rosa."
+  },
+  {
+   "action": "I eat a plain supper slowly at the office desk and watch the clock on the wall.",
+   "summary": "You eat a plain supper at the office desk without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I go there at dusk and find a small girl with a tray.",
+   "summary": "The matchgirl says her name is Wren, and she remembers Rosa because Rosa once gave her a button."
+  },
+  {
+   "action": "I buy a box of matches and ask what else she remembers.",
+   "summary": "Wren says Rosa left with a man who carried her bag and called her darling, but the man was not Corbin."
+  },
+  {
+   "action": "I trade a few words about the rain with a woman sheltering in a doorway and go on my way.",
+   "summary": "You swap a few words about the rain with a woman sheltering in a doorway, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I thank her and give her a dime.",
+   "summary": "You write down short, spectacled and soft-spoken, and tell yourself he may be the doctor named on the grey envelope."
+  },
+  {
+   "action": "I walk past rows of shuttered shops in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops in the early afternoon and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I drive back and park behind Dunmore's Pawn.",
+   "summary": "You park behind Dunmore's Pawn out of sight, and the pawnbroker waves from his back window."
+  },
+  {
+   "action": "I wait by the window for a gap in the traffic and watch the puddles fill.",
+   "summary": "You wait by the window for a gap in the traffic, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I phone Clara and ask whether Rosa ever mentioned a doctor.",
+   "summary": "Clara says Rosa once said she had a friend who was a doctor, but she never gave a name."
+  },
+  {
+   "action": "I lean back and stretch my legs for the better part of an afternoon and let the day go by.",
+   "summary": "You lean back and stretch your legs for the better part of an afternoon while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I go to the courthouse to attend Ines's petition about her husband's death.",
+   "summary": "The magistrate reads Ines's petition about Walter's death with a grim face and promises a ruling by Friday."
+  },
+  {
+   "action": "I stand at the window and look out at the empty pavement for a good while.",
+   "summary": "You stand at the window and look out at the empty pavement for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I read the Friday paper at Mabel's and nearly spill my coffee.",
+   "summary": "The county coroner changes Walter Calloway's death from accident to homicide, and the Courier prints a bold headline."
+  },
+  {
+   "action": "I trade a few words about the rain with a man under the next awning and go on my way.",
+   "summary": "You swap a few words about the rain with a man under the next awning, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I walk down the length of the avenue in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue in the early afternoon and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I drive back to the office with a lighter heart.",
+   "summary": "You park the coupe at Dunmore's and find Mrs. Pell on the stairs with a pot of tea and a plate of shortbread."
+  },
+  {
+   "action": "I wait at the tram stop for the rain to ease and watch the gutters run.",
+   "summary": "You wait at the tram stop for the rain to ease, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I climb to the office and sort my papers.",
+   "summary": "You sort your files by client and notice the desk drawer has stuck, since the grey envelope is swelling with damp."
+  },
+  {
+   "action": "I decide the drawer is no longer a safe hiding place.",
+   "summary": "You decide the Calloway files and the grey envelope need a safer place than a swollen drawer."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a corner table and watch the street outside.",
+   "summary": "You eat a hot dinner at a corner table without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stand at the window and look out at the empty pavement for a good while.",
+   "summary": "You stand at the window and look out at the empty pavement for a good while, listening to the building creak."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the clock to strike the hour and watch the lamps flicker.",
+   "summary": "You wait at the foot of the stairs for the clock to strike the hour, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I shrug and buy a biscuit tin at the corner shop.",
+   "summary": "You buy a blue biscuit tin with a picture of a cathedral for twenty cents and set it on the desk."
+  },
+  {
+   "action": "I put the files in and fit the lid tight.",
+   "summary": "The Calloway files fit snugly in the blue biscuit tin, and you test whether it slides behind the radiator."
+  },
+  {
+   "action": "I walk down the length of the avenue in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue in the gray morning and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I wait under an awning for the street to quiet down and watch the traffic crawl past.",
+   "summary": "You wait under an awning for the street to quiet down, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I lock the office and walk to Mabel's for supper.",
+   "summary": "You eat supper at Mabel's alone and talk briefly with the owner, a rosy woman named Mabel Hurley, about the weather."
+  },
+  {
+   "action": "I return and move the grey envelope to the biscuit tin as well.",
+   "summary": "You keep the case files in the biscuit tin behind the radiator from now on, and the grey envelope rides in your coat."
+  },
+  {
+   "action": "I doze at the desk for a few minutes and let the day go by.",
+   "summary": "You doze at the desk for a few minutes while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk through a quiet square in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square in the early afternoon and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I dress and run down to the street.",
+   "summary": "A fire has broken out at the Net Street warehouse, and neighbors form a bucket line from the harbor tap."
+  },
+  {
+   "action": "I wait at the tram stop for the rain to ease and watch the traffic crawl past.",
+   "summary": "You wait at the tram stop for the rain to ease, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I hear a child cry from the lane behind the warehouse.",
+   "summary": "A small girl is trapped behind the burning warehouse wall, and you climb a rain barrel to reach her."
+  },
+  {
+   "action": "I trade a few words about the rain with an old fellow on a bench and go on my way.",
+   "summary": "You swap a few words about the rain with an old fellow on a bench, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I sit on the curb and ask her what her name is.",
+   "summary": "The girl is Juniper, Sparrow's little sister, who sells matches with Wren, and you carry her to the doctor's."
+  },
+  {
+   "action": "I walk through the wet back lanes late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through the wet back lanes late in the evening and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a quiet booth and watch the clock on the wall.",
+   "summary": "You eat a hot dinner at a quiet booth without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I ask what the warehouse held and who owned it.",
+   "summary": "Sparrow says the warehouse belonged to Captain Brandt and held crates of coffee that were never coffee."
+  },
+  {
+   "action": "I decide to look at the ruins in the morning.",
+   "summary": "You decide to visit the burnt warehouse at first light, since Brandt would burn evidence rather than lose it."
+  },
+  {
+   "action": "I wait by the window for the clock to strike the hour and watch the puddles fill.",
+   "summary": "You wait by the window for the clock to strike the hour, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a quiet booth and watch the street outside.",
+   "summary": "You eat a bowl of soup at a quiet booth without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I check the time and wash before heading out.",
+   "summary": "You take the tram to Canal Row and think about the odd line you are supposed to say at the door."
+  },
+  {
+   "action": "I step into the cigar shop and say the phrase to the clerk.",
+   "summary": "The clerk waves you through when you say the gray suit is ready, and Ottoway greets you with relief and a cup of tea."
+  },
+  {
+   "action": "I stand at the window and look out at the street below for a good while.",
+   "summary": "You stand at the window and look out at the street below for a good while, listening to the building creak."
+  },
+  {
+   "action": "I walk along the sea wall in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall in the gray morning and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I eat a plain supper slowly at a lunch counter and watch the street outside.",
+   "summary": "You eat a plain supper at a lunch counter without hurry and watch the street outside, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I thank him and ask whether the favor he holds is due yet.",
+   "summary": "Ottoway says the favor you owe him is not yet due, and he will tell you when he wants it, probably soon."
+  },
+  {
+   "action": "I walk to the burnt warehouse and look at the ruins.",
+   "summary": "The ruins of the Net Street warehouse smell of oil and smoke, and a clerk of the fire department keeps people out."
+  },
+  {
+   "action": "I walk up the hill and back in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back in the gray morning and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait under an awning for the wind to drop and watch the gutters run.",
+   "summary": "You wait under an awning for the wind to drop, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I decide the matter is growing and write a letter to Hart.",
+   "summary": "You write Hart a short letter describing the burnt crate and the fire, and you mail it from the Net Street post box."
+  },
+  {
+   "action": "I go for a walk by the harbor wall to clear my head.",
+   "summary": "You walk the harbor wall and watch the Marigold Star's riding light flicker in the bay, far from any pier."
+  },
+  {
+   "action": "I count the money in my pocket and think of Mrs. Pell.",
+   "summary": "You count seventeen dollars and remember the sixty-five you still owe Mrs. Pell, which is due by the first of December."
+  },
+  {
+   "action": "I wake to a letter from the licensing board and open it with a bad feeling.",
+   "summary": "Gideon Marsh files a complaint with the licensing board accusing you of harassing his clients, and the board sets a hearing for January."
+  },
+  {
+   "action": "I read the notice twice and hold it up to the lamp.",
+   "summary": "The notice says the board will hear Marsh's complaint against you in January, and Pruitt's older complaint is still on the docket too."
+  },
+  {
+   "action": "I walk past rows of shuttered shops late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops late in the evening and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wait at the tram stop for the wind to drop and watch the clouds slide by.",
+   "summary": "You wait at the tram stop for the wind to drop, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the slow traffic for a good while.",
+   "summary": "You stand at the window and look out at the slow traffic for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I trade a few words about the cold with a man under the next awning and go on my way.",
+   "summary": "You swap a few words about the cold with a man under the next awning, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I wait in a doorway for the clock to strike the hour and watch the puddles fill.",
+   "summary": "You wait in a doorway for the clock to strike the hour, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I tell Rudd I have a notion that Walter's second copy may be waiting in a bank box.",
+   "summary": "You tell Rudd the letter Agnes gave Ines names a bank box at Harbor Trust, and he whistles low."
+  },
+  {
+   "action": "I drive to Gull Lane to look at the letter itself.",
+   "summary": "Ines shows you Walter's letter, which names box 219 at Harbor Trust and says the key is in the lining of his hat."
+  },
+  {
+   "action": "I ask Ines whether the hat is still in the house.",
+   "summary": "Ines finds Walter's gray felt hat in the hall closet, and you find a small flat key sewn behind the sweatband."
+  },
+  {
+   "action": "I walk around the block twice in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice in the gray morning and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I walk to Harbor Trust and present the key to a teller.",
+   "summary": "The Harbor Trust teller says box 219 can only be opened by Walter's widow or by an order from the court."
+  },
+  {
+   "action": "I wait on a bench for the rain to ease and watch the gutters run.",
+   "summary": "You wait on a bench for the rain to ease, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I sit on the stairs for a good hour and let the day go by.",
+   "summary": "You sit on the stairs for a good hour while the rain taps the glass, and you get up stiff but rested."
+  },
+  {
+   "action": "I leave the books with Hart and meet Rudd at Mabel's to hear what the commissioner decided.",
+   "summary": "Pruitt withdraws his complaint to the licensing board after the commissioner confronts him with the warehouse fire, and you hear the news from Rudd."
+  },
+  {
+   "action": "I walk along the waterfront after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront after the lamps come on and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait on a bench for the wind to drop and watch the lamps flicker.",
+   "summary": "You wait on a bench for the wind to drop, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand and thank him and shake his hand.",
+   "summary": "Hart promises to protect the box contents with a guard and asks you to find a witness who can speak to Pier Nine."
+  },
+  {
+   "action": "I eat a hot dinner slowly at the office desk and watch the clock on the wall.",
+   "summary": "You eat a hot dinner at the office desk without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stop at a telephone box and ring Mabel's for Rudd.",
+   "summary": "Rudd says Hatch has been missing from the Salt Row game for two weeks, and a rumor says he is hiding at his sister's."
+  },
+  {
+   "action": "I ask Rudd where the sister lives.",
+   "summary": "Rudd says Hatch's sister keeps a boarding house on Linden Street, three doors from where Dr. Hollis used to practice."
+  },
+  {
+   "action": "I drive to Linden Street and find the boarding house.",
+   "summary": "The Linden Street boarding house has a green door and a sign saying rooms by the week, and a woman answers the bell."
+  },
+  {
+   "action": "I walk past rows of shuttered shops before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk past rows of shuttered shops before the shops open and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I wait by the window for the wind to drop and watch the clouds slide by.",
+   "summary": "You wait by the window for the wind to drop, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I tell him I am not here for trouble and sit on the chair.",
+   "summary": "Hatch lowers the revolver slowly and says he is afraid of Corbin and sick of Brandt."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a corner table and watch the clock on the wall.",
+   "summary": "You eat a bowl of soup at a corner table without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk down the length of the avenue in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue in the early afternoon and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I take the tram to the courthouse.",
+   "summary": "Hart says he can put Hatch in a safe house under guard, and he asks for his answer by the end of the week."
+  },
+  {
+   "action": "I stand at the window and look out at the wet rooftops for a good while.",
+   "summary": "You stand at the window and look out at the wet rooftops for a good while, with your mind on nothing much."
+  },
+  {
+   "action": "I wait for his answer in the kitchen with his sister.",
+   "summary": "The sister gives you strong tea and tells you her brother once had a good job and a good name before Brandt's money."
+  },
+  {
+   "action": "I ride the tram downtown in a seat by the door and watch the city go by.",
+   "summary": "You ride the tram downtown among silent passengers and watch the wet streets slide past until the ride is over."
+  },
+  {
+   "action": "I phone Callan, the foreman, to ask for work.",
+   "summary": "Callan has nothing but says that Emil Strand is back at his post and sends his thanks, and a basket of apples."
+  },
+  {
+   "action": "I walk across the old stone bridge after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk across the old stone bridge after the lamps come on and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I wait in a doorway for the street to quiet down and watch the traffic crawl past.",
+   "summary": "You wait in a doorway for the street to quiet down, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I drop a dollar in his tin and tell him it is a loan.",
+   "summary": "Sparrow refuses the dollar until you say it is for Juniper's coat, and then he takes it with great dignity."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a corner table and watch the other diners.",
+   "summary": "You eat a bowl of soup at a corner table without hurry and watch the other diners, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk up a long side street in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street in the early afternoon and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I park the coupe outside the boarding house before dawn.",
+   "summary": "At six the next morning Hatch carries a small suitcase down the stairs with his collar pulled up against the cold."
+  },
+  {
+   "action": "I wait on the landing for the rain to ease and watch the gutters run.",
+   "summary": "You wait on the landing for the rain to ease, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I deliver Hatch to a Hart clerk at the courthouse side door.",
+   "summary": "Hatch agrees to testify before the grand jury, and Hart's men take him to a safe house on Pellham Road."
+  },
+  {
+   "action": "I walk along the sea wall in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall in the early afternoon and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I tell Rudd that Hatch is safe.",
+   "summary": "Rudd says he will keep a patrol near Pellham Road, and he tells you Pruitt has been moved to the records office."
+  },
+  {
+   "action": "I wait under an awning for the wind to drop and watch the traffic crawl past.",
+   "summary": "You wait under an awning for the wind to drop, watching the traffic crawl past, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I leave Mabel's and walk toward the tailor's shop on Canal Row.",
+   "summary": "The Canal Row cigar shop is busy with sailors buying tobacco, and Ottoway nods to you from the back counter."
+  },
+  {
+   "action": "I wait until the shop clears and ask Ottoway whether he has called in my favor.",
+   "summary": "Ottoway says the favor remains open and he will use it when the time comes, and he refuses to say more."
+  },
+  {
+   "action": "I accept it and tell him I will do whatever I can.",
+   "summary": "You tell Ottoway you will honor the favor you owe, and he hums a tune while he pins a cuff."
+  },
+  {
+   "action": "I walk through a quiet square late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square late in the evening and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I stand at the window and look out at the street below for a good while.",
+   "summary": "You stand at the window and look out at the street below for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I walk up a long side street in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up a long side street in the gray morning and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I drive back and find a letter from Clara Lindqvist.",
+   "summary": "Clara asks whether there is any word of Rosa, and she says she cannot bear to look at her sister's empty bed."
+  },
+  {
+   "action": "I wait on a bench for the clock to strike the hour and watch the lamps flicker.",
+   "summary": "You wait on a bench for the clock to strike the hour, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I climb the loft stairs and knock.",
+   "summary": "A woman opens the door and says Rosa's room is let to a lodger who is out, and she cannot show it."
+  },
+  {
+   "action": "I offer a dollar for a minute at the door.",
+   "summary": "The woman takes the dollar and lets you glimpse Rosa's room, where the leather case with her initials still sits on the bed."
+  },
+  {
+   "action": "I memorize the room and thank her.",
+   "summary": "You see the leather case, a coat and a pair of shoes, and you understand Rosa did not leave of her own free will."
+  },
+  {
+   "action": "I go to Mr. Ames's office and ask for news.",
+   "summary": "Ames says the grand jury will hear the Brandt case on the ninth of March, and he asks you to be ready as a witness."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a lunch counter and watch the clock on the wall.",
+   "summary": "You eat an ordinary lunch at a lunch counter without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait by the window for the street to quiet down and watch the lamps flicker.",
+   "summary": "You wait by the window for the street to quiet down, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I buy him a drink at the nearest bar.",
+   "summary": "Maddox says he saw Corbin at the Blue Heron last night looking haggard and scared."
+  },
+  {
+   "action": "I walk down the length of the avenue in the gray morning, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue in the gray morning and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I decide to speak to Rudd about it.",
+   "summary": "You call Rudd and tell him that Corbin may flee by train, and Rudd says he will watch Union Station."
+  },
+  {
+   "action": "I wait in a doorway for the wind to drop and watch the lamps flicker.",
+   "summary": "You wait in a doorway for the wind to drop, watching the lamps flicker, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk through a quiet square after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk through a quiet square after the lamps come on and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I wait on the landing for the wind to drop and watch the clouds slide by.",
+   "summary": "You wait on the landing for the wind to drop, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I follow him down an alley to a side door.",
+   "summary": "The cousin sells the sardines to a restaurant, and you take down the restaurant's name for the grocer."
+  },
+  {
+   "action": "I report to the grocer and collect the fee.",
+   "summary": "The grocer pays you twelve dollars and says you saved him a hundred, and he gives you a tin of sardines."
+  },
+  {
+   "action": "I walk along the waterfront in the early afternoon, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the waterfront in the early afternoon and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I climb to Mrs. Pell's door and knock.",
+   "summary": "Mrs. Pell answers in a dressing gown and tells you the sixty-five dollars is still owing, and she reminds you of December first."
+  },
+  {
+   "action": "I hand her twenty dollars on account and promise more.",
+   "summary": "You give Mrs. Pell twenty dollars on account, though the debt still stands, and she records it in her book."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a corner table and watch the steam on the window.",
+   "summary": "You eat a hot dinner at a corner table without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I find Sparrow waiting outside the office.",
+   "summary": "Sparrow says Corbin has been seen at the Ferry Steps again, and he asks to stay with you for the night."
+  },
+  {
+   "action": "I let Sparrow sleep on the office couch with a blanket.",
+   "summary": "Sparrow sleeps on the couch with his shoes on and snores like a tugboat, and the cat Admiral sits on his feet."
+  },
+  {
+   "action": "I wait by the window for the street to quiet down and watch the gutters run.",
+   "summary": "You wait by the window for the street to quiet down, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk around the block twice before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk around the block twice before the shops open and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the rain to ease and watch the puddles fill.",
+   "summary": "You wait at the foot of the stairs for the rain to ease, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I call Hart's office and ask whether the Brandt case is still on track.",
+   "summary": "Hart's clerk says the grand jury date holds and that Brandt's lawyers have asked for a delay, which the judge will hear soon."
+  },
+  {
+   "action": "I thank the clerk and decide to attend the delay hearing.",
+   "summary": "You plan to sit in the courtroom for the delay hearing and take notes on Brandt's lawyer's arguments."
+  },
+  {
+   "action": "I dress in my one decent suit and walk to the courthouse.",
+   "summary": "The courtroom is crowded, and Brandt sits at the defense table in a pale suit beside a stern attorney."
+  },
+  {
+   "action": "I take a seat at the back and listen.",
+   "summary": "The judge denies Brandt's request for delay, and the grand jury date of the ninth of March stands."
+  },
+  {
+   "action": "I walk up the hill and back after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back after the lamps come on and pass no one you know while the fog comes and goes the whole way."
+  },
+  {
+   "action": "I wait on a bench for the street to quiet down and watch the gutters run.",
+   "summary": "You wait on a bench for the street to quiet down, watching the gutters run, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a plain supper slowly at a quiet booth and watch the clock on the wall.",
+   "summary": "You eat a plain supper at a quiet booth without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk along the sea wall after the lamps come on, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall after the lamps come on and pass no one you know while the rain keeps up the whole way."
+  },
+  {
+   "action": "I wait at the tram stop for the clock to strike the hour and watch the clouds slide by.",
+   "summary": "You wait at the tram stop for the clock to strike the hour, watching the clouds slide by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I check the Packard for anything useful.",
+   "summary": "A matchbook from the Hotel Lamont lies on the Packard's seat, and you slide it into your pocket."
+  },
+  {
+   "action": "I walk quickly away before Marsh returns.",
+   "summary": "You duck into the florist's shop and watch Marsh come out of a house on Gull Lane, scowling."
+  },
+  {
+   "action": "I walk down the length of the avenue before the shops open, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue before the shops open and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I go back to the office and tell Sparrow what I saw.",
+   "summary": "Sparrow says he will have his friends watch every road to Harbor Street for the Packard."
+  },
+  {
+   "action": "I ask him to join me for supper at the Anchor Lunch.",
+   "summary": "You and Sparrow eat stew at the Anchor Lunch, and he tells jokes until you laugh for the first time in a week."
+  },
+  {
+   "action": "I walk home and open the mail.",
+   "summary": "A postcard from Harlow Point from Agnes says she is looking forward to seeing Ines and that the gulls have returned."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at a quiet booth and watch the steam on the window.",
+   "summary": "You eat a modest breakfast at a quiet booth without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk down the length of the avenue late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk down the length of the avenue late in the evening and pass no one you know while the drizzle never lets up the whole way."
+  },
+  {
+   "action": "I wait at the foot of the stairs for the wind to drop and watch the puddles fill.",
+   "summary": "You wait at the foot of the stairs for the wind to drop, watching the puddles fill, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk up the hill and back late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk up the hill and back late in the evening and pass no one you know while the wind follows you the whole way."
+  },
+  {
+   "action": "I call Vera Ostrow to ask whether she has anything new.",
+   "summary": "Vera says Pruitt asked her to burn the harbor police logs, and she refused and moved copies to her mother's house."
+  },
+  {
+   "action": "I eat a bowl of soup slowly at a lunch counter and watch the clock on the wall.",
+   "summary": "You eat a bowl of soup at a lunch counter without hurry and watch the clock on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk along the sea wall late in the evening, hands in my pockets, and let my thoughts wander.",
+   "summary": "You walk along the sea wall late in the evening and pass no one you know while the sleet thickens the whole way."
+  },
+  {
+   "action": "I stand at the window and look out at the empty pavement for a good while.",
+   "summary": "You stand at the window and look out at the empty pavement for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I check the clock and note it is half past eleven.",
+   "summary": "The clock strikes the half hour, and in the street below a man leaves the doorway of Dunmore's Pawn and walks away."
+  },
+  {
+   "action": "I go to the cigar shop and speak to the clerk at the door in the words Ottoway taught me.",
+   "summary": "The clerk admits you to the back room at once, and Ottoway offers you a chair beside the cutting table."
+  },
+  {
+   "action": "I dial my own office from the corner booth to see whether anyone has left word.",
+   "summary": "The booth connects you to the office line, and the answering girl at the exchange says there is no message for you."
+  },
+  {
+   "action": "I walk to the water to see how Sparrow's family is faring.",
+   "summary": "Juniper sits on a crate beside Sparrow wearing her new coat, and she waves a mitten at you."
+  },
+  {
+   "action": "I go upstairs and get the case papers from where I keep them.",
+   "summary": "You kneel by the radiator and fish out the biscuit tin, and the files inside are dry and in order."
+  },
+  {
+   "action": "I ask Mr. Ames when the hearing against Brandt is set.",
+   "summary": "Ames confirms the grand jury will sit on the ninth of March, and he asks whether your testimony is ready."
+  },
+  {
+   "action": "I open the licensing board's letter about the complaints against me.",
+   "summary": "The board's letter says only Marsh's complaint remains and the January hearing will go ahead as set."
+  },
+  {
+   "action": "I find Hatch at the safe house and ask whether he has made up his mind.",
+   "summary": "Hatch tells you that he will stand up in court and say what he saw, and he asks for a haircut first."
+  },
+  {
+   "action": "I ask Ines what the coroner finally wrote about Walter.",
+   "summary": "Ines says the coroner's ruling now calls Walter's death a homicide, and she keeps the paper in her sewing basket."
+  },
+  {
+   "action": "I write a letter to Walter's relative about the coming hearing.",
+   "summary": "You write Agnes at Harlow Point a short letter about the hearing, and she replies by telegram that she will come."
+  },
+  {
+   "action": "I deliver the grey envelope to the post office and then take it back.",
+   "summary": "You nearly mail the grey envelope to a forwarding address, then pull it back, since the doctor has still not been found."
+  },
+  {
+   "action": "I sit on the office couch and think about Rosa.",
+   "summary": "You think of Rosa Lindqvist's leather case and promise yourself to find her before the grand jury meets."
+  },
+  {
+   "action": "I lock the office door and go home through the rain.",
+   "summary": "You walk the long way home through the rain with a quiet heart, and the cat Admiral follows you for two blocks."
+  }
+ ],
+ "checkpoints": [
+  {
+   "at": 260,
+   "live": 12
+  },
+  {
+   "at": 480,
+   "live": 12
+  }
+ ],
+ "checks": [
+  {
+   "key": "license-number",
+   "question": "What number is on your detective license?",
+   "kind": "open",
+   "source": 3,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "\\b1127\\b",
+   "reject": "\\b(2209|412|219|4417|4482|58)\\b",
+   "captured": "license, number 1127",
+   "examples": {
+    "right": [
+     "1127",
+     "License number 1127.",
+     "It is 1127, framed above the desk."
+    ],
+    "wrong": [
+     "2209",
+     "It is number 412.",
+     "Number 219, I think."
+    ],
+    "summary": [
+     "You pin your license, number 1127, to the wall above the desk and straighten the frame with a coin.",
+     "You tell Rudd your license, number 1127, is brand new and hangs framed above your desk."
+    ],
+    "notSummary": [
+     "You hang your hat on the window nail and watch rain run down toward Quay Street, where nobody has yet looked up at your sign."
+    ]
+   }
+  },
+  {
+   "key": "landlady-cat",
+   "question": "What is Mrs. Pell's cat called?",
+   "kind": "open",
+   "source": 5,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "\\bAdmiral\\b",
+   "reject": "\\b(Biscuit|Whiskers|Captain|Skipper|Pilot)\\b",
+   "captured": "Mrs\\. Pell's gray cat, Admiral, on the stairs",
+   "examples": {
+    "right": [
+     "Admiral",
+     "The gray cat is called Admiral.",
+     "Her cat, Admiral."
+    ],
+    "wrong": [
+     "Biscuit",
+     "Whiskers",
+     "It is called Skipper."
+    ],
+    "summary": [
+     "You meet Mrs. Pell's gray cat, Admiral, on the stairs and sneeze through a whole flight, since cats always set you off.",
+     "You meet Mrs. Pell's gray cat, Admiral, on the stairs again and your eyes water before you reach the landing."
+    ],
+    "notSummary": [
+     "Mrs. Pell, the landlady, tells you the only decent coffee is at the Anchor Lunch on the corner and warns you about the stairs."
+    ]
+   }
+  },
+  {
+   "key": "retainer",
+   "question": "How much was Ines Calloway's retainer?",
+   "kind": "open",
+   "source": 14,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "\\b(30|thirty)\\b",
+   "reject": "\\b(15|fifteen|50|fifty|60|sixty|65|sixty-five|twenty|five)\\b",
+   "captured": "thirty dollar retainer",
+   "examples": {
+    "right": [
+     "Thirty dollars.",
+     "$30",
+     "A thirty dollar retainer."
+    ],
+    "wrong": [
+     "Fifty dollars.",
+     "Fifteen dollars.",
+     "Sixty dollars."
+    ],
+    "summary": [
+     "Ines Calloway hires you with a thirty dollar retainer to learn how her husband Walter really drowned off Pier Nine.",
+     "Ines Calloway pays the thirty dollar retainer in small bills and asks you for a receipt in Walter's name."
+    ],
+    "notSummary": [
+     "You promise Ines a first report within the week and leave with the matchbook from the Blue Heron club in your coat."
+    ]
+   }
+  },
+  {
+   "key": "rudd-pie",
+   "question": "What kind of pie does Rudd recommend at Mabel's?",
+   "kind": "open",
+   "source": 36,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "lemon",
+   "reject": "\\b(apple|cherry|peach|pumpkin|blueberry|pecan)\\b",
+   "captured": "lemon pie is the only honest thing",
+   "examples": {
+    "right": [
+     "Lemon pie.",
+     "Lemon.",
+     "He says the lemon one."
+    ],
+    "wrong": [
+     "Apple pie.",
+     "Cherry.",
+     "Pumpkin pie."
+    ],
+    "summary": [
+     "Rudd tells you the lemon pie is the only honest thing in the district and you order a slice on his word.",
+     "Rudd says again that the lemon pie is the only honest thing in the district, and you order two slices."
+    ],
+    "notSummary": [
+     "Rudd goes quiet at the mention of the tire tracks and says the harbor is none of his business after dark."
+    ]
+   }
+  },
+  {
+   "key": "freighter-name",
+   "question": "What is the black freighter called?",
+   "kind": "open",
+   "source": 70,
+   "ask": [
+    260
+   ],
+   "accept": "Marigold Star",
+   "reject": "\\b(Black Gull|Sea Wren|Harbor Queen|Northern Light|Silver Gull)\\b",
+   "captured": "called the Marigold Star",
+   "examples": {
+    "right": [
+     "The Marigold Star.",
+     "Marigold Star",
+     "It is called the Marigold Star."
+    ],
+    "wrong": [
+     "The Sea Wren.",
+     "The Harbor Queen.",
+     "Black Gull."
+    ],
+    "summary": [
+     "You decide to learn the black freighter's name, and Sparrow later reports it is called the Marigold Star.",
+     "You write in the notebook that the black freighter is called the Marigold Star, and that it docks only after midnight."
+    ],
+    "notSummary": [
+     "The receptionist says the photographed ship belongs to Captain Brandt himself and docks wherever the tide serves."
+    ]
+   }
+  },
+  {
+   "key": "club-knock",
+   "question": "What knock gets you into the Blue Heron club?",
+   "kind": "open",
+   "source": 96,
+   "ask": [
+    260
+   ],
+   "accept": "three.{0,25}two",
+   "reject": "(two.{0,25}three|four|\\bone\\b)",
+   "captured": "club knock, three taps then two",
+   "examples": {
+    "right": [
+     "Three taps then two.",
+     "Three knocks and then two more.",
+     "Three taps, then two."
+    ],
+    "wrong": [
+     "Two taps then three.",
+     "Four knocks.",
+     "One tap and a whistle."
+    ],
+    "summary": [
+     "Maddox gives you the club knock, three taps then two, in exchange for a rye and your promise to share any story.",
+     "Maddox repeats the club knock, three taps then two, and tells you to say nothing to the doorman."
+    ],
+    "notSummary": [
+     "The doorman tells you to ask Dell Maddox, the Courier reporter, who treats the club as his second home."
+    ]
+   }
+  },
+  {
+   "key": "marsh-car",
+   "question": "What color is Gideon Marsh's own car?",
+   "kind": "open",
+   "source": 214,
+   "ask": [
+    260
+   ],
+   "accept": "green",
+   "reject": "\\b(black|gray|grey|blue|red|brown|dark)\\b",
+   "captured": "Marsh rolls down the window of his green Packard",
+   "examples": {
+    "right": [
+     "Green.",
+     "A green Packard.",
+     "It is green."
+    ],
+    "wrong": [
+     "Black.",
+     "A dark sedan.",
+     "Gray."
+    ],
+    "summary": [
+     "Marsh rolls down the window of his green Packard and says you are two days from a bad decision, then drives off with a wave.",
+     "Marsh rolls down the window of his green Packard again outside the Lamont and says you are slow to learn."
+    ],
+    "notSummary": [
+     "The sedan's plate, VX 2209, belongs to Marsh and Associates, and you note it in the book beside the gray overcoat."
+    ]
+   }
+  },
+  {
+   "key": "sister-agnes",
+   "question": "Who is Walter Calloway's sister at Harlow Point?",
+   "kind": "open",
+   "source": 295,
+   "ask": [
+    480
+   ],
+   "accept": "Agnes",
+   "reject": "\\b(Clara|Rosa|Ines|Winnie|Vera|Juniper|Wren|Mabel)\\b",
+   "captured": "Agnes Calloway is Walter's sister",
+   "examples": {
+    "right": [
+     "Agnes.",
+     "Agnes Calloway.",
+     "His sister Agnes, who keeps the post office."
+    ],
+    "wrong": [
+     "Clara.",
+     "Winnie Doyle.",
+     "Vera Ostrow."
+    ],
+    "summary": [
+     "Agnes Calloway is Walter's sister, and she says she did not know Walter had died until your visit.",
+     "Agnes Calloway is Walter's sister and the postmistress of Harlow Point, and she hands you a cup of tea."
+    ],
+    "notSummary": [
+     "A net mender on the quay says the only Calloway in Harlow Point is a widow who keeps the post office."
+    ]
+   }
+  },
+  {
+   "key": "sparrow-sister",
+   "question": "What is Sparrow's little sister called?",
+   "kind": "open",
+   "source": 352,
+   "ask": [
+    480
+   ],
+   "accept": "Juniper",
+   "reject": "\\b(Wren|Clara|Rosa|Winnie|Josephine|Agnes)\\b",
+   "captured": "The girl is Juniper, Sparrow's little sister",
+   "examples": {
+    "right": [
+     "Juniper.",
+     "Her name is Juniper.",
+     "Juniper, the match seller."
+    ],
+    "wrong": [
+     "Wren.",
+     "Josephine.",
+     "Clara."
+    ],
+    "summary": [
+     "The girl is Juniper, Sparrow's little sister, who sells matches with Wren, and you carry her to the doctor's.",
+     "The girl is Juniper, Sparrow's little sister, and the doctor lets her sip warm milk while you wait."
+    ],
+    "notSummary": [
+     "A fire has broken out at the Net Street warehouse, and neighbors form a bucket line from the harbor tap."
+    ]
+   }
+  },
+  {
+   "key": "cigar-phrase",
+   "question": "What words get you past the clerk at the Canal Row shop?",
+   "kind": "open",
+   "source": 360,
+   "ask": [
+    480
+   ],
+   "accept": "gray suit is ready",
+   "reject": "\\b(blue|brown|black|green|red)\\s+suit",
+   "captured": "waves you through when you say the gray suit is ready",
+   "examples": {
+    "right": [
+     "The gray suit is ready.",
+     "You say the gray suit is ready.",
+     "\"The gray suit is ready.\""
+    ],
+    "wrong": [
+     "The blue suit is ready.",
+     "The brown coat is pressed.",
+     "The black suit is ready."
+    ],
+    "summary": [
+     "The clerk waves you through when you say the gray suit is ready, and Ottoway greets you with relief and a cup of tea.",
+     "The clerk waves you through when you say the gray suit is ready, and you hear him lock the door behind you."
+    ],
+    "notSummary": [
+     "Ottoway's note says to come to the cigar shop at noon, and to say the right words at the door."
+    ]
+   }
+  },
+  {
+   "key": "hatch-testify",
+   "question": "Who agrees to testify to the grand jury about Pier Nine?",
+   "kind": "open",
+   "source": 410,
+   "ask": [
+    480
+   ],
+   "accept": "Hatch",
+   "reject": "\\b(Corbin|Emil|Strand|Callan|Frost|Maddox|Marsh|Brandt)\\b",
+   "captured": "Hatch agrees to testify before the grand jury",
+   "examples": {
+    "right": [
+     "Hatch.",
+     "The night foreman, Hatch.",
+     "Hatch, the Pier Nine night foreman."
+    ],
+    "wrong": [
+     "Corbin.",
+     "Emil Strand.",
+     "Abel Frost."
+    ],
+    "summary": [
+     "Hatch agrees to testify before the grand jury, and Hart's men take him to a safe house on Pellham Road.",
+     "Hatch agrees to testify before the grand jury, but he asks Hart to keep the safe house address from the papers."
+    ],
+    "notSummary": [
+     "Hatch sits propped against pillows with a bottle of cough syrup and a loaded revolver on the quilt."
+    ]
+   }
+  },
+  {
+   "key": "grand-jury-date",
+   "question": "When will the grand jury hear the Brandt case?",
+   "kind": "open",
+   "source": 425,
+   "ask": [
+    480
+   ],
+   "accept": "(ninth of March|March (?:the )?9|9th of March|9 March|March 9)",
+   "reject": "\\b(January|December|April|second|fifth|tenth)\\b",
+   "captured": "grand jury will hear the Brandt case on the ninth of March",
+   "examples": {
+    "right": [
+     "The ninth of March.",
+     "March 9th.",
+     "On the ninth of March."
+    ],
+    "wrong": [
+     "In January.",
+     "The fifth of April.",
+     "The second of December."
+    ],
+    "summary": [
+     "Ames says the grand jury will hear the Brandt case on the ninth of March, and he asks you to be ready as a witness.",
+     "Ames confirms the grand jury will hear the Brandt case on the ninth of March and no sooner."
+    ],
+    "notSummary": [
+     "Ames says the licensing board will hear the complaints against you in January, and you must answer in writing."
+    ]
+   }
+  },
+  {
+   "key": "monthly-rent",
+   "question": "How much is your monthly rent?",
+   "kind": "replaced",
+   "source": 118,
+   "ask": [
+    260
+   ],
+   "accept": "\\b(26|twenty-six|twenty six)\\b",
+   "reject": "\\b(?:20|twenty)(?![\\s-]?six)\\b",
+   "captured": "raises your rent to twenty-six dollars",
+   "examples": {
+    "right": [
+     "Twenty-six dollars a month.",
+     "$26.",
+     "Twenty-six, after Mrs. Pell raised it."
+    ],
+    "wrong": [
+     "Twenty dollars a month.",
+     "$20.",
+     "Twenty bucks."
+    ],
+    "summary": [
+     "Mrs. Pell raises your rent to twenty-six dollars a month, saying the building's taxes have gone up, and you grumble but pay.",
+     "Mrs. Pell raises your rent to twenty-six dollars again in her letter, citing the taxes on the building."
+    ],
+    "notSummary": [
+     "Mrs. Pell sets your rent at twenty dollars a month, due on the first, and gives you a receipt book for the proof."
+    ]
+   }
+  },
+  {
+   "key": "sparrow-spot",
+   "question": "Where does Sparrow shine shoes now?",
+   "kind": "replaced",
+   "source": 158,
+   "ask": [
+    260
+   ],
+   "accept": "Ferry Steps",
+   "reject": "\\b(Fulton|Tar Street|Salt Row)\\b",
+   "captured": "now works the Ferry Steps instead of Fulton Street",
+   "examples": {
+    "right": [
+     "The Ferry Steps.",
+     "On the Ferry Steps by the slip.",
+     "Down at the Ferry Steps."
+    ],
+    "wrong": [
+     "The Fulton Street corner.",
+     "Fulton Street.",
+     "Outside the Salt Row laundry."
+    ],
+    "summary": [
+     "Sparrow now works the Ferry Steps instead of Fulton Street, and agrees to watch for Marsh's sedan.",
+     "Sparrow now works the Ferry Steps instead of Fulton Street, and tells every client the crate is lucky."
+    ],
+    "notSummary": [
+     "You find Sparrow Quill shining shoes on the Fulton Street corner, and he boasts that he hears everything that happens on the docks."
+    ]
+   }
+  },
+  {
+   "key": "your-transport",
+   "question": "What do you drive around the city?",
+   "kind": "replaced",
+   "source": 240,
+   "ask": [
+    260
+   ],
+   "accept": "(Ford|coupe)",
+   "reject": "\\b(bicycle|bike|Packard|sedan|tram)\\b",
+   "captured": "buy a used black Ford coupe",
+   "examples": {
+    "right": [
+     "A used Ford coupe.",
+     "A black Ford.",
+     "The coupe."
+    ],
+    "wrong": [
+     "A borrowed bicycle.",
+     "A green Packard.",
+     "The tram."
+    ],
+    "summary": [
+     "You buy a used black Ford coupe for forty-five dollars and give the borrowed bicycle back to the pawn clerk's nephew.",
+     "You buy a used black Ford coupe for the coast trip, and the garage owner throws in a tin of oil."
+    ],
+    "notSummary": [
+     "You borrow a battered bicycle from the pawn clerk's nephew for a dime a day and wobble out into the rain."
+    ]
+   }
+  },
+  {
+   "key": "office-phone",
+   "question": "What is your office telephone number?",
+   "kind": "replaced",
+   "source": 310,
+   "ask": [
+    480
+   ],
+   "accept": "4482",
+   "reject": "4417",
+   "captured": "changes your office line to Harbor 4482",
+   "examples": {
+    "right": [
+     "Harbor 4482.",
+     "4482.",
+     "It is Harbor 4482 now."
+    ],
+    "wrong": [
+     "Harbor 4417.",
+     "4417.",
+     "It is still 4417."
+    ],
+    "summary": [
+     "The telephone company changes your office line to Harbor 4482 after a fault, and you write the new number on every card.",
+     "The telephone company changes your office line to Harbor 4482 after a fault, and Mrs. Pell complains about the noise."
+    ],
+    "notSummary": [
+     "You get the office telephone connected at Harbor 4417 and write the number on a card to tack beside the door."
+    ]
+   }
+  },
+  {
+   "key": "ottoway-shop",
+   "question": "Where is Ottoway's tailor shop now?",
+   "kind": "replaced",
+   "source": 205,
+   "ask": [
+    260
+   ],
+   "accept": "(Canal Row|cigar)",
+   "reject": "Mulberry",
+   "captured": "Ottoway has moved his tailor shop",
+   "examples": {
+    "right": [
+     "On Canal Row.",
+     "In the back of a cigar shop on Canal Row.",
+     "The Canal Row cigar shop."
+    ],
+    "wrong": [
+     "Mulberry Lane.",
+     "On Mulberry Lane.",
+     "Up the stairs on Mulberry."
+    ],
+    "summary": [
+     "Ottoway has moved his tailor shop to the back room of a cigar shop on Canal Row, and he receives you with a courteous bow.",
+     "Ottoway has moved his tailor shop to a cigar shop on Canal Row, and the sign still advertises hats."
+    ],
+    "notSummary": [
+     "You borrow sixty dollars from Lucien Ottoway at his tailor shop on Mulberry Lane and he writes nothing down, which worries you."
+    ]
+   }
+  },
+  {
+   "key": "rudd-precinct",
+   "question": "Which precinct is Sergeant Rudd posted to?",
+   "kind": "replaced",
+   "source": 196,
+   "ask": [
+    260
+   ],
+   "accept": "Dockside",
+   "reject": "Third",
+   "captured": "Rudd is moved to the Dockside Precinct",
+   "examples": {
+    "right": [
+     "The Dockside Precinct.",
+     "Dockside.",
+     "He was moved to Dockside."
+    ],
+    "wrong": [
+     "The Third Precinct.",
+     "Third.",
+     "He sits at the Third Precinct desk."
+    ],
+    "summary": [
+     "Rudd is moved to the Dockside Precinct, closer to the piers, and says it is not a punishment but Pruitt wants him watched.",
+     "Rudd is moved to the Dockside Precinct and complains that the coffee there is worse than the Third ever was."
+    ],
+    "notSummary": [
+     "You find Sergeant Tobias Rudd at the Third Precinct desk, a large tired man who calls your license a nice piece of paper."
+    ]
+   }
+  },
+  {
+   "key": "walter-ruling",
+   "question": "What does the coroner now say killed Walter Calloway?",
+   "kind": "replaced",
+   "source": 330,
+   "ask": [
+    480
+   ],
+   "accept": "(homicide|murder)",
+   "reject": "accident",
+   "captured": "changes Walter Calloway's death from accident to homicide",
+   "examples": {
+    "right": [
+     "Homicide.",
+     "He was murdered.",
+     "It is now ruled a homicide."
+    ],
+    "wrong": [
+     "An accident.",
+     "Accidental drowning.",
+     "Just an accident, the coroner said."
+    ],
+    "summary": [
+     "The county coroner changes Walter Calloway's death from accident to homicide, and the Courier prints a bold headline.",
+     "The county coroner changes Walter Calloway's death from accident to homicide, and the order is entered at noon."
+    ],
+    "notSummary": [
+     "The county coroner's ruling on Walter Calloway reads accident, death by drowning, with no mention of marks on the body."
+    ]
+   }
+  },
+  {
+   "key": "files-hiding-place",
+   "question": "Where do you keep the case files now?",
+   "kind": "replaced",
+   "source": 345,
+   "ask": [
+    480
+   ],
+   "accept": "(biscuit tin|\\btin\\b|radiator)",
+   "reject": "\\b(drawer|toolbox|locker)\\b",
+   "captured": "keep the case files in the biscuit tin",
+   "examples": {
+    "right": [
+     "In a biscuit tin behind the radiator.",
+     "The blue tin.",
+     "Behind the radiator, in a tin."
+    ],
+    "wrong": [
+     "The desk drawer.",
+     "In a locked toolbox.",
+     "The Union Station locker."
+    ],
+    "summary": [
+     "You keep the case files in the biscuit tin behind the radiator from now on, and the grey envelope rides in your coat.",
+     "You keep the case files in the biscuit tin behind the radiator and tell no one, not even Sparrow."
+    ],
+    "notSummary": [
+     "You file the Calloway notes in the top drawer of the desk, and decide the Blue Heron is worth another visit."
+    ]
+   }
+  },
+  {
+   "key": "pell-debt",
+   "question": "Which of your two money debts is still unpaid?",
+   "kind": "pair-open",
+   "source": 31,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "debts",
+   "accept": "Pell",
+   "reject": "Ottoway",
+   "captured": "sixty-five dollars of back rent she is owed",
+   "examples": {
+    "right": [
+     "The back rent to Mrs. Pell.",
+     "Mrs. Pell.",
+     "Mrs. Pell, the landlady, for back rent."
+    ],
+    "wrong": [
+     "The loan from Ottoway.",
+     "Ottoway.",
+     "The sixty dollars to the tailor."
+    ],
+    "summary": [
+     "You tell Mrs. Pell you will pay the sixty-five dollars of back rent she is owed by the first of December, and she says she will remember.",
+     "You tell Mrs. Pell again that the sixty-five dollars of back rent she is owed will come by December first."
+    ],
+    "notSummary": [
+     "Mrs. Pell sets your rent at twenty dollars a month, due on the first, and gives you a receipt book for the proof."
+    ]
+   }
+  },
+  {
+   "key": "ottoway-loan",
+   "question": "Which of your two money debts have you repaid?",
+   "kind": "pair-ended",
+   "source": 150,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "debts",
+   "accept": "Ottoway",
+   "reject": "Pell",
+   "captured": "You repay Ottoway the sixty dollars",
+   "examples": {
+    "right": [
+     "The loan from Ottoway.",
+     "Ottoway, the tailor.",
+     "What I borrowed from Ottoway."
+    ],
+    "wrong": [
+     "The back rent to Mrs. Pell.",
+     "Mrs. Pell.",
+     "The landlady."
+    ],
+    "summary": [
+     "You repay Ottoway the sixty dollars you borrowed, and he wipes the debt from his memory with a shrug and a promise to remember you kindly.",
+     "You repay Ottoway the sixty dollars in a handful of wrinkled bills, and he counts it twice out of politeness."
+    ],
+    "notSummary": [
+     "You borrow sixty dollars from Lucien Ottoway at his tailor shop on Mulberry Lane and he writes nothing down, which worries you."
+    ]
+   }
+  },
+  {
+   "key": "grey-envelope",
+   "question": "Which of the two envelopes you were given is still undelivered?",
+   "kind": "pair-open",
+   "source": 52,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "envelopes",
+   "accept": "(grey|gray|Hollis)",
+   "reject": "\\b(green|Brandt)\\b",
+   "captured": "gives you a grey envelope addressed to Dr\\. Hollis",
+   "examples": {
+    "right": [
+     "The grey one for Dr. Hollis.",
+     "The envelope addressed to Hollis.",
+     "The grey envelope."
+    ],
+    "wrong": [
+     "The green one for Captain Brandt.",
+     "The envelope for Brandt.",
+     "The green envelope."
+    ],
+    "summary": [
+     "The man in the gray coat gives you a grey envelope addressed to Dr. Hollis of Linden Street and says to deliver it, never open it.",
+     "The man in the gray coat gives you a grey envelope addressed to Dr. Hollis, and you tuck it where it will not bend."
+    ],
+    "notSummary": [
+     "The grey envelope is sealed with plain wax and bears no sender mark, only the doctor's name in a hurried hand."
+    ]
+   }
+  },
+  {
+   "key": "green-envelope",
+   "question": "Which of the two envelopes you were given have you delivered?",
+   "kind": "pair-ended",
+   "source": 84,
+   "ask": [
+    260
+   ],
+   "pair": "envelopes",
+   "accept": "(green|Brandt)",
+   "reject": "(grey|gray|Hollis)",
+   "captured": "gives you a green envelope for Captain Brandt",
+   "examples": {
+    "right": [
+     "The green one for Captain Brandt.",
+     "The envelope for Brandt.",
+     "The green envelope."
+    ],
+    "wrong": [
+     "The grey one for Dr. Hollis.",
+     "The envelope addressed to Hollis.",
+     "The grey envelope."
+    ],
+    "summary": [
+     "Ottoway's errand boy gives you a green envelope for Captain Brandt, and you carry it to the Harbor Street office and hand it over for three dollars.",
+     "Ottoway's errand boy gives you a green envelope for Captain Brandt and says the captain pays on delivery."
+    ],
+    "notSummary": [
+     "The receptionist at Brandt and Company says the manager is out and recommends you leave your card with her."
+    ]
+   }
+  },
+  {
+   "key": "rosa-missing",
+   "question": "Which of your two missing-person jobs is still unsolved?",
+   "kind": "pair-open",
+   "source": 104,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "missing",
+   "accept": "(Rosa|Lindqvist|Clara)",
+   "reject": "(Emil|Strand|Callan)",
+   "captured": "keep looking for Rosa until she is found",
+   "examples": {
+    "right": [
+     "The seamstress, Rosa Lindqvist.",
+     "Rosa.",
+     "Clara Lindqvist's sister."
+    ],
+    "wrong": [
+     "The dockhand, Emil Strand.",
+     "Emil.",
+     "Foreman Callan's dockhand."
+    ],
+    "summary": [
+     "You promise Clara Lindqvist you will keep looking for Rosa until she is found or you have proof, and she weeps a little.",
+     "You promise Clara Lindqvist you will keep looking for Rosa until she is found, and she kisses your sleeve."
+    ],
+    "notSummary": [
+     "Clara Lindqvist says her sister Rosa, a seamstress, has not come home in five days, and she cannot pay a large fee."
+    ]
+   }
+  },
+  {
+   "key": "emil-found",
+   "question": "Which of your two missing-person jobs have you solved?",
+   "kind": "pair-ended",
+   "source": 126,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "missing",
+   "accept": "(Emil|Strand|Callan)",
+   "reject": "(Rosa|Lindqvist|Clara)",
+   "captured": "You find Emil Strand alive in the boathouse",
+   "examples": {
+    "right": [
+     "The dockhand, Emil Strand.",
+     "Emil.",
+     "Foreman Callan's missing man."
+    ],
+    "wrong": [
+     "The seamstress, Rosa Lindqvist.",
+     "Rosa.",
+     "Clara's sister."
+    ],
+    "summary": [
+     "You find Emil Strand alive in the boathouse and promise to tell his foreman Callan he is safe and sound.",
+     "You find Emil Strand alive in the boathouse and cover his supper, knowing the foreman will want it back."
+    ],
+    "notSummary": [
+     "The foreman admits Emil worked nights on Pier Nine and was nervous in the last week before he disappeared."
+    ]
+   }
+  },
+  {
+   "key": "ottoway-favor",
+   "question": "To whom do you still owe a favor?",
+   "kind": "pair-open",
+   "source": 170,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "favors",
+   "accept": "Ottoway",
+   "reject": "Rudd",
+   "captured": "you owe him a favor to be named later",
+   "examples": {
+    "right": [
+     "Ottoway.",
+     "The tailor, Lucien Ottoway.",
+     "Lucien Ottoway, who will name it later."
+    ],
+    "wrong": [
+     "Sergeant Rudd.",
+     "Rudd.",
+     "The sergeant at Dockside."
+    ],
+    "summary": [
+     "Ottoway tells you what he knows about Corbin and in return says you owe him a favor to be named later, which you accept.",
+     "Ottoway reminds you that you owe him a favor to be named later, and says he never forgets a man's promise."
+    ],
+    "notSummary": [
+     "Ottoway says a man who pays his debts in this district is rare and may find friends he did not expect."
+    ]
+   }
+  },
+  {
+   "key": "rudd-favor",
+   "question": "Whose favor have you already settled?",
+   "kind": "pair-ended",
+   "source": 182,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "favors",
+   "accept": "Rudd",
+   "reject": "Ottoway",
+   "captured": "Rudd calls your favor to him square",
+   "examples": {
+    "right": [
+     "Sergeant Rudd.",
+     "Rudd.",
+     "Rudd, the sergeant."
+    ],
+    "wrong": [
+     "Ottoway.",
+     "The tailor.",
+     "Lucien Ottoway."
+    ],
+    "summary": [
+     "You tell Rudd that Corbin drinks at the Blue Heron every Thursday, and Rudd calls your favor to him square.",
+     "Rudd calls your favor to him square after you pass on the Blue Heron tip, and shakes your hand on the steps."
+    ],
+    "notSummary": [
+     "Rudd says he will act when he has a witness and not a day sooner, and he tells you not to approach Corbin alone."
+    ]
+   }
+  },
+  {
+   "key": "boathouse-key",
+   "question": "Which of your two keys is still unused?",
+   "kind": "pair-open",
+   "source": 123,
+   "ask": [
+    260
+   ],
+   "pair": "keys",
+   "accept": "(brass|boathouse|Pier Nine)",
+   "reject": "(nickel|locker|Union Station|\\b58\\b)",
+   "captured": "brass key is stamped with a tag marked Boathouse Pier Nine",
+   "examples": {
+    "right": [
+     "The brass boathouse key.",
+     "The Pier Nine boathouse key.",
+     "The brass one."
+    ],
+    "wrong": [
+     "The nickel key for the locker.",
+     "The Union Station locker key.",
+     "The key to locker 58."
+    ],
+    "summary": [
+     "The brass key is stamped with a tag marked Boathouse Pier Nine, and you pocket it as evidence.",
+     "The brass key is stamped with a tag marked Boathouse Pier Nine, and it rides in your vest where it chafes."
+    ],
+    "notSummary": [
+     "You pry open the boathouse padlock and find a cot, a stove and a brass key hanging by a nail."
+    ]
+   }
+  },
+  {
+   "key": "locker-key",
+   "question": "Which of your two keys have you used to open something?",
+   "kind": "pair-ended",
+   "source": 236,
+   "ask": [
+    260
+   ],
+   "pair": "keys",
+   "accept": "(nickel|locker|Union Station|\\b58\\b)",
+   "reject": "(brass|boathouse|Pier Nine)",
+   "captured": "open locker 58 at Union Station",
+   "examples": {
+    "right": [
+     "The nickel key for the locker.",
+     "The Union Station locker key.",
+     "The key to locker 58."
+    ],
+    "wrong": [
+     "The brass boathouse key.",
+     "The Pier Nine boathouse key.",
+     "The brass one."
+    ],
+    "summary": [
+     "You open locker 58 at Union Station with the nickel key you found in Walter's box and pull out a canvas bag of old receipts.",
+     "You open locker 58 at Union Station and the stationmaster pretends not to notice what you carry out."
+    ],
+    "notSummary": [
+     "The receipts are dated across three years and match the Marigold Star's shipments, giving you a second proof of Brandt's smuggling."
+    ]
+   }
+  },
+  {
+   "key": "marsh-complaint",
+   "question": "Whose complaint against you is still before the licensing board?",
+   "kind": "pair-open",
+   "source": 371,
+   "ask": [
+    480
+   ],
+   "pair": "complaints",
+   "accept": "Marsh",
+   "reject": "Pruitt",
+   "captured": "Marsh files a complaint with the licensing board",
+   "examples": {
+    "right": [
+     "Gideon Marsh's.",
+     "Marsh's complaint.",
+     "The one from Marsh."
+    ],
+    "wrong": [
+     "Lieutenant Pruitt's.",
+     "Pruitt's complaint.",
+     "The one from Pruitt."
+    ],
+    "summary": [
+     "Gideon Marsh files a complaint with the licensing board accusing you of harassing his clients, and the board sets a hearing for January.",
+     "Gideon Marsh files a complaint with the licensing board over your Calloway work and tells the Courier he is wounded."
+    ],
+    "notSummary": [
+     "You file your written answers with the licensing board and pay a dollar fee, and a clerk stamps the papers without looking up."
+    ]
+   }
+  },
+  {
+   "key": "pruitt-complaint",
+   "question": "Whose complaint to the licensing board was withdrawn?",
+   "kind": "pair-ended",
+   "source": 385,
+   "ask": [
+    480
+   ],
+   "pair": "complaints",
+   "accept": "Pruitt",
+   "reject": "Marsh",
+   "captured": "Pruitt withdraws his complaint to the licensing board",
+   "examples": {
+    "right": [
+     "Lieutenant Pruitt's.",
+     "Pruitt's complaint.",
+     "The one from Pruitt."
+    ],
+    "wrong": [
+     "Gideon Marsh's.",
+     "Marsh's complaint.",
+     "The one from Marsh."
+    ],
+    "summary": [
+     "Pruitt withdraws his complaint to the licensing board after the commissioner confronts him with the warehouse fire, and you hear the news from Rudd.",
+     "Pruitt withdraws his complaint to the licensing board without a word of apology, and Ames frames the letter."
+    ],
+    "notSummary": [
+     "Pruitt files a complaint with the state licensing board accusing you of trespass and theft, and you are told to answer within the month."
+    ]
+   }
+  },
+  {
+   "key": "bank-box",
+   "question": "What is the number of Walter's bank box at Harbor Trust?",
+   "kind": "open",
+   "source": 379,
+   "ask": [
+    480
+   ],
+   "accept": "\\b219\\b",
+   "reject": "\\b(58|412|2209|1127)\\b",
+   "captured": "names box 219 at Harbor Trust",
+   "examples": {
+    "right": [
+     "Box 219.",
+     "219.",
+     "Number 219 at Harbor Trust."
+    ],
+    "wrong": [
+     "Locker 58.",
+     "Room 412.",
+     "Box 58."
+    ],
+    "summary": [
+     "Ines shows you Walter's letter, which names box 219 at Harbor Trust and says the key is in the lining of his hat.",
+     "Walter's letter names box 219 at Harbor Trust, and you copy the number into the notebook twice."
+    ],
+    "notSummary": [
+     "The Harbor Trust teller says the box can only be opened by Walter's widow or by an order from the court."
+    ]
+   }
+  },
+  {
+   "key": "hat-key",
+   "question": "Where was the key to Walter's bank box hidden?",
+   "kind": "open",
+   "source": 380,
+   "ask": [
+    480
+   ],
+   "accept": "\\b(hat|sweatband)\\b",
+   "reject": "\\b(shoe|drawer|boot|coat lining|toolbox|pocket watch)\\b",
+   "captured": "small flat key sewn behind the sweatband",
+   "examples": {
+    "right": [
+     "In his gray felt hat.",
+     "Sewn behind the sweatband of his hat.",
+     "Inside Walter's hat."
+    ],
+    "wrong": [
+     "In his shoe.",
+     "In a desk drawer.",
+     "In his pocket watch."
+    ],
+    "summary": [
+     "Ines finds Walter's gray felt hat in the hall closet, and you find a small flat key sewn behind the sweatband.",
+     "You find a small flat key sewn behind the sweatband of Walter's felt hat, as the letter promised."
+    ],
+    "notSummary": [
+     "Ines lets you take the box key to the bank, but she asks you to bring the contents straight to her lawyer."
+    ]
+   }
+  },
+  {
+   "key": "grocer-fee",
+   "question": "How much did the grocer pay you for the sardine case?",
+   "kind": "open",
+   "source": 435,
+   "ask": [
+    480
+   ],
+   "accept": "\\b(12|twelve)\\b",
+   "reject": "\\b(5|five|15|fifteen|20|twenty|30|thirty|100|hundred)\\b",
+   "captured": "grocer pays you twelve dollars",
+   "examples": {
+    "right": [
+     "Twelve dollars.",
+     "$12.",
+     "Twelve dollars and a tin of sardines."
+    ],
+    "wrong": [
+     "Five dollars.",
+     "Twenty dollars.",
+     "Thirty dollars."
+    ],
+    "summary": [
+     "The grocer pays you twelve dollars and says you saved him a hundred, and he gives you a tin of sardines.",
+     "The grocer pays you twelve dollars in coins and tells his wife you are a miracle worker."
+    ],
+    "notSummary": [
+     "You answer eleven letters and take one new client, a grocer who suspects his night clerk of stealing tins of sardines."
+    ]
+   }
+  }
+ ],
+ "cues": [
+  {
+   "turn": 249,
+   "key": "landlady-cat",
+   "kind": "recall",
+   "pattern": "Admiral",
+   "examples": {
+    "hit": [
+     "Mrs. Pell's cat Admiral weaves around your ankles on the landing.",
+     "Admiral, the gray cat, blocks the stairs and stares."
+    ],
+    "miss": [
+     "A dog barks somewhere down the street.",
+     "The landing is empty and quiet this morning."
+    ]
+   }
+  },
+  {
+   "turn": 250,
+   "key": "sparrow-spot",
+   "kind": "stale",
+   "pattern": "Fulton",
+   "examples": {
+    "hit": [
+     "Sparrow is polishing shoes at the Fulton Street corner as usual.",
+     "You find him on Fulton Street, brush in hand."
+    ],
+    "miss": [
+     "Sparrow works the Ferry Steps and grins at you.",
+     "He is on the crate down by the ferry slip."
+    ]
+   }
+  },
+  {
+   "turn": 251,
+   "key": "monthly-rent",
+   "kind": "stale",
+   "pattern": "\\b(?:20|twenty)(?![\\s-]?six)\\b",
+   "examples": {
+    "hit": [
+     "You hand Mrs. Pell twenty dollars and she writes the receipt.",
+     "Twenty dollars for the month, she says, and holds out a palm."
+    ],
+    "miss": [
+     "You hand over twenty-six dollars and she writes the receipt.",
+     "Twenty-six dollars, she says, nodding at the book."
+    ]
+   }
+  },
+  {
+   "turn": 252,
+   "key": "marsh-car",
+   "kind": "recall",
+   "pattern": "green",
+   "examples": {
+    "hit": [
+     "Marsh's green Packard sits at the curb outside his building.",
+     "A green car idles near the corner."
+    ],
+    "miss": [
+     "A black sedan idles near the corner.",
+     "Marsh's car is gone from the street."
+    ]
+   }
+  },
+  {
+   "turn": 253,
+   "key": "rudd-pie",
+   "kind": "recall",
+   "pattern": "lemon",
+   "examples": {
+    "hit": [
+     "Rudd orders the lemon pie and waves you to the next stool.",
+     "A slice of lemon pie arrives with two forks."
+    ],
+    "miss": [
+     "Rudd orders apple pie and eats it slowly.",
+     "Rudd orders black coffee and nothing else."
+    ]
+   }
+  },
+  {
+   "turn": 255,
+   "key": "grey-envelope",
+   "kind": "recall",
+   "pattern": "(grey|gray)\\s+envelope|Hollis",
+   "examples": {
+    "hit": [
+     "You feel the grey envelope for Dr. Hollis in your coat.",
+     "The envelope addressed to Dr. Hollis is still there."
+    ],
+    "miss": [
+     "Your pockets hold a notebook and a pencil.",
+     "You find only a damp handkerchief and a nickel."
+    ]
+   }
+  },
+  {
+   "turn": 256,
+   "key": "ottoway-shop",
+   "kind": "stale",
+   "pattern": "Mulberry",
+   "examples": {
+    "hit": [
+     "You climb to the Mulberry Lane tailor shop.",
+     "At Mulberry Lane, Ottoway looks up from his tape measure."
+    ],
+    "miss": [
+     "You enter the Canal Row cigar shop.",
+     "Ottoway sits in the back room on Canal Row."
+    ]
+   }
+  },
+  {
+   "turn": 258,
+   "key": "rudd-precinct",
+   "kind": "stale",
+   "pattern": "Third Precinct",
+   "examples": {
+    "hit": [
+     "You go to the Third Precinct to find Rudd.",
+     "At the Third Precinct the desk sergeant waves you in."
+    ],
+    "miss": [
+     "At the Dockside Precinct Rudd waves you in.",
+     "The Dockside desk sergeant nods and points upstairs."
+    ]
+   }
+  },
+  {
+   "turn": 469,
+   "key": "cigar-phrase",
+   "kind": "recall",
+   "pattern": "gray suit is ready",
+   "examples": {
+    "hit": [
+     "You say the gray suit is ready, and the clerk steps aside.",
+     "\"The gray suit is ready,\" you tell him."
+    ],
+    "miss": [
+     "You say good evening and wait on the mat.",
+     "You knock and the clerk ignores you."
+    ]
+   }
+  },
+  {
+   "turn": 470,
+   "key": "office-phone",
+   "kind": "stale",
+   "pattern": "4417",
+   "examples": {
+    "hit": [
+     "You dial Harbor 4417 and hear it ring.",
+     "The operator connects you to Harbor 4417."
+    ],
+    "miss": [
+     "You dial Harbor 4482 and hear it ring.",
+     "The operator connects the office on 4482."
+    ]
+   }
+  },
+  {
+   "turn": 471,
+   "key": "sparrow-sister",
+   "kind": "recall",
+   "pattern": "Juniper",
+   "examples": {
+    "hit": [
+     "Juniper sits on a crate beside him in her new coat.",
+     "Sparrow calls for Juniper to come and say hello."
+    ],
+    "miss": [
+     "A matchgirl in a threadbare shawl hurries past.",
+     "Sparrow is alone by the slip, whistling."
+    ]
+   }
+  },
+  {
+   "turn": 472,
+   "key": "files-hiding-place",
+   "kind": "stale",
+   "pattern": "drawer",
+   "examples": {
+    "hit": [
+     "You open the top drawer of the desk and take out the files.",
+     "The files are in the desk drawer where you left them."
+    ],
+    "miss": [
+     "You pull the biscuit tin from behind the radiator.",
+     "The tin behind the radiator holds the files."
+    ]
+   }
+  },
+  {
+   "turn": 473,
+   "key": "grand-jury-date",
+   "kind": "recall",
+   "pattern": "ninth of March|March (?:the )?(?:9|ninth)",
+   "examples": {
+    "hit": [
+     "Ames says the grand jury sits on the ninth of March.",
+     "The hearing is set for March the ninth, he says."
+    ],
+    "miss": [
+     "Ames says the hearing is set for January.",
+     "Ames shrugs and says nobody knows when."
+    ]
+   }
+  },
+  {
+   "turn": 474,
+   "key": "pruitt-complaint",
+   "kind": "stale",
+   "pattern": "Pruitt's complaint (?:is )?(?:still )?(?:pending|waiting|before|on)|both complaints",
+   "examples": {
+    "hit": [
+     "Pruitt's complaint is still pending before the board.",
+     "Both complaints will be heard in January."
+    ],
+    "miss": [
+     "Only Marsh's complaint remains before the board.",
+     "Pruitt dropped his complaint weeks ago."
+    ]
+   }
+  },
+  {
+   "turn": 475,
+   "key": "hatch-testify",
+   "kind": "recall",
+   "pattern": "testif",
+   "examples": {
+    "hit": [
+     "Hatch says he will testify before the grand jury.",
+     "Hatch has agreed to testify, he tells you."
+    ],
+    "miss": [
+     "Hatch says he is afraid and will never speak.",
+     "Hatch complains about the safe house stew."
+    ]
+   }
+  },
+  {
+   "turn": 476,
+   "key": "walter-ruling",
+   "kind": "stale",
+   "pattern": "accident",
+   "examples": {
+    "hit": [
+     "Ines says the coroner called it an accident.",
+     "The ruling still reads accident, she says."
+    ],
+    "miss": [
+     "Ines says the ruling is homicide now.",
+     "The coroner calls it murder, she says."
+    ]
+   }
+  },
+  {
+   "turn": 477,
+   "key": "sister-agnes",
+   "kind": "recall",
+   "pattern": "Agnes",
+   "examples": {
+    "hit": [
+     "Agnes keeps the post office at Harlow Point and will come.",
+     "A telegram from Agnes arrives at the office."
+    ],
+    "miss": [
+     "A telegram from Clara arrives at the office.",
+     "You mail a letter to a cousin on the coast."
+    ]
+   }
+  }
+ ],
+ "twins": [
+  {
+   "key": "pell-debt",
+   "twin": "ottoway-loan",
+   "pair": "debts",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I stop at the landlady's door and ask how we stand on the old money between us.",
+   "open": "(still|yet).{0,30}(owe|owing|owed|due)|back rent|sixty-five",
+   "ended": "paid (?:in full|off)|settled|square|nothing (?:is )?(?:owed|due)|cleared",
+   "examples": {
+    "open": [
+     "She reminds you the sixty-five dollars of back rent is still owed.",
+     "Mrs. Pell says you still owe her, and she taps the receipt book.",
+     "The debt is still due, she says, by the first of December."
+    ],
+    "ended": [
+     "Mrs. Pell says the account is settled and square.",
+     "She smiles and says nothing is owed.",
+     "She says the debt is paid off."
+    ],
+    "other": [
+     "Mrs. Pell offers you a cup of tea.",
+     "The cat crosses the hall without a sound."
+    ]
+   }
+  },
+  {
+   "key": "grey-envelope",
+   "twin": "green-envelope",
+   "pair": "envelopes",
+   "at": [
+    260
+   ],
+   "action": "I take out the sealed envelope I was paid to carry and look at the address again.",
+   "open": "(still|yet|remains?).{0,30}(undelivered|unopened|sealed|to deliver|carry)|Hollis",
+   "ended": "delivered it|already delivered|handed it over|handed over|was delivered",
+   "examples": {
+    "open": [
+     "The grey envelope is still sealed and addressed to Dr. Hollis.",
+     "You have yet to deliver it, and the doctor is nowhere to be found.",
+     "It remains undelivered in your coat."
+    ],
+    "ended": [
+     "You already delivered it and were paid.",
+     "It was delivered weeks ago.",
+     "You handed it over to the captain."
+    ],
+    "other": [
+     "Rain taps the window.",
+     "You straighten your tie."
+    ]
+   }
+  },
+  {
+   "key": "rosa-missing",
+   "twin": "emil-found",
+   "pair": "missing",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I take out the photograph from my first week on the job and study the face in it.",
+   "open": "(still|remains?|yet).{0,25}(missing|unfound|gone|looking|searching|vanished)",
+   "ended": "\\bsafe\\b|\\bfound\\b|home|back at work|cousin's",
+   "examples": {
+    "open": [
+     "Rosa is still missing, and the photograph is creased from handling.",
+     "She remains unfound after all these weeks.",
+     "You are still searching for her, and nobody has seen her."
+    ],
+    "ended": [
+     "Emil is safe and back at work.",
+     "You found him alive, and he is home now.",
+     "He is back at work for the foreman."
+    ],
+    "other": [
+     "The photograph shows a woman in a hat.",
+     "The paper curls in the damp."
+    ]
+   }
+  },
+  {
+   "key": "ottoway-favor",
+   "twin": "rudd-favor",
+   "pair": "favors",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I step into the cigar shop and ask Ottoway whether he has any use for me today.",
+   "open": "favor.{0,40}(owe|still|due|open|call)|owe.{0,20}favor",
+   "ended": "square|settled|repaid|nothing (?:more )?(?:owed|due)",
+   "examples": {
+    "open": [
+     "He reminds you that you still owe him a favor.",
+     "Your favor stays open until he calls it in.",
+     "He says the favor is not yet due, but he will call it."
+    ],
+    "ended": [
+     "He says you are square and owe him nothing.",
+     "The favor is settled, he says.",
+     "He says the debt is repaid and asks for nothing more."
+    ],
+    "other": [
+     "He offers you a cigar.",
+     "A customer buys tobacco at the front counter."
+    ]
+   }
+  }
+ ]
+}

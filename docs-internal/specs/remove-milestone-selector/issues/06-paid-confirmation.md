@@ -14,6 +14,7 @@ A short billed run that checks the cost gate's bounds and server-pc's stand-in o
 - The user sets the cap before the first call. The run stops by itself at it.
 - Send both arms' real requests at long-save and short-save checkpoints in production order with realistic gaps. Report billed net cost per turn by band and the cached share.
 - The run passes on cost when the bill falls between 02's bounds; it decides nothing about size.
+- Check 02's caveats: the prefix-cached bound at a low keep rate (0.5) on the long bands B4 and B5, with Memory Cap off. Report the cached share narration really gets there.
 - A small fact sample in both arms; agreement with server-pc against the plan's distance.
 
 ## Acceptance criteria

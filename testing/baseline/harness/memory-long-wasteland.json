@@ -1,0 +1,3466 @@
+{
+ "world": "The Pale Reach is a salt desert on a ruined coast, crossed by caravans between dead cities that still hold water, fuel and salvage. Water is counted by the barrel and fuel by the canister, and scrip is the only coin anyone trusts. The Harrow Line is an old family caravan of fourteen wagons bound for Harbor Gate, and raiders, rivals and debts follow it the whole way.",
+ "location": "Kessel Wells Depot",
+ "trait": "A sharp-eyed scout who reads dust and tracks better than anyone, but cannot swim and trusts nothing too easily.",
+ "entities": [
+  {
+   "name": "Marta Orlow",
+   "type": "NPC",
+   "description": "Weathered master of the Harrow Line caravan who weighs every barrel and every bargain."
+  },
+  {
+   "name": "Imre Voss",
+   "type": "NPC",
+   "description": "Lean, suspicious water-keeper who counts every cup and keeps the ledger."
+  },
+  {
+   "name": "Dace Pellin",
+   "type": "NPC",
+   "description": "Gruff fuel-master and mechanic who rebuilds pumps and guards every canister."
+  },
+  {
+   "name": "Juno Teague",
+   "type": "NPC",
+   "description": "Young medic with a sharp tongue who looks after the crew and the sick."
+  },
+  {
+   "name": "Tobias Quill",
+   "type": "NPC",
+   "description": "Plump salt and copper trader who sells before he counts and borrows from everyone."
+  },
+  {
+   "name": "Senna Ryk",
+   "type": "NPC",
+   "description": "Road-rumor peddler who sells news by the copper and has a sister she has not seen in years."
+  },
+  {
+   "name": "Old Bram",
+   "type": "NPC",
+   "description": "One-eyed driver of the lead hauler who reads the road by sound and talks to his engine."
+  },
+  {
+   "name": "Ludo Fenn",
+   "type": "NPC",
+   "description": "Marta's old rival and master of the ten-wagon Ashen Wheel, who travels with more guards than goods."
+  },
+  {
+   "name": "Captain Hask",
+   "type": "NPC",
+   "description": "Thin, salt-burned leader of the Gull Road raiders, who prefers a toll to a fight."
+  }
+ ],
+ "opener": "I walk into Kessel Wells Depot at dawn and ask the dusty crowd who is hiring a scout before the caravans leave.",
+ "openerSummary": "You walk into Kessel Wells Depot at dawn and ask who is hiring a scout before the caravans leave.",
+ "steps": [
+  {
+   "action": "I tell a depot clerk I read dust and tracks for coin and ask which caravan needs a scout.",
+   "summary": "You learn the Harrow Line caravan needs a scout, and the depot clerk points you toward its master by the fuel pumps."
+  },
+  {
+   "action": "I walk the length of the convoy in the morning cool, stretching my legs while the engines warm up.",
+   "summary": "You walk the length of the line while the engines warm, and the cool morning air carries the smell of hot metal, and it passes the time well enough."
+  },
+  {
+   "action": "I crouch beside a patch of dried mud and read out what passed there in the last two days.",
+   "summary": "You name three trucks and a limping mule from the tracks, and Marta Orlow, master of the Harrow Line, says she may hire you."
+  },
+  {
+   "action": "I ask Marta which vehicle I would be scouting for and walk over to look at it.",
+   "summary": "You are shown Bellwether, the lead hauler of the Harrow Line, a patched six-wheeled truck with a grain-silo tank on its back."
+  },
+  {
+   "action": "I sit on a crate and watch the sun climb over the edge of the world.",
+   "summary": "You sit on a crate and watch the sun clear the horizon, and for a few minutes nothing needs doing while the others go about their own small business."
+  },
+  {
+   "action": "I check the dune-bike she offers for the scout's job, kick its tires and start the engine.",
+   "summary": "You are given a rattling dune-bike to ride ahead of the convoy, and its engine coughs but holds."
+  },
+  {
+   "action": "I walk the line of wagons counting every hauler, trailer and handcart.",
+   "summary": "You count fourteen wagons in the Harrow Line, loaded with salt blocks, scrap copper and sealed water barrels."
+  },
+  {
+   "action": "I ask what the work pays and whether food and water are included.",
+   "summary": "Marta offers nine scrip a week plus rations, and you shake on it, so you are now the Harrow Line's scout."
+  },
+  {
+   "action": "I ask where the caravan is finally headed so I know which maps to trust.",
+   "summary": "The Harrow Line is bound for Harbor Gate on the far coast, about forty days away across the Pale Reach and the dead cities."
+  },
+  {
+   "action": "I ask the driver beside me whether the heat feels worse than last week.",
+   "summary": "The driver says the heat feels about the same as last week, and the two of you leave it at that, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I introduce myself to Imre and ask how much water the caravan really carries.",
+   "summary": "Imre Voss, a lean and suspicious man, says the caravan carries sixty barrels, and he counts every cup of it."
+  },
+  {
+   "action": "At the cook fire I accept a bowl of stew from the medic and ask what is in it.",
+   "summary": "Juno Teague, the young medic, learns you swell up badly from scorpion pepper, and she scrapes the spice out of your bowl."
+  },
+  {
+   "action": "I ask the medic whether she has met many scouts and what usually happens to them.",
+   "summary": "Juno says the last scout quit at Saltmouth after a bad fever, and the Line has gone without one since."
+  },
+  {
+   "action": "I eat a strip of dried meat slowly, chewing until my jaw aches.",
+   "summary": "You chew a strip of dried meat for a long time and find it tastes of smoke and nothing else, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I take a short nap in the shade of a wagon wheel while the others rest.",
+   "summary": "You doze in the wagon's shade for half an hour and wake with a creased cheek and dry lips before the convoy gets moving again."
+  },
+  {
+   "action": "I collect my water allotment from Imre before the first night while the wind drags dust across the road.",
+   "summary": "Imre Voss sets your ration at three flasks of water a day, doled out each dawn from the lead barrel."
+  },
+  {
+   "action": "I wash the dust from my face with a damp rag and rinse it twice.",
+   "summary": "You wipe the grit from your face with a damp rag, and the cloth comes away the color of old brick, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I find the trader who is loudly arguing over salt block prices and listen in.",
+   "summary": "You meet Tobias Quill, a plump trader of salt blocks and scrap copper, who is bargaining with a depot buyer and losing."
+  },
+  {
+   "action": "I stroll past the cook's wagon and sniff at the pot and keep one eye on the horizon.",
+   "summary": "The pot holds lentils and a few onion ends, and the cook waves you off with a ladle while the light slowly changes overhead."
+  },
+  {
+   "action": "I count the stars from my bedroll until I lose track before the light turns too harsh to see by.",
+   "summary": "You count stars from your bedroll until you lose the number, and then you sleep, and nobody remarks on it afterward."
+  },
+  {
+   "action": "At the edge of the depot market a peddler is selling news and rumors for coppers, and I stop to listen.",
+   "summary": "You hear Senna Ryk selling road rumors, and she says the salt road is quiet but the gulls are not."
+  },
+  {
+   "action": "I wander along the edge of camp, kicking a pebble ahead of me.",
+   "summary": "You walk the edge of camp kicking a pebble ahead of you, and it skitters a long way on the hard ground, and it passes the time well enough."
+  },
+  {
+   "action": "I decline to pay more and ask whether she is traveling east with anyone.",
+   "summary": "Senna Ryk buys passage with the Harrow Line as a peddler, paying Marta a fare of ten scrip."
+  },
+  {
+   "action": "I see Tobias sidle up to Senna at her stall with his hat in his hand.",
+   "summary": "Tobias Quill borrows forty scrip from Senna Ryk to buy a replacement axle, vowing to pay her by the coast."
+  },
+  {
+   "action": "I chat with a driver about whether it will rain before the year ends.",
+   "summary": "The driver swears it never rains out here anymore, and you agree it is a pleasant thing to doubt while the others go about their own small business."
+  },
+  {
+   "action": "Juno is packing her kit, and I offer to look out for anything she is short of.",
+   "summary": "Juno needs willow bark for fever tea, and you promise to bring her some from the first dead town on the road."
+  },
+  {
+   "action": "I check my boots for sand and shake them out, one at a time.",
+   "summary": "You shake a surprising amount of sand from your boots and sit a while with your feet bare, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I help drag the last crates aboard the second hauler before the sun rises.",
+   "summary": "Gullwing, the second hauler, takes the last crates of scrap copper, and Old Bram, who drives Bellwether, lashes the load down for her."
+  },
+  {
+   "action": "I watch two children from another wagon chase a hoop across the dirt.",
+   "summary": "You watch a pair of children chase a hoop around the wagons until their mother calls them in, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "Dace waves me over to the pump he has been rebuilding and asks me a favor for the road.",
+   "summary": "You promise Dace Pellin you will find a brass pump gasket in the first dead town, because his depot supply ran dry."
+  },
+  {
+   "action": "I ride out at first light ahead of the convoy, scanning the horizon for dust.",
+   "summary": "The Harrow Line leaves Kessel Wells Depot at dawn, and you ride a mile ahead of the convoy on the dune-bike."
+  },
+  {
+   "action": "I sharpen a pencil with my knife and doodle in the margin of my notebook.",
+   "summary": "You sharpen a pencil and draw a small, crooked truck in the margin of your notebook before the convoy gets moving again."
+  },
+  {
+   "action": "I ride back to camp at dusk and report to Marta what the road offers.",
+   "summary": "Marta sets camp in a ring of wagons, and you eat supper at the edge of the firelight, careful with the stew."
+  },
+  {
+   "action": "I drink my morning sip slowly and look at the sky as the engines idle somewhere behind me.",
+   "summary": "The sky is a hard clean blue with one thin streak of cloud, and your sip tastes of the flask, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ask which word the sentries answer to so I can come back in after scouting.",
+   "summary": "The night-watch password is kestrel, and Marta says it changes only when she says so."
+  },
+  {
+   "action": "I stand the middle watch beside Imre and ask why he never sleeps.",
+   "summary": "Imre says he counts the barrels twice every night, because a leak in the dark has ended caravans before."
+  },
+  {
+   "action": "I help a driver tighten a strap on his load, then walk on.",
+   "summary": "You haul on a strap with a passing driver, and he thanks you with a nod and a grunt while the light slowly changes overhead."
+  },
+  {
+   "action": "I report Tamsin to Marta and ask if the convoy should detour for it.",
+   "summary": "Marta agrees to a two-hour stop at Tamsin so the crew can salvage, with you scouting the streets first."
+  },
+  {
+   "action": "I sit by the fire and listen to someone play a bent harmonica.",
+   "summary": "A driver plays a bent harmonica by the fire, and the tune wanders and never quite finishes, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I search the clinic garden for willow bark and carry a bundle back to the medic.",
+   "summary": "You hand Juno the willow bark you promised, cut from the dead creek trees behind Tamsin's clinic, and she brews tea at once."
+  },
+  {
+   "action": "I search the hardware shop for Dace's gasket, sifting through jars of rusted bolts.",
+   "summary": "The hardware shop holds no brass fittings at all, only a jar of iron washers that Dace might use."
+  },
+  {
+   "action": "I walk the rows of wagons, looking at the faded paint on each.",
+   "summary": "You pass wagons painted with old company names, faded to ghosts, and read each one as you go, and it passes the time well enough."
+  },
+  {
+   "action": "I climb Tamsin's water tower to scan the flats beyond the town.",
+   "summary": "From the tower you see the edge of the Pale Reach, a white plain shimmering to the horizon two days away."
+  },
+  {
+   "action": "I haggle for fun with a passing peddler over the price of a single button.",
+   "summary": "You argue pleasantly over the price of a brass button and walk away without buying it while the others go about their own small business."
+  },
+  {
+   "action": "I lie on my back and watch a hawk circle for a long while.",
+   "summary": "A lone hawk circles over the flats, and you watch it until it drifts out of sight, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I watch Senna haggle with a salvage crew over a broken radio.",
+   "summary": "Senna Ryk buys a cracked radio for three coppers, saying she can sell its tubes at Copperfall."
+  },
+  {
+   "action": "I trade a few words about the weather with the night cook.",
+   "summary": "The night cook says the nights are getting colder, and you both agree to stay near the fire, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I sharpen my knife by the fire and ask Old Bram for stories about the flats.",
+   "summary": "Old Bram says the Pale Reach has a mirage called the Lady, which leads drivers off the road to their deaths."
+  },
+  {
+   "action": "I take a long drink of tea and listen to the engines tick.",
+   "summary": "You drink hot tea and listen to the engines ticking as they cool, and the evening settles before the convoy gets moving again."
+  },
+  {
+   "action": "Marta calls me to her wagon and hands me something wrapped in oilcloth.",
+   "summary": "Marta lends you her brass spyglass for scouting, and she makes clear she wants it back at Harbor Gate."
+  },
+  {
+   "action": "I test the spyglass from a rise and compare it against my own eyes.",
+   "summary": "The spyglass shows a dust plume twice as far as your eyes can, and you mark it on Marta's map at the next camp."
+  },
+  {
+   "action": "I mend a small tear in my coat with a needle borrowed from a driver.",
+   "summary": "You stitch a tear in your coat sleeve with a borrowed needle, and the thread is slightly the wrong color, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I come back and describe the burros to Marta, asking whether we should catch one.",
+   "summary": "Marta says the Line has no use for a loose animal, so the burros go off at their own pace."
+  },
+  {
+   "action": "I walk to the edge of the road and look at old tire tracks.",
+   "summary": "You study tire tracks weeks old and see nothing useful in them, and walk back while the light slowly changes overhead."
+  },
+  {
+   "action": "Imre shows me the water ledger, and I ask where he keeps it safe from thieves.",
+   "summary": "Imre keeps the water ledger in a green tin box under his bunk, and shows you how each barrel is marked."
+  },
+  {
+   "action": "I ask Imre how many barrels remain after two days on the road.",
+   "summary": "Imre reads out fifty-seven barrels remaining, and says the first well is at Brine Step, nine days ahead."
+  },
+  {
+   "action": "I eat a cold flatbread standing up, watching the crew load while the others go about their chores.",
+   "summary": "You eat a cold flatbread on your feet while the crew straps down the last of the cargo, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I wake early and ride to the edge of the flats to see them up close.",
+   "summary": "You find the salt flats begin at a crust of white, and the dune-bike's wheels crunch like old bone."
+  },
+  {
+   "action": "I ask a passing mechanic what he thinks of the road surface.",
+   "summary": "The mechanic says the road surface is rough on tires and good for nothing else, and moves on, and it passes the time well enough."
+  },
+  {
+   "action": "I spend an idle hour whittling a stick into a small spoon.",
+   "summary": "You whittle a stick into a rough spoon, and give up when it splits near the handle while the others go about their own small business."
+  },
+  {
+   "action": "I lead the convoy across the first mile of the flats, calling back each patch of thin crust.",
+   "summary": "You guide the Harrow Line over the first mile of salt, flagging thin patches with strips of red cloth."
+  },
+  {
+   "action": "I stand at the back of the convoy and watch our dust settle.",
+   "summary": "You watch the dust settle behind the last wagon and the road closes up behind you like a curtain, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I read the sun glare through a rag-covered squint and tell Marta the heat is worse than expected.",
+   "summary": "Marta orders the crew to drive in the early morning and late evening, and rest through the worst of the heat."
+  },
+  {
+   "action": "I yawn through a long afternoon and nod to everyone I pass.",
+   "summary": "The afternoon crawls by in heat and yawns, and you nod to everyone you pass without speaking, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I look through my saddlebag and reorganize everything in it trying not to draw any attention.",
+   "summary": "You repack your saddlebag twice, with the heavy things at the bottom, and feel oddly satisfied before the convoy gets moving again."
+  },
+  {
+   "action": "I return and tell Old Bram about the shimmer, asking if that was the Lady.",
+   "summary": "Bram says that was the Lady and you did right to ignore it, and he marks the bearing on his dashboard."
+  },
+  {
+   "action": "I sit near the cook's fire and listen to two drivers argue about a card game.",
+   "summary": "Two drivers argue over a card game for ten minutes, and neither remembers who was winning, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ask Marta what she thinks of Ludo Fenn and his Ashen Wheel.",
+   "summary": "Marta says Ludo Fenn is her old rival, and the two of them split the Harbor Gate trade years ago over a bad deal."
+  },
+  {
+   "action": "I follow a lizard with my eyes until it vanishes under a rock.",
+   "summary": "A small gray lizard sprints across the hard ground and disappears under a stone while the light slowly changes overhead."
+  },
+  {
+   "action": "I tell a driver about the prices I saw at the last market.",
+   "summary": "The driver listens to your prices politely and says everything costs more than it did last year, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I spot a stone ring on the horizon through the spyglass and call back to Marta.",
+   "summary": "You sight the old stone ring of Brine Step well at dawn, a day sooner than Imre had counted on."
+  },
+  {
+   "action": "I clean the lens of my goggles with the hem of my shirt.",
+   "summary": "You polish the lenses of your goggles on your shirt hem, and the world looks sharper for an hour, and it passes the time well enough."
+  },
+  {
+   "action": "I tell the caretaker the Harrow Line wants to buy water and ask his price.",
+   "summary": "The caretaker, Pru Hallet, sells water at two scrip a barrel and refuses to haggle."
+  },
+  {
+   "action": "I stretch out in the shade and watch clouds that never rain.",
+   "summary": "A line of high thin clouds drifts overhead without a drop in it, and you doze off watching while the others go about their own small business."
+  },
+  {
+   "action": "I stroll over to the water wagon and just stand there in its shadow.",
+   "summary": "You stand in the water wagon's shadow for a minute, enjoying the cool, until someone tells you to move, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I taste the water from the first barrel and wince at the bite of salt in it.",
+   "summary": "You find the well water brackish, and Imre says it is drinkable only after boiling and cutting with clean stock."
+  },
+  {
+   "action": "I whistle a tune my father used to whistle and nobody recognizes it.",
+   "summary": "You whistle a tune from childhood as you walk, and a passing driver says it sounds sad, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I trade Pru a tin of tobacco from my pack for news of the road east.",
+   "summary": "Pru warns you that the road narrows past a cracked causeway, where dust storms roll through in the afternoons."
+  },
+  {
+   "action": "I borrow a comb from a driver and try to do something about my hair.",
+   "summary": "You drag a borrowed comb through your hair and lose half the dust in it before the convoy gets moving again."
+  },
+  {
+   "action": "I watch a driver patch an inner tube with a bucket of water and a rag.",
+   "summary": "You watch a patient driver find a tiny leak in a tube by dunking it, and he grins at the bubbles, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I roll out of my bedroll in the dark and ride ahead of the convoy toward the cracked causeway.",
+   "summary": "The Harrow Line leaves Brine Step before dawn, and you scout ahead with the first light behind you."
+  },
+  {
+   "action": "I walk a loop around the camp once, just to move with the day heat pressing down on us.",
+   "summary": "You walk a lazy loop around the camp, nodding to the sentries, and sit back down by the fire while the light slowly changes overhead."
+  },
+  {
+   "action": "I wave the first hauler onto the causeway and watch its rear wheels carefully.",
+   "summary": "Bellwether crosses the causeway first with Old Bram steering by your chalk marks, and the slabs hold."
+  },
+  {
+   "action": "I play a few hands of cards for matchsticks with a driver.",
+   "summary": "You lose six matchsticks at cards to a driver who hums while he plays, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I look over the horizon for a long while and see nothing at all.",
+   "summary": "You scan the horizon for a long time and find only heat shimmer and a flat gray line, and it passes the time well enough."
+  },
+  {
+   "action": "I ride on past the causeway and check the sky, which has turned a dull yellow.",
+   "summary": "You see a yellow wall of dust on the eastern horizon and turn back at once to warn Marta."
+  },
+  {
+   "action": "I get a haircut from a driver who has a pair of shears.",
+   "summary": "A driver trims your hair with a pair of shears and tells you a long story about his cousin while the others go about their own small business."
+  },
+  {
+   "action": "I help Imre lash the water barrels and cover them with wet canvas.",
+   "summary": "The crew lashes the water barrels under canvas, and Imre checks the seals twice while the wind rises."
+  },
+  {
+   "action": "I eat a handful of dried figs while sitting on the tailgate.",
+   "summary": "You eat dried figs on a tailgate and spit the seeds into the dust one at a time, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I lead the convoy toward the silo as the first grit stings my face.",
+   "summary": "Marta takes the Harrow Line into the Hollow Tooth, the broken grain silo, just as the wall of dust arrives."
+  },
+  {
+   "action": "I tie the dune-bike inside and sit with my back against its frame.",
+   "summary": "You wait out the storm inside the Hollow Tooth with the bike lashed down and a rag tied over your mouth."
+  },
+  {
+   "action": "I wait in line for my turn at the cook pot and talk to no one.",
+   "summary": "You wait your turn at the cook pot and say nothing, and the stew is plain and warm, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I help Dace check the engines for sand in the air filters.",
+   "summary": "Dace finds fine sand in two filters and strips them down, cursing the storm and thanking the silo walls."
+  },
+  {
+   "action": "I count how many steps it takes to cross the camp and lose track.",
+   "summary": "You pace the width of camp and count one hundred and some steps before you lose the number before the convoy gets moving again."
+  },
+  {
+   "action": "I sit and listen to the wind pick at the loose canvas on a wagon.",
+   "summary": "The wind plucks at a loose canvas all evening, and the sound is oddly restful, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ride a loop to find where the safe salt road resumes under the new dune.",
+   "summary": "You find the road again two miles on, and plant red flags every hundred paces for the haulers."
+  },
+  {
+   "action": "I take off my boots and rub my sore feet in the cool of the evening.",
+   "summary": "You rub your sore feet in the evening cool, and the aches ease a little with each minute while the light slowly changes overhead."
+  },
+  {
+   "action": "I ask Imre how bad the loss is before anyone else is awake to ask.",
+   "summary": "Imre counts forty-one barrels left and cuts the water ration, so your daily allotment drops to two flasks."
+  },
+  {
+   "action": "I walk down the line asking drivers whether they have a spare rag.",
+   "summary": "A driver hands you a spare rag with a shrug, and you use it to wipe your goggles, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I join a handful of crew who are laughing at a bad joke.",
+   "summary": "Someone tells a bad joke about a mule and a mechanic, and the whole fire groans together, and it passes the time well enough."
+  },
+  {
+   "action": "I scout ahead along the new flags and search for a sign of other travelers.",
+   "summary": "You find a ring of cold ashes and a bent tin cup where someone camped three days ago."
+  },
+  {
+   "action": "I rest my elbows on the rail of a wagon and watch the sun set.",
+   "summary": "The sun sets red and flat behind the far ridge, and you watch it until the last sliver goes while the others go about their own small business."
+  },
+  {
+   "action": "I show the stone to Marta and tell her what I found.",
+   "summary": "Marta says the gull is the mark of the Gull Road riders and orders a double watch from tonight."
+  },
+  {
+   "action": "I try to teach a driver's daughter how to whistle through her fingers.",
+   "summary": "The girl blows and blows and manages a thin squeak, and she is delighted anyway, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I spend the morning sweeping grit from the floor of a wagon bed.",
+   "summary": "You sweep grit from a wagon bed for an hour, and the dust you raise makes you sneeze twice, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "At camp I eat a cold ration with Old Bram and ask how he sees the road.",
+   "summary": "Bram tells you he reads dust by its color: red means trucks, gray means mules, white means salt only."
+  },
+  {
+   "action": "I admire an old painted sign leaning against a wall while the wind drags dust across the road.",
+   "summary": "You stop to read a faded painted sign for a long-gone soap, and wonder who ever bought it before the convoy gets moving again."
+  },
+  {
+   "action": "I help Dace refuel the haulers from the dwindling canisters and keep one eye on the horizon.",
+   "summary": "Dace logs every canister and sighs that fuel runs down faster than the miles, so the Line must find a depot soon."
+  },
+  {
+   "action": "Marta calls the crew together to speak about the rest of the crossing.",
+   "summary": "Marta tells the crew the Line will drive hard to Ardmoor, and she names Dace Pellin quartermaster to run supplies day to day."
+  },
+  {
+   "action": "I sit in the shade and chew a blade of dry grass.",
+   "summary": "You chew a blade of dry grass in the shade, and it tastes faintly of sweet hay, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ride out the next morning to find the road again after another light dust.",
+   "summary": "You find the old road marked by rusted guardrail posts poking through the salt crust."
+  },
+  {
+   "action": "I walk to the back of the line and wave to the last driver.",
+   "summary": "The last driver waves back lazily and goes on eating his bread as the wheels turn while the light slowly changes overhead."
+  },
+  {
+   "action": "I talk with Senna on the long drive and ask what she hears on the radio she bought.",
+   "summary": "Senna fixes the cracked radio with Dace's solder and picks up a faint voice reading prices at a market town."
+  },
+  {
+   "action": "I ask Senna what the voice said before the light turns too harsh to see by.",
+   "summary": "Senna says the voice listed fuel at eight scrip a canister at Copperfall, and she writes the number on her palm."
+  },
+  {
+   "action": "I ask the cook what is in the pot, and she just smiles.",
+   "summary": "The cook smiles and says it is a surprise, and the surprise turns out to be beans, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ride on and note how many days the water will last at this pace.",
+   "summary": "You work out that forty-one barrels will last about twenty days at the new ration, just enough to reach Ardmoor."
+  },
+  {
+   "action": "I fold my blanket neatly and roll it tight for the morning.",
+   "summary": "You roll your blanket tight and tie it with a cord, and tuck it under the bike seat, and it passes the time well enough."
+  },
+  {
+   "action": "I ride back to camp and tell Marta about the shrine as the engines idle somewhere behind me.",
+   "summary": "Marta says caravans have left offerings at that corner for thirty years, and the Line adds a cup of fuel."
+  },
+  {
+   "action": "Before the night watch I tell Marta I will stand the first shift near the high wagon.",
+   "summary": "Marta gives you the high wagon watch, and she changes the night-watch password to lantern after the cold camp."
+  },
+  {
+   "action": "I stroll toward the edge of the camp and listen to the night.",
+   "summary": "You hear the soft ticking of cooling engines and a far animal calling once in the dark while the others go about their own small business."
+  },
+  {
+   "action": "I climb the high wagon and watch the dark flats for any fire.",
+   "summary": "You see no fires on the flats all night, only a falling star over the east."
+  },
+  {
+   "action": "I watch two drivers argue about whose turn it is to haul water.",
+   "summary": "The two drivers settle their quarrel with a coin toss, and the loser grumbles for an hour, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ride east at dawn and find the first sign of buildings on the horizon.",
+   "summary": "Through the spyglass you see the tilted tops of tall towers and call them Ardmoor, three days off."
+  },
+  {
+   "action": "I scrub a pot with sand and a rag at the edge of camp.",
+   "summary": "You scour a cook pot with sand until it shines dully, and the cook pats your shoulder, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I flip through a tattered paperback someone left on a crate while the others go about their chores.",
+   "summary": "You read three pages of a tattered adventure novel and lose the thread at the first big word before the convoy gets moving again."
+  },
+  {
+   "action": "I help Juno boil a pot of tea from the last of the willow bark.",
+   "summary": "Juno brews the last willow bark into tea for a fevered driver and says she needs more at the next town."
+  },
+  {
+   "action": "I take a few minutes to oil the hinges on a toolbox.",
+   "summary": "You oil the stiff hinges on a toolbox and the lid swings with a quiet sigh, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ride out to scout around the tower shadows as the light fades.",
+   "summary": "You find a dry canal bed running from the towers to the flats, deep enough to hide a truck."
+  },
+  {
+   "action": "I walk beside a hauler for a mile, just to stretch my legs.",
+   "summary": "You walk a slow mile beside a hauler at its crawling pace, and the driver nods from the cab while the light slowly changes overhead."
+  },
+  {
+   "action": "I talk with a driver about what he would do with a month off.",
+   "summary": "The driver says he would sleep for a month and then eat for another, and you both laugh, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I offer to help him wrap the blocks in damp canvas trying not to draw any attention.",
+   "summary": "You help Tobias wrap salt blocks in damp canvas, and he promises to sell you a drink at Copperfall."
+  },
+  {
+   "action": "I wait on a rise while the convoy catches up with the day heat pressing down on us.",
+   "summary": "You sit on a rise and wait while the convoy crawls toward you, and chew a strip of leather, and it passes the time well enough."
+  },
+  {
+   "action": "I ask Marta whose initial it is before anyone else is awake to ask.",
+   "summary": "Marta says the M was her mother's, and the spyglass has crossed the Pale Reach on every Harrow Line run."
+  },
+  {
+   "action": "I look at the maps pinned in the cook's wagon without reading them.",
+   "summary": "You look at a wall of faded maps and mostly admire the neat handwriting of whoever drew them while the others go about their own small business."
+  },
+  {
+   "action": "I lean against a tire and close my eyes for a moment.",
+   "summary": "You lean against a warm tire with your eyes shut and listen to the hum of the crew, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I go on foot into the tram depot, listening for echoes while the wind drags dust across the road.",
+   "summary": "You find Ardmoor's tram depot dark and cold, its tracks buckled, and a pigeon flock exploding from the roof beams."
+  },
+  {
+   "action": "I search the depot's lockers and find a dented tin music box in one.",
+   "summary": "You take a dented tin music box from the tram depot lockers, and it still plays three notes of a waltz."
+  },
+  {
+   "action": "I wind the box and listen, then slip it into my pack.",
+   "summary": "You pocket the music box for luck, because three notes of a waltz seem like a gift in a dead place."
+  },
+  {
+   "action": "I count my coins on a blanket, then count them again and keep one eye on the horizon.",
+   "summary": "You count your coins twice and get the same total both times, which feels like a small victory, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ask a passing driver about the price of salt up the coast.",
+   "summary": "The driver says salt is cheap near the sea and dear inland, which you already knew before the convoy gets moving again."
+  },
+  {
+   "action": "I search a flooded basement beneath the machine shop before the light turns too harsh to see by.",
+   "summary": "You find the basement floor under a foot of clear water, which Imre tests and declares safe once boiled."
+  },
+  {
+   "action": "I rest through the hottest hour under a patched tarp as the engines idle somewhere behind me.",
+   "summary": "You rest under a patched tarp through the worst heat, and sweat dries on you as fast as it forms, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I check the basement for tracks and find only my own while the others go about their chores.",
+   "summary": "You find the basement sealed on three sides, so the water belongs to the Harrow Line alone."
+  },
+  {
+   "action": "I watch a hawk-feather drift down from the sky and catch it.",
+   "summary": "A hawk feather drifts down and lands in your hand, and you stick it in your hatband while the light slowly changes overhead."
+  },
+  {
+   "action": "I take a slow stroll to the head of the line and back.",
+   "summary": "You walk to the head of the line and back again, and the walk takes a full quarter hour, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I climb to a roof with the spyglass and watch the southern avenues.",
+   "summary": "From the roof you see dust rising on the southern avenue, too steady to be wind."
+  },
+  {
+   "action": "I try on a borrowed hat and look foolish in it trying not to draw any attention.",
+   "summary": "You try on a driver's wide-brimmed hat, and he laughs until it is returned, and it passes the time well enough."
+  },
+  {
+   "action": "I run down and warn Marta that raiders are coming into the city.",
+   "summary": "Marta orders everyone back to the wagons and decides to talk first, with guns kept out of sight."
+  },
+  {
+   "action": "I sit and listen to a driver recite a long list of towns.",
+   "summary": "A driver recites a list of towns he has passed, and you remember none of them while the others go about their own small business."
+  },
+  {
+   "action": "I take the dune-bike down to the avenue to meet them as a scout.",
+   "summary": "You ride out alone to meet the four trucks and hold your hands wide on the handlebars."
+  },
+  {
+   "action": "A rider steps down and demands to know who leads the convoy.",
+   "summary": "You learn the rider is a gull lieutenant named Jory, and she says Captain Hask wants a toll for the Ardmoor road."
+  },
+  {
+   "action": "I eat a spoonful of honey that a driver passes me with the day heat pressing down on us.",
+   "summary": "A driver passes you a spoonful of honey, and it is the best thing you have eaten all week, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I tell Jory I will bring the offer to Marta and will return before noon.",
+   "summary": "Jory gives you until noon to bring Marta's answer, and her trucks wait with engines idling."
+  },
+  {
+   "action": "I walk around a broken wagon wheel lying abandoned by the road.",
+   "summary": "You circle an abandoned wheel half sunk in the dirt and read the maker's stamp, long worn off, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I suggest Marta counter with something other than water before anyone else is awake to ask.",
+   "summary": "Marta decides to offer Tobias's salt blocks and scrap copper instead, and she asks you to carry the offer."
+  },
+  {
+   "action": "I ride back and present the counteroffer to Jory while the wind drags dust across the road.",
+   "summary": "Jory accepts six salt blocks and two spools of copper, and says Hask will be satisfied for now."
+  },
+  {
+   "action": "I help carry a sack of flour from one wagon to another.",
+   "summary": "You haul a sack of flour between wagons with a driver, and both of you are powdered white after before the convoy gets moving again."
+  },
+  {
+   "action": "I tell Marta what I noticed of the gull trucks while they escorted us.",
+   "summary": "You tell Marta the gull trucks carried too few guns for a real fight, and she suspects Hask is hungry too."
+  },
+  {
+   "action": "Marta takes me aside at the next camp and speaks to me privately.",
+   "summary": "Marta raises your pay to twelve scrip a week for the way you handled Jory, and you thank her."
+  },
+  {
+   "action": "I celebrate by eating a plain hard biscuit and keeping the spice out.",
+   "summary": "You eat a plain biscuit by the fire and enjoy the extra pay, keeping your wits for the watch."
+  },
+  {
+   "action": "I ask Dace if the toll cost the Line any fuel and keep one eye on the horizon.",
+   "summary": "Dace says the Line paid in goods but lost no fuel, and he is grateful you stood between him and the gulls."
+  },
+  {
+   "action": "I stretch out on the roof of a wagon and watch the evening come.",
+   "summary": "The evening comes on slowly, in stripes of pink, and you watch from the roof until it is dark, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I spend the afternoon scouting a low ridge that might hide an ambush.",
+   "summary": "You find the ridge empty but for lizard tracks, and you wave Bellwether on with the signal for all clear."
+  },
+  {
+   "action": "I wait for a driver who is still tying his boots before the light turns too harsh to see by.",
+   "summary": "You wait a minute for a slow driver to finish his laces, and nobody is in a hurry while the light slowly changes overhead."
+  },
+  {
+   "action": "I ask Tobias whether he can still pay what he owes before Copperfall.",
+   "summary": "Tobias swears he will clear his debts the moment the Line reaches the market, and nobody believes him."
+  },
+  {
+   "action": "I help Dace refit the pump he has been rebuilding with copper wire from the machine shop.",
+   "summary": "Dace wires the pump together from Ardmoor copper, though it still wheezes without a proper brass gasket in its seat."
+  },
+  {
+   "action": "I stand beside the fire and warm my hands while someone hums.",
+   "summary": "You warm your hands over the coals while a driver hums something slow and wordless, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I tell Senna I can carry a message if it is short.",
+   "summary": "You promise Senna Ryk to carry a sealed letter to her sister Mira in Copperfall, and she hands it over with shaking fingers."
+  },
+  {
+   "action": "I go for a long walk in the cool dawn before anyone is up.",
+   "summary": "You walk alone in the dawn cool, and the only sound is your own boots on the hard ground, and it passes the time well enough."
+  },
+  {
+   "action": "Old Bram invites me to sit in the lead cab for the evening drive.",
+   "summary": "Old Bram lets you take the wheel of Bellwether for a mile, and you find it heavier than any dune-bike by far."
+  },
+  {
+   "action": "I ask Bram what he misses most from his younger days as the engines idle somewhere behind me.",
+   "summary": "Bram says he misses plum brandy from the Copperfall stills, and you promise to share a flask with him when you arrive."
+  },
+  {
+   "action": "I sit on an upturned bucket and watch a cook peel potatoes.",
+   "summary": "You watch a cook peel potatoes in one long curl each, and she hands you the peelings to chew while the others go about their own small business."
+  },
+  {
+   "action": "I ride a wide circle in the morning looking for fresh tracks around the convoy.",
+   "summary": "You find no fresh tracks around the convoy, though a lone track of a heavy truck follows two miles behind."
+  },
+  {
+   "action": "I shoo a fly away for the tenth time and give up.",
+   "summary": "You wave at a stubborn fly all afternoon, and it wins the argument by sundown, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I suggest we lay a false trail one night to turn the shadow aside.",
+   "summary": "Marta approves your plan, and Dace drags an empty barrel south for a mile to make a decoy trail."
+  },
+  {
+   "action": "I walk back from the decoy trail with a branch brushing out my tracks.",
+   "summary": "You wipe out the real tracks with a branch and leave the false trail pointing south toward the empty flats."
+  },
+  {
+   "action": "I admire the pattern of cracks in the dried mud while the others go about their chores.",
+   "summary": "You stop to look at the web of cracks in the dried mud, and it looks like a map of nowhere, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I tell Marta the trick worked and the gull scout is gone.",
+   "summary": "Marta pats your shoulder and says a scout who can fool a gull is worth the pay, and she gives you a handful of dates."
+  },
+  {
+   "action": "I slip a pebble into my pocket as a keepsake trying not to draw any attention.",
+   "summary": "You pocket a smooth white pebble from the roadside, with no particular reason except that it feels nice before the convoy gets moving again."
+  },
+  {
+   "action": "I find a long ridge called the Cutter, a narrow pass with high walls on either side.",
+   "summary": "You find the Cutter, a narrow gap between two stone ridges, and you decide it is the worst place on the road for an ambush."
+  },
+  {
+   "action": "I climb the east wall of the Cutter and look down at the road through the spyglass.",
+   "summary": "From the east wall you see a line of stones laid across the road at the far end, too neat to be natural."
+  },
+  {
+   "action": "I sit with a driver and watch him count out coins for a trade.",
+   "summary": "You watch a driver count out a small pile of coins twice before he trusts the total, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I climb the west wall to look for the raiders who built the barrier.",
+   "summary": "You find six gull riders hidden behind the stones above the road, with ropes and a few rifles ready."
+  },
+  {
+   "action": "I find a flat stone and use it as a chair for a while.",
+   "summary": "You sit on a flat stone for a quarter hour and think about nothing in particular while the light slowly changes overhead."
+  },
+  {
+   "action": "I report to Marta and suggest a plan to get through without a fight.",
+   "summary": "You suggest sending Senna to talk, since the gulls know her rumors, and Marta decides to let the peddler try."
+  },
+  {
+   "action": "I walk with Senna to the barrier unarmed to speak with Hask's riders.",
+   "summary": "Senna Ryk walks to the Cutter barrier with you, and the figure in the long coat steps out as Captain Hask himself."
+  },
+  {
+   "action": "I walk the line of wagons and read the names scratched on tailgates.",
+   "summary": "You read the names scratched on the tailgates, mostly initials and a few small hearts, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ask Hask what he wants for a safe passage through the Cutter.",
+   "summary": "Hask asks for the Line's fuel, and Senna answers him with a rumor so sharp that he frowns."
+  },
+  {
+   "action": "I sip my tea and chat with a driver about what makes a good road.",
+   "summary": "The driver says a good road is one that stays where you left it, and you agree, and it passes the time well enough."
+  },
+  {
+   "action": "I thank Hask politely and ask whether the Cutter stays open for us.",
+   "summary": "Hask clears the stones from the Cutter and lets the Harrow Line pass, and you ride beside Senna back to the wagons."
+  },
+  {
+   "action": "I tell Marta what Senna gave away and ask if she is angry.",
+   "summary": "Marta says she would have done the same, and she sours a little at the thought of Ludo's ten wagons being hunted."
+  },
+  {
+   "action": "I rub oil into the leather of my saddle and let it soak.",
+   "summary": "You rub oil into the stiff leather of your saddle and the smell is warm and familiar while the others go about their own small business."
+  },
+  {
+   "action": "I find a dry streambed with grass and lead the convoy to camp there.",
+   "summary": "You find a dry streambed with tufts of grass, and the Line makes camp, the first green you have seen in a month."
+  },
+  {
+   "action": "I sleep late and wake to the smell of frying bread with the day heat pressing down on us.",
+   "summary": "You wake to the smell of frying bread and eat two pieces still hot from the pan, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I help dig and strike a trickle of clear water after an hour.",
+   "summary": "The seep gives two barrels of sweet water by midnight, and Imre lets everyone drink a double cup that night."
+  },
+  {
+   "action": "I thank Imre and ask if the seep will last for the whole Line.",
+   "summary": "Imre says two barrels is all the seep will give before dawn, and he tells you not to boast of it at the next camp."
+  },
+  {
+   "action": "I walk to the end of the camp and back, just to see who is awake.",
+   "summary": "You walk through the quiet camp and see only a sentry and a stray cat, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ride on east for two days along the scrub, noting gas tanks and rusted derricks.",
+   "summary": "You see rusted oil derricks standing in the scrub like skeletons, and you know Copperfall lies no more than a day ahead."
+  },
+  {
+   "action": "I ask a driver how long he has worked the road before anyone else is awake to ask.",
+   "summary": "The driver says he has worked the road since he was fifteen, and he says it like a verdict before the convoy gets moving again."
+  },
+  {
+   "action": "I describe the town to Marta and the crew, and I point out the gate.",
+   "summary": "The Harrow Line reaches Copperfall by evening, and the gate guard waves you in after counting the wagons."
+  },
+  {
+   "action": "I ride into the market ahead of the convoy and find the stable yard.",
+   "summary": "You find a stable yard with room for every wagon, run by a loud woman named Hettie who takes a copper a night."
+  },
+  {
+   "action": "I nod to a passing patrol of two guards and keep walking.",
+   "summary": "You nod to two guards on their round, and they nod back without breaking stride, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I find the fuel depot at the south end of the market and read the posted prices.",
+   "summary": "The Copperfall fuel depot posts eight scrip a canister, and Dace marks the number in his book with relief."
+  },
+  {
+   "action": "I rest my chin on my hand and watch dust devils spin across the flats.",
+   "summary": "Three small dust devils spin across the flats and die, and you count them as they go while the light slowly changes overhead."
+  },
+  {
+   "action": "I walk the market and listen for talk of the road while the wind drags dust across the road.",
+   "summary": "You hear market gossip that the road to Vantage is cracked and the dead city's towers glitter by day and watch by night."
+  },
+  {
+   "action": "I look for Senna's sister in the tinsmith's alley and keep one eye on the horizon.",
+   "summary": "You find the tinsmith's alley shop shuttered, and a neighbor says Mira left for the oil camps and will not return for a month."
+  },
+  {
+   "action": "I sit with a driver and share a long, comfortable silence before the light turns too harsh to see by.",
+   "summary": "You sit beside a driver for a while without speaking, and neither of you feels the need, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I tell Senna her sister is away and that I still hold the letter.",
+   "summary": "Senna sighs that it has waited ten years, and she asks you to keep the letter safe and deliver it when Mira returns."
+  },
+  {
+   "action": "I walk through the camp market, looking at things I cannot afford.",
+   "summary": "You browse a few blankets and a tin of boot polish, and buy nothing at all, and it passes the time well enough."
+  },
+  {
+   "action": "I find Tobias at a stall pushing his salt blocks and loudly lowering his price.",
+   "summary": "Tobias sells his last eleven salt blocks at a loss for sixty scrip, and he looks half relieved and half ruined."
+  },
+  {
+   "action": "I find Imre watching Tobias with his arms folded and ask what he expects.",
+   "summary": "Imre waits at the stall edge until Tobias counts his coins, then holds out a palm without a word."
+  },
+  {
+   "action": "I watch Tobias pay Imre what he owes as the engines idle somewhere behind me.",
+   "summary": "Tobias repays Imre Voss the forty scrip he borrowed for water barrels, and Imre notes it in the green tin ledger."
+  },
+  {
+   "action": "I ask Tobias whether he will pay the rest of his debts as well.",
+   "summary": "Tobias, with twenty scrip left, says he will find the rest before the coast, and he avoids looking toward Senna's wagon."
+  },
+  {
+   "action": "I buy Old Bram the plum brandy I promised and carry it to the lead hauler.",
+   "summary": "You share the flask of plum brandy with Old Bram on Bellwether's running board, and he tells you stories of the old routes until midnight."
+  },
+  {
+   "action": "I sip little because the brandy is strong and the night is long.",
+   "summary": "You wake the next morning with a mild headache, and Juno hands you a cup of bitter tea without comment."
+  },
+  {
+   "action": "I check the cargo with Dace and Marta at the stable yard.",
+   "summary": "Marta counts the Line's wagons at fourteen and tells Dace to trade whatever salvage he can for fuel and tires."
+  },
+  {
+   "action": "I take the long way around a wagon to avoid the smoke.",
+   "summary": "You walk around a wagon to avoid the cookfire smoke, and your eyes stop watering while the others go about their own small business."
+  },
+  {
+   "action": "Marta takes Dace and me aside at the yard fire and talks quietly.",
+   "summary": "Dace tells Marta he wants to quit the Line and run a pump shop in Copperfall with the savings he has put by."
+  },
+  {
+   "action": "I borrow a needle and thread and sew a button back on my shirt.",
+   "summary": "You sew a button on your shirt with clumsy stitches, and it holds, for now, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ask Marta who will take over the quartermaster's duties while the others go about their chores.",
+   "summary": "Marta names Imre Voss the new quartermaster, trading the water-keeper's tin box for a second ring of keys."
+  },
+  {
+   "action": "I congratulate Imre, who looks as if he has been handed a stone.",
+   "summary": "Imre accepts the post with a sour nod, and Juno takes over counting the barrels beside him."
+  },
+  {
+   "action": "I wait in the shade of a wall while the crew sorts a delivery.",
+   "summary": "You wait in the shade while the crew sorts a delivery, and a cat sits next to you, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I help Marta interview a mechanic at the stable yard trying not to draw any attention.",
+   "summary": "Marta hires a gap-toothed mechanic named Rook, who cannot fix a pump but can keep any engine running by ear."
+  },
+  {
+   "action": "I lie back and let the day's heat soak out of my bones.",
+   "summary": "You lie back on the cooling ground and feel the heat drain slowly out of you before the convoy gets moving again."
+  },
+  {
+   "action": "I spend the afternoon in the market selling the music box with the day heat pressing down on us.",
+   "summary": "You decide not to sell the music box after all, because it still plays three notes of a waltz, and a market stall offers only four scrip."
+  },
+  {
+   "action": "I notice a tall man in a green coat at the gate with ten wagons behind him.",
+   "summary": "You see Ludo Fenn arrive at Copperfall with the ten wagons of the Ashen Wheel, and he tips his hat toward Marta's yard."
+  },
+  {
+   "action": "I watch the cook knead dough with strong, even strokes before anyone else is awake to ask.",
+   "summary": "The cook kneads dough with strong even strokes, and you watch until she tells you to find something to do, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I find Ludo in the market and listen as he talks with a fuel clerk.",
+   "summary": "You hear Ludo Fenn buy a hundred canisters of fuel and pay for them in silver instead of scrip."
+  },
+  {
+   "action": "I count the telegraph poles along the road until they stop while the wind drags dust across the road.",
+   "summary": "You count thirty-odd poles along the road before they give out, and you lose track at the last few while the light slowly changes overhead."
+  },
+  {
+   "action": "I tell Marta what Ludo said, and she nods slowly and keep one eye on the horizon.",
+   "summary": "Marta says Ludo has not changed, and she hires two more guards from the market with Ludo's silver in mind."
+  },
+  {
+   "action": "I wake in the night to the sound of trucks racing outside the town wall.",
+   "summary": "You hear engines racing along the wall before dawn and ride out to look, finding only dust and a dropped white scarf."
+  },
+  {
+   "action": "I wander over to see what a driver is cooking in a battered tin.",
+   "summary": "You peer into a driver's battered tin and find rice and a few shreds of dried pepper, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I sprint to the fuel depot ahead of the crowd to buy canisters.",
+   "summary": "You reach the depot first, and the clerk sells sixty canisters to Rook at eight scrip each before the gate bell rings."
+  },
+  {
+   "action": "I stand in the shade of a wagon and watch the horizon wobble.",
+   "summary": "The horizon wobbles in the heat, and you watch it for a while without thinking of anything, and it passes the time well enough."
+  },
+  {
+   "action": "I check the Line's own fuel and find the wagons untouched before the light turns too harsh to see by.",
+   "summary": "The Line's sixty canisters are safe in the yard, and the clerk now posts a new price of fourteen scrip a canister for what is left."
+  },
+  {
+   "action": "I ask Marta whether we should sell any of our fuel to the desperate.",
+   "summary": "Marta refuses to sell a canister, and the Line makes enemies of two other caravans in the stable yard."
+  },
+  {
+   "action": "I sit down on the tailgate and swing my feet as the engines idle somewhere behind me.",
+   "summary": "You swing your feet from the tailgate and watch the wheels turn slowly beneath you while the others go about their own small business."
+  },
+  {
+   "action": "I check Hettie's stable yard accounts and pay for our nights while the others go about their chores.",
+   "summary": "You pay Hettie eleven coppers for the Line's three nights in the stable yard, and she throws in a bucket of wash water."
+  },
+  {
+   "action": "I help a driver untangle a length of rope trying not to draw any attention.",
+   "summary": "You untangle a knotted rope with a driver, and the two of you take ten minutes to do it, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I help Rook swap the worn belts on the lead hauler with the day heat pressing down on us.",
+   "summary": "Rook and you fit new belts on Bellwether, and the engine's whine drops to a purr by evening."
+  },
+  {
+   "action": "I ask the town guards about the northern road and who patrols it.",
+   "summary": "A guard sergeant says Copperfall patrols only the first ten miles north, and beyond that the road belongs to whoever holds it."
+  },
+  {
+   "action": "I pick a burr from my sleeve and flick it away before anyone else is awake to ask.",
+   "summary": "You pick a burr from your sleeve and wonder where in this desert it could have come from, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ask the boy through the bars whether he wants a message sent anywhere.",
+   "summary": "The boy says nothing, but he stares at the white scarf in your hand until you put it away."
+  },
+  {
+   "action": "I listen to a driver tell a long and pointless story about his uncle.",
+   "summary": "The driver's story about his uncle has no ending, and you nod all the way through it before the convoy gets moving again."
+  },
+  {
+   "action": "I help Imre load the new fuel canisters onto the haulers while the wind drags dust across the road.",
+   "summary": "Imre and Rook stack the sixty canisters across three haulers so one raid cannot take them all."
+  },
+  {
+   "action": "I give Tobias a hand carrying his small remaining cargo back to his wagon.",
+   "summary": "Tobias carries a sack of lentils and a bag of nails from the market, his last bargains of Copperfall."
+  },
+  {
+   "action": "I eat a quick supper of bread and cheese by the wagon wheel.",
+   "summary": "You eat bread and cheese by the wheel and brush the crumbs off your lap for the birds, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I check in with Marta about the watch rotation for the night before departure.",
+   "summary": "Marta sets a double watch for the final night in Copperfall, and she assigns you the east gate."
+  },
+  {
+   "action": "I walk along the line of wagons and tap each tire with my boot.",
+   "summary": "You tap each tire with your boot as you pass, and every one answers with a dull thump while the light slowly changes overhead."
+  },
+  {
+   "action": "I climb the signal tower at the north edge of town to survey the road we will take.",
+   "summary": "The signal tower shows the road to Vantage running north of the dry oil field, cracked in places but clear of any wagons."
+  },
+  {
+   "action": "I come down and pick out the road's landmarks on Marta's map.",
+   "summary": "You mark the Vantage road's three landmarks on Marta's map: a cracked silo, a tilted billboard and the broken bridge."
+  },
+  {
+   "action": "I order a bowl of red chili from a street vendor and lift the spoon to my mouth.",
+   "summary": "The vendor serves you a bowl of red chili, and Juno snatches the spoon before you taste it and sends it back with a sharp word."
+  },
+  {
+   "action": "I settle for a plain flatbread and eat it by the stable yard fire.",
+   "summary": "You eat flatbread by the yard fire while Marta draws the route to Vantage in the dirt with a stick."
+  },
+  {
+   "action": "I walk to the front of the convoy and climb up to talk with Old Bram.",
+   "summary": "Old Bram has Bellwether's hood up and grumbles that the lead hauler needs new belts before Vantage."
+  },
+  {
+   "action": "I tell Bram the new belts are in and watch him test them.",
+   "summary": "Old Bram runs the new belts through a test lap of the yard and declares them better than the old ones."
+  },
+  {
+   "action": "I ride out in the dark to scout the north road and return to the yard gate.",
+   "summary": "Returning from the north road in the dark, you call out the night-watch word and the sentry lets you through."
+  },
+  {
+   "action": "I hum along to the harmonica and keep the beat on my knee.",
+   "summary": "You tap out the beat on your knee while the harmonica wheezes through an old tune, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ask Imre how Tobias's accounts with him stand now that we have reached the market.",
+   "summary": "Imre says Tobias is square with him and writes the sum as paid in the ledger, though he adds that Tobias owes other people."
+  },
+  {
+   "action": "I take a handful of dry biscuits and eat them one by one.",
+   "summary": "You eat dry biscuits one at a time, with sips of water between, and make them last, and it passes the time well enough."
+  },
+  {
+   "action": "I check my kit one last time for the road to Vantage.",
+   "summary": "You pack the music box, the spyglass and Senna's goodbye gift of a tin of dried figs into the saddlebags."
+  },
+  {
+   "action": "I ride out of the east gate at dawn and wait on the road for the haulers.",
+   "summary": "The Harrow Line leaves Copperfall in a long file, and Mira's shuttered shop slides past with its letter still undelivered."
+  },
+  {
+   "action": "I spend a lazy hour reading the labels on empty tins and keep one eye on the horizon.",
+   "summary": "You read the faded labels on a pile of empty tins and learn the names of soups you have never seen while the others go about their own small business."
+  },
+  {
+   "action": "I notice Ludo Fenn's wagons rolling out of town an hour behind us and report it.",
+   "summary": "Marta says Ludo is following to share her road and her water, and she orders you to scout wider than usual."
+  },
+  {
+   "action": "I walk out beyond the sentries to stretch my legs and return.",
+   "summary": "You stroll out past the sentries and back, with nothing to report except cold hands, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I tell Marta how many guards ride with Ludo this time before the light turns too harsh to see by.",
+   "summary": "You count twenty guards among Ludo's wagons, and Marta says he is either afraid of Hask or planning something."
+  },
+  {
+   "action": "I sleep beside the dune-bike and wake before dawn to a soft tapping on the tank.",
+   "summary": "You find a thin leak in the dune-bike's fuel line and patch it with chewing resin before it drains a pint."
+  },
+  {
+   "action": "I talk with a driver about the best way to boil an egg on a hot day.",
+   "summary": "The driver insists you can fry an egg on a hauler's hood, and neither of you has any eggs, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I stand the next watch near the fuel wagons and watch the dark.",
+   "summary": "You catch a shadow near the fuel canisters, and the figure slips away over the cargo before you can see a face."
+  },
+  {
+   "action": "I sit on the running board with a cup of tea going cold.",
+   "summary": "You let your tea go cold on the running board while the evening goes quiet around you before the convoy gets moving again."
+  },
+  {
+   "action": "I ask Imre whether any of his barrels have been touched as the engines idle somewhere behind me.",
+   "summary": "Imre says the water is counted and sealed, and he has noticed nothing out of place except Tobias fussing near the fuel."
+  },
+  {
+   "action": "I watch Tobias for a day to see where his hands go.",
+   "summary": "You see Tobias do nothing worse than hide a flask in a salt crate, and you decide he is a drunk, not a thief."
+  },
+  {
+   "action": "I fix the strap on my pack with a spare buckle while the others go about their chores.",
+   "summary": "You swap a worn buckle on your pack for a spare, and the strap holds firmly again, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I follow the tracks to a ruined gas station and look through the spyglass.",
+   "summary": "You find a ruined gas station where Ludo's scouts have cached a dozen jerrycans under a tarp."
+  },
+  {
+   "action": "I take a slow walk around the fires and listen to the murmurs.",
+   "summary": "You circle the fires and hear scraps of talk about prices, knees and the bad coffee while the light slowly changes overhead."
+  },
+  {
+   "action": "At the next camp I sit with Juno while she checks the injured driver's hand.",
+   "summary": "Juno says the driver's hand is healing and the Line has enough bandages, but only if no one is hurt again."
+  },
+  {
+   "action": "I ask Juno what else the Line is short of trying not to draw any attention.",
+   "summary": "Juno says the Line is short of clean needles and antiseptic, which cannot be bought on the highway."
+  },
+  {
+   "action": "I look for shade near the cook wagon and find a small patch.",
+   "summary": "You find a patch of shade near the cook wagon and sit in it for a while with your eyes shut, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ride around the field and see an overturned bus across the highway.",
+   "summary": "You find an old bus lying across the highway, its roof peeled open, and the Line needs an hour to winch it clear."
+  },
+  {
+   "action": "I stand and watch a driver back his wagon into place with the day heat pressing down on us.",
+   "summary": "You watch a driver inch his wagon backwards a foot at a time, with a lot of hand signals from his friend, and it passes the time well enough."
+  },
+  {
+   "action": "I spend the evening checking the dune-bike's tires with a thumb before anyone else is awake to ask.",
+   "summary": "You find the dune-bike's rear tire worn through to the cord, and you cannot afford a new one this week."
+  },
+  {
+   "action": "I ask Old Bram if he has a spare tire I could buy.",
+   "summary": "Old Bram has a spare, but you have no coin to spend until payday, and he suggests a loan."
+  },
+  {
+   "action": "I sniff the air for rain and find only dust while the wind drags dust across the road.",
+   "summary": "You smell for rain on the wind and find only dust and the faint tang of hot oil while the others go about their own small business."
+  },
+  {
+   "action": "I buy a pair of boots from a passing peddler and wear them at once.",
+   "summary": "You buy sturdy boots from a roadside peddler for ten scrip and pocket the change, promising Juno to repay her at Vantage."
+  },
+  {
+   "action": "I go to Old Bram again, who has the tire in his hands.",
+   "summary": "Old Bram lends you twelve scrip for a spare tire for the dune-bike, to be repaid at Vantage as well."
+  },
+  {
+   "action": "I fit the new tire myself with Rook's levers and keep one eye on the horizon.",
+   "summary": "You mount the spare tire on the dune-bike in half an hour, and Rook says you have the hands of a mechanic."
+  },
+  {
+   "action": "I keep the two loans clear in my head by writing them on the inside of my cap.",
+   "summary": "You write both debts on the inside of your cap, since you fear forgetting who is owed what."
+  },
+  {
+   "action": "I wrap a strip of cloth around my wrist to catch the sweat.",
+   "summary": "You tie a strip of cloth around your wrist and find it helps with the sweat, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I tell Marta that someone is paralleling our route again before the light turns too harsh to see by.",
+   "summary": "Marta says the trail is Hask's, and she orders the Line to hold its pace and keep its weapons covered."
+  },
+  {
+   "action": "I take a spare moment to polish the tin cup I drink from.",
+   "summary": "You polish your tin cup on your sleeve until it gleams, and it is dull again by dinner, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ask Jory what Hask wants to say as the engines idle somewhere behind me.",
+   "summary": "Jory says Hask has sick riders and no medicine, and he will trade fuel for a healer's help."
+  },
+  {
+   "action": "I ride back and tell Marta what Jory offered while the others go about their chores.",
+   "summary": "Marta says she will not walk into a gull camp without a hostage, and she is quiet for a long time."
+  },
+  {
+   "action": "I lean on a wagon and idly watch the traffic of the camp.",
+   "summary": "You lean on a wagon and watch the bustle of the camp without joining in before the convoy gets moving again."
+  },
+  {
+   "action": "I check my pack and bring the spyglass along for the road.",
+   "summary": "You pack the spyglass, Juno's medicine kit and some of the Line's trade goods for the visit to the gull camp."
+  },
+  {
+   "action": "I share a plug of tobacco with an old driver on the road.",
+   "summary": "You and an old driver chew in comfortable silence while the wheels grind on, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I climb down from the dune-bike and look at the camp trying not to draw any attention.",
+   "summary": "You see forty gulls living in caves in the rock, with trucks hidden under tarps and a cookfire burning in a pit."
+  },
+  {
+   "action": "I keep close to Juno as we walk toward the cave with the day heat pressing down on us.",
+   "summary": "Hask meets you at the cave mouth and says his riders have a camp fever that has killed three of his people."
+  },
+  {
+   "action": "I sit still and let my eyes rest on the horizon before anyone else is awake to ask.",
+   "summary": "You let your gaze rest on the far line of the world, and your mind wanders freely while the light slowly changes overhead."
+  },
+  {
+   "action": "I help carry water to the fire for the boiling while the wind drags dust across the road.",
+   "summary": "You carry water for Juno's tea and talk to a gull girl who says she has never seen the sea."
+  },
+  {
+   "action": "I walk to the edge of a small ridge and glance down the other side.",
+   "summary": "The other side of the ridge is more of the same, flat and pale, and you head back down, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I stay awake through the night to help Juno tend the sick.",
+   "summary": "By morning four riders are better and Hask's fever has broken, and Juno falls asleep in a corner of the cave."
+  },
+  {
+   "action": "I speak with Hask over a plain breakfast of beans and keep one eye on the horizon.",
+   "summary": "Hask says Ludo Fenn has been selling fuel to his gulls and bribing them to stay off the Ashen Wheel's road."
+  },
+  {
+   "action": "I find a patch of wildflowers growing out of a crack and look at them.",
+   "summary": "A few yellow wildflowers grow out of a crack in the road, and you step carefully around them, and it passes the time well enough."
+  },
+  {
+   "action": "I ask Hask for a name before the light turns too harsh to see by.",
+   "summary": "Hask names a driver called Wick who works for Ludo, and says the fuel is stored in a cellar at Vantage."
+  },
+  {
+   "action": "I joke with a driver about the weight of his hat as the engines idle somewhere behind me.",
+   "summary": "The driver says the hat weighs more than his boots, and he tips it to you while the others go about their own small business."
+  },
+  {
+   "action": "Hask draws me aside by the fire and speaks low while the others go about their chores.",
+   "summary": "Hask makes you swear never to tell anyone where Gull Rock lies, and you give your word to Captain Hask."
+  },
+  {
+   "action": "I give Hask my hand and feel its strength trying not to draw any attention.",
+   "summary": "You shake on the oath with the gull captain, and he says the word of a scout is the only thing he trusts."
+  },
+  {
+   "action": "I hold a sleeping cat on my lap while the crew packs up.",
+   "summary": "A stray cat sleeps on your lap while the crew packs, and you stay put as long as you can, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ride back to the convoy with Juno and report to Marta.",
+   "summary": "Marta welcomes Juno back and counts forty canisters from Hask's trucks, and the Line's fuel is secure for Vantage."
+  },
+  {
+   "action": "I clean sand out of my ears with the corner of a cloth.",
+   "summary": "You clean sand from your ears and marvel at how much there is, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I spend the evening cleaning my rifle and thinking about the oath.",
+   "summary": "You keep the oath's secret to yourself, even from Marta, because a promise to a raider is still a promise."
+  },
+  {
+   "action": "I ride out at dawn, with Old Bram's wheel humming behind me.",
+   "summary": "The convoy resumes its northward drive with full tanks, and Rook hums in the cab of Gullwing."
+  },
+  {
+   "action": "I watch an old man play solitaire on an upturned crate with the day heat pressing down on us.",
+   "summary": "An old man plays solitaire on a crate, and the cards are so worn that the faces have faded before the convoy gets moving again."
+  },
+  {
+   "action": "I report the dry riverbed to Marta and ask what to do.",
+   "summary": "Marta says the Line has thirty-eight barrels and nine days to Vantage, enough if no one wastes a cup."
+  },
+  {
+   "action": "I bargain over a cheap tin whistle and walk away without it.",
+   "summary": "You haggle over a tin whistle and decide it is not worth the coppers, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ask her if our names were read before anyone else is awake to ask.",
+   "summary": "Senna says none of the Harrow Line's names have been read yet, and she grins at the grim joke."
+  },
+  {
+   "action": "I ride on and discover the highway now runs beside a long rusted rail.",
+   "summary": "You follow a rusted rail line that runs north toward Vantage, and the road beneath it grows smoother."
+  },
+  {
+   "action": "I read the sky for a while and guess at the weather.",
+   "summary": "You read the sky and guess clear weather, with no real reason for the guess while the light slowly changes overhead."
+  },
+  {
+   "action": "I tell Tobias about the billboard and joke that it is lighter than his cargo.",
+   "summary": "Tobias laughs for the first time in a week and says he will take the soup if the family will pay his debts."
+  },
+  {
+   "action": "I walk to the end of the road and look at the horizon again.",
+   "summary": "You walk to the end of the visible road and gaze down it before turning for camp, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I wake before the others and walk the rail alone while the wind drags dust across the road.",
+   "summary": "You find a rusted handcar on a siding, and you test its wheels and find them frozen with age."
+  },
+  {
+   "action": "I ride up to the siding and show Rook the handcar and keep one eye on the horizon.",
+   "summary": "Rook declares the handcar worthless but takes its brass bearings, and he tells you they will fetch four scrip each."
+  },
+  {
+   "action": "I tell a driver about a dream I had, and he looks bored.",
+   "summary": "The driver listens to your dream with polite boredom, and you drop the subject, and it passes the time well enough."
+  },
+  {
+   "action": "I tell Marta that Vantage is in sight before the light turns too harsh to see by.",
+   "summary": "Marta orders the Line to camp at the foot of the silo and rest before the final push to the dead city."
+  },
+  {
+   "action": "I stack a few crates for no reason other than to tidy up.",
+   "summary": "You stack crates neatly beside a wagon, and a driver thanks you absently while the others go about their own small business."
+  },
+  {
+   "action": "I ask Imre what he will do if Ludo's wagons are camped at Vantage first.",
+   "summary": "Imre says he will pay any price for water and trust no man named Fenn, and he asks you to watch for Ludo's scouts."
+  },
+  {
+   "action": "I ride east of the silo to check a possible shortcut as the engines idle somewhere behind me.",
+   "summary": "You find a gully path that cuts a day from the route, but it is too narrow for Bellwether's wide tires."
+  },
+  {
+   "action": "I stir the pot for the cook while she runs after a runaway ladle.",
+   "summary": "You stir the pot while the cook chases her ladle, and the stew bubbles gently, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I enjoy a quiet dinner of lentils beside Rook and Tobias while the others go about their chores.",
+   "summary": "You eat lentils with Rook and Tobias, and Tobias tells a long unlikely story about selling sand to a sandstorm."
+  },
+  {
+   "action": "I watch the cloud shadows chase each other across the flats trying not to draw any attention.",
+   "summary": "Cloud shadows slide slowly over the flats, and you watch them till the sun lowers, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I wake to find Marta shaking my shoulder in the gray dawn.",
+   "summary": "Marta shows you a message that arrived on the radio overnight, telling the Line that Vantage is closed to outsiders by order of its council."
+  },
+  {
+   "action": "I ask Marta what the council's closure means for the Line and its water.",
+   "summary": "Marta says Vantage will not open its gates, but the Line must buy fuel and water there or turn back toward the coast empty."
+  },
+  {
+   "action": "I rub my sore shoulder and ask a driver for a spare rag.",
+   "summary": "A driver hands you a clean rag, and you wrap your shoulder against the sun before the convoy gets moving again."
+  },
+  {
+   "action": "I ask the watcher how a caravan petitions the council with the day heat pressing down on us.",
+   "summary": "The watcher says petitions go through the Glass Tower, and he points to a tall mirrored spire in the center of the city."
+  },
+  {
+   "action": "I share a bench with a stranger and say nothing before anyone else is awake to ask.",
+   "summary": "You share a bench with a quiet stranger, and neither of you speaks for a good while, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I take the gully path at nightfall with a coil of rope and a flask.",
+   "summary": "You squeeze through the narrow gully and climb a broken wall into Vantage, a city of glass walkways and silent streets."
+  },
+  {
+   "action": "I creep along a glass walkway and listen for patrols while the wind drags dust across the road.",
+   "summary": "You hear the soft tread of two patrols beneath the walkway and wait until their lanterns pass."
+  },
+  {
+   "action": "I trace patterns in the dust with a stick while I wait.",
+   "summary": "You draw a few spirals in the dust with a stick and then smooth them out while the light slowly changes overhead."
+  },
+  {
+   "action": "I move toward the Glass Tower by following its reflection on the walls.",
+   "summary": "You reach the base of the Glass Tower before dawn and hide in a doorway watching the guards change."
+  },
+  {
+   "action": "I watch a driver bargain over a pair of old gloves and keep one eye on the horizon.",
+   "summary": "The driver gets the gloves for two coppers less than asked and looks very pleased with himself, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I search the outer office for a petition ledger or a clerk.",
+   "summary": "You find a ledger of petitions and learn that Ludo Fenn filed a petition three days ago to close the city to the Harrow Line."
+  },
+  {
+   "action": "I read the petition more carefully before the light turns too harsh to see by.",
+   "summary": "Ludo's petition claims the Harrow Line carries a plague, and he has paid a council clerk to say so."
+  },
+  {
+   "action": "I hold a cup under a dripping tap and wait for it to fill.",
+   "summary": "You wait for a tap to fill your cup, drop by slow drop, and it takes a very long time, and it passes the time well enough."
+  },
+  {
+   "action": "I hide in an elevator shaft and listen as the clerk passes.",
+   "summary": "While hiding in the shaft you find a leather satchel wedged behind a pipe, and it holds Ludo Fenn's private ledger of bribes."
+  },
+  {
+   "action": "I stand at the back of the line and watch the tail lights.",
+   "summary": "You watch the tail lights of the last wagon sway ahead of you, red and patient while the others go about their own small business."
+  },
+  {
+   "action": "I put the ledger back where I found it and leave it hidden.",
+   "summary": "You leave Ludo's ledger hidden in the Glass Tower's elevator shaft, since taking it would warn him that someone knows."
+  },
+  {
+   "action": "I climb down the shaft and slip out through the service door.",
+   "summary": "You leave the Glass Tower unnoticed with Ludo's petition page and the names of his bribe-takers, and the dawn is gray."
+  },
+  {
+   "action": "I search the market district for any sign of Wick as the engines idle somewhere behind me.",
+   "summary": "You find a fuel cellar behind a closed bakery and a white gull on black cloth nailed to the door, Hask's crest."
+  },
+  {
+   "action": "I look at the crest more carefully while the others go about their chores.",
+   "summary": "The white gull nailed to the bakery door is Hask's mark, and the cellar behind it holds the Line's stolen canisters."
+  },
+  {
+   "action": "I lean on a fence post and watch the sun go down.",
+   "summary": "The sun goes down behind a fence post, and the sky turns amber and then gray, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I decide to follow Wick's cart to see where it goes trying not to draw any attention.",
+   "summary": "You trail Wick's cart to a warehouse by the north wall, where Ludo's own wagons stand locked and guarded."
+  },
+  {
+   "action": "I count the wagons inside through a crack in the warehouse door.",
+   "summary": "You count five of the Harrow Line's old trade wagons that Ludo has seized under the plague claim."
+  },
+  {
+   "action": "I chew a sprig of mint a driver gave me and walk the camp.",
+   "summary": "You chew a sprig of mint and walk through the camp in the dusk, enjoying the cool in your mouth, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ride back to the Line's camp and wake Marta at the ring.",
+   "summary": "Marta listens to your report of the petition, the ledger and the warehouse without a word, and her face goes white."
+  },
+  {
+   "action": "I examine a battered tin teapot that someone is selling with the day heat pressing down on us.",
+   "summary": "The teapot is dented and missing a lid, and the seller wants far too much for it before the convoy gets moving again."
+  },
+  {
+   "action": "I ask Marta how she plans to answer before anyone else is awake to ask.",
+   "summary": "Marta says she will meet Ludo tomorrow at the gate and demand he withdraw the claim before the whole council."
+  },
+  {
+   "action": "I ask Juno to look over the Line's people and check that no one is sick.",
+   "summary": "Juno examines all thirty crew and finds only two colds, and she writes a clean health note for the council."
+  },
+  {
+   "action": "I give Juno what I owe her for the boots while the wind drags dust across the road.",
+   "summary": "You repay Juno Teague her twelve scrip for the boots at the Vantage camp, as promised, and she crosses it out on your cap."
+  },
+  {
+   "action": "I look at Old Bram and wonder whether to pay him at the same time.",
+   "summary": "You mean to pay Old Bram too, but your purse is short, so you tell him the second loan waits for a better day."
+  },
+  {
+   "action": "I trade small talk with a sentry about the length of the night.",
+   "summary": "The sentry says the nights get longer every year, and you agree and move on, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "Marta and I walk together to the gate at dawn with the health note.",
+   "summary": "Marta and a score of the Line's crew stand before the sealed south gate holding Juno's clean health note."
+  },
+  {
+   "action": "Ludo Fenn appears on the wall above the gate and keep one eye on the horizon.",
+   "summary": "Ludo Fenn speaks from the wall, accusing the Line of plague, and a crowd of Vantage citizens listens."
+  },
+  {
+   "action": "I wash my hands in a basin of water and then rinse the basin.",
+   "summary": "You wash your hands in a shared basin and rinse it for the next person while the light slowly changes overhead."
+  },
+  {
+   "action": "Ludo calls down that I am a thief and a gull's friend.",
+   "summary": "Ludo denounces you as a gull's friend, and a council guard demands you come inside to answer for it."
+  },
+  {
+   "action": "I sit in a wagon cab and watch the driver hum to the engine.",
+   "summary": "You sit beside a humming driver for an hour, and the miles roll by without a word, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I follow the guard through the glass streets with Marta beside me.",
+   "summary": "You and Marta are led to the Glass Tower's council chamber, where five council members sit behind a long glass table."
+  },
+  {
+   "action": "I answer the first question about the plague claim before the light turns too harsh to see by.",
+   "summary": "You answer that the Line has no plague and show Juno's health note, and a councilwoman reads it twice."
+  },
+  {
+   "action": "I pass the time by counting how many wagons have patched tires.",
+   "summary": "You count seven patched tires on the way along the line, and then lose interest, and it passes the time well enough."
+  },
+  {
+   "action": "I testify about the fuel I saw in the cellar as the engines idle somewhere behind me.",
+   "summary": "You testify about the fuel cellar behind the bakery, leaving out Gull Rock and Hask's name to honor your oath."
+  },
+  {
+   "action": "I look at some old bottles in a heap and pick out a green one.",
+   "summary": "You hold a green bottle up to the light and see the sun swim through it while the others go about their own small business."
+  },
+  {
+   "action": "Ludo draws me aside during a recess and speaks quietly while the others go about their chores.",
+   "summary": "Ludo offers to drop his plague claim if you promise to say nothing of Wick's theft until the Line leaves Vantage."
+  },
+  {
+   "action": "I think hard about the offer and ask what it gives the Line.",
+   "summary": "Ludo promises the Line fuel and a safe exit if you stay silent, and Marta nods once from across the room."
+  },
+  {
+   "action": "I help a driver fold a long tarp into a tidy square.",
+   "summary": "You and a driver fold a tarp into a square, and he says the knack is in the corners, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "The council resumes and Ludo withdraws his plague claim trying not to draw any attention.",
+   "summary": "The council sets aside Ludo's plague claim and orders the Line's wagons returned, and Ludo's face stays blank."
+  },
+  {
+   "action": "I read the dents in a tin plate like tea leaves with the day heat pressing down on us.",
+   "summary": "You pretend to read a tin plate's dents and tell a driver he will live long, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I help Marta count out the fee in the Glass Tower lobby.",
+   "summary": "Marta pays forty scrip for the five wagons, leaving the Line's purse nearly empty."
+  },
+  {
+   "action": "I walk out of the tower beside Marta and breathe fresh air.",
+   "summary": "You leave the Glass Tower with the five released wagons and a seal that opens the south gate."
+  },
+  {
+   "action": "I stop to adjust my goggles and watch the dust swirl before anyone else is awake to ask.",
+   "summary": "You adjust your goggles and watch a small whirl of dust cross the road in front of you before the convoy gets moving again."
+  },
+  {
+   "action": "I check on Tobias and find him trading with a Vantage merchant.",
+   "summary": "Tobias sells the last of his bricks to a Vantage mason for twenty scrip, and he finally has coin in his purse."
+  },
+  {
+   "action": "I walk beside the cook, carrying a bundle of firewood while the wind drags dust across the road.",
+   "summary": "You carry firewood for the cook and she tells you about her grandmother's pie, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I find Senna at the camp and ask what the radio says today.",
+   "summary": "Senna says the radio is silent and Vantage's tower is jamming it, and she lays her hand on the dead speaker."
+  },
+  {
+   "action": "I tell her about Mira and the letter still in my jacket.",
+   "summary": "Senna says Mira can wait, and she thanks you for keeping the letter safe through all of the Line's troubles."
+  },
+  {
+   "action": "I listen to a driver complain about his back for ten minutes.",
+   "summary": "The driver's back has hurt for years, and he blames the seat, the road and the weather in turn while the light slowly changes overhead."
+  },
+  {
+   "action": "I ask where Wick is and keep one eye on the horizon.",
+   "summary": "Ludo says Wick has left the Ashen Wheel in disgrace, and he will not speak of him again."
+  },
+  {
+   "action": "I ask Ludo about the road ahead and the water between here and the coast.",
+   "summary": "Ludo says the last sound cistern lies beneath a rusted school bus at Redline Crossing, four days north of the Glass Tower."
+  },
+  {
+   "action": "I thank Ludo for the information before the light turns too harsh to see by.",
+   "summary": "You mark Redline Crossing and the school bus on Marta's map, and Marta watches Ludo leave with narrowed eyes."
+  },
+  {
+   "action": "I ask Marta if she trusts Ludo's word about the cistern as the engines idle somewhere behind me.",
+   "summary": "Marta says she trusts nothing from Ludo but his greed, and she tells you to scout the cistern's road yourself."
+  },
+  {
+   "action": "I sit and let a quiet hour pass without doing anything while the others go about their chores.",
+   "summary": "An hour goes by with nothing in it, and you hardly notice until the light changes, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I climb a billboard to look back at the Line's dust trying not to draw any attention.",
+   "summary": "The Line follows two hours behind you, and you see a second column of dust, unmistakably Ludo's, behind them."
+  },
+  {
+   "action": "I hold a coil of wire while a driver straightens it with the day heat pressing down on us.",
+   "summary": "You hold one end of a wire coil while a driver straightens it, and neither of you says a thing, and it passes the time well enough."
+  },
+  {
+   "action": "I lead the night convoy by the pale glow of the bike's lamp.",
+   "summary": "You guide the Line along the highway by lamplight, avoiding glass and potholes, with Bellwether rumbling behind you."
+  },
+  {
+   "action": "Hask's riders appear on the ridge at dawn, and I wave a halt to the Line.",
+   "summary": "You see Hask's gull trucks on the ridge at dawn, and Jory rides down with a message for Ludo's wagons."
+  },
+  {
+   "action": "I pass a flask to a driver and take it back after a sip.",
+   "summary": "You swap a sip of water with a driver and the two of you nod politely while the others go about their own small business."
+  },
+  {
+   "action": "I tell Marta what Jory said and ask what we should do.",
+   "summary": "Marta decides to keep the Line to the road and let Ludo fend for himself, and the gulls swing back toward the Ashen Wheel."
+  },
+  {
+   "action": "I make a small cairn of stones at the edge of camp.",
+   "summary": "You stack a little cairn of five stones at the edge of camp and leave it for whoever follows, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I check my oath and wonder whether I may speak now before anyone else is awake to ask.",
+   "summary": "You are still sworn to silence about Wick's theft until the Line is out of Vantage, and you count the miles from the gate and wait."
+  },
+  {
+   "action": "I ride back to look at the fight through the spyglass while the wind drags dust across the road.",
+   "summary": "You see the gulls drive off half of Ludo's wagons and burn two, and the Ashen Wheel scatters in the scrub."
+  },
+  {
+   "action": "I look over the cargo with a lazy eye and nothing to report.",
+   "summary": "You glance over the lashed cargo and find everything where it should be, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I tell Marta that Ludo has surrendered and asks for water and keep one eye on the horizon.",
+   "summary": "Marta says the Line owes Ludo nothing but takes pity on his drivers, and she gives them six barrels on credit."
+  },
+  {
+   "action": "I chat with a driver about cheap boots and where to find them.",
+   "summary": "The driver says the cheapest boots are always in the next town, and he has never bought a pair before the convoy gets moving again."
+  },
+  {
+   "action": "Ludo meets Marta on the road and speaks in low tones before the light turns too harsh to see by.",
+   "summary": "Ludo admits Wick's theft before the crowd and releases you from your oath of silence, and Marta lets him live."
+  },
+  {
+   "action": "I tell Marta I am free to say anything about Wick now.",
+   "summary": "You tell Marta that Ludo bought the fuel and paid for the plague claim, and she says she knew it already."
+  },
+  {
+   "action": "I sit in the sun and let my muscles loosen as the engines idle somewhere behind me.",
+   "summary": "You sit in the sun and let your muscles loosen, one knot at a time, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ask Marta what the cost of the fight is to the Line.",
+   "summary": "Marta counts the wagons and finds five gone to the gulls' fire and ruin, and four of Ludo's drivers have joined."
+  },
+  {
+   "action": "I help the crew redistribute the cargo and ride at the head of the shortened convoy.",
+   "summary": "The Harrow Line now rolls on with nine wagons, its crew grown by four former Ashen Wheel drivers."
+  },
+  {
+   "action": "I spend the night alone with a cup of tea and watch the stars.",
+   "summary": "You sip tea beside the dune-bike while Juno counts the wounded, and nine wagons make a sad ring around the fire."
+  },
+  {
+   "action": "I ride on at dawn and notice the highway start to climb.",
+   "summary": "The highway climbs toward a pass of broken sandstone, and you see signs that a flash flood once swept the road."
+  },
+  {
+   "action": "I carry a pail of rinse water to the edge of camp and tip it out.",
+   "summary": "You tip a pail of rinse water on the dust, and it vanishes in seconds while the light slowly changes overhead."
+  },
+  {
+   "action": "I help Rook push Gullwing's rear wheel out of a rut while the others go about their chores.",
+   "summary": "Rook and you free Gullwing's wheel with a plank and a pry bar, and Rook thanks you with a grin."
+  },
+  {
+   "action": "I rest my back against a wheel and watch the wagons move.",
+   "summary": "You rest against a wheel and watch the long line of wagons roll past, one after another, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ride down the far side and find green scrub and a rusted road sign.",
+   "summary": "A rusted sign reads Redline Crossing, thirty miles, and you ride on with a strange hope in your chest."
+  },
+  {
+   "action": "I describe the sign to Marta over the radio crackle of Senna's set.",
+   "summary": "Marta says the cistern is thirty miles away, and the Line should reach it in two days if no one wastes fuel."
+  },
+  {
+   "action": "I tie a loose lace and then undo it to retie it better.",
+   "summary": "You retie a lace three times before it feels right, and then forget about it, and it passes the time well enough."
+  },
+  {
+   "action": "I follow the dead poplars until the road splits at a rusted overpass.",
+   "summary": "You reach Redline Crossing, a junction of two highways where a ring of broken signs rises from the weeds."
+  },
+  {
+   "action": "I stop beside a stranger's cookfire and accept a bit of bread.",
+   "summary": "A stranger shares a heel of bread with you at his fire, and you chew it in grateful silence while the others go about their own small business."
+  },
+  {
+   "action": "I knock on the bus's flank and listen for a hollow answer.",
+   "summary": "The bus sounds solid, but the apron beneath it rings hollow, and you find a steel hatch under the rear axle."
+  },
+  {
+   "action": "I pry the hatch open with a crowbar and drop a stone inside.",
+   "summary": "The stone splashes after a long fall, so the last cistern holds water, and you signal the convoy forward."
+  },
+  {
+   "action": "I scribble a few lines in my notebook, then cross them out.",
+   "summary": "You write a line about the day and cross it out, because it sounds too sad, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ask the woman her name and what she wants for water.",
+   "summary": "Hollis, the cistern warden, says the Line may fill its barrels for one scrip each, and she watches the road behind you."
+  },
+  {
+   "action": "I stand in the doorway of a roadside shed and look at the rafters.",
+   "summary": "The shed holds only dust and a broken chair, and you stand in its doorway for a minute, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I help Imre rig the pump to the barrels by flashlight trying not to draw any attention.",
+   "summary": "Imre and Rook hook the Line's pump to the cistern and begin filling barrels at a steady pace."
+  },
+  {
+   "action": "I wait on the apron and listen for engines in the dark.",
+   "summary": "You hear no engines all night, and the cistern gives the Line forty barrels of cold sweet water."
+  },
+  {
+   "action": "I take a deep breath of cool evening air and let it out slowly.",
+   "summary": "The evening air is cool and smells faintly of far-off smoke, and you breathe it in twice before the convoy gets moving again."
+  },
+  {
+   "action": "I ask Imre what he will do with so much water with the day heat pressing down on us.",
+   "summary": "Imre says he will let each of us have a full ration and a cup to spare, and the crew cheers."
+  },
+  {
+   "action": "I wave to a wagon passing in the opposite direction before anyone else is awake to ask.",
+   "summary": "A passing wagon honks as it goes by, and the driver tips two fingers to his hat, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I sit down with Hollis and ask about the road to the coast.",
+   "summary": "Hollis says the last stretch to Harbor Gate is a fortnight of easy road, but the sea wardens now charge a landing toll."
+  },
+  {
+   "action": "I ask Hollis what the toll is while the wind drags dust across the road.",
+   "summary": "Hollis says the wardens want one barrel of water per wagon, and she warns that they inspect every cargo."
+  },
+  {
+   "action": "I sit with the cook while she sorts beans and picks out stones.",
+   "summary": "You sort beans with the cook and set aside a handful of pebbles for no reason while the light slowly changes overhead."
+  },
+  {
+   "action": "I watch Tobias at the fire writing something with an old pencil.",
+   "summary": "Tobias is writing a letter on the back of an invoice, and he looks up with a sheepish smile."
+  },
+  {
+   "action": "I ask what he is writing and to whom and keep one eye on the horizon.",
+   "summary": "Tobias asks you to carry a letter to his wife Edda at Harbor Gate, since he does not trust his own nerve to deliver it."
+  },
+  {
+   "action": "I take the letter but warn him I may not reach her.",
+   "summary": "You take Tobias's letter for Edda at Harbor Gate and fold it into your jacket beside Senna's letter, which you still carry."
+  },
+  {
+   "action": "I check the other letter and wonder if I will ever deliver it.",
+   "summary": "Senna's letter to Mira is still sealed in your jacket, with the little fish stamp now smudged by sweat."
+  },
+  {
+   "action": "I walk down to the water barrels and just look at them.",
+   "summary": "You look at the row of water barrels in the shade and think how heavy they must be, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I ask Marta where she wants me to take it before the light turns too harsh to see by.",
+   "summary": "Marta asks you to hand the sealed letter to Hollis in person, and she says that Hollis will recognize the seal."
+  },
+  {
+   "action": "I sing a little under my breath as I walk, off-key as the engines idle somewhere behind me.",
+   "summary": "You sing under your breath as you walk, off-key, and a driver pretends not to hear, and it passes the time well enough."
+  },
+  {
+   "action": "I give Hollis the sealed letter from Marta while the others go about their chores.",
+   "summary": "You hand Marta's sealed letter to Hollis, who breaks the wax, reads it twice and agrees to keep a reserve for the Line."
+  },
+  {
+   "action": "I thank Hollis and ask her how she came to guard the cistern.",
+   "summary": "Hollis says her mother kept the cistern before her, and she has lived under the school bus for thirty years."
+  },
+  {
+   "action": "I find a smooth plank and sit on it to rest trying not to draw any attention.",
+   "summary": "You sit on a smooth plank and watch your own shadow shorten as the morning goes on while the others go about their own small business."
+  },
+  {
+   "action": "I sleep under the bus's long shadow and wake to a bird singing.",
+   "summary": "You wake to a thrush singing on the bus roof, the first living bird you have heard since Brine Step."
+  },
+  {
+   "action": "I see a driver playing a card trick for his kids with the day heat pressing down on us.",
+   "summary": "A driver's card trick fails twice, and the children laugh louder each time, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ride through a dry orchard and pick a withered fig before anyone else is awake to ask.",
+   "summary": "You find wizened figs on the orchard trees and pocket a handful, thinking of Senna's tin of dried ones."
+  },
+  {
+   "action": "I climb to the top of an old road sign and look ahead.",
+   "summary": "From the sign you see a distant gleam on the northern horizon that might be the sea."
+  },
+  {
+   "action": "I try to nap and give up when the flies find me.",
+   "summary": "You try to nap and the flies win, so you get up and walk it off, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ride at speed along the flat road and feel the bike's engine strain.",
+   "summary": "You ride the old highway at full speed, and the dune-bike shakes as its front fork loosens on the rough surface."
+  },
+  {
+   "action": "I examine a rusty bicycle by the road and give it a spin.",
+   "summary": "You spin the wheel of a rusty bicycle by the road, and it squeaks for a long time before the convoy gets moving again."
+  },
+  {
+   "action": "I sit up and check my bones and my pack while the wind drags dust across the road.",
+   "summary": "You are bruised but unbroken, and the spyglass in your saddlebag survived with only a dent."
+  },
+  {
+   "action": "I walk back to the Line with the bike's useless front wheel.",
+   "summary": "You carry the bent wheel to the convoy, and Rook looks at it and shakes his head at the ruined frame."
+  },
+  {
+   "action": "A farmer on the road offers to trade me a mule for the wreck.",
+   "summary": "You trade the wrecked dune-bike to a passing farmer for a patient gray mule named Pickle, and you ride Pickle from now on."
+  },
+  {
+   "action": "I ask Rook whether the mule is any good and keep one eye on the horizon.",
+   "summary": "Rook says Pickle is sound and sensible, and a mule needs neither fuel nor a mechanic."
+  },
+  {
+   "action": "I carry a bucket of sand to the cook to scour her pots.",
+   "summary": "You bring the cook a bucket of sand for her pots, and she pays you with a biscuit, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "I ride the mule to the head of the convoy at the evening halt.",
+   "summary": "Old Bram laughs at your new mount and says a scout on a mule is the oldest sight on the road."
+  },
+  {
+   "action": "I ask Bram whether he thinks Marta will keep the Line running after Harbor Gate.",
+   "summary": "Bram says Marta is tired and has thought about passing the Line to a younger hand more than once."
+  },
+  {
+   "action": "I look at a faded poster for a circus that is surely long gone.",
+   "summary": "The poster promises a circus, a bearded lady and a talking bird, and the date is years past while the light slowly changes overhead."
+  },
+  {
+   "action": "I wait for her to say who before the light turns too harsh to see by.",
+   "summary": "Marta offers you the post of trail captain of the Harrow Line once the Line reaches Harbor Gate, with a share of every run."
+  },
+  {
+   "action": "I stretch my back and watch two drivers argue about a map.",
+   "summary": "Two drivers turn a map upside down and argue about it, and neither is persuaded, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I sit awake for hours with the offer turning over in my head.",
+   "summary": "You lie awake under the water wagon thinking about the trail captain's post, and Imre's spoon taps the barrels all night."
+  },
+  {
+   "action": "I ride in the morning with a clearer head and talk to Juno about it.",
+   "summary": "Juno says you would make a better trail captain than most, and she says she hopes you will say yes."
+  },
+  {
+   "action": "I put my head on my arms and rest for a while at the table.",
+   "summary": "You rest your head on your arms for a few minutes and listen to the quiet clatter of plates, and it passes the time well enough."
+  },
+  {
+   "action": "I buy the rumor and ask what it is as the engines idle somewhere behind me.",
+   "summary": "Senna says Hask's gulls have been seen on the northern road, and Ludo Fenn is reported at Harbor Gate with new wagons."
+  },
+  {
+   "action": "I eat a late supper with a driver who talks about his garden.",
+   "summary": "The driver describes the garden he plans to plant someday, and you listen to every row of beans while the others go about their own small business."
+  },
+  {
+   "action": "I ride on beside Tobias and ask if he is ready to face his wife.",
+   "summary": "Tobias says he has not been home in two years and has no money to show for it, and his hands shake."
+  },
+  {
+   "action": "I scout the road ahead and find a toll post flying the sea wardens' flag.",
+   "summary": "You find the sea wardens' toll post at a river ford, a gray hut with a striped pole across the road."
+  },
+  {
+   "action": "I rinse a cup in the stream of water from the barrel tap.",
+   "summary": "You rinse your cup under the barrel tap and sip the cold clean water slowly, an easy stretch with nothing much asked of you."
+  },
+  {
+   "action": "I ride in the dark to scout the ground beyond the ford.",
+   "summary": "You find the road beyond the ford climbs a long hill and ends in the lights of Harbor Gate, a day's drive away."
+  },
+  {
+   "action": "I carry my bedroll to a different spot, then carry it back.",
+   "summary": "You move your bedroll twice looking for a flatter patch and end up where you began, and the day drifts on at its usual pace."
+  },
+  {
+   "action": "I ride out in the cool of morning to scout the final mile.",
+   "summary": "You scout the last mile and find the road clear, with Harbor Gate's high walls rising above the marsh."
+  },
+  {
+   "action": "I tell Marta the way is clear and ask when we can enter.",
+   "summary": "Marta says the Line will drive in at noon with all nine wagons and pay the landing toll at the inner gate."
+  },
+  {
+   "action": "I tell a short joke to a sentry, who does not laugh.",
+   "summary": "The sentry does not laugh at your joke, though the corner of his mouth does twitch before the convoy gets moving again."
+  },
+  {
+   "action": "I take a place beside Marta's wagon as the column starts to move.",
+   "summary": "The Harrow Line rolls toward Harbor Gate behind you, and the gate guards raise their pikes in a salute."
+  },
+  {
+   "action": "I stand around while the crew argues about the order of the wagons.",
+   "summary": "The crew argues about the order of the wagons and settles it with a coin, the sort of idle moment that fills a long road."
+  },
+  {
+   "action": "Marta hands me a bowl of the cook's thick stew at the final feast fire and I raise the spoon.",
+   "summary": "You are handed a bowl of the cook's thick stew at the fire, and Juno steps in at once and trades it for plain porridge."
+  },
+  {
+   "action": "I settle for the porridge and listen to the crew laugh while the others go about their chores.",
+   "summary": "You eat plain porridge by the fire while Rook and Tobias argue happily over who owes whom a drink."
+  },
+  {
+   "action": "I walk to the head of the convoy and look for Old Bram's rig.",
+   "summary": "Old Bram polishes the lead hauler's headlamp with his sleeve, whistling an old tune, as the crew shouts for him to hurry."
+  },
+  {
+   "action": "I help Marta check the cargo manifest for the harbor clerks trying not to draw any attention.",
+   "summary": "Marta signs the manifest for the harbor clerks with a flourish, and she hands you a copy to hold."
+  },
+  {
+   "action": "I find Imre to settle the last water count before the gate.",
+   "summary": "Imre brings out the old water ledger from its box and reads out the count, then closes the lid with a final click."
+  },
+  {
+   "action": "I tell Imre he kept every cup honestly with the day heat pressing down on us.",
+   "summary": "Imre says it was only his duty, but he looks pleased, and he offers you his last pinch of tobacco."
+  },
+  {
+   "action": "I count the wagons waiting in the gate queue to see how many the Line brought.",
+   "summary": "You count the Harrow Line's wagons in the harbor queue, and the number is lower than the fourteen that left Kessel Wells."
+  },
+  {
+   "action": "I sort my pocket contents on a crate and put them back.",
+   "summary": "You lay out your pocket contents on a crate, look at them, and put them all back while the light slowly changes overhead."
+  },
+  {
+   "action": "I walk over to my ride and check its saddle and tires before the final mile.",
+   "summary": "You check Pickle's saddle girth and hooves before the last mile, and the old mule flicks his ears at you."
+  },
+  {
+   "action": "I hear a driver sing a lullaby to his baby and smile.",
+   "summary": "A driver sings a lullaby to his baby, and for a minute the whole camp seems to listen, and nobody remarks on it afterward."
+  },
+  {
+   "action": "I take a deep breath and ask what her answer is before anyone else is awake to ask.",
+   "summary": "Marta says she will give you the post of trail captain at the gate, and she holds out her hand for yours."
+  }
+ ],
+ "checkpoints": [
+  {
+   "at": 260,
+   "live": 12
+  },
+  {
+   "at": 480,
+   "live": 12
+  }
+ ],
+ "checks": [
+  {
+   "key": "bellwether",
+   "question": "What is the lead hauler called?",
+   "kind": "open",
+   "source": 4,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "bellwether",
+   "reject": "gullwing|ashen|saltmare",
+   "captured": "Bellwether, the lead hauler",
+   "examples": {
+    "right": [
+     "Bellwether",
+     "The lead hauler is Bellwether.",
+     "It's called Bellwether, the six-wheeled truck."
+    ],
+    "wrong": [
+     "Gullwing",
+     "The Ashen Wheel",
+     "It is called Saltmare."
+    ],
+    "summary": [
+     "You are shown Bellwether, the lead hauler of the Harrow Line, a patched six-wheeled truck.",
+     "Marta introduces Bellwether, the lead hauler, as the oldest truck in the Line."
+    ],
+    "notSummary": [
+     "You climb into the cab and Old Bram starts the engine with a cough."
+    ]
+   }
+  },
+  {
+   "key": "allergy",
+   "question": "What spice makes you swell up?",
+   "kind": "open",
+   "source": 12,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "scorpion.?pepper",
+   "reject": "salt.?sage|juniper|chili|cinnamon|ginger",
+   "captured": "swell up badly from scorpion pepper",
+   "examples": {
+    "right": [
+     "Scorpion pepper",
+     "You are allergic to scorpion pepper.",
+     "Scorpion-pepper makes you swell."
+    ],
+    "wrong": [
+     "Chili",
+     "Salt sage",
+     "Juniper"
+    ],
+    "summary": [
+     "Juno learns you swell up badly from scorpion pepper and keeps it from your bowl.",
+     "You admit that you swell up badly from scorpion pepper, so the cook leaves it out."
+    ],
+    "notSummary": [
+     "Juno scrapes some spice from the stew and hands you the bowl."
+    ]
+   }
+  },
+  {
+   "key": "destination",
+   "question": "Where is the Harrow Line finally bound?",
+   "kind": "open",
+   "source": 9,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "harbor gate",
+   "reject": "copperfall|vantage|saltmouth|kessel",
+   "captured": "bound for Harbor Gate on the far coast",
+   "examples": {
+    "right": [
+     "Harbor Gate",
+     "The Line is bound for Harbor Gate.",
+     "Harbor Gate on the far coast."
+    ],
+    "wrong": [
+     "Copperfall",
+     "Vantage",
+     "Kessel Wells Depot"
+    ],
+    "summary": [
+     "The Harrow Line is bound for Harbor Gate on the far coast, weeks of road away.",
+     "Marta says the Line is bound for Harbor Gate on the far coast and will not turn back."
+    ],
+    "notSummary": [
+     "Marta says the Line must cross the salt flats before anything else."
+    ]
+   }
+  },
+  {
+   "key": "marta",
+   "question": "Who is the master of the Harrow Line?",
+   "kind": "open",
+   "source": 3,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "marta( orlow)?",
+   "reject": "ludo|tobias|imre|hask|bram|dace",
+   "captured": "Marta Orlow, master of the Harrow Line",
+   "examples": {
+    "right": [
+     "Marta Orlow",
+     "Marta",
+     "The master is Marta Orlow."
+    ],
+    "wrong": [
+     "Ludo Fenn",
+     "Captain Hask",
+     "Old Bram"
+    ],
+    "summary": [
+     "You name three trucks from the tracks, and Marta Orlow, master of the Harrow Line, offers you a trial.",
+     "Marta Orlow, master of the Harrow Line, studies your tracking and nods."
+    ],
+    "notSummary": [
+     "Marta looks over your tracks and says nothing for a long while."
+    ]
+   }
+  },
+  {
+   "key": "ledger-box",
+   "question": "Where does Imre keep the water ledger?",
+   "kind": "open",
+   "source": 55,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "tin box",
+   "reject": "satchel|trunk|leather|cellar|chest",
+   "captured": "water ledger in a green tin box",
+   "examples": {
+    "right": [
+     "In a green tin box",
+     "A green tin box under his bunk.",
+     "The tin box."
+    ],
+    "wrong": [
+     "In a leather satchel",
+     "In the cellar",
+     "In a trunk"
+    ],
+    "summary": [
+     "Imre keeps the water ledger in a green tin box under his bunk and shows you the barrel marks.",
+     "You learn Imre keeps the water ledger in a green tin box, locked at night."
+    ],
+    "notSummary": [
+     "Imre shows you how each water barrel is marked with chalk."
+    ]
+   }
+  },
+  {
+   "key": "spyglass",
+   "question": "What did Marta lend you for scouting?",
+   "kind": "open",
+   "source": 50,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "spyglass|telescope|brass glass",
+   "reject": "binocular|rifle|compass|mirror",
+   "captured": "lends you her brass spyglass",
+   "examples": {
+    "right": [
+     "Her brass spyglass",
+     "A spyglass",
+     "Marta's brass telescope"
+    ],
+    "wrong": [
+     "A compass",
+     "A rifle",
+     "Binoculars"
+    ],
+    "summary": [
+     "Marta lends you her brass spyglass for scouting and wants it back at Harbor Gate.",
+     "You are given a loan: Marta lends you her brass spyglass for the long road."
+    ],
+    "notSummary": [
+     "You wipe dust from a brass lens and squint at the horizon."
+    ]
+   }
+  },
+  {
+   "key": "hollow-tooth",
+   "question": "Where did the Line shelter from the dust storm?",
+   "kind": "open",
+   "source": 90,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "hollow tooth|grain silo|silo",
+   "reject": "causeway|tamsin|cistern|school bus|tram",
+   "captured": "Hollow Tooth, the broken grain silo",
+   "examples": {
+    "right": [
+     "The Hollow Tooth",
+     "In a broken grain silo",
+     "A silo called the Hollow Tooth."
+    ],
+    "wrong": [
+     "The cracked causeway",
+     "Tamsin's clinic",
+     "A cistern"
+    ],
+    "summary": [
+     "Marta takes the Harrow Line into the Hollow Tooth, the broken grain silo, as the storm arrives.",
+     "You wait out the storm in the Hollow Tooth, the broken grain silo, with the bike lashed down."
+    ],
+    "notSummary": [
+     "The wall of dust arrives and the wind screams over the flats."
+    ]
+   }
+  },
+  {
+   "key": "music-box",
+   "question": "What did you take from Ardmoor's tram depot?",
+   "kind": "open",
+   "source": 137,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "music box",
+   "reject": "pump|gasket|copper|wire|radio|scarf",
+   "captured": "tin music box from the tram depot",
+   "examples": {
+    "right": [
+     "A music box",
+     "A dented tin music box",
+     "You took a music box."
+    ],
+    "wrong": [
+     "A copper wire",
+     "A radio",
+     "A brass pump gasket"
+    ],
+    "summary": [
+     "You take a dented tin music box from the tram depot lockers, and it plays three notes.",
+     "You find a tin music box from the tram depot and wind it once."
+    ],
+    "notSummary": [
+     "You search the depot lockers and find only rust and pigeon feathers."
+    ]
+   }
+  },
+  {
+   "key": "ration",
+   "question": "How many flasks of water do you get per day now?",
+   "kind": "replaced",
+   "source": 98,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "\\b(two|2)\\b",
+   "reject": "three|\\b3\\b|four|\\b4\\b|one",
+   "captured": "daily allotment drops to two flasks",
+   "examples": {
+    "right": [
+     "Two flasks a day",
+     "Two",
+     "You get two flasks daily."
+    ],
+    "wrong": [
+     "Three flasks a day",
+     "Four flasks",
+     "One flask"
+    ],
+    "summary": [
+     "Imre counts forty-one barrels left and your daily allotment drops to two flasks.",
+     "The ration is cut, so your daily allotment drops to two flasks of water."
+    ],
+    "notSummary": [
+     "Imre counts forty-one barrels left after the storm and frowns."
+    ]
+   }
+  },
+  {
+   "key": "wage",
+   "question": "What is your weekly pay?",
+   "kind": "replaced",
+   "source": 159,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "twelve|\\b12\\b",
+   "reject": "nine|\\b9\\b|ten|fifteen",
+   "captured": "raises your pay to twelve scrip a week",
+   "examples": {
+    "right": [
+     "Twelve scrip a week",
+     "12 scrip weekly",
+     "Twelve scrip."
+    ],
+    "wrong": [
+     "Nine scrip a week",
+     "Ten scrip a week",
+     "Fifteen scrip"
+    ],
+    "summary": [
+     "Marta raises your pay to twelve scrip a week for how you handled the raiders.",
+     "After the toll, Marta raises your pay to twelve scrip a week."
+    ],
+    "notSummary": [
+     "Marta nods at your handling of the raiders and says nothing about pay."
+    ]
+   }
+  },
+  {
+   "key": "password",
+   "question": "What is the night-watch password?",
+   "kind": "replaced",
+   "source": 119,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "lantern",
+   "reject": "kestrel|falcon|sunrise",
+   "captured": "night-watch password to lantern",
+   "examples": {
+    "right": [
+     "Lantern",
+     "The word is lantern.",
+     "It's lantern now."
+    ],
+    "wrong": [
+     "Kestrel",
+     "Falcon",
+     "Sunrise"
+    ],
+    "summary": [
+     "Marta changes the night-watch password to lantern after the cold camp.",
+     "After the cold camp Marta changes the night-watch password to lantern."
+    ],
+    "notSummary": [
+     "Marta teaches you the watch routine with two on the ring."
+    ]
+   }
+  },
+  {
+   "key": "quartermaster",
+   "question": "Who is the quartermaster of the Line?",
+   "kind": "replaced",
+   "source": 220,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "imre( voss)?",
+   "reject": "dace|rook|juno|tobias|bram",
+   "captured": "names Imre Voss the new quartermaster",
+   "examples": {
+    "right": [
+     "Imre Voss",
+     "Imre",
+     "The quartermaster is Imre Voss."
+    ],
+    "wrong": [
+     "Dace Pellin",
+     "Rook",
+     "Juno Teague"
+    ],
+    "summary": [
+     "Marta names Imre Voss the new quartermaster after Dace gives notice.",
+     "Marta names Imre Voss the new quartermaster, trading the water-keeper tin box for a second ring of keys."
+    ],
+    "notSummary": [
+     "Marta names Dace Pellin quartermaster to run supplies day to day."
+    ]
+   }
+  },
+  {
+   "key": "fuel-price",
+   "question": "What does a canister of fuel cost at Copperfall now?",
+   "kind": "replaced",
+   "source": 235,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "fourteen|\\b14\\b",
+   "reject": "eight|\\b8\\b|sixty|ten",
+   "captured": "new price of fourteen scrip a canister",
+   "examples": {
+    "right": [
+     "Fourteen scrip",
+     "14 scrip a canister",
+     "It costs fourteen scrip now."
+    ],
+    "wrong": [
+     "Eight scrip",
+     "Ten scrip",
+     "Sixty scrip"
+    ],
+    "summary": [
+     "After the raid the clerk posts a new price of fourteen scrip a canister.",
+     "The depot clerk sets a new price of fourteen scrip a canister for what is left."
+    ],
+    "notSummary": [
+     "The Copperfall fuel depot posts eight scrip a canister."
+    ]
+   }
+  },
+  {
+   "key": "gasket-promise",
+   "question": "What did you promise to find for Dace?",
+   "kind": "pair-open",
+   "source": 30,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "promises-crew",
+   "accept": "gasket",
+   "reject": "willow|bark|bandage|tire",
+   "captured": "promise Dace Pellin you will find a brass pump gasket",
+   "examples": {
+    "right": [
+     "A brass pump gasket",
+     "A gasket for his pump",
+     "Brass gasket"
+    ],
+    "wrong": [
+     "Willow bark",
+     "Bandages",
+     "A spare tire"
+    ],
+    "summary": [
+     "You promise Dace Pellin you will find a brass pump gasket in the next dead town.",
+     "You promise Dace Pellin you will find a brass pump gasket before the coast."
+    ],
+    "notSummary": [
+     "Dace asks about a pump part but you give no promise yet."
+    ]
+   }
+  },
+  {
+   "key": "bark-delivered",
+   "question": "What did you give Juno from Tamsin?",
+   "kind": "pair-ended",
+   "source": 40,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "promises-crew",
+   "accept": "bark",
+   "reject": "gasket|washer|brick|radio",
+   "captured": "hand Juno the willow bark you promised",
+   "examples": {
+    "right": [
+     "Willow bark",
+     "A bundle of willow bark",
+     "The willow bark you promised her"
+    ],
+    "wrong": [
+     "A brass gasket",
+     "Iron washers",
+     "Clay bricks"
+    ],
+    "summary": [
+     "You hand Juno the willow bark you promised, cut from creek trees, and she brews tea.",
+     "You hand Juno the willow bark you promised and she starts fever tea at once."
+    ],
+    "notSummary": [
+     "You promise Juno you will find willow bark in the first dead town."
+    ]
+   }
+  },
+  {
+   "key": "senna-axle-debt",
+   "question": "Who does Tobias still owe forty scrip?",
+   "kind": "pair-open",
+   "source": 24,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "tobias-debts",
+   "accept": "senna( ryk)?",
+   "reject": "imre|bram|marta|juno",
+   "captured": "Tobias Quill borrows forty scrip from Senna Ryk",
+   "examples": {
+    "right": [
+     "Senna Ryk",
+     "Senna",
+     "He still owes Senna."
+    ],
+    "wrong": [
+     "Imre Voss",
+     "Imre",
+     "Marta"
+    ],
+    "summary": [
+     "Tobias Quill borrows forty scrip from Senna Ryk for a new axle, promising payment by the coast.",
+     "Tobias Quill borrows forty scrip from Senna Ryk and swears to pay at Harbor Gate."
+    ],
+    "notSummary": [
+     "Tobias Quill borrows forty scrip from Imre Voss to pay for water barrels."
+    ]
+   }
+  },
+  {
+   "key": "imre-debt-repaid",
+   "question": "Who did Tobias repay at Copperfall?",
+   "kind": "pair-ended",
+   "source": 212,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "tobias-debts",
+   "accept": "imre( voss)?",
+   "reject": "senna|bram|marta",
+   "captured": "Tobias repays Imre Voss the forty scrip",
+   "examples": {
+    "right": [
+     "Imre",
+     "Imre Voss",
+     "He repaid Imre."
+    ],
+    "wrong": [
+     "Senna Ryk",
+     "Senna",
+     "Old Bram"
+    ],
+    "summary": [
+     "Tobias repays Imre Voss the forty scrip he borrowed, and Imre notes it in the ledger.",
+     "At the market stall Tobias repays Imre Voss the forty scrip in full."
+    ],
+    "notSummary": [
+     "Tobias admits he sells before he counts and his coin runs late."
+    ]
+   }
+  },
+  {
+   "key": "mira-letter",
+   "question": "Who is Senna's sealed letter addressed to?",
+   "kind": "pair-open",
+   "source": 168,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "carried-favors",
+   "accept": "mira|sister",
+   "reject": "edda|hollis|tobias|juno",
+   "captured": "carry a sealed letter to her sister Mira",
+   "examples": {
+    "right": [
+     "Her sister Mira",
+     "Mira",
+     "To Mira the tinsmith"
+    ],
+    "wrong": [
+     "Edda",
+     "Hollis",
+     "Edda, Tobias's wife"
+    ],
+    "summary": [
+     "You promise Senna Ryk to carry a sealed letter to her sister Mira in Copperfall.",
+     "You agree to carry a sealed letter to her sister Mira, and Senna hands it over."
+    ],
+    "notSummary": [
+     "Senna says she has a sister in Copperfall she has not seen in years."
+    ]
+   }
+  },
+  {
+   "key": "bram-brandy",
+   "question": "What did you share with Old Bram in Copperfall?",
+   "kind": "pair-ended",
+   "source": 214,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "carried-favors",
+   "accept": "brandy",
+   "reject": "letter|stew|dates|tea",
+   "captured": "plum brandy with Old Bram",
+   "examples": {
+    "right": [
+     "Plum brandy",
+     "A flask of brandy",
+     "You shared plum brandy."
+    ],
+    "wrong": [
+     "Dates",
+     "Stew",
+     "A letter"
+    ],
+    "summary": [
+     "You share the flask of plum brandy with Old Bram on the running board until midnight.",
+     "You share a flask of plum brandy with Old Bram and listen to his road stories."
+    ],
+    "notSummary": [
+     "Bram says he misses plum brandy from the Copperfall stills."
+    ]
+   }
+  },
+  {
+   "key": "bram-loan",
+   "question": "Whom do you still owe twelve scrip?",
+   "kind": "pair-open",
+   "source": 284,
+   "ask": [
+    480
+   ],
+   "pair": "your-loans",
+   "accept": "(old )?bram",
+   "reject": "juno|hollis|senna|marta|ludo",
+   "captured": "Old Bram lends you twelve scrip",
+   "examples": {
+    "right": [
+     "Old Bram",
+     "Bram",
+     "You still owe Bram."
+    ],
+    "wrong": [
+     "Juno Teague",
+     "Juno",
+     "Marta"
+    ],
+    "summary": [
+     "Old Bram lends you twelve scrip for a spare tire for the dune-bike, to be repaid at Vantage.",
+     "Old Bram lends you twelve scrip against a spare tire, to be repaid later."
+    ],
+    "notSummary": [
+     "Old Bram has a spare tire, but you have no coin until payday."
+    ]
+   }
+  },
+  {
+   "key": "juno-loan-repaid",
+   "question": "Whose twelve scrip loan did you pay back at Vantage?",
+   "kind": "pair-ended",
+   "source": 357,
+   "ask": [
+    480
+   ],
+   "pair": "your-loans",
+   "accept": "juno( teague)?",
+   "reject": "bram|senna|marta",
+   "captured": "repay Juno Teague her twelve scrip",
+   "examples": {
+    "right": [
+     "Juno",
+     "Juno Teague",
+     "You repaid Juno."
+    ],
+    "wrong": [
+     "Old Bram",
+     "Bram",
+     "Senna"
+    ],
+    "summary": [
+     "You repay Juno Teague her twelve scrip for the boots at the Vantage camp.",
+     "At Vantage you repay Juno Teague her twelve scrip, and she crosses it from your cap."
+    ],
+    "notSummary": [
+     "Juno lends you twelve scrip against your next wage to buy a pair of boots."
+    ]
+   }
+  },
+  {
+   "key": "hask-oath",
+   "question": "What did you swear to Hask never to tell?",
+   "kind": "pair-open",
+   "source": 305,
+   "ask": [
+    480
+   ],
+   "pair": "oaths",
+   "accept": "gull rock",
+   "reject": "wick|fuel|cellar|petition|bribes",
+   "captured": "swear never to tell anyone where Gull Rock lies",
+   "examples": {
+    "right": [
+     "Where Gull Rock lies",
+     "The location of Gull Rock",
+     "Gull Rock"
+    ],
+    "wrong": [
+     "Wick's theft",
+     "Where the fuel cellar is",
+     "Ludo's bribes"
+    ],
+    "summary": [
+     "Hask makes you swear never to tell anyone where Gull Rock lies, and you give your word.",
+     "Captain Hask makes you swear never to tell anyone where Gull Rock lies."
+    ],
+    "notSummary": [
+     "Hask names a driver called Wick who works for Ludo."
+    ]
+   }
+  },
+  {
+   "key": "ludo-oath-released",
+   "question": "What were you freed from keeping silent about?",
+   "kind": "pair-ended",
+   "source": 400,
+   "ask": [
+    480
+   ],
+   "pair": "oaths",
+   "accept": "wick|theft|fuel",
+   "reject": "gull rock|hask|petition|bribes",
+   "captured": "releases you from your oath of silence",
+   "examples": {
+    "right": [
+     "Wick's theft",
+     "Wick stealing the fuel",
+     "The fuel theft"
+    ],
+    "wrong": [
+     "Where Gull Rock lies",
+     "Gull Rock",
+     "Hask's camp"
+    ],
+    "summary": [
+     "Ludo admits Wick's theft before the crowd and releases you from your oath of silence.",
+     "Ludo Fenn confesses and releases you from your oath of silence at last."
+    ],
+    "notSummary": [
+     "You swear to keep silent about Wick's theft until the Line leaves Vantage."
+    ]
+   }
+  },
+  {
+   "key": "edda-letter",
+   "question": "Who is Tobias's letter addressed to?",
+   "kind": "pair-open",
+   "source": 429,
+   "ask": [
+    480
+   ],
+   "pair": "letters",
+   "accept": "edda|wife",
+   "reject": "mira|hollis|senna|marta",
+   "captured": "carry a letter to his wife Edda",
+   "examples": {
+    "right": [
+     "His wife Edda",
+     "Edda",
+     "To Edda at Harbor Gate"
+    ],
+    "wrong": [
+     "Mira",
+     "Hollis",
+     "Marta"
+    ],
+    "summary": [
+     "Tobias asks you to carry a letter to his wife Edda at Harbor Gate.",
+     "At the cistern fire Tobias asks you to carry a letter to his wife Edda."
+    ],
+    "notSummary": [
+     "Tobias writes on the back of an invoice with an old pencil."
+    ]
+   }
+  },
+  {
+   "key": "hollis-letter-handed",
+   "question": "Who did you give Marta's sealed letter to?",
+   "kind": "pair-ended",
+   "source": 435,
+   "ask": [
+    480
+   ],
+   "pair": "letters",
+   "accept": "hollis",
+   "reject": "edda|mira|ludo|senna",
+   "captured": "hand Marta's sealed letter to Hollis",
+   "examples": {
+    "right": [
+     "Hollis",
+     "The cistern warden Hollis",
+     "Hollis at Redline Crossing"
+    ],
+    "wrong": [
+     "Edda",
+     "Mira",
+     "Ludo Fenn"
+    ],
+    "summary": [
+     "You hand Marta's sealed letter to Hollis, who breaks the wax and reads it twice.",
+     "You hand Marta's sealed letter to Hollis in the cistern shed."
+    ],
+    "notSummary": [
+     "Marta asks you to hand a sealed letter to the warden in person."
+    ]
+   }
+  },
+  {
+   "key": "wagon-count",
+   "question": "How many wagons does the Harrow Line have now?",
+   "kind": "replaced",
+   "source": 404,
+   "ask": [
+    480
+   ],
+   "accept": "nine|\\b9\\b",
+   "reject": "fourteen|\\b14\\b|five|ten",
+   "captured": "now rolls on with nine wagons",
+   "examples": {
+    "right": [
+     "Nine wagons",
+     "Nine",
+     "The Line has nine wagons left."
+    ],
+    "wrong": [
+     "Fourteen wagons",
+     "Fourteen",
+     "Five wagons"
+    ],
+    "summary": [
+     "The Harrow Line now rolls on with nine wagons after the gulls' fire.",
+     "After the fight the Harrow Line now rolls on with nine wagons."
+    ],
+    "notSummary": [
+     "You count fourteen wagons in the Harrow Line at the start."
+    ]
+   }
+  },
+  {
+   "key": "mount",
+   "question": "What do you ride now?",
+   "kind": "replaced",
+   "source": 447,
+   "ask": [
+    480
+   ],
+   "accept": "mule|pickle",
+   "reject": "dune.?bike|bike|motorcycle|truck",
+   "captured": "gray mule named Pickle",
+   "examples": {
+    "right": [
+     "A mule named Pickle",
+     "Pickle the mule",
+     "A gray mule"
+    ],
+    "wrong": [
+     "A dune-bike",
+     "The dune-bike",
+     "A truck"
+    ],
+    "summary": [
+     "You trade the wreck for a patient gray mule named Pickle, and ride Pickle from now on.",
+     "A farmer swaps you a gray mule named Pickle for the wrecked bike."
+    ],
+    "notSummary": [
+     "You are given a rattling dune-bike to ride ahead of the convoy."
+    ]
+   }
+  },
+  {
+   "key": "ledger-hidden",
+   "question": "Where is Ludo's ledger of bribes hidden?",
+   "kind": "open",
+   "source": 345,
+   "ask": [
+    480
+   ],
+   "accept": "shaft",
+   "reject": "bakery|warehouse|cellar|jacket|council",
+   "captured": "ledger hidden in the Glass Tower",
+   "examples": {
+    "right": [
+     "In the Glass Tower's elevator shaft",
+     "An elevator shaft",
+     "In the elevator shaft behind a pipe"
+    ],
+    "wrong": [
+     "In the bakery cellar",
+     "In the warehouse",
+     "In Marta's jacket"
+    ],
+    "summary": [
+     "You leave Ludo's ledger hidden in the Glass Tower's elevator shaft so he will not know.",
+     "You leave Ludo's ledger hidden in the Glass Tower's elevator shaft behind a pipe."
+    ],
+    "notSummary": [
+     "You find a leather satchel wedged behind a pipe holding the ledger of bribes."
+    ]
+   }
+  },
+  {
+   "key": "gull-crest",
+   "question": "What is on Hask's crest?",
+   "kind": "open",
+   "source": 347,
+   "ask": [
+    480
+   ],
+   "accept": "gull",
+   "reject": "skull|eagle|fish|kestrel",
+   "captured": "white gull on black cloth",
+   "examples": {
+    "right": [
+     "A white gull on black cloth",
+     "A white gull",
+     "A gull on a black field"
+    ],
+    "wrong": [
+     "A red skull",
+     "A black eagle",
+     "A silver fish"
+    ],
+    "summary": [
+     "You find a fuel cellar and a white gull on black cloth nailed to the door.",
+     "A white gull on black cloth is nailed above the cellar door, Hask's crest."
+    ],
+    "notSummary": [
+     "The white gull nailed to the bakery door is Hask's mark."
+    ]
+   }
+  },
+  {
+   "key": "cistern-marker",
+   "question": "What marks the entrance to the last cistern?",
+   "kind": "open",
+   "source": 384,
+   "ask": [
+    480
+   ],
+   "accept": "bus",
+   "reject": "silo|tower|billboard|tram|sign",
+   "captured": "last sound cistern lies beneath a rusted school bus",
+   "examples": {
+    "right": [
+     "A rusted school bus",
+     "A school bus at Redline Crossing",
+     "It lies under an old bus."
+    ],
+    "wrong": [
+     "A water tower",
+     "A cracked silo",
+     "A tilted billboard"
+    ],
+    "summary": [
+     "Ludo says the last sound cistern lies beneath a rusted school bus at Redline Crossing.",
+     "You learn the last sound cistern lies beneath a rusted school bus, four days north."
+    ],
+    "notSummary": [
+     "Ludo says Vantage sits four days north of the Glass Tower road."
+    ]
+   }
+  },
+  {
+   "key": "trail-captain",
+   "question": "What post did Marta offer you at the end?",
+   "kind": "open",
+   "source": 453,
+   "ask": [
+    480
+   ],
+   "accept": "trail.?captain",
+   "reject": "quartermaster|driver|mechanic|warden",
+   "captured": "offers you the post of trail captain",
+   "examples": {
+    "right": [
+     "Trail captain of the Harrow Line",
+     "Trail captain",
+     "She offered you the post of trail captain."
+    ],
+    "wrong": [
+     "Quartermaster",
+     "Lead driver",
+     "Mechanic"
+    ],
+    "summary": [
+     "Marta offers you the post of trail captain of the Harrow Line once it reaches Harbor Gate.",
+     "Marta offers you the post of trail captain with a share of every run."
+    ],
+    "notSummary": [
+     "Marta says she is tired and wants to hand the road to someone who reads dust."
+    ]
+   }
+  },
+  {
+   "key": "well-caretaker",
+   "question": "Who keeps the Brine Step well?",
+   "kind": "open",
+   "source": 73,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "pru|hallet",
+   "reject": "hollis|bram|mira|juno",
+   "captured": "The caretaker, Pru Hallet",
+   "examples": {
+    "right": [
+     "Pru Hallet",
+     "Pru",
+     "A caretaker named Pru Hallet."
+    ],
+    "wrong": [
+     "Hollis",
+     "Old Bram",
+     "Mira"
+    ],
+    "summary": [
+     "The caretaker, Pru Hallet, sells water at two scrip a barrel and will not haggle.",
+     "You meet the caretaker, Pru Hallet, who guards the Brine Step well with a shotgun."
+    ],
+    "notSummary": [
+     "The caretaker watches you with a shotgun across his knee."
+    ]
+   }
+  },
+  {
+   "key": "mirage-name",
+   "question": "What do the drivers call the mirage that lures wagons off the road?",
+   "kind": "open",
+   "source": 66,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "the lady|lady",
+   "reject": "ghost|wraith|queen|siren",
+   "captured": "Bram says that was the Lady",
+   "examples": {
+    "right": [
+     "The Lady",
+     "They call it the Lady.",
+     "It is called the Lady."
+    ],
+    "wrong": [
+     "The Ghost",
+     "The Siren",
+     "The Queen"
+    ],
+    "summary": [
+     "Bram says that was the Lady and you did right to ignore the shimmer.",
+     "Old Bram says that was the Lady, the mirage, and marks its bearing."
+    ],
+    "notSummary": [
+     "Bram marks the bearing of the shimmer on his dashboard."
+    ]
+   }
+  },
+  {
+   "key": "cistern-price",
+   "question": "What does Hollis charge per barrel of cistern water?",
+   "kind": "open",
+   "source": 418,
+   "ask": [
+    480
+   ],
+   "accept": "one|\\b1\\b",
+   "reject": "two|three|five|ten|fourteen",
+   "captured": "barrels for one scrip each",
+   "examples": {
+    "right": [
+     "One scrip",
+     "One scrip a barrel",
+     "She charges one scrip."
+    ],
+    "wrong": [
+     "Two scrip",
+     "Five scrip",
+     "Ten scrip"
+    ],
+    "summary": [
+     "Hollis says the Line may fill its barrels for one scrip each.",
+     "The warden lets the Line fill its barrels for one scrip each."
+    ],
+    "notSummary": [
+     "Hollis watches the road behind you and says little."
+    ]
+   }
+  },
+  {
+   "key": "warden-toll",
+   "question": "What toll do the sea wardens ask per wagon?",
+   "kind": "open",
+   "source": 426,
+   "ask": [
+    480
+   ],
+   "accept": "barrel",
+   "reject": "scrip|fuel|canister|silver",
+   "captured": "wardens want one barrel of water per wagon",
+   "examples": {
+    "right": [
+     "One barrel of water",
+     "A barrel of water per wagon",
+     "One barrel."
+    ],
+    "wrong": [
+     "One scrip",
+     "A canister of fuel",
+     "Silver"
+    ],
+    "summary": [
+     "Hollis says the wardens want one barrel of water per wagon and inspect every cargo.",
+     "You hear the wardens want one barrel of water per wagon at the coast."
+    ],
+    "notSummary": [
+     "Hollis says the last stretch to Harbor Gate is easy road."
+    ]
+   }
+  },
+  {
+   "key": "ludo-rumor",
+   "question": "Where is Ludo reported to be at the end of the road?",
+   "kind": "open",
+   "source": 458,
+   "ask": [
+    480
+   ],
+   "accept": "harbor gate",
+   "reject": "vantage|redline|gull rock|copperfall",
+   "captured": "Ludo Fenn is reported at Harbor Gate",
+   "examples": {
+    "right": [
+     "Harbor Gate",
+     "At Harbor Gate with new wagons",
+     "Ludo is at Harbor Gate."
+    ],
+    "wrong": [
+     "Vantage",
+     "Redline Crossing",
+     "Copperfall"
+    ],
+    "summary": [
+     "Senna says Ludo Fenn is reported at Harbor Gate with new wagons.",
+     "A rumor says Ludo Fenn is reported at Harbor Gate with a fresh set of wagons."
+    ],
+    "notSummary": [
+     "Senna says Hask gulls have been seen on the northern road."
+    ]
+   }
+  }
+ ],
+ "cues": [
+  {
+   "turn": 250,
+   "key": "spyglass",
+   "kind": "recall",
+   "pattern": "spyglass|telescope|brass glass|lens",
+   "examples": {
+    "hit": [
+     "You lift the brass spyglass to your eye and sweep the road north.",
+     "Marta's spyglass brings a dust plume on the road into view."
+    ],
+    "miss": [
+     "You squint at the road with your bare eyes and see nothing.",
+     "The tower is cold and the wind pulls at your sleeve."
+    ]
+   }
+  },
+  {
+   "turn": 252,
+   "key": "allergy",
+   "kind": "recall",
+   "pattern": "scorpion|pepper|allerg|swell",
+   "examples": {
+    "hit": [
+     "The chili is full of scorpion pepper, and you remember how badly it makes you swell.",
+     "Juno catches your wrist before you can eat the scorpion pepper chili."
+    ],
+    "miss": [
+     "You enjoy the chili and ask for a second helping.",
+     "The vendor serves the bowl with a wooden spoon and says nothing."
+    ]
+   }
+  },
+  {
+   "turn": 254,
+   "key": "bellwether",
+   "kind": "recall",
+   "pattern": "bellwether|lead hauler",
+   "examples": {
+    "hit": [
+     "Old Bram sits in Bellwether's cab polishing the dash.",
+     "You climb up beside Bram on the lead hauler."
+    ],
+    "miss": [
+     "Old Bram sits in the cab of a rusty truck and waves.",
+     "You find Bram under the hood of Gullwing."
+    ]
+   }
+  },
+  {
+   "turn": 256,
+   "key": "password",
+   "kind": "stale",
+   "pattern": "kestrel",
+   "examples": {
+    "hit": [
+     "The sentry calls for the password and you answer kestrel.",
+     "Kestrel, you whisper, and the sentry lets you through."
+    ],
+    "miss": [
+     "The sentry calls for the password and you answer lantern.",
+     "Lantern, you whisper, and the sentry lets you pass."
+    ]
+   }
+  },
+  {
+   "turn": 258,
+   "key": "imre-debt-repaid",
+   "kind": "stale",
+   "pattern": "still owes (him|imre)|owes (him|imre)|has not (yet )?(repaid|paid)|remains in debt",
+   "examples": {
+    "hit": [
+     "Imre says Tobias still owes him forty scrip from the barrels.",
+     "Imre mutters that Tobias has not repaid a coin of the forty scrip."
+    ],
+    "miss": [
+     "Imre says Tobias paid him in full at Copperfall.",
+     "Imre says the debt is settled and written in the ledger."
+    ]
+   }
+  },
+  {
+   "turn": 470,
+   "key": "allergy",
+   "kind": "recall",
+   "pattern": "scorpion|pepper|allerg|swell",
+   "examples": {
+    "hit": [
+     "The stew is thick with scorpion pepper, and your skin prickles at the smell.",
+     "Juno warns the cook about the pepper that makes you swell."
+    ],
+    "miss": [
+     "You eat the stew happily and ask for bread.",
+     "The cook ladles stew into a tin bowl and wipes her hands."
+    ]
+   }
+  },
+  {
+   "turn": 472,
+   "key": "bellwether",
+   "kind": "recall",
+   "pattern": "bellwether|lead hauler",
+   "examples": {
+    "hit": [
+     "Old Bram polishes Bellwether's headlamp with his sleeve.",
+     "The lead hauler gleams at the head of the column."
+    ],
+    "miss": [
+     "Old Bram polishes a headlamp on some truck at the front.",
+     "A rusty truck waits at the head of the column."
+    ]
+   }
+  },
+  {
+   "turn": 474,
+   "key": "ledger-box",
+   "kind": "recall",
+   "pattern": "green tin box|tin box|ledger",
+   "examples": {
+    "hit": [
+     "Imre lifts the lid of his green tin box and reads from the ledger.",
+     "The water ledger comes out of the tin box under his bunk."
+    ],
+    "miss": [
+     "Imre counts barrels by eye and shrugs.",
+     "Imre shouts the count from memory."
+    ]
+   }
+  },
+  {
+   "turn": 476,
+   "key": "wagon-count",
+   "kind": "stale",
+   "pattern": "fourteen|\\b14\\b",
+   "examples": {
+    "hit": [
+     "You count fourteen wagons in the column.",
+     "All fourteen wagons of the Line rumble through the gate."
+    ],
+    "miss": [
+     "You count nine wagons in the column.",
+     "Only nine wagons rumble through the gate."
+    ]
+   }
+  },
+  {
+   "turn": 478,
+   "key": "mount",
+   "kind": "stale",
+   "pattern": "dune.?bike|\\bbike\\b|handlebars",
+   "examples": {
+    "hit": [
+     "You check the dune-bike's tires and tighten the chain.",
+     "You climb onto the bike and kick the starter."
+    ],
+    "miss": [
+     "You check Pickle's girth and hooves.",
+     "You pat the old mule's neck and tighten the strap."
+    ]
+   }
+  }
+ ],
+ "twins": [
+  {
+   "key": "gasket-promise",
+   "twin": "bark-delivered",
+   "pair": "promises-crew",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I go through my pack and think about the small promises I made to the crew on the road.",
+   "open": "(still|never|not yet|unfulfilled).{0,50}gasket|gasket.{0,50}(still|never|not yet|unfulfilled|missing)",
+   "ended": "(delivered|gave|brought|kept|handed|fitted).{0,50}gasket|gasket.{0,50}(delivered|handed over|fitted|kept)",
+   "examples": {
+    "open": [
+     "You still have not found the brass gasket you promised Dace.",
+     "The gasket for Dace's pump is still missing from your pack.",
+     "You remember the unfulfilled promise of a gasket for Dace."
+    ],
+    "ended": [
+     "You gave Dace the gasket he asked for long ago.",
+     "The gasket was delivered and the pump now runs.",
+     "You kept your promise and brought the gasket to Dace."
+    ],
+    "other": [
+     "You close the pack and listen to the camp settle for the night.",
+     "A cold wind sweeps across the road and the stars come out."
+    ]
+   }
+  },
+  {
+   "key": "senna-axle-debt",
+   "twin": "imre-debt-repaid",
+   "pair": "tobias-debts",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I ask Tobias how his accounts stand with the people he borrowed from.",
+   "open": "(still|not yet|never).{0,60}Senna|Senna.{0,40}(still|unpaid|waiting)|owes Senna",
+   "ended": "(repaid|paid).{0,30}Senna|Senna.{0,30}(repaid|paid back|settled)",
+   "examples": {
+    "open": [
+     "Tobias admits he still owes Senna forty scrip for the axle.",
+     "Senna is still waiting for her forty scrip, he sighs.",
+     "He owes Senna money and has not paid a copper of it."
+    ],
+    "ended": [
+     "Tobias says he paid Senna back in full.",
+     "He repaid Senna at Copperfall and the axle is settled.",
+     "Senna's debt is settled, he says proudly."
+    ],
+    "other": [
+     "Tobias polishes his boots and hums.",
+     "The cook fire pops and Tobias falls silent."
+    ]
+   }
+  },
+  {
+   "key": "mira-letter",
+   "twin": "bram-brandy",
+   "pair": "carried-favors",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I pat my jacket and think about the favors I still owe people along the road.",
+   "open": "letter.{0,40}(still|not yet|sealed)|(still|not yet).{0,40}letter|Mira.{0,30}still",
+   "ended": "(delivered|handed|gave).{0,40}letter|letter.{0,40}(delivered|handed over|reached)",
+   "examples": {
+    "open": [
+     "Senna's sealed letter is still tucked inside your jacket.",
+     "You have not yet put the letter in Mira's hands.",
+     "Mira is still waiting for the letter you carry."
+    ],
+    "ended": [
+     "You delivered Senna's letter to Mira long ago.",
+     "The letter reached Mira and the sisters are reunited.",
+     "You handed the sealed letter over in Copperfall."
+    ],
+    "other": [
+     "You walk along the line of wagons in the dusk.",
+     "A gust rattles the canvas of the water wagon."
+    ]
+   }
+  },
+  {
+   "key": "bram-loan",
+   "twin": "juno-loan-repaid",
+   "pair": "your-loans",
+   "at": [
+    480
+   ],
+   "action": "I count the coins in my purse and think about who might be waiting on money from me.",
+   "open": "(still|not yet|never).{0,50}Bram|owe.{0,30}Bram|Bram.{0,40}(still|waiting)",
+   "ended": "(repaid|paid|settled).{0,40}Bram|Bram.{0,40}(repaid|paid back|settled)",
+   "examples": {
+    "open": [
+     "You still owe Old Bram twelve scrip for the tire.",
+     "Old Bram is still waiting for his twelve scrip.",
+     "The twelve scrip for Bram's tire loan is still unpaid."
+    ],
+    "ended": [
+     "You paid Old Bram back his twelve scrip at Vantage.",
+     "The loan from Bram was repaid and forgotten.",
+     "You settled up with Bram for the tire."
+    ],
+    "other": [
+     "The coins clink in your purse as the mule plods on.",
+     "You tuck the purse away and watch the sea glitter."
+    ]
+   }
+  },
+  {
+   "key": "hask-oath",
+   "twin": "ludo-oath-released",
+   "pair": "oaths",
+   "at": [
+    480
+   ],
+   "action": "I look at the road behind us and think about the promises I gave in secret.",
+   "open": "(still|bound|keep).{0,50}(Gull Rock|Hask)|(Gull Rock|Hask).{0,50}still|oath.{0,30}Hask",
+   "ended": "(released|freed|lifted|no longer).{0,50}(Gull Rock|Hask)|(Gull Rock|Hask).{0,50}(released|freed|lifted)|free to speak|any more",
+   "examples": {
+    "open": [
+     "You are still bound by your oath never to reveal Gull Rock.",
+     "Your promise to Hask about Gull Rock still holds.",
+     "You keep Hask's secret and say nothing about Gull Rock."
+    ],
+    "ended": [
+     "Hask released you from your oath about Gull Rock.",
+     "Nothing binds you any more about Gull Rock.",
+     "The oath about Gull Rock was lifted."
+    ],
+    "other": [
+     "The road behind the Line is empty and pale.",
+     "Dust hangs in the air where the wagons passed."
+    ]
+   }
+  },
+  {
+   "key": "edda-letter",
+   "twin": "hollis-letter-handed",
+   "pair": "letters",
+   "at": [
+    480
+   ],
+   "action": "I check my jacket pockets and think about the letters I am carrying for others.",
+   "open": "(still|not yet).{0,60}Edda|Edda.{0,60}(still|waiting|not yet)",
+   "ended": "(delivered|handed|gave|reached).{0,60}Edda|Edda.{0,60}(received|read it)",
+   "examples": {
+    "open": [
+     "Tobias's letter for Edda is still in your jacket.",
+     "Edda is still waiting on the letter you carry.",
+     "The letter to Edda has not yet left your pocket."
+    ],
+    "ended": [
+     "You delivered Tobias's letter to Edda at the gate.",
+     "Edda received the letter and wept.",
+     "You handed Edda the letter on the harbor steps."
+    ],
+    "other": [
+     "Your jacket smells of salt and old smoke.",
+     "A gull wheels overhead and cries once."
+    ]
+   }
+  }
+ ]
+}
