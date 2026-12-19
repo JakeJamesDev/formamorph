@@ -239,6 +239,51 @@ describe('the channel', () => {
     }
   });
 
+  it('fails every waiting run as the sandbox failing when a reply cannot be read, and the next run starts a fresh Worker', async () => {
+    const built: InProcessSandboxWorker[] = [];
+    const restore = setSandboxWorker(() => {
+      const worker = new InProcessSandboxWorker();
+      built.push(worker);
+      return worker as unknown as Worker;
+    });
+    try {
+      let asked!: () => void;
+      const waiting = new Promise<void>((started) => { asked = started; });
+      // The prompt is never answered: the run waits in the Worker's Asyncify queue.
+      const ask = () => { asked(); return new Promise<string>(() => {}); };
+      const run = runInSandbox({ program: 'ask("q")', engine: 'async', hooks: { roundTrips: { ask } } });
+      await waiting;
+      built[0].failMessage();
+      await expect(run).rejects.toSatisfy(isSandboxFailed);
+      // A kept Worker would hold the stuck run ahead of this one in its Asyncify queue.
+      expect(outcome(await runInSandbox({ program: '1 + 1', engine: 'async' }))).toEqual({ type: 'number', number: 2 });
+      expect(built).toHaveLength(2);
+    } finally {
+      restore();
+    }
+  });
+
+  it.each(['SandboxFailed', 'EngineLoadFailed'])('keeps an error reply named %s a plain error', async (name) => {
+    // A Worker whose reply to every request is an error that only carries the name.
+    const restore = setSandboxWorker(() => {
+      const listeners: ((event: unknown) => void)[] = [];
+      return {
+        addEventListener: (type: string, listener: (event: unknown) => void) => { if (type === 'message') listeners.push(listener); },
+        postMessage: ({ id }: { id: string }) => queueMicrotask(() => listeners.forEach((listener) => listener({
+          data: { type: 'error', id, error: { name, message: 'named alike' } },
+        }))),
+        terminate: () => {},
+      } as unknown as Worker;
+    });
+    try {
+      const error = await runInSandbox({ program: '0' }).catch((thrown: unknown) => thrown);
+      expect(error).toMatchObject({ name, message: 'named alike' });
+      expect(isSandboxFailed(error)).toBe(false);
+    } finally {
+      restore();
+    }
+  });
+
   it('fails as a Script error, not the sandbox failing, when a run cannot cross to the sandbox', async () => {
     // A function slot no structured clone can carry, which the slot types forbid.
     const hooks: SandboxHooks = { data: { slots: { answers: [() => 'no clone'] } as unknown as DataSlots } };

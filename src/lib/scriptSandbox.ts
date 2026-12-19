@@ -1,8 +1,8 @@
-import { createWorkerClient, WorkerFailedError } from './createWorkerClient';
+import { createWorkerClient, WorkerFailedError, WorkerMessageError } from './createWorkerClient';
 import { sliceRecorder } from './devScriptSlices';
 import type { DataSlots, SandboxAnswer, ShippedState } from './sandboxRules';
 import {
-  createSandboxRunner, errorRecord, type RunMessage, type RunProgress, type RunReply, type SandboxEngine, type SandboxInMessage,
+  createSandboxRunner, errorRecord, type LoadFailedReply, type RunMessage, type RunProgress, type RunReply, type SandboxEngine, type SandboxInMessage,
   type SandboxOutMessage, type SandboxResult,
 } from './sandboxRunner';
 
@@ -28,16 +28,16 @@ export interface SandboxRun {
   hooks?: SandboxHooks;
 }
 
-/** The sandbox itself failed: its Worker crashed or never started. No Script's own catch takes it; the landing stops. */
+/** The sandbox itself failed (see {@link request}). No Script's own catch takes it; the landing stops. */
 export class SandboxFailed extends Error {
   override name = 'SandboxFailed';
 }
 
 export const isSandboxFailed = (error: unknown): error is SandboxFailed => error instanceof SandboxFailed;
 
-type WorkerEventName = 'message' | 'error';
+type WorkerEventName = 'message' | 'error' | 'messageerror';
 
-/** The sandbox side run in this thread, behind the Worker interface the client uses. `fail` fires the `error` a crashed Worker fires. */
+/** The sandbox side run in this thread, behind the Worker interface the client uses. `fail` and `failMessage` fire a Worker's failure events. */
 export class InProcessSandboxWorker {
   private readonly listeners = new Map<WorkerEventName, ((event: unknown) => void)[]>();
   private stopped = false;
@@ -64,6 +64,10 @@ export class InProcessSandboxWorker {
     this.emit('error', { message });
   }
 
+  failMessage(): void {
+    this.emit('messageerror', {});
+  }
+
   private emit(type: WorkerEventName, event: unknown): void {
     if (this.stopped) return;
     for (const listener of this.listeners.get(type) ?? []) listener(event);
@@ -76,26 +80,34 @@ const pageWorker = (): Worker => (typeof Worker !== 'undefined' && typeof docume
   // The in-process side answers the same messages through the Worker members the client calls.
   : new InProcessSandboxWorker() as unknown as Worker);
 
-let client = createWorkerClient(pageWorker);
+// A lost reply can leave a run waiting in the Worker and hold the Asyncify queue, so an unreadable one stops the Worker.
+const sandboxClient = (create: () => Worker) => createWorkerClient(create, { dropOnMessageError: true });
+
+let client = sandboxClient(pageWorker);
 
 /** Routes every later run to the worker `create` builds; the result puts the page's back. For tests. */
 export function setSandboxWorker(create: () => Worker): () => void {
   client.terminate();
-  client = createWorkerClient(create);
+  client = sandboxClient(create);
   return () => {
     client.terminate();
-    client = createWorkerClient(pageWorker);
+    client = sandboxClient(pageWorker);
   };
 }
 
-/** `request` on the client, with a crashed or unstartable Worker as {@link SandboxFailed}. */
-async function request<T>(message: Record<string, unknown>, onProgress?: (progress: unknown) => void): Promise<T> {
+const isLoadFailed = (reply: unknown): reply is LoadFailedReply => typeof reply === 'object' && reply !== null && 'loadFailed' in reply;
+
+/** `request` on the client, with a crashed, unstartable or unreadable Worker, or an engine that failed to load, as {@link SandboxFailed}. */
+async function request<T extends RunReply | null>(message: Record<string, unknown>, onProgress?: (progress: unknown) => void): Promise<T> {
+  let reply: unknown;
   try {
-    return await client.run(message, onProgress) as T;
+    reply = await client.run(message, onProgress);
   } catch (error) {
-    if (error instanceof WorkerFailedError) throw new SandboxFailed(error.message);
+    if (error instanceof WorkerFailedError || error instanceof WorkerMessageError) throw new SandboxFailed(error.message);
     throw error;
   }
+  if (isLoadFailed(reply)) throw new SandboxFailed(reply.loadFailed);
+  return reply as T;
 }
 
 /** Starts loading the engines ahead of the first run: the sync one, and the Asyncify one when `withAsync`. Resolves

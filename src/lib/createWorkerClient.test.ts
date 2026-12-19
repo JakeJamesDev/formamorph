@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createWorkerClient, WorkerFailedError, WorkerTimeoutError } from './createWorkerClient';
+import { createWorkerClient, WorkerFailedError, WorkerMessageError, WorkerTimeoutError } from './createWorkerClient';
 
 // Minimal Worker stub: captures the posted payload and lets a test emit a matching reply.
 class FakeWorker {
@@ -147,10 +147,28 @@ describe('createWorkerClient', () => {
     const pending = client.run({ foo: 1 });
     built[0].emitEvent('messageerror');
     await expect(pending).rejects.toThrow('could not be deserialized');
+    await expect(pending).rejects.toBeInstanceOf(WorkerMessageError);
     expect(built[0].terminated).toBe(false);
 
     client.run({ foo: 2 });
     expect(built).toHaveLength(1); // same instance reused
+  });
+
+  it('stops the worker after a messageerror when the client asks to, and builds a fresh one next call', async () => {
+    const built: FakeWorker[] = [];
+    const client = createWorkerClient(() => {
+      const w = new FakeWorker();
+      built.push(w);
+      return w as unknown as Worker;
+    }, { dropOnMessageError: true });
+
+    const pending = client.run({ foo: 1 });
+    built[0].emitEvent('messageerror');
+    await expect(pending).rejects.toBeInstanceOf(WorkerMessageError);
+    expect(built[0].terminated).toBe(true);
+
+    void client.run({ foo: 2 });
+    expect(built).toHaveLength(2);
   });
 });
 

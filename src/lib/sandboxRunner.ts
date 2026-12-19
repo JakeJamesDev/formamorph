@@ -1,7 +1,7 @@
 // The sandbox side of a run (both engines, the Asyncify queue, the channel), in the Worker or in-process.
 
 import {
-  getQuickJS, newQuickJSAsyncWASMModule,
+  getQuickJS, newQuickJSAsyncWASMModule, newQuickJSWASMModule,
   type QuickJSAsyncContext, type QuickJSAsyncWASMModule, type QuickJSContext, type QuickJSHandle, type QuickJSWASMModule,
 } from 'quickjs-emscripten';
 
@@ -72,9 +72,12 @@ export interface RunReply {
   loadMs: number;
 }
 
+/** The reply to a request whose engine failed to load, with the load's error message. Only {@link engineLoader} failures post it. */
+export interface LoadFailedReply { loadFailed: string }
+
 export type SandboxOutMessage =
   | { type: 'progress'; id: string; progress: RunProgress }
-  | { type: 'success'; id: string; result: RunReply | null }
+  | { type: 'success'; id: string; result: RunReply | LoadFailedReply | null }
   | { type: 'error'; id: string; error: { name: string; message: string } };
 
 /** One hook as the VM calls it: plain arguments in, an answer out. */
@@ -82,13 +85,13 @@ type BoundHook = (...args: unknown[]) => SandboxAnswer | Promise<SandboxAnswer>;
 
 /** The sandbox side of the channel: `receive` takes each message from the main thread, and `post` sends each reply. */
 export function createSandboxRunner(post: (message: SandboxOutMessage) => void) {
-  // Each engine loads once and is shared; each run gets its own disposable runtime and context.
-  let quickJS: Promise<QuickJSWASMModule> | null = null;
-  let quickJSLoaded = false;
-  const loadQuickJS = () => (quickJS ??= getQuickJS().then((module) => { quickJSLoaded = true; return module; }));
-  let asyncQuickJS: Promise<QuickJSAsyncWASMModule> | null = null;
-  let asyncQuickJSLoaded = false;
-  const loadAsyncQuickJS = () => (asyncQuickJS ??= newQuickJSAsyncWASMModule().then((module) => { asyncQuickJSLoaded = true; return module; }));
+  // Each engine is shared; each run gets its own disposable runtime and context. getQuickJS shares one sync module per
+  // thread but keeps a failed load, so a load after a failure starts a module of its own.
+  let quickJSFailed = false;
+  const quickJS = engineLoader<QuickJSWASMModule>(() => (quickJSFailed
+    ? newQuickJSWASMModule()
+    : getQuickJS().catch((error: unknown) => { quickJSFailed = true; throw error; })));
+  const asyncQuickJS = engineLoader<QuickJSAsyncWASMModule>(() => newQuickJSAsyncWASMModule());
   // An Asyncify module suspends for one host call at a time, so async runs take turns on the shared module.
   let asyncTurn: Promise<unknown> = Promise.resolve();
   // The round-trip calls waiting on the main thread, by run id and call number.
@@ -96,9 +99,9 @@ export function createSandboxRunner(post: (message: SandboxOutMessage) => void) 
   let calls = 0;
 
   /** Awaits `load`, and how long that took when the engine was not loaded yet. */
-  const loading = async <M>(load: () => Promise<M>, ready: boolean): Promise<[M, number]> => {
-    const started = import.meta.env.DEV && !ready ? performance.now() : 0;
-    const module = await load();
+  const loading = async <M>(engine: EngineLoader<M>): Promise<[M, number]> => {
+    const started = import.meta.env.DEV && !engine.loaded() ? performance.now() : 0;
+    const module = await engine.load();
     return [module, started ? performance.now() - started : 0];
   };
 
@@ -122,11 +125,11 @@ export function createSandboxRunner(post: (message: SandboxOutMessage) => void) 
       })]),
     ];
     if (message.engine === 'sync') {
-      const [module, loadMs] = await loading(loadQuickJS, quickJSLoaded);
+      const [module, loadMs] = await loading(quickJS);
       const { result, evalMs } = await runOn(module, message, hooks);
       return { result, evalMs, loadMs };
     }
-    const [module, loadMs] = await loading(loadAsyncQuickJS, asyncQuickJSLoaded);
+    const [module, loadMs] = await loading(asyncQuickJS);
     const ran = () => runOn(module, message, hooks);
     const turn = asyncTurn.then(ran, ran);
     asyncTurn = turn.catch(() => undefined);
@@ -144,18 +147,43 @@ export function createSandboxRunner(post: (message: SandboxOutMessage) => void) 
     }
     const { id } = message;
     const work: Promise<RunReply | null> = message.kind === 'load'
-      ? Promise.all([loadQuickJS(), ...(message.async ? [loadAsyncQuickJS()] : [])]).then(() => null)
+      ? Promise.all([quickJS.load(), ...(message.async ? [asyncQuickJS.load()] : [])]).then(() => null)
       : run(id, message);
     work.then(
       (result) => post({ type: 'success', id, result }),
-      (error: unknown) => post({
-        type: 'error', id,
-        error: errorRecord(error),
-      }),
+      (error: unknown) => post(error instanceof EngineLoadFailed
+        ? { type: 'success', id, result: { loadFailed: error.message } }
+        : { type: 'error', id, error: errorRecord(error) }),
     );
   };
 
   return { receive };
+}
+
+/** An engine that failed to load; `cause` is the load's own error. */
+interface EngineLoader<M> {
+  load: () => Promise<M>;
+  loaded: () => boolean;
+}
+
+/** Loads an engine on first use and shares it. A failed load is forgotten, so the next call loads again. */
+function engineLoader<M>(start: () => Promise<M>): EngineLoader<M> {
+  let module: Promise<M> | null = null;
+  let loaded = false;
+  return {
+    load: () => (module ??= start().then(
+      (ready) => { loaded = true; return ready; },
+      (error: unknown) => { module = null; throw new EngineLoadFailed(error); },
+    )),
+    loaded: () => loaded,
+  };
+}
+
+class EngineLoadFailed extends Error {
+  override name = 'EngineLoadFailed';
+  constructor(cause: unknown) {
+    super(errorRecord(cause).message, { cause });
+  }
 }
 
 /** One run on `QuickJS`, with `console.log` and the run's hooks as the only host globals. */

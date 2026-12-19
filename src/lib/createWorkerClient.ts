@@ -41,7 +41,17 @@ export class WorkerFailedError extends Error {
   override name = 'WorkerFailedError';
 }
 
-export function createWorkerClient(createWorker: () => Worker) {
+/** A message from the worker could not be read (its `messageerror` fired). Every pending request fails with it. */
+export class WorkerMessageError extends Error {
+  override name = 'WorkerMessageError';
+}
+
+export interface WorkerClientOptions {
+  /** Stop the worker on a `messageerror` too, for a worker whose lost message can leave it waiting for good. */
+  dropOnMessageError?: boolean;
+}
+
+export function createWorkerClient(createWorker: () => Worker, { dropOnMessageError = false }: WorkerClientOptions = {}) {
   const pendingRequests = new Map<string, PendingRequest>();
   let workerInstance: Worker | null = null;
 
@@ -95,14 +105,14 @@ export function createWorkerClient(createWorker: () => Worker) {
       // An `error` also drops the instance: a worker whose script failed to load won't answer later requests
       // either, so keeping it cached would hang every *subsequent* call too — the next run() builds a fresh
       // one (and can succeed once the transient cause, e.g. an offline chunk fetch, clears). A `messageerror`
-      // leaves the worker itself healthy, so that one keeps the instance.
+      // leaves the worker itself healthy, so that one keeps the instance unless `dropOnMessageError` is set.
       workerInstance.addEventListener('error', (event) => {
         const reason = event.message || i18n.t(($) => $.shared.workerClient.failedToLoad);
         failAll(() => new WorkerFailedError(reason), true);
       });
       workerInstance.addEventListener('messageerror', () => {
         const reason = i18n.t(($) => $.shared.workerClient.unreadableMessage);
-        failAll(() => new Error(reason), false);
+        failAll(() => new WorkerMessageError(reason), dropOnMessageError);
       });
     }
     return workerInstance;
