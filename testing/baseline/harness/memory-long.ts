@@ -16,7 +16,12 @@ export interface LongScript extends Omit<StoryScript, 'steps' | 'checkpoints' | 
 /** What the verdict run stores per script (memory-long-verdicts.cli.ts). */
 export interface Verdicts {
   model: string; endpoint: string; replies: string[]; malformed: number;
+  /** At turn `at - 1`, keyed by checkpoint. */
   snapshots: Record<string, { seen: number; kept: number; letGo: number[]; band: string }>;
+  /** The turns let go after each turn of the two played stretches (turn `at - live - 1` to `at - 1`), keyed by that turn. */
+  stretch?: Record<string, number[]>;
+  /** The deadline hit first: the file holds only the turns judged by then. */
+  incomplete?: boolean;
 }
 /** The share of judged notes the selector keeps, by the estimate of the production bands (central 0.6). */
 export const KEEP_RATE = { low: 0.5, high: 0.8 };

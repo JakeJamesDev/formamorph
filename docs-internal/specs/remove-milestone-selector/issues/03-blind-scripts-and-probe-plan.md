@@ -10,7 +10,7 @@ Model rationale: test material and a written plan; no prompt, save or world chan
 
 The story set and the frozen plan for the server-pc simulation (spec: Blind scripts, Simulation on server-pc).
 
-**Go check first.** Read 02's `## Verdict`. Unless it says pass, change nothing, set this ticket back to `ready-for-agent`, and report to the spec session.
+**Go check first.** Read 02's `## Verdict`. Unless it says pass ("pass with caveat" counts), change nothing, set this ticket back to `ready-for-agent`, and report to the spec session.
 
 - At least four new scripts in different genres, written by an agent that has not read the prompts, the notes, any result or the existing story scripts. Each holds planted open facts, threads that end, at least two pairs of similar threads where only one ends, and cues for continuity grading.
 - Summaries at realistic length. Scripts reach 01's long-save bands at production's keep rate, as scripted prefixes with real selector verdicts on them; live play covers only the stretch before each checkpoint.

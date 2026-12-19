@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLongScript, KEEP_RATE, LONG_SCRIPTS, loadLongScript, type LongScript, type Verdicts } from './memory-long';
+import { checkLongScript, CHECKPOINTS, LONG_SCRIPTS, loadLongScript, type LongScript, type Verdicts } from './memory-long';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -21,15 +21,16 @@ describe.each(LONG_SCRIPTS)('the %s long story', (name) => {
     }
   });
 
-  it('has real verdicts that reach B3 at checkpoint 260 and B4 at 480, at a keep rate inside production\'s range', () => {
+  it('has complete 31B verdicts with the stretch let-go sets (the keep-rate and band bar is reported, not gated: Q32)', () => {
     const v = JSON.parse(readFileSync(path.resolve('testing/baseline/harness', `memory-long-${name}.verdicts.json`), 'utf8')) as Verdicts;
+    expect(v.model).toBe('gemma-4-31b-it');
     expect(v.malformed).toBe(0);
-    expect([v.snapshots['260'].band, v.snapshots['480'].band]).toEqual(['B3', 'B4']);
-    for (const at of ['260', '480']) {
-      const snap = v.snapshots[at];
-      expect(snap.kept / snap.seen).toBeGreaterThanOrEqual(KEEP_RATE.low);
-      expect(snap.kept / snap.seen).toBeLessThanOrEqual(KEEP_RATE.high);
+    expect(v.incomplete).toBeUndefined();
+    for (const { at, live } of CHECKPOINTS) {
+      const snap = v.snapshots[String(at)];
       expect(snap.seen - snap.kept).toBe(snap.letGo.length);
+      expect(v.stretch?.[String(at - 1)]).toEqual(snap.letGo);
+      for (let i = at - live - 1; i < at; i++) expect(v.stretch?.[String(i)]).toBeDefined();
     }
   });
 });

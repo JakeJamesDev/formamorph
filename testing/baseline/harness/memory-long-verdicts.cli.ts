@@ -51,13 +51,19 @@ let selection: FrozenSelection | null = null;
 const letGo = new Set<number>();
 let calls = 0;
 let made = 0;
-const stops = new Map(CHECKPOINTS.map((c) => [c.at - c.live, c.at]));
+/** The turn after which each checkpoint's snapshot is taken: the one before its last cue. */
+const stops = new Map(CHECKPOINTS.map((c) => [c.at - 1, c.at]));
+const stretchTurns = new Set(CHECKPOINTS.flatMap((c) => Array.from({ length: c.live }, (_, n) => c.at - c.live - 1 + n)));
 const started = Date.now();
+/** DEADLINE_MS (epoch ms) ends the run with what it holds, flagged incomplete. */
+const DEADLINE = Number(process.env.DEADLINE_MS ?? 0);
+stored.stretch ??= {};
 
 const all = [{ action: story.opener, summary: story.openerSummary }, ...story.steps];
 if (!all[0].summary?.trim()) throw new Error('the script has no openerSummary');
 const last = Math.max(...stops.keys());
 for (let i = 0; i <= last; i++) {
+  if (DEADLINE && Date.now() > DEADLINE) { stored.incomplete = true; writeFileSync(file, JSON.stringify(stored)); console.log(`deadline at turn ${i}: ${calls} calls`); process.exit(3); }
   turns.push(bandTurn(i, all[i].action, '', all[i].summary));
   const plan = frozenPlan(turns, selection);
   if (plan.fresh.length) {
@@ -76,14 +82,17 @@ for (let i = 0; i <= last; i++) {
     const kept = new Set(selection.selected);
     for (const t of turns) if (!kept.has(t.turnId!)) letGo.add(t.index);
   }
+  if (stretchTurns.has(i)) stored.stretch![String(i)] = [...letGo].sort((a, b) => a - b);
   if (stops.has(i)) {
     const seen = selection!.seen.length;
     const out = [...letGo].sort((a, b) => a - b);
     const { system, user } = frozenRequest(selection!.selected!.map((id) => turns[Number(id.slice(1))].summary!.trim()), ['x']);
     const size = await promptTokens(system, user);
+    stored.stretch![String(i)] = out;
     stored.snapshots[String(stops.get(i))] = { seen, kept: seen - out.length, letGo: out, band: bandOf(size) };
     console.log(`prefix ${i} (checkpoint ${stops.get(i)}): kept ${seen - out.length} of ${seen} (${((1 - out.length / seen) * 100).toFixed(0)}%), selector prompt ${size} tokens, ${bandOf(size)}`);
   }
 }
+delete stored.incomplete;
 writeFileSync(file, JSON.stringify(stored));
 console.log(`${calls} calls (${made} new), ${stored.malformed} malformed replies, ${((Date.now() - started) / 60000).toFixed(1)} min, model ${model}`);

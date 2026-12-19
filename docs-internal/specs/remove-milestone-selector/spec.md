@@ -49,6 +49,10 @@ New evidence from an adversarial review and a verified production check: long sa
 - **Q26** (refines Q8). Quality runs at a 16K window on server-pc, with its preset edited to one slot for the run. The larger tiers are covered by the cost gate only, and that limit is recorded.
 - **Q27** (about Q14). A loss beyond the margin on the switch-mid-save arm reopens Q14 for the user. It does not block removal.
 - **Q28** (corrects Q13). The newest two memories outlast the opening, as today.
+- **Q29** (2026-12-19, refines Q8). The simulation gets one server-pc window of about 8 hours, verdicts included. Nothing runs past it.
+- **Q30** (2026-12-19). This test spends no money: no Formamorph AI testing key, no paid judge. Grading runs on server-pc. Preference is report-only, so no user sample is needed.
+- **Q31** (2026-12-19, ticket 03 ruling). Samples are one-turn forks from each checkpoint, not played chains. Q6's 3-point margin stays the bar. Where the sample size cannot resolve it, the verdict says which bound was reached. A primary whose bound falls short of -3 only because of the sample width reads "unresolved", not fail, and goes to the user. The A/A arm runs at half size, and its void rule is "contains 0". The pilot runs noir only, with keep, today, drop and `mute`. Grader checks hand-read 10 items per measure, to keep Claude usage low (ticket 04 ruling).
+- **Q32** (2026-12-19, ticket 04 ruling). The keep-rate stand-in bar checks model fidelity. When the stand-in is production's own model, a miss comes from the script material and does not void the verdict. `today` uses the real 31B verdicts, which kept 23-41%, and the verdict records the gap and the lower bands as limits.
 
 ### The build (carried)
 

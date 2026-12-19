@@ -5,7 +5,7 @@ import path from 'node:path';
 import { defaultNarrationUserPrompt, defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { DEFAULT_MEMORY_LIMIT } from '@/contexts/settingsDefaults';
-import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
+import { buildBandedHistory, historyReserve, type BandTurn } from '@/lib/turnBanding';
 import type { Pins } from './memory-frozen-selector';
 
 export interface Check {
@@ -98,7 +98,8 @@ export const bandTurn = (i: number, action: string, narration: string, summary: 
 export type Trimming = 'old' | 'new';
 /** `shipped` sends the current turn inside the app's narration user message; history keeps the bare action. */
 export type UserMessage = 'bare' | 'shipped';
-export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins; ranking?: Ranking; user?: UserMessage }
+/** `hosted` holds the window to the prompt alone, as Formamorph AI's requests do. */
+export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins; ranking?: Ranking; user?: UserMessage; hosted?: boolean }
 export interface StoryRequest {
   messages: Msg[]; bandIds: string[];
   /** Memories the arm chose, and how many of them the window or the limit left out. */
@@ -107,12 +108,12 @@ export interface StoryRequest {
 
 /** The narration request over `turns` without the memories in `drop`. */
 export function storyRequest(system: string, turns: BandTurn[], drop: Set<string> | null, action: string, options: RequestOptions = {}): StoryRequest {
-  const { window = CONTEXT, trimming = 'old', pins = {}, ranking, user = 'bare' } = options;
+  const { window = CONTEXT, trimming = 'old', pins = {}, ranking, user = 'bare', hosted = false } = options;
   const current = user === 'shipped' ? fill(defaultNarrationUserPrompt, [['PLAYER ACTION', action]]) : action;
   if (ranking && trimming === 'new') throw new Error('the new trimming has no ranked form');
   const ridden = ranking?.weights ? turns.map((t) => ({ ...t, importance: ranking.weights!.get(t.turnId!) })) : turns;
   const bandWithout = (out: Set<string>) => buildBandedHistory({
-    turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + current.length), maxTokens: MAX_TOKENS,
+    turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + current.length), ...historyReserve(hosted, MAX_TOKENS),
     verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: out,
     relevanceScores: ranking?.scores ?? null, memoryLimit: ranking ? DEFAULT_MEMORY_LIMIT : null, memoryPriority: ranking ? 1 : 0, stickyIds: ranking?.sticky ?? null,
   });
