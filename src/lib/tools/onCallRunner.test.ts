@@ -2,13 +2,17 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'react-toastify';
 import { onCallRunner } from './onCallRunner';
 import { createOutsideActions } from '@/lib/gameActions/outsideActions';
 import { statCodeTurnOf } from '@/test/statCodeTurnFixture';
 import { yieldAfterRun } from '@/test/chainPace';
+import { crashSandboxOnRun } from '@/test/sandboxCrash';
 import type { StatCodeOwners } from '@/lib/statCodeTraits';
 import type { PlayerStat, Tool } from '@/types';
+
+vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 
 const tool: Tool = {
   id: 'look', name: 'look', description: '', params: [], handler: { kind: 'script', code: 'return "seen";' }, emptyResult: 'nothing', offeredTo: [],
@@ -50,5 +54,24 @@ describe('an On Call run and the player’s panel actions (Q6)', () => {
     expect(outcome.reply.text).toBe('nothing');
     expect(t.landed).toHaveLength(0);
     expect(t.outside.held()).toBe(false);
+  });
+});
+
+describe('an On Call run whose sandbox Worker crashes', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('lands nothing, answers the empty result, tells the player, and releases the panel actions', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const crash = crashSandboxOnRun(1);
+    try {
+      const t = runner(() => {}, () => false);
+      const outcome = await t.call();
+      expect(outcome.reply.text).toBe('nothing');
+      expect(t.landed).toHaveLength(0);
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(t.outside.held()).toBe(false);
+    } finally {
+      crash.restore();
+    }
   });
 });

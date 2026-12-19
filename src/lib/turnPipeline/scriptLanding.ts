@@ -33,7 +33,7 @@ import type { GateStats } from '@/lib/traitGates';
 import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import { replayOutputRun } from '@/lib/outputRun';
 import { markLanding } from '@/lib/devScriptSlices';
-import { isChainStopped } from '@/lib/scriptChainPace';
+import { reportChainFailure } from '@/lib/chainFailure';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { PlayState } from '@/lib/playReads';
@@ -680,7 +680,7 @@ export async function replayQuietly(
     result = await executeReplayRun(run, { ...runInput, ...(!steps.asksPlayer && { prompts: silentPrompts }) });
     left = run.writtenBy(result);
   } catch (error) {
-    if (!isChainStopped(error)) console.error("Error processing stat code:", error);
+    reportChainFailure("Error processing stat code:", error);
     return null;
   }
   try {
@@ -838,7 +838,7 @@ export async function runScriptRun(at: ScriptLanding, run: ScriptAssembly, how: 
       if (stopped()) return null;
       return landScriptRun(at, run, result, { mode });
     } catch (error) {
-      if (!isChainStopped(error)) console.error("Error processing stat code:", error);
+      reportChainFailure("Error processing stat code:", error);
       return null;
     } finally {
       marked?.();

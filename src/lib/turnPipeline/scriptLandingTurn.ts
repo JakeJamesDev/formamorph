@@ -27,7 +27,7 @@ import {
   type ScriptLandingContext, type TurnCodeState,
 } from './scriptLanding';
 import type { EntityStatValues, PlayerStat } from '@/types';
-import { isChainStopped } from '@/lib/scriptChainPace';
+import { landsNothing } from '@/lib/chainFailure';
 
 /** What one stat-code run left for the Turn Landing. */
 export interface StatCodeLanding {
@@ -167,10 +167,8 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     if (!run || signal?.aborted) return { written: saved.base };
     const play = context.playSignal();
     const stop = () => !!signal?.aborted || !context.mounted() || play.aborted;
-    const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes, stop }).catch((error: unknown) => {
-      if (isChainStopped(error)) return null;
-      throw error;
-    });
+    const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes, stop })
+      .catch(landsNothing('Error processing stat code:'));
     if (!result || signal?.aborted) return { written: saved.base };
     const landed = landScriptRun(landing, run, result, { mode });
     // The After batch starts from the run's Effect settle too, as the live batch reads it from the store (Q29).

@@ -4,7 +4,8 @@ import type { SentenceRewrite } from './aiRequest/narrationRewrite';
 import { filledScriptsAt } from './scripts';
 import { noticeHost, silentPrompts } from './scriptPrompts';
 import type { ScriptImageTell } from './scriptTells';
-import { isChainStopped } from './scriptChainPace';
+import { landsNothingOn, reportChainFailure } from './chainFailure';
+import { isSandboxFailed } from './scriptSandbox';
 import {
   afterRun, chainedResult, runStatCodeTurn, timingStartOf, withSwitchRuns, type ReplayedTrigger, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from './statCodeTurn';
@@ -62,6 +63,8 @@ export function openOutputRun(
   let shows: readonly ScriptImageTell[] = [];
   // Bumped on a retract, so a sentence run that was in progress then leaves no write.
   let round = 0;
+  // The round a failed sandbox stopped: its sentences stay as streamed, and it lands nothing.
+  let failedRound: number | null = null;
 
   const listener: NarrationListener = (event) => {
     if (event.type !== 'retract') return;
@@ -76,6 +79,7 @@ export function openOutputRun(
 
   const rewrite: SentenceRewrite = async (sentence, { index, full, earlier }) => {
     const mine = round;
+    if (failedRound === mine) return sentence;
     const shown = Math.min(released(), earlier.length);
     const narration = { sentence, full, index, sent: earlier.slice(0, shown), buffered: earlier.slice(shown) };
     // A show keeps its image when its script later fails, as a tell does (Q25).
@@ -90,7 +94,12 @@ export function openOutputRun(
     try {
       step = await runStatCodeTurn({ ...now, timing: 'output', narration, triggers: triggers?.(), timingStart: began, prompts, stop: retracted });
     } catch (error) {
-      if (isChainStopped(error)) return sentence;
+      if (isSandboxFailed(error) && mine === round) {
+        failedRound = mine;
+        steps.length = 0;
+        reportChainFailure('Error running During AI Output scripts:', error);
+      }
+      if (landsNothingOn(error)) return sentence;
       throw error;
     }
     if (retracted()) return sentence;
@@ -103,7 +112,7 @@ export function openOutputRun(
     return step.sentence ?? sentence;
   };
 
-  const result = (): StatCodeTurnResult | null => (steps.length ? chainedResult(start, steps, now) : null);
+  const result = (): StatCodeTurnResult | null => (steps.length && failedRound !== round ? chainedResult(start, steps, now) : null);
   const landing = async (): Promise<StatCodeTurnResult | null> => {
     const ran = result();
     return ran && withSwitchRuns(start, ran);

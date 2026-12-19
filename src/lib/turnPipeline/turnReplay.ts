@@ -42,7 +42,7 @@ import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook
 import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type StatRerollEffects, type TurnLanding } from './turnLanding';
 import type { DraftLanding, LandStep, LandTarget } from './landTarget';
 import { optionFollowingTarget, type RunningTurn, type RunningTurnEnd } from './runningTurn';
-import { isChainStopped } from '@/lib/scriptChainPace';
+import { landsNothing } from '@/lib/chainFailure';
 import type {
   AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
   RuntimeItem, WeatherKind, WorldOptionValues,
@@ -680,10 +680,7 @@ async function replayLandedToAfter(
     }, startRun(over, over.globalStats ?? stats, 'before', { deltaHours: 0, elapsedHours: port.runClock(), calendar }));
     // Executed and landed apart, so a run that throws fails the re-roll as the live call did.
     const called = call && await executeReplayRun(call, { prompts: land.callPrompts, replayed: [write], triggersOnly: true, stop: () => signal.aborted })
-      .catch((error: unknown) => {
-        if (isChainStopped(error)) return null;
-        throw error;
-      });
+      .catch(landsNothing('Error processing stat code:'));
     if (signal.aborted) return null;
     if (!call || !called) continue;
     const landed = landScriptRun(port.script, call, called, { mode: 'replay' });

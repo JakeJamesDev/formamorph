@@ -84,7 +84,7 @@ describe('the slice recorder', () => {
     expect(record.slices[0].runs).toBe(1);
   });
 
-  it('takes the wait on the player out of the evaluation time and the host time, for the chain it waits in', () => {
+  it('takes the wait on the player out of the host time, for the chain it waits in', () => {
     const { recorder, at } = recorderAt();
     const before = recorder.begin('before');
     const other = recorder.begin('after');
@@ -97,7 +97,7 @@ describe('the slice recorder', () => {
     wait();
     host();
     at(50);
-    before.evaluated(50);
+    before.evaluated(10);
     other.evaluated(5);
     before.end();
     other.end();

@@ -30,8 +30,8 @@ function autoAnswerPrompts(store: ScriptPromptStore): Answering {
       count += 1;
     }
   };
-  // The store notifies while it closes a prompt; answer after it settles.
-  const unsubscribe = store.subscribe(() => queueMicrotask(() => { if (!stopped) answerOpen(); }));
+  // Answered in a later task, as a player's click arrives.
+  const unsubscribe = store.subscribe(() => setTimeout(() => { if (!stopped) answerOpen(); }, 0));
   answerOpen();
   return {
     stop: () => {

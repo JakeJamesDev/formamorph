@@ -36,6 +36,11 @@ export class WorkerTimeoutError extends Error {
   }
 }
 
+/** The worker died or never started: its `error` event fired, or constructing it threw. Every pending request fails with it. */
+export class WorkerFailedError extends Error {
+  override name = 'WorkerFailedError';
+}
+
 export function createWorkerClient(createWorker: () => Worker) {
   const pendingRequests = new Map<string, PendingRequest>();
   let workerInstance: Worker | null = null;
@@ -93,7 +98,7 @@ export function createWorkerClient(createWorker: () => Worker) {
       // leaves the worker itself healthy, so that one keeps the instance.
       workerInstance.addEventListener('error', (event) => {
         const reason = event.message || i18n.t(($) => $.shared.workerClient.failedToLoad);
-        failAll(() => new Error(reason), true);
+        failAll(() => new WorkerFailedError(reason), true);
       });
       workerInstance.addEventListener('messageerror', () => {
         const reason = i18n.t(($) => $.shared.workerClient.unreadableMessage);
@@ -114,8 +119,14 @@ export function createWorkerClient(createWorker: () => Worker) {
   ): Promise<unknown> =>
     new Promise((resolve, reject) => {
       const id = randomUUID();
+      let worker: Worker;
       try {
-        const worker = getWorker();
+        worker = getWorker();
+      } catch (error) {
+        reject(new WorkerFailedError(error instanceof Error ? error.message : String(error)));
+        return;
+      }
+      try {
         const request: PendingRequest = { resolve, reject, onProgress, timeoutMs };
         pendingRequests.set(id, request);
         worker.postMessage({ ...payload, id }, transfer);
@@ -125,6 +136,9 @@ export function createWorkerClient(createWorker: () => Worker) {
         reject(error as Error);
       }
     });
+
+  /** Post `payload` with no reply awaited, such as an answer to a request the worker is waiting on. */
+  const send = (payload: Record<string, unknown>) => { getWorker().postMessage(payload); };
 
   /** Terminate the worker and reject any in-flight requests (e.g. on teardown). */
   const terminate = () => {
@@ -139,5 +153,5 @@ export function createWorkerClient(createWorker: () => Worker) {
   /** Whether the worker of the last request still lives. An `error` or a timeout stops it, and what it held is gone. */
   const isRunning = () => workerInstance !== null;
 
-  return { run, terminate, isRunning };
+  return { run, send, terminate, isRunning };
 }

@@ -87,7 +87,7 @@ describe('executeStatCode', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const res = await executeStatCode('console.log("hello", 5); return 1;', [], makeStat({}));
     expect(res).toEqual({ value: 1, error: null });
-    expect(log).toHaveBeenCalledWith('hello', 5);
+    expect(log).toHaveBeenCalledWith('Console output:', 'hello 5\n');
   });
 });
 
@@ -162,7 +162,8 @@ describe('executeStatCode self and turn inputs', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const res = await executeStatCode(`console.log(JSON.stringify(${target}.delta));`, stats, me, { readings });
     expect(res.error).toBeNull();
-    return JSON.parse(String(log.mock.calls[0]?.[0]));
+    // The main thread logs the run's whole output under one label.
+    return JSON.parse(String(log.mock.calls[0]?.[1]));
   };
   const zero = { value: 0, min: 0, max: 0, regen: 0 };
 

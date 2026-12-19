@@ -67,6 +67,21 @@ describe('executeStatCode on the async engine', () => {
     expect(asked).toEqual([{ kind: 'tell', text: 'One' }, { kind: 'toast', text: 'Two' }, { kind: 'tell', text: 'Three' }]);
   });
 
+  it('posts tells, toasts and shows one-way on the async engine too, in call order with its prompts', async () => {
+    // Notices never settle: a run that waited on one would never end. The confirm answers.
+    const asked: ScriptPromptRequest[] = [];
+    const prompts: ScriptPromptHost = {
+      prompt: (request) => {
+        asked.push(request);
+        return request.kind === 'confirm' ? Promise.resolve(true as never) : new Promise(() => {});
+      },
+    };
+    const code = `player.tell('One'); const sure = player.confirm('Sure?'); player.toast('Two'); return sure ? 6 : 0;`;
+    await expect(executeStatCode(code, [], makeStat({}), { prompts })).resolves.toEqual({ value: 6, error: null });
+    expect(engineRan()).toBe('async');
+    expect(asked).toEqual([{ kind: 'tell', text: 'One' }, { kind: 'confirm', question: 'Sure?' }, { kind: 'toast', text: 'Two' }]);
+  });
+
   it('keeps the async engine for a Script that reaches player any other way', async () => {
     const { prompts } = host(() => true);
     for (const code of ["player.tell('Hi'); const p = player; return p.confirm('Sure?') ? 1 : 0;", "player.tell('Hi'); return player['confirm']('Sure?') ? 1 : 0;"]) {

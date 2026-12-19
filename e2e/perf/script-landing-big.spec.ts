@@ -5,8 +5,9 @@ import { openApp } from '../app';
  * The Script Chain on the generated few-huge-Scripts world (`scriptLandingBig`): two turns against the mock endpoint, a
  * fixed reply of K sentences, and a dev hook that answers each prompt. For the second turn it prints the runs per Timing,
  * program sizes and per-run evaluation times, the longest slice, the During AI Output runs, the long tasks and the largest
- * frame gap over each landing. It gates none of the main-thread numbers (Q10, Q16); it fails when a count or a per-run
- * time leaves its stated target, or a prompt goes unanswered.
+ * frame gap over each landing. It fails when any slice of the second turn's Script Chains, During AI Output runs
+ * included, passes 50 ms (Q10, Q16), when a count, the Scripts' source size or a per-run time leaves its stated target, or a
+ * prompt goes unanswered.
  *
  *   $env:E2E_PERF = '1'; npx playwright test e2e/perf/script-landing-big.spec.ts --project=desktop
  *
@@ -26,12 +27,15 @@ const REPLY = Array.from({ length: K }, (_, i) => `The forest holds still for st
 /** Stated targets: runs per Timing, and the per-run evaluation time in ms, ±25% around each range. */
 const BAND = 0.25;
 const TARGETS = {
-  before: { runs: 6, evalMs: [35, 211] },
-  after: { runs: 8, evalMs: [13, 74] },
+  // Low ends and Before's high end from post-diet runs: Before 18 and 224–269 ms, After 7 ms.
+  before: { runs: 6, evalMs: [18, 270] },
+  after: { runs: 8, evalMs: [7, 74] },
   output: { runs: K, evalMs: [59, 77] },
 } as const;
-/** Every program holds the preludes and the world's data, so none falls below this. */
-const MIN_PROGRAM_KB = 287;
+/** The Scripts' summed source size before any diet: 2540 KB today, floored with ticket 04's margin. */
+const MIN_SOURCE_KB = 2450;
+/** The longest uninterrupted stretch a Script Chain or a During AI Output run may hold the main thread for. */
+const SLICE_GATE_MS = 50;
 /** The Scripts that wait on the player each turn: 2 Before, 4 After. */
 const PROMPTS_PER_TURN = 6;
 
@@ -131,7 +135,7 @@ test.describe('Script Chain on the few-huge-Scripts world', () => {
     test.skip(testInfo.project.name !== 'desktop', 'One viewport is enough for a main-thread measure');
   });
 
-  test('two turns: runs, program sizes, evaluation times and the During AI Output runs', async ({ page }) => {
+  test('two turns: no slice of the second passes 50 ms, and runs, Script source size and evaluation times hold their targets', async ({ page }) => {
     test.setTimeout(240_000);
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
@@ -153,6 +157,8 @@ test.describe('Script Chain on the few-huge-Scripts world', () => {
       expect(turn.answered).toBe(PROMPTS_PER_TURN);
     }
     expect(problems).toEqual([]);
+    const sourceKb = await page.evaluate(() => (window as unknown as { __fmDev: { scriptSourceKb(): number } }).__fmDev.scriptSourceKb());
+    expect(sourceKb, 'Script source').toBeGreaterThanOrEqual(MIN_SOURCE_KB);
     for (const [timing, target] of Object.entries(TARGETS)) {
       const runs = runsOf(second, timing);
       expect(runs.length, `${timing} runs`).toBe(target.runs);
@@ -160,8 +166,11 @@ test.describe('Script Chain on the few-huge-Scripts world', () => {
       for (const run of runs) {
         expect(run.evalMs, `${timing} evaluation`).toBeGreaterThanOrEqual(low * (1 - BAND));
         expect(run.evalMs, `${timing} evaluation`).toBeLessThanOrEqual(high * (1 + BAND));
-        expect(run.programBytes / 1024, `${timing} program`).toBeGreaterThanOrEqual(MIN_PROGRAM_KB);
       }
+      const slices = second.chains.filter((chain) => chain.timing === timing).flatMap((chain) => chain.slices.map((slice) => slice.ms));
+      expect(Math.max(0, ...slices), `${timing} longest slice`).toBeLessThanOrEqual(SLICE_GATE_MS);
     }
+    const others = second.chains.filter((chain) => !(chain.timing in TARGETS)).flatMap((chain) => chain.slices.map((slice) => slice.ms));
+    expect(Math.max(0, ...others), 'other chains longest slice').toBeLessThanOrEqual(SLICE_GATE_MS);
   });
 });

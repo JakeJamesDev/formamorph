@@ -11,7 +11,7 @@ const WORKER_GLOBALS = [
 ];
 
 // The workers that import wide parts of the app. A module that reads `document` at load kills one on start.
-it.each(['./testBench/benchWorker.ts', './jsonFileWorker.ts'])('%s loads in a worker scope with no document', async (path) => {
+it.each(['./testBench/benchWorker.ts', './jsonFileWorker.ts', './sandboxWorker.ts'])('%s loads in a worker scope with no document', async (path) => {
   const entry = fileURLToPath(new URL(path, import.meta.url));
   const result = await build({
     configFile: false,

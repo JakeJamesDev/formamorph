@@ -129,6 +129,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The game no longer stops while a turn's Scripts run, in worlds with many Scripts.** The avatar keeps moving. Stat edits and item actions you make meanwhile wait for the Scripts, then apply in the order you clicked.
     - **Turns now end sooner in worlds with many Scripts.** In a world of many small Scripts, they run in about half the time. A Script that only shows you a message or a picture runs faster too.
     - **Scripts now run faster in worlds with many stats.** Each Script loads only the stats its code names. In a large test world, After the AI Scripts took half the time.
+    - **The game no longer stalls while a world's large Scripts run, and narration streams without stutter.** Scripts now run in the background, so the avatar keeps moving even in worlds with a few very large Scripts. If Scripts stop partway, a message says so, and the story stays.
   - **Avatars:**
     - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.

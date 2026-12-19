@@ -49,7 +49,7 @@ export interface ChainSlices {
   hostCall(): () => void;
   /** A wait on the player's answer, inside a host call; call the result when it returns. */
   waitCall(): () => void;
-  /** One finished evaluation; `evalMs` still holds the waits, which the record takes out. */
+  /** One finished evaluation, without its waits on the player; the record takes those waits out of the host time. */
   evaluated(evalMs: number): void;
   /** A wait for an engine to load. */
   engineLoad(ms: number): void;
@@ -141,7 +141,7 @@ export function createSliceRecorder({ now = () => performance.now(), probe = fal
       evaluated(evalMs) {
         chain.touch();
         const waitMs = pendingWaitMs;
-        record.runs.push({ programBytes: pendingBytes, evalMs: evalMs - waitMs, hostMs: Math.max(0, pendingHostMs - waitMs), waitMs });
+        record.runs.push({ programBytes: pendingBytes, evalMs, hostMs: Math.max(0, pendingHostMs - waitMs), waitMs });
         pendingHostMs = 0;
         pendingWaitMs = 0;
         if (open) open.runs += 1;

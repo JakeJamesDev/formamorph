@@ -32,7 +32,7 @@ import { commitGatedTraits, commitItemInstances, settleLive, writeTraitState } f
 import { landed, type LandStep } from './landTarget';
 import { landOnLatestTurn } from './latestTurnLanding';
 import { chainedTurn, holdingActions } from './landingChain';
-import { isChainStopped } from '@/lib/scriptChainPace';
+import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
 import type { MemoryRowChange } from '@/lib/memoryUndo';
 import type { WeatherChange } from '@/lib/weather';
 import type { BodyPick, Effect, Item, ItemInstance, PlayerStat } from '@/types';
@@ -175,7 +175,7 @@ export async function fireSwitchRuns(
       if (!result || stopped()) return;
       at.target.land((step) => landOnLatest(at, step, landBetweenTurnsRun(at, step, run, result, totals), reroll));
     } catch (error) {
-      if (!isChainStopped(error)) console.error("Error processing stat code:", error);
+      reportChainFailure("Error processing stat code:", error);
     }
   });
 }
@@ -244,7 +244,7 @@ export async function runItemEventRuns(at: ScriptLanding, events: readonly ItemS
       const unequips = await landItemRun(at, run, ran, start, totals, reroll);
       if (unequips.length) await runItemEventRuns(at, unequips, totals, depth + 1);
     } catch (error) {
-      if (!isChainStopped(error)) console.error("Error running item scripts:", error);
+      reportChainFailure("Error running item scripts:", error);
     }
   });
 }
@@ -296,8 +296,9 @@ async function tickRuns(
       const unequips = await landItemRun(at, run, ran, start, totals, reroll);
       if (unequips.length) await runItemEventRuns(at, unequips, totals);
     } catch (error) {
-      if (isChainStopped(error)) return;
-      console.error("Error running Each Turn scripts:", error);
+      reportChainFailure("Error running Each Turn scripts:", error);
+      // A stop or a failed sandbox lands no later tick.
+      if (landsNothingOn(error)) return;
     }
   }
 }

@@ -6,7 +6,7 @@ import type { Tool } from '@/types';
 import { runStatCodeTurn, type StatCodeTurn, type StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { ToolArgs } from './toolRunner';
 import type { OnCallOutcome, OnCallRunner } from './worldToolTurn';
-import { isChainStopped } from '@/lib/scriptChainPace';
+import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
 
 /** One run's turn, and how its result applies to live state. */
 export interface OnCallRun {
@@ -32,8 +32,11 @@ export function onCallRunner(prepare: () => OnCallRun): OnCallRunner {
       const { triggerWrites: writes } = result;
       return { reply: { text: reply.text?.trim() ? reply.text : tool.emptyResult }, ...(writes ? { writes } : {}) };
     } catch (error) {
-      // A stopped chain lands nothing; the request it answers has stopped too.
-      if (isChainStopped(error)) return { reply: { text: tool.emptyResult } };
+      // A stopped chain lands nothing; the request it answers has stopped too. A failed sandbox lands nothing as well.
+      if (landsNothingOn(error)) {
+        reportChainFailure('Error running an On Call Tool:', error);
+        return { reply: { text: tool.emptyResult } };
+      }
       throw error;
     } finally {
       release?.();

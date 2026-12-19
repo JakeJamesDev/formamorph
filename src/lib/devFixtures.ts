@@ -624,8 +624,11 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       ]);
       registerDevHook('autoAnswerPrompts', (on: boolean = true) => setAutoAnswer(on));
       registerDevHook('answeredPrompts', answeredPrompts);
+      const built = devScriptLandingBigWorld(world.default as unknown as World, WHITE_ROOM_ID);
+      // The Scripts' source as authored, which no diet changes.
+      registerDevHook('scriptSourceKb', () => (built.scripts ?? []).reduce((sum, script) => sum + script.code.length, 0) / 1024);
       return {
-        world: devScriptLandingBigWorld(world.default as unknown as World, WHITE_ROOM_ID),
+        world: built,
         save: save.default as unknown as SaveObject,
         saveName: 'DEV: Script Landing Few Huge Scripts',
       };

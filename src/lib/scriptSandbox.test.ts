@@ -4,7 +4,9 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DataSlots } from './sandboxRules';
-import { runInSandbox, type SandboxEngine, type SandboxHooks, type SandboxResult, type SandboxValue } from './scriptSandbox';
+import {
+  InProcessSandboxWorker, isSandboxFailed, runInSandbox, setSandboxWorker, type SandboxEngine, type SandboxHooks, type SandboxResult, type SandboxValue,
+} from './scriptSandbox';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -37,11 +39,14 @@ describe('the run budget', () => {
     expect(await runAfterSlowCall(engine, 'slowHost()', () => {})).toEqual({ timedOut: false, value: { type: 'string', text: 'done' } });
   });
 
-  it.each(ENGINES)('pauses while console.log runs on the %s engine (Q49)', async (engine) => {
-    const result = await runAfterSlowCall(engine, 'console.log("x")', (advance) => {
-      vi.spyOn(console, 'log').mockImplementation(advance);
-    });
-    expect(result).toEqual({ timedOut: false, value: { type: 'string', text: 'done' } });
+});
+
+describe('console output', () => {
+  it.each(ENGINES)('comes back with the result on the %s engine, and the sandbox logs none of it itself', async (engine) => {
+    const logged = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const result = await runInSandbox({ program: 'console.log("a", 1); console.log({ b: 2 }); 0', engine });
+    expect(result.consoleOutput).toBe('a 1\n[object Object]\n');
+    expect(logged).not.toHaveBeenCalled();
   });
 });
 
@@ -170,5 +175,75 @@ describe('the four hook kinds', () => {
     expect(told).toEqual(['a', 'b']);
     expect(itemsOf(result)).toEqual([{ type: 'undefined' }, { type: 'undefined' }]);
     expect(result.hookCalls).toEqual(['tell', 'tell']);
+  });
+});
+
+describe('the channel', () => {
+  it('replies to a sync run while an Asyncify run waits on a prompt, each with its own result', async () => {
+    let answer!: (text: string) => void;
+    let started!: () => void;
+    const asked = new Promise<void>((resolve) => { started = resolve; });
+    const roundTrips = { ask: () => new Promise<string>((resolve) => { answer = resolve; started(); }) };
+    const waiting = runInSandbox({ program: '"waited " + ask("q")', engine: 'async', hooks: { roundTrips } });
+    await asked;
+    const quick = await runInSandbox({ program: '"quick"' });
+    expect(outcome(quick)).toEqual({ type: 'string', text: 'quick' });
+    answer('"yes"');
+    expect(outcome(await waiting)).toEqual({ type: 'string', text: 'waited "yes"' });
+  });
+
+  it('keeps notices and prompts in call order on the async engine', async () => {
+    const seen: string[] = [];
+    const hooks: SandboxHooks = {
+      notify: { tell: (message) => { seen.push(`tell ${message}`); } },
+      roundTrips: { ask: async (request) => { seen.push(`ask ${request}`); return '1'; } },
+    };
+    await runInSandbox({ program: 'tell("a"); ask("b"); tell("c"); ask("d")', engine: 'async', hooks });
+    expect(seen).toEqual(['tell a', 'ask b', 'tell c', 'ask d']);
+  });
+
+  it('throws a round trip that throws or rejects into the Script, which can catch it', async () => {
+    const roundTrips = {
+      ask: () => { throw new Error('no answer'); },
+      confirm: () => Promise.reject(new Error('canceled')),
+    };
+    const program = 'const seen = []; for (const call of [ask, confirm]) { try { call("q"); } catch (e) { seen.push(e.message); } } seen.join("|")';
+    const result = await runInSandbox({ program, engine: 'async', hooks: { roundTrips } });
+    expect(outcome(result)).toEqual({ type: 'string', text: 'no answer|canceled' });
+  });
+
+  it('fails every waiting run as the sandbox failing when the Worker crashes, and the next run starts a fresh one', async () => {
+    const built: InProcessSandboxWorker[] = [];
+    const restore = setSandboxWorker(() => {
+      const worker = new InProcessSandboxWorker();
+      built.push(worker);
+      return worker as unknown as Worker;
+    });
+    try {
+      let crash!: () => void;
+      let answer!: (text: string) => void;
+      const asked = new Promise<void>((started) => { crash = started; });
+      const ask = () => { crash(); return new Promise<string>((resolve) => { answer = resolve; }); };
+      const run = runInSandbox({ program: 'ask("q")', engine: 'async', hooks: { roundTrips: { ask } } });
+      await asked;
+      built[0].fail('out of memory');
+      await expect(run).rejects.toSatisfy(isSandboxFailed);
+      // The player answers the prompt the crash left open: nothing waits, so no Worker starts for it.
+      answer('"late"');
+      await new Promise((settle) => setTimeout(settle, 0));
+      expect(built).toHaveLength(1);
+      expect(outcome(await runInSandbox({ program: '1 + 1' }))).toEqual({ type: 'number', number: 2 });
+      expect(built).toHaveLength(2);
+    } finally {
+      restore();
+    }
+  });
+
+  it('fails as a Script error, not the sandbox failing, when a run cannot cross to the sandbox', async () => {
+    // A function slot no structured clone can carry, which the slot types forbid.
+    const hooks: SandboxHooks = { data: { slots: { answers: [() => 'no clone'] } as unknown as DataSlots } };
+    const error = await runInSandbox({ program: '0', hooks }).catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(Error);
+    expect(isSandboxFailed(error)).toBe(false);
   });
 });

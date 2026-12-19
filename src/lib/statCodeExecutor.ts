@@ -10,7 +10,7 @@ import type { InventoryOp } from './inventory';
 import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
 import { clamp } from './utils';
 import { activeDescriptor } from './statContext';
-import { runInSandbox, type SandboxAnswer, type SandboxEngine, type SandboxHooks, type SandboxValue } from './scriptSandbox';
+import { isSandboxFailed, runInSandbox, type SandboxAnswer, type SandboxEngine, type SandboxHooks, type SandboxValue } from './scriptSandbox';
 import { sliceRecorder } from './devScriptSlices';
 import type { DataAnswer, DataJoin, DataSlots, MoneySettled, RollDraw, ShippedState } from './sandboxRules';
 import type { ScriptMoneyState } from './scriptMoney';
@@ -3046,17 +3046,20 @@ const OUTPUT_PLAYER = [
   `delete globalThis.${SHOW_HOOK};`,
 ].join('\n');
 
-// The host function `player.*` calls with a request as JSON; it answers with the answer as JSON, or throws.
+// The host function a prompt calls with its request as JSON; it answers with the answer as JSON, or throws.
 // The prelude takes it and deletes the global before user code runs.
 const PROMPT_HOOK = '__formamorphPrompt';
+// The host function a tell, toast or show reports to with its request as JSON, at every Timing; it answers nothing.
+const NOTICE_HOOK = '__formamorphNotice';
 
 /** The `player` prelude, after the media prelude. Each call checks its arguments in the VM and sends the host labels
  *  only: `ask` answers with option indexes, so a value never leaves the VM. A bad `show` fails the run (Q19).
- *  `oneWay` calls wait on nothing, for the sync engine. */
+ *  `oneWay` is the sync engine's, where a prompt throws. */
 const playerPrelude = (oneWay: boolean): string => [
-  `const player = ((prompt, stringify, parse, isArray, media) => {`,
+  `const player = ((prompt, notice, stringify, parse, isArray, media) => {`,
+  `  const report = (request) => { notice(stringify(request)); };`,
   oneWay
-    ? `  const call = (request) => { if (request.kind === 'confirm' || request.kind === 'ask' || request.kind === 'input') throw new Error('player.' + request.kind + ' needs the async engine'); prompt(stringify(request)); };`
+    ? `  const call = (request) => { throw new Error('player.' + request.kind + ' needs the async engine'); };`
     : `  const call = (request) => parse(prompt(stringify(request)));`,
   `  const text = (name, what, value) => {`,
   `    if (typeof value !== 'string') throw new TypeError('player.' + name + ' needs ' + what + ' as text');`,
@@ -3068,9 +3071,9 @@ const playerPrelude = (oneWay: boolean): string => [
   `    throw new TypeError('player.ask options must be text or { label, value }');`,
   `  };`,
   `  return Object.freeze({`,
-  `    tell: (message) => { call({ kind: 'tell', text: text('tell', 'a message', message) }); },`,
-  `    toast: (message) => { call({ kind: 'toast', text: text('toast', 'a message', message) }); },`,
-  `    show: ${SHOW_CALL}((request) => { call(request); }, stringify, isArray, media),`,
+  `    tell: (message) => { report({ kind: 'tell', text: text('tell', 'a message', message) }); },`,
+  `    toast: (message) => { report({ kind: 'toast', text: text('toast', 'a message', message) }); },`,
+  `    show: ${SHOW_CALL}(report, stringify, isArray, media),`,
   `    confirm: (question) => call({ kind: 'confirm', question: text('confirm', 'a question', question) }),`,
   `    ask: (question, options, settings) => {`,
   `      const list = isArray(options) ? options.map(option) : [];`,
@@ -3084,8 +3087,9 @@ const playerPrelude = (oneWay: boolean): string => [
   `      ...(placeholder === undefined ? {} : { placeholder: text('input', 'a placeholder', placeholder) }),`,
   `    }),`,
   `  });`,
-  `})(globalThis.${PROMPT_HOOK}, JSON.stringify, JSON.parse, Array.isArray, ${MEDIA});`,
+  `})(globalThis.${PROMPT_HOOK}, globalThis.${NOTICE_HOOK}, JSON.stringify, JSON.parse, Array.isArray, ${MEDIA});`,
   `delete globalThis.${PROMPT_HOOK};`,
+  `delete globalThis.${NOTICE_HOOK};`,
 ].join('\n');
 
 /** One prelude group of a run's program. */
@@ -3224,8 +3228,8 @@ export const executeStatCode = async (
     const notify: Record<string, (message: string) => void> = {
       // A During AI Output show waits on nothing, so the sync engine hands it to the host and runs on.
       ...(narration && { [SHOW_HOOK]: (request) => { void prompts.prompt(JSON.parse(request) as ScriptPromptRequest); } }),
-      ...(oneWay && {
-        [PROMPT_HOOK]: (request) => { void Promise.resolve(prompts.prompt(JSON.parse(request) as ScriptPromptRequest)).catch(() => undefined); },
+      ...(playerRun && {
+        [NOTICE_HOOK]: (request) => { void Promise.resolve(prompts.prompt(JSON.parse(request) as ScriptPromptRequest)).catch(() => undefined); },
       }),
     };
     const roundTrips: Record<string, (request: string) => Promise<SandboxAnswer>> = engine === 'sync' ? {} : {
@@ -3503,6 +3507,8 @@ export const executeStatCode = async (
     if (returned.type === 'number') return settled(returned.number);
     return settled(Object.is(written.number, selfData.value) ? null : written.number);
   } catch (error) {
+    // A failed sandbox is no Script's error: it stops the whole landing.
+    if (isSandboxFailed(error)) throw error;
     console.error('Error in executeStatCode:', error);
 
     // Provide more detailed error information

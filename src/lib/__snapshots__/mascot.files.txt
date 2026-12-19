@@ -73,6 +73,7 @@ src/lib/canvasEdgePath.ts
 src/lib/carriedBinding.ts
 src/lib/cascadeReason.ts
 src/lib/catalogKinds.ts
+src/lib/chainFailure.ts
 src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
 src/lib/chipValues/chipScene.ts
@@ -376,6 +377,7 @@ src/lib/routineTime.ts
 src/lib/runtimeCharacters.ts
 src/lib/sandboxMedia.ts
 src/lib/sandboxRules.ts
+src/lib/sandboxRunner.ts
 src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
 src/lib/sceneImages.ts

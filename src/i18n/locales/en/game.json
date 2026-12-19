@@ -6060,7 +6060,8 @@
     },
     "ownerAndTiming": "{{owner}} · {{timing}}",
     "replaceCodeTitle": "Replace The Existing Code",
-    "replaceCodeDescription": "This box already has code. Inserting this template overwrites it."
+    "replaceCodeDescription": "This box already has code. Inserting this template overwrites it.",
+    "stopped": "The world's scripts stopped before they finished. Their changes didn't apply."
   },
   "placeholderBlueprints": {
     "ownedName": "{{owner}}'s {{name}}",
