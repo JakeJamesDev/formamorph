@@ -130,17 +130,15 @@ describe('heavy text in the sandbox', () => {
   describe('resolves an entry value (Q54)', () => {
     const resolveEntryValue = (value: string) => value.replace('dusk', 'dawn');
 
-    it('when code reads it, once', async () => {
+    // The values ship with the run (Q8), so each resolves once, read or not.
+    it('once per value when the run ships, however often code reads it', async () => {
       const resolve = vi.fn(resolveEntryValue);
       expect(await read('const e = dictionaries.Lore.entries; return [e.Tides.value, e.Tides.value];', { resolveEntryValue: resolve }))
         .toEqual(['The tide turns at dawn.', 'The tide turns at dawn.']);
-      expect(resolve).toHaveBeenCalledTimes(1);
-    });
-
-    it('never for a value code leaves unread', async () => {
-      const resolve = vi.fn(resolveEntryValue);
+      expect(resolve.mock.calls).toEqual([[TEXT.tides], [TEXT.wreck]]);
+      resolve.mockClear();
       await read('return Object.keys(dictionaries.Lore.entries);', { resolveEntryValue: resolve });
-      expect(resolve).not.toHaveBeenCalled();
+      expect(resolve.mock.calls).toEqual([[TEXT.tides], [TEXT.wreck]]);
     });
 
     it('and leaves the other heavy fields as the host holds them', async () => {

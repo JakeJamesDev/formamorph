@@ -364,15 +364,14 @@ describe('executeStatCode clock', () => {
 
 describe('executeStatCode placeholders', () => {
   const stat = makeStat({ id: 'a', max: 1000 });
-  const entry = (name: string, value: string, roll?: () => string) => phNode(name, value, roll);
+  const entry = (name: string, value: string, rolls?: readonly string[]) => phNode(name, value, rolls);
   const run = (code: string, placeholders: SandboxPlaceholderNode[]) =>
     executeStatCode(code, [stat], stat, { placeholders });
 
-  it('calls the host roll for the entry it hangs off', async () => {
-    const roll = vi.fn(() => 'drawn');
-    await expect(run('return placeholders.Mood.roll() === "drawn" ? 1 : 0;', [entry('Mood', 'calm', roll), entry('Hair', 'red')]))
+  it('draws roll() from the entry it hangs off', async () => {
+    const code = 'return placeholders.Mood.roll() === "drawn" && placeholders.Hair.roll() === "dyed" ? 1 : 0;';
+    await expect(run(code, [entry('Mood', 'calm', ['drawn']), entry('Hair', 'red', ['dyed'])]))
       .resolves.toEqual({ value: 1, error: null });
-    expect(roll).toHaveBeenCalledTimes(1);
   });
 
   it('leaves no trace of the roll hook for the code to reach', async () => {
@@ -564,8 +563,8 @@ describe('executeStatCode traits', () => {
 describe('executeStatCode by placeholder kind', () => {
   const stat = makeStat({ id: 'a', max: 1000 });
   const [wildcard, object] = phMap([
-    { name: 'Mood', value: 'calm', values: ['calm', 'angry'], roll: () => 'calm' },
-    { name: 'Hair', value: ['Grey', 'Long'], roll: () => 'Grey' },
+    { name: 'Mood', value: 'calm', values: ['calm', 'angry'], rolls: ['calm'] },
+    { name: 'Hair', value: ['Grey', 'Long'], rolls: ['Grey'] },
   ]);
   const run = (code: string) => executeStatCode(code, [stat], stat, { placeholders: [wildcard, object] });
 

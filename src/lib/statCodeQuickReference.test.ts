@@ -9,7 +9,7 @@ import { phMap } from '@/test/sandboxPlaceholders';
 import { phValues } from '@/test/placeholderValues';
 import { codeDiagnostics, statCodeDiagnostics, type AnalysisOptions } from './statCodeAnalysis';
 import { executeStatCode, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
-import { scriptMoney } from './scriptMoney';
+import type { ScriptMoneyState } from './scriptMoney';
 import {
   CLOCK_MEMBERS, CURRENCY_FIELDS, EFFECT_FIELDS, ITEM_FIELDS, OPENING_MEMBERS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, SELF_WRITABLE_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, PERSONA_FIELDS, placeholderEntryFields, SANDBOX_GLOBALS, STAT_FIELDS, WORLD_MEMBERS,
   STAT_CODE_SURFACE, TRAIT_ENTRY_FIELDS, scriptSurface,
@@ -98,10 +98,10 @@ const world = {
 };
 // One stat-backed Currency on the persona's own stat, so a pay in the guide's form lands as that stat's write.
 const currency = { id: 'currency', name: 'Currency', backing: { kind: 'stat' as const, statId: 'hero-stat' } };
-const money = () => scriptMoney({
+const money = (): ScriptMoneyState => ({
   currencies: [currency], items: [], itemNames: [], slots: [], placements: [], instances: [], runtimeItems: [],
   stats: { globalStats: [], entityStats: { hero: world.persona.stats.stats.map((s) => ({ ...s, value: 50 })) } },
-  playedIds: ['hero'], statsOn: (_id, list) => list,
+  playedIds: ['hero'],
 });
 // An On or Off Option, so the guide's `= true` form writes it.
 const worldOptions = [{ id: 'option', name: 'Option', type: 'boolean' as const, shownToPlayer: true, midGame: false, default: false }];

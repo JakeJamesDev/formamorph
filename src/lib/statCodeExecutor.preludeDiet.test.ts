@@ -5,10 +5,10 @@
 // The prelude diet's coverage test over one of each surface: every case gives the same result, error text and stack
 // line numbers included, with the diet as without it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BASE, gold, health, money, rage, rook } from '@/test/parityWorld';
-import { executeStatCode, type SandboxEffect, type SandboxMoney, type SandboxMedia, type SandboxMemory, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
+import { BASE, gold, health, money, rage, rook, stock } from '@/test/parityWorld';
+import { executeStatCode, type SandboxEffect, type SandboxMedia, type SandboxMemory, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
 import { dietSettings, PRELUDE_REACH, type DroppableGroup } from './preludeDiet';
-import { scriptMoney } from './scriptMoney';
+import type { ScriptMoneyState } from './scriptMoney';
 import type { Currency, Stat, WorldOption } from '@/types';
 
 const poisoned: SandboxEffect = { id: 'fx-poison', name: 'Poisoned', description: 'Venom.', tags: ['poison'] };
@@ -48,14 +48,14 @@ interface Case {
   /** A case that fails on purpose, in both programs. */
   fails?: true;
   /** The money ledger each run starts fresh from, when the case pays. */
-  ledger?: () => SandboxMoney;
+  ledger?: () => ScriptMoneyState;
 }
 
 const MARKS: Currency = { id: 'marks', name: 'Marks', backing: { kind: 'stat', statId: gold.id } };
 /** A ledger whose Marks are the global Gold stat. */
-const marks = () => scriptMoney({
+const marks = (): ScriptMoneyState => ({
   currencies: [MARKS], items: [], itemNames: [], slots: [], placements: [], instances: [], runtimeItems: [],
-  stats: { globalStats: [{ ...gold, value: 7 }], entityStats: {} }, playedIds: ['mira'], statsOn: (_id, stats) => stats,
+  stats: { globalStats: [{ ...gold, value: 7 }], entityStats: {} }, playedIds: ['mira'],
 });
 
 const world = (name: string, code: string, over?: Partial<StatCodeRunOptions>): Case => ({ name, code, over: { args: {}, ...over } });
@@ -176,6 +176,19 @@ describe('the prelude diet', () => {
     expect((await runCase(byName('writes a stat it never reads'), true)).statWrites).toEqual([expect.objectContaining({ id: gold.id, value: 3 })]);
     expect((await runCase(byName('pays a Currency backed by a global stat it never names'), true)).statWrites)
       .toEqual([expect.objectContaining({ id: gold.id, value: 5 })]);
+  });
+
+  it('builds only the stats the run keeps, in both maps', async () => {
+    // Each stat the host builds looks up its enabled flag, so the lookups name the stats built.
+    const lookups = (seen: Set<string>): Readonly<Record<string, boolean>> =>
+      new Proxy({}, { get: (_target, key) => { if (typeof key === 'string') seen.add(key); return undefined; } });
+    const world = new Set<string>();
+    const own = new Set<string>();
+    const result = await executeStatCode('self.value += 1; return stats.Health.value;', [health, gold], rage,
+      { ...WORLD, enabled: lookups(world), owner: { ...rook, stats: { stats: [rage, stock], enabled: lookups(own) } } });
+    expect(result).toMatchObject({ error: null, value: 40 });
+    expect([...world]).toEqual([health.id]);
+    expect([...own]).toEqual([rage.id]);
   });
 
   it.each(Object.keys(PRELUDE_REACH) as DroppableGroup[])('fails the coverage when %s is dropped from a run that uses it', async (group) => {

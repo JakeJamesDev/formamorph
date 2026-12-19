@@ -1,4 +1,8 @@
+import type { RollDraw } from '@/lib/sandboxRules';
 import type { SandboxPlaceholderNode } from '@/lib/statCodeExecutor';
+
+/** A `roll()` that draws each of `texts` evenly, each resolving to itself. */
+const drawOf = (texts: readonly string[]): RollDraw => ({ values: texts.map((text, i) => ({ id: `v${i}`, text })), resolved: texts });
 
 /**
  * One node of a sandbox `placeholders` map as a test writes it. A spec with no `value` is an owner node,
@@ -12,7 +16,8 @@ export interface PhNodeSpec {
   values?: readonly string[];
   /** Defaults to `value`, a list joined with `", "`. */
   text?: string;
-  roll?: () => string;
+  /** The texts `roll()` draws from, evenly. Defaults to `value`'s first text. */
+  rolls?: readonly string[];
   /** Defaults to `ph:` and the node's path — legible in a write, and deliberately not the name itself, so a
    *  caller that keys the wrong one of the two fails rather than passing by coincidence. */
   id?: string;
@@ -32,15 +37,15 @@ export function phMap(specs: readonly PhNodeSpec[], prefix: readonly string[] = 
       value,
       values: spec.values ?? (Array.isArray(value) ? value : [value]),
       text: spec.text ?? (Array.isArray(value) ? value.join(', ') : value),
-      roll: spec.roll ?? (() => (Array.isArray(value) ? value[0] ?? '' : value)),
+      draw: drawOf(spec.rolls ?? (Array.isArray(value) ? value.slice(0, 1) : [value])),
     };
     return { name: spec.name, path, ...(entry ? { entry } : {}), children: phMap(spec.children ?? [], path) };
   });
 }
 
 /** One top-level Wildcard entry, for a test that needs a map and nothing about its shape. */
-export const phNode = (name: string, value: string | string[], roll?: () => string): SandboxPlaceholderNode =>
-  phMap([{ name, value, roll }])[0];
+export const phNode = (name: string, value: string | string[], rolls?: readonly string[]): SandboxPlaceholderNode =>
+  phMap([{ name, value, rolls }])[0];
 
 const asPath = (at: string | readonly string[]) => (typeof at === 'string' ? [at] : at);
 

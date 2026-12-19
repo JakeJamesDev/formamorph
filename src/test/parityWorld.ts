@@ -4,7 +4,7 @@ import { phValues } from '@/test/placeholderValues';
 import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { codeDictionaries, sandboxDictionaries, sandboxPlaceholders } from '@/lib/statCodePlaceholders';
 import type { SandboxEntity, SandboxItem, SandboxItemInstance, SandboxTrait, StatCodeRunOptions } from '@/lib/statCodeExecutor';
-import { scriptMoney } from '@/lib/scriptMoney';
+import type { ScriptMoneyState } from '@/lib/scriptMoney';
 
 export const stat = (id: string, name: string, value: number): Stat =>
   ({ id, name, type: 'number', description: `${name} text`, min: 0, max: 100, value, regen: 1, descriptors: [] });
@@ -110,7 +110,7 @@ export const CREDITS: Currency = { id: 'credits', name: 'Credits', backing: { ki
 export const funds = (value: number): PlayerStat =>
   ({ id: 'funds', name: 'Funds', type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [] });
 /** One run's money: Mira and Rook hold Credits as a Funds stat. */
-export const money = () => scriptMoney({
+export const money = (): ScriptMoneyState => ({
   currencies: [COIN, CREDITS], items: world.items, itemNames: world.items, slots: [], placements: [], instances: [], runtimeItems: [],
-  stats: { globalStats: [], entityStats: { mira: [funds(50)], rook: [funds(5)] } }, playedIds: ['mira'], statsOn: (_id, stats) => stats,
+  stats: { globalStats: [], entityStats: { mira: [funds(50)], rook: [funds(5)] } }, playedIds: ['mira'],
 });

@@ -7,7 +7,7 @@ import { heldEffectRows } from './modifierSettle';
 import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Stat, Trait } from '@/types';
 import {
   EMPTY_REPLY, executeStatCode, keyedEntities, type EntityTraitWrites, type KeyedEntities, type NarrationInput, type SandboxEntity, type SandboxPlace,
-  type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxMoney, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
+  type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
   type SandboxTurn, type SwitchedTrait, type TraitWrite,
 } from './statCodeExecutor';
 import { bodyDefsOf, bodyReadingOf, type SlotOwner } from './bodies';
@@ -22,7 +22,7 @@ import {
 import { codeEntities, sandboxTraits, worldTraitPlaces, type CodeEntities, type CodeEntity } from './statCodeTraits';
 import { sampleNarration, sampleSwitchedTrait } from './scriptTestSamples';
 import { randomUUID } from './uuid';
-import { scriptMoney } from './scriptMoney';
+import type { ScriptMoneyState } from './scriptMoney';
 import { withLoreToggles } from './loreToggles';
 import { gateSnapshot, gateStatsOf, type TraitRuntimeState, type TraitSwitchEvent, type TraitWorld } from './traitRuntime';
 import { activeStatEnabled } from './traitEffects';
@@ -280,8 +280,8 @@ interface Board {
   currencies: SandboxCurrency[];
   effects: SandboxEffect[];
   heldEffects: Record<string, SandboxHeldEffect[]>;
-  /** A run's money, over the state as it stands at the start of the run. Absent, the world has no Currency. */
-  money?: () => SandboxMoney;
+  /** The state a run's money settles over, as it stands at the start of the run. Absent, the world has no Currency. */
+  money?: ScriptMoneyState;
 }
 
 /** `inPlay` with each owner's Body in force, as `body` reads it. The played entity reads as the played Persona. */
@@ -374,9 +374,9 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
     instances: (state.itemInstances ?? []).filter((instance) => instance.item.kind === 'item' && instance.item.itemId === item.id).map(itemInstance),
   }));
   const currencyList = state.money?.currencies ?? [];
-  const ownerEnabled = new Map((state.owners ?? []).map((owner) => [owner.id, owner.enabled]));
+  const offIn = (enabled: Readonly<Record<string, boolean>> | undefined) => Object.keys(enabled ?? {}).filter((id) => enabled?.[id] === false);
   const played = inPlay.persona.id;
-  const money = currencyList.length ? (): SandboxMoney => scriptMoney({
+  const money = currencyList.length ? {
     currencies: currencyList, items: state.items ?? [], itemNames: (state.items ?? []).map((item) => ({ id: item.id, name: resolve(item.name, null) })),
     slots: state.slots ?? [], placements: state.money?.placements ?? [], instances: state.itemInstances ?? [], runtimeItems: state.runtimeItems ?? [],
     stats: {
@@ -387,8 +387,8 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
       ...(played && played !== PENDING_PERSONA_ID ? [played] : []),
       ...inPlay.entities.filter((entity) => entity.holdsAsPlayer && entity.id !== played).map((entity) => entity.id),
     ],
-    statsOn: (ownerId, stats) => stats.filter((stat) => (ownerId === null ? state.enabled : ownerEnabled.get(ownerId))?.[stat.id] !== false),
-  }) : undefined;
+    statsOff: { world: offIn(state.enabled), owners: Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, offIn(owner.enabled)])) },
+  } satisfies ScriptMoneyState : undefined;
   const authoredEffects = state.effects?.authored ?? [];
   const effectsById = new Map(authoredEffects.map((effect) => [effect.id, effect]));
   const effectName = (effect: Effect) => statCodeName(effect.name, placeholderDefs);
@@ -518,7 +518,7 @@ export function snapshotOf(state: SandboxState, options: SnapshotOptions = {}): 
       ...(itemEvent ? { items: itemEvent.items } : read.items.length && { items: read.items }),
       ...(read.currencies.length && { currencies: read.currencies }),
       ...(read.effects.length && { effects: read.effects, heldEffects: read.heldEffects }),
-      ...(read.money && { money: read.money() }),
+      ...(read.money && { money: read.money }),
       ...(read.bodyDefs.length && { bodies: read.bodyDefs }),
       ...(state.media && { media: state.media }),
       ...(state.weather && { weather: state.weather }),

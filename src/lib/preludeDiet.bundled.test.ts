@@ -5,8 +5,7 @@
 // The prelude diet's coverage over every bundled world: the Test Bench runs each world's Scripts, and each run
 // goes twice, with the diet and without, under one seed and one placeholder pick.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SandboxMoney, StatCodeResult } from './statCodeExecutor';
-import type { ScriptMoneyState } from './scriptMoney';
+import type { StatCodeResult } from './statCodeExecutor';
 import { benchSnapshotOf, checkScripts } from './testBench/scriptCheck';
 import type { RuleWorld } from './testBench/rules';
 import type { ScriptRunUnit } from './sandboxSnapshot';
@@ -16,26 +15,11 @@ import { hasCode } from './scripts';
 
 const seen = vi.hoisted(() => ({
   runs: [] as { code: string; full: StatCodeResult; diet: StatCodeResult }[],
-  money: new WeakMap<object, unknown>(),
 }));
-
-// Each ledger remembers its state, so the second run of a pair starts from the same balances.
-vi.mock(import('./scriptMoney'), async (importOriginal) => {
-  const real = await importOriginal();
-  return {
-    ...real,
-    scriptMoney: (state: ScriptMoneyState) => {
-      const money = real.scriptMoney(state);
-      seen.money.set(money, state);
-      return money;
-    },
-  };
-});
 
 vi.mock(import('./statCodeExecutor'), async (importOriginal) => {
   const real = await importOriginal();
   const { dietSettings } = await import('./preludeDiet');
-  const { scriptMoney } = await import('./scriptMoney');
   // The host's placeholder rolls draw from Math.random; each run of a pair draws the same sequence.
   const pinRandom = () => {
     let state = 7;
@@ -48,22 +32,19 @@ vi.mock(import('./statCodeExecutor'), async (importOriginal) => {
     ...real,
     executeStatCode: async (...[code, stats, stat, options = {}]: Parameters<typeof real.executeStatCode>) => {
       const pinned = { ...options, randomSeed: options.randomSeed ?? [7, 7, 7, 7] };
-      const fork = (money: SandboxMoney | undefined) => {
-        const state = money && seen.money.get(money);
-        return state ? { money: scriptMoney(state as ScriptMoneyState) } : {};
-      };
-      const runWith = async (diet: boolean, over: object) => {
+      // Each run starts its own ledger from the shipped money state, so both runs of a pair start from the same balances.
+      const runWith = async (diet: boolean) => {
         Object.assign(dietSettings, { diet, statDiet: diet });
         pinRandom();
         try {
-          return await real.executeStatCode(code, stats, stat, { ...pinned, ...over });
+          return await real.executeStatCode(code, stats, stat, pinned);
         } finally {
           vi.mocked(Math.random).mockRestore();
           Object.assign(dietSettings, { diet: true, statDiet: true });
         }
       };
-      const full = await runWith(false, fork(options.money));
-      const diet = await runWith(true, {});
+      const full = await runWith(false);
+      const diet = await runWith(true);
       seen.runs.push({ code, full, diet });
       return diet;
     },

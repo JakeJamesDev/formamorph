@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { executeStatCode, type SandboxEntity, type SandboxItem, type StatCodeRunOptions } from './statCodeExecutor';
-import { scriptMoney, type ScriptMoneyState } from './scriptMoney';
+import type { ScriptMoneyState } from './scriptMoney';
 import type { Currency, Item, ItemInstance, ItemInstanceWhere, PlayerStat, Stat } from '@/types';
 
 const item = (id: string, name: string): Item => ({ id, name, modifiers: [], equipRequires: [], stackable: true });
@@ -36,13 +36,13 @@ const kinds = (currencies: readonly Currency[]) => currencies.map((c) => ({ id: 
 /** A run over a world with one Currency of each backing. The player holds 1 Gold; the Keeper is placed with Copper. */
 function run(code: string, state: Partial<ScriptMoneyState> = {}, over: Partial<StatCodeRunOptions> = {}) {
   const copies = state.instances ?? [moneyInstance('c-gold', 'gold', { kind: 'you' }, 1), moneyInstance('c-copper', 'copper', { kind: 'entity', id: 'e-keeper' }, 3)];
-  const money = scriptMoney({
+  const money: ScriptMoneyState = {
     currencies: [MONEY, CREDITS, GOATS], items, itemNames: items, slots: [],
     placements: [{ id: 'p', source: { kind: 'item', itemId: 'copper' }, where: { kind: 'entity', id: 'e-keeper' }, quantity: 3 }],
     instances: copies, runtimeItems: [], stats: { globalStats: [], entityStats: { 'e-hero': [funds(50)], 'e-keeper': [funds(5)] } },
-    playedIds: ['e-hero'], statsOn: (_id, stats) => stats,
+    playedIds: ['e-hero'],
     ...state,
-  });
+  };
   const sandboxItems: SandboxItem[] = items.map(({ id, name }) => ({
     id, name, instances: copies.filter((c) => c.item.kind === 'item' && c.item.itemId === id).map(sandboxBackingItem),
   }));
@@ -218,10 +218,10 @@ describe('executeStatCode currencies', () => {
 
   it('reads a script’s own `self.value` write in balance', async () => {
     const purse = funds(50);
-    const money = scriptMoney({
+    const money: ScriptMoneyState = {
       currencies: [CREDITS], items, itemNames: items, slots: [], placements: [], instances: [], runtimeItems: [],
-      stats: { globalStats: [purse], entityStats: {} }, playedIds: ['e-hero'], statsOn: (_id, stats) => stats,
-    });
+      stats: { globalStats: [purse], entityStats: {} }, playedIds: ['e-hero'],
+    };
     const res = await executeStatCode(`
       self.value = 80;
       if (currencies.Credits.balance(persona) !== 80) throw new Error('balance ' + currencies.Credits.balance(persona));

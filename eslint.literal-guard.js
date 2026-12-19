@@ -72,7 +72,7 @@ export const PROMPT_COPY = [
 ]
 
 /** Rewrites of script code, and the sandbox source the script engine runs: every string in them is code. */
-export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts', 'src/lib/statCodeExecutor.ts']
+export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
 
 /**
  * Sample worlds behind the chip preview and the Tool Try It, and sample turns that editor runs and the reveal

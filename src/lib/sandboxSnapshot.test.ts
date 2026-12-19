@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { optionsFor, ownerOfHome, PENDING_PERSONA_ID, snapshotOf, type ScriptRunUnit, type UnitHome } from './sandboxSnapshot';
 import { inPlayOwners } from './ownedTraitsInPlay';
+import { scriptMoney } from './scriptMoney';
 import type { SandboxState } from './statCodeTurn';
 import type { RunTiming } from './statCodeTiming';
 import type { Entity, PersonaRef, PlayerStat, Stat, Trait } from '@/types';
@@ -249,6 +250,6 @@ describe('snapshotOf: money under a library persona', () => {
       money: { currencies: [{ id: 'gold', name: 'Gold', backing: { kind: 'stat', statId: 'coins' } }], placements: [] },
     };
     const run = optionsFor(snapshotOf(money), { home: { kind: 'world' }, timing: 'turn' as RunTiming } as ScriptRunUnit);
-    expect(run.money?.balance('gold', { kind: 'you' })).toBe(50);
+    expect(run.money && scriptMoney(run.money).balance('gold', { kind: 'you' })).toBe(50);
   });
 });

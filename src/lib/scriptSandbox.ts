@@ -4,6 +4,9 @@ import {
 } from 'quickjs-emscripten';
 
 import { sliceRecorder, type ChainSlices } from './devScriptSlices';
+import { dataReader, startStateHook, type DataSlots, type SandboxAnswer, type ShippedState } from './sandboxRules';
+
+export type { SandboxAnswer } from './sandboxRules';
 
 // Untrusted scripts get a fresh QuickJS runtime per run: no page globals, a timeout interrupt, memory and stack caps.
 const EXECUTION_TIMEOUT_MS = 1000;
@@ -41,60 +44,80 @@ async function loaded<M>(load: () => Promise<M>, ready: boolean, slices: ChainSl
 // An Asyncify module suspends for one host call at a time, so async runs take turns on the shared module.
 let asyncTurn: Promise<unknown> = Promise.resolve();
 
-/** A host function a program calls as a global. It may return a handle for the program to read, or a call
- *  result whose `error` the program sees thrown. On the async engine it may return a promise of either, and
- *  the program waits for it with no `await`. The run's time budget pauses during every host call (Q49). */
-export type SandboxHostFunction = (vm: QuickJSContext, ...args: QuickJSHandle[]) => SandboxHostReturn | Promise<SandboxHostReturn>;
+/** A run's host hooks, each a global the program calls, by how it crosses to the host. Every argument and answer
+ *  is plain data. The run's time budget pauses during every hook call (Q49). */
+export interface SandboxHooks {
+  /** Shipped state: a rule the sandbox side runs over state that ships with the run; its settled state comes back. */
+  state?: Readonly<Record<string, ShippedState>>;
+  /** Shipped data: answers built before the run, read by slot. */
+  data?: Readonly<Record<string, DataSlots>>;
+  /** Round trips: the host answers and the program waits, with no `await`. The async engine only. */
+  roundTrips?: Readonly<Record<string, (request: string) => Promise<SandboxAnswer>>>;
+  /** Notify: one-way calls the program never waits on. */
+  notify?: Readonly<Record<string, (message: string) => void>>;
+}
 
-export type SandboxHostReturn = QuickJSHandle | { error: QuickJSHandle } | undefined;
+export interface SandboxRun {
+  program: string;
+  engine?: SandboxEngine;
+  hooks?: SandboxHooks;
+}
 
-/** One finished run, live until `read` returns. */
-export interface SandboxOutcome {
-  vm: QuickJSContext;
-  /** The program's completion value, or what it threw. */
-  result: { value: QuickJSHandle; error?: undefined } | { error: QuickJSHandle; value?: undefined };
+/** A VM value read into plain data. Its `typeof` and every primitive survive, so `undefined` and `NaN` stay apart;
+ *  any other value carries its dump. A top-level value with a numeric `length` also reads item by item. */
+export type SandboxValue =
+  | { type: 'undefined' }
+  | { type: 'number'; number: number }
+  | { type: 'string'; text: string }
+  | { type: 'boolean'; flag: boolean }
+  | { type: 'object' | 'function' | 'symbol' | 'bigint'; dump: unknown; items?: SandboxValue[] };
+
+/** One finished run. */
+export interface SandboxResult {
+  /** The program's completion value, or the dump of what it threw. */
+  completion: { ok: true; value: SandboxValue } | { ok: false; error: unknown };
   /** Every `console.log` line, each ending in a newline. */
   consoleOutput: string;
   /** Whether the timeout interrupt stopped the program. */
   timedOut: boolean;
   engine: SandboxEngine;
+  /** What each state hook settled, by hook name. */
+  settled: Record<string, unknown>;
+  /** Every hook call, by hook name, in call order; dev builds only, for the host-call tests. */
+  hookCalls: string[];
 }
 
-/** Evaluate `program` in a fresh sandbox with `console.log` and `hostFunctions` as its only host globals, then
- *  hand the outcome to `read`. Every handle is disposed when `read` returns. */
-export async function runInSandbox<T>(
-  program: string,
-  read: (outcome: SandboxOutcome) => T,
-  hostFunctions: Readonly<Record<string, SandboxHostFunction>> = {},
-  // eslint-disable-next-line no-restricted-syntax -- an engine id
-  engine: SandboxEngine = 'sync',
-): Promise<T> {
+/** Evaluate `run.program` in a fresh sandbox with `console.log` and the run's hooks as its only host globals. */
+// eslint-disable-next-line no-restricted-syntax -- an engine id
+export async function runInSandbox({ program, engine = 'sync', hooks = {} }: SandboxRun): Promise<SandboxResult> {
   // The chain that entered this run, taken before the first await.
   const slices = import.meta.env.DEV ? sliceRecorder.take() : undefined;
   slices?.touch();
   if (engine === 'sync') {
     const QuickJS = await loaded(loadQuickJS, quickJSLoaded, slices);
     slices?.touch();
-    return runOn(QuickJS, program, read, hostFunctions, engine, slices);
+    return runOn(QuickJS, program, hooks, engine, slices);
   }
   const QuickJS = await loaded(loadAsyncQuickJS, asyncQuickJSLoaded, slices);
   const run = () => {
     slices?.touch();
-    return runOn(QuickJS, program, read, hostFunctions, engine, slices);
+    return runOn(QuickJS, program, hooks, engine, slices);
   };
   const turn = asyncTurn.then(run, run);
   asyncTurn = turn.catch(() => undefined);
   return turn;
 }
 
-async function runOn<T>(
+/** One hook as the VM calls it: plain arguments in, an answer out. */
+type BoundHook = (...args: unknown[]) => SandboxAnswer | Promise<SandboxAnswer>;
+
+async function runOn(
   QuickJS: QuickJSWASMModule,
   program: string,
-  read: (outcome: SandboxOutcome) => T,
-  hostFunctions: Readonly<Record<string, SandboxHostFunction>>,
+  hooks: SandboxHooks,
   engine: SandboxEngine,
   slices: ChainSlices | undefined,
-): Promise<T> {
+): Promise<SandboxResult> {
   const runtime = QuickJS.newRuntime();
   // The budget moves out by the time each host call takes, so a prompt held open never times out.
   let deadline = Date.now() + EXECUTION_TIMEOUT_MS;
@@ -121,14 +144,26 @@ async function runOn<T>(
     logFn.dispose();
     consoleObj.dispose();
 
+    const hookCalls: string[] = [];
+    const states = Object.entries(hooks.state ?? {}).map(([name, shipped]) => [name, startStateHook(shipped)] as const);
+    const bound: [string, BoundHook][] = [
+      ...states.map(([name, hook]): [string, BoundHook] => [name, hook.call]),
+      ...Object.entries(hooks.data ?? {}).map(([name, data]): [string, BoundHook] => [name, dataReader(data)]),
+      ...Object.entries(hooks.notify ?? {}).map(([name, notify]): [string, BoundHook] => [name, (message) => { notify(String(message)); return undefined; }]),
+      ...Object.entries(hooks.roundTrips ?? {}).map(([name, ask]): [string, BoundHook] => [name, (request) => ask(String(request))]),
+    ];
+    const answer = (returned: SandboxAnswer): QuickJSHandle | { error: QuickJSHandle } | undefined =>
+      (returned === undefined ? undefined : typeof returned === 'string' ? vm.newString(returned) : { error: vm.newError(returned.error) });
+
     const asyncVm = engine === 'async' ? (vm as QuickJSAsyncContext) : null;
-    for (const [name, fn] of Object.entries(hostFunctions)) {
+    for (const [name, fn] of bound) {
       const handle = asyncVm
         ? asyncVm.newAsyncifiedFunction(name, async (...args) => {
           const started = Date.now();
           const hosted = slices?.hostCall();
+          if (import.meta.env.DEV) hookCalls.push(name);
           try {
-            return await fn(vm, ...args);
+            return answer(await fn(...args.map((arg) => vm.dump(arg))));
           } finally {
             hosted?.();
             deadline += Date.now() - started;
@@ -137,10 +172,11 @@ async function runOn<T>(
         : vm.newFunction(name, (...args) => {
           const started = Date.now();
           const hosted = slices?.hostCall();
+          if (import.meta.env.DEV) hookCalls.push(name);
           try {
-            const returned = fn(vm, ...args);
+            const returned = fn(...args.map((arg) => vm.dump(arg)));
             if (returned instanceof Promise) throw new Error(`${name} returned a promise on the sync engine`);
-            return returned;
+            return answer(returned);
           } finally {
             hosted?.();
             deadline += Date.now() - started;
@@ -153,13 +189,42 @@ async function runOn<T>(
     const evalStart = import.meta.env.DEV ? performance.now() : 0;
     const result = asyncVm ? await asyncVm.evalCodeAsync(program) : vm.evalCode(program);
     slices?.evaluated(performance.now() - evalStart);
-    try {
-      return read({ vm, result, consoleOutput, timedOut, engine });
-    } finally {
-      if (result.alive) result.dispose();
-    }
+    const completion: SandboxResult['completion'] = result.error
+      ? { ok: false, error: reading(result.error, (error) => vm.dump(error)) }
+      : { ok: true, value: reading(result.value, (value) => readValue(vm, value, true)) };
+    return {
+      completion, consoleOutput, timedOut, engine, hookCalls,
+      settled: Object.fromEntries(states.map(([name, hook]) => [name, hook.settle()])),
+    };
   } finally {
     vm.dispose();
     runtime.dispose();
   }
+}
+
+/** `read(handle)`, then `handle` disposed. A dump of a promise disposes it first. */
+function reading<T>(handle: QuickJSHandle, read: (handle: QuickJSHandle) => T): T {
+  try {
+    return read(handle);
+  } finally {
+    if (handle.alive) handle.dispose();
+  }
+}
+
+/** `handle` as plain data; `top` also reads a list item by item. */
+function readValue(vm: QuickJSContext, handle: QuickJSHandle, top: boolean): SandboxValue {
+  const type = vm.typeof(handle);
+  if (type === 'undefined') return { type };
+  if (type === 'number') return { type, number: vm.getNumber(handle) };
+  if (type === 'string') return { type, text: vm.getString(handle) };
+  if (type === 'boolean') return { type, flag: vm.dump(handle) === true };
+  // A symbol would not survive a structured clone; JSON reads it as nothing anyway.
+  if (type === 'symbol') return { type, dump: undefined };
+  const kind = type as 'object' | 'function' | 'bigint';
+  // eslint-disable-next-line i18next/no-literal-string -- a VM property name
+  const length = top && kind === 'object' ? reading(vm.getProp(handle, 'length'), (it) => (vm.typeof(it) === 'number' ? vm.getNumber(it) : null)) : null;
+  if (length === null) return { type: kind, dump: vm.dump(handle) };
+  const items: SandboxValue[] = [];
+  for (let at = 0; at < length; at += 1) items.push(reading(vm.getProp(handle, at), (item) => readValue(vm, item, false)));
+  return { type: kind, dump: undefined, items };
 }

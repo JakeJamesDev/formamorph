@@ -129,10 +129,6 @@ src/lib/defaultWorlds.ts
 src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/devScriptSlices.ts
-src/lib/devWorkerSpike.ts
-src/lib/devWorkerSpike.worker.ts
-src/lib/devWorkerSpikeClient.ts
-src/lib/devWorkerSpikeReplay.ts
 src/lib/dictionaryFile.ts
 src/lib/dictionaryScan.ts
 src/lib/dictionarySelection.ts
@@ -477,6 +473,7 @@ src/lib/routineList.ts
 src/lib/routineTime.ts
 src/lib/runtimeCharacters.ts
 src/lib/sandboxMedia.ts
+src/lib/sandboxRules.ts
 src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
 src/lib/sceneImages.ts
@@ -541,6 +538,7 @@ src/lib/statOwners.ts
 src/lib/statRequest.ts
 src/lib/statTextPrompts.ts
 src/lib/statToggleMigration.ts
+src/lib/statWriteReaders.ts
 src/lib/storageDataLoss.ts
 src/lib/stripLinksAndImages.ts
 src/lib/stripMarkdown.ts

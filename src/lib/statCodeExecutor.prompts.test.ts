@@ -34,7 +34,7 @@ function host(answer: (request: ScriptPromptRequest) => unknown, delayMs = 0) {
 }
 
 /** The engine the last run took, from the sandbox spy. */
-const engineRan = () => vi.mocked(runInSandbox).mock.lastCall?.[3];
+const engineRan = () => vi.mocked(runInSandbox).mock.lastCall?.[0].engine;
 
 describe('executeStatCode on the async engine', () => {
   // Only the console spy is restored: `restoreAllMocks` would also drop the sandbox spy the engine check reads.

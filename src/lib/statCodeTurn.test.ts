@@ -494,11 +494,14 @@ describe('runStatCodeTurn placeholders', () => {
     await expect(run(code, [benched, name])).resolves.toBe(1);
   });
 
-  it('draws roll() with the author’s weights through the picker', async () => {
+  it('draws roll() with the author’s weights', async () => {
     const weighted = ph('mood', 'Mood', ['calm', 'angry'], { weights: { [phValueId('calm')]: 3 } });
-    const pick = vi.fn<PlaceholderPick>((values) => values[1].text);
-    await expect(run('return placeholders.Mood.roll() === "angry" ? 1 : 0;', [weighted], {}, { pick })).resolves.toBe(1);
-    expect(pick).toHaveBeenCalledWith(weighted.values, weighted.weights);
+    const code = 'return { calm: 1, angry: 2 }[placeholders.Mood.roll()];';
+    // 0.6 of the weights 3:1 falls on calm; an even draw would fall on angry.
+    vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    await expect(run(code, [weighted])).resolves.toBe(1);
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    await expect(run(code, [weighted])).resolves.toBe(2);
   });
 
   it('never rolls a benched value', async () => {
@@ -511,8 +514,9 @@ describe('runStatCodeTurn placeholders', () => {
   it('rolls a chip value as its resolved chain', async () => {
     const name = ph('name', 'Name', ['Ada']);
     const chip = encodePlaceholderToken({ id: 'name', mode: 'world', placementId: 'p1' });
-    const pick: PlaceholderPick = (values) => values[0].text;
-    await expect(run('return placeholders.Who.roll() === "Ada" ? 1 : 0;', [ph('who', 'Who', [chip, 'Bo']), name], {}, { pick }))
+    // The draw falls on the first value, the chip.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await expect(run('return placeholders.Who.roll() === "Ada" ? 1 : 0;', [ph('who', 'Who', [chip, 'Bo']), name]))
       .resolves.toBe(1);
   });
 
