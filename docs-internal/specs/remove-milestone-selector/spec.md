@@ -141,6 +141,7 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
 - Price with production's prices and each request type's own cached share, from the private note.
 - Formaquestion enters at a fixed assumed rate of questions per turn; report the break-even rate.
 - Net cost per turn = the selector's cost minus the added cost of every request that carries more memories. Q7 and Q10 are read from the bounds, per band, middle bands included.
+- The verdict rests on the central keep rate with Memory Cap weighted by the flat-narration share. If any point in the keep-rate range turns the long-save total negative, the verdict is "pass with caveat", and the paid confirmation checks that point. The selector's output and reasoning tokens count as its cost. Fixed verdicts in today's arm favor its cache, so the gate is conservative for removal.
 
 ### Blind scripts
 
