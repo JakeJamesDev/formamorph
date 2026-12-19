@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from '../app';
+import { f, mockModel, OBSERVE, SETTINGS } from './scriptLandingPerf';
 
 /**
  * The Script Chain on the generated many-runs world (`scriptLandingMany`): two turns, then, for the second one, the
@@ -17,38 +18,7 @@ interface Summary { timings: Record<string, { runs: number; avgProgramKb: number
 interface Landing { name: string; start: number; end: number; longTasks: number[]; gapMs: number }
 interface Turn { turnMs: number; chains: Chain[]; summary: Summary; landings: Landing[] }
 
-const SETTINGS = {
-  FORMAMORPH_endpointUrl: 'http://127.0.0.1:5190/v1/chat/completions',
-  FORMAMORPH_thinkingMode: 'off', FORMAMORPH_choicesEnabled: false,
-  FORMAMORPH_locationChangeEnabled: false, FORMAMORPH_memoryDigests: false, FORMAMORPH_aiClock: false,
-};
-
-async function mockModel(page: Page) {
-  await page.route('**/api/v0/models', (route) => route.fulfill({ status: 404 }));
-  await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
-  await page.route('**/chat/completions', async (route) => {
-    const { messages } = route.request().postDataJSON();
-    const system = messages.find((message: { role: string }) => message.role === 'system')?.content ?? '';
-    const text = system.includes('stat tracker') ? 'Coin: +0' : 'You walk on through the quiet room.';
-    await route.fulfill({
-      contentType: 'text/event-stream',
-      body: `data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] })}\n\ndata: [DONE]\n\n`,
-    });
-  });
-}
-
-// Long tasks and frame times, kept for the whole page life; a turn reads the part inside its landing windows.
-const OBSERVE = `
-  window.__longTasks = [];
-  window.__frameLog = [];
-  const keep = (list) => { for (const e of list) window.__longTasks.push([e.startTime, e.startTime + e.duration]); };
-  window.__longTaskObserver = new PerformanceObserver((list) => keep(list.getEntries()));
-  window.__longTaskObserver.observe({ type: 'longtask', buffered: true });
-  window.__takeLongTasks = () => keep(window.__longTaskObserver.takeRecords());
-  let last = performance.now();
-  const tick = (now) => { window.__frameLog.push([last, now]); last = now; requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-`;
+const REPLY = 'You walk on through the quiet room.';
 
 async function playTurn(page: Page, action: string): Promise<Turn> {
   return page.evaluate(async (text) => {
@@ -83,8 +53,6 @@ async function playTurn(page: Page, action: string): Promise<Turn> {
 /** The longest uninterrupted stretch a Script Chain may hold the main thread for. */
 const SLICE_GATE_MS = 50;
 
-const f = (n: number) => n.toFixed(1);
-
 function report(label: string, turn: Turn): string {
   const lines = [`${label}: turn ${f(turn.turnMs)} ms, longest slice ${f(turn.summary.longestSliceMs)} ms, engine load ${f(turn.summary.engineLoadMs)} ms`];
   for (const [timing, s] of Object.entries(turn.summary.timings)) {
@@ -111,7 +79,7 @@ test.describe('Script Chain on the many-runs world', () => {
   test('two turns: no slice of the second passes 50 ms, and the first waits on no engine load', async ({ page }) => {
     test.setTimeout(180_000);
     page.on('pageerror', (error) => console.error(error.message));
-    await mockModel(page);
+    await mockModel(page, REPLY);
     await openApp(page, SETTINGS, { url: '/#dev?view=gameViewer&fixture=scriptLandingMany' });
     await page.waitForFunction(() => '__baseline' in window);
     await page.evaluate(OBSERVE);

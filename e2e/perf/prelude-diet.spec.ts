@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from '../app';
+import { f, mockModel, SETTINGS } from './scriptLandingPerf';
 
 /**
  * Per-run evaluation time before and after a diet, on both generated fixtures (Script Landing Freeze). By default it
@@ -18,26 +19,6 @@ interface Turn { turnMs: number; chains: Chain[] }
 
 const K = 15;
 const REPLY = Array.from({ length: K }, (_, i) => `The forest holds still for step ${i + 1}.`).join(' ');
-
-const SETTINGS = {
-  FORMAMORPH_endpointUrl: 'http://127.0.0.1:5190/v1/chat/completions',
-  FORMAMORPH_thinkingMode: 'off', FORMAMORPH_choicesEnabled: false,
-  FORMAMORPH_locationChangeEnabled: false, FORMAMORPH_memoryDigests: false, FORMAMORPH_aiClock: false,
-};
-
-async function mockModel(page: Page) {
-  await page.route('**/api/v0/models', (route) => route.fulfill({ status: 404 }));
-  await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
-  await page.route('**/chat/completions', async (route) => {
-    const { messages } = route.request().postDataJSON();
-    const system = messages.find((message: { role: string }) => message.role === 'system')?.content ?? '';
-    const text = system.includes('stat tracker') ? 'Coin: +0' : REPLY;
-    await route.fulfill({
-      contentType: 'text/event-stream',
-      body: `data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] })}\n\ndata: [DONE]\n\n`,
-    });
-  });
-}
 
 const DIET_KEYS = process.env.E2E_DIET === 'prelude' ? ['diet', 'engineByNeed'] : ['statDiet'];
 
@@ -60,7 +41,6 @@ async function playTurn(page: Page, action: string): Promise<Turn> {
   }, action);
 }
 
-const f = (n: number) => n.toFixed(1);
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const runsOf = (turns: Turn[], timing: string) => turns.flatMap((turn) => turn.chains.filter((chain) => chain.timing === timing).flatMap((chain) => chain.runs));
 
@@ -95,7 +75,7 @@ test.describe('Script diet, before and after', () => {
       page.on('console', (message) => {
         if (message.type() === 'error' && /stat code|closed the prompt/i.test(message.text())) problems.push(message.text());
       });
-      await mockModel(page);
+      await mockModel(page, REPLY);
       await openApp(page, SETTINGS, { url: `/#dev?view=gameViewer&fixture=${fixture}` });
       await page.waitForFunction(() => '__baseline' in window && 'setScriptDiet' in (window as unknown as { __fmDev: object }).__fmDev);
       if (prompts) {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from '../app';
+import { f, mockModel, OBSERVE, SETTINGS } from './scriptLandingPerf';
 
 /**
  * The Script Chain on the generated few-huge-Scripts world (`scriptLandingBig`): two turns against the mock endpoint, a
@@ -32,45 +33,12 @@ const TARGETS = {
   after: { runs: 8, evalMs: [7, 74] },
   output: { runs: K, evalMs: [59, 77] },
 } as const;
-/** The Scripts' summed source size before any diet: 2540 KB today, floored with ticket 04's margin. */
+/** The floor on the Scripts' summed source size before any diet; a shrunk fixture falls under it. */
 const MIN_SOURCE_KB = 2450;
 /** The longest uninterrupted stretch a Script Chain or a During AI Output run may hold the main thread for. */
 const SLICE_GATE_MS = 50;
 /** The Scripts that wait on the player each turn: 2 Before, 4 After. */
 const PROMPTS_PER_TURN = 6;
-
-const SETTINGS = {
-  FORMAMORPH_endpointUrl: 'http://127.0.0.1:5190/v1/chat/completions',
-  FORMAMORPH_thinkingMode: 'off', FORMAMORPH_choicesEnabled: false,
-  FORMAMORPH_locationChangeEnabled: false, FORMAMORPH_memoryDigests: false, FORMAMORPH_aiClock: false,
-};
-
-async function mockModel(page: Page) {
-  await page.route('**/api/v0/models', (route) => route.fulfill({ status: 404 }));
-  await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
-  await page.route('**/chat/completions', async (route) => {
-    const { messages } = route.request().postDataJSON();
-    const system = messages.find((message: { role: string }) => message.role === 'system')?.content ?? '';
-    const text = system.includes('stat tracker') ? 'Coin: +0' : REPLY;
-    await route.fulfill({
-      contentType: 'text/event-stream',
-      body: `data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] })}\n\ndata: [DONE]\n\n`,
-    });
-  });
-}
-
-// Long tasks and frame times, kept for the whole page life; a turn reads the part inside its landing windows.
-const OBSERVE = `
-  window.__longTasks = [];
-  window.__frameLog = [];
-  const keep = (list) => { for (const e of list) window.__longTasks.push([e.startTime, e.startTime + e.duration]); };
-  window.__longTaskObserver = new PerformanceObserver((list) => keep(list.getEntries()));
-  window.__longTaskObserver.observe({ type: 'longtask', buffered: true });
-  window.__takeLongTasks = () => keep(window.__longTaskObserver.takeRecords());
-  let last = performance.now();
-  const tick = (now) => { window.__frameLog.push([last, now]); last = now; requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-`;
 
 async function playTurn(page: Page, action: string): Promise<Turn> {
   return page.evaluate(async (text) => {
@@ -103,7 +71,6 @@ async function playTurn(page: Page, action: string): Promise<Turn> {
   }, action);
 }
 
-const f = (n: number) => n.toFixed(1);
 const runsOf = (turn: Turn, timing: string): Run[] => turn.chains.filter((chain) => chain.timing === timing).flatMap((chain) => chain.runs);
 
 function report(label: string, turn: Turn): string {
@@ -142,7 +109,7 @@ test.describe('Script Chain on the few-huge-Scripts world', () => {
     page.on('console', (message) => {
       if (message.type() === 'error' && /stat code|closed the prompt/i.test(message.text())) problems.push(message.text());
     });
-    await mockModel(page);
+    await mockModel(page, REPLY);
     await openApp(page, SETTINGS, { url: '/#dev?view=gameViewer&fixture=scriptLandingBig' });
     await page.waitForFunction(() => '__baseline' in window && 'autoAnswerPrompts' in (window as unknown as { __fmDev: object }).__fmDev);
     await page.evaluate(() => (window as unknown as { __fmDev: { autoAnswerPrompts(): void } }).__fmDev.autoAnswerPrompts());
