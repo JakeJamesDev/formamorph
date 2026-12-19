@@ -53,13 +53,13 @@ vi.mock(import('./statCodeExecutor'), async (importOriginal) => {
         return state ? { money: scriptMoney(state as ScriptMoneyState) } : {};
       };
       const runWith = async (diet: boolean, over: object) => {
-        dietSettings.diet = diet;
+        Object.assign(dietSettings, { diet, statDiet: diet });
         pinRandom();
         try {
           return await real.executeStatCode(code, stats, stat, { ...pinned, ...over });
         } finally {
           vi.mocked(Math.random).mockRestore();
-          dietSettings.diet = true;
+          Object.assign(dietSettings, { diet: true, statDiet: true });
         }
       };
       const full = await runWith(false, fork(options.money));

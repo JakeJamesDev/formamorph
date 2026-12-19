@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeOnly, dietProgram, keptGroups } from './preludeDiet';
+import { codeOnly, dietProgram, dietSettings, keepsOwnerStats, keptGroups, statReach } from './preludeDiet';
 
 describe('codeOnly', () => {
   it('blanks comments, strings and regular expressions, and keeps a template’s code', () => {
@@ -34,6 +34,41 @@ describe('keptGroups', () => {
       expect(keptGroups(code, []), code).toBeNull();
     }
     expect(keptGroups("// this turn\nplayer.tell('this');\nreturn 1;", [])).toEqual(new Set());
+  });
+});
+
+describe('statReach', () => {
+  it('keeps a stat whose name the code holds anywhere, and no other', () => {
+    const reach = statReach("stats.Health.value += stats['Max Mana']?.value ?? 0; // Gold\nreturn stats?.['Rage'];");
+    expect(['Health', 'Max Mana', 'Gold', 'Rage', 'Stock'].filter((name) => reach?.(name))).toEqual(['Health', 'Max Mana', 'Gold', 'Rage']);
+  });
+
+  it('keeps every stat when the code reaches the map other than by a literal name', () => {
+    for (const code of [
+      'for (const n in stats) x(n);', 'Object.keys(stats);', 'const s = stats;', 'x({ ...stats });', "'Gold' in stats;",
+      "stats['Go' + 'ld'];", 'stats[`${n}`];', 'stats[name];', "stats['\\u0047old'];", 'const { Gold } = stats;', "eval('stats');", 'this.x;',
+    ]) {
+      expect(statReach(code), code).toBeNull();
+    }
+    // A `stats` word outside code may be code the code-only pass misread, so it keeps every stat too.
+    for (const code of ["tell('your stats'); return stats.Gold.value;", "return [1].filter((n) => /'/.test(n)).length + Object.keys(stats).length;"]) {
+      expect(statReach(code), code).toBeNull();
+    }
+  });
+});
+
+describe('keepsOwnerStats', () => {
+  it('keeps every owner stat unless the run drops the entities group', () => {
+    expect(keepsOwnerStats(null)).toBe(true);
+    expect(keepsOwnerStats(new Set(['entities']))).toBe(true);
+    expect(keepsOwnerStats(new Set(['placeholders']))).toBe(false);
+    dietSettings.statDiet = false;
+    try {
+      expect(keepsOwnerStats(new Set(['placeholders']))).toBe(true);
+      expect(statReach('return stats.Gold.value;')).toBeNull();
+    } finally {
+      dietSettings.statDiet = true;
+    }
   });
 });
 

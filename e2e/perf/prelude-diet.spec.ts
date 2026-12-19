@@ -2,10 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { openApp } from '../app';
 
 /**
- * Per-run evaluation time before and after the prelude diet and engine by need, on both generated fixtures (Script
- * Landing Freeze, ticket 08). Per fixture it plays a warm turn, then three rounds of a turn with both off and a turn
- * with both on, in turns, so load drift hits both alike. It gates nothing; it fails only on a page error or a
- * failed Script.
+ * Per-run evaluation time before and after a diet, on both generated fixtures (Script Landing Freeze). By default it
+ * turns the stat diet (ticket 12) off and on; `E2E_DIET=prelude` turns the prelude diet and engine by need (ticket
+ * 08) instead. Per fixture it plays a warm turn, then three rounds of a turn with the diet off and a turn with it on,
+ * in turns, so load drift hits both alike. It gates nothing; it fails only on a page error or a failed Script.
  *
  *   $env:E2E_PERF = '1'; npx playwright test e2e/perf/prelude-diet.spec.ts --project=desktop
  *
@@ -39,8 +39,11 @@ async function mockModel(page: Page) {
   });
 }
 
+const DIET_KEYS = process.env.E2E_DIET === 'prelude' ? ['diet', 'engineByNeed'] : ['statDiet'];
+
 async function setDiet(page: Page, on: boolean) {
-  await page.evaluate((next) => (window as unknown as { __fmDev: { setScriptDiet(s: object): void } }).__fmDev.setScriptDiet({ diet: next, engineByNeed: next }), on);
+  const settings = Object.fromEntries(DIET_KEYS.map((key) => [key, on]));
+  await page.evaluate((next) => (window as unknown as { __fmDev: { setScriptDiet(s: object): void } }).__fmDev.setScriptDiet(next), settings);
 }
 
 async function playTurn(page: Page, action: string): Promise<Turn> {
@@ -77,7 +80,7 @@ const FIXTURES = [
   { name: 'few-huge-Scripts', fixture: 'scriptLandingBig', prompts: true },
 ] as const;
 
-test.describe('Prelude diet and engine by need, before and after', () => {
+test.describe('Script diet, before and after', () => {
   // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructuring first argument.
   test.beforeEach(({}, testInfo) => {
     test.skip(!process.env.E2E_PERF, 'A measurement, not a check: set E2E_PERF=1');

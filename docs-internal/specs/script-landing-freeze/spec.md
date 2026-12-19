@@ -96,6 +96,7 @@ What the player sees after stage 1, on a many-runs world: the Script Chain no lo
 - **Q17. Engine by need is a stage 2 spike question** (user, 2026-12-18, round-three D5). 5 of the large world's 11 `player` Scripts only call `tell`, yet take the Asyncify engine; the gain (about 2× on evaluation) is measured in Node only, not in the app.
 - **Q18. Engine by need is built with the prelude diet** (user, 2026-12-18, after ticket 07). The spike measured about 150 ms a turn on the second fixture from the 5 tell-only Scripts. Ticket 08 builds it under the coverage test.
 - **Q19. The stat data gets its own diet** (user, 2026-12-18, after ticket 07). On the second fixture, 147 KB of stat data costs 12.3 ms of every run, more than the prelude diet saves there. Ticket 12 ships only the stats a run can reach, by the same scan, after ticket 08 and before the sandbox contract change.
+- **Stat diet scope** (ticket 12 intent, 2026-12-18). The name scan diets the global `stats` map; entity stat maps stay lazy. Code can reach the owner stat map through any entity entry without the word `stats`, so a run keeps all owner stats, or only `self` when it drops the entity prelude group. A stat stays when its code name appears anywhere in the raw code, as a substring. Any whole-map reach (a walk, aliasing, a computed key, an escape) keeps every stat. Write-only stats, host-side stat writes and owner-stat writes land as today, each with a coverage case.
 
 **Gate memo (Q13)**
 

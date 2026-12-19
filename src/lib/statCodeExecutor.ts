@@ -13,7 +13,7 @@ import { activeDescriptor } from './statContext';
 import { runInSandbox, type SandboxEngine, type SandboxHostFunction } from './scriptSandbox';
 import { sliceRecorder } from './devScriptSlices';
 import { beginSpikeCapture } from './devWorkerSpike';
-import { dietProgram, groupOfGlobal, keptGroups, runsOnAsyncEngine, type DroppableGroup, type PreludeSegment } from './preludeDiet';
+import { dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment } from './preludeDiet';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -3269,6 +3269,10 @@ export const executeStatCode = async (
       ...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : []),
     ], itemEvent ? ['items'] : []);
     const keeps = (group: DroppableGroup) => !kept || kept.has(group);
+    // The stats map carries only the entries the code can reach, and `self`'s; the write readers keep the full list.
+    const reach = statReach(code);
+    const reachableStats = (entries: StatEntry[], selfName: string | null) =>
+      (reach ? entries.filter((entry) => entry.name === selfName || reach(entry.name)) : entries);
     // Set when the player closed a prompt. The call throws in the VM, but a script may catch it, so the run
     // reads this and fails as canceled whatever the program then did (Q15).
     let canceled = false;
@@ -3340,9 +3344,12 @@ export const executeStatCode = async (
       seg('entryMap', ENTRY_MAP_PRELUDE),
       seg('stats',
         `const ${SELF_ASSIGNED} = [];`,
-        statsPrelude({ root: 'stats', reader: STAT_WRITES, entries: keyedStats, blank: blankStat, selfName: selfNameIn('stats') }),
         statsPrelude({
-          root: OWNER_STATS, reader: OWNER_STAT_WRITES, entries: keyedOwnerStats, blank: blankStat, selfName: selfNameIn(OWNER_STATS),
+          root: 'stats', reader: STAT_WRITES, entries: reachableStats(keyedStats, selfNameIn('stats')), blank: blankStat, selfName: selfNameIn('stats'),
+        }),
+        statsPrelude({
+          root: OWNER_STATS, reader: OWNER_STAT_WRITES, blank: blankStat, selfName: selfNameIn(OWNER_STATS),
+          entries: keepsOwnerStats(kept) ? keyedOwnerStats : keyedOwnerStats.filter((entry) => entry.name === selfNameIn(OWNER_STATS)),
         }),
         `const ${LOOSE_WRITES} = [];`,
         `const ${LOOSE_NOTE} = (path) => (${ADD_ONCE})(${LOOSE_WRITES}, path);`,

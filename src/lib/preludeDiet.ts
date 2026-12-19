@@ -3,10 +3,11 @@
 import { registerDevHook } from './devRouter';
 import { awaitsPlayer, namesPlayer } from './scriptPrompts';
 
-/** DEV only: a before-and-after measurement turns both off; a test names groups in `drop` to prove it sees the loss. */
-export const dietSettings = { diet: true, engineByNeed: true, drop: [] as readonly string[] };
+/** DEV only: a before-and-after measurement turns a diet off; a test names groups in `drop`, or stats in `dropStats`,
+ *  to prove it sees the loss. */
+export const dietSettings = { diet: true, statDiet: true, engineByNeed: true, drop: [] as readonly string[], dropStats: [] as readonly string[] };
 
-const isOn = (setting: 'diet' | 'engineByNeed'): boolean => !import.meta.env.DEV || dietSettings[setting];
+const isOn = (setting: 'diet' | 'statDiet' | 'engineByNeed'): boolean => !import.meta.env.DEV || dietSettings[setting];
 
 /** Whether `code`'s run takes the async engine: only a Script that may wait on the player's answer (Q18). */
 export const runsOnAsyncEngine = (code: string): boolean =>
@@ -131,17 +132,21 @@ export function codeOnly(code: string): string {
   return out;
 }
 
-// A world's Scripts run every turn with the same code, so each is read once.
-const thisByCode = new Map<string, boolean>();
-const usesThis = (code: string): boolean => {
-  let known = thisByCode.get(code);
-  if (known === undefined) {
-    if (thisByCode.size >= 1000) thisByCode.clear();
-    known = THIS_KEYWORD.test(codeOnly(code));
-    thisByCode.set(code, known);
-  }
-  return known;
+/** `read` over a code, read once per code: a world's Scripts run every turn with the same code. */
+const oncePerCode = (read: (code: string) => boolean): ((code: string) => boolean) => {
+  const byCode = new Map<string, boolean>();
+  return (code) => {
+    let known = byCode.get(code);
+    if (known === undefined) {
+      if (byCode.size >= 1000) byCode.clear();
+      known = read(code);
+      byCode.set(code, known);
+    }
+    return known;
+  };
 };
+
+const usesThis = oncePerCode((code) => THIS_KEYWORD.test(codeOnly(code)));
 
 const isDroppable = (name: string): name is DroppableGroup => Object.hasOwn(PRELUDE_REACH, name);
 
@@ -163,6 +168,34 @@ export function keptGroups(code: string, present: readonly string[], forced: rea
   if (import.meta.env.DEV) for (const name of dietSettings.drop) kept.delete(name as DroppableGroup);
   return kept;
 }
+
+/** What follows a `stats` word that reads one entry by a literal name: `.name`, `?.name` or `[""]`, strings blanked. */
+const ONE_STAT = /\s*(?:\??\.\s*[A-Za-z_$]|(?:\?\.\s*)?\[\s*""\s*\])/y;
+
+/** Whether code reaches `stats` other than one entry by a literal name. A `stats` word the code-only pass blanked
+ *  counts as a reach: that pass can misread a `/` and blank real code. */
+const walksStats = oncePerCode((code) => {
+  const only = codeOnly(code);
+  const words = [...only.matchAll(/\bstats\b/g)];
+  if (words.length !== (code.match(/\bstats\b/g)?.length ?? 0)) return true;
+  return words.some((match) => {
+    ONE_STAT.lastIndex = match.index + match[0].length;
+    return !ONE_STAT.test(only);
+  });
+});
+
+/** Whether `code` can reach the stat of a code name; null when it can reach every stat. A name counts wherever the
+ *  raw code holds it; an escape could spell one the raw text does not, so it keeps every stat. */
+export function statReach(code: string): ((name: string) => boolean) | null {
+  if (!isOn('statDiet') || DYNAMIC_REACH.test(code) || code.includes('\\') || usesThis(code) || walksStats(code)) return null;
+  if (import.meta.env.DEV && dietSettings.dropStats.length) return (name) => code.includes(name) && !dietSettings.dropStats.includes(name);
+  return (name) => code.includes(name);
+}
+
+/** Whether a run keeps every `owner.stats` entry: past `self`, only an entity entry reaches that map, and every
+ *  route to one walks it. */
+export const keepsOwnerStats = (kept: ReadonlySet<DroppableGroup> | null): boolean =>
+  !isOn('statDiet') || !kept || kept.has('entities');
 
 const lineBreaks = (text: string): number => {
   let count = 0;

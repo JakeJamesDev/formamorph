@@ -20,6 +20,7 @@ export interface ScriptedWorld {
 export function* scriptCodes(world: ScriptedWorld): Generator<string> {
   const homes: readonly { scripts?: readonly Script[] }[] = [
     { scripts: world.scripts }, ...(world.stats ?? []), ...(world.traits ?? []), ...(world.items ?? []), ...(world.effects ?? []),
+    ...(world.entities ?? []).flatMap((entity) => entity.stats ?? []),
   ];
   const links = (world.entities ?? []).flatMap((entity) => [...(entity.statLinks ?? []), ...(entity.traitLinks ?? [])]);
   const overridden = links.flatMap((link) => Object.values(link.overrides ?? {}).map((fields) => ({ scripts: fields.scripts?.value })));

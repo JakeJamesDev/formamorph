@@ -35,6 +35,11 @@ describe('the engines a world preloads', () => {
     expect(enginesFor({ entities: [mara] })).toEqual({ sync: true, async: true });
   });
 
+  it('reads the Scripts on a stat the entity owns', () => {
+    const mara: Entity = { id: 'mara', name: 'Mara', traits: [], stats: [{ ...stat({ id: 'howl' }), scripts: [script("player.ask('Door?', ['Left']);")] }] };
+    expect(enginesFor({ entities: [mara] })).toEqual({ sync: true, async: true });
+  });
+
   it('counts a Script Tool’s code, and no blank one', () => {
     expect(enginesFor({ tools: [scriptTool('return "x";')] })).toEqual({ sync: true, async: false });
     expect(enginesFor({ tools: [scriptTool('   ')] })).toEqual({ sync: false, async: false });

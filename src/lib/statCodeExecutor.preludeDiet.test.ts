@@ -6,9 +6,10 @@
 // line numbers included, with the diet as without it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE, gold, health, money, rage, rook } from '@/test/parityWorld';
-import { executeStatCode, type SandboxEffect, type SandboxMedia, type SandboxMemory, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
+import { executeStatCode, type SandboxEffect, type SandboxMoney, type SandboxMedia, type SandboxMemory, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
 import { dietSettings, PRELUDE_REACH, type DroppableGroup } from './preludeDiet';
-import type { Stat, WorldOption } from '@/types';
+import { scriptMoney } from './scriptMoney';
+import type { Currency, Stat, WorldOption } from '@/types';
 
 const poisoned: SandboxEffect = { id: 'fx-poison', name: 'Poisoned', description: 'Venom.', tags: ['poison'] };
 const blessed: SandboxEffect = { id: 'fx-bless', name: 'Blessed', description: '', tags: [] };
@@ -46,7 +47,16 @@ interface Case {
   over?: Partial<StatCodeRunOptions>;
   /** A case that fails on purpose, in both programs. */
   fails?: true;
+  /** The money ledger each run starts fresh from, when the case pays. */
+  ledger?: () => SandboxMoney;
 }
+
+const MARKS: Currency = { id: 'marks', name: 'Marks', backing: { kind: 'stat', statId: gold.id } };
+/** A ledger whose Marks are the global Gold stat. */
+const marks = () => scriptMoney({
+  currencies: [MARKS], items: [], itemNames: [], slots: [], placements: [], instances: [], runtimeItems: [],
+  stats: { globalStats: [{ ...gold, value: 7 }], entityStats: {} }, playedIds: ['mira'], statsOn: (_id, stats) => stats,
+});
 
 const world = (name: string, code: string, over?: Partial<StatCodeRunOptions>): Case => ({ name, code, over: { args: {}, ...over } });
 
@@ -108,15 +118,39 @@ const CASES: readonly Case[] = [
   }),
   world('an Effect script', 'return self.name;', { selfEffect: 'fx-poison' }),
   world('an opening at a location', 'return opening.owner.name;', { opening: { ...WORLD.opening!, owner: { category: 'location', id: 'mill' } } }),
+  // The stat diet: a stat named in the code stays, and a reach the scan cannot read by name keeps them all.
+  world('reads a stat by a quoted name', "return stats['Gold'].value;"),
+  world('reads a stat through optional chaining', 'return stats?.Health?.value;'),
+  world('walks the stats with for…in', 'const out = []; for (const name in stats) out.push(name + stats[name].value); return out.join();'),
+  world('walks the stats with Object.keys', 'return Object.keys(stats).join();'),
+  world('aliases the stats', 'const all = stats; return all.Gold.value;'),
+  world('spreads the stats', 'return { ...stats }.Gold.value;'),
+  world('reads a stat by a built name', "return stats['Go' + 'ld'].value;"),
+  world('reads a stat through an escape', "return stats['\\u0047old'].value;"),
+  world('asks whether a stat is there', "return 'Gold' in stats;"),
+  world('writes a stat it never reads', 'stats.Gold.value = 3;'),
+  world('pays a stat-backed Currency', "return currencies.Credits.pay('Mira', 'Rook', 5);", { money: money() }),
+  {
+    ...world('pays a Currency backed by a global stat it never names', "return currencies.Marks.pay(persona, 'Rook', 2);", {
+      money: marks(), currencies: [...BASE.currencies ?? [], { id: 'marks', name: 'Marks', kind: 'stat' }],
+    }),
+    ledger: marks,
+  },
+  // A `/` the code-only pass misreads blanks real code, so a walk it hides still keeps every stat.
+  world('walks the stats after a regular expression in an arrow', "return ['a'].filter((n) => /'/.test(n)).length + Object.keys(stats).length;"),
+  world('walks the stats after a member named of', 'const loot = { of: 4 }; return loot.of / Object.keys(stats).length / 2;'),
+  { name: 'an owner stat that reads only self', code: 'return self.value + 1;', self: rage, over: { owner: rook } },
+  { name: 'an owner stat that writes another it never reads', code: 'owner.stats.Stock.value = 3; return self.value;', self: rage, over: { owner: rook } },
+  world('returns the owner from a Tool', 'return owner;', { owner: rook, readOnly: true }),
   world('a trait switch', 'return trait.name + stats.Health.value;', {
     switchedTrait: { id: 't-brave', name: 'Brave', enabled: true, acquired: true, owner: '' },
   }),
 ];
 
 /** One case's run with the diet on or off, each over a fresh money ledger. */
-const runCase = async ({ code, self, over }: Case, diet: boolean): Promise<StatCodeResult> => {
-  dietSettings.diet = diet;
-  const options = { ...WORLD, ...over, ...(over?.money ? { money: money() } : {}) };
+const runCase = async ({ code, self, over, ledger = money }: Case, diet: boolean): Promise<StatCodeResult> => {
+  Object.assign(dietSettings, { diet, statDiet: diet });
+  const options = { ...WORLD, ...over, ...(over?.money ? { money: ledger() } : {}) };
   return executeStatCode(code, [health, gold], self ?? null, options);
 };
 
@@ -126,7 +160,7 @@ describe('the prelude diet', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => {
-    Object.assign(dietSettings, { diet: true, drop: [] });
+    Object.assign(dietSettings, { diet: true, statDiet: true, drop: [], dropStats: [] });
     vi.restoreAllMocks();
   });
 
@@ -137,6 +171,13 @@ describe('the prelude diet', () => {
     expect(await runCase(testCase, true)).toEqual(full);
   });
 
+  it('lands the writes of a stat the run never read', async () => {
+    const byName = (name: string) => CASES.find((each) => each.name === name)!;
+    expect((await runCase(byName('writes a stat it never reads'), true)).statWrites).toEqual([expect.objectContaining({ id: gold.id, value: 3 })]);
+    expect((await runCase(byName('pays a Currency backed by a global stat it never names'), true)).statWrites)
+      .toEqual([expect.objectContaining({ id: gold.id, value: 5 })]);
+  });
+
   it.each(Object.keys(PRELUDE_REACH) as DroppableGroup[])('fails the coverage when %s is dropped from a run that uses it', async (group) => {
     const changed: string[] = [];
     for (const testCase of CASES.filter((each) => PRELUDE_REACH[group].test(each.code))) {
@@ -144,6 +185,17 @@ describe('the prelude diet', () => {
       dietSettings.drop = [group];
       if (JSON.stringify(await runCase(testCase, true)) !== JSON.stringify(full)) changed.push(testCase.name);
       dietSettings.drop = [];
+    }
+    expect(changed.length).toBeGreaterThan(0);
+  });
+
+  it.each(['Health', 'Gold'])('fails the coverage when the stat %s is dropped from a run that reads it', async (name) => {
+    const changed: string[] = [];
+    for (const testCase of CASES.filter((each) => each.code.includes(name))) {
+      const full = await runCase(testCase, false);
+      dietSettings.dropStats = [name];
+      if (JSON.stringify(await runCase(testCase, true)) !== JSON.stringify(full)) changed.push(testCase.name);
+      dietSettings.dropStats = [];
     }
     expect(changed.length).toBeGreaterThan(0);
   });
