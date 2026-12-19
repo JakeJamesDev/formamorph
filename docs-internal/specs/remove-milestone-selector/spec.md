@@ -128,7 +128,8 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
 - Usage rows carry no save id or turn number. Use the selector's prompt size per turn as the save-length proxy: it grows with the kept list. The selector request carries its turn's id, so it groups with that turn's other rows.
 - The proxy tracks kept volume, not age: the same size means an older save at a lower keep rate. Estimate production's keep rate from selector prompt growth per consecutive call against mean summary length, and report the proxy's sensitivity to it.
 - Band turns by tier and by proxy, and report each band's share of spend, overall and for players who reached the weekly limit. Report the count of players behind each band.
-- **Long saves** are the top bands by all players' spend (Q24). **Short saves** are the lowest band. The band edges and every production number stay in a private note; tracked files carry band names and percentages only.
+- **Long saves** are the top bands by all players' spend (Q24): counted from the highest band down until they carry about a quarter of all spend. **Short saves** are the lowest band. Every band is still reported.
+- **Players who reached the limit:** allowance spend at 100% or more of their tier's weekly budget in any week. Players refused at the limit (the refusals table) are reported beside them. The band edges and every production number stay in a private note; tracked files carry band names and percentages only.
 - Report per tier how often narration fills its window: the cost of keeping every memory depends on it.
 - Explain, before the cost gate, why narration prompts in the longest band are about the size of the selector prompt: a player setting (Limit Memories, Semantic Memory) or something else.
 
