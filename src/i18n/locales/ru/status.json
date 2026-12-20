@@ -19712,10 +19712,6 @@
       "state": "draft",
       "hash": "78ae647dc5544d22"
     },
-    "memoryDiary.cancelRewrite": {
-      "state": "draft",
-      "hash": "6246f7be187fc5dd"
-    },
     "memoryDiary.deleteEntry": {
       "state": "draft",
       "hash": "22247fbeb5b5c711"
@@ -19747,10 +19743,6 @@
     "memoryDiary.revertToOriginal": {
       "state": "draft",
       "hash": "0e6cbe00dc684896"
-    },
-    "memoryDiary.rewriteEntry": {
-      "state": "draft",
-      "hash": "e535dacbf6b1f9ab"
     },
     "memoryDiary.rewritten": {
       "state": "draft",

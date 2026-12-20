@@ -229,7 +229,7 @@ Change an entry, and the character acts on your version from the next turn:
 | | |
 |---|---|
 | **Edit This Entry** | Rewrite what the character remembers. An entry that said *Nothing notable* becomes a real one. |
-| **Have** *name* **Write This Entry Again** | The character writes that entry again and shows it with the text it replaces. **Keep** stores it. **Discard** leaves the entry as it was. |
+| **Regenerate Entry** | The character writes that entry again and shows it with the text it replaces. **Keep** stores it. **Discard** leaves the entry as it was. |
 | **Delete This Entry** | The character forgets it. Turn on **Show Hidden Entries**, then select **Restore This Entry**, to bring it back. |
 | **Revert to the Original** | Puts back what the character first wrote. |
 

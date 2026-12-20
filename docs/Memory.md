@@ -165,7 +165,7 @@ A character acts on its diary. Change an entry, and the character acts on your v
 | Button | What it does |
 |---|---|
 | ✏️ **Edit This Entry** | Rewrite the entry. One that said *Nothing notable* becomes a real entry. Your entry shows **Edited**, with the original under it. |
-| 🔄 **Have Bram Write This Entry Again** | Bram writes the entry again. You see the new text first: **Keep** stores it, **Discard** leaves the entry as it was. **Cancel Rewrite** stops it while it waits or runs. |
+| 🔄 **Regenerate Entry** | Bram writes the entry again. You see the new text first: **Keep** stores it, **Discard** leaves the entry as it was. **Stop Regenerating** stops it while it waits or runs. |
 | 🗑️ **Delete This Entry** | Bram forgets it. To bring it back, turn on **Show Hidden Entries**, then select **Restore This Entry**. |
 | ↩️ **Revert to the Original** | Puts back what Bram first wrote. |
 

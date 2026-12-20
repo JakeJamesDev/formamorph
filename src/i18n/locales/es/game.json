@@ -261,8 +261,6 @@
     "restoreEntry": "Restaurar esta entrada",
     "revertToOriginal": "Volver al original",
     "editEntry": "Editar esta entrada",
-    "cancelRewrite": "Cancelar reescritura",
-    "rewriteEntry": "Hacer que {{name}} vuelva a escribir esta entrada",
     "deleteEntry": "Eliminar esta entrada"
   },
   "regeneratePreview": {

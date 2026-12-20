@@ -248,8 +248,8 @@
     "restoreEntry": "Restore This Entry",
     "revertToOriginal": "Revert to the Original",
     "editEntry": "Edit This Entry",
-    "cancelRewrite": "Cancel Rewrite",
-    "rewriteEntry": "Have {{name}} Write This Entry Again",
+    "regenerateEntry": "Regenerate Entry",
+    "stopRegenerating": "Stop Regenerating",
     "deleteEntry": "Delete This Entry"
   },
   "regeneratePreview": {

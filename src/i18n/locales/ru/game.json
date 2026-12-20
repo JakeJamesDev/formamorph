@@ -277,8 +277,6 @@
     "restoreEntry": "Восстановить запись",
     "revertToOriginal": "Вернуть исходный текст",
     "editEntry": "Изменить запись",
-    "cancelRewrite": "Отменить переписывание",
-    "rewriteEntry": "Попросить {{name}} переписать запись",
     "deleteEntry": "Удалить запись"
   },
   "regeneratePreview": {

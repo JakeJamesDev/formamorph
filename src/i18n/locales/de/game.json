@@ -245,8 +245,6 @@
     "restoreEntry": "Diesen Eintrag wiederherstellen",
     "revertToOriginal": "Auf das Original zurücksetzen",
     "editEntry": "Diesen Eintrag bearbeiten",
-    "cancelRewrite": "Neuschreiben abbrechen",
-    "rewriteEntry": "Diesen Eintrag von {{name}} neu schreiben lassen",
     "deleteEntry": "Diesen Eintrag löschen"
   },
   "regeneratePreview": {

@@ -148,7 +148,7 @@ describe('regenerating a diary entry', () => {
     await user.click(await screen.findByRole('tab', { name: 'Memory' }));
     await user.click(await screen.findByRole('button', { name: 'Manage Memories' }));
     await user.click(await screen.findByRole('tab', { name: "Aldric's Diary" }));
-    await user.click(screen.getByRole('button', { name: 'Have Aldric Write This Entry Again' }));
+    await user.click(screen.getByRole('button', { name: 'Regenerate Entry' }));
     await waitFor(() => expect(endpoint.calls.diary).toHaveLength(1));
     expect(userMessageOf(endpoint.calls.diary[0])).toContain('Aldric nods at the bell.');
     await user.click(await screen.findByRole('button', { name: 'Keep' }));

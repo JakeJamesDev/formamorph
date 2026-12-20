@@ -43,7 +43,7 @@ const open = (props: { initialDiary?: string; onRegenerateDiary?: Regenerate; on
   render(<MemoryManagerModal isOpen onOpenChange={() => {}} initialDiary="Bram" {...props} />);
 const entries = () => [...document.querySelectorAll<HTMLElement>('[data-diary-entry]')];
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
-const rewrite = () => button('Have Bram Write This Entry Again');
+const rewrite = () => button('Regenerate Entry');
 
 describe('changing a diary entry in Memories', () => {
   it('edits the AI entry under the name stored on the turn, shows Edited and the original, and reverts', async () => {
@@ -122,7 +122,7 @@ describe('regenerating a diary entry', () => {
     });
     await user.click(rewrite());
     expect(rewrite().disabled).toBe(true);
-    await user.click(button('Cancel Rewrite'));
+    await user.click(button('Stop Regenerating'));
     expect(captured?.aborted).toBe(true);
     expect(rewrite().disabled).toBe(false);
     expect(store.layer).toEqual({});
@@ -134,14 +134,14 @@ describe('regenerating a diary entry', () => {
     // Each slot is a button or a spacer; a slot's index is its place in the row.
     const slots = () => [...(entries()[0].querySelector('button[aria-label="Edit This Entry"]')?.parentElement?.children ?? [])]
       .map((el) => el.getAttribute('aria-label') ?? (el.tagName === 'BUTTON' ? '?' : 'slot'));
-    expect(slots()).toEqual(['slot', 'Edit This Entry', 'slot', 'Have Bram Write This Entry Again', 'Delete This Entry']);
+    expect(slots()).toEqual(['slot', 'Edit This Entry', 'slot', 'Regenerate Entry', 'Delete This Entry']);
     await user.click(rewrite());
-    expect(slots()).toEqual(['slot', 'Edit This Entry', 'Cancel Rewrite', 'Have Bram Write This Entry Again', 'Delete This Entry']);
-    await user.click(button('Cancel Rewrite'));
+    expect(slots()).toEqual(['slot', 'Edit This Entry', 'Stop Regenerating', 'Regenerate Entry', 'Delete This Entry']);
+    await user.click(button('Stop Regenerating'));
     await user.click(button('Edit This Entry'));
     await user.type(screen.getByRole('textbox'), ' Twice.');
     await user.click(button('Save'));
-    expect(slots()).toEqual(['Revert to the Original', 'Edit This Entry', 'slot', 'Have Bram Write This Entry Again', 'Delete This Entry']);
+    expect(slots()).toEqual(['Revert to the Original', 'Edit This Entry', 'slot', 'Regenerate Entry', 'Delete This Entry']);
     await user.click(screen.getByRole('checkbox', { name: 'Show Hidden Entries' }));
     await user.click(within(entries()[0]).getByRole('button', { name: 'Delete This Entry' }));
     const deleted = [...(entries()[0].querySelector('button[aria-label="Restore This Entry"]')?.parentElement?.children ?? [])];

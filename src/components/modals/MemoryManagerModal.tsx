@@ -490,7 +490,6 @@ export const MemoryManagerModal = ({
             <ScrollArea className="flex-grow min-h-0 -mx-1 px-1">
               {diary ? (
                 <MemoryDiaryView
-                  name={diary.name}
                   entries={diaryEntries}
                   memoryByTurn={memoryByTurn}
                   emptyText={diaryEmptyText}
