@@ -126,6 +126,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Character Mentions keeps working with your earlier model when a change of Mentions Model fails.** The setting gives the reason, with Retry beside it. If a model downloads but can't start, the message now says so instead of calling it a failed download.
     - **Character Mentions now loads its model again after a crash during a story.** It then reads the same passage once more. On Auto, it now uses Small when Big can't run on your device, instead of showing an error. A passage read during the speed test no longer makes Big look slow.
   - **In Game:**
+    - **The portrait of an entity with several images is now centered in the left panel.** Before, a tall picture sat against the left edge.
     - **Regenerate Stats now keeps the stat edits, trait switches, item actions and travel you made after the turn.** Before, it undid them, and Undo brought back the old stats. Each change now happens again after the new stats, in order. One that can't happen again leaves Since Last Turn, and the log names it.
     - **A new story now starts at the time of day its opening action names, such as "two hours past noon".** Before, the AI read the time from the first page alone, and that page often left the time out or changed it.
     - **You can now undo a use of an item that never runs out.** It joins Since Last Turn like any other use.
