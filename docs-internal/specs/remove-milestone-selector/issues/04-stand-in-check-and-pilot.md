@@ -25,8 +25,6 @@ Proof that server-pc stands in for Formamorph AI, that every primary measure can
 - [x] Judge-user agreement against the bar, and preference marked gating or report-only: no user sample (Q30), preference is report-only; the judge also fails the 75% `drop` sanity bar
 - [ ] 05's sample sizes and GPU hours, sent to the spec session: in the landing message after the landing (`R = 4`, 3.9 h)
 
-For you: rate the blind preference sample in the tool the plan names.
-
 ## Landed
 
 The four 31B verdict files (real verdicts, 37 min, 0 malformed), the probe, report and stats tools, and the noir pilot. Results, sample sizes and the preset edit are in [pilot-04.md](../pilot-04.md). Kept shares at 260 / 480: noir 40 / 41%, wasteland 40 / 36%, village 28 / 23%, gothic 37 / 38%. Bands: 260 below B3 on all four; 480 B3 (village below B3). GPU time: 37 min verdicts + 18 min pilot. My own read replaces the review agents: tracked changes are under 100 lines, effort is medium.
