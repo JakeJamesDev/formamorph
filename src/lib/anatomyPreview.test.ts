@@ -95,8 +95,7 @@ const contextTextOf = (blocks: AnatomyBlock[], label: string) =>
 
 const MODES: ThinkingMode[] = ['off', 'precall', 'inline', 'staged'];
 
-/** Every tab in the rail but milestone, whose prompt no request sends. */
-const DRAWN_TABS = allGroupedTabs().filter((tab) => tab !== 'milestone');
+const DRAWN_TABS = allGroupedTabs();
 
 describe('current built-in Headers through production request builders', () => {
   it.each(['markdown', 'labels', 'xml'] as const)('%s: tiles every request and renders current user Headers', sectionStyle => {

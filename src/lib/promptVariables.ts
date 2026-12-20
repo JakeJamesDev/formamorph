@@ -83,7 +83,7 @@ export interface PromptVariable {
 }
 
 /** Every prompt editor maps to one of these kinds (mirrors the Settings → Output → Turn Extras toggles). */
-export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statpick' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'milestone' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory' | 'itempick';
+export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statpick' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory' | 'itempick';
 
 /** Reads one catalog text when a field is read, so the registry follows the UI Language. */
 type Text = () => string;
@@ -370,10 +370,6 @@ const IN_FRAME: PromptVariable = { token: '<IN FRAME>', get label() { return i18
 const FIRST_PASSAGE: PromptVariable = { token: '<FIRST PASSAGE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.firstPassage); }, color: HIGHLIGHT_PALETTE[10] };
 const LATER_MATERIAL: PromptVariable = { token: '<LATER MATERIAL>', get label() { return i18n.t(($) => $.game.promptVariables.chips.laterMaterial); }, color: HIGHLIGHT_PALETTE[12] };
 
-// Milestone selector only: two headed, numbered digest lists. The remembered list is empty on a first run.
-const REMEMBERED_MOMENTS: PromptVariable = { token: '<REMEMBERED MOMENTS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.rememberedMoments); }, color: HIGHLIGHT_PALETTE[11] };
-const NEW_MOMENTS: PromptVariable = { token: '<NEW MOMENTS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.newMoments); }, color: HIGHLIGHT_PALETTE[15] };
-
 // Entity location request only, and parsed only: the reply lists ride after the user message, and these chips
 // render nothing.
 const MOVE_OPTIONS: PromptVariable = { token: '<MOVE OPTIONS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.moveOptions); }, color: HIGHLIGHT_PALETTE[8] };
@@ -393,7 +389,7 @@ export const NOW_LINE_VARIABLES: PromptVariable[] = [LOCATION, ENTITIES, TIME, N
 /** All known variables — used by the parser to recognize any token regardless of which prompt it's in. */
 export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
-  TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, REMEMBERED_MOMENTS, NEW_MOMENTS, MOVE_OPTIONS, MOVE_STATE,
+  TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -414,7 +410,6 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   narratedmove: [...CONTEXT_VARS],
   entitylocation: [...CONTEXT_VARS],
   summary: [...CONTEXT_VARS],
-  milestone: [...CONTEXT_VARS],
   diary: [...CONTEXT_VARS],
   director: [...CONTEXT_VARS, ACTIVE_CHARACTER],
   character: [CHARACTER, ...CONTEXT_VARS],
@@ -441,7 +436,6 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   narratedmove: [PLAYER_ACTION, NARRATION],
   entitylocation: [PLAYER_ACTION, NARRATION],
   summary: [PLAYER_ACTION, NARRATION],
-  milestone: [REMEMBERED_MOMENTS, NEW_MOMENTS],
   director: [PLAYER_ACTION, NARRATION],
   timepassed: [PLAYER_ACTION, NARRATION],
   timeopening: [PLAYER_ACTION, NARRATION],

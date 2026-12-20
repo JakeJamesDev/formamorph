@@ -1,5 +1,4 @@
 import type { BandTurn } from './turnBanding';
-import { fixedEnglish } from './fixedEnglish';
 
 /**
  * Pure helpers for turn memories: every summarized turn is a memory until the player forgets it, and
@@ -9,18 +8,6 @@ import { fixedEnglish } from './fixedEnglish';
 /** Player memory overrides, keyed by turn id: 'keep' protects a memory from trimming, 'drop' forgets it.
  *  Persisted in the save envelope. */
 export type MemoryPinMap = Record<string, 'keep' | 'drop'>;
-
-const numbered = (items: string[], from: number): string =>
-  items.map((text, i) => `${from + i + 1}. ${text}`).join('\n');
-
-/** The Milestone prompt's two list chips, for its preview. Both lists are numbered as one, kept first. */
-export function milestoneMomentValues(kept: string[], fresh: string[]): Record<string, string> {
-  const freshHeader = kept.length ? fixedEnglish('New moments to judge:') : fixedEnglish('New moments to judge, oldest first:');
-  return {
-    '<REMEMBERED MOMENTS>': kept.length ? fixedEnglish(`Moments already in memory, oldest first:\n${numbered(kept, 0)}`) : '',
-    '<NEW MOMENTS>': `${freshHeader}\n${numbered(fresh, kept.length)}`,
-  };
-}
 
 /** Every turn with a memory: all digest-carrying turns, chronological. This is the Memory panel's ledger. */
 export function milestoneCandidates(turns: BandTurn[]): BandTurn[] {

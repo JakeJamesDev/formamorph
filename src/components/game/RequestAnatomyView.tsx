@@ -108,7 +108,6 @@ function contextJumpText(tab: PromptTab, hint: string): string {
     case 'narratedmove': return i18n.t(($) => $.game.requestAnatomy.contextJump.narratedmove, { hint });
     case 'entitylocation': return i18n.t(($) => $.game.requestAnatomy.contextJump.entitylocation, { hint });
     case 'summary': return i18n.t(($) => $.game.requestAnatomy.contextJump.summary, { hint });
-    case 'milestone': return i18n.t(($) => $.game.requestAnatomy.contextJump.milestone, { hint });
     case 'timepassed': return i18n.t(($) => $.game.requestAnatomy.contextJump.timepassed, { hint });
     case 'timeopening': return i18n.t(($) => $.game.requestAnatomy.contextJump.timeopening, { hint });
     case 'weather': return i18n.t(($) => $.game.requestAnatomy.contextJump.weather, { hint });

@@ -959,19 +959,6 @@
         "Settings"
       ]
     },
-    "settingsPrompts.milestone": {
-      "screen": "mainMenu",
-      "dialog": "settings",
-      "tabs": [
-        "settings.prompts",
-        "settingsPrompts.milestone",
-        "settingsPromptSurfaces.anatomy"
-      ],
-      "leavePrompt": false,
-      "titles": [
-        "Settings"
-      ]
-    },
     "settingsPrompts.diary": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -2241,19 +2228,6 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.summary",
-        "settingsPromptSurfaces.anatomy"
-      ],
-      "leavePrompt": false,
-      "titles": [
-        "Settings"
-      ]
-    },
-    "settingsPrompts.milestone": {
-      "screen": "gameViewer",
-      "dialog": "settings",
-      "tabs": [
-        "settings.prompts",
-        "settingsPrompts.milestone",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,

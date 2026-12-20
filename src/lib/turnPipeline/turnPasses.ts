@@ -87,8 +87,6 @@ export const TURN_PASS_CAPS = {
   choices: 256,
   /** A yes or no. */
   moveCheck: 8,
-  /** Three short number lines. */
-  milestoneSelect: 300,
   /** A handful of item operations: a busy turn moves five or six. */
   inventory: 320,
   /** The same turn with a slot on each new item: about 65 tokens an operation, and an equip for each item put on. */

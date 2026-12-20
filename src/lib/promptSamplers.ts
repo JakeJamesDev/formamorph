@@ -24,7 +24,6 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   // A pick from a closed list: a penalty would reword the line it echoes.
   entityLocation: { temperature: 0.15, repetitionPenalty: 1 },
   summary: { temperature: 0 },
-  milestoneSelect: { temperature: 0 },
   timePassed: { temperature: 0 },
   openingTime: { temperature: 0 },
   weather: { temperature: 0 },

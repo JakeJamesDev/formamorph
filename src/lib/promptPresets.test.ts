@@ -43,6 +43,26 @@ describe('presetStoreCodec', () => {
     expect(presetStoreCodec.parse('{"activeId":5}')).toEqual(emptyStore);
     expect(presetStoreCodec.parse('{"presets":[]}')).toEqual(emptyStore);
   });
+
+  it('loads a preset stored with the Milestone prompt and drops its text and tuning', () => {
+    const stored = {
+      activeId: 'p1',
+      presets: [{
+        id: 'p1', name: 'Mine', style: 'markdown',
+        values: { ...defaults, milestoneSelectPrompt: 'Keep what matters.', milestoneSelectUserPrompt: '<NEW MOMENTS>' },
+        samplers: { milestoneSelect: { temperature: { custom: true, value: 0.1 } }, summary: { temperature: { custom: true, value: 0.2 } } },
+        reasoning: { milestoneSelect: { enabled: true, level: 'low' }, summary: { enabled: false, level: 'global' } },
+        maxOutput: { milestoneSelect: { custom: true, value: 400 }, summary: { custom: true, value: 200 } },
+        promptEndpoints: { milestoneSelect: 'ep-1', summary: 'ep-2' },
+      }],
+    };
+    const [preset] = presetStoreCodec.parse(JSON.stringify(stored)).presets;
+    expect(preset.values).toEqual(defaults);
+    expect(preset.samplers).toEqual({ summary: { temperature: { custom: true, value: 0.2 } } });
+    expect(preset.reasoning).toEqual({ summary: { enabled: false, level: 'global' } });
+    expect(preset.maxOutput).toEqual({ summary: { custom: true, value: 200 } });
+    expect(preset.promptEndpoints).toEqual({ summary: 'ep-2' });
+  });
 });
 
 describe('activeValues / isBuiltInActive', () => {

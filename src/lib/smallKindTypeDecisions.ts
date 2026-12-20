@@ -20,6 +20,7 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
     { hash: '33c8f735cdfe20ad', decision: 'additive', note: 'values.moveCheckPrompt and moveCheckUserPrompt, the Player Move: Check prompt, and its `moveCheck` request type. 3.11.1 drops the unknown keys with the same warning.' },
     { hash: '2782e88bfe92a554', decision: 'additive', note: 'values.statPickPrompt and statPickUserPrompt, the Stat Pick prompt, and its `statPick` keys in the per-prompt maps. Tool targets take the `ToolTargetType` alias, with the same values. 3.11.1 drops the unknown keys with the same warning.' },
     { hash: '6d74f58c85c679cf', decision: 'additive', note: 'values.itemPickPrompt and itemPickUserPrompt, the Item Pick prompt, and its `itemPick` keys in the per-prompt maps. An older reader drops the unknown keys with the same warning.' },
+    { hash: 'b3c0d040f0523818', decision: 'additive', note: 'values drops milestoneSelectPrompt and milestoneSelectUserPrompt with the Milestone prompt. A prior release fills a missing key from its default.' },
   ],
   toolPack: [
     { hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' },

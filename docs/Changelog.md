@@ -107,6 +107,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **The story no longer lets memories go, so every memory stays until you forget it.** Memories an older save let go come back, and ones you forgot stay forgotten. Each turn sends one request fewer. In scripts, `kept` now means not forgotten.
+  - **The Milestone Select prompt is gone from Settings → Prompts, since the story no longer sends it.** Presets you saved or imported still load, without its text and settings.
 
 #### 🔧 Fixed
 

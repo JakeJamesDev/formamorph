@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import type { Codec } from './usePersistentState';
-import type { AIRequestType, CommunityLink, Tool, ToolEnabledMap } from '@/types';
+import type { AIRequestType, CommunityLink, RetiredRequestType, Tool, ToolEnabledMap } from '@/types';
 import { parseTool, parseToolEnabledMap, toolNameProblem } from './tools/toolValidation';
 import type { PromptSamplerMap } from './promptSamplers';
 import type { PromptEndpointMap } from './promptEndpoints';
@@ -47,8 +47,6 @@ export const PROMPT_TEXT_KEYS = [
   'entityLocationPrompt',
   'entityLocationUserPrompt',
   'summaryUserPrompt',
-  'milestoneSelectPrompt',
-  'milestoneSelectUserPrompt',
   'nowLinePrompt',
   'timePassedPrompt',
   'timePassedUserPrompt',
@@ -149,13 +147,34 @@ export const presetStoreCodec: Codec<PromptPresetStore> = {
     try {
       const parsed = JSON.parse(raw) as Partial<PromptPresetStore>;
       if (!parsed || typeof parsed.activeId !== 'string' || !Array.isArray(parsed.presets)) return emptyStore;
-      return { activeId: parsed.activeId, presets: (parsed.presets as PromptPreset[]).map((p) => sanitizeEnabledTools(migratePresetReasoning(p))) };
+      return { activeId: parsed.activeId, presets: (parsed.presets as PromptPreset[]).map((p) => sanitizeEnabledTools(migratePresetReasoning(dropRetiredPrompts(p)))) };
     } catch {
       return emptyStore;
     }
   },
   serialize: (v) => JSON.stringify(v),
 };
+
+/* eslint-disable no-restricted-syntax -- preset field names and request type ids, not text */
+/** Retired text keys a stored or shared preset may hold. */
+const RETIRED_PROMPT_TEXT_KEYS: readonly string[] = ['milestoneSelectPrompt', 'milestoneSelectUserPrompt'];
+const RETIRED_KINDS: readonly RetiredRequestType[] = ['milestoneSelect'];
+/** The preset fields keyed by request type. */
+const TUNING_FIELDS = ['samplers', 'reasoning', 'reasoningBudget', 'maxOutput', 'attachments', 'verbatim', 'promptEndpoints'] as const satisfies readonly (keyof PromptPreset)[];
+/* eslint-enable no-restricted-syntax */
+
+const withoutKeys = (map: unknown, keys: readonly string[]): unknown =>
+  map && typeof map === 'object' && !Array.isArray(map)
+    ? Object.fromEntries(Object.entries(map).filter(([k]) => !keys.includes(k)))
+    : map;
+
+/** Drops a retired prompt's text and tuning from a stored or shared preset; every other field passes through. */
+export function dropRetiredPrompts<T extends object>(preset: T): T {
+  const out = { ...preset } as Record<string, unknown>;
+  if ('values' in out) out.values = withoutKeys(out.values, RETIRED_PROMPT_TEXT_KEYS);
+  for (const field of TUNING_FIELDS) if (field in out) out[field] = withoutKeys(out[field], RETIRED_KINDS);
+  return out as T;
+}
 
 /** Keeps a stored preset's well-formed enabled map, and drops the field when nothing readable is left. */
 function sanitizeEnabledTools(preset: PromptPreset): PromptPreset {

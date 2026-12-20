@@ -1,7 +1,7 @@
 import type { BackgroundPassKind } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { i18n } from '@/i18n/instance';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
-import type { AIRequestType } from '@/types';
+import type { AIRequestType, LiveRequestType } from '@/types';
 
 /** The glyphs the status row can show. */
 export type StatusGlyphKey =
@@ -20,7 +20,7 @@ export type StatusGlyphKey =
 /** What the status row shows for one request. */
 export interface RequestStatus {
   /** The request this status shows; null for a request with no type. */
-  kind: AIRequestType | null;
+  kind: LiveRequestType | null;
   /** The name of the prompt that sends the request. */
   readonly name: string;
   glyph: StatusGlyphKey;
@@ -30,7 +30,7 @@ export interface RequestStatus {
 const responseName = (): string => i18n.t(($) => $.game.requestStatus.response);
 
 /** A complete record, so a new request type fails typecheck until it gets a name and a glyph. */
-export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
+export const REQUEST_STATUS: Record<LiveRequestType, RequestStatus> = {
   thinking: { kind: 'thinking', get name() { return REQUEST_LABELS.thinking; }, glyph: 'compass' },
   director: { kind: 'director', get name() { return REQUEST_LABELS.director; }, glyph: 'masks' },
   character: { kind: 'character', get name() { return REQUEST_LABELS.character; }, glyph: 'masks' },
@@ -44,7 +44,6 @@ export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
   narratedMove: { kind: 'narratedMove', get name() { return REQUEST_LABELS.narratedMove; }, glyph: 'mapPin' },
   entityLocation: { kind: 'entityLocation', get name() { return REQUEST_LABELS.entityLocation; }, glyph: 'mapPin' },
   summary: { kind: 'summary', get name() { return REQUEST_LABELS.summary; }, glyph: 'bookOpen' },
-  milestoneSelect: { kind: 'milestoneSelect', get name() { return REQUEST_LABELS.milestoneSelect; }, glyph: 'bookOpen' },
   diary: { kind: 'diary', get name() { return REQUEST_LABELS.diary; }, glyph: 'bookOpen' },
   discoverEntity: { kind: 'discoverEntity', get name() { return REQUEST_LABELS.discoverEntity; }, glyph: 'masks' },
   timePassed: { kind: 'timePassed', get name() { return REQUEST_LABELS.timePassed; }, glyph: 'hourglass' },
@@ -68,7 +67,7 @@ export const TOOL_GLYPH: StatusGlyphKey = 'hammer';
 
 /** The running turn request's status. */
 export function requestStatus(type: AIRequestType | null | undefined): RequestStatus {
-  return type ? REQUEST_STATUS[type] : FALLBACK_STATUS;
+  return type && Object.hasOwn(REQUEST_STATUS, type) ? REQUEST_STATUS[type as LiveRequestType] : FALLBACK_STATUS;
 }
 
 /** The status row's label for a turn request. */
@@ -87,7 +86,6 @@ export function requestLabel(status: RequestStatus): string {
     case 'narratedMove': return i18n.t(($) => $.game.requestStatus.generating.narratedMove);
     case 'entityLocation': return i18n.t(($) => $.game.requestStatus.generating.entityLocation);
     case 'summary': return i18n.t(($) => $.game.requestStatus.generating.summary);
-    case 'milestoneSelect': return i18n.t(($) => $.game.requestStatus.generating.milestoneSelect);
     case 'diary': return i18n.t(($) => $.game.requestStatus.generating.diary);
     case 'discoverEntity': return i18n.t(($) => $.game.requestStatus.generating.discoverEntity);
     case 'timePassed': return i18n.t(($) => $.game.requestStatus.generating.timePassed);

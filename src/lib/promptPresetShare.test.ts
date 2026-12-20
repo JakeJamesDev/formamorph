@@ -76,15 +76,27 @@ describe('sanitize / compat', () => {
     expect(r.warnings.some((w) => /ignored/.test(w))).toBe(true);
   });
 
-  it('carries the milestone selector texts through a share', () => {
-    const withMilestone = {
-      ...base,
-      values: { ...values, milestoneSelectPrompt: 'Keep what matters.', milestoneSelectUserPrompt: 'Judge: <NEW MOMENTS>' } as PromptValues,
+  it('imports a share from before the Milestone prompt left, dropping its text and tuning without a warning', () => {
+    const shared = buildSharedPreset(base, APP);
+    const older = {
+      ...shared,
+      values: { ...shared.values, milestoneSelectPrompt: 'Keep what matters.', milestoneSelectUserPrompt: 'Judge: <NEW MOMENTS>' },
+      samplers: { milestoneSelect: { temperature: { custom: true, value: 0.1 } }, summary: { temperature: { custom: true, value: 0.2 } } },
+      reasoning: { milestoneSelect: { enabled: true, level: 'low' }, summary: { enabled: true, level: 'low' } },
+      reasoningBudget: { milestoneSelect: 20, summary: 30 },
+      maxOutput: { milestoneSelect: { custom: true, value: 400 }, summary: { custom: true, value: 200 } },
+      verbatim: { milestoneSelect: 2, summary: 4 },
     };
-    const r = parseSharedJson(serializeSharedJson(buildSharedPreset(withMilestone, APP)), APP);
+    const r = parseSharedJson(JSON.stringify(older), APP);
+    expect(r.ok).toBe(true);
     expect(r.warnings).toEqual([]);
-    expect(r.preset!.values.milestoneSelectPrompt).toBe('Keep what matters.');
-    expect(r.preset!.values.milestoneSelectUserPrompt).toBe('Judge: <NEW MOMENTS>');
+    expect(Object.keys(r.preset!.values).filter((k) => /milestone/i.test(k))).toEqual([]);
+    expect(r.preset!.values.systemPrompt).toBe(values.systemPrompt);
+    expect(r.preset!.samplers).toEqual({ summary: { temperature: { custom: true, value: 0.2 } } });
+    expect(r.preset!.reasoning).toEqual({ summary: { enabled: true, level: 'low' } });
+    expect(r.preset!.reasoningBudget).toEqual({ summary: 30 });
+    expect(r.preset!.maxOutput).toEqual({ summary: { custom: true, value: 200 } });
+    expect(r.preset!.verbatim).toEqual({ summary: 4 });
   });
 
   it('carries the character note texts through a share', () => {

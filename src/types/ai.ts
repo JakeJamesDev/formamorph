@@ -100,6 +100,12 @@ export type AIRequestType =
   | 'inventory'
   | EditorRequestType;
 
+/** Requests the app no longer sends; past usage still names and groups them. */
+export type RetiredRequestType = 'milestoneSelect';
+
+/** The requests the app sends. */
+export type LiveRequestType = Exclude<AIRequestType, RetiredRequestType>;
+
 /** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. */
 export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick'>;
 

@@ -377,55 +377,6 @@ export const defaultSummaryPrompt = `You are recording what one turn of an inter
 - State only what this turn establishes; do not carry in earlier events or summarize the whole story.
 - If the turn settled nothing worth carrying, output exactly: nothing notable`;
 
-// The milestone selector (requestType 'milestoneSelect'): runs silently between turns and judges only
-// NEWLY-AGED digests against the already-kept list, so old verdicts never flip-flop — an old memory
-// changes state only via an explicit Forget. Selection, never rewriting: code assembles the survivors
-// verbatim, and a malformed reply keeps every new entry. The worked examples are PLACEHOLDER-FORM:
-// concrete example stories get pattern-matched against real play and probe fixtures.
-// The pairing protocol is load-bearing: a Forget must cite WHICH kept new moment replaces the old
-// one ("Forget: 2 replaced by 4"), and the parser voids uncited forgets — prompt wording alone let
-// the model forget an old entry nearly every batch (probe arms 'shipped' 0.38 / 'restraint' 0.53
-// must recall vs 'paired' cloud 0.88-0.90, Cydonia 1.00, must-forgets 21→0). The second example
-// (none/none) teaches that most batches forget nothing; 'paired2's extra strictness clauses
-// REGRESSED closure keeps (0.80) — don't re-add them. Probe: milestone-select-probe.mjs --mode
-// incremental; keep its parser mirror in sync with lib/milestoneMemory.
-export const defaultMilestoneSelectPrompt = `You are the memory keeper of an interactive story. You are given the moments already in memory, then the new moments to judge. Keep a new moment only if someone in the story would bring it up again or act on it: a promise or debt still open, a threat or wound that persists, a thing gained and kept, a favor done or a slight given that changes how one character sees another, a secret learned, a role or pretense being played, or the player's own stated errand - who they say they are and where they are bound. Drop what no one would ever speak of again - passing movement and small talk. When unsure whether a new moment still matters, let it go.<PERSONA|name|pre=" The player is "|post=".">
-
-The already-kept moments are settled: never list them under Keep, and never forget one because it is old, already used, or quiet. A kept moment may be forgotten only when a NEW moment you are keeping carries its outcome - the promise now fulfilled, the debt now repaid - and then you must say which: "Forget: 2 replaced by 4". Most of the time nothing is replaced: reply "Forget: none".
-
-Example of the reasoning, with placeholder entries standing for any story:
-Moments already in memory, oldest first:
-1. <the player states who they are and what they mean to accomplish>
-2. <the player promises a character they will do some task>
-New moments to judge:
-3. <idle small talk with a passerby>
-4. <the player completes the promised task, and the character acknowledges it>
-Correct reply:
-Keep: 4
-Forget: 2 replaced by 4
-Entry 4 carries entry 2's outcome - the fulfilled promise replaces the promise itself, so the ending is kept and the setup is forgotten. Entry 3 is a passing moment. Entry 1 still steers the story and nothing replaced it, so it stays untouched.
-
-Second example:
-Moments already in memory, oldest first:
-1. <the player promises a character they will do some task>
-2. <the player takes something valuable and keeps it>
-New moments to judge:
-3. <the player walks from one place to another>
-Correct reply:
-Keep: none
-Forget: none
-The promise is still open and the valuable is still carried - nothing here touches either - and the walk is a passing moment no one would mention again.
-
-Every moment you keep also carries a weight: 3 when the story turns on it, 2 when it shapes what follows, 1 when it simply holds true.
-
-Reply with the Keep line, the Forget line, then the Weight line.`;
-
-// The selector's user message. Each chip carries its own header and numbering; code appends the reply
-// format the parser reads, so no edit here can break it.
-export const defaultMilestoneSelectUserPrompt = `<REMEMBERED MOMENTS>
-
-<NEW MOMENTS>`;
-
 // The character-diary pass: run once per participating character as turns age out, to record that
 // character's own first-person memory of the turn. Identity + narration arrive in the user message
 // (buildDiaryUserMessage); this system prompt is the generic diarist framing.
@@ -735,8 +686,6 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   entityLocationPrompt: defaultEntityLocationPrompt,
   entityLocationUserPrompt: defaultEntityLocationUserPrompt,
   summaryUserPrompt: defaultSummaryUserPrompt,
-  milestoneSelectPrompt: defaultMilestoneSelectPrompt,
-  milestoneSelectUserPrompt: defaultMilestoneSelectUserPrompt,
   nowLinePrompt: defaultNowLinePrompt,
   timePassedPrompt: defaultTimePassedPrompt,
   timePassedUserPrompt: defaultTimePassedUserPrompt,

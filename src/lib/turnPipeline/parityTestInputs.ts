@@ -20,7 +20,6 @@ import {
   defaultStatPickUserPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
-  defaultMilestoneSelectPrompt, defaultMilestoneSelectUserPrompt,
   defaultThinkingPrompt, defaultTimePassedPrompt, defaultTimePassedUserPrompt, defaultWeatherPrompt, defaultWeatherUserPrompt,
 } from '@/components/game/GamePrompts';
 
@@ -92,8 +91,6 @@ export const PARITY_PROMPTS: TurnPrompts = {
   statText: { system: textStatUpdatesPrompt, user: textStatUpdatesUserPrompt },
   summary: defaultSummaryPrompt,
   summaryUser: defaultSummaryUserPrompt,
-  milestoneSelect: defaultMilestoneSelectPrompt,
-  milestoneSelectUser: defaultMilestoneSelectUserPrompt,
   timePassed: defaultTimePassedPrompt,
   timePassedUser: defaultTimePassedUserPrompt,
   openingTime: defaultOpeningTimePrompt,

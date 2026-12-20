@@ -400,8 +400,6 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       statText: statTextFor(settings.statTextPrompts, { worldPrompt: worldStatPromptApplies() }),
       summary: settings.summaryPrompt,
       summaryUser: settings.summaryUserPrompt,
-      milestoneSelect: settings.milestoneSelectPrompt,
-      milestoneSelectUser: settings.milestoneSelectUserPrompt,
       timePassed: settings.timePassedPrompt,
       timePassedUser: settings.timePassedUserPrompt,
       openingTime: settings.openingTimePrompt,

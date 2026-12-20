@@ -29,7 +29,6 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Narration** | User Messages that send the turn's narration |
 | **In Frame** | The User Message of **Scene Tags** |
 | **First Passage**, **Later Material** | The User Message of **Discover Entity** |
-| **Remembered Moments**, **New Moments** | The User Message of **Milestone Select** |
 
 > 💡 **Entity Move** asks about every entity in one request, and the game adds each entity's state and answers after the User Message. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
 

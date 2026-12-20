@@ -15,7 +15,7 @@ const FULL: PromptTextKey[] = [
   'systemPrompt', 'thinkingPrompt', 'directorPrompt', 'storyboardPrompt', 'characterPrompt', 'sceneTagsPrompt',
 ];
 const SUMMARY: PromptTextKey[] = ['choicesPrompt', 'statPickPrompt', 'statUpdatesPrompt', 'inventoryPrompt'];
-const NAME: PromptTextKey[] = ['summaryPrompt', 'milestoneSelectPrompt', 'diaryPrompt'];
+const NAME: PromptTextKey[] = ['summaryPrompt', 'diaryPrompt'];
 const COVERED = new Set<PromptTextKey>([...FULL, ...SUMMARY, ...NAME]);
 // The prompts whose persona block is headed "Player Character"; the scene-tags prompt has its own header.
 const HEADED: PromptTextKey[] = [

@@ -3,7 +3,8 @@ import { REQUEST_STATUS } from '@/components/game/statusGlyphs/glyphMap';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import { breakdownGroups, breakdownPromptLabel, rollupBreakdown } from './breakdownRollup';
 
-const ALL_TYPES = Object.keys(REQUEST_STATUS);
+// Past usage can still hold the retired Milestone request.
+const ALL_TYPES = [...Object.keys(REQUEST_STATUS), 'milestoneSelect'];
 const group = (rollup: ReturnType<typeof rollupBreakdown>, id: string) => rollup.groups.find((g) => g.id === id)!;
 
 describe('breakdownGroups', () => {

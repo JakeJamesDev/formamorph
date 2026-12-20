@@ -25,7 +25,8 @@ const ok = (data: unknown) => () => new Response(JSON.stringify({ success: true,
 describe('the prompt type list', () => {
   // Pinned against the server's prompt type list (FormamorphServer tests/hostedAiBreakdown.test.js).
   it('matches the server list type for type', () => {
-    expect(new Set<string>(ALL_REQUEST_KINDS)).toEqual(new Set([
+    // The server still accepts the retired Milestone request from older clients.
+    expect(new Set<string>([...ALL_REQUEST_KINDS, 'milestoneSelect'])).toEqual(new Set([
       'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
       'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime',
       'weather', 'sceneTags', 'inventory', 'statPick', 'itemPick', 'descriptionSummary', 'descriptionBridge', 'imageTags', 'help',

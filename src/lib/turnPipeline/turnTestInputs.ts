@@ -35,8 +35,6 @@ export const TEST_PROMPTS: TurnPrompts = {
   statText: { system: null, user: null },
   summary: 'SUMMARY <WORLD DESCRIPTION>',
   summaryUser: 'Digest: <PLAYER ACTION> | <NARRATION>',
-  milestoneSelect: 'MILESTONE <WORLD DESCRIPTION>',
-  milestoneSelectUser: 'Kept: <REMEMBERED MOMENTS> | New: <NEW MOMENTS>',
   timePassed: 'TIME <WORLD DESCRIPTION>',
   timePassedUser: 'Time: <PLAYER ACTION> | <NARRATION>',
   openingTime: 'OPENING <WORLD DESCRIPTION>',

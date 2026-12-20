@@ -486,10 +486,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     entityLocationUserPrompt,
     setEntityLocationUserPrompt,
     summaryUserPrompt,
-    milestoneSelectPrompt,
-    setMilestoneSelectPrompt,
-    milestoneSelectUserPrompt,
-    setMilestoneSelectUserPrompt,
     nowLinePrompt,
     setNowLinePrompt,
     timePassedPrompt,
@@ -812,7 +808,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     narratedmove: { label: PROMPT_LABELS.narratedmove, value: narratedMovePrompt, def: styledDefaults.narratedMovePrompt, set: setNarratedMovePrompt, variables: PROMPT_KIND_VARIABLES.narratedmove },
     entitylocation: { label: PROMPT_LABELS.entitylocation, value: entityLocationPrompt, def: styledDefaults.entityLocationPrompt, set: setEntityLocationPrompt, variables: PROMPT_KIND_VARIABLES.entitylocation },
     summary: { label: PROMPT_LABELS.summary, value: summaryPrompt, def: styledDefaults.summaryPrompt, set: setSummaryPrompt, variables: PROMPT_KIND_VARIABLES.summary },
-    milestone: { label: PROMPT_LABELS.milestone, value: milestoneSelectPrompt, def: styledDefaults.milestoneSelectPrompt, set: setMilestoneSelectPrompt, variables: PROMPT_KIND_VARIABLES.milestone },
     timepassed: { label: PROMPT_LABELS.timepassed, value: timePassedPrompt, def: styledDefaults.timePassedPrompt, set: setTimePassedPrompt, variables: PROMPT_KIND_VARIABLES.timepassed },
     timeopening: { label: PROMPT_LABELS.timeopening, value: openingTimePrompt, def: styledDefaults.openingTimePrompt, set: setOpeningTimePrompt, variables: PROMPT_KIND_VARIABLES.timeopening },
     weather: { label: PROMPT_LABELS.weather, value: weatherPrompt, def: styledDefaults.weatherPrompt, set: setWeatherPrompt, variables: PROMPT_KIND_VARIABLES.weather },
@@ -918,7 +913,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     narratedmove: { value: narratedMoveUserPrompt, set: setNarratedMoveUserPrompt, def: styledDefaults.narratedMoveUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narratedmove ?? NO_VARIABLES },
     entitylocation: { value: entityLocationUserPrompt, set: setEntityLocationUserPrompt, def: styledDefaults.entityLocationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.entitylocation ?? NO_VARIABLES },
     summary: { value: summaryUserPrompt, set: setSummaryUserPrompt, def: styledDefaults.summaryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.summary ?? NO_VARIABLES },
-    milestone: { value: milestoneSelectUserPrompt, set: setMilestoneSelectUserPrompt, def: styledDefaults.milestoneSelectUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.milestone ?? NO_VARIABLES },
     timepassed: { value: timePassedUserPrompt, set: setTimePassedUserPrompt, def: styledDefaults.timePassedUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timepassed ?? NO_VARIABLES },
     timeopening: { value: openingTimeUserPrompt, set: setOpeningTimeUserPrompt, def: styledDefaults.openingTimeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timeopening ?? NO_VARIABLES },
     weather: { value: weatherUserPrompt, set: setWeatherUserPrompt, def: styledDefaults.weatherUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.weather ?? NO_VARIABLES },
@@ -1033,8 +1027,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
       statText: statTextFor(statTextPrompts, { worldPrompt: false }),
       summary: summaryPrompt,
       summaryUser: summaryUserPrompt,
-      milestoneSelect: milestoneSelectPrompt,
-      milestoneSelectUser: milestoneSelectUserPrompt,
       timePassed: timePassedPrompt,
       timePassedUser: timePassedUserPrompt,
       openingTime: openingTimePrompt,
@@ -1056,7 +1048,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
-    discoverEntityPrompt, discoverEntityUserPrompt, milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
+    discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
   ]);
 
   // Which editors the open prompt actually has — the rail lists exactly these under it.
@@ -1988,23 +1980,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? summaryUserPrompt : summaryPrompt}
                     onChange={showingUser ? setSummaryUserPrompt : setSummaryPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.summary ?? []) : PROMPT_KIND_VARIABLES.summary}
-                    previewValues={effectivePreviewValues}
-                    sampleData={usingSampleValues}
-                    readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
-                    fullscreen={promptsFullscreen}
-                    onRequestFullscreen={promptsMorph.toggle}
-                    readOnly={activePresetIsBuiltIn}
-                  />
-                </TabsContent>
-              )}
-
-              {memoryDigests && (
-                <TabsContent value="milestone" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
-                  <PromptField
-                    value={showingUser ? milestoneSelectUserPrompt : milestoneSelectPrompt}
-                    onChange={showingUser ? setMilestoneSelectUserPrompt : setMilestoneSelectPrompt}
-                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.milestone ?? []) : PROMPT_KIND_VARIABLES.milestone}
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}

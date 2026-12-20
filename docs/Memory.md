@@ -223,8 +223,6 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 
 The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). You can download it there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
 
-**Milestone Select** is a prompt, not a setting. Between turns, it decides which summarized turns stay in long-term memory. Edit it under Settings → **Prompts** → **Milestone Select**, in **Advanced** mode. Its tab shows while **Memory Summaries** is on.
-
 ## When Each Memory Happened
 <!-- keywords: day counter, wrong time of day, starts in morning, starting hour, two days ago, flat hour, relative time, time system, stamp, evening -->
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AIRequestType } from '@/types';
+import type { AIRequestType, LiveRequestType } from '@/types';
 import { BACKGROUND_PASS_STATUS, TOOL_GLYPH, requestLabel, requestStatus } from './glyphMap';
 
 // The spec's glyph map, and each request under its prompt's visible name, written out by hand.
-const SPEC: Record<AIRequestType, [label: string, glyph: string]> = {
+const SPEC: Record<LiveRequestType, [label: string, glyph: string]> = {
   thinking: ['Generating Planning…', 'compass'],
   director: ['Generating Director…', 'masks'],
   character: ['Generating Character…', 'masks'],
@@ -13,7 +13,6 @@ const SPEC: Record<AIRequestType, [label: string, glyph: string]> = {
   statPick: ['Generating Stat Pick…', 'chartColumnIncreasing'],
   statUpdates: ['Generating Stat Updates…', 'chartColumnIncreasing'],
   summary: ['Generating Summaries…', 'bookOpen'],
-  milestoneSelect: ['Generating Milestone Select…', 'bookOpen'],
   diary: ['Generating Diary…', 'bookOpen'],
   storyboard: ['Generating Storyboard…', 'scroll'],
   locationChange: ['Generating Player Move: Action…', 'mapPin'],
@@ -36,6 +35,11 @@ describe('requestStatus', () => {
   it.each(Object.entries(SPEC))('shows %s as %j', (type, [label, glyph]) => {
     const status = requestStatus(type as AIRequestType);
     expect([requestLabel(status), status.glyph]).toEqual([label, glyph]);
+  });
+
+  it('shows the retired Milestone request as a plain response', () => {
+    const status = requestStatus('milestoneSelect');
+    expect([requestLabel(status), status.glyph]).toEqual(['Generating Response…', 'sparkles']);
   });
 
   it('shows "Generating Response…" with sparkles for a request with no type', () => {

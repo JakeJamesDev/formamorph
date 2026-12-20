@@ -21648,10 +21648,6 @@
       "state": "draft",
       "hash": "cd076a83b2c7ee3c"
     },
-    "promptGroups.descriptions.milestone": {
-      "state": "draft",
-      "hash": "4366952054d7119a"
-    },
     "promptGroups.descriptions.narratedmove": {
       "state": "draft",
       "hash": "81552cd9bd65568d"
@@ -21932,10 +21928,6 @@
       "state": "draft",
       "hash": "d90a31d7b5657632"
     },
-    "promptVariables.chips.newMoments": {
-      "state": "draft",
-      "hash": "2bc07f403ed458f3"
-    },
     "promptVariables.chips.notes": {
       "state": "draft",
       "hash": "8a7525b1492fb848"
@@ -21947,10 +21939,6 @@
     "promptVariables.chips.playerAction": {
       "state": "draft",
       "hash": "cc530f2a0c65bd2b"
-    },
-    "promptVariables.chips.rememberedMoments": {
-      "state": "draft",
-      "hash": "30dfd6fcf1e2bdd8"
     },
     "promptVariables.chips.stats": {
       "state": "draft",
@@ -22880,10 +22868,6 @@
       "state": "draft",
       "hash": "154203a56a59aec7"
     },
-    "requestAnatomy.contextJump.milestone": {
-      "state": "draft",
-      "hash": "3473a310769477a7"
-    },
     "requestAnatomy.contextJump.narratedmove": {
       "state": "draft",
       "hash": "ad9a03d23eafc16a"
@@ -23207,10 +23191,6 @@
     "requestStatus.generating.locationChange": {
       "state": "draft",
       "hash": "6c75e35c56776a04"
-    },
-    "requestStatus.generating.milestoneSelect": {
-      "state": "draft",
-      "hash": "1a544f2191d0b0df"
     },
     "requestStatus.generating.narratedMove": {
       "state": "draft",

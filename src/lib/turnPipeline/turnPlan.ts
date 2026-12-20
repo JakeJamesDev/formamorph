@@ -42,7 +42,6 @@ export type TurnPassId =
   | 'diary'
   | 'discoverEntity'
   | 'sceneTags'
-  | 'milestoneSelect'
   | 'itemPick'
   | 'inventory';
 
@@ -131,8 +130,6 @@ export interface TurnPrompts {
   statText: StatText;
   summary: string;
   summaryUser: string;
-  milestoneSelect: string;
-  milestoneSelectUser: string;
   timePassed: string;
   timePassedUser: string;
   openingTime: string;

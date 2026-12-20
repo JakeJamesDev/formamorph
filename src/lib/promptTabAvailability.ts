@@ -34,7 +34,6 @@ export function computePromptTabAvailability(flags: PromptTabFlags): Record<stri
     narratedmove: locationChangeEnabled,
     entitylocation: locationChangeEnabled && entityMovement,
     summary: memoryDigests,
-    milestone: memoryDigests,
     diary: thinkingMode === 'staged' && characterDiaries,
     director: thinkingMode === 'staged',
     character: thinkingMode === 'staged',
