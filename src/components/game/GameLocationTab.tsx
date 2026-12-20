@@ -15,7 +15,8 @@ import type { GameLocation } from '@/types';
 /**
  * The Location tab of a running game: Current Location with Recenter, the Local Map over the in-play places
  * and the live roster within reach, then the Connected Locations list and the description. A click on a box or
- * a row asks the one travel gate and travels; the camera and the list then hold until the turn lands or the
+ * a row asks the one travel gate and travels. A click on a box holds the camera and the list; a click on a row
+ * moves the camera and holds the list. The hold lasts until the turn lands or the
  * player recenters. A pan enables Recenter and clears on the same events that re-anchor the camera. A past turn frames that turn's place, dimmed, with no roster and no travel.
  */
 export function GameLocationTab({ location, past, page, disabled, onLocationClick, onTravel }: {
@@ -33,7 +34,7 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
   const { worldOverview } = useGameData();
   const { byId: presenceById } = usePresence();
   const placeId = location?.id ?? null;
-  const { anchorId, reframes, hold, release, recenter, cameraMoving } = useLocalMapAnchor(placeId, !!past, page);
+  const { anchorId, listAnchorId, reframes, hold, release, recenter, cameraMoving } = useLocalMapAnchor(placeId, !!past, page);
   const [panned, setPanned] = useState(false);
   // A glide back from a pan is a camera move too: a click waits for it, as for a move to a new place.
   const glideUntil = useRef(0);
@@ -47,20 +48,23 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
     [inPlay, placeId],
   );
 
-  const travel = useCallback((id: string) => {
+  const travel = useCallback((id: string, fromList: boolean) => {
     if (past || disabled || id === placeId || cameraMoving() || performance.now() < glideUntil.current) return;
     const to = locations.find((l) => l.id === id);
     if (!to || !inPlay.canEnter(placeId, id)) return;
     // Held before the move, so the render that shows the new place already knows it was sent from here.
-    hold(id);
+    hold(id, fromList);
     if (onTravel(to) === 'refused') release();
   }, [past, disabled, placeId, cameraMoving, locations, inPlay, hold, release, onTravel]);
 
+  const travelFromMap = useCallback((id: string) => travel(id, false), [travel]);
+  const travelFromList = useCallback((id: string) => travel(id, true), [travel]);
+
   // The anchor's outbound Connections, named; the player's own place is marked as here.
   const rows = useMemo<LocalRow[]>(() => {
-    if (!anchorId) return [];
+    if (!listAnchorId) return [];
     const found: LocalRow[] = [];
-    for (const [id, via] of effectiveDestinations(anchorId, locations, connections)) {
+    for (const [id, via] of effectiveDestinations(listAnchorId, locations, connections)) {
       if (via.via !== 'connection') continue;
       const name = locations.find((l) => l.id === id)?.name;
       if (!name) continue;
@@ -68,7 +72,7 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
       found.push({ id, name, here: id === placeId, lockedLine: line ? lockLinePlain(line, resolvePH) : undefined });
     }
     return found;
-  }, [anchorId, locations, connections, placeId, lineOf, resolvePH]);
+  }, [listAnchorId, locations, connections, placeId, lineOf, resolvePH]);
 
   return (
     <LocationTabBody
@@ -80,8 +84,8 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
       disabled={disabled}
       onLocationClick={onLocationClick}
       rows={rows}
-      onRowSelect={past ? undefined : travel}
-      recenter={{ onClick: recenter, disabled: anchorId === placeId && !panned }}
+      onRowSelect={past ? undefined : travelFromList}
+      recenter={{ onClick: recenter, disabled: anchorId === placeId && listAnchorId === placeId && !panned }}
       map={(
         <LocalMap
           locations={locations}
@@ -96,7 +100,7 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
           dimmed={past}
           lockLineOf={lineOf}
           resolveText={resolvePH}
-          onSelect={past ? undefined : travel}
+          onSelect={past ? undefined : travelFromMap}
         />
       )}
     />

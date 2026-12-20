@@ -124,6 +124,22 @@ describe('travel from the Local Map and its list', () => {
     expect(t.travels).toEqual(['market']);
   });
 
+  it('keeps the rows after a list click, marks the new place on the map, and enables Recenter until it brings the list along', async () => {
+    const t = stage();
+    const recenter = screen.getByRole('button', { name: 'Recenter Map' });
+    const rowsBefore = screen.getAllByRole('listitem').map((li) => li.textContent);
+    await mapBox('Market');
+    fireEvent.click(listRow('Market'));
+    expect(t.travels).toEqual(['market']);
+    expect(await mapBox('Market')).toHaveAttribute('aria-current', 'location');
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(rowsBefore);
+    // The map shows the player's place already, but the list does not.
+    expect(recenter).toBeEnabled();
+    fireEvent.click(recenter);
+    await waitFor(() => expect(recenter).toBeDisabled());
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).not.toEqual(rowsBefore);
+  });
+
   it('does nothing on the player\'s own place', async () => {
     const t = stage();
     fireEvent.click(await mapBox('Dock'));

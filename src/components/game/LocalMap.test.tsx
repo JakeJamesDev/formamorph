@@ -94,6 +94,101 @@ describe('LocalMap', () => {
     expect(screen.queryByRole('img', { name: 'Dock' })).toBeNull();
   });
 
+  describe('every mouse button', () => {
+    const transform = () => document.querySelector<HTMLElement>('.react-flow__viewport')?.style.transform ?? '';
+    const send = (target: Element | Window, type: string, at: { button?: number; buttons: number; x: number; y: number }) => {
+      fireEvent(target, new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: 'mouse', button: at.button ?? 0, buttons: at.buttons, clientX: at.x, clientY: at.y,
+      }));
+    };
+
+    it.each([[1, 4, 'middle'], [2, 2, 'right']])('pans with the %i (%s) button and a press on a box never travels', async (button, buttons) => {
+      const onSelect = vi.fn();
+      show({ onSelect });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      const before = transform();
+      send(box, 'pointerdown', { button, buttons, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons, x: 130, y: 110 });
+      expect(transform()).not.toBe(before);
+      send(window, 'pointerup', { button, buttons: 0, x: 130, y: 110 });
+      // A click event that reports a button other than the left one, as a script or an odd device may send.
+      fireEvent.click(box, { button, detail: 1, clientX: 130, clientY: 110 });
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('opens no context menu, and cancels the press of a button that is not the left one', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      expect(fireEvent.contextMenu(box)).toBe(false);
+      // d3-zoom reads the event's window, which jsdom's constructor will not take as an init member.
+      const press = (button: number) => {
+        const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button });
+        Object.defineProperty(event, 'view', { value: document.defaultView });
+        return fireEvent(box, event);
+      };
+      expect(press(1)).toBe(false);
+      expect(press(2)).toBe(false);
+    });
+
+    it('keeps a drag with two buttons going until both are up', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      // A browser reports a second button as a move with a changed `buttons`, and one release at the end.
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 2, x: 120, y: 100 });
+      send(window, 'pointermove', { buttons: 3, x: 130, y: 100 });
+      send(window, 'pointermove', { buttons: 1, x: 140, y: 100 });
+      const mid = transform();
+      send(window, 'pointermove', { buttons: 1, x: 150, y: 100 });
+      expect(transform()).not.toBe(mid);
+      send(window, 'pointerup', { button: 0, buttons: 0, x: 150, y: 100 });
+      const end = transform();
+      send(window, 'pointermove', { buttons: 0, x: 190, y: 100 });
+      expect(transform()).toBe(end);
+    });
+
+    it('sends a left click that closes a two-button press nowhere, even with no movement', async () => {
+      const onSelect = vi.fn();
+      show({ onSelect });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 3, x: 100, y: 100 });
+      send(window, 'pointerup', { button: 0, buttons: 0, x: 100, y: 100 });
+      fireEvent.click(box, { button: 0, detail: 1, clientX: 100, clientY: 100 });
+      expect(onSelect).not.toHaveBeenCalled();
+      // A plain left press and click on the same box still travels.
+      send(box, 'pointerdown', { button: 0, buttons: 1, x: 100, y: 100 });
+      send(window, 'pointerup', { button: 0, buttons: 0, x: 100, y: 100 });
+      fireEvent.click(box, { button: 0, detail: 1, clientX: 100, clientY: 100 });
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith('market');
+    });
+
+    it('travels on a left click only: a stationary click that reports another button goes nowhere', async () => {
+      const onSelect = vi.fn();
+      show({ onSelect });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      for (const button of [1, 2]) {
+        send(box, 'pointerdown', { button, buttons: 1 << button, x: 100, y: 100 });
+        send(window, 'pointerup', { button, buttons: 0, x: 100, y: 100 });
+        fireEvent.click(box, { button, detail: 1, clientX: 100, clientY: 100 });
+      }
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('ends a drag whose release happened outside the page, on the next move with no button down', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 2, x: 120, y: 100 });
+      const held = transform();
+      send(window, 'pointermove', { buttons: 0, x: 190, y: 100 });
+      expect(transform()).toBe(held);
+    });
+  });
+
   it('shows the full Map\'s entity badge where entities stand', async () => {
     show({ entitiesAt: { market: { named: ['Mira'], unknown: 0 } } });
     await screen.findByRole('img', { name: 'Market' });

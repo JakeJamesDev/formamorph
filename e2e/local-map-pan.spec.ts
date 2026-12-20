@@ -228,6 +228,109 @@ test.describe('Local Map panning, mouse', () => {
   }
 });
 
+test.describe('Local Map, every mouse button and list travel', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    desktopOnly(testInfo.project.name);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openGame(page);
+    await expect(mapOf(page)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(500);
+  });
+
+  const buttons = ['right', 'middle'] as const;
+
+  /** Records whether each press and context menu over the map was cancelled, as the page sees it after its own handlers. */
+  const watchCancels = (page: Page) => page.evaluate(() => {
+    const seen = { menus: [] as boolean[], downs: [] as { button: number; prevented: boolean }[] };
+    (window as unknown as { cancels: typeof seen }).cancels = seen;
+    window.addEventListener('contextmenu', (e) => seen.menus.push(e.defaultPrevented));
+    window.addEventListener('mousedown', (e) => seen.downs.push({ button: e.button, prevented: e.defaultPrevented }));
+  });
+  const cancels = (page: Page) => page.evaluate(
+    () => (window as unknown as { cancels: { menus: boolean[]; downs: { button: number; prevented: boolean }[] } }).cancels,
+  );
+
+  for (const button of buttons) {
+    test(`a ${button} drag pans the map, and a ${button} press on a location never travels`, async ({ page }) => {
+      const home = await camera(page);
+      const before = await travels(page);
+      const start = await emptySpot(page);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down({ button });
+      await page.mouse.move(start.x + 40, start.y + 15, { steps: 12 });
+      await page.mouse.up({ button });
+      expect(apart(await camera(page), home)).toBeGreaterThan(5);
+      await expect(recenterOf(page)).toBeEnabled();
+
+      await recenterOf(page).click();
+      await expect.poll(async () => apart(await camera(page), home)).toBeLessThan(1);
+      await page.waitForTimeout(500);
+      const at = await centerOf(await travelBox(page));
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down({ button });
+      await page.mouse.up({ button });
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down({ button });
+      await page.mouse.move(at.x + 12, at.y + 4, { steps: 6 });
+      await page.mouse.up({ button });
+      await page.waitForTimeout(300);
+      expect(await travels(page)).toBe(before);
+    });
+  }
+
+  test('no context menu opens over the map and no press but the left one is left uncancelled, moving or not', async ({ page }) => {
+    await watchCancels(page);
+    const start = await emptySpot(page);
+    const onBox = await centerOf(await travelBox(page));
+    for (const button of buttons) {
+      for (const at of [start, onBox]) {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.click(at.x, at.y, { button });
+        await page.mouse.down({ button });
+        await page.mouse.move(at.x + 20, at.y + 6, { steps: 4 });
+        await page.mouse.up({ button });
+      }
+    }
+    const seen = await cancels(page);
+    expect(seen.menus.length).toBeGreaterThan(0);
+    expect(seen.menus.every(Boolean)).toBe(true);
+    const others = seen.downs.filter((d) => d.button !== 0);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((d) => d.prevented)).toBe(true);
+  });
+
+  test('a drag with two buttons pressed ends only when both are up, and the map never sticks to the pointer', async ({ page }) => {
+    const start = await emptySpot(page);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(start.x + 20, start.y, { steps: 6 });
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'right' });
+    const held = await camera(page);
+    await page.mouse.move(start.x + 50, start.y + 10, { steps: 6 });
+    expect(apart(await camera(page), held)).toBeGreaterThan(5);
+    await page.mouse.up({ button: 'left' });
+    const done = await camera(page);
+    await page.mouse.move(start.x + 90, start.y + 20, { steps: 6 });
+    expect(apart(await camera(page), done)).toBeLessThan(1);
+  });
+
+  test('a list click glides the map to the new place while the rows stay put', async ({ page }) => {
+    const rows = page.locator('li > button').filter({ hasText: /\S/ });
+    const rowsBefore = await rows.allInnerTexts();
+    const home = await camera(page);
+    const before = await travels(page);
+    const row = rows.and(page.locator(':not([aria-current])')).first();
+    await row.click();
+    await expect.poll(() => travels(page)).toBe(before + 1);
+    await expect.poll(async () => apart(await camera(page), home)).toBeGreaterThan(5);
+    expect(await rows.allInnerTexts()).toEqual(rowsBefore);
+    await expect(recenterOf(page)).toBeEnabled();
+    await recenterOf(page).click();
+    await expect.poll(async () => (await rows.allInnerTexts()).join('|')).not.toBe(rowsBefore.join('|'));
+  });
+});
+
 test.describe('Local Map panning, touch at 390 by 844', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'a touch layout');

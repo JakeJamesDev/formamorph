@@ -237,6 +237,10 @@ function Inner({
   live.current.move = (event) => {
     const held = mouse.current;
     if (!held || held.id !== event.pointerId) return;
+    // A release outside the page leaves no pointerup: a move with no button down ends the drag.
+    if (event.buttons === 0) { live.current.end(event); return; }
+    // A second button joins as a move, not a press: the click that follows is not a plain left click.
+    if ((event.buttons & (event.buttons - 1)) !== 0) panPressed.current = true;
     const at = { x: event.clientX, y: event.clientY };
     if (!held.active) {
       if (Math.hypot(at.x - held.down.x, at.y - held.down.y) <= CLICK_SLOP) return;
@@ -260,7 +264,7 @@ function Inner({
     if (event.pointerType === 'touch') {
       touches.current.set(event.pointerId, at);
       if (touches.current.size >= 2) grab(centroid());
-    } else if (event.button === 0) {
+    } else {
       // A press whose release was lost (the window lost focus) must not leave its drag holding the camera.
       if (mouse.current?.active) release();
       stopFollowing();
@@ -294,7 +298,7 @@ function Inner({
 
   /** A click that follows a drag never travels; one with no drag in it does, and so does a keyboard press. */
   const choose = useCallback((id: string, event: React.MouseEvent) => {
-    if (event.detail > 0 && panPressed.current) return;
+    if (event.button !== 0 || (event.detail > 0 && panPressed.current)) return;
     if (!isTravelClick(press.current, { x: event.clientX, y: event.clientY, detail: event.detail })) return;
     onSelect?.(id);
   }, [onSelect]);
@@ -345,6 +349,9 @@ function Inner({
       style={{ height: mobile ? LOCAL_MAP_HEIGHT.mobile : LOCAL_MAP_HEIGHT.desktop }}
       // The Map Background is an image, and a press on it would start the browser's own drag of it.
       onDragStart={(event) => event.preventDefault()}
+      // As on the full Map: no menu over the map, and no autoscroll or paste from a press that is not the left button.
+      onContextMenu={(event) => event.preventDefault()}
+      onMouseDownCapture={(event) => { if (event.button !== 0) event.preventDefault(); }}
       onPointerDownCapture={onPointerDownCapture}
       onPointerMove={onTouchMove}
       onPointerUp={onTouchEnd}

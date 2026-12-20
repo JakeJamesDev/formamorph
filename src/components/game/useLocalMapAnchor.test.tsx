@@ -43,6 +43,53 @@ describe('useLocalMapAnchor', () => {
     expect(t.anchor()).toBe('dock');
   });
 
+  describe('travel from the list', () => {
+    it('moves the map\'s anchor to the new place and holds the list\'s anchor, counting a reframe', () => {
+      const t = setup('dock');
+      const before = t.view.result.current.reframes;
+      act(() => t.view.result.current.hold('market', true));
+      t.move('market');
+      expect(t.anchor()).toBe('market');
+      expect(t.view.result.current.listAnchorId).toBe('dock');
+      expect(t.view.result.current.reframes).toBe(before + 1);
+    });
+
+    it('holds both anchors for travel from the map', () => {
+      const t = setup('dock');
+      const before = t.view.result.current.reframes;
+      act(() => t.view.result.current.hold('market', false));
+      t.move('market');
+      expect(t.anchor()).toBe('dock');
+      expect(t.view.result.current.listAnchorId).toBe('dock');
+      expect(t.view.result.current.reframes).toBe(before);
+    });
+
+    it('keeps the list held through a second list travel, and brings it along on Recenter', () => {
+      const t = setup('dock');
+      act(() => t.view.result.current.hold('market', true));
+      t.move('market');
+      act(() => t.view.result.current.hold('vault', true));
+      t.move('vault');
+      expect(t.anchor()).toBe('vault');
+      expect(t.view.result.current.listAnchorId).toBe('dock');
+      act(() => t.view.result.current.recenter());
+      expect(t.view.result.current.listAnchorId).toBe('vault');
+    });
+
+    it('moves the list too when a turn lands, and when a dialog moves the player', () => {
+      const t = setup('dock');
+      act(() => t.view.result.current.hold('market', true));
+      t.move('market');
+      act(() => store.set('landedTurns', (n) => n + 1));
+      expect(t.view.result.current.listAnchorId).toBe('market');
+      act(() => t.view.result.current.hold('vault', true));
+      t.move('vault');
+      t.move('dock');
+      expect(t.anchor()).toBe('dock');
+      expect(t.view.result.current.listAnchorId).toBe('dock');
+    });
+  });
+
   it('moves to the player\'s place when a turn lands', () => {
     const t = setup('dock');
     act(() => t.view.result.current.hold('market'));
