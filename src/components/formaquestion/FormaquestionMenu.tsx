@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Eraser, ExternalLink, MoreVertical, ScrollText, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,12 +22,18 @@ import { GENERAL_COPY } from './formaquestionSettingsTabs';
 
 /**
  * The ⋮ menu of both chromes: Clear Conversation, which is off while the conversation is empty, the Chat Style
- * choices, the Mascot Position choices where a Mascot can stand, then Open Guide, Open Wiki, AI Context and Settings. It hangs from the corner of the button that has room, so it always comes from the button. The chosen action runs after the menu has closed, so a dialog it opens does not
+ * choices, the Mascot Position choices where a Mascot can stand, then Open Guide, Open Wiki, AI Context and Settings.
+ * It opens beside the button, toward the side that has room, so sliding it to fit the screen never puts a row under
+ * the press that opened it. The chosen action runs after the menu has closed, so a dialog it opens does not
  * fight the menu's focus return. `container` is where the menu renders; the window sits in a layer above the
  * dialogs, so its menu must render in that layer too.
  */
-/** The menu's width, which decides the corner it hangs from. Matches the `w-52` on the content. */
+/** The menu's width, which decides the side it opens to. Matches the `w-52` on the content. */
 const MENU_WIDTH = 208;
+/** The menu's gap from the screen edge. */
+const EDGE_GAP = 8;
+/** Radix's gap between a context menu and its anchor point. */
+const ANCHOR_GAP = 2;
 
 /** What the ⋮ menu does, the same in both chromes. */
 export interface MenuActions {
@@ -58,6 +64,15 @@ export function FormaquestionMenu({ onOpenGuide, onOpenWiki, onOpenAiContext, on
   const { t } = useTranslation('help');
   const pending = useRef<(() => void) | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  // Opening leftward ends the collision boundary at the button, so Radix cannot open it rightward over the button.
+  const [collisionPadding, setCollisionPadding] = useState<number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>>(EDGE_GAP);
+  const pickSide = (el: HTMLElement): 'left' | 'right' => {
+    const bounds = el.getBoundingClientRect();
+    const rightward = bounds.right + ANCHOR_GAP + MENU_WIDTH <= window.innerWidth - EDGE_GAP;
+    setCollisionPadding(rightward ? EDGE_GAP : { top: EDGE_GAP, bottom: EDGE_GAP, left: EDGE_GAP, right: window.innerWidth - bounds.left });
+    // The corner is the anchor: the right edge for a rightward menu, the left edge for a leftward one.
+    return rightward ? 'right' : 'left';
+  };
   return (
     <ContextMenu onOpenChange={onOpenChange}>
       <Tip tip={t(($) => $.help.menu.moreActions)}>
@@ -69,7 +84,7 @@ export function FormaquestionMenu({ onOpenGuide, onOpenWiki, onOpenAiContext, on
             aria-label={t(($) => $.help.menu.moreActions)}
             aria-haspopup="menu"
             className={cn(large ? 'h-12 w-12' : 'h-8 w-8', round && 'rounded-full border-transparent')}
-            {...bubbleMenuButtonProps((el) => (el.getBoundingClientRect().left + MENU_WIDTH <= window.innerWidth ? 'left' : 'right'))}
+            {...bubbleMenuButtonProps(pickSide)}
           >
             <MoreVertical className="h-4 w-4" aria-hidden />
           </Button>
@@ -77,7 +92,7 @@ export function FormaquestionMenu({ onOpenGuide, onOpenWiki, onOpenAiContext, on
       </Tip>
       <ContextMenuContent
         className="w-52"
-        collisionPadding={8}
+        collisionPadding={collisionPadding}
         container={container}
         onCloseAutoFocus={(event) => {
           const next = pending.current;

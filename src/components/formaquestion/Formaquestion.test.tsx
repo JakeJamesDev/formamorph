@@ -424,7 +424,7 @@ describe('the window on the screen', () => {
     expect(buttons.slice(0, 2)).toEqual([within(header).getByRole('button', { name: 'Back' }), within(header).getByRole('button', { name: 'Forward' })]);
   });
 
-  it('lists Clear Conversation, Open Guide, Open Wiki, AI Context and Settings, and hangs from the corner of the button that has room', async () => {
+  it('lists Clear Conversation, Open Guide, Open Wiki, AI Context and Settings, and opens beside the button toward the side that has room', async () => {
     setScreenWidth(1600);
     vi.stubGlobal('innerHeight', 900);
     await openSearch();
@@ -440,13 +440,16 @@ describe('the window on the screen', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
-    at(1500);
-    await userEvent.click(button);
-    await screen.findByRole('menu');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    // Room on the right: the button's left edge. No room: its right edge, so the menu opens leftward from it.
-    expect(anchors).toEqual([100, 1532]);
+    // 1360 has room right of the button's left edge but not right of its right edge, so it opens leftward.
+    for (const left of [1500, 1360]) {
+      at(left);
+      await userEvent.click(button);
+      await screen.findByRole('menu');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
+    // Room on the right: the button's right edge. No room: its left edge, so the menu opens leftward from it.
+    expect(anchors).toEqual([132, 1500, 1360]);
   });
 
   it('does not start a window move from a press on a menu item', async () => {
