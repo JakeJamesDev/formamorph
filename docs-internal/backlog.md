@@ -841,3 +841,11 @@ One line per gap, newest last:
 - 2026-12-19 · script-landing-freeze · src/lib/sandboxPreload.ts:22,23,25,26,31 · 11 mutants survive in lines the effort changed (ObjectLiteral, ArrayDeclaration, OptionalChaining, ConditionalExpression).
 - 2026-12-19 · script-landing-freeze · src/lib/scriptChainPace.ts:56 · 1 mutant survives in lines the effort changed (ArrowFunction).
 - 2026-12-19 · script-landing-freeze · src/lib/turnPipeline/scriptLanding.ts:683,831,837,838,839,841,843,844 · 10 mutants survive in lines the effort changed (StringLiteral, LogicalOperator, ConditionalExpression, ObjectLiteral, BlockStatement, OptionalChaining).
+- 2026-12-19 · remove-milestone-selector · Testing, Agreement · The agreement test passes one precomputed eligibility to the three builders, not through each consumer's call site; Scene Recall and the ledger are not in it.
+- 2026-12-19 · remove-milestone-selector · Testing, Layout · No automated test proves the memory row controls stay in place after a click; only a live DOM read in ticket 09 checked it.
+- 2026-12-19 · remove-milestone-selector · src/lib/entrySplit.ts:52,68 · 5 mutants survive in lines the effort changed (ArithmeticOperator, ConditionalExpression, EqualityOperator).
+- 2026-12-19 · remove-milestone-selector · src/lib/milestoneMemory.ts:20 · 1 mutant survives in lines the effort changed (MethodExpression).
+- 2026-12-19 · remove-milestone-selector · src/lib/promptPresets.ts:160,161,166,167,174,175 · 13 mutants survive in lines the effort changed (ConditionalExpression, LogicalOperator, ArrayDeclaration, StringLiteral, ArrowFunction).
+- 2026-12-19 · remove-milestone-selector · src/lib/formaquestion/storySoFar.ts:80,85 · 2 mutants survive in lines the effort changed (StringLiteral, ConditionalExpression).
+- 2026-12-19 · remove-milestone-selector · src/lib/turnBanding.ts:417,418,488,562,576 · 8 mutants survive in lines the effort changed (ConditionalExpression, BooleanLiteral, StringLiteral, ArrayDeclaration, MethodExpression, ArrowFunction).
+- 2026-12-19 · remove-milestone-selector · src/lib/gameActions/turnReads.ts:240,245,246,247,248 · 5 mutants survive in lines the effort changed (LogicalOperator, BlockStatement, ArrowFunction).

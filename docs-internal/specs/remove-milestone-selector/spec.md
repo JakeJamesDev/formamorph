@@ -1,6 +1,7 @@
 # Spec: Remove the Milestone Selector
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-19. Tickets 01–10 closed (06 wontfix). Last landing a471597bb. Review: spec text corrected. 2 gaps deferred to the backlog. Gates green on 2026-12-19.
 Spec session: remove-milestone-selector — spec
 
 The game stops asking the AI which turn summaries to remember. Every summary stays a memory until the player forgets it or the prompt has no room. **What this effort verifies first:** removal lowers the cost of a turn on long saves on Formamorph AI, and no quality measure loses more than 3 points. Probes run on server-pc before any paid call; the build follows only if they pass.
@@ -63,7 +64,7 @@ New evidence from an adversarial review and a verified production check: long sa
 - **Q15 [Q6].** The Memory tab and Manage Memories show the player's choices only.
 - **Q16 [Q9].** The Milestone prompt tab goes, with its reasoning, sampler and output settings. Older presets load without error and drop the two prompt fields.
 - **Q17 [Q10].** Nothing replaces the selector's weights. A player's own rewrite keeps its high weight. Weights already stored stay stored.
-- **Q18 [Q15].** Every turn memory shows Pin and Forget in fixed places. Clear Pin has its own fixed slot. Using one never moves the others.
+- **Q18 [Q15].** Every turn memory shows Pin and Forget in fixed places. Clear Pin has its own fixed slot. Using one never moves the others. **Replaced by the user through the ticket 09 prototype (2026-12-19):** one pin button opens a Pin / Default / Forget menu, and Manage Memories adds a More menu. Default replaces Clear the Pin.
 - **Q19 [Q17].** Formamorph AI tests never use the production key or the production API.
 - **Q20 [Q20].** App test seams: the history band builder, the memory ledger, the Background Pass Queue, and save and preset loading. Probes stay outside the test suite.
 - **Q21.** The "settles" line from Keep Every Memory (its Q2, Q13, Q26) is not part of this effort. Ended-thread mix-ups are measured under continuity (Q1) and held by Q5.
@@ -228,7 +229,7 @@ A good test states what the player or the AI receives, not which function ran.
 - **Background Pass Queue:** a finished digest starts no further memory pass, and the remaining passes keep their order. Prior art: the queue's own suite.
 - **Save and preset loading:** an old save with verdicts loads, drops the field and keeps pins, notes and edits; an old preset with the two prompts loads and drops them. Prior art: the save fixture and preset suites.
 - **Agreement:** one test feeds the same state to the narration, planner and Formaquestion and expects the same eligible memories.
-- **Layout:** Pin, Forget and Clear Pin positions on a row are measured in every state and do not move.
+- **Layout:** the pin button and the More menu on a row are measured in every state and do not move.
 - Each guard is proved by putting the bug back once. A scenario is never shaped so that a trim cannot happen: the band really overflows.
 - Probes are not tests; their plans, results and verdicts live in the tickets and the notes.
 

@@ -1,6 +1,6 @@
 # 05: Simulation Run
 
-Status: ready-for-human
+Status: done
 Base: cfdac0a6e
 Blocked by: 04
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
