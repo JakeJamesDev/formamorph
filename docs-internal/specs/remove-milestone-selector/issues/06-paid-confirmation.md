@@ -1,6 +1,7 @@
 # 06: Paid Confirmation
 
-Status: ready-for-agent
+Status: wontfix
+Status note: skipped by the user on 2026-12-19 after reading example pairs from 05 (spec Q33).
 Blocked by: 05
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

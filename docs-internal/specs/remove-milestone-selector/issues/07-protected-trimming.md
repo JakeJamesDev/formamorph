@@ -1,7 +1,7 @@
 # 07: Protected Trimming
 
 Status: ready-for-agent
-Blocked by: 06
+Blocked by: 05
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
 Model rationale: changes trimming inside the history band builder with its own test suite as prior art; no prompt, save or world shape change.
@@ -10,7 +10,7 @@ Model rationale: changes trimming inside the history band builder with its own t
 
 One rule for which memories ride when they do not all fit, read by every consumer (spec: The build — One decision for what leaves, Trimming; Q13, Q28).
 
-**Go check first.** Read 05's and 06's `## Verdict`. Unless each says pass, change nothing, set this ticket back to `ready-for-agent`, and report to the spec session.
+**Gate settled.** 05 read unresolved, and the user approved the build after reading example pairs; 06 is skipped (spec Q33).
 
 - One function answers which memories are out: forgotten by the player. The narration band, the planner band, Scene Recall, Formaquestion's story so far and the memory ledger read it. Today's selector still runs; its drops still apply until 08.
 - The history band builder takes the protected ids and trims: unpinned oldest first, then the oldest pins, then the opening, the newest two last. Notes never leave.

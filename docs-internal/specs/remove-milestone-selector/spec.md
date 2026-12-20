@@ -53,6 +53,7 @@ New evidence from an adversarial review and a verified production check: long sa
 - **Q30** (2026-12-19). This test spends no money: no Formamorph AI testing key, no paid judge. Grading runs on server-pc. Preference is report-only, so no user sample is needed.
 - **Q31** (2026-12-19, ticket 03 ruling). Samples are one-turn forks from each checkpoint, not played chains. Q6's 3-point margin stays the bar. Where the sample size cannot resolve it, the verdict says which bound was reached. A primary whose bound falls short of -3 only because of the sample width reads "unresolved", not fail, and goes to the user. The A/A arm runs at half size, and its void rule is "contains 0". The pilot runs noir only, with keep, today, drop and `mute`. Grader checks hand-read 10 items per measure, to keep Claude usage low (ticket 04 ruling).
 - **Q32** (2026-12-19, ticket 04 ruling). The keep-rate stand-in bar checks model fidelity. When the stand-in is production's own model, a miss comes from the script material and does not void the verdict. `today` uses the real 31B verdicts, which kept 23-41%, and the verdict records the gap and the lower bands as limits.
+- **Q33** (2026-12-19, user). The build goes ahead on 05's result: facts pass, continuity and dialogue unresolved. Example pairs showed the flagged losses as grader artifacts. The paid confirmation (06) is skipped.
 
 ### The build (carried)
 
