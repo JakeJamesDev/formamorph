@@ -8,11 +8,9 @@ Formamorph is **source-available under the [PolyForm Noncommercial License 1.0.0
 
 In plain terms: you keep the copyright to your work, but you grant the maintainer a broad license — including the right to include your contribution in **commercial** releases. Without this, your contribution couldn't legally ship in a paid build.
 
-**How to agree** (one-time): when you open your first pull request, the **CLA Assistant bot** will automatically comment with a link to the [CLA](CLA.md) and the exact phrase to sign. Reply to that comment with:
+**How to agree** (one-time): when you open your first pull request, the **CLA Assistant** bot comments with a link to the [CLA](CLA.md). Open the link, sign in with GitHub, and sign.
 
-> I have read the CLA Document and I hereby sign the CLA
-
-The bot records your signature and turns its status check green; you won't be asked again on future PRs. (Comment `recheck` if the check ever needs to re-run.)
+The bot records your signature and turns its status check green. You won't be asked again on future PRs unless the CLA changes.
 
 ## 🎨 Asset contributions
 
@@ -53,7 +51,7 @@ New logic should come with tests where practical (pure helpers especially — mi
 1. Fork, branch from `main`.
 2. Make focused changes; keep the diff scoped to one concern.
 3. Ensure the four gates are green and include/adjust tests.
-4. Open the PR with a clear description, the CLA agreement line (first PR), and signed-off commits.
+4. Open the PR with a clear description and signed-off commits, then sign the CLA from the bot's link (first PR only).
 
 ## ⚖️ Conduct & content
 
