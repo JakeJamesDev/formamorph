@@ -168,7 +168,13 @@ tester.run('no-raw-entity-list', noRawEntityListRule, {
 });
 
 // Type-aware cases load only the `@/types` closure; the repo's whole program costs 15 s cold.
-const TYPED_PROGRAM = { projectService: false, project: './eslint.rules.tsconfig.json', tsconfigRootDir: import.meta.dirname };
+// CI=true flips typescript-estree to single-run programs, which crash the checker on these cases.
+const TYPED_PROGRAM = {
+  projectService: false,
+  project: './eslint.rules.tsconfig.json',
+  tsconfigRootDir: import.meta.dirname,
+  disallowAutomaticSingleRunInference: true,
+};
 const typedTester = new RuleTester({ languageOptions: { parser: tseslint.parser, parserOptions: TYPED_PROGRAM } });
 const OUTSIDE = 'src/lib/entityPresence.ts';
 const typed = (code: string) => `import type { Entity, World } from '@/types';\n${code}`;
