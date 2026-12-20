@@ -471,6 +471,10 @@ _Avoid_: node graph, map view
 The player-facing readonly twin of the **Locations Canvas**, shown during the game — same layout and arrows, no editing. Clicking a location travels there.
 _Avoid_: canvas (authoring term), world map
 
+**Local Map**:
+The small **Map** in the Location tab. It frames the player's place and the places its **Connections** lead to, or the parent and siblings when it has none. A click travels, and the camera holds until the turn commits.
+_Avoid_: minimap (the Locations Canvas's full-screen overview), mini map
+
 **List Editor**:
 The one editor shell every authoring list runs on: a filter box with the **+** control (a search box in the Entity Editor and Dictionary Editor modals), the tree (or a flat list of matches while a search is typed), and the selected item's detail. Each list plugs in what it shows and how it adds. A panel or modal shows the detail beside the list or pushed over it.
 _Avoid_: list-detail (that is only the layout), master-detail, list manager
