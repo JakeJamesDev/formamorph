@@ -27,6 +27,7 @@ import { characterMentions, useCharacterMentionsState } from '@/lib/coref/charac
 import { useTurnMentionReadings } from '@/lib/coref/useTurnMentionReadings';
 import type { BackgroundPassQueue } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { LocationBackdrop } from './LocationBackdrop';
+import { useBackdropSwap } from './useBackdropSwap';
 import { WeatherBackground } from './WeatherBackground';
 import { WeatherForeground } from './WeatherForeground';
 import ReadmeModal from './ReadmeModal';
@@ -96,17 +97,27 @@ export const GameBackdrop = memo(function GameBackdrop({
     reducedMotion,
     change: weatherChange?.change ?? null,
   }).foreground;
+  const art = backdrop && (isLayeredPicture(backdrop) ? backdrop.canvas : backdrop);
+  const swap = useBackdropSwap(!!viewLocation, { mask: weatherBg.mask, art }, !!(locationBackground || devBackdrop));
   return (
     <>
       {(locationBackground || devBackdrop) && (
-        <LocationBackdrop image={devBackdrop?.data ?? backdrop} overlay={backgroundOverlay} overlayHidden={uiHidden} />
+        <LocationBackdrop
+          image={devBackdrop?.data ?? backdrop}
+          mask={weatherBg.mask}
+          overlay={backgroundOverlay}
+          overlayHidden={uiHidden}
+          instant={swap.instant || reducedMotion}
+          onChange={swap.onChange}
+        />
       )}
       <WeatherBackground
         kind={weatherBg.kind}
         mode={weatherBg.mode}
         plain={!devBackdrop && (!locationBackground || !backdrop)}
-        mask={weatherBg.mask}
-        art={backdrop && (isLayeredPicture(backdrop) ? backdrop.canvas : backdrop)}
+        mask={swap.mask.mask}
+        art={swap.mask.art}
+        hidden={swap.hidden}
       />
       <WeatherForeground kind={weatherFg} play={weatherChange?.seq ?? 0} />
       {/* DEV: `#dev?…&weatherBar` shows a bar that steps through every weather, flips day and night and swaps backdrop art. */}

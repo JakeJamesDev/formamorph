@@ -69,6 +69,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A new on-device model finds the right memory and lore more often.** Memory Priority, Diary Priority, Scene Recall, Semantic Lore and Semantic Search use it. It downloads once, about 23 MB. In the Test Bench, **Semantic** stays off for a world until you play it once with **Semantic Lore** on.
   - **A message now tells you when Formamorph finds at start that its saved data was cleared.** The browser or the desktop app clears damaged data by itself, for example after a forced shutdown. To get your data back, use Backup & Restore.
   - **Automatic quote colors change in your existing worlds, so two speakers are easier to tell apart.** A large cast now repeats colors only after 21. Authors can also pick from 12 new entity quote colors, for 32 in all.
+  - **The location background now fades to the new picture when you travel or step through images.** The new image fades in over the old one in 0.6 seconds. Reduced motion, a loaded save and a newly opened game still change at once.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.

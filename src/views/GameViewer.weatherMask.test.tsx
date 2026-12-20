@@ -55,7 +55,8 @@ const live = () => {
   return play;
 };
 const layer = () => screen.queryByTestId('weather-background');
-const backdropImage = () => screen.queryByTestId('location-backdrop-image')?.style.backgroundImage;
+// A fading change keeps the old image below; the newest layer is the one on screen.
+const backdropImage = () => screen.queryAllByTestId('location-backdrop-image').at(-1)?.style.backgroundImage;
 
 /** jsdom loads no images; this one reports a 16:9 picture once its source is set. */
 class LoadedImage {

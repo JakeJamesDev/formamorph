@@ -127,7 +127,8 @@ The two parts share no code and can land in either order.
 - **The theme-colored fade over the image stays a separate layer** and does not animate.
 - **At rest there is one image layer**, promoted as it is today. The compositor split is what keeps typing cheap, and it must hold during a fade too: only opacity animates.
 - **The weather mask changes with its image.** The masked weather fades out and in with the crossfade, so one mask is never drawn over the other image. The weather foreground does not change.
-- **First paint:** the first picture after the game view mounts appears at once. A save loaded over a running game counts as a first paint.
+- **First paint:** the opening place's background appears at once, however late it arrives. The default background that shows while there is no place yet also gives way at once. First paint ends when the opening place has shown its picture, or has none to show. So travel from an opening place with no art to one with art fades.
+- **A save loaded over a running game** starts a new first paint, marked by the existing count of save loads. It covers only the loaded place's background, even when the place did not change. The next change after it fades.
 - **Dev backdrop override** swaps as any other picture.
 
 ### Both

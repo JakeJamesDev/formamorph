@@ -3,6 +3,7 @@ import { fitMaskStyle } from '@/lib/weatherMask';
 import type { AllowedWeatherKind } from '@/types';
 import { registerDevHook } from '@/lib/devRouter';
 import type { WeatherBackgroundMode } from '@/lib/weatherView';
+import { BACKDROP_FADE_MS } from './LocationBackdrop';
 import { createWeatherEffect, type DrawMode, type WeatherColors, type WeatherEffect } from './weatherEffects';
 
 /** Device pixels per CSS pixel, capped: fine streaks gain little past this and cost fill rate on phones. */
@@ -46,8 +47,10 @@ export function useNaturalRatio(src: string | undefined): number | undefined {
 }
 
 // eslint-disable-next-line no-restricted-syntax -- a class name
-function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]' }: {
+function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]', hidden }: {
   kind: AllowedWeatherKind; mode: DrawMode; plain: boolean; maskStyle: CSSProperties | undefined; mask: string | undefined;
+  /** Fades the layer out, and back in when cleared. */
+  hidden?: boolean;
   /** The layer's stacking class: under the panels in play, over the picture in the brush editor. */
   layer?: string;
 }) {
@@ -102,7 +105,11 @@ function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]' }:
   }, [kind, mode, plain]);
   // The size container lets the mask box read the layer's size in `cq` units.
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${layer} [container-type:size]`}>
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 ${layer} [container-type:size]`}
+      style={hidden === undefined ? undefined : { opacity: hidden ? 0 : 1, transition: `opacity ${BACKDROP_FADE_MS / 2}ms linear` }}
+    >
       <canvas
         ref={ref}
         data-testid="weather-background"
@@ -120,7 +127,9 @@ function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]' }:
  * The Weather Background: the current weather drawn over the location art and under the panels.
  * Mounts no canvas, and so draws nothing, while it shows no kind, or while a mask waits on the art's size.
  */
-export function WeatherBackground({ kind, mode, plain, mask, art }: {
+export function WeatherBackground({ kind, mode, plain, mask, art, hidden }: {
+  /** Fade the layer out while the art changes under its mask, and back in after. */
+  hidden?: boolean;
   kind: AllowedWeatherKind | null;
   mode: WeatherBackgroundMode;
   /** No location art behind it: draw in the theme's text color. */
@@ -134,7 +143,7 @@ export function WeatherBackground({ kind, mode, plain, mask, art }: {
   const ratio = useNaturalRatio(mask ? art : undefined);
   if (!kind || mode === 'none') return null;
   if (mask && !ratio) return null;
-  return <WeatherCanvas kind={kind} mode={mode} plain={plain} mask={mask} maskStyle={mask && ratio ? fitMaskStyle(mask, ratio, 'cover') : undefined} />;
+  return <WeatherCanvas kind={kind} mode={mode} plain={plain} mask={mask} maskStyle={mask && ratio ? fitMaskStyle(mask, ratio, 'cover') : undefined} hidden={hidden} />;
 }
 
 /**

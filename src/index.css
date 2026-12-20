@@ -863,6 +863,12 @@ b {
   to   { opacity: 1; }
 }
 
+/* A new location background arriving over the old one (`LocationBackdrop`). */
+@keyframes backdrop-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 /* Streamdown animates each word in a bare inline <span>, with the spaces between words outside it.
    Words stay inline so they wrap as the settled text does; Move and Scale set --rl-display to
    inline-block, the box a transform needs. Axis-scale anchors its growth to an edge via --rl-origin
