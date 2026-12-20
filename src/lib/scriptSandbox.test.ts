@@ -124,10 +124,21 @@ describe('the four hook kinds', () => {
   it('rolls shipped draws by index, and an index with no draw as empty', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const draw = { values: [{ id: 'a', text: 'a' }, { id: 'b', text: 'b' }], resolved: ['A', 'B'] };
-    const hooks: SandboxHooks = { state: { roll: { rule: 'roll', state: { draws: [null, draw] } } } };
+    const hooks: SandboxHooks = { state: { roll: { rule: 'roll', state: { draws: JSON.stringify([null, draw]) } } } };
     const result = await runInSandbox({ program: '[roll(1), roll(0)]', hooks });
     expect(itemsOf(result)).toEqual([{ type: 'string', text: 'B' }, { type: 'string', text: '' }]);
     expect(result.settled).toEqual({ roll: undefined });
+  });
+
+  it('parses the shipped draws once on the first roll, and never in a run that does not roll', async () => {
+    const draws = JSON.stringify([{ values: [{ id: 'a', text: 'a' }], resolved: ['A'] }]);
+    const hooks: SandboxHooks = { state: { roll: { rule: 'roll', state: { draws } } } };
+    const parse = vi.spyOn(JSON, 'parse');
+    const parsesOfDraws = () => parse.mock.calls.filter(([text]) => text === draws).length;
+    await runInSandbox({ program: '1 + 1', hooks });
+    expect(parsesOfDraws()).toBe(0);
+    await runInSandbox({ program: '[roll(0), roll(0), roll(0)]', hooks });
+    expect(parsesOfDraws()).toBe(1);
   });
 
   it('settles money in the run and hands the ledger back', async () => {

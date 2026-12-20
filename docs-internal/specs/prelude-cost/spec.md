@@ -70,6 +70,10 @@ Together these should bring the large-world run back near 1.2×, the level befor
   - **Q5.** The shape is an owner-only reach, word-based like today's diet. Shipping only the entities a Script names by literal id was rejected as a harder reach analysis.
   - **Q6.** When the scan can't follow the code, the run falls back to today's full shipping.
   - **Q7.** Proof is bundled-world parity, a per-member equality test, and mutation checks on both the member list and the fallback.
+- **Rulings (ticket 02, 2026-12-20):**
+  - **Q8.** When the code also keeps the dictionaries group, the placeholder map keeps each book's root too. Dictionaries reach no entity, so they need no fallback.
+  - **Q9.** Under owner-only reach the placeholders group stays, because the entities prelude calls it while it builds. Its map holds only what the code uses: the owner's root when `owner.placeholders` is used, the top level when bare `placeholders` is named, and the book roots under Q8. Code that uses none of these ships an empty map and no draws.
+  - **Q10.** Parity needs both checks: the existing diet-off against diet-on bundled test, and a one-off probe from the base commit to the branch head. The probe also covers ticket 01's change, which the diet switch does not.
 - **Roll draws.** The roll rule's shipped state changes from a list of draw records to one JSON string of that list. The sandbox side parses it once, on the first `roll()` of the run, and reads from the parsed list after. The draw logic and the random source are unchanged. Only the roll hook reads the draws. The host now stringifies the draws each run, so the ticket measures build plus clone, not the clone alone.
 - **Owner-only reach in the prelude diet.** The diet gains a reach between "entities dropped" and "entities kept": the entities group is kept for the owner alone. It applies only when all of these hold:
   - the code names `owner`;
@@ -82,7 +86,7 @@ Together these should bring the large-world run back near 1.2×, the level befor
   - the code-only text holds fewer `owner` words than the raw text, the same guard the stats diet uses for a misread `/`;
   - the code holds a `\`.
 
-  A template's `${owner.x}` counts as code. An `owner` inside a string does not count.
+  A template's `${owner.x}` counts as code. Because of the word-count guard above, an `owner` word in a string or comment falls back. The scan also falls back on `x.owner` (another object's `owner` field), `const owner` and `{ owner }`.
 - **Allowed members and what each needs.** Owner-only reach replaces the entities group's static needs with each used member's needs:
 
   | Member | Needs |

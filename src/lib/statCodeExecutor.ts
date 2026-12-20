@@ -18,7 +18,9 @@ import {
   CODE_BOUND_FIELDS, entityPath, memberPath, readEntityStatWrites, readOnlyPaths, readStatWrites, SELF_WRITABLE_FIELDS,
   type CodeBoundField, type StatOwnerEntry, type StatWriteEntry,
 } from './statWriteReaders';
-import { dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, readsLayers, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment } from './preludeDiet';
+import {
+  dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, ownerOnlyReach, readsLayers, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment,
+} from './preludeDiet';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -1307,11 +1309,12 @@ function ownerPlace({ byName, persona }: KeyedEntities, owner: SandboxEntity | u
 const OWN_OWNER_TAG = 'owner';
 
 /** The `entities`, `persona` and `owner` prelude: each entry with its own trait map, owner view and stat map;
- *  the owner's entry holds `owner.stats`. The stat-write reader's rows are `[key, unknown, statMapRows]`. */
+ *  the owner's entry holds `owner.stats`. The stat-write reader's rows are `[key, unknown, statMapRows]`. Under
+ *  `ownerOnly` it carries the owner's entry alone, and `persona` is null unless the persona is the owner. */
 const entitiesPrelude = (
   { byName, persona }: KeyedEntities, { indexOf }: FlatPlaceholderMap, blankStat: unknown, place: OwnerPlace,
   statEntriesOf: (entity: SandboxEntity) => StatEntry[], standing: Standing, reads: HostReads, bodies: readonly SandboxBodyDef[],
-  generics: Readonly<Record<string, [string, string][]>>, heldBy: ItemHolders,
+  generics: Readonly<Record<string, [string, string][]>>, heldBy: ItemHolders, ownerOnly: boolean,
 ): string => {
   const data = (entity: SandboxEntity, owner: boolean) => {
     const { id = '', type = '', pronouns = '', inScene = false, met = false, description, summary, aliases = [], traits, placeholders } = entity;
@@ -1328,13 +1331,14 @@ const entitiesPrelude = (
     };
   };
   const own = place.kind === 'own' ? place.entity : undefined;
-  const named = [...byName];
+  const named = !ownerOnly ? [...byName] : place.kind === 'entity' ? [...byName].filter(([name]) => name === place.name) : [];
   // Each entry's data loads from its host slot on the first read of a field (Q1, Q3).
   const slots = lazyEntrySlots(reads, named, ([name, entity]) => data(entity, place.kind === 'entity' && place.name === name));
   const spec = {
     entities: named.map(([name, entity], at) => [name, slots.slots[at], isPlayed(entity, persona)]),
     all: slots.all,
-    persona: hasEntityKey(persona.name) ? null : reads.deferred(() => data(persona, place.kind === 'persona')),
+    persona: ownerOnly && place.kind !== 'persona' ? false
+      : hasEntityKey(persona.name) ? null : reads.deferred(() => data(persona, place.kind === 'persona')),
     ownerName: place.kind === 'entity' ? place.name : null,
     personaOwner: place.kind === 'persona',
     // An owner entry of its own carries its name; the empty owner's placeholders belong to no one.
@@ -1438,7 +1442,7 @@ const entitiesPrelude = (
     `  define(values, 'instances', { enumerable: true, get: () => generic || (generic = freeze(${B}.map(data.generic || [], instanceEntry))) });`,
     `  return [lazy(values, ['description', 'summary'], '', ${NO_NOTE}), rows, hiddenOf(who.played), setters];`,
     `}, { reserve, all: spec.all });`,
-    `const persona = spec.persona === null ? entities[${JSON.stringify(persona.name)}]`,
+    `const persona = spec.persona === false ? null : spec.persona === null ? entities[${JSON.stringify(persona.name)}]`,
     `  : entry('', spec.persona, false, null, hiddenOf(true), spec.personaOwner ? ownerFixed : null);`,
     `const own = spec.ownEntry;`,
     `const owner = own ? entry('', own.data || own.slot, false, ${JSON.stringify(OWN_OWNER_TAG)}, hiddenOf(!!own.played), own.data ? null : ownerFixed)`,
@@ -3137,10 +3141,6 @@ export const executeStatCode = async (
   }
 
   try {
-    const placeholderMap = flattenPlaceholderMap(placeholders, [
-      ...entities.map((entity) => entity.placeholders), persona.placeholders, owner?.placeholders,
-      ...dictionaries.map((book) => book.placeholders), ...items.map((item) => item.placeholders),
-    ]);
     const keyed = keyedEntities(entities, persona);
     const named = namedItems(items);
     const heldBy = itemHolders(named);
@@ -3152,9 +3152,21 @@ export const executeStatCode = async (
     const engine: SandboxEngine = playerRun && runsOnAsyncEngine(code) ? 'async' : 'sync';
     const oneWay = playerRun && engine === 'sync';
     const selfEffectSource = selfEffectPrelude(effects, selfEffect);
-    const kept = keptGroups(code, [
-      ...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : []),
-    ], itemEvent ? ['items'] : []);
+    const present = [...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : [])];
+    const forced: DroppableGroup[] = itemEvent ? ['items'] : [];
+    const ownerOnly = ownerOnlyReach(code, present, forced);
+    const kept = ownerOnly?.kept ?? keptGroups(code, present, forced);
+    // Owner-only reach maps only what the code reads: the owner's root, the top level, and the books when kept (Q8, Q9).
+    const ownerEntity = place.kind === 'entity' ? keyed.byName.get(place.name) : place.kind === 'persona' ? persona : place.entity ?? undefined;
+    const placeholderMap = ownerOnly
+      ? flattenPlaceholderMap(ownerOnly.topPlaceholders ? placeholders : [], [
+        ...(ownerOnly.ownerPlaceholders ? [ownerEntity?.placeholders] : []),
+        ...(ownerOnly.kept.has('dictionaries') ? dictionaries.map((book) => book.placeholders) : []),
+      ])
+      : flattenPlaceholderMap(placeholders, [
+        ...entities.map((entity) => entity.placeholders), persona.placeholders, owner?.placeholders,
+        ...dictionaries.map((book) => book.placeholders), ...items.map((item) => item.placeholders),
+      ]);
     const keeps = (group: DroppableGroup) => !kept || kept.has(group);
     // `self` is the current stat's own entry: in `owner.stats` for an entity's stat, else in `stats`. A stat
     // in neither, or one that loses its name, stands alone.
@@ -3208,7 +3220,7 @@ export const executeStatCode = async (
     // A dropped group's hook stays out, as its prelude would have deleted it.
     const state: Record<string, ShippedState> = {
       ...(keeps('placeholders') && {
-        [ROLL_HOOK]: { rule: 'roll', state: { draws: placeholderMap.nodes.map((node): RollDraw | null => node.entry?.draw ?? null) } },
+        [ROLL_HOOK]: { rule: 'roll', state: { draws: JSON.stringify(placeholderMap.nodes.map((node): RollDraw | null => node.entry?.draw ?? null)) } },
       }),
       ...(keeps('currencies') && {
         [MONEY_HOOK]: {
@@ -3311,7 +3323,9 @@ export const executeStatCode = async (
       ...(itemEvent ? [] : [seg('args', `const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`)]),
       seg('placeholders', placeholdersPrelude(placeholderMap, readsOf('placeholders'))),
       seg('traits', trackedMapPrelude({ ...TRAIT_MAP, root: 'traits', reader: TRAIT_WRITES, data: traitData(traits) })),
-      seg('entities', entitiesPrelude(keyed, placeholderMap, blankStat, place, statEntriesOf, standing, readsOf('entities'), bodies, instanceRowsOf(media, places), heldBy)),
+      seg('entities', entitiesPrelude(
+        keyed, placeholderMap, blankStat, place, statEntriesOf, standing, readsOf('entities'), bodies, instanceRowsOf(media, places), heldBy, !!ownerOnly,
+      )),
       seg('locations', locationsPrelude(places, standing, readsOf('locations'), heldBy)),
       seg('opening', openingPrelude(opening, keyed, places)),
       seg('dictionaries', dictionariesPrelude(dictionaries, placeholderMap, readsOf('dictionaries'), resolveEntryValue)),

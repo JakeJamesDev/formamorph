@@ -119,15 +119,20 @@ interface StateHook {
 
 /** A state hook as it ships: the rule's name and its state. */
 export type ShippedState =
-  | { rule: 'roll'; state: { draws: readonly (RollDraw | null)[] } }
+  | { rule: 'roll'; state: { draws: string } }
   | { rule: 'money'; state: MoneyRunState };
 
 /** Starts a state hook for one run. */
 export function startStateHook(shipped: ShippedState): StateHook {
   if (shipped.rule === 'roll') {
-    const { draws } = shipped.state;
+    // One string clones far cheaper than the structure; a run that never rolls never parses it.
+    let draws: readonly (RollDraw | null)[] | undefined;
     return {
-      call: (at) => { const draw = typeof at === 'number' ? draws[at] : null; return draw ? drawRoll(draw) : ''; },
+      call: (at) => {
+        draws ??= JSON.parse(shipped.state.draws) as (RollDraw | null)[];
+        const draw = typeof at === 'number' ? draws[at] : null;
+        return draw ? drawRoll(draw) : '';
+      },
       settle: () => undefined,
     };
   }
