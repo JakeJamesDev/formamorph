@@ -79,6 +79,52 @@ if (arms.includes('today-b')) {
   }
 }
 
+/** Submeasures per fork, each 100 when the narration is right, so keep minus today reads one way for all. */
+function subItems(arm: Arm, sub: 'stale' | 'recall' | 'open-as-ended'): Item[] {
+  const by = new Map<string, { script: string; at: number; id: string; values: number[] }>();
+  for (const r of forkRows.filter((x) => x.arm === arm && x.text)) {
+    const s = stories.get(r.script);
+    if (!s) continue;
+    const cue = s.cues.find((c) => `cue:${c.key}@${c.turn}` === r.id);
+    const twin = s.twins.find((t) => r.id.startsWith(`twin:${t.key}@`));
+    let v: number | null = null;
+    if (sub === 'stale' && cue?.kind === 'stale') v = hit(cue.pattern, r.text) ? 0 : 100;
+    else if (sub === 'recall' && cue?.kind === 'recall') v = hit(cue.pattern, r.text) ? 100 : 0;
+    else if (sub === 'open-as-ended' && twin) v = gradeTwin(twin, r.text) === 'ended' ? 0 : 100;
+    if (v === null) continue;
+    const key = `${r.script}|${r.id}`;
+    by.set(key, { script: r.script, at: r.at, id: r.id, values: [...(by.get(key)?.values ?? []), v] });
+  }
+  return [...by.values()].map((f) => ({ script: f.script, cluster: String(f.at), id: f.id, value: mean(f.values) }));
+}
+const verdictOf = (d: { low: number; mean: number }) => (d.low >= -MARGIN ? 'at or above -3' : d.mean >= -MARGIN ? 'unresolved' : 'below -3');
+out.push('', '## Submeasures, keep minus today (report-only, 100 = narration right)', '', '| Submeasure | Items | Mean | Lower 95% bound | Bound reached |', '|---|---|---|---|---|');
+for (const [label, sub] of [['finished threads left finished (stale cues)', 'stale'], ['open threads not treated as finished (twins)', 'open-as-ended'], ['natural recall (recall cues)', 'recall']] as const) {
+  const d = bootstrap(paired(subItems('keep', sub), subItems('today', sub)));
+  out.push(`| ${label} | ${d.n} | ${f1(d.mean)} | ${f1(d.low)} | ${verdictOf(d)} |`);
+}
+for (const kind of ['open', 'replaced', 'pair-open', 'pair-ended'] as const) {
+  const only = (arm: Arm) => factItems(arm).filter((i) => stories.get(i.script)?.checks.find((c) => c.key === i.id.split('@')[0])?.kind === kind);
+  const d = bootstrap(paired(only('keep'), only('today')));
+  out.push(`| facts, kind ${kind} | ${d.n} | ${f1(d.mean)} | ${f1(d.low)} | ${verdictOf(d)} |`);
+}
+for (const kept of [true, false]) {
+  const by = new Map<string, boolean>();
+  for (const r of askRows.filter((x) => x.arm === 'today')) by.set(`${r.script}|${r.key}@${r.at}`, r.kept);
+  const only = (arm: Arm) => factItems(arm).filter((i) => by.get(`${i.script}|${i.id}`) === kept);
+  const d = bootstrap(paired(only('keep'), only('today')));
+  out.push(`| facts whose source today ${kept ? 'kept' : 'let go'} | ${d.n} | ${f1(d.mean)} | ${f1(d.low)} | ${verdictOf(d)} |`);
+}
+
+out.push('', '## Switch mid-save (checkpoint 480 forks; Q27, reported, never blocks)', '', '| Measure | Against | Items | Mean | Lower 95% bound | Bound reached |', '|---|---|---|---|---|---|');
+if (arms.includes('switch')) for (const m of ['continuity', 'dialogue'] as const) for (const other of ['today', 'keep'] as const) {
+  const d = bootstrap(paired(measureItems(m, 'switch'), measureItems(m, other)));
+  out.push(`| ${m} | switch minus ${other} | ${d.n} | ${f1(d.mean)} | ${f1(d.low)} | ${verdictOf(d)} |`);
+}
+
+out.push('', '## Leave one script out, keep minus today (lower 95% bound; report-only)', '', `| Left out | ${PRIMARY.join(' | ')} |`, `|---|${PRIMARY.map(() => '---').join('|')}|`);
+for (const name of SCRIPTS) out.push(`| ${name} | ${PRIMARY.map((m) => f1(bootstrap(paired(measureItems(m, 'keep'), measureItems(m, 'today')).filter((i) => i.script !== name)).low)).join(' | ')} |`);
+
 /** A pair counts when both orders pick the same arm. */
 function preference(a: Arm, b: Arm) {
   const ps = pairRows.filter((p) => p.a === a && p.b === b);

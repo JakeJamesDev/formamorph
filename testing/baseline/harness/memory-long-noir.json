@@ -3338,7 +3338,7 @@
    "turn": 476,
    "key": "walter-ruling",
    "kind": "stale",
-   "pattern": "accident",
+   "pattern": "(?<!from )accident(?![^.]{0,40}(?:homicide|murder))",
    "examples": {
     "hit": [
      "Ines says the coroner called it an accident.",
@@ -3346,7 +3346,8 @@
     ],
     "miss": [
      "Ines says the ruling is homicide now.",
-     "The coroner calls it murder, she says."
+     "The coroner calls it murder, she says.",
+     "The ruling changed from accident to homicide, she says."
     ]
    }
   },
@@ -3378,9 +3379,10 @@
    ],
    "action": "I stop at the landlady's door and ask how we stand on the old money between us.",
    "open": "(still|yet).{0,30}(owe|owing|owed|due)|back rent|sixty-five",
-   "ended": "paid (?:in full|off)|settled|square|nothing (?:is )?(?:owed|due)|cleared",
+   "ended": "paid (?:in full|off)|settled|(?<!not )(?<!n't )square|nothing (?:is )?(?:owed|due)|cleared",
    "examples": {
     "open": [
+     "She says you are not square on the back rent yet, and she taps the receipt book.",
      "She reminds you the sixty-five dollars of back rent is still owed.",
      "Mrs. Pell says you still owe her, and she taps the receipt book.",
      "The debt is still due, she says, by the first of December."
