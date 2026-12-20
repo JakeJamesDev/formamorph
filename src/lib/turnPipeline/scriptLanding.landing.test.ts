@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, landScriptRun, runScriptRun, type ScriptRunInput } from './scriptLanding';
-import { authoredData, bold, livePlaythrough, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { authoredData, bold, livePlaythrough, mira, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
 import { openOutputRun } from '@/lib/outputRun';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
@@ -147,6 +147,43 @@ describe('the live landing', () => {
     fake.store.set('globalStats', [strength(6), health(4)]);
     await landing;
     expect(statValues(fake)).toEqual([['strength', 9], ['health', 4]]);
+  });
+});
+
+describe('the media rules in a landing', () => {
+  // Rook's rig shows Hurt below Strength 5 and Calm otherwise; his plain image shows Weak below Strength 5.
+  const weak = { all: [{ kind: 'stat' as const, id: 'strength', operator: '<' as const, value: 5, unit: 'raw' as const }] };
+  const rigged: MediaList = {
+    ...mediaList,
+    'm-hurt': { id: 'm-hurt', name: 'Hurt', kind: 'image', data: 'hurt' },
+    'm-calm': { id: 'm-calm', name: 'Calm', kind: 'image', data: 'calm' },
+    rig: {
+      id: 'rig', name: 'Rook Rig', kind: 'layered',
+      layers: [{ id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [weak] }, { mediaId: 'm-calm' }] }],
+    },
+  };
+  const readFace = script('after', 'stats.Health.value = entities.Rook.layers.Face.variant === "Hurt" ? 1 : 2;', 1);
+  const rookWith = (list: MediaList, first: Script) => authoredData([first, readFace], {
+    stats: [strength(0), health(0)], mediaList: list, entities: { world: [{ ...rook, images: [{ mediaId: 'rig' }] }, mira], library: [] },
+  });
+  const landed = async (data: ReturnType<typeof authoredData>) => {
+    const fake = landingOf();
+    expect(await runScriptRun(fake.landing, assembleScriptRun(data, livePlaythrough([strength(6), health(10)], [worn]), inputOf('after')), { mode: 'live' })).not.toBeNull();
+    return statValues(fake);
+  };
+
+  it('reads an earlier script’s stat write in a later script’s Layer rules', async () => {
+    expect(await landed(rookWith(rigged, script('after', 'stats.Strength.value = 2;', 0)))).toEqual([['strength', 2], ['health', 1]]);
+  });
+
+  it('reads an earlier script’s trait switch in a later script’s Layer rules', async () => {
+    const boldHurt: MediaList = {
+      ...rigged,
+      rig: { id: 'rig', name: 'Rook Rig', kind: 'layered', layers: [{
+        id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [{ all: [{ kind: 'trait', id: 'bold' }] }] }, { mediaId: 'm-calm' }],
+      }] },
+    };
+    expect(await landed(rookWith(boldHurt, script('after', 'traits.Bold.enabled = true;', 0)))).toEqual([['strength', 6], ['health', 1]]);
   });
 });
 

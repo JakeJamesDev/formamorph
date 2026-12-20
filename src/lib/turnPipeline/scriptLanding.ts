@@ -47,8 +47,9 @@ import { chainedTurn, holdingActions } from './landingChain';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
-  ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem, Trait, WeatherKind, WorldOptionValues,
+  MediaOverrides, ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem, Trait, WeatherKind, WorldOptionValues,
 } from '@/types';
+import type { PinState } from '@/lib/statCodePlaceholders';
 
 /** The pre-turn state a run reads its pins, lore, media and traits from, in place of the live ones. */
 export type PreTurnCodeState = Pick<
@@ -439,6 +440,20 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   const here = read.location;
   const { owners, ownerTurns } = splitOwnerTurns(ownerRows);
   const scriptWeather = { current: read.weather, allowed: allowedWeatherKinds(world.weather) };
+  const generics = read.generics && shownGenerics({ generics: read.generics, hides: read.places.hides ?? {} });
+  /** The media a run reads, its rules over `gates`. */
+  const mediaOver = (gates: Omit<PinState, 'codePins'>, overrides: MediaOverrides | undefined) => sandboxMediaOf({
+    list: world.mediaList, overrides, entities: world.entities.world,
+    personaId: personaEntityId(read.persona),
+    locations: world.locations, items: world.items ?? [], itemInstances: itemsNow.instances, music: world.music, generics,
+    gate: () => traitGateInput(
+      {
+        traits: [...gates.acquired], disabledTraitIds: [...gates.disabledTraitIds], ownedTraits: gates.ownedTraits, stats: [...gates.stats],
+        entityStats: { ...entityBase, ...Object.fromEntries(Object.entries(gates.entityStats ?? {}).map(([id, list]) => [id, [...list]])) },
+      },
+      { ...runWorld, itemInstances: itemsNow.instances },
+    ),
+  });
   const state: SandboxState = {
     stats, enabled, clock,
     gateStats: gateStatsOf({
@@ -471,16 +486,8 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     turn: read.turn,
     opening: read.opening,
     loreToggles: baseLore,
-    media: sandboxMediaOf({
-      list: world.mediaList, overrides: baseMedia, entities: world.entities.world,
-      personaId: personaEntityId(read.persona),
-      locations: world.locations, items: world.items ?? [], itemInstances: itemsNow.instances, music: world.music,
-      generics: read.generics && shownGenerics({ generics: read.generics, hides: read.places.hides ?? {} }),
-      gate: () => traitGateInput(
-        { traits: [...held.acquired], disabledTraitIds: [...held.disabledTraitIds], ownedTraits: held.ownedTraits, stats, entityStats: entityBase },
-        { ...runWorld, itemInstances: itemsNow.instances },
-      ),
-    }),
+    media: mediaOver({ acquired: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, stats }, baseMedia),
+    mediaAfter: (after, overrides) => mediaOver(after, overrides),
     itemInstances: itemsNow.instances, items: world.items, slots: world.slots,
     weather: scriptWeather,
     ...(world.currencies.length ? { money: { currencies: world.currencies, placements: world.placements } } : {}),

@@ -1,6 +1,6 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type {
-  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityHides, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
+  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityHides, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles, MediaOverrides,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, RuntimeItem, Script, Slot, Trait,
 } from '@/types';
 import { i18n } from '@/i18n/instance';
@@ -19,7 +19,7 @@ import { withWorldWrites } from './chainedWorld';
 import { applyInventoryOps, type ItemUse, type InventoryOp, type InventoryResult, type ItemScriptEvent } from './inventory';
 import { faceName, isUnidentified } from './items';
 import { statCodeNamed } from './statCodeNames';
-import type { StatCodePlaceholderSet } from './statCodePlaceholders';
+import type { PinState, StatCodePlaceholderSet } from './statCodePlaceholders';
 import { recordKey } from './ownedTraitState';
 import type { StatCodeOwners } from './statCodeTraits';
 import {
@@ -119,6 +119,9 @@ export interface SandboxState {
   loreToggles?: LoreToggles;
   /** What the media members read and name, the overrides in force included. Absent ⇒ no entry. */
   media?: SandboxMedia;
+  /** The media once a run's trait and stat writes land, over `overrides`, so the next run's rules read them.
+   *  Absent, `media` stands. */
+  mediaAfter?: (state: Omit<PinState, 'codePins'>, overrides: MediaOverrides) => SandboxMedia;
   /** The World Weather and the kinds a script can set it to. Absent ⇒ Weather is off. */
   weather?: SandboxWeather;
   /** Every Item Instance in play. Absent ⇒ none. */
@@ -1034,13 +1037,18 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const set = state.placeholders;
   const codePins = withPinWrites(set?.codePins ?? {}, result.pinWrites);
-  const pins = set?.pinsAfter?.({
-    codePins, acquired: ownerTraits.acquired, disabledTraitIds: ownerTraits.disabledTraitIds, ownedTraits: ownerTraits.ownedTraits,
+  const gates: Omit<PinState, 'codePins'> = {
+    acquired: ownerTraits.acquired, disabledTraitIds: ownerTraits.disabledTraitIds, ownedTraits: ownerTraits.ownedTraits,
     stats: result.stats,
     ...(state.owners?.length && {
       entityStats: Object.fromEntries(state.owners.map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats])),
     }),
-  });
+  };
+  const pins = set?.pinsAfter?.({ codePins, ...gates });
+  const overrides = result.mediaWrites && state.media ? withMediaWrites(state.media.overrides, result.mediaWrites) : state.media?.overrides;
+  const gatesMoved = !!traits || changedAnyStat(result) || Object.values(result.owners ?? {}).some(changedAnyStat);
+  const media = state.media && (gatesMoved && state.mediaAfter ? state.mediaAfter(gates, overrides ?? {})
+    : overrides !== state.media.overrides ? { ...state.media, overrides: overrides ?? {} } : state.media);
   return {
     ...turn,
     state: {
@@ -1058,7 +1066,7 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
         : ownerTraits,
       placeholders: set && { ...set, codePins, ...(pins ? { pins } : {}) },
       ...(result.loreWrites ? { loreToggles: withLoreWrites(state.loreToggles ?? {}, result.loreWrites) } : {}),
-      ...(result.mediaWrites && state.media ? { media: { ...state.media, overrides: withMediaWrites(state.media.overrides, result.mediaWrites) } } : {}),
+      ...(media ? { media } : {}),
       // The switch runs of a commit read the choices the batch left.
       ...(result.choices && state.turn ? { turn: { ...state.turn, choices: result.choices } } : {}),
     },

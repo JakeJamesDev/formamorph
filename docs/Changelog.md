@@ -137,6 +137,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Scripts now run faster in worlds with many stats.** Each Script loads only the stats its code names. In a large test world, After the AI Scripts took half the time.
     - **The game no longer stalls while a world's large Scripts run.** Scripts now run in the background, so the avatar keeps moving even in worlds with a few very large Scripts. If Scripts stop partway, a message says so, and the story stays.
     - **Scripts now start again on the next turn after they fail to load, without a reload.** Before, a failed load, such as on a dropped connection, applied only part of a turn's Script changes and broke Scripts until you reloaded. Now none of those Scripts' changes apply, and a message says so.
+    - **A Script's `layers` and images now follow the trait and stat changes of an earlier Script in the same turn.** Before, they showed the traits and stats from before the turn's Scripts ran.
     - **Memory rows in the Memory tab and Manage Memories now show fewer buttons, and they stay in place.** Each story memory has one pin button that shows your choice and opens **Pin**, **Default** and **Forget**. In Manage Memories, **Regenerate Memory**, **Revert to the Original** and **Delete This Memory** are in the **More** menu.
   - **Avatars:**
     - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
