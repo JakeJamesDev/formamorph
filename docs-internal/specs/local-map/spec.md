@@ -1,6 +1,7 @@
 # Spec: Local Map and Background Crossfade
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-20, tickets 01–03, last landing dd0a60fc0. Review: spec text corrected. 3 gaps deferred to the backlog. Gates green on 2026-12-20.
 Spec session: local-map — spec
 
 ## Problem Statement
@@ -107,7 +108,7 @@ The two parts share no code and can land in either order.
   | The tab opens | Starts at the player's place |
   | The viewed page changes | Moves to that turn's place |
 
-  A turn that is stopped or fails before it commits leaves the anchor alone. A choices-only run is not a commit, and neither is a stat re-roll or a turn stopped after its narration. The signal is a runtime count raised only where a sent turn lands. The snapshot list is not a signal, because a rewind and a regenerate keep its later entries. A save load re-anchors even when the place did not change, and a refused click starts no hold.
+  A turn that is stopped or fails before it commits leaves the anchor alone. A choices-only run is not a commit, and neither is a stat re-roll or a turn stopped after its narration. The signal is a runtime count raised only where a sent turn lands. A regenerate and a script turn send a turn, so their landing re-anchors. The snapshot list is not a signal, because a rewind and a regenerate keep its later entries. A save load re-anchors even when the place did not change, and a refused click starts no hold.
 - **Clicks wait for the camera.** While it moves (350 ms), a click on the map or a list row does nothing.
 - **A click on the player's own place does nothing.** It never reaches the **Action List**.
 - **Travel goes through the existing listed travel action**, so Since Last Turn, undo and the weather report work as they do for the full Map. Every click asks the one travel gate (ADR-0018). Navigation rules never refuse it (ADR-0006).
