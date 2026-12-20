@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Edge, type NodeProps,
@@ -8,6 +8,7 @@ import { FloatingEdge } from '@/components/FloatingEdge';
 import { MapBackgroundLayer } from '@/components/MapBackgroundLayer';
 import { LockMark } from '@/components/game/LockLineText';
 import { ArrowEnds, EntityCount, type MapNode, type MapNodeData } from '@/components/game/mapNodeParts';
+import { CAMERA_MS } from '@/components/game/useLocalMapAnchor';
 import { Tip } from '@/components/ui/tooltip';
 import { toFlowEdge } from '@/lib/canvasEdges';
 import { useCanvasConnectionStyle } from '@/lib/canvasPrefs';
@@ -25,14 +26,13 @@ import type { Connection, GameLocation } from '@/types';
 /**
  * The Local Map: the player's place and the places its Connections lead to, in the author's layout, small
  * enough for the Location tab. It never pans or zooms, so the wheel and a touch drag scroll the panel. Its
- * boxes are not controls here; each is named for a screen reader, with the player's place marked as current.
+ * boxes are buttons that travel when `onSelect` is given, and named pictures when it is not; either way the
+ * player's place is marked as current.
  *
  * `anchorId` is the place the camera frames and `currentLocationId` is the place the player stands in. They
  * are the same place until the camera is held apart from the player.
  */
 
-/** How long the camera takes to move to a new place. */
-const CAMERA_MS = 350;
 /** Names hold about this many px on screen until a box runs out of room. */
 const NAME_PX = 11;
 /** A name's font size in canvas px: never below `NAME_MIN`, and capped by the room a box has. */
@@ -45,42 +45,62 @@ const CAMERA_MAX_ZOOM = 1;
 /** The here marker: thicker than the full Map's, so it holds at the Local Map's small zoom. */
 const hereRingThick = 'border-primary ring-4 ring-primary';
 
-const Face = ({ data, group }: { data: MapNodeData; group?: boolean }) => {
+/** Where a click on a box goes; absent, the boxes are pictures. Context, so marking one box redraws no other. */
+const SelectContext = createContext<((id: string) => void) | undefined>(undefined);
+
+const Face = ({ id, data, group }: { id: string; data: MapNodeData; group?: boolean }) => {
   const zoom = useStore((s) => s.transform[2]);
+  const select = useContext(SelectContext);
   const font = Math.min(Math.max(NAME_MIN, NAME_PX / zoom), group ? NAME_MAX_GROUP : NAME_MAX_LEAF);
   const name = data.lockedLine ? `${data.label}, ${data.lockedLine}` : data.label;
+  const className = cn(
+    'flex w-full items-center gap-1 bg-card px-2',
+    group ? 'rounded-t-md border-b' : cn('h-full justify-center rounded-md border text-center', data.here && hereRingThick),
+    data.lockedLine ? 'text-muted-foreground' : 'text-card-foreground',
+    select && (data.lockedLine ? 'cursor-not-allowed' : 'hover:bg-accent hover:text-accent-foreground'),
+  );
+  const style = { fontSize: font, lineHeight: 1.1, ...(group ? { height: GROUP_HEADER } : {}) };
+  const face = (
+    <>
+      {data.here && <LocationIcon className="shrink-0 text-primary" style={{ width: font, height: font }} aria-hidden="true" />}
+      {data.lockedLine && <LockMark />}
+      <span aria-hidden="true" className={group ? 'truncate' : 'line-clamp-2'}>{data.label}</span>
+    </>
+  );
   return (
     <Tip tip={data.lockedLine ? `${data.label}\n${data.lockedLine}` : data.label} labelsChild={false}>
-      <div
-        role="img"
-        aria-label={name}
-        aria-current={data.here ? 'location' : undefined}
-        style={{ fontSize: font, lineHeight: 1.1, ...(group ? { height: GROUP_HEADER } : {}) }}
-        className={cn(
-          'flex w-full items-center gap-1 bg-card px-2',
-          group ? 'rounded-t-md border-b' : cn('h-full justify-center rounded-md border text-center', data.here && hereRingThick),
-          data.lockedLine ? 'text-muted-foreground' : 'text-card-foreground',
-        )}
-      >
-        {data.here && <LocationIcon className="shrink-0 text-primary" style={{ width: font, height: font }} aria-hidden="true" />}
-        {data.lockedLine && <LockMark />}
-        <span aria-hidden="true" className={group ? 'truncate' : 'line-clamp-2'}>{data.label}</span>
-      </div>
+      {select ? (
+        <button
+          type="button"
+          aria-label={name}
+          aria-current={data.here ? 'location' : undefined}
+          aria-disabled={data.lockedLine ? true : undefined}
+          onClick={() => select(id)}
+          style={style}
+          className={className}
+        >
+          {face}
+        </button>
+      ) : (
+        <div role="img" aria-label={name} aria-current={data.here ? 'location' : undefined} style={style} className={className}>
+          {face}
+        </div>
+      )}
     </Tip>
   );
 };
 
-const LocalLocationNode = ({ data }: NodeProps<MapNode>) => (
+const LocalLocationNode = ({ id, data }: NodeProps<MapNode>) => (
   <>
-    <Face data={data} />
+    <Face id={id} data={data} />
     <EntityCount place={data.entities} />
     <ArrowEnds />
   </>
 );
 
-const LocalGroupNode = ({ data }: NodeProps<MapNode>) => (
+const LocalGroupNode = ({ id, data }: NodeProps<MapNode>) => (
   <div className={cn('h-full w-full rounded-md border bg-muted/40', data.here && hereRingThick)}>
-    <Face data={data} group />
+    <Face id={id} data={data} group />
     <EntityCount place={data.entities} />
     <ArrowEnds />
   </div>
@@ -104,10 +124,12 @@ export interface LocalMapProps {
   /** Why the player may not travel to a box; null when they may. */
   lockLineOf?: (locationId: string) => LockLine | null;
   resolveText?: (text: string) => string;
+  /** A click on a box. Given, the boxes are buttons; it decides whether the click travels. */
+  onSelect?: (locationId: string) => void;
 }
 
 function Inner({
-  locations, connections, currentLocationId, anchorId, entitiesAt, background, dimmed, lockLineOf, resolveText,
+  locations, connections, currentLocationId, anchorId, entitiesAt, background, dimmed, lockLineOf, resolveText, onSelect,
 }: LocalMapProps) {
   const { i18n } = useTranslation('play');
   const mobile = useIsMobile();
@@ -157,13 +179,15 @@ function Inner({
     ...(node.parentId ? { parentId: node.parentId } : {}),
     width: node.width,
     height: node.height,
+    // xyflow drops pointer events on nodes that cannot be dragged or selected.
+    ...(onSelect ? { style: { pointerEvents: 'auto' as const } } : {}),
     data: {
       label: node.data.label,
       here: node.id === currentLocationId,
       entities: entitiesAt?.[node.id],
       lockedLine: lockedText(node.id),
     },
-  })), [map, currentLocationId, entitiesAt, lockedText]);
+  })), [map, currentLocationId, entitiesAt, lockedText, onSelect]);
 
   // Lines only: travel hints spoil the route, and a screen reader skips the drawing for the names.
   const edges = useMemo<Edge[]>(
@@ -182,6 +206,7 @@ function Inner({
       className={cn('relative w-full shrink-0 overflow-hidden rounded-md border bg-background [&_.react-flow\\_\\_pane]:touch-pan-y', dimmed && 'opacity-60')}
       style={{ height: mobile ? LOCAL_MAP_HEIGHT.mobile : LOCAL_MAP_HEIGHT.desktop }}
     >
+      <SelectContext.Provider value={onSelect}>
       <ReactFlow<MapNode, Edge>
         nodes={nodes}
         edges={edges}
@@ -206,6 +231,7 @@ function Inner({
       >
         {background && <MapBackgroundLayer src={background.data} frame={background.frame} opacity={background.opacity} />}
       </ReactFlow>
+      </SelectContext.Provider>
     </div>
   );
 }

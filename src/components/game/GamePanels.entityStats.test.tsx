@@ -240,6 +240,7 @@ describe('the entity view and the stat panel', () => {
       <LeftPanel onEntityClick={vi.fn()} />
       <RightPanel
         onLocationClick={vi.fn()}
+        onTravel={vi.fn()}
       />
     </>,
     { ...stage, seed: (g) => { stage.seed(g); if (selected) g.setSelectedEntityId(selected); } },
@@ -276,6 +277,7 @@ describe('the entity view and the stat panel', () => {
         <LeftPanel onEntityClick={vi.fn()} />
         <RightPanel
           onLocationClick={vi.fn()}
+          onTravel={vi.fn()}
         />
       </>,
       { ...stage, world: { entities: [bram, plainOdette, wick, mara], locations: [YARD] } as never },

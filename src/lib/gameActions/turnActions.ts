@@ -1044,7 +1044,10 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         onCallWorld,
         start: sentStore,
         running: turn,
-        landed: snapshotTurn,
+        landed: () => {
+          snapshotTurn();
+          viewStore.set('landedTurns', (n) => n + 1);
+        },
       });
       // The allowance notice comes after the commit, never while the stream runs.
       port.showHostedNotices(settings.switchBackFromHostedAi);

@@ -1725,7 +1725,7 @@ const GameViewerView = ({
   const travel = useCallback(
     (to: GameLocation) => {
       const { resolvePH } = readsNow().resolvers();
-      listRunner?.act({ kind: 'travel', from: placeFact(playStore.get('currentLocation'), resolvePH), to: { id: to.id, name: resolvePH(to.name) } });
+      return listRunner?.act({ kind: 'travel', from: placeFact(playStore.get('currentLocation'), resolvePH), to: { id: to.id, name: resolvePH(to.name) } });
     },
     [listRunner, readsNow, playStore],
   );
@@ -2023,6 +2023,7 @@ const GameViewerView = ({
       onRailOpen={openRightDrawer}
       onRailClose={closeDrawer}
       onLocationClick={openLocation}
+      onTravel={travel}
     />
   );
   const rightPanel = rightPanelAt('docked');

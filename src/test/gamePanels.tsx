@@ -564,7 +564,7 @@ const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps
   const { setPersonaRef } = useTestGameplay();
   const setsPersona = (ref: PersonaRef, name: string | null) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; };
   const settle = props.inventorySettle;
-  const { onLocationClick, collapsed, placement, railOpen, onRailOpen, onRailClose } = props;
+  const { onLocationClick, onTravel, collapsed, placement, railOpen, onRailOpen, onRailClose } = props;
   return (
     <WithActions spies={{ ...props, onPersonaChange: setsPersona }} settle={settle}>
       <LegacyStaging
@@ -572,7 +572,7 @@ const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps
         cascade={props.traitCascade}
         busy={settle ? !!settle.busy || props.actionsBusy === true : props.actionsBusy}
       />
-      <RightPanel {...{ onLocationClick, collapsed, placement, railOpen, onRailOpen, onRailClose }} />
+      <RightPanel {...{ onLocationClick, onTravel, collapsed, placement, railOpen, onRailOpen, onRailClose }} />
     </WithActions>
   );
 };
@@ -584,6 +584,7 @@ export function renderRightPanel(
 ): PanelHarness<RightPanelProps> {
   const defaults: RightPanelProps = {
     onLocationClick: vi.fn(),
+    onTravel: vi.fn(),
     onToggleTrait: vi.fn(),
     onChangeWorldOption: vi.fn(),
     onPersonaChange: vi.fn(),

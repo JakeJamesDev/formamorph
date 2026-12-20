@@ -70,6 +70,7 @@ import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
 import { useInventoryPanel } from './useInventoryPanel';
 import { statEditHandler } from '@/lib/actionListHandlers';
 import type { StatFacts } from '@/lib/actionList';
+import type { ActOutcome } from '@/lib/actionListRunner';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { pageTurnId, withoutAttachment, setTurnAttachments, turnAttachments } from '@/lib/actionAttachments';
 import { useAttachmentIntake } from '@/lib/useAttachmentIntake';
@@ -112,7 +113,7 @@ import { AllowanceRing } from './AllowanceRing';
 import { EditTextModal } from '../modals/EditTextModal';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
-import type { Entity, ItemInstance, Stat, StatGroup, Trait } from '@/types';
+import type { Entity, GameLocation, ItemInstance, Stat, StatGroup, Trait } from '@/types';
 import { gateStates } from '@/lib/traitGates';
 import { worldEntitiesOf } from '@/lib/persona';
 
@@ -125,8 +126,7 @@ import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useSlidePresence } from "@/lib/useSlidePresence";
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
-import { LocationTabBody } from './LocationTabBody';
-import { GameLocalMap } from './GameLocalMap';
+import { GameLocationTab } from './GameLocationTab';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
@@ -1377,7 +1377,7 @@ const DottedRail = (props: Omit<React.ComponentProps<typeof PanelRail>, 'side' |
 
 /** The unwrapped function, so the render guard counts inside the memo boundary. */
 export const RightPanelBody = ({
-  onLocationClick,
+  onLocationClick, onTravel,
   collapsed, placement = 'docked', railOpen, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
@@ -1389,6 +1389,8 @@ export const RightPanelBody = ({
   onRailOpen?: (tab: string) => void;
   onRailClose?: () => void;
   onLocationClick: () => void;
+  /** A click on the Local Map or its list: the game view's `travel`, which lists the move. */
+  onTravel: (to: GameLocation) => ActOutcome | void;
 }) => {
   const { t, i18n } = useTranslation('play');
   const inventorySettle = useInventorySettle();
@@ -1432,7 +1434,7 @@ export const RightPanelBody = ({
   const worldItems = useGameDataOptional()?.items;
   const worldOptions = useGameDataOptional()?.options;
   const {
-    locations, connections, traits, traitGroups, viewStats: globalStats, currentLocation, resolveTraitText, resolveEntityText,
+    locations, traits, traitGroups, viewStats: globalStats, currentLocation, resolveTraitText, resolveEntityText,
     entities: cast, persona, traitEntities, traitLibrary, codeEntities, inPlay,
   } = useResolvedWorld();
   // In Chat a scroll moves the viewed turn, so the stat rows snap to it.
@@ -1888,15 +1890,12 @@ export const RightPanelBody = ({
         )}
         <TabsContent value="location" className="flex-grow overflow-hidden">
           <ScrollArea className="h-[calc(100%-1rem)]">
-            <LocationTabBody
+            <GameLocationTab
               location={displayLocation}
-              locations={locations}
-              connections={connections}
-              resolveText={resolvePH}
               past={isViewingPast}
               disabled={actionsBlocked}
               onLocationClick={onLocationClick}
-              map={<GameLocalMap placeId={displayLocation?.id ?? null} past={isViewingPast} />}
+              onTravel={onTravel}
             />
           </ScrollArea>
         </TabsContent>

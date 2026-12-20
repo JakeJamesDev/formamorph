@@ -128,6 +128,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   shownRightTab: { leftOut: RUNTIME },
   dotsWatching: { leftOut: RUNTIME },
   committedTurns: { leftOut: RUNTIME },
+  landedTurns: { leftOut: RUNTIME },
   ttsPlayback: { leftOut: NOT_DATA },
   choices: 'state',
   isGameStarted: 'state',

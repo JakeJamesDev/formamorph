@@ -73,6 +73,7 @@ describe('regenerate', () => {
     expect(states[0].gameTime).toBe(60);
     expect(states[1].choices).toEqual(['Walk on', 'Wait']);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
   });
 
@@ -87,6 +88,7 @@ describe('regenerate', () => {
     expect(t.playStore.get('fullMessageHistory')).toEqual(pagesOf('t0'));
     expect(t.playStore.get('choices')).toEqual(['Wait']);
     expect(t.viewStore.get('committedTurns')).toBe(0);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
   });
 
   it('starts a Chat re-send whose restore changed the persona after the next render, on the restored persona', async () => {
@@ -193,6 +195,7 @@ describe('regenerate choices', () => {
     expect(lastTurn(t.playStore.get('fullMessageHistory'))?.choices).toEqual(['Walk on', 'Wait']);
     expect(t.playStore.get('gameStates').map((s) => s.choices)).toEqual([['Walk on', 'Wait']]);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:1']);
   });
 
@@ -210,6 +213,7 @@ describe('regenerate choices', () => {
     expect(lastTurn(t.playStore.get('fullMessageHistory'))?.choices).toEqual(['Wait']);
     expect(t.playStore.get('gameStates')).toBe(pagesBefore);
     expect(t.viewStore.get('committedTurns')).toBe(0);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.run.choicesReroll.current).toBeNull();
   });
 });
@@ -235,6 +239,7 @@ describe('regenerate stats', () => {
     expect(states).toHaveLength(2);
     expect(states[1].globalStats?.find((s) => s.id === 'strength')?.value).toBe(4);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
     expect(t.run.rerollDraft.current).toBeNull();
     expect(t.run.reroll.current).toBeNull();
@@ -252,6 +257,7 @@ describe('regenerate stats', () => {
     expect(strengthNow(t)).toBe(6);
     expect(t.playStore.get('gameStates')).toBe(pagesBefore);
     expect(t.viewStore.get('committedTurns')).toBe(0);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.run.rerollDraft.current).toBeNull();
     expect(t.run.reroll.current).toBeNull();
   });

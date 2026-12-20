@@ -30,6 +30,7 @@ describe('a send', () => {
     expect(states[1].choices).toEqual(['Walk on', 'Wait']);
     expect(states[1].isGameStarted).toBe(true);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.run.abortController.current).toBeNull();
@@ -49,6 +50,7 @@ describe('a send', () => {
     await sending;
     expect(waitingAtClick).toEqual([false]);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
   });
 
   it('sends at once while a Script Landing holds with no click queued', async () => {
@@ -58,6 +60,7 @@ describe('a send', () => {
     expect(t.playStore.get('isWaitingForAI')).toBe(true);
     await sending;
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
     release();
   });
 
@@ -70,6 +73,7 @@ describe('a send', () => {
     await sending;
     expect(t.sent).toEqual([]);
     expect(t.viewStore.get('committedTurns')).toBe(0);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
   });
 
   it('sends every request of its turn to the endpoint it started on after a Settings change mid-turn', async () => {
@@ -155,6 +159,7 @@ describe('Stop', () => {
     expect(t.playStore.get('isGameStarted')).toBe(true);
     expect(t.playStore.get('gameStates')).toHaveLength(1);
     expect(t.viewStore.get('committedTurns')).toBe(0);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.effects.some((e) => e.startsWith('autosave'))).toBe(false);
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.run.abortController.current).toBeNull();
@@ -196,6 +201,7 @@ describe('Stop while the turn lands', () => {
     expect(lastTurn(t.playStore.get('fullMessageHistory'))?.narration).toBe('The ferry bell rings twice.');
     expect(t.playStore.get('gameStates')).toHaveLength(2);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.run.abortController.current).toBeNull();
@@ -216,6 +222,7 @@ describe('Stop while the turn lands', () => {
     expect(t.playStore.get('globalStats').find((s) => s.id === 'count')?.value).toBe(3);
     expect(t.playStore.get('gameStates')).toHaveLength(2);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(1);
     expect(t.playStore.get('isWaitingForAI')).toBe(false);
   });
 });
@@ -233,6 +240,7 @@ describe('a written page one', () => {
     expect(t.playStore.get('isGameStarted')).toBe(true);
     expect(t.playStore.get('gameStates')).toHaveLength(1);
     expect(t.viewStore.get('committedTurns')).toBe(1);
+    expect(t.viewStore.get('landedTurns')).toBe(0);
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:1']);
   });
 });

@@ -111,7 +111,7 @@ describe('RightPanel — callouts', () => {
   function Hosted({ onHost }: { onHost: (announce: (events: readonly EffectEvent[]) => void) => void }) {
     const { announce } = useModifierCalloutHost((text) => text);
     onHost(announce);
-    return <RightPanel onLocationClick={vi.fn()} />;
+    return <RightPanel onLocationClick={vi.fn()} onTravel={vi.fn()} />;
   }
 
   it('names the cause and the change over the touched stat row, and on no other', async () => {

@@ -72,6 +72,8 @@ export interface GameViewState {
   saveLoads: number;
   /** Turns whose snapshot has committed this session; a save load does not count. */
   committedTurns: number;
+  /** Sent turns that landed this session; a re-roll, a stopped turn and a save load do not count. */
+  landedTurns: number;
   // Read-aloud playback, written by the engine.
   ttsPosition: number;
   ttsDuration: number;
@@ -190,6 +192,7 @@ export const emptyGameView = (): GameViewState => ({
   lastSaveName: '',
   saveLoads: 0,
   committedTurns: 0,
+  landedTurns: 0,
   ttsPosition: 0,
   ttsDuration: 0,
   ttsPaused: true,

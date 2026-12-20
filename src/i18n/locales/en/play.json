@@ -107,7 +107,8 @@
     "currentLocation": "Current Location: {{name}}",
     "unknown": "Unknown",
     "description": "Description:",
-    "connected": "Connected Locations:"
+    "connected": "Connected Locations:",
+    "recenter": "Recenter Map"
   },
   "locationMap": {
     "unknown_one": "{{count, number}} unknown",

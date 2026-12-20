@@ -192,10 +192,11 @@ An earlier page is read-only. The side panel shows a banner, *Viewing turn n of 
 <!-- route: location -->
 
 1. In the right panel, open the **Location** tab.
-2. Select **Current Location**. The **Change Location** dialog opens.
-3. Select a place on the **List** tab, or a box on the **Map** tab.
+2. Select a place on the small map, or a name under **Connected Locations**.
 
-You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
+To choose from every place, select **Current Location**. The **Change Location** dialog opens. Select a place on its **List** tab, or a box on its **Map** tab.
+
+You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. After you travel from the small map or the list, both stay where they are until your next turn lands. Select **Recenter Map**, beside **Current Location**, to move them to your place sooner. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
 
 ## How to Export the Story
 <!-- keywords: save as text, download, txt, markdown, copy, transcript, share, print, log, novel, archive, read later, ebook, document, pdf, keep the text, post online -->
@@ -320,7 +321,7 @@ The **Logs** tab lists what the game changed. That includes your starting traits
 | **Traits** | Your active traits. A **Global** section holds the global traits you picked. Your persona's section is marked **You**. Entities in the scene follow. Filter them, or switch one on or off. A trait that changes the Avatar shows an Avatar icon; hover it to see which sliders or colors. |
 | **Effects** | The Effects you're under, each with its time left or **Until Removed**, its description, and ×2 or more when it stacks. Expand one to see what it changes. A picker shows the Effects of one entity in the scene. Shows only when the world has Effects. |
 | **Inventory** | What you wear and what you carry. See [How to Use Your Inventory](#how-to-use-your-inventory). Shows only when the world has items or money. |
-| **Location** | Where you are, a small map of it and the places it connects to, those places as a list, and its description. A world with one location shows no map. On an earlier page the map shows that turn's place, dimmed. |
+| **Location** | Where you are, a small map of it and the places it connects to, those places as a list, and its description. Select a place on the map or the list to travel there. **Recenter Map** centers the map and the list on your place. A world with one location shows no map. On an earlier page the map shows that turn's place, dimmed. |
 | **World Options** | The World Options you can change during play. Shows only when the world has any. See [How to Change a World Option](#how-to-change-a-world-option). |
 
 ## How to Change a World Option

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CANVAS_NODE_HEIGHT, CANVAS_NODE_WIDTH } from '@/lib/locationCanvas';
 import { frameLocalMap, localMapMinZoom } from '@/lib/localMapFrame';
@@ -82,6 +82,16 @@ describe('LocalMap', () => {
     show({ lockLineOf: (id) => (id === 'vault' ? { line: 'Needs the brass key' } : null) });
     expect(await screen.findByRole('img', { name: 'Vault, Needs the brass key' })).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('turns each box into a button that reports its place, and marks a locked one unavailable', async () => {
+    const onSelect = vi.fn();
+    show({ onSelect, lockLineOf: (id) => (id === 'vault' ? { line: 'Needs the brass key' } : null) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Market' }));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('market');
+    expect(screen.getByRole('button', { name: 'Dock' })).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByRole('button', { name: 'Vault, Needs the brass key' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('img', { name: 'Dock' })).toBeNull();
   });
 
   it('shows the full Map\'s entity badge where entities stand', async () => {
