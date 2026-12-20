@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { LocalMap } from '@/components/game/LocalMap';
 import { LocationTabBody, type LocalRow } from '@/components/game/LocationTabBody';
-import { useLocalMapAnchor } from '@/components/game/useLocalMapAnchor';
+import { CAMERA_MS, useLocalMapAnchor } from '@/components/game/useLocalMapAnchor';
 import { useGameData } from '@/contexts/GameDataContext';
 import { lockedLine, lockLinePlain, type LockLine } from '@/lib/inPlayWorld';
 import { effectiveDestinations } from '@/lib/locationGraph';
@@ -16,11 +16,13 @@ import type { GameLocation } from '@/types';
  * The Location tab of a running game: Current Location with Recenter, the Local Map over the in-play places
  * and the live roster within reach, then the Connected Locations list and the description. A click on a box or
  * a row asks the one travel gate and travels; the camera and the list then hold until the turn lands or the
- * player recenters. A past turn frames that turn's place, dimmed, with no roster and no travel.
+ * player recenters. A pan enables Recenter and clears on the same events that re-anchor the camera. A past turn frames that turn's place, dimmed, with no roster and no travel.
  */
-export function GameLocationTab({ location, past, disabled, onLocationClick, onTravel }: {
+export function GameLocationTab({ location, past, page, disabled, onLocationClick, onTravel }: {
   location: GameLocation | null | undefined;
   past?: boolean;
+  /** The page being viewed: paging between earlier turns re-anchors the camera, even at one place. */
+  page?: number;
   /** Travel waits, as while a turn runs. */
   disabled?: boolean;
   onLocationClick: () => void;
@@ -31,7 +33,11 @@ export function GameLocationTab({ location, past, disabled, onLocationClick, onT
   const { worldOverview } = useGameData();
   const { byId: presenceById } = usePresence();
   const placeId = location?.id ?? null;
-  const { anchorId, hold, release, recenter, cameraMoving } = useLocalMapAnchor(placeId, !!past);
+  const { anchorId, reframes, hold, release, recenter, cameraMoving } = useLocalMapAnchor(placeId, !!past, page);
+  const [panned, setPanned] = useState(false);
+  // A glide back from a pan is a camera move too: a click waits for it, as for a move to a new place.
+  const glideUntil = useRef(0);
+  const onGlide = useCallback(() => { glideUntil.current = performance.now() + CAMERA_MS; }, []);
   const reach = useMemo(() => mapReach(placeId ?? undefined, locations, connections), [placeId, locations, connections]);
   const entitiesAt = useMemo(() => (past ? undefined : mapRoster(presenceById.values(), reach)), [past, presenceById, reach]);
   const background = useMapBackdrop(worldOverview);
@@ -42,7 +48,7 @@ export function GameLocationTab({ location, past, disabled, onLocationClick, onT
   );
 
   const travel = useCallback((id: string) => {
-    if (past || disabled || id === placeId || cameraMoving()) return;
+    if (past || disabled || id === placeId || cameraMoving() || performance.now() < glideUntil.current) return;
     const to = locations.find((l) => l.id === id);
     if (!to || !inPlay.canEnter(placeId, id)) return;
     // Held before the move, so the render that shows the new place already knows it was sent from here.
@@ -75,13 +81,16 @@ export function GameLocationTab({ location, past, disabled, onLocationClick, onT
       onLocationClick={onLocationClick}
       rows={rows}
       onRowSelect={past ? undefined : travel}
-      recenter={{ onClick: recenter, disabled: anchorId === placeId }}
+      recenter={{ onClick: recenter, disabled: anchorId === placeId && !panned }}
       map={(
         <LocalMap
           locations={locations}
           connections={connections}
           currentLocationId={placeId}
           anchorId={anchorId}
+          reframeKey={reframes}
+          onPannedChange={setPanned}
+          onGlide={onGlide}
           entitiesAt={entitiesAt}
           background={background}
           dimmed={past}

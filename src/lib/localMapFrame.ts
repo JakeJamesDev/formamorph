@@ -78,3 +78,37 @@ export function frameLocalMap(opts: {
     zoom,
   };
 }
+
+/** The range a pan may put the viewport's `x` and `y` in. */
+export interface LocalMapPanLimits { minX: number; maxX: number; minY: number; maxY: number }
+
+/**
+ * How far a pan may go: the view may reach past the box around every location by half the view on each side.
+ * Null when no location has a box or the view is unmeasured.
+ */
+export function localMapPanLimits(opts: {
+  locations: GameLocation[];
+  view: { width: number; height: number };
+  zoom: number;
+}): LocalMapPanLimits | null {
+  const { locations, view, zoom } = opts;
+  const rects = [...canvasRects(locations).values()];
+  if (!rects.length || !view.width || !view.height) return null;
+  const box = union(rects);
+  return {
+    minX: view.width / 2 - (box.x + box.width) * zoom,
+    maxX: view.width / 2 - box.x * zoom,
+    minY: view.height / 2 - (box.y + box.height) * zoom,
+    maxY: view.height / 2 - box.y * zoom,
+  };
+}
+
+/** The viewport moved by a drag, held inside `limits`. */
+export function panLocalMap(from: LocalMapViewport, dx: number, dy: number, limits: LocalMapPanLimits): LocalMapViewport {
+  const within = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  return {
+    x: within(from.x + dx, limits.minX, limits.maxX),
+    y: within(from.y + dy, limits.minY, limits.maxY),
+    zoom: from.zoom,
+  };
+}

@@ -110,6 +110,74 @@ describe('useLocalMapAnchor', () => {
     expect(t.anchor()).toBe('dock');
   });
 
+  describe('asks the camera to reframe, so a pan clears', () => {
+    const reframes = (t: ReturnType<typeof setup>) => t.view.result.current.reframes;
+
+    it('on a landed turn at the same place', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      act(() => store.set('landedTurns', (n) => n + 1));
+      expect(reframes(t)).toBe(before + 1);
+      expect(t.anchor()).toBe('dock');
+    });
+
+    it('on Recenter at the player\'s own place', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      act(() => t.view.result.current.recenter());
+      expect(reframes(t)).toBe(before + 1);
+    });
+
+    it('on a save load at the same place', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      act(() => store.set('saveLoads', (n) => n + 1));
+      expect(reframes(t)).toBe(before + 1);
+    });
+
+    it('on a move the map did not send, and on an undo of a held travel', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      t.move('vault');
+      expect(reframes(t)).toBe(before + 1);
+      act(() => t.view.result.current.hold('market'));
+      t.move('market');
+      t.move('vault');
+      expect(reframes(t)).toBe(before + 2);
+    });
+
+    it('on the viewed page changing, both ways', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      t.move('dock', true);
+      expect(reframes(t)).toBe(before + 1);
+      t.move('dock', false);
+      expect(reframes(t)).toBe(before + 2);
+    });
+
+    it('on paging between two earlier turns at one place, and not on a new page at the latest turn', () => {
+      const view = renderHook((props: { past: boolean; page: number }) => useLocalMapAnchor('dock', props.past, props.page), {
+        wrapper, initialProps: { past: true, page: 2 },
+      });
+      const before = view.result.current.reframes;
+      view.rerender({ past: true, page: 1 });
+      expect(view.result.current.reframes).toBe(before + 1);
+      view.rerender({ past: false, page: 3 });
+      const live = view.result.current.reframes;
+      view.rerender({ past: false, page: 4 });
+      expect(view.result.current.reframes).toBe(live);
+    });
+
+    it('not on travel from the map, and not on a turn that never landed', () => {
+      const t = setup('dock');
+      const before = reframes(t);
+      act(() => t.view.result.current.hold('market'));
+      t.move('market');
+      act(() => store.set('committedTurns', (n) => n + 1));
+      expect(reframes(t)).toBe(before);
+    });
+  });
+
   it('is moving for the length of a glide', () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
     const t = setup('dock');

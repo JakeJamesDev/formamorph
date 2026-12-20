@@ -1205,6 +1205,16 @@ b {
   pointer-events: none !important;
 }
 
+/* Local Map: the pane pans with a mouse drag and two fingers, so it shows a grab cursor and leaves one finger up
+   and down to the panel's scroll. The map itself sets `data-panning` for the length of a drag. */
+[data-local-map] .react-flow__pane {
+  cursor: grab;
+  touch-action: pan-y;
+}
+[data-local-map][data-panning] * {
+  cursor: grabbing !important;
+}
+
 /* The zoom controls: xyflow's base stylesheet leaves them unpainted, so they take the app's own button look
    and follow the theme with everything else. */
 .react-flow__controls-button {

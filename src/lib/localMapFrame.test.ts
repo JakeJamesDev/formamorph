@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Connection, GameLocation } from '@/types';
 import { CANVAS_NODE_HEIGHT, canvasRects } from '@/lib/locationCanvas';
-import { frameLocalMap, localMapMinZoom, type LocalMapViewport } from '@/lib/localMapFrame';
+import { frameLocalMap, localMapMinZoom, localMapPanLimits, panLocalMap, type LocalMapViewport } from '@/lib/localMapFrame';
 
 const at = (id: string, x: number, y: number, parentId?: string): GameLocation => ({
   id, name: id, canvasPosition: { x, y }, ...(parentId ? { parentId } : {}),
@@ -97,5 +97,85 @@ describe('frameLocalMap', () => {
     const locations = [at('a', 0, 0)];
     expect(frameLocalMap({ placeId: 'nope', locations, connections: [], view: VIEW, minZoom: DESKTOP })).toBeNull();
     expect(frameLocalMap({ placeId: 'a', locations, connections: [], view: { width: 0, height: 0 }, minZoom: DESKTOP })).toBeNull();
+  });
+});
+
+/** The canvas rectangle the view shows under a viewport. */
+const seen = (v: LocalMapViewport) => ({
+  left: -v.x / v.zoom, right: (VIEW.width - v.x) / v.zoom, top: -v.y / v.zoom, bottom: (VIEW.height - v.y) / v.zoom,
+});
+/** The box around every location, from the same rectangles the framing reads. */
+const boxOf = (locations: GameLocation[]) => {
+  const rects = [...canvasRects(locations).values()];
+  return {
+    left: Math.min(...rects.map((r) => r.x)), right: Math.max(...rects.map((r) => r.x + r.width)),
+    top: Math.min(...rects.map((r) => r.y)), bottom: Math.max(...rects.map((r) => r.y + r.height)),
+  };
+};
+/** How far past the box the view reaches, in px on screen, once pushed hard in one direction. */
+const reach = (locations: GameLocation[], zoom: number) => {
+  const limits = localMapPanLimits({ locations, view: VIEW, zoom })!;
+  const start = { x: 0, y: 0, zoom };
+  const toLeft = seen(panLocalMap(start, -1e6, -1e6, limits)); // the view moves right and down
+  const toRight = seen(panLocalMap(start, 1e6, 1e6, limits));
+  const box = boxOf(locations);
+  return {
+    left: (box.left - toRight.left) * zoom, top: (box.top - toRight.top) * zoom,
+    right: (toLeft.right - box.right) * zoom, bottom: (toLeft.bottom - box.bottom) * zoom,
+  };
+};
+
+describe('localMapPanLimits', () => {
+  const half = { x: VIEW.width / 2, y: VIEW.height / 2 };
+
+  it('stops half a view past the box on every side, for a world that fits the view', () => {
+    const locations = [at('a', 0, 0), at('b', 200, 100)];
+    const r = reach(locations, 0.9);
+    expect(r.left).toBeCloseTo(half.x, 5);
+    expect(r.right).toBeCloseTo(half.x, 5);
+    expect(r.top).toBeCloseTo(half.y, 5);
+    expect(r.bottom).toBeCloseTo(half.y, 5);
+  });
+
+  it('stops half a view past the box on every side, for a wide world', () => {
+    const r = reach([at('a', 0, 0), at('b', 6000, 0)], DESKTOP);
+    expect(r.left).toBeCloseTo(half.x, 5);
+    expect(r.right).toBeCloseTo(half.x, 5);
+    expect(r.top).toBeCloseTo(half.y, 5);
+    expect(r.bottom).toBeCloseTo(half.y, 5);
+  });
+
+  it('stops half a view past the box on every side, for a tall world', () => {
+    const r = reach([at('a', 0, 0), at('b', 0, 6000)], DESKTOP);
+    expect(r.left).toBeCloseTo(half.x, 5);
+    expect(r.right).toBeCloseTo(half.x, 5);
+    expect(r.top).toBeCloseTo(half.y, 5);
+    expect(r.bottom).toBeCloseTo(half.y, 5);
+  });
+
+  it('measures the half view in screen px at the mobile zoom', () => {
+    const r = reach([at('a', 0, 0), at('b', 6000, 6000)], localMapMinZoom(true));
+    expect(r.left).toBeCloseTo(half.x, 5);
+    expect(r.bottom).toBeCloseTo(half.y, 5);
+  });
+
+  it('leaves a viewport inside the limits where it is, and holds the zoom', () => {
+    const locations = [at('a', 0, 0), at('b', 6000, 0)];
+    const limits = localMapPanLimits({ locations, view: VIEW, zoom: DESKTOP })!;
+    const y = (limits.minY + limits.maxY) / 2;
+    const moved = panLocalMap({ x: -100, y, zoom: DESKTOP }, 25, -5, limits);
+    expect(moved).toEqual({ x: -75, y: y - 5, zoom: DESKTOP });
+  });
+
+  it('keeps every framed viewport inside the limits', () => {
+    const locations = [at('a', 3000, 0), at('b', 0, 0), at('c', 6000, 0)];
+    const v = frame(locations, [link('a', 'b'), link('a', 'c')], 'a');
+    const limits = localMapPanLimits({ locations, view: VIEW, zoom: v.zoom })!;
+    expect(panLocalMap(v, 0, 0, limits)).toEqual(v);
+  });
+
+  it('returns nothing for no locations or an unmeasured view', () => {
+    expect(localMapPanLimits({ locations: [], view: VIEW, zoom: 1 })).toBeNull();
+    expect(localMapPanLimits({ locations: [at('a', 0, 0)], view: { width: 0, height: 0 }, zoom: 1 })).toBeNull();
   });
 });

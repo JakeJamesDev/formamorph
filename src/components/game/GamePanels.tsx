@@ -1893,6 +1893,7 @@ export const RightPanelBody = ({
             <GameLocationTab
               location={displayLocation}
               past={isViewingPast}
+              page={currentPage}
               disabled={actionsBlocked}
               onLocationClick={onLocationClick}
               onTravel={onTravel}
