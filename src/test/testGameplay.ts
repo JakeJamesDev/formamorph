@@ -105,6 +105,11 @@ export function useTestGameplay(): TestGameplay {
       const save = host?.actions?.save;
       return save ? save.save(args[0], { overwriteId: args[3], includeSceneImages: args[4]?.includeSceneImages }) : ui.saveGame(...args);
     },
+    // Where a game is mounted the family loads, and reads the world values itself.
+    loadGame: (...args: Parameters<typeof ui.loadGame>) => {
+      const save = host?.actions?.save;
+      return save ? save.load(args[0]) : ui.loadGame(...args);
+    },
     ...usePageWrites(),
     ...usePlayLog(),
     ...useLibraryPersona(),

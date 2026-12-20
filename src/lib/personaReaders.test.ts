@@ -21,6 +21,7 @@ describe('entity readers in play', () => {
   const turnLanding = read('src/lib/gameActions/turnLandingActions.ts');
   const turnActions = read('src/lib/gameActions/turnActions.ts');
   const snapshots = read('src/lib/gameActions/gameSnapshots.ts');
+  const saveActions = read('src/lib/gameActions/saveActions.ts');
 
   it('reads the game view cast from the play reads: the resolved cast, plus the discovered characters that are in play', () => {
     expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual([]);
@@ -91,8 +92,8 @@ describe('entity readers in play', () => {
   // The save-load orphan check and the opening fold read the authored world: a gated-off entity's item instances
   // are no orphans, and its stats and starting traits seed the save for the day it turns on.
   it('hands the save load the authored entities', () => {
-    expect(viewer.match(/loadGame\([^)]*authoredEntities/g)).toHaveLength(3);
-    expect(viewer).not.toMatch(/loadGame\([^)]*codeEntities\.world/);
+    expect(saveActions).toMatch(/worldEntities: gameData\.playEntities/);
+    expect(saveActions).not.toMatch(/worldEntities: [^,]*codeEntities/);
   });
 
   it.each(readers)('$reader reads the cast', ({ source, pattern }) => {

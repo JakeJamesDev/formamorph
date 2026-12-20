@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type R
 import type { GameActions } from '@/lib/gameActions/gameActions';
 import { createPlayContext, type PlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl, type RunControl } from '@/lib/gameActions/runControl';
+import { terminateWorker } from '@/lib/saveConversionWorkerUtils';
 
 export interface GameActionsHost {
   /** The families the game view built; null until it renders its first time. */
@@ -31,6 +32,8 @@ export function GameActionsProvider({ children }: { children: ReactNode }) {
   const [host] = useState(buildHost);
   // Drops the reaches at unmount; a run still landing can refill the bounded memo until it is collected.
   useEffect(() => () => host.play.gates?.clear(), [host]);
+  // The save actions' legacy-save worker ends with the game.
+  useEffect(() => terminateWorker, []);
   return <GameActionsContext.Provider value={host}>{children}</GameActionsContext.Provider>;
 }
 

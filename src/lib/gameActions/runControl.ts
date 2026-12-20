@@ -1,6 +1,8 @@
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
+import type { idLog } from '@/lib/openingState';
+import type { DrawnOpening } from '@/lib/openings';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
 import type { DraftLanding } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
@@ -19,6 +21,22 @@ export interface UnlandedList {
   box: { text: string; images: ImageAttachment[] } | null;
   hides?: Readonly<EntityHides>;
 }
+
+/** What one playthrough remembers about its openings. Session state only, so a save never carries it. */
+export interface OpeningSession {
+  /** The row drawn last, its text unresolved. */
+  drawn: DrawnOpening | null;
+  /** Shown-list keys, newest last, so a page-one regenerate draws an opening not yet seen. */
+  shown: string[];
+  /** The Opening Action the legacy "START GAME" sentinel stands for when the draw was a narration. */
+  cue: DrawnOpening | null;
+  /** Where a new game started. Null on a loaded save, which reads it off the stored page one. */
+  startLocationId: string | null;
+}
+
+export const newOpeningSession = (): OpeningSession => ({
+  drawn: null, shown: [], cue: null, startLocationId: null,
+});
 
 /** A mutable handle that nothing renders. */
 export interface Handle<T> { current: T }
@@ -76,7 +94,7 @@ export interface RunControl {
   commandRun: Handle<number>;
   /** The sent turn's list and box, until the cleanup between turns sees whether it landed. */
   unlandedList: Handle<UnlandedList | null>;
-  /** The sent turn whose landing clears Redo. A load that then fails empties only `unlandedList`. */
+  /** The sent turn whose landing clears Redo. */
   redoTurn: Handle<string | null>;
   /** Bumped when a listed action is undone, so item runs it started land nothing. */
   itemRunGeneration: Handle<number>;
@@ -90,6 +108,10 @@ export interface RunControl {
   newPlaythrough: Handle<boolean>;
   /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
   openingAction: Handle<string>;
+  /** The playthrough's openings: a new game draws at seed, a loaded save on first need. */
+  openingSession: Handle<OpeningSession>;
+  /** The ids this new game's first fold minted, which the second settle replays. Null on a loaded save. */
+  openingIds: Handle<ReturnType<typeof idLog> | null>;
   /** The panel actions that wait while a Script Landing runs (Q6). */
   outsideActions: OutsideActions;
 }
@@ -126,5 +148,7 @@ export const createRunControl = (): RunControl => ({
   initialState: { current: null },
   newPlaythrough: { current: false },
   openingAction: { current: '' },
+  openingSession: { current: newOpeningSession() },
+  openingIds: { current: null },
   outsideActions: createOutsideActions(),
 });

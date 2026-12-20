@@ -1,12 +1,26 @@
+import { i18n } from '@/i18n/instance';
 import type { GameViewStore } from '@/lib/gameViewState';
-import type { PlaythroughStore } from '@/lib/playthroughState';
+import { setGameplayText } from '@/lib/gameplayTextStore';
+import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
+import { logTo } from '@/lib/playthroughWrites';
+import { setLiveReasoning } from '@/lib/reasoningStreamStore';
+import { loadedStoreState, type FlattenSave, type LoadNotice, type SaveWorld } from '@/lib/saveCodec';
+import { decodeRead, loadedLine, readSave, shownBeforeRestore, showLoadNotice, type LoadToasts } from '@/lib/saveRead';
 import { createSaveWriter, type SaveWriterPort } from '@/lib/saveWriter';
+import { cancelOpenPrompts, scriptPrompts } from '@/lib/scriptPrompts';
+import { NO_SHOWS } from '@/lib/scriptTells';
 import { pageCount } from '@/lib/turnHistory';
+import type { RunningTurn, RunningTurnEnd } from '@/lib/turnPipeline/runningTurn';
+import EntityStorageService from '@/services/EntityStorageService';
+import WorldStorageService from '@/services/WorldStorageService';
+import type { Entity, World } from '@/types';
+import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored, savedLibraryPersonaId } from './crossWorldLoad';
 import type { FamilyShape } from './familyShape';
 import type { PlayContext } from './playContext';
-import type { RunControl } from './runControl';
+import { playReadsFrom } from './playReadsFrom';
+import { newOpeningSession, type RunControl } from './runControl';
 
-/** Save actions: the menu save and the autosave after a turn. */
+/** Save actions: the menu save, the autosave after a turn and the load. */
 export interface SaveActions {
   /** Saves the current turn under `name` once outside actions are idle; `overwriteId` replaces that record in place.
    *  Resolves to success. */
@@ -14,25 +28,51 @@ export interface SaveActions {
   /** Autosaves the turn whose snapshot just landed, under the settings and world as they stand. Resolves to success;
    *  false when autosave is off or outside actions never went idle. */
   autosave: () => Promise<boolean>;
+  /** Loads the save `saveId` into the open world, or into the installed world `targetWorldId`. Resolves to success;
+   *  a failed load changes nothing. */
+  load: (saveId: string, targetWorldId?: string) => Promise<boolean>;
 }
 
-export const SAVE_SHAPE: FamilyShape<SaveActions> = { save: true, autosave: true };
+export const SAVE_SHAPE: FamilyShape<SaveActions> = { save: true, autosave: true, load: true };
 
 /** The effects the family needs outside the stores. */
 export interface SaveActionsPort extends SaveWriterPort {
   settings: () => { autosaveEnabled: boolean; autosaveSlots: number };
+  toasts: LoadToasts;
+  /** A cross-world load could not read its world. */
+  worldReadFailed: (error: unknown) => void;
+  /** The game view is still mounted. */
+  mounted: () => boolean;
+  /** Opens the stored world in place of the open one. */
+  swapWorld: (world: World) => void;
+  clearWeatherChange: () => void;
+  cancelSceneImage: () => void;
+  /** Ends the background pass session and aborts its queue. */
+  abortPasses: () => void;
+  clearStatDeltas: () => void;
+  rebaseDots: () => void;
 }
 
 export interface SaveActionsDeps {
   playStore: PlaythroughStore;
   viewStore: GameViewStore;
   play: PlayContext;
-  run: Pick<RunControl, 'outsideActions'>;
+  run: RunControl;
   port: SaveActionsPort;
+  /** The legacy flatten step: the conversion worker in play. */
+  flatten: FlattenSave;
+  /** Ends the running turn as `how` names. */
+  endTurn: (turn: RunningTurn | null, how: RunningTurnEnd) => void;
 }
 
+/** The save's library persona from the library; null when the library no longer holds it. */
+const storedLibraryEntity = (id: string): Promise<Entity | null> => EntityStorageService.getEntityData(id).catch((error: unknown) => {
+  console.warn('A cross-world load could not read its library persona:', error);
+  return null;
+});
+
 /** The family over both stores. The play context supplies the world and the placeholder rolls. */
-export const saveActionsOver = ({ playStore, viewStore, play, run, port }: SaveActionsDeps): SaveActions => {
+export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten, endTurn }: SaveActionsDeps): SaveActions => {
   const writer = createSaveWriter({
     store: playStore, view: viewStore, port,
     rolls: () => play.read().placeholderSession.rolls,
@@ -42,6 +82,141 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port }: SaveA
     const { worldOverview, worldId } = play.read().gameData;
     return { name: worldOverview.name, id: worldId ? String(worldId) : undefined };
   };
+
+  /** The open world's codec values, its In-Play World placing the entities. */
+  const openSaveWorld = (): SaveWorld => {
+    const { gameData } = play.read();
+    const at = playReadsFrom(playStore.getSnapshot(), play, run);
+    return {
+      locations: gameData.locations, worldStats: gameData.playStats, worldEntities: gameData.playEntities, vrmStore: gameData.worldOverview.vrmStore,
+      items: gameData.items, connections: gameData.connections, entityOn: at.inPlay().isEntityOn, effects: gameData.effects ?? [],
+      statGroups: gameData.statGroups,
+      // A loading save's entity stat traits in force, which its orphan drop re-derives bounds under.
+      ownerStatTraits: (state, persona) => {
+        const reads = playReadsFrom(playStore.getSnapshot(), play, run);
+        return reads.entityInForceUnder(state.ownedTraits ?? {}, reads.gatedWorld(persona));
+      },
+    };
+  };
+
+  /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
+  const endOldPlay = () => {
+    port.clearWeatherChange();
+    port.cancelSceneImage();
+    port.abortPasses();
+    run.unlandedList.current = null;
+    // The loaded save draws its own opening on first need and keeps its own traits.
+    run.openingSession.current = newOpeningSession();
+    run.openingIds.current = null;
+    run.playController.current?.abort();
+    run.playController.current = null;
+    run.outsideActions.clear();
+    run.reroll.current?.abandon();
+    run.choicesReroll.current?.abandon();
+    run.abortController.current?.abort();
+    run.abortController.current = null;
+    run.landingController.current?.abort();
+    run.landingController.current = null;
+    cancelOpenPrompts(scriptPrompts);
+    playStore.set('heldWrites', undefined);
+    playStore.set('heldChanges', undefined);
+    endTurn(run.runningTurn.current, 'dropped');
+    playStore.set('effectTime', null);
+    run.tellTurn.current = null;
+    run.pendingSceneImage.current = null;
+    viewStore.set('liveTurnId', undefined);
+    viewStore.set('liveShows', NO_SHOWS);
+    playStore.set('isWaitingForAI', false);
+    viewStore.set('isRevealingNarration', false);
+    viewStore.set('aiRequestType', null);
+  };
+
+  /** Fails a load: toasts the headline and logs it at the load's clock. */
+  const loadFailed = (error: unknown, headline: string, at: number) => {
+    port.toasts.error(error, headline);
+    logTo(playStore, headline, 'system', at);
+    return false;
+  };
+
+  const load = async (saveId: string, targetWorldId?: string): Promise<boolean> => {
+    // The load's log lines carry the clock the game had when the load started.
+    const clock = playStore.get('gameTime');
+    const show = (notice: LoadNotice) => showLoadNotice(notice, clock, playStore, port.toasts);
+    const otherWorld = targetWorldId !== undefined && targetWorldId !== worldNow().id ? targetWorldId : undefined;
+    try {
+      const read = await readSave(saveId);
+      if (!port.mounted()) return false;
+      if (!read) {
+        logTo(playStore, i18n.t(($) => $.game.gameLog.noSaveData), 'system', clock);
+        return false;
+      }
+      let world: SaveWorld;
+      let storedWorld: World | undefined;
+      if (otherWorld === undefined) {
+        world = openSaveWorld();
+      } else {
+        try {
+          // The stored world's data is untyped JSON; migrateWorld inside playWorldOfStored reads it.
+          storedWorld = await WorldStorageService.getWorldData(otherWorld) as World;
+          const target = playWorldOfStored(storedWorld);
+          const personaId = read.form.kind === 'envelope' ? savedLibraryPersonaId(read.form.record) : null;
+          const stored = personaId ? await storedLibraryEntity(personaId) : null;
+          world = crossWorldSaveWorld(target, stored && libraryPersonaIn(stored, target), play.read().sceneSwitches);
+        } catch (error) {
+          if (!port.mounted()) return false;
+          console.error('Cross-world load failed:', error);
+          port.worldReadFailed(error);
+          return false;
+        }
+      }
+      if (!port.mounted()) return false;
+      const { playthrough, notices } = await decodeRead(read, world, flatten, port.toasts);
+      if (!port.mounted()) return false;
+      notices.filter(shownBeforeRestore).forEach(show);
+      const shownAfterRestore = notices.filter((n) => !shownBeforeRestore(n));
+      if (!playthrough) {
+        shownAfterRestore.forEach(show);
+        return false;
+      }
+      // From here to the counter, nothing awaits: the old play ends in the block that applies the new one.
+      let next: PlaythroughState;
+      try {
+        next = loadedStoreState(playStore.snapshot(), playthrough, world.locations);
+      } catch (error) {
+        console.error('Error loading game state:', error);
+        return loadFailed(error, i18n.t(($) => $.game.gameLog.loadStateFailed), clock);
+      }
+      // Replaced before the old play ends, so a re-roll's draft and queue drop with the old state (Q4).
+      playStore.replace(next);
+      endOldPlay();
+      if (storedWorld) port.swapWorld(storedWorld);
+      // A loaded save is another playthrough: the old pick may name an entity this one never met.
+      viewStore.set('selectedEntityId', undefined);
+      port.clearStatDeltas();
+      setLiveReasoning({ text: '', ms: 0, active: false });
+      setGameplayText(playthrough.state.gameplayText);
+      const { placeholderRolls, entityImageIndex, locationImageIndex, pendingAttachments } = playthrough.perSave;
+      play.read().placeholderSession.setRolls(placeholderRolls);
+      viewStore.land((draft) => {
+        draft.set('entityImageIndex', entityImageIndex);
+        draft.set('locationImageIndex', locationImageIndex);
+        draft.set('pendingAttachments', pendingAttachments);
+        // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
+        if (read.saveBoxName !== undefined) draft.set('lastSaveName', read.saveBoxName);
+      });
+      logTo(playStore, loadedLine(read.name, notices.some((n) => n.kind === 'conversionFailed')), 'system', clock);
+      shownAfterRestore.forEach(show);
+      viewStore.set('saveLoads', (n) => n + 1);
+      // A loaded game starts with no dots, from its own state.
+      port.rebaseDots();
+      return true;
+    } catch (error) {
+      if (!port.mounted()) return false;
+      console.error('Error loading game:', error);
+      return loadFailed(error, i18n.t(($) => $.game.gameLog.loadFailed), clock);
+    }
+  };
+
   return {
     // A save waits for a Script Landing in progress, so it records the state after it (Q6).
     save: async (name, opts) => {
@@ -56,5 +231,6 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port }: SaveA
       const world = worldNow();
       return writer.autosave(world.name, world.id, pageCount(playStore.get('fullMessageHistory').length), autosaveSlots);
     },
+    load,
   };
 };

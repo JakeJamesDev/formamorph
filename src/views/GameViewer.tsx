@@ -38,6 +38,7 @@ import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, usePlayContext, useProvideGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
+import { newOpeningSession } from "@/lib/gameActions/runControl";
 import { saveActionsOver, type SaveActionsPort } from "@/lib/gameActions/saveActions";
 import { saveEffectsOver } from "@/lib/saveWriter";
 import { loadSettleOver } from "@/lib/gameActions/loadSettle";
@@ -85,9 +86,9 @@ import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
 import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { LoadFailureBoundary } from "@/components/LoadFailureBoundary";
-import { cancelOpenPrompts, scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
+import { scriptPrompts, stoppableHost, type ScriptPromptHost } from "@/lib/scriptPrompts";
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
-import { addTell, latestTurnId, NO_SHOWS, tellHost } from "@/lib/scriptTells";
+import { addTell, latestTurnId, tellHost } from "@/lib/scriptTells";
 import { newestTurnNarration, turnMentionReading } from "@/lib/coref/mentionReadings";
 import { mentionCastOf } from "@/lib/coref/mentionCast";
 import { correctedMentionReadings } from "@/lib/coref/mentionCorrections";
@@ -109,7 +110,6 @@ import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, ope
 import { drawNewGameOpening } from "@/lib/newGameOpening";
 import { drawnOpeningKey, sameOpeningKey } from "@/lib/drawnOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
-import { playStatWorld } from "@/lib/statLinks";
 import { type PersonaPick } from "@/lib/persona";
 import { useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
@@ -121,10 +121,12 @@ import { registerDevHook, useDevRoute } from "../lib/devRouter";
 import { DEV_ATTACH_SAMPLE } from "../lib/devRoutes";
 import { loadDevFixture } from "../lib/devFixtures";
 import { putSaveRecord } from "../components/modals/dbUtils";
-import WorldStorageService from "../services/WorldStorageService";
+import { convertSaveFile } from "@/lib/saveConversionWorkerUtils";
+import type { FlattenSave } from "@/lib/saveCodec";
+import { loadToasts } from "@/lib/saveRead";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, GameLocation, Dictionary, Entity, EntityStatValues, GameState, SaveRecord, World, PersonaRef, OwnedTraitPicks, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, GameLocation, Dictionary, Entity, EntityStatValues, SaveRecord, OwnedTraitPicks, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { storyText } from "../lib/aiResponse";
@@ -264,20 +266,6 @@ interface GameViewerProps {
 /** A turn waiting for restored or seeded state to commit before it is sent. */
 type PendingTurn = SendOptions & { action: string };
 
-/** What one playthrough remembers about its openings. Session state only, so a save never carries it. */
-interface OpeningSession {
-  /** The row drawn last, its text unresolved. */
-  drawn: DrawnOpening | null;
-  /** Shown-list keys, newest last, so a page-one regenerate draws an opening not yet seen. */
-  shown: string[];
-  /** The Opening Action the legacy "START GAME" sentinel stands for when the draw was a narration. */
-  cue: DrawnOpening | null;
-  /** Where a new game started. Null on a loaded save, which reads it off the stored page one. */
-  startLocationId: string | null;
-}
-const newOpeningSession = (): OpeningSession => ({
-  drawn: null, shown: [], cue: null, startLocationId: null,
-});
 
 
 /** Whether two lists hold the same Item Instances. A commit stores an instance of the list, so identity can't say. */
@@ -317,8 +305,8 @@ const GameViewerView = ({
     abortController: abortControllerRef, playController: playControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef, choicesReroll: choicesRerollRef,
     entityOffer: entityOfferRef, 
-    unlandedList: unlandedListRef, tellTurn: tellTurnRef,
-    newPlaythrough: newPlaythroughRef, openingAction: openingActionRef,
+    tellTurn: tellTurnRef,
+    newPlaythrough: newPlaythroughRef, openingAction: openingActionRef, openingSession: openingSessionRef, openingIds: openingIdsRef,
   } = runControl;
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, [playControllerRef]);
@@ -441,11 +429,10 @@ const GameViewerView = ({
   // reading their preset fields directly. One opt-out declines all three at once.
   const declinedWorldPrompts = !applyWorldPrompt(worldId);
 
-  const { loadGame, saveCurrentGameState, loadGameState, restoreFailed } = useGameplay();
+  const { saveCurrentGameState, loadGameState, restoreFailed } = useGameplay();
   const saveLoads = useGameView('saveLoads');
   const setSelectedEntityId = useGameViewSetter('selectedEntityId');
   const setPlayerInput = useGameViewSetter('playerInput');
-  const setIsRevealingNarration = useGameViewSetter('isRevealingNarration');
   const setEntityImageIndex = useGameViewSetter('entityImageIndex');
   const setLocationImageIndex = useGameViewSetter('locationImageIndex');
   const setPendingAttachments = useGameViewSetter('pendingAttachments');
@@ -463,7 +450,7 @@ const GameViewerView = ({
     itemInstances: setItemInstances, itemEffects: setItemEffects, modifiers: setModifierCopies, bodies: setBodies,
     runtimeItems: setRuntimeItems,
     startHour: setStartHour, weather: setWeather, playerStartLocationId: setPlayerStartLocationId,
-    openingPlacement: setOpeningPlacement, isWaitingForAI: setIsWaitingForAI,
+    openingPlacement: setOpeningPlacement,
     fullMessageHistory: setFullMessageHistory,
     discoveredEntities: setDiscoveredEntities, memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference,
     personaRef: setPersonaRef, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
@@ -572,7 +559,6 @@ const GameViewerView = ({
   const landingPortRef = useRef<TurnLandingPort | null>(null);
   const sceneImagePortRef = useRef<SceneImagePort | null>(null);
   const savePortRef = useRef<SaveActionsPort | null>(null);
-  const [saveActions] = useState(() => saveActionsOver({ playStore, viewStore, play, run: runControl, port: latestPort(savePortRef) }));
   const [sceneImage] = useState(() => sceneImageOver({
     playStore, viewStore, play, run: runControl, reads: turnReads, port: latestPort(sceneImagePortRef),
   }));
@@ -582,6 +568,11 @@ const GameViewerView = ({
   }));
   const [landing] = useState(() => turnLandingOver(landingDeps));
   const { scriptLanding, endTurn } = landing;
+  const [saveActions] = useState(() => saveActionsOver({
+    playStore, viewStore, play, run: runControl, port: latestPort(savePortRef), endTurn,
+    // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
+    flatten: convertSaveFile as FlattenSave,
+  }));
   const [transportLatest] = useState(() => latestPort(transportPortRef));
   const [transport] = useState(() => turnTransportOver({
     playStore, viewStore, play, run: runControl, statCode: landing, port: transportLatest,
@@ -691,10 +682,6 @@ const GameViewerView = ({
   }, []);
   const setTtsLoaded = useGameViewSetter('voiceLoaded');
   const ttsModalRef = useRef<TTSModalHandle>(null);
-  // The sent turn's id while it runs, so its Before images show before its narration lands (Q11).
-  const setLiveTurnId = useGameViewSetter('liveTurnId');
-  // The running reply's During AI Output images: on screen as it reveals, saved only when the reply lands (Q4).
-  const setLiveShows = useGameViewSetter('liveShows');
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(playStore.get('fullMessageHistory'));
@@ -808,7 +795,7 @@ const GameViewerView = ({
     setSelectedStranger({ entityId: stranger.id, label: stranger.strangerName?.trim() || stranger.name });
   }, [devRoute?.modal, authoredEntities, readsNow]);
   // DEV dev-router: boot mid-game from a canned fixture. DevFixtureLoader has loaded the world (so
-  // `locations` are present); seed the save into IndexedDB and run the real loadGame to override the
+  // `locations` are present); seed the save into IndexedDB and run the family's load to override the
   // fresh-game init. Tree-shaken in prod.
   const devFixtureLoadedRef = useRef(false);
   useEffect(() => {
@@ -822,9 +809,9 @@ const GameViewerView = ({
       // Seed the fixture as an id-keyed record and load it by that id.
       const id = randomUUID();
       await putSaveRecord({ ...(fx.save as unknown as Record<string, unknown>), id, name: fx.saveName } as unknown as SaveRecord);
-      await loadGame(id, authoredLocations, authoredStats, authoredEntities, worldOverview.vrmStore, worldItems, undefined, authoredConnections, readsNow().inPlay().isEntityOn, worldEffects ?? []);
+      await saveActions.load(id);
     })();
-  }, [devRoute?.fixture, authoredLocations, authoredStats, authoredEntities, loadGame, worldOverview.vrmStore, worldItems, worldEffects, authoredConnections, readsNow]);
+  }, [devRoute?.fixture, authoredLocations.length, saveActions]);
   const imageAttachments = useImageAttachments();
   const mounted = useMountedRef();
   // DEV: the weather bar's backdrop art, cycled past the location's own; null shows the location's.
@@ -917,7 +904,6 @@ const GameViewerView = ({
   const [showEditorExitPrompt, setShowEditorExitPrompt] = useState(false);
   // AI progress feedback: which request is running, its streamed output estimate (null = indeterminate), and
   // whether the player may already type their next action (choices done, background requests still finishing).
-  const setAiRequestType = useGameViewSetter('aiRequestType');
   const [isDebugOpen, setIsDebugOpen] = useState(false);
   const [devMentionReadingOpen, setDevMentionReadingOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -1062,10 +1048,6 @@ const GameViewerView = ({
   // A seeded new game's drawn Opening Narration, or a regenerate whose restore changed the persona, waits here
   // for its state to commit; `pendingTurnNonce` below sends it.
   const pendingTurnRef = useRef<PendingTurn | null>(null);
-  // A new game draws at seed; a loaded save draws on first need.
-  const openingSessionRef = useRef<OpeningSession>(newOpeningSession());
-  /** The ids this new game's first fold minted, which the second settle replays. Null on a loaded save. */
-  const openingIdsRef = useRef<ReturnType<typeof idLog> | null>(null);
   /** The rows this playthrough draws from, under `at`. The picked entities come off the initial-turn seed, so a loaded
    *  save rebuilds the same pool. */
   const sessionPool = (at: PlayReads = readsNow()) => {
@@ -1167,11 +1149,6 @@ const GameViewerView = ({
   /** Takes the state once this task's writes are done as the dots' baseline, so a seeding or a load adopts it. */
   const rebaseRightDots = useCallback(() => rightDotsRef.current?.rebase(), []);
 
-  /** A loading save's entity stat traits in force, which its orphan drop re-derives bounds under. */
-  const savedOwnerTraits = useCallback((state: GameState, persona?: PersonaRef) => {
-    const at = readsNow();
-    return at.entityInForceUnder(state.ownedTraits ?? {}, at.gatedWorld(persona));
-  }, [readsNow]);
 
   // The look of the turn on screen and the ambient sound of its place land in the write that moves them.
   useViewedLookFollow(playReadsOf, playWorld);
@@ -1383,7 +1360,6 @@ const GameViewerView = ({
   // memory, so the auto path is awaited inside the turn and a manual click waits for the turn to finish.
   // The family's effects are this render's, set once it commits.
   useLayoutEffect(() => {
-    savePortRef.current = { ...saveEffectsOver(playStore), settings: () => ({ autosaveEnabled, autosaveSlots }) };
     sceneImagePortRef.current = {
       settings: () => settings,
       aiSnapshot: () => aiSnapshot,
@@ -1747,8 +1723,7 @@ const GameViewerView = ({
       // Cold-load from the main menu: restore the save instead of starting a fresh game. Its world is
       // already in GameData (loaded before this view mounted), so `locations` here are the right ones.
       if (initialSaveId) {
-        void loadGame(initialSaveId, authoredLocations, authoredStats, authoredEntities, worldOverview.vrmStore, worldItems, savedOwnerTraits, authoredConnections, at.inPlay().isEntityOn, worldEffects ?? [])
-          .then((loaded) => { if (loaded && mounted.current) rebaseRightDots(); });
+        void saveActions.load(initialSaveId);
         return;
       }
       // The seeded state is the new game's baseline.
@@ -1899,8 +1874,10 @@ const GameViewerView = ({
   }, [
     entityOfferRef,
     newPlaythroughRef,
+    openingSessionRef,
+    openingIdsRef,
     initialSaveId,
-    loadGame,
+    saveActions,
     setUniqueStates,
     setPlayerStartLocationId,
     setOpeningPlacement,
@@ -2068,78 +2045,29 @@ const GameViewerView = ({
   // Menu save/load handlers, extracted so the desktop (header) and mobile (tab-row) MenuModal instances share them.
   // A save waits for a Script Landing in progress, so it records the state after it (Q6).
   const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => saveActions.save(name, opts);
-  /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
-  const abandonPlay = () => {
-    playControllerRef.current?.abort();
-    playControllerRef.current = null;
-    runControl.outsideActions.clear();
-    rerollRef.current?.abandon();
-    choicesRerollRef.current?.abandon();
-    abortControllerRef.current?.abort();
-    abortControllerRef.current = null;
-    cancelOpenPrompts(scriptPrompts);
-    playStore.set('heldWrites', undefined);
-    playStore.set('heldChanges', undefined);
-    endTurn(runningTurnRef.current, 'dropped');
-    playStore.set('effectTime', null);
-    tellTurnRef.current = null;
-    runControl.pendingSceneImage.current = null;
-    setLiveTurnId(undefined);
-    setLiveShows(NO_SHOWS);
-    setIsWaitingForAI(false);
-    setIsRevealingNarration(false);
-    setAiRequestType(null);
-  };
-  const handleMenuLoad = async (id: string, targetWorldId?: string) => {
-    clearWeatherChange();
-    // A render or a background pass from the outgoing session must not finish into the loaded one.
-    sceneImage.actions.onCancelSceneImage();
-    passSessionRef.current += 1;
-    passQueue?.abort();
-    // The loaded save's list wins over a running turn's.
-    unlandedListRef.current = null;
-    // The loaded save draws its own opening on first need, with nothing shown yet.
-    openingSessionRef.current = newOpeningSession();
-    // The loaded save keeps its own traits, so no new-game settle applies to it.
-    openingIdsRef.current = null;
-    // A save from another (installed) world: swap GameData to that world first, then restore the save against
-    // its locations — otherwise the save would run inside the current world's shell.
-    if (targetWorldId && targetWorldId !== (worldId ? String(worldId) : undefined)) {
-      try {
-        const world = await WorldStorageService.getWorldData(targetWorldId) as World;
-        // Use the migrated world for the save restore — the raw one may be a legacy shape whose locations/
-        // stats lack the migration fixes (morph bindings, renamed keys) that loadWorldData just applied.
-        const { world: migrated } = loadWorldData(world, false, { stored: true });
-        // As play reads it: Blueprints out of the global stats, each entity's links laid into its own stats.
-        const played = playStatWorld({
-          stats: Array.isArray(migrated.stats) ? migrated.stats : [], statGroups: Array.isArray(migrated.statGroups) ? migrated.statGroups : [],
-          entities: Array.isArray(migrated.entities) ? migrated.entities : [],
-        });
-        const loaded = await loadGame(
-          id, Array.isArray(migrated.locations) ? migrated.locations : [], played.stats,
-          played.entities, migrated.worldOverview?.vrmStore,
-          Array.isArray(migrated.items) ? migrated.items : [], undefined, Array.isArray(migrated.connections) ? migrated.connections : [],
-          undefined, migrated.effects ?? [],
-        );
-        if (loaded && mounted.current) {
-          abandonPlay();
-          rebaseRightDots();
-        }
-        return loaded;
-      } catch (error) {
-        console.error('Cross-world load failed:', error);
+  const handleMenuLoad = (id: string, targetWorldId?: string) => saveActions.load(id, targetWorldId);
+  // The family's effects are this render's, set once it commits.
+  useLayoutEffect(() => {
+    savePortRef.current = {
+      ...saveEffectsOver(playStore),
+      settings: () => ({ autosaveEnabled, autosaveSlots }),
+      toasts: loadToasts,
+      worldReadFailed: (error) => {
         if (!offerNewerContentUpdate(error)) toastError(error, { headline: i18n.t(($) => $.play.gameView.saveWorldLoadFailed) });
-        return false;
-      }
-    }
-    const loaded = await loadGame(id, authoredLocations, authoredStats, authoredEntities, worldOverview.vrmStore, worldItems, savedOwnerTraits, authoredConnections, readsNow().inPlay().isEntityOn, worldEffects ?? []);
-    // A loaded game starts with no dots, from its own state.
-    if (loaded && mounted.current) {
-      abandonPlay();
-      rebaseRightDots();
-    }
-    return loaded;
-  };
+      },
+      mounted: () => mounted.current,
+      swapWorld: (world) => { loadWorldData(world, false, { stored: true }); },
+      clearWeatherChange,
+      // A render or a background pass from the outgoing session must not finish into the loaded one.
+      cancelSceneImage: () => sceneImage.actions.onCancelSceneImage(),
+      abortPasses: () => {
+        passSessionRef.current += 1;
+        passQueue?.abort();
+      },
+      clearStatDeltas: statDeltas.clear,
+      rebaseDots: rebaseRightDots,
+    };
+  });
   const menuModal = (directActions: boolean) => (
     <MenuModal
       directActions={directActions}

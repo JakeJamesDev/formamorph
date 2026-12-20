@@ -2,9 +2,7 @@ import {
   createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode,
 } from 'react';
 import { createPlaythroughStore, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
-import { getSaveRecord } from '../components/modals/dbUtils';
 import { createSaveWriter, saveEffectsOver, stateSnapshotOf } from '@/lib/saveWriter';
-import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback, type TtsEngine } from '../lib/useTtsPlayback';
@@ -12,10 +10,10 @@ import { createGameViewStore, type GameViewStore } from '@/lib/gameViewState';
 import { GameViewStoreContext } from './GameViewStoreContext';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
-  decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, stateSlicesOf, storedFormOf, writeSlices,
-  type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
+  KEPT_ON_TURN_RESTORE, loadedStoreState, stateSlicesOf, writeSlices,
+  type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
-import { offerContentUpdate } from '../lib/needsVersion';
+import { decodeRead, loadedLine, loadToasts, readSave, shownBeforeRestore, showLoadNotice } from '@/lib/saveRead';
 import { setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
@@ -42,23 +40,10 @@ import type {
   Stat,
   GameState,
   WeatherKind,
-  SaveObject,
-  SaveRecord,
   PersonaRef,
   WorldVrmStore,
 } from '@/types';
 import { i18n } from '@/i18n/instance';
-
-/** The log line of a loaded save; a save with no name has sentences of its own. */
-function loadedLine(name: string | undefined, withErrors: boolean): string {
-  if (name == null) {
-    return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrorsUnnamed) : i18n.t(($) => $.game.gameLog.loadedFromUnnamed);
-  }
-  return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrors, { name }) : i18n.t(($) => $.game.gameLog.loadedFrom, { name });
-}
-
-/** The legacy notices show as the conversion ends, before the state restore; the rest after it. */
-const shownBeforeRestore = (notice: LoadNotice): boolean => notice.kind === 'legacyConverted' || notice.kind === 'conversionFailed';
 
 const EMPTY_STATS = {};
 
@@ -239,31 +224,6 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     return true;
   }, [store, view, restoreFailed, afterRestore, setPlaceholderRolls]);
 
-  /** Shows what a load reported; a log line carries the clock `at`. */
-  const showLoadNotice = useCallback((notice: LoadNotice, at: number) => {
-    switch (notice.kind) {
-      case 'lockedFormat': offerContentUpdate('save', notice.format); return;
-      case 'orphansRemoved': addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: notice.count }), at); return;
-      case 'legacyConverted':
-        toast.success(i18n.t(($) => $.game.gameLog.converted), {
-          position: "top-right", autoClose: 3000, hideProgressBar: false, closeOnClick: true, pauseOnHover: true, draggable: true,
-        });
-        return;
-      case 'conversionFailed':
-        console.error('Error converting old save format:', notice.error);
-        toastError(notice.error, { headline: i18n.t(($) => $.game.gameLog.convertFailedToast) });
-        return;
-      case 'rawLoadFailed': {
-        console.error('Error loading game after conversion failure:', notice.error);
-        const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
-        toastError(notice.error, { headline: loadFailed });
-        addSystemLogEntry(loadFailed, at);
-        return;
-      }
-      default: notice satisfies never;
-    }
-  }, [addSystemLogEntry]);
-
   /** Load a save by its record `id` from IndexedDB, decode it through the Save Codec against the open world, and
    *  apply it. Returns success. The arguments after `saveId` are the codec's world values; `entityOn` picks the
    *  entities the engine places: the In-Play World's. */
@@ -278,36 +238,16 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     // The load's log lines carry the clock the game had when the load started.
     const clock = store.get('gameTime');
     try {
-      // IndexedDB returns dynamically-shaped data; the codec reads its form.
-      const savedData = await getSaveRecord(saveId) as SaveObject | null;
-
-      if (!savedData) {
+      const read = await readSave(saveId);
+      if (!read) {
         addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData), clock);
         return false;
       }
-      const form = storedFormOf(savedData);
-      const recordName = (savedData as SaveRecord).name;
-      if (form.kind !== 'locked') {
-        const saveName = recordName ?? i18n.t(($) => $.game.gameLog.defaultSaveName);
-        // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
-        view.set('lastSaveName', (savedData as SaveRecord).isAutosave ? '' : saveName);
-      }
-      // A legacy record converts in the worker, which can take a while on a large save.
-      const progressToast = form.kind === 'legacy'
-        ? toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
-          position: "top-right", autoClose: false, hideProgressBar: false, closeOnClick: false, pauseOnHover: true, draggable: false,
-          progress: undefined,
-        })
-        : undefined;
-      let decoded: DecodedSave;
-      try {
-        // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
-        decoded = await decodeSave(savedData, world, convertSaveFile as FlattenSave);
-      } finally {
-        if (progressToast !== undefined) toast.dismiss(progressToast);
-      }
-      const { playthrough, notices } = decoded;
-      const show = (notice: LoadNotice) => showLoadNotice(notice, clock);
+      if (read.saveBoxName !== undefined) view.set('lastSaveName', read.saveBoxName);
+      const recordName = read.name;
+      // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
+      const { playthrough, notices } = await decodeRead(read, world, convertSaveFile as FlattenSave, loadToasts);
+      const show = (notice: LoadNotice) => showLoadNotice(notice, clock, store, loadToasts);
       notices.filter(shownBeforeRestore).forEach(show);
       const shownAfterRestore = notices.filter((n) => !shownBeforeRestore(n));
       if (!playthrough) {
@@ -328,7 +268,7 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
       addSystemLogEntry(loadFailed, clock);
       return false;
     }
-  }, [store, view, applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
+  }, [store, view, applyLoaded, addSystemLogEntry, worldStatGroups]);
 
   useEffect(() => terminateWorker, []);
 

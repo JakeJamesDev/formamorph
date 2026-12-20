@@ -90,7 +90,7 @@ The save record build, the write, the autosave queue and the slot trim live in o
 
 1. Read the save record from IndexedDB, by id.
 2. Decide its stored form. A legacy form shows the processing toast while it converts.
-3. Decode it through the Save Codec against the target world. A load with no target world id, or with the open world's id, uses the open world's values and its In-Play World from the play context. Another world's id reads that world from storage, migrates it and builds its played stat world. Its decode places every entity and takes every other value from that world (Q12).
+3. Decode it through the Save Codec against the target world. A load with no target world id, or with the open world's id, uses the open world's values and its In-Play World from the play context. Another world's id reads that world from storage, migrates it and builds its played stat world. Its decode places every entity and takes every other value from that world (Q12). Its owner traits are play reads over the saved state the codec passes in, never the open game's store, with a play world built purely from the migrated target world and the save's own library persona, read from the library by id and bound to that world's stats and Blueprints. The same-world path keeps today's owner traits. (Ticket 02 question.)
 4. On any failure, show the notices, the toast and the log line as today, and return false. Nothing else changes: the Save box name is written only on success.
 5. If the game has unmounted during the awaits, change nothing and return false.
 6. On success, with no wait between these steps (Q4):
@@ -102,6 +102,8 @@ The save record build, the write, the autosave queue and the slot trim live in o
 7. Wait until the render that carries the loaded state has refreshed the play context, and the loaded library persona is no longer pending (port). If the game unmounts meanwhile, stop.
 8. Run the steps after the load in today's order: end the new playthrough and abandon re-rolls, the trait settle with its history migration, the Avatar seed, and the cast re-place.
 9. Rebase the change dots (Q13).
+
+Until ticket 03 moves it last, the dots rebase runs through the port at the end of step 6 on all four paths, the dev fixture included. (Ticket 02 question.)
 
 React 19 commits the world swap and the store writes of step 6 in one render; no `flushSync` is needed (mediator's experiment, A8). The implementing ticket confirms the order of steps 7 to 9 against the mounted suites before it moves them.
 
