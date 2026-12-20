@@ -19772,10 +19772,6 @@
       "state": "draft",
       "hash": "f6dc521de82a8d9c"
     },
-    "memoryManager.cancelRewrite": {
-      "state": "draft",
-      "hash": "6246f7be187fc5dd"
-    },
     "memoryManager.characterCountLong": {
       "state": "draft",
       "hash": "20d73c8bf01cd000"
@@ -19868,10 +19864,6 @@
       "state": "draft",
       "hash": "e0e0b7fe37f3a542"
     },
-    "memoryManager.forgetMemory": {
-      "state": "draft",
-      "hash": "3095ac241ea3a3e1"
-    },
     "memoryManager.memoryNumber": {
       "state": "draft",
       "hash": "29d97ea15b1874e7"
@@ -19903,10 +19895,6 @@
     "memoryManager.originally": {
       "state": "draft",
       "hash": "717859d89568bfef"
-    },
-    "memoryManager.pinMemory": {
-      "state": "draft",
-      "hash": "38d251eff9bca259"
     },
     "memoryManager.recent": {
       "state": "draft",
@@ -19943,10 +19931,6 @@
     "memoryManager.revertToOriginal": {
       "state": "draft",
       "hash": "0e6cbe00dc684896"
-    },
-    "memoryManager.rewriteMemory": {
-      "state": "draft",
-      "hash": "d3c0c436bdb303bd"
     },
     "memoryManager.rewritten": {
       "state": "draft",
@@ -19995,10 +19979,6 @@
     "memoryManager.yoursCount": {
       "state": "draft",
       "hash": "e9d08c1c53bd1056"
-    },
-    "memoryView.clearPin": {
-      "state": "draft",
-      "hash": "2469cd542af19180"
     },
     "memoryView.countLabels.all": {
       "state": "draft",
@@ -32662,10 +32642,6 @@
       "state": "draft",
       "hash": "995b80855bbc1d04"
     },
-    "memoryPanel.forget": {
-      "state": "draft",
-      "hash": "3095ac241ea3a3e1"
-    },
     "memoryPanel.manage": {
       "state": "draft",
       "hash": "1f71b8bf12b0abd4"
@@ -32677,10 +32653,6 @@
     "memoryPanel.off": {
       "state": "draft",
       "hash": "c316820f04588728"
-    },
-    "memoryPanel.pin": {
-      "state": "draft",
-      "hash": "38d251eff9bca259"
     },
     "memoryPanel.recent": {
       "state": "draft",

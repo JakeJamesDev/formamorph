@@ -139,9 +139,7 @@
     },
     "noMatch": "Keine Erinnerungen passen dazu.",
     "recentLabel": "Neueste Erinnerungen",
-    "recent": "Neueste",
-    "forget": "Diese Erinnerung vergessen",
-    "pin": "Diese Erinnerung fixieren"
+    "recent": "Neueste"
   },
   "mentions": {
     "wrongCharacter": "Falscher Charakter?",

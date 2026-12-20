@@ -146,9 +146,7 @@
     },
     "noMatch": "No memories match that.",
     "recentLabel": "Recent Memories",
-    "recent": "Recent",
-    "forget": "Forget This Memory",
-    "pin": "Pin This Memory"
+    "recent": "Recent"
   },
   "mentions": {
     "wrongCharacter": "Wrong character?",

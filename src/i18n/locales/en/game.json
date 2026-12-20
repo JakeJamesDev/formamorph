@@ -213,10 +213,9 @@
     "restoreMemory": "Restore This Memory",
     "revertToOriginal": "Revert to the Original",
     "editMemory": "Edit This Memory",
-    "cancelRewrite": "Cancel Rewrite",
-    "rewriteMemory": "Have the Story Write This Memory Again",
-    "forgetMemory": "Forget This Memory",
-    "pinMemory": "Pin This Memory",
+    "regenerateMemory": "Regenerate Memory",
+    "stopRegenerating": "Stop Regenerating",
+    "more": "More",
     "deleteMemory": "Delete This Memory",
     "yours": "Yours",
     "scene": "Scene",
@@ -4215,10 +4214,10 @@
         "info": "True when the memory is pinned to go"
       },
       "pin": {
-        "info": "Pins the memory to stay when the turn ends, as Pin This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+        "info": "Pins the memory to stay when the turn ends, as Pin in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
       },
       "forget": {
-        "info": "Pins the memory to go when the turn ends, as Forget This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+        "info": "Pins the memory to go when the turn ends, as Forget in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
       },
       "edit": {
         "info": "Rewrites the memory when the turn ends, as an edit in the Memory Manager does. A summary keeps its original and stays pinned, and on a named memory the edit rewinds with its turn."
@@ -6660,7 +6659,12 @@
     },
     "sentAsScene": "Sent to the AI as the full scene last turn",
     "sent": "Sent to the AI last turn",
-    "clearPin": "Clear the Pin and Let the Story Decide"
+    "pin": "Pin",
+    "default": "Default",
+    "forget": "Forget",
+    "pinned": "Pinned",
+    "forgotten": "Forgotten",
+    "pinChoice": "Pin or Forget"
   },
   "onMap": {
     "always": "Always",

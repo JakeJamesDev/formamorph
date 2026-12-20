@@ -151,9 +151,7 @@
     },
     "noMatch": "Ninguna memoria coincide con eso.",
     "recentLabel": "Memorias recientes",
-    "recent": "Recientes",
-    "forget": "Olvidar esta memoria",
-    "pin": "Fijar esta memoria"
+    "recent": "Recientes"
   },
   "mentions": {
     "wrongCharacter": "¿Personaje equivocado?",

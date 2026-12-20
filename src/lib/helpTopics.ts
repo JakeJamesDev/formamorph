@@ -203,9 +203,9 @@ The story keeps your recent turns word for word and carries older turns as short
 | | |
 |---|---|
 | **Edit This Memory** | Rewrite a memory in your own words. The story always keeps your version. |
-| **Have the Story Write This Memory Again** | The story summarizes that turn again and shows the new text with the text it replaces. **Keep** stores it with a **Rewritten** badge. **Discard** leaves the memory as it was. |
-| **Pin This Memory** / **Forget This Memory** | Pin keeps a memory in when room runs short. Forget leaves it out for good. **Clear the Pin and Let the Story Decide** gives the decision back to the story. |
-| **Delete This Memory** | Removes a memory. Select the **Deleted** chip, then **Restore This Memory**, to bring it back. |
+| **Regenerate Memory** | In a memory's **More** menu. The story summarizes that turn again and shows the new text with the text it replaces. **Keep** stores it with a **Rewritten** badge. **Discard** leaves the memory as it was. |
+| **Pin** / **Forget** | In a memory's pin button. Pin keeps a memory in when room runs short. Forget leaves it out for good. **Default** undoes either choice: kept, but it leaves before pinned memories when room runs short. |
+| **Delete This Memory** | In a memory's **More** menu. Removes a memory. Select the **Deleted** chip, then **Restore This Memory**, to bring it back. |
 | **Add Memory** | Writes a memory for something that never happened in a turn. The story never leaves yours out. |
 
 **Edits and deletions can be undone.** The story's own summary is always kept under what you write. **Revert to the Original** restores one memory's wording.

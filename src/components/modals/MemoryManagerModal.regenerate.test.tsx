@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { serializeTurnContent } from '@/lib/turnDigest';
@@ -39,7 +39,7 @@ vi.mock('@/contexts/GameplayContext', async () => {
   };
 });
 vi.mock('@/contexts/SettingsContext', () => ({
-  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false }),
+  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false, describeEndpointForKind: () => ({ presetName: 'Demo AI', model: 'default' }) }),
 }));
 vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
@@ -60,64 +60,76 @@ afterEach(() => {
   vi.mocked(toast.error).mockClear();
 });
 
-const rewriteButton = () => screen.getByRole('button', { name: 'Have the Story Write This Memory Again' }) as HTMLButtonElement;
-const button = (name: string) => screen.getByRole('button', { name });
+const moreButtons = () => screen.getAllByRole('button', { name: 'More' });
+const spinning = (i = 0) => moreButtons()[i].querySelector('.animate-spin') !== null;
+/** Opens row `i`'s More menu and picks `name` from it. */
+async function pick(name: string, i = 0) {
+  fireEvent.click(moreButtons()[i]);
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
+}
+const regen = (i = 0) => pick('Regenerate Memory', i);
+/** Row `i`'s More menu items, read with the menu open, then closed again. */
+async function menuItems(i = 0) {
+  fireEvent.click(moreButtons()[i]);
+  const items = (await screen.findAllByRole('menuitem')).map((item) => ({
+    name: item.getAttribute('aria-label') ?? item.textContent, disabled: item.hasAttribute('data-disabled'),
+  }));
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  return items;
+}
+const regenDisabled = async (i = 0) => (await menuItems(i)).find((item) => item.name === 'Regenerate Memory')?.disabled;
 const open = (onRegenerate: (id: string, signal: AbortSignal) => Promise<string | null | undefined>) =>
   render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
 
 describe('regenerating a memory in the Memory Manager', () => {
-  it('shows a spinner and a Cancel while the request waits, even during a turn', async () => {
-    const user = userEvent.setup();
+  it('shows a spinner and a Stop while the request waits, even during a turn', async () => {
     const onRegenerate = vi.fn(() => new Promise<string>(() => {}));
     open(onRegenerate);
-    expect(rewriteButton().disabled).toBe(false);
-    await user.click(rewriteButton());
+    expect(await regenDisabled()).toBe(false);
+    await regen();
     expect(onRegenerate).toHaveBeenCalledWith('t1', expect.any(AbortSignal));
-    expect(rewriteButton().disabled).toBe(true);
-    expect(rewriteButton().querySelector('.animate-spin')).not.toBeNull();
-    expect(button('Cancel Rewrite')).toBeTruthy();
+    expect(spinning()).toBe(true);
+    expect((await menuItems()).map((item) => item.name)).toEqual(['Stop Regenerating', 'Delete This Memory']);
   });
 
   it('Cancel aborts the request, returns the row to idle, shows no error and writes nothing', async () => {
-    const user = userEvent.setup();
     let captured: AbortSignal | undefined;
     const onRegenerate = vi.fn((_turnId: string, signal: AbortSignal) => {
       captured = signal;
       return new Promise<null>((resolve) => signal.addEventListener('abort', () => resolve(null)));
     });
     open(onRegenerate);
-    await user.click(rewriteButton());
-    await user.click(button('Cancel Rewrite'));
+    await regen();
+    await pick('Stop Regenerating');
     expect(captured!.aborted).toBe(true);
-    await waitFor(() => expect(rewriteButton().disabled).toBe(false));
-    expect(screen.queryByRole('button', { name: 'Cancel Rewrite' })).toBeNull();
+    await waitFor(() => expect(spinning()).toBe(false));
+    expect(await regenDisabled()).toBe(false);
     expect(toast.error).not.toHaveBeenCalled();
     expect(ctx.setLayer).not.toHaveBeenCalled();
   });
 
   it('returns to idle without an error when the queue cancels the request', async () => {
-    const user = userEvent.setup();
     open(async () => undefined);
-    await user.click(rewriteButton());
-    await waitFor(() => expect(rewriteButton().disabled).toBe(false));
+    await regen();
+    await waitFor(() => expect(spinning()).toBe(false));
     expect(toast.error).not.toHaveBeenCalled();
   });
 
   it.each([['failed', null], ['empty', '']])('says so and changes nothing when the result is %s', async (_name, result) => {
-    const user = userEvent.setup();
     open(async () => result as string | null);
-    await user.click(rewriteButton());
+    await regen();
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-    expect(rewriteButton().disabled).toBe(false);
+    expect(spinning()).toBe(false);
+    expect(await regenDisabled()).toBe(false);
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
     expect(ctx.setLayer).not.toHaveBeenCalled();
   });
 
   it('aborts a waiting request when the game view unmounts', async () => {
-    const user = userEvent.setup();
     let captured: AbortSignal | undefined;
     const { unmount } = open((_id, signal) => { captured = signal; return new Promise<string>(() => {}); });
-    await user.click(rewriteButton());
+    await regen();
     unmount();
     expect(captured!.aborted).toBe(true);
   });
@@ -125,9 +137,8 @@ describe('regenerating a memory in the Memory Manager', () => {
 
 describe('the regenerate preview', () => {
   it('shows the new text and the text it replaces, and writes nothing until Keep', async () => {
-    const user = userEvent.setup();
     open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await screen.findByText('They docked at dusk.');
     expect(screen.getByText(/Replaces: The party reached the dock\./)).toBeTruthy();
     expect(ctx.setLayer).not.toHaveBeenCalled();
@@ -135,19 +146,19 @@ describe('the regenerate preview', () => {
   });
 
   it('keeps the other rows from regenerating while the preview is open', async () => {
-    const user = userEvent.setup();
     ctx.history = [...ctx.history, { role: 'user', content: 'Wait.' }, turn('t2', 'They waited.')];
     open(async () => 'They docked at dusk.');
-    await user.click(screen.getAllByRole('button', { name: 'Have the Story Write This Memory Again' })[0]);
+    await regen(0);
     await screen.findByText('They docked at dusk.');
-    const left = screen.getAllByRole('button', { name: 'Have the Story Write This Memory Again' }) as HTMLButtonElement[];
-    expect(left.every((b) => b.disabled)).toBe(true);
+    // The previewed row shows Keep and Discard in place of its buttons, so every More left is another row's.
+    expect(moreButtons()).toHaveLength(1);
+    expect(await regenDisabled(0)).toBe(true);
   });
 
   it('Keep stores a kept rewrite, and reverting returns the AI first text', async () => {
     const user = userEvent.setup();
     open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await user.click(await screen.findByRole('button', { name: 'Keep' }));
     expect(ctx.layer).toEqual({ t1: { memory: { text: 'They docked at dusk.', source: 'ai' } } });
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
@@ -158,7 +169,7 @@ describe('the regenerate preview', () => {
     const user = userEvent.setup();
     ctx.layer = { t1: { memory: { text: 'My own words.', source: 'player' } } };
     open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await user.click(await screen.findByRole('button', { name: 'Keep' }));
     expect(ctx.layer.t1.memory).toEqual({ text: 'They docked at dusk.', source: 'ai' });
     const clearPin = (ctx.setPins as ReturnType<typeof vi.fn>).mock.calls[0][0] as (p: Record<string, 'keep'>) => unknown;
@@ -168,18 +179,17 @@ describe('the regenerate preview', () => {
   it('Discard leaves the memory as it was', async () => {
     const user = userEvent.setup();
     open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await user.click(await screen.findByRole('button', { name: 'Discard' }));
     expect(screen.queryByText('They docked at dusk.')).toBeNull();
     expect(screen.getByText('The party reached the dock.')).toBeTruthy();
     expect(ctx.setLayer).not.toHaveBeenCalled();
-    expect(rewriteButton().disabled).toBe(false);
+    expect(await regenDisabled()).toBe(false);
   });
 
   it('closes the preview and writes nothing when the turn is gone', async () => {
-    const user = userEvent.setup();
     const view = open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await screen.findByText('They docked at dusk.');
     ctx.history = [];
     act(() => mocks.store().set('fullMessageHistory', ctx.history));
@@ -195,7 +205,6 @@ describe('the regenerate preview', () => {
   });
 
   it('a request that is still running when the window closes shows no preview on reopen', async () => {
-    const user = userEvent.setup();
     let resolve!: (text: string) => void;
     let captured: AbortSignal | undefined;
     const onRegenerate = (_id: string, signal: AbortSignal) => {
@@ -203,29 +212,28 @@ describe('the regenerate preview', () => {
       return new Promise<string>((r) => { resolve = r; });
     };
     const view = render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
-    await user.click(rewriteButton());
+    await regen();
     view.rerender(<MemoryManagerModal isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     expect(captured!.aborted).toBe(true);
     resolve('They docked at dusk.');
     view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
-    await waitFor(() => expect(rewriteButton().disabled).toBe(false));
+    await waitFor(() => expect(spinning()).toBe(false));
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
   });
 
   it('a preview stays visible when a search no longer matches its row', async () => {
     const user = userEvent.setup();
     open(async () => 'They docked at dusk.');
-    await user.click(rewriteButton());
+    await regen();
     await screen.findByText('They docked at dusk.');
     await user.type(screen.getByPlaceholderText('Search memories'), 'zzz');
     expect(screen.getByRole('button', { name: 'Keep' })).toBeTruthy();
   });
 
   it('drops the preview when the window closes', async () => {
-    const user = userEvent.setup();
     const onRegenerate = async () => 'They docked at dusk.';
     const view = render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
-    await user.click(rewriteButton());
+    await regen();
     await screen.findByText('They docked at dusk.');
     view.rerender(<MemoryManagerModal isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);

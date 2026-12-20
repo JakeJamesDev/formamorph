@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ChatMessage } from '@/types';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
@@ -27,7 +27,7 @@ vi.mock('@/contexts/GameplayContext', async () => {
   };
 });
 vi.mock('@/contexts/SettingsContext', () => ({
-  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false, characterDiaries: true }),
+  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false, characterDiaries: true, describeEndpointForKind: () => ({ presetName: 'Demo AI', model: 'default' }) }),
 }));
 vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
@@ -151,7 +151,8 @@ describe('regenerating a diary entry', () => {
   it('waits while a memory regenerate is pending elsewhere in the window', async () => {
     const user = userEvent.setup();
     open({ initialDiary: undefined, onRegenerate: () => new Promise(() => {}), onRegenerateDiary: async () => 'x' });
-    await user.click(screen.getAllByRole('button', { name: 'Have the Story Write This Memory Again' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Regenerate Memory' }));
     await user.click(screen.getByRole('tab', { name: "Bram's Diary" }));
     expect(rewrite().disabled).toBe(true);
   });

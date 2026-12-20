@@ -166,7 +166,8 @@ describe('regenerating a memory', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('tab', { name: 'Memory' }));
     await user.click(await screen.findByRole('button', { name: 'Manage Memories' }));
-    await user.click(await screen.findByRole('button', { name: 'Have the Story Write This Memory Again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Regenerate Memory' }));
     await waitFor(() => expect(endpoint.calls.digest).toHaveLength(1));
 
     await view.unmountView();

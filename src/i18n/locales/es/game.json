@@ -227,10 +227,6 @@
     "restoreMemory": "Restaurar esta memoria",
     "revertToOriginal": "Volver al original",
     "editMemory": "Editar esta memoria",
-    "cancelRewrite": "Cancelar reescritura",
-    "rewriteMemory": "Hacer que la historia vuelva a escribir esta memoria",
-    "forgetMemory": "Olvidar esta memoria",
-    "pinMemory": "Fijar esta memoria",
     "deleteMemory": "Eliminar esta memoria",
     "yours": "Tuya",
     "scene": "Escena",
@@ -6644,8 +6640,7 @@
       "deleted": "Memorias eliminadas"
     },
     "sentAsScene": "Enviada a la IA como la escena completa en el último turno",
-    "sent": "Enviada a la IA en el último turno",
-    "clearPin": "Quitar el valor fijado y dejar que decida la historia"
+    "sent": "Enviada a la IA en el último turno"
   },
   "onMap": {
     "always": "Siempre",

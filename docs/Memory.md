@@ -32,7 +32,7 @@ An AI model can only hold so much text at once. A story that runs 50 turns doesn
 5. Rewrite the text.
 6. Select **Save**.
 
-The story always keeps your version. To go back to the story's own words, select **Revert to the Original** on that memory.
+The story always keeps your version. To go back to the story's own words, open that memory's **More** menu (⋯) and select **Revert to the Original**.
 
 ## How to Add a Memory
 <!-- keywords: remember, new, write, fact, note, summary, make ai remember, custom entry, manual, promise, backstory, insert event, teach, permanent detail, never lose -->
@@ -52,8 +52,11 @@ Memories you write are always kept, and the story never leaves them out.
 
 1. Open the side panel's **Memory** tab.
 2. Find the memory.
-3. Select **Pin This Memory** to keep a memory in when room runs short. Select **Forget This Memory** to leave a memory out for good.
-4. To give the decision back to the story, select **Clear the Pin and Let the Story Decide**.
+3. Select the memory's pin button. A menu opens.
+4. Select **Pin** to keep the memory in when room runs short. Select **Forget** to leave it out for good.
+5. To undo either choice, select **Default**. The memory is kept, but it leaves before pinned memories when room runs short.
+
+The pin button shows the choice: a filled pin for **Pinned**, a crossed-out pin for **Forgotten**.
 
 Memories you wrote have no pin button, because the story never leaves them out.
 
@@ -97,9 +100,7 @@ Open the side panel's **Memory** tab during the game to see the whole ledger. Fa
 
 | Control | What It Does |
 |---|---|
-| 📌 **Pin This Memory** | Keeps a memory in when room runs short. |
-| 🚫 **Forget This Memory** | Leaves a memory out for good. |
-| ↺ **Clear the Pin and Let the Story Decide** | Gives the decision back to the story. Shows only on a pinned memory. |
+| 📌 Pin button | Opens **Pin**, **Default** and **Forget**. **Pin** keeps a memory in when room runs short. **Forget** leaves it out for good. **Default** undoes either choice. |
 | **Manage Memories** | Opens the **Memories** dialog. |
 
 The filter chips are **All · Verbatim · Summary · Held · Custom**. **Custom** shows the memories you wrote.
@@ -110,16 +111,16 @@ Memories under the **Recent** divider still go to the AI word for word. A pin on
 <!-- keywords: full editor, regenerate summary, resummarize, badges, trash, browse all, yours badge, popup, big list -->
 <!-- route: memoryManager -->
 
-**Manage Memories** opens the **Memories** dialog, the full editor. Each memory has these buttons:
+**Manage Memories** opens the **Memories** dialog, the full editor. Each memory has a pin button, **Edit This Memory**, and a **More** menu (⋯):
 
 | Button | What It Does |
 |---|---|
+| 📌 Pin button | The same **Pin**, **Default** and **Forget** menu as the **Memory** tab. |
 | ✏️ **Edit This Memory** | Rewrite a memory in your own words. The story always keeps your version. |
-| 🔄 **Have the Story Write This Memory Again** | The story summarizes that turn again and shows the new text with the text it replaces. **Keep** stores it with a **Rewritten** badge. **Discard** leaves the memory as it was. |
-| 🗑️ **Delete This Memory** | Removes a memory. Select the **Deleted** chip to bring it back. |
-| ↩️ **Revert to the Original** | Puts an edited memory back to the story's own words. |
+| 🔄 **Regenerate Memory** (in **More**) | The story summarizes that turn again and shows the new text with the text it replaces. **Keep** stores it with a **Rewritten** badge. **Discard** leaves the memory as it was. **Stop Regenerating** stops it while it waits or runs. |
+| ↩️ **Revert to the Original** (in **More**) | Puts an edited memory back to the story's own words. |
+| 🗑️ **Delete This Memory** (in **More**) | Removes a memory. Select the **Deleted** chip to bring it back. |
 | ♻️ **Restore This Memory** | Brings a deleted memory back. Shows under the **Deleted** chip. |
-| 📌 **Pin This Memory**, 🚫 **Forget This Memory**, ↺ **Clear the Pin and Let the Story Decide** | The same pin buttons as the **Memory** tab. |
 
 **Add Memory** writes a memory for something that never happened in a turn: a standing fact, a promise, a detail you want carried. Yours carry a **Yours** badge, and the story never leaves them out.
 

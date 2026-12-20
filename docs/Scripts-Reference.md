@@ -1535,8 +1535,8 @@ Four calls on a memory write the Memory panel's verdicts. The writes apply when 
 
 | Call | What it does |
 | --- | --- |
-| `pin()` | Pins the memory to stay, as **Pin This Memory** does |
-| `forget()` | Pins the memory to go, as **Forget This Memory** does |
+| `pin()` | Pins the memory to stay, as **Pin** does in the Memory tab |
+| `forget()` | Pins the memory to go, as **Forget** does in the Memory tab |
 | `edit(text)` | Rewrites the memory, as an edit in the Memory Manager does. A summary keeps its original and is pinned to stay |
 | `remove()` | Erases the memory, as **Delete This Memory** does. The player can restore it in the Memory Manager. A named memory keeps its name |
 

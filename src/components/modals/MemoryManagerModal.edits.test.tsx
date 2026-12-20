@@ -30,7 +30,7 @@ vi.mock('@/contexts/GameplayContext', async () => {
   };
 });
 vi.mock('@/contexts/SettingsContext', () => ({
-  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false }),
+  useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false, describeEndpointForKind: () => ({ presetName: 'Demo AI', model: 'default' }) }),
 }));
 vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 
@@ -43,6 +43,11 @@ afterEach(() => {
 /** The row block that holds `text`, buttons included. */
 const blockOf = (text: string) => screen.getByText(text).parentElement!.parentElement!.parentElement!;
 const press = (text: string, name: string) => fireEvent.click(within(blockOf(text)).getByRole('button', { name }));
+/** Opens the row's More menu and picks `name` from it. */
+const pick = (text: string, name: string) => {
+  press(text, 'More');
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+};
 
 describe('memory changes in the Memory Manager', () => {
   it('saves an edit to the layer, and Revert returns the AI text', () => {
@@ -53,7 +58,7 @@ describe('memory changes in the Memory Manager', () => {
     expect(snapshot.textEdits).toEqual({ t2: { memory: { text: 'We boarded at dusk.', source: 'player' } } });
     expect(snapshot.pins).toEqual({ t2: 'keep' });
 
-    press('We boarded at dusk.', 'Revert to the Original');
+    pick('We boarded at dusk.', 'Revert to the Original');
     expect(snapshot.textEdits).toEqual({});
     expect(snapshot.pins).toEqual({});
     expect(screen.getByText('The party boarded the ferry.')).toBeInTheDocument();
@@ -61,7 +66,7 @@ describe('memory changes in the Memory Manager', () => {
 
   it('deletes a memory onto the layer, and Restore brings it back', () => {
     render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
-    press('The party boarded the ferry.', 'Delete This Memory');
+    pick('The party boarded the ferry.', 'Delete This Memory');
     expect(snapshot.textEdits).toEqual({ t2: { memory: { source: 'player', deleted: true } } });
 
     fireEvent.click(screen.getByRole('button', { name: /^Deleted/ }));

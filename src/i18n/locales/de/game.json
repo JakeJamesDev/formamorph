@@ -213,10 +213,6 @@
     "restoreMemory": "Diese Erinnerung wiederherstellen",
     "revertToOriginal": "Auf das Original zurücksetzen",
     "editMemory": "Diese Erinnerung bearbeiten",
-    "cancelRewrite": "Neuschreiben abbrechen",
-    "rewriteMemory": "Diese Erinnerung von der Geschichte neu schreiben lassen",
-    "forgetMemory": "Diese Erinnerung vergessen",
-    "pinMemory": "Diese Erinnerung fixieren",
     "deleteMemory": "Diese Erinnerung löschen",
     "yours": "Von dir",
     "scene": "Szene",
@@ -6547,8 +6543,7 @@
       "deleted": "Gelöschte Erinnerungen"
     },
     "sentAsScene": "Im letzten Zug als vollständige Szene an die KI gesendet",
-    "sent": "Im letzten Zug an die KI gesendet",
-    "clearPin": "Fixierung aufheben und die Geschichte entscheiden lassen"
+    "sent": "Im letzten Zug an die KI gesendet"
   },
   "onMap": {
     "always": "Immer",

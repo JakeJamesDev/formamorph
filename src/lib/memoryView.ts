@@ -93,10 +93,6 @@ export const MEMORY_FILTER_COUNT_LABELS: Readonly<Record<MemoryFilter, string>> 
 /** The row tooltip in the panel and the manager: what the AI got from this memory last turn. */
 export const memorySentTip = (row: Pick<MemoryRow, 'asScene' | 'inContext'>): string | undefined =>
   row.asScene ? i18n.t(($) => $.game.memoryView.sentAsScene) : row.inContext ? i18n.t(($) => $.game.memoryView.sent) : undefined;
-
-/** The pin-clearing control's name in the panel and the manager. */
-export const clearPinLabel = (): string => i18n.t(($) => $.game.memoryView.clearPin);
-
 /** The story has this memory's real text — riding in the verbatim floor, or pulled back whole by Scene
  *  Recall. Either way the model sees more than the one line the row shows. */
 function hasFullText(row: MemoryRow): boolean {
