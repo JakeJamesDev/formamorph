@@ -26,7 +26,7 @@ The two parts share no code and can land in either order.
 - **Q5.** A Connected Location outside the view is reached through the list, which is clickable.
 - **Q6.** A place with no Connections frames its parent and siblings.
 - **Q7.** The Local Map shows the full Map's entity badges, by the same rules.
-- **Q8.** On a past turn the Local Map frames that turn's place, dimmed, with no travel.
+- **Q8.** On a past turn the Local Map frames that turn's place, dimmed, with no travel. It draws no entity badges there, because the roster is the present one.
 - **Q9.** The list holds its rows with the camera, until the commit or Recenter. The row the player traveled to is marked as here.
 - **Q10.** On mobile the smallest zoom is higher, so a location box is about 40 px tall.
 - **Q11.** The framing rule is the player's place plus its Connected Locations. The prototype ruled out the immediate parent and the outermost parent (see Further Notes).
