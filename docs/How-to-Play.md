@@ -196,7 +196,7 @@ An earlier page is read-only. The side panel shows a banner, *Viewing turn n of 
 
 To choose from every place, select **Current Location**. The **Change Location** dialog opens. Select a place on its **List** tab, or a box on its **Map** tab.
 
-You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. After you travel from the small map or the list, both stay where they are until your next turn lands. Select **Recenter Map**, beside **Current Location**, to move them to your place sooner. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
+You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. After you travel from the small map or the list, both stay where they are until the narrator answers your next action. Select **Recenter Map**, beside **Current Location**, to move them to your place sooner. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
 
 ## How to Export the Story
 <!-- keywords: save as text, download, txt, markdown, copy, transcript, share, print, log, novel, archive, read later, ebook, document, pdf, keep the text, post online -->

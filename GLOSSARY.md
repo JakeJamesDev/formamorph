@@ -472,7 +472,7 @@ The player-facing readonly twin of the **Locations Canvas**, shown during the ga
 _Avoid_: canvas (authoring term), world map
 
 **Local Map**:
-The small **Map** in the Location tab. It frames the player's place and the places its **Connections** lead to, or the parent and siblings when it has none. A click travels, and the camera holds until the turn commits.
+The small **Map** in the Location tab. It frames the player's place and the places its **Connections** lead to, or the parent and siblings when it has none. A click travels, and the camera holds until a sent turn lands; a re-roll of its choices or stats, or a stopped turn, does not end the hold.
 _Avoid_: minimap (the Locations Canvas's full-screen overview), mini map
 
 **List Editor**:
