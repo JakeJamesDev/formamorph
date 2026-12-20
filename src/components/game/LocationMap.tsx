@@ -1,12 +1,8 @@
-import { formatList } from '@/i18n/formatLocale';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import {
-  Background, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps,
-} from '@xyflow/react';
+import { Background, ReactFlow, type Edge, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
-import { EntitiesIcon, LocationIcon } from '@/lib/elementIcons';
+import { LocationIcon } from '@/lib/elementIcons';
 import { FloatingEdge } from '@/components/FloatingEdge';
 import { toFlowEdge } from '@/lib/canvasEdges';
 import { useCanvasConnectionStyle } from '@/lib/canvasPrefs';
@@ -22,7 +18,8 @@ import type { MapBackdrop } from '@/lib/useLocationBackdrop';
 import { cn } from '@/lib/utils';
 import { LockMark } from '@/components/game/LockLineText';
 import { lockLinePlain, type LockLine } from '@/lib/inPlayWorld';
-import type { MapPlace, MapRoster } from '@/lib/mapRoster';
+import type { MapRoster } from '@/lib/mapRoster';
+import { ArrowEnds, EntityCount, hereRing, type MapNode, type MapNodeData } from '@/components/game/mapNodeParts';
 import type { Connection, GameLocation } from '@/types';
 
 /**
@@ -37,23 +34,8 @@ import type { Connection, GameLocation } from '@/types';
  * refuses the click (ADR-0018).
  */
 
-interface MapNodeData extends Record<string, unknown> {
-  label: string;
-  /** The box the player is standing in. */
-  here: boolean;
-  /** The names and unknown entries standing in this box. */
-  entities?: MapPlace;
-  /** Why the player may not travel here, as plain text. Absent when they may. */
-  lockedLine?: string;
-}
-
-type MapNode = Node<MapNodeData>;
-
 /** Where a click on a box goes. Carried as context so marking one box is not a redraw of every box. */
 const TravelContext = createContext<(id: string, event: React.MouseEvent) => void>(() => {});
-
-/** Marked as the player's own: the box they are standing in. */
-const hereRing = 'border-primary ring-2 ring-primary';
 
 /** The clickable face both node shapes share: the location's name, pinned where the player is standing,
  *  wired to travel. Each shape supplies only the geometry the button fills. */
@@ -86,34 +68,6 @@ ${data.lockedLine}` : data.label} labelsChild={false}>
     </Tip>
   );
 };
-
-/** The tip for a box's badge: the names on one line, the unknown count on the next. */
-const entityTip = (t: TFunction<'play'>, { named, unknown }: MapPlace): string =>
-  [formatList(named, 'unit'), unknown ? t(($) => $.play.locationMap.unknown, { count: unknown }) : ''].filter(Boolean).join('\n');
-
-/** The entities in a box, on its top-right corner: the named count, then the unknown count marked "?". A part
- *  of zero is left out. The tip lists the names, then the unknowns. */
-const EntityCount = ({ place }: { place?: MapPlace }) => {
-  const { t } = useTranslation('play');
-  if (!place || (!place.named.length && !place.unknown)) return null;
-  return (
-    <Tip tip={entityTip(t, place)}>
-      <span role="img" className="absolute -right-2 -top-2 z-10 flex items-center gap-0.5 rounded-full border bg-card px-1.5 text-meta text-muted-foreground shadow-sm">
-        <EntitiesIcon className="h-3 w-3" aria-hidden="true" />
-        {place.named.length > 0 && <span data-part="named">{place.named.length}</span>}
-        {place.unknown > 0 && <span data-part="unknown">{place.named.length > 0 ? `+${place.unknown}?` : `${place.unknown}?`}</span>}
-      </span>
-    </Tip>
-  );
-};
-
-/** Unseen ends xyflow needs before it draws an arrow; `FloatingEdge` ignores where they sit. */
-const ArrowEnds = () => (
-  <>
-    <Handle type="source" position={Position.Top} isConnectable={false} className="!pointer-events-none !opacity-0" />
-    <Handle type="target" position={Position.Top} isConnectable={false} className="!pointer-events-none !opacity-0" />
-  </>
-);
 
 /** A location with no sub-locations: one box carrying its name, the whole of it the way there. */
 const MapLocationNode = ({ id, data }: NodeProps<MapNode>) => (

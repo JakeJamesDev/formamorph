@@ -126,6 +126,7 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useSlidePresence } from "@/lib/useSlidePresence";
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { LocationTabBody } from './LocationTabBody';
+import { GameLocalMap } from './GameLocalMap';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
@@ -1895,6 +1896,7 @@ export const RightPanelBody = ({
               past={isViewingPast}
               disabled={actionsBlocked}
               onLocationClick={onLocationClick}
+              map={<GameLocalMap placeId={displayLocation?.id ?? null} past={isViewingPast} />}
             />
           </ScrollArea>
         </TabsContent>

@@ -61,6 +61,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Stat Updates:**
     - **A turn that changes no stat now skips the Stat Updates request.** A short new prompt, **Stat Pick**, names the changed stats first. On Formamorph AI, those turns use less of your weekly allowance.
     - **When a turn changes stats, Stat Updates now asks only about the stats Stat Pick named.** The request leaves out every other stat, so it costs less on Formamorph AI. Regenerate Stats works the same way.
+  - **Local Map:**
+    - **The Location tab shows a small map of where you are.** It draws your place and the places it connects to, in the author's layout, and follows you when you move.
   - **In the World Editor, Quote Color now opens a grid of color dots, so authors compare all 32 at once.** A sample quote takes the color you point at. Arrow keys move through the grid.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.

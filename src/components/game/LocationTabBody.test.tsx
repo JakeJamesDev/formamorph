@@ -60,6 +60,26 @@ describe('LocationTabBody outside a running game', () => {
     expect(onLocationClick).not.toHaveBeenCalled();
   });
 
+  it('keeps the description before the list when no map is given', () => {
+    render(<LocationTabBody location={dock} locations={locations} connections={connections} />);
+    const description = screen.getByText('Description:');
+    const list = screen.getByText('Connected Locations:');
+    expect(description.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('reads Current Location, the map, the list, then the description when a map is given', () => {
+    render(<LocationTabBody location={dock} locations={locations} connections={connections} map={<div data-testid="map" />} />);
+    const order = [
+      screen.getByRole('button', { name: 'Current Location: Dock' }),
+      screen.getByTestId('map'),
+      screen.getByText('Connected Locations:'),
+      screen.getByText('Description:'),
+    ];
+    order.slice(1).forEach((node, i) => {
+      expect(order[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
   it('reads Unknown when there is no location', () => {
     render(<LocationTabBody location={null} locations={locations} connections={connections} />);
     expect(screen.getByRole('button', { name: 'Current Location: Unknown' })).toBeInTheDocument();
