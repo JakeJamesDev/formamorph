@@ -3,6 +3,8 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019, ADR-0020, ADR-0021, ADR-0022
 
+**Amended 2026-12-20:** The save and load calls will leave GameplayContext for the save actions family. See [ADR-0025](0025-save-actions-decode-before-they-end-the-play.md).
+
 ## Context
 
 ADRs 0019 to 0022 moved the landing order out of the game view into four modules, each with an effects port. Each one named "pure landing" as the best test surface and deferred it. The reason was that state lands through React setters.

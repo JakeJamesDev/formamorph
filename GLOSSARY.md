@@ -583,6 +583,10 @@ _Avoid_: UI context, view state
 The action modules of one mounted game, in five families: turn actions, scene image actions, page and history actions, clock and panel actions, and narration tools. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
 _Avoid_: handlers, game controller
 
+**Save Actions**:
+The **Game Actions** family that loads a save, saves from the menu and autosaves after a turn. A load takes a save id and an optional world id, decodes the save before it changes anything, then replaces the playthrough and ends the old play with no wait between them. A failed load leaves the open game as it was. See ADR-0025.
+_Avoid_: load handler, save manager
+
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
