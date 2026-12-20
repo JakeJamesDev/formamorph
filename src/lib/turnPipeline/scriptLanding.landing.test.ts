@@ -185,6 +185,35 @@ describe('the media rules in a landing', () => {
     };
     expect(await landed(rookWith(boldHurt, script('after', 'traits.Bold.enabled = true;', 0)))).toEqual([['strength', 6], ['health', 1]]);
   });
+
+  it('reads an earlier script’s World Option write in a later script’s Layer rules', async () => {
+    const litHurt: MediaList = {
+      ...rigged,
+      rig: { id: 'rig', name: 'Rook Rig', kind: 'layered', layers: [{
+        id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [{ all: [{ kind: 'option', id: 'lit' }] }] }, { mediaId: 'm-calm' }],
+      }] },
+    };
+    expect(await landed(rookWith(litHurt, script('after', 'options["Lanterns Lit"] = true;', 0)))).toEqual([['strength', 6], ['health', 1]]);
+  });
+});
+
+describe('the pins in a landing', () => {
+  it('reads an earlier script’s World Option write in a later script’s pins', async () => {
+    const read = livePlaythrough([strength(6), health(10)], [worn]);
+    const baseFor = read.pinsFor;
+    // Mood pins to angry while the lanterns are lit.
+    read.pinsFor = (codePins, over) => {
+      const set = baseFor(codePins, over);
+      return over?.optionValues?.lit ? { ...set, world: { ...set.world, mood: 'angry' } } : set;
+    };
+    const data = world(
+      script('after', 'options["Lanterns Lit"] = true;', 0),
+      script('after', 'stats.Health.value = placeholders.Mood.value === "angry" ? 1 : 2;', 1),
+    );
+    const fake = landingOf();
+    expect(await runScriptRun(fake.landing, assembleScriptRun(data, read, inputOf('after')), { mode: 'live' })).not.toBeNull();
+    expect(statValues(fake)).toEqual([['strength', 6], ['health', 1]]);
+  });
 });
 
 describe('the before-box share of the bar deltas', () => {

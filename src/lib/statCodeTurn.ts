@@ -1037,7 +1037,9 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const set = state.placeholders;
   const codePins = withPinWrites(set?.codePins ?? {}, result.pinWrites);
+  const optionValues = result.optionWrites?.length ? withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) : ownerTraits.world.optionValues;
   const gates: Omit<PinState, 'codePins'> = {
+    optionValues,
     acquired: ownerTraits.acquired, disabledTraitIds: ownerTraits.disabledTraitIds, ownedTraits: ownerTraits.ownedTraits,
     stats: result.stats,
     ...(state.owners?.length && {
@@ -1046,7 +1048,7 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const pins = set?.pinsAfter?.({ codePins, ...gates });
   const overrides = result.mediaWrites && state.media ? withMediaWrites(state.media.overrides, result.mediaWrites) : state.media?.overrides;
-  const gatesMoved = !!traits || changedAnyStat(result) || Object.values(result.owners ?? {}).some(changedAnyStat);
+  const gatesMoved = !!traits || !!result.optionWrites?.length || changedAnyStat(result) || Object.values(result.owners ?? {}).some(changedAnyStat);
   const media = state.media && (gatesMoved && state.mediaAfter ? state.mediaAfter(gates, overrides ?? {})
     : overrides !== state.media.overrides ? { ...state.media, overrides: overrides ?? {} } : state.media);
   return {
@@ -1061,9 +1063,7 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
         if (!ran) return owner;
         return { ...owner, stats: ran.stats };
       }),
-      ownerTraits: result.optionWrites?.length
-        ? { ...ownerTraits, world: { ...ownerTraits.world, optionValues: withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) } }
-        : ownerTraits,
+      ownerTraits: result.optionWrites?.length ? { ...ownerTraits, world: { ...ownerTraits.world, optionValues } } : ownerTraits,
       placeholders: set && { ...set, codePins, ...(pins ? { pins } : {}) },
       ...(result.loreWrites ? { loreToggles: withLoreWrites(state.loreToggles ?? {}, result.loreWrites) } : {}),
       ...(media ? { media } : {}),

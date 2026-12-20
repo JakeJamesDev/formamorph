@@ -1,4 +1,4 @@
-import type { CodePins, Dictionary, Entity, OwnedTraitStates, Placeholder, PlaceholderRolls, PlayerStat, Trait } from '@/types';
+import type { CodePins, Dictionary, Entity, OwnedTraitStates, Placeholder, PlaceholderRolls, PlayerStat, Trait, WorldOptionValues } from '@/types';
 import type { PlaceholderOwnerRef, PlaceholderOwners } from './placeholderHomes';
 import { libraryPlaceholderSet } from './libraryPlaceholders';
 import {
@@ -23,6 +23,8 @@ export interface PinState {
   stats: readonly PlayerStat[];
   /** The run's entity owners' stats, by owner id, whose bands pin too. */
   entityStats?: Readonly<Record<string, readonly PlayerStat[]>>;
+  /** The World Option values the run left. Absent, the turn's. */
+  optionValues?: WorldOptionValues;
 }
 
 /** The placeholders one stat-code run reads, and what they resolve under. */

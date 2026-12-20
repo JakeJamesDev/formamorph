@@ -451,7 +451,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
         traits: [...gates.acquired], disabledTraitIds: [...gates.disabledTraitIds], ownedTraits: gates.ownedTraits, stats: [...gates.stats],
         entityStats: { ...entityBase, ...Object.fromEntries(Object.entries(gates.entityStats ?? {}).map(([id, list]) => [id, [...list]])) },
       },
-      { ...runWorld, itemInstances: itemsNow.instances },
+      { ...runWorld, ...(gates.optionValues && { optionValues: gates.optionValues }), itemInstances: itemsNow.instances },
     ),
   });
   const state: SandboxState = {
@@ -472,7 +472,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       // A During AI Output run reads the pins its earlier sentences left.
       pinsAfter: (after) => read.pinsFor(after.codePins, {
         traits: [...after.acquired], disabledTraitIds: [...after.disabledTraitIds], ownedTraits: after.ownedTraits, stats: [...after.stats],
-        entityStats: { ...entityBase, ...after.entityStats }, locationId: pinsAt, optionValues,
+        entityStats: { ...entityBase, ...after.entityStats }, locationId: pinsAt, optionValues: after.optionValues ?? optionValues,
       }).world,
     },
     owners,
