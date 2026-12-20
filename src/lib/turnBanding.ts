@@ -413,9 +413,9 @@ export type TakeScene = (turnId: string) => boolean;
 /** Offers scenes to the history, best first. */
 export type ScenePicker = (take: TakeScene) => void;
 
-/** The memories that leave last: the opening, and the newest two, which lead into the current scene. */
-const protectedMemories = (band: BandTurn[]): BandTurn[] =>
-  band.filter((_, i) => i < PROTECTED.memories.opening || i >= band.length - PROTECTED.memories.newest);
+/** The memories that leave last: the opening, the newest two, which lead into the current scene, and the pins. */
+const protectedMemories = (band: BandTurn[], pinned?: ReadonlySet<string> | null): BandTurn[] =>
+  band.filter((t, i) => i < PROTECTED.memories.opening || i >= band.length - PROTECTED.memories.newest || (!!t.turnId && !!pinned?.has(t.turnId)));
 
 /** Assemble the banded history: verbatim floor (guaranteed) → recalled scenes → digest band → drop. Output is
  *  `[recap exchange?, remembered-scene exchange?, ...verbatim turns chronological]`; the caller appends the
@@ -441,6 +441,9 @@ export function buildBandedHistory(args: {
    *  lib/milestoneMemory). Absent/empty = no filtering, the pre-milestone behavior. The caller owns the
    *  window math so every stage filters the exact same turns regardless of its own floor width. */
   milestoneDrop?: Set<string> | null;
+  /** Turn ids the player pinned. They leave after every unpinned memory, oldest first, then the opening, then the newest
+   *  two; with relevance scores they join the protected memories that never rank out. */
+  pinnedIds?: ReadonlySet<string> | null;
   /** The most memories the band holds, at least 3 (Limit Memories). A recalled scene and the turns of
    *  `memoryFloor` do not count. Null/absent = as many as fit. */
   memoryLimit?: number | null;
@@ -483,7 +486,7 @@ export function buildBandedHistory(args: {
 } & HistoryLimits): BandResult {
   // `keywords` and `actionEntities` are intentionally not destructured: lexical rehydration stays
   // disabled (see step 3). Kept in the arg type so callers compile unchanged.
-  const { turns: sourceTurns, stripMedia = false, contextWindow, promptTokens, maxTokens, verbatimFloor, milestoneDrop = null, recapPrompt, nowLine, memoryLimit = null, memoryPriority = 0, memoryFloor, relevanceScores = null, stickyIds = null, semanticRehydrate = null, rehydratePrompt = '', rehydrateCap, maxRehydrations = Infinity, notes = [], stamp } = args;
+  const { turns: sourceTurns, stripMedia = false, contextWindow, promptTokens, maxTokens, verbatimFloor, milestoneDrop = null, pinnedIds = null, recapPrompt, nowLine, memoryLimit = null, memoryPriority = 0, memoryFloor, relevanceScores = null, stickyIds = null, semanticRehydrate = null, rehydratePrompt = '', rehydrateCap, maxRehydrations = Infinity, notes = [], stamp } = args;
   const turns = stripMedia ? strippedTurns(sourceTurns) : sourceTurns;
   // The notes' share of the band, which a fit's cap leaves beside the turns.
   const notesTokens = bandExchangeCost([], recapPrompt, nowLine, notes, stamp);
@@ -529,7 +532,7 @@ export function buildBandedHistory(args: {
     if (!t) return false; // riding verbatim already, or no longer a memory
     const cost = estimateTokens(JSON.stringify([{ role: 'user', content: rehydratePrompt }, { role: 'assistant', content: t.gameText }]).length);
     const left = bandTurns.filter((turn) => turn !== t);
-    const protectedTokens = bandExchangeCost(protectedMemories(left), recapPrompt, nowLine, notes, stamp);
+    const protectedTokens = bandExchangeCost(protectedMemories(left, pinnedIds), recapPrompt, nowLine, notes, stamp);
     if (rehydratedTokens + cost > Math.min(rehydrateCap, spaceAfterFloor - protectedTokens)) return false;
     rehydratedTurns.push(t);
     rehydratedTokens += cost;
@@ -560,7 +563,8 @@ export function buildBandedHistory(args: {
     const raw = relevanceScores!.get(turnId!)! * (impFactor.get(turnId!) ?? 1);
     return stickyIds?.has(turnId!) ? raw * STICKY_BONUS : raw;
   };
-  const keepOrder = memoryKeepOrder(memories.length, memoryPriority, scored ? (i) => rankScore(memories[i]) : null)
+  const pinnedAt = new Set(memories.flatMap((t, i) => (t.turnId && pinnedIds?.has(t.turnId) ? [i] : [])));
+  const keepOrder = memoryKeepOrder(memories.length, memoryPriority, scored ? (i) => rankScore(memories[i]) : null, pinnedAt)
     .slice(0, memoryLimit ?? undefined);
   // The last to leave comes first. Each smaller set is inside the larger one, so dropping from the end finds
   // the largest set that fits.
@@ -573,7 +577,7 @@ export function buildBandedHistory(args: {
   const keptMemories = older.filter((t) => keptTurns.has(t)).length;
   // The protected memories leave by age, never by rank.
   const turnsRelevanceDropped = scored
-    ? older.length - Math.max(keptMemories, protectedMemories(memories).filter((t) => !heldVerbatim.has(t)).length)
+    ? older.length - Math.max(keptMemories, protectedMemories(memories, pinnedIds).filter((t) => !heldVerbatim.has(t)).length)
     : 0;
 
   // Assemble: the recap exchange first (older events condensed), then the remembered-scene exchange

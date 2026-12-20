@@ -166,6 +166,29 @@ export interface MilestoneSelection {
   selected: Set<string> | null;
 }
 
+/** The candidates the player forgot. */
+export function forgottenMemoryIds(candidates: BandTurn[], pins: MemoryPinMap = {}): Set<string> {
+  return new Set(candidates.flatMap((t) => (t.turnId && pins[t.turnId] === 'drop' ? [t.turnId] : [])));
+}
+
+/** The candidates the player pinned. */
+export function pinnedMemoryIds(candidates: BandTurn[], pins: MemoryPinMap = {}): Set<string> {
+  return new Set(candidates.flatMap((t) => (t.turnId && pins[t.turnId] === 'keep' ? [t.turnId] : [])));
+}
+
+/** Which memories are out, and which the player holds, for every reader of the memories: the narration band, the
+ *  planner band, Scene Recall, Formaquestion's story so far and the ledger. `drop` is the forgotten memories plus
+ *  today's selector drops (the selector's part goes with the selector). */
+export function memoryEligibility(
+  candidates: BandTurn[],
+  selection: MilestoneSelection | null,
+  pins: MemoryPinMap = {},
+): { drop: Set<string>; pinned: Set<string> } {
+  const drop = forgottenMemoryIds(candidates, pins);
+  resolveMilestoneDrop(candidates, selection, pins).forEach((id) => drop.add(id));
+  return { drop, pinned: pinnedMemoryIds(candidates, pins) };
+}
+
 /** Resolve the surviving turn ids for the current candidates: pins win outright; a turn the selector
  *  never saw (it aged into the band after the last run) always survives; otherwise the selector's
  *  verdict applies. No selection at all (`null`) keeps everything unpinned. */

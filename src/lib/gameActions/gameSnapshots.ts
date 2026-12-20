@@ -109,8 +109,9 @@ export const gameSnapshotsOver = (deps: GameSnapshotsDeps) => {
     const state = playStore.getSnapshot();
     const turns = turnReads.parseEffectiveTurns(state, state.fullMessageHistory);
     const milestoneDrop = turnReads.milestoneDrop(state, turns);
+    const pinnedIds = turnReads.pinnedMemories(state, turns);
     const storyWithin = (budget?: number) => storySoFar({
-      turns, memoryDigests, verbatimFloor: narrationVerbatimTurns, milestoneDrop, stripMedia: stripLinksAndImages, budget,
+      turns, memoryDigests, verbatimFloor: narrationVerbatimTurns, milestoneDrop, pinnedIds, stripMedia: stripLinksAndImages, budget,
     });
     return {
       view: playerViewReach().view,

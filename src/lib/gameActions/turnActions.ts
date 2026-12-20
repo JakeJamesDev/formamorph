@@ -601,6 +601,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           contextWindow: plannerEndpoint.contextWindow,
           verbatimFloor: thinkingVerbatimTurns,
           milestoneDrop: turnReads.milestoneDrop(sentStore, plannerTurns),
+          pinnedIds: turnReads.pinnedMemories(sentStore, plannerTurns),
           recapPrompt: recapUserPrompt,
           relevanceScores,
           memoryLimit,

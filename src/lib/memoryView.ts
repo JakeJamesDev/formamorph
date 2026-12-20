@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import type { ChatMessage } from '@/types';
 import { parseTurns } from './turnBanding';
-import { milestoneCandidates, agedMilestoneCandidates, resolveMilestoneKeep, type MemoryPinMap, type MilestoneSelection } from './milestoneMemory';
+import { milestoneCandidates, agedMilestoneCandidates, memoryEligibility, type MemoryPinMap, type MilestoneSelection } from './milestoneMemory';
 import { applyMemoryOverrides, isRemoved, type MemoryOverrides } from './memoryOverrides';
 import { isMemoryDeleted, memoryRewrite } from './turnTextEdits';
 import { dayAndHour, daypart, stampPlainLabel, hoursByPosition, type WorldCalendar } from './gameClock';
@@ -146,7 +146,8 @@ export function buildMemoryLedger(args: {
         selected: selection.selected === null ? null : new Set(selection.selected),
       }
     : null;
-  const keep = resolveMilestoneKeep(candidates, sel, pins);
+  const { drop } = memoryEligibility(candidates, sel, pins);
+  const keep = { has: (id: string) => !drop.has(id) };
   const originalById = new Map(rawTurns.flatMap((t) => (t.turnId && t.summary ? [[t.turnId, t.summary] as const] : [])));
   const layer = overrides.textEdits;
 

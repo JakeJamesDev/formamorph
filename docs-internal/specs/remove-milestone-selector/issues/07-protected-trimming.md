@@ -1,6 +1,6 @@
 # 07: Protected Trimming
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 05
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -18,6 +18,16 @@ One rule for which memories ride when they do not all fit, read by every consume
 
 ## Acceptance criteria
 
-- [ ] Band builder cases: everything fits; unpinned oldest leaves first; newest two protected; oldest pin leaves only after every unpinned memory; opening leaves before the newest two; notes never leave; forgotten memories never ride; with relevance scores, pinned ids never rank out before unprotected ones
-- [ ] One test feeds the same state to narration, planner and Formaquestion and gets the same eligible memories
-- [ ] The band really overflows in every trim case
+- [x] Band builder cases: everything fits; unpinned oldest leaves first; newest two protected; oldest pin leaves only after every unpinned memory; opening leaves before the newest two; notes never leave; forgotten memories never ride; with relevance scores, pinned ids never rank out before unprotected ones (`turnBanding.protectedTrimming.test.ts`, 9 tests; removing the pin argument failed 4)
+- [x] One test feeds the same state to narration, planner and Formaquestion and gets the same eligible memories (`memoryEligibility.agreement.test.ts`; removing Formaquestion's pins failed its trim test)
+- [x] The band really overflows in every trim case (each case uses a window that holds fewer memories than the 7 offered, except the "everything fits" case)
+
+## Landed
+
+**Not verified**
+- None. The ledger now reads `memoryEligibility`; its rows are unchanged, checked by the existing memory view suites passing in the gates.
+
+**For you**
+- Nothing for a player to judge: no screen changed.
+
+Review: my own read, not the two agents (non-test diff under 100 lines, effort medium).

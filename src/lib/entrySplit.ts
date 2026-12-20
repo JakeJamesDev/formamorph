@@ -38,12 +38,19 @@ export function splitLimit(kind: EntryKind, limit: number, share: number): Entry
  * The order in which `count` memories are kept, as chronological positions. Its first n positions are the set for a
  * total of n: the opening, the newest two, and n - 3 that the share splits between the next newest and the most
  * relevant of the rest. A total under three drops the oldest first. Without `scoreAt`, the newest take every place.
+ * `pinned` positions follow the opening, newest first, so the oldest pins leave before it; the share divides only
+ * the places they leave.
  */
-export function memoryKeepOrder(count: number, share: number, scoreAt: ((position: number) => number) | null): number[] {
+export function memoryKeepOrder(
+  count: number, share: number, scoreAt: ((position: number) => number) | null, pinned: ReadonlySet<number> = new Set(),
+): number[] {
   const { opening, newest } = PROTECTED.memories;
   const newestOnly = Math.min(newest, count);
   const order = Array.from({ length: newestOnly }, (_, i) => count - 1 - i);
   for (let i = opening - 1; i >= 0 && order.length < count; i--) order.push(i);
+  const protectedCount = order.length;
+  for (let i = count - 1; i >= 0; i--) if (pinned.has(i) && !order.includes(i)) order.push(i);
+  const pinPlaces = order.length - protectedCount;
   const taken = new Set(order);
   const middle = Array.from({ length: count }, (_, i) => count - 1 - i).filter((i) => !taken.has(i));
   // A stable sort, so the newer of two equal scores comes first.
@@ -58,7 +65,7 @@ export function memoryKeepOrder(count: number, share: number, scoreAt: ((positio
     order.push(ranked[nextRanked]);
   };
   while (order.length < count) {
-    const split = scores ? splitLimit('memories', order.length + 1, share).relevant : 0;
+    const split = scores ? splitLimit('memories', order.length + 1 - pinPlaces, share).relevant : 0;
     if (split > relevant) {
       relevant = split;
       takeRanked();

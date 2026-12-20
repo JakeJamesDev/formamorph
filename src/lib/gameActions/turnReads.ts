@@ -14,7 +14,7 @@ import { planHistoryRecall, type HistoryPicks } from '@/lib/historyRecall';
 import { loreEntries, playthroughBooks } from '@/lib/loreToggles';
 import { buildRelevanceScores, EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import { activeNotes, applyMemoryOverrides } from '@/lib/memoryOverrides';
-import { agedMilestoneCandidates, resolveMilestoneDrop } from '@/lib/milestoneMemory';
+import { agedMilestoneCandidates, memoryEligibility } from '@/lib/milestoneMemory';
 import { outputReserve } from '@/lib/outputLength';
 import type { PlayState } from '@/lib/playReads';
 import type { PlaythroughStore } from '@/lib/playthroughState';
@@ -236,8 +236,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   const effectiveNotes = (at: MemoryEdits) => activeNotes(memoryOverrides(at));
   const parseEffectiveTurns = (at: MemoryEdits, history: ChatMessage[]) => applyMemoryOverrides(parseTurns(history), memoryOverrides(at));
 
-  /** The milestone turn ids removed from every stage's history: the selector's verdict with the player's pins on top. */
-  const milestoneDrop = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) => {
+  /** Which memories are out and which are pinned, for every stage's history. */
+  const memoryEligible = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) => {
     const candidates = agedMilestoneCandidates(turns, settingsNow().settings.narrationVerbatimTurns);
     if (candidates.length === 0) return null;
     const selection = at.milestoneSelection
@@ -246,8 +246,12 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
           selected: at.milestoneSelection.selected === null ? null : new Set(at.milestoneSelection.selected),
         }
       : null;
-    return resolveMilestoneDrop(candidates, selection, at.memoryPins);
+    return memoryEligibility(candidates, selection, at.memoryPins);
   };
+  const milestoneDrop = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
+    memoryEligible(at, turns)?.drop ?? null;
+  const pinnedMemories = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
+    memoryEligible(at, turns)?.pinned ?? null;
 
   /** The history sent to the model. `liveRecall` marks the real turn's call, which records what fired. */
   const trimmedHistory = (
@@ -298,6 +302,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
         rehydrateCap,
         maxRehydrations: DIGEST_MAX_REHYDRATIONS,
         milestoneDrop: milestoneDrop(at, turns),
+        pinnedIds: pinnedMemories(at, turns),
         recapPrompt: recapUserPrompt,
         nowLine,
         relevanceScores,
@@ -504,7 +509,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   const dictionaryAt = (at: PlayState): DictionaryEntry[] => resolved(at).dictionary;
 
   return {
-    dictionaryAt, liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop,
+    dictionaryAt, liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop, pinnedMemories,
     trimmedHistory, embedQuery, embedActionVec, relevanceScores, requestStatCount, turnPrompts, turnSettings, standalonePassInput,
     statRequestFor, positionWorldAt, worldStatPromptApplies,
   };

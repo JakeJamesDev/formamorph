@@ -16,6 +16,7 @@ export interface PlannerBandInput {
   contextWindow: number;
   verbatimFloor: number;
   milestoneDrop: Set<string> | null;
+  pinnedIds?: ReadonlySet<string> | null;
   recapPrompt: string;
   relevanceScores: Map<string, number> | null;
   /** Narration's memory settings. The planner applies them to the same memories. */
@@ -63,6 +64,7 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     rehydrateCap: 0,
     maxRehydrations: 0,
     milestoneDrop: input.milestoneDrop,
+    pinnedIds: input.pinnedIds,
     recapPrompt: input.recapPrompt,
     relevanceScores: input.relevanceScores,
     memoryLimit: input.memoryLimit,
