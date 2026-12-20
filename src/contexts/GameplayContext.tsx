@@ -1,29 +1,26 @@
-import { randomUUID } from "@/lib/uuid";
 import {
   createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode,
 } from 'react';
 import { createPlaythroughStore, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
-import { putSaveRecord, getSaveRecord, getAllSaveRecords, deleteSaveRecord } from '../components/modals/dbUtils';
-import { autosaveName, autosavesToTrim } from '../lib/autosave';
+import { getSaveRecord } from '../components/modals/dbUtils';
+import { createSaveWriter, saveEffectsOver, stateSnapshotOf } from '@/lib/saveWriter';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
-import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback, type TtsEngine } from '../lib/useTtsPlayback';
 import { createGameViewStore, type GameViewStore } from '@/lib/gameViewState';
 import { GameViewStoreContext } from './GameViewStoreContext';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, perSaveOf, stateSlicesOf, storedFormOf, writeSlices,
+  decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, stateSlicesOf, storedFormOf, writeSlices,
   type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
 import { offerContentUpdate } from '../lib/needsVersion';
-import { getGameplayText, setGameplayText } from '../lib/gameplayTextStore';
+import { setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
 import { usePlaceholderSession } from './PlaceholderSessionContext';
 import { useStoreSlice } from './storeSlice';
-import { pageOn } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
 import { backfillEntityStats, entityStatDeltas } from '../lib/entityStats';
 import { useShownStatDeltas, useStatDeltaTimers, type FollowedStatDeltas, type StatDeltaCalls, type StatDeltas } from '../lib/useStatDeltas';
@@ -50,7 +47,6 @@ import type {
   PersonaRef,
   WorldVrmStore,
 } from '@/types';
-import WorldStorageService from '../services/WorldStorageService';
 import { i18n } from '@/i18n/instance';
 
 /** The log line of a loaded save; a save with no name has sentences of its own. */
@@ -63,9 +59,6 @@ function loadedLine(name: string | undefined, withErrors: boolean): string {
 
 /** The legacy notices show as the conversion ends, before the state restore; the rest after it. */
 const shownBeforeRestore = (notice: LoadNotice): boolean => notice.kind === 'legacyConverted' || notice.kind === 'conversionFailed';
-
-/** A save write's outcome; a failure carries what the write rejected with. */
-type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
 
 const EMPTY_STATS = {};
 
@@ -174,9 +167,7 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
   const addSystemLogEntry = useStableCallback((entry: string, at: number = store.get('gameTime')) => logTo(store, entry, 'system', at));
 
   /** The state snapshot of the store's state `s`, stamped now, on the page `s` shows. */
-  const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => buildStateSnapshot(s, {
-    timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage: pageOn(s.fullMessageHistory.length, view.get('userPage')),
-  }));
+  const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => stateSnapshotOf(view, s));
   /** Snapshot the store's latest state through the Save Codec.
    *
    *  One identity for the session. Call it on demand only: no eager memo or effect may depend on it to follow state. */
@@ -217,80 +208,16 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     return true;
   }, [store, restoreFailed, afterRestore]);
 
-  /** Persist the current turn to IndexedDB as a flat envelope (`currentState` + `stateHistory` +
-   *  `APP_VERSION`), stamping `worldName`/`worldId` for per-world folders. A fresh `id` creates a new save;
-   *  passing `saveId` overwrites that record in place (the dup-name "overwrite" path). Returns success. */
-  /** Captures the save record now and returns its write, so a later write still holds this moment's state. */
-  const prepareSave = useCallback((saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { isAutosave?: boolean; includeSceneImages?: boolean }): () => Promise<SaveWriteResult> => {
-    const isAutosave = opts?.isAutosave ?? false;
-    const failed = (error: unknown): SaveWriteResult => {
-      console.error('Error saving game:', error);
-      if (!isAutosave) {
-        const saveFailed = i18n.t(($) => $.game.gameLog.saveFailed);
-        toastError(error, { headline: saveFailed });
-        addSystemLogEntry(saveFailed);
-      }
-      return { ok: false, error };
-    };
-    const s = store.snapshot();
-    let draft: SaveRecord;
-    try {
-      draft = buildSaveRecord(snapshotOf(s), s.gameStates, perSaveOf(s, placeholderRolls), {
-        id: saveId ?? randomUUID(), name: saveName, worldName, worldId, isAutosave, includeSceneImages: opts?.includeSceneImages ?? false,
-      });
-    } catch (error) {
-      return () => Promise.resolve(failed(error));
-    }
-    const record = draft;
-    // A save holds its world's books, so a save of a Supporter Copy keeps the marker after the world is gone.
-    // The open world's answer stands only once read and only for that world; otherwise ask the store.
-    const carried = s.carriedSupporterCopy;
-    const known = worldId === openWorldId && worldSupporterCopy !== undefined;
-    return async () => {
-      try {
-        const supporterCopy = carried ?? (known || !worldId
-          ? worldSupporterCopy ?? null
-          : await Promise.resolve().then(() => WorldStorageService.getSupporterCopy(worldId)).catch(() => null));
-        await putSaveRecord(supporterCopy ? { ...record, supporterCopy } : record);
-        // Autosave is silent and doesn't become the "current slot": no prefill name, no log line, no toast.
-        if (!isAutosave) {
-          view.set('lastSaveName', saveName);
-          addSystemLogEntry(i18n.t(($) => $.game.gameLog.savedAs, { name: saveName }));
-        }
-        return { ok: true };
-      } catch (error) {
-        return failed(error);
-      }
-    };
-  }, [snapshotOf, placeholderRolls, addSystemLogEntry, worldSupporterCopy, openWorldId, store, view]);
-
-  const saveGame = useCallback(async (...args: Parameters<typeof prepareSave>) => (await prepareSave(...args)()).ok, [prepareSave]);
-
-  // Autosave has failed at least once this session — used to toast only once, re-armed on a later success.
-  const autosaveFailedRef = useRef(false);
-  /** The autosave in flight, so each one trims against the store its predecessor left. */
-  const autosaveQueue = useRef<Promise<unknown>>(Promise.resolve());
-
-  /** Write this turn as a new autosave, then delete the world's oldest past `slots`, so the last `slots` turns
-   *  can always be gone back to. `turn` names the save, and a regenerate replaces its turn's autosave. Silent
-   *  on success; toasts once per session on failure and keeps trying on later turns. */
-  const autosaveGame = useCallback((worldName: string, worldId?: string, turn?: number, slots?: number) => {
-    const write = prepareSave(autosaveName(turn), worldName, worldId, undefined, { isAutosave: true });
-    const run = autosaveQueue.current.then(async () => {
-      const trim = autosavesToTrim(await getAllSaveRecords(), worldName, worldId, slots, turn);
-      const result = await write();
-      if (result.ok) {
-        for (const id of trim) await deleteSaveRecord(id);
-        autosaveFailedRef.current = false;
-      } else if (!autosaveFailedRef.current) {
-        autosaveFailedRef.current = true;
-        toastAutosaveFailure(result.error);
-      }
-      return result.ok;
-    });
-    autosaveQueue.current = run.catch(() => undefined);
-    return run;
-  }, [prepareSave]);
+  // The writer reads the latest render's rolls and world when it runs.
+  const rollsRef = useRef(placeholderRolls);
+  rollsRef.current = placeholderRolls;
+  const worldRef = useRef({ supporterCopy: worldSupporterCopy, worldId: openWorldId });
+  worldRef.current = { supporterCopy: worldSupporterCopy, worldId: openWorldId };
+  const [writer] = useState(() => createSaveWriter({
+    store, view, port: saveEffectsOver(store), rolls: () => rollsRef.current, world: () => worldRef.current,
+  }));
+  const saveGame = writer.save;
+  const autosaveGame = writer.autosave;
 
   /** Restores a decoded save: the store replaced whole, then the session's rolls and the view's per-save values. */
   const applyLoaded = useCallback((playthrough: LoadedPlaythrough, locations: GameLocation[]): boolean => {
@@ -406,8 +333,6 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
   useEffect(() => terminateWorker, []);
 
   // The calls read the latest render's values when they run, so each keeps one identity for the game's life.
-  const stableSaveGame = useStableCallback(saveGame);
-  const stableAutosaveGame = useStableCallback(autosaveGame);
   const stableLoadGame = useStableCallback(loadGame);
   const stableLoadGameState = useStableCallback(loadGameState);
   const stableRestoreFailed = useStableCallback(restoreFailed);
@@ -415,12 +340,12 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
   return useMemo(() => ({
     restoreFailed: stableRestoreFailed,
     logsEndRef,
-    saveGame: stableSaveGame,
-    autosaveGame: stableAutosaveGame,
+    saveGame,
+    autosaveGame,
     loadGame: stableLoadGame,
     saveCurrentGameState,
     loadGameState: stableLoadGameState,
-  }), [stableRestoreFailed, stableSaveGame, stableAutosaveGame, stableLoadGame, saveCurrentGameState, stableLoadGameState]);
+  }), [stableRestoreFailed, saveGame, autosaveGame, stableLoadGame, saveCurrentGameState, stableLoadGameState]);
 }
 
 type GameplayContextValue = ReturnType<typeof useProvideGameplay>;

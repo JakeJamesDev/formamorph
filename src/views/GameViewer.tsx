@@ -38,6 +38,8 @@ import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, usePlayContext, useProvideGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
+import { saveActionsOver, type SaveActionsPort } from "@/lib/gameActions/saveActions";
+import { saveEffectsOver } from "@/lib/saveWriter";
 import { loadSettleOver } from "@/lib/gameActions/loadSettle";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
@@ -204,7 +206,7 @@ import { generateImage } from "../lib/imageGen";
 import { toastImageFailure } from "../lib/imageGen/failureToast";
 import { buildImagePrompt } from "../lib/imagePrompt";
 import { downloadBlob } from "../lib/downloadBlob";
-import { pageCount, viewedSnapshotOf } from "../lib/turnHistory";
+import { viewedSnapshotOf } from "../lib/turnHistory";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import { startingTraitLog, type GatedTraitResult, type TraitRuntimeState } from "../lib/traitRuntime";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
@@ -439,7 +441,7 @@ const GameViewerView = ({
   // reading their preset fields directly. One opt-out declines all three at once.
   const declinedWorldPrompts = !applyWorldPrompt(worldId);
 
-  const { saveGame, autosaveGame, loadGame, saveCurrentGameState, loadGameState, restoreFailed } = useGameplay();
+  const { loadGame, saveCurrentGameState, loadGameState, restoreFailed } = useGameplay();
   const saveLoads = useGameView('saveLoads');
   const setSelectedEntityId = useGameViewSetter('selectedEntityId');
   const setPlayerInput = useGameViewSetter('playerInput');
@@ -569,6 +571,8 @@ const GameViewerView = ({
   // The turn's landing and stat code, one per mounted game; its port is this render's, set once it commits.
   const landingPortRef = useRef<TurnLandingPort | null>(null);
   const sceneImagePortRef = useRef<SceneImagePort | null>(null);
+  const savePortRef = useRef<SaveActionsPort | null>(null);
+  const [saveActions] = useState(() => saveActionsOver({ playStore, viewStore, play, run: runControl, port: latestPort(savePortRef) }));
   const [sceneImage] = useState(() => sceneImageOver({
     playStore, viewStore, play, run: runControl, reads: turnReads, port: latestPort(sceneImagePortRef),
   }));
@@ -1111,14 +1115,8 @@ const GameViewerView = ({
     choicesRerollRef.current?.abandon();
   }, [saveLoads, newPlaythroughRef, rerollRef, choicesRerollRef]);
   /** Autosaves the turn whose snapshot just landed, under the settings and world as they stand. Silent on success;
-   *  toasts once on failure (see autosaveGame). */
-  const autosaveTurn = () => {
-    if (!autosaveEnabled) return;
-    // It waits for a Script Landing in progress, as a menu save does (Q6).
-    void runControl.outsideActions.idle().then((drained) => drained && autosaveGame(
-      worldOverview.name, worldId ? String(worldId) : undefined, pageCount(playStore.get('fullMessageHistory').length), autosaveSlots,
-    ));
-  };
+   *  toasts once on failure (see the save writer). */
+  const autosaveTurn = () => { void saveActions.autosave(); };
 
   const [pendingTurnNonce, setPendingTurnNonce] = useState(0);
 
@@ -1385,6 +1383,7 @@ const GameViewerView = ({
   // memory, so the auto path is awaited inside the turn and a manual click waits for the turn to finish.
   // The family's effects are this render's, set once it commits.
   useLayoutEffect(() => {
+    savePortRef.current = { ...saveEffectsOver(playStore), settings: () => ({ autosaveEnabled, autosaveSlots }) };
     sceneImagePortRef.current = {
       settings: () => settings,
       aiSnapshot: () => aiSnapshot,
@@ -2068,10 +2067,7 @@ const GameViewerView = ({
 
   // Menu save/load handlers, extracted so the desktop (header) and mobile (tab-row) MenuModal instances share them.
   // A save waits for a Script Landing in progress, so it records the state after it (Q6).
-  const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) =>
-    runControl.outsideActions.idle().then((drained) => drained && saveGame(name, worldOverview.name, worldId ? String(worldId) : undefined, opts?.overwriteId, {
-      includeSceneImages: opts?.includeSceneImages,
-    }));
+  const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => saveActions.save(name, opts);
   /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
   const abandonPlay = () => {
     playControllerRef.current?.abort();
@@ -2168,6 +2164,7 @@ const GameViewerView = ({
     pageHistory: pageHistoryOver({ playStore, viewStore, outsideActions: runControl.outsideActions }),
     clockPanel: clockPanelOver({ playStore, viewStore, port: { reportWeather }, play, run: runControl }),
     narrationTools,
+    save: saveActions,
   }));
   useProvideGameActions(gameActions, {
     gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue,

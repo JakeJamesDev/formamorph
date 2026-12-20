@@ -82,7 +82,9 @@ Every load path behaves like today's full menu load. Players see no change excep
 
 - **Load** takes a save id and an optional target world id, and resolves to success.
 - **Save** takes the save name and the menu's options (overwrite id, include scene images). It waits for outside actions to go idle, then saves, as the menu save does today.
-- **Autosave** saves the turn whose snapshot just landed, under the settings and the world as they stand, as the autosave after a turn does today.
+- **Autosave** saves the turn whose snapshot just landed, under the settings and the world as they stand, as the autosave after a turn does today. It reads the autosave on/off setting and the slot count through the port's settings getter (Game View Renders Q15) and checks the on/off itself; the view calls it with no arguments. (Ticket 01 question.)
+
+The save record build, the write, the autosave queue and the slot trim live in one save writer module. Until ticket 04, GameplayContext's save calls and the family both call it; nothing is copied. Until then the test gameplay helper's save member forwards to the family where a Game Actions host is mounted, and to GameplayContext's call elsewhere. (Ticket 01 question.)
 
 **The load order (Q4, Q5, Q6).**
 

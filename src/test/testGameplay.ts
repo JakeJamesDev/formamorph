@@ -1,6 +1,7 @@
 // Tests read the playthrough as one object: the store's slices and setters beside the Game View Store's fields and GameplayContext's calls.
 
-import { useReducer, useLayoutEffect } from 'react';
+import { useContext, useReducer, useLayoutEffect } from 'react';
+import { GameActionsContext } from '@/contexts/GameActionsContext';
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaBars, useTtsEngine } from '@/contexts/GameplayContext';
 import { useGameViewStore } from '@/contexts/GameViewStoreContext';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
@@ -88,6 +89,7 @@ function useGameViewTick(view: GameViewStore) {
 /** The playthrough as one object, for a test probe. Slices read the store live, so a read after a write sees it. */
 export function useTestGameplay(): TestGameplay {
   const ui = useGameplay();
+  const host = useContext(GameActionsContext);
   const engine = useTtsEngine();
   const view = useGameViewStore();
   useGameViewTick(view);
@@ -98,6 +100,11 @@ export function useTestGameplay(): TestGameplay {
   const page = usePlayPage();
   const extras = {
     ...ui,
+    // Where a game is mounted the family saves, and the world comes from the open game; elsewhere the context's call does.
+    saveGame: (...args: Parameters<typeof ui.saveGame>) => {
+      const save = host?.actions?.save;
+      return save ? save.save(args[0], { overwriteId: args[3], includeSceneImages: args[4]?.includeSceneImages }) : ui.saveGame(...args);
+    },
     ...usePageWrites(),
     ...usePlayLog(),
     ...useLibraryPersona(),

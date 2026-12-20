@@ -580,7 +580,7 @@ The module outside React that holds one mounted game's UI state: the open tab, t
 _Avoid_: UI context, view state
 
 **Game Actions**:
-The action modules of one mounted game, in five families: turn actions, scene image actions, page and history actions, clock and panel actions, and narration tools. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
+The action modules of one mounted game, in six families: turn actions, scene image actions, page and history actions, clock and panel actions, narration tools, and save actions. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
 _Avoid_: handlers, game controller
 
 **Save Actions**:
