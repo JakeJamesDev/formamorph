@@ -849,3 +849,7 @@ One line per gap, newest last:
 - 2026-12-19 · remove-milestone-selector · src/lib/formaquestion/storySoFar.ts:80,85 · 2 mutants survive in lines the effort changed (StringLiteral, ConditionalExpression).
 - 2026-12-19 · remove-milestone-selector · src/lib/turnBanding.ts:417,418,488,562,576 · 8 mutants survive in lines the effort changed (ConditionalExpression, BooleanLiteral, StringLiteral, ArrayDeclaration, MethodExpression, ArrowFunction).
 - 2026-12-19 · remove-milestone-selector · src/lib/gameActions/turnReads.ts:240,245,246,247,248 · 5 mutants survive in lines the effort changed (LogicalOperator, BlockStatement, ArrowFunction).
+- 2026-12-20 · prelude-cost · Testing Decisions, roll tests · the suite pins one random value for roll(); the distribution rests on a one-off 24-run probe, not a test.
+- 2026-12-20 · prelude-cost · User story 9 · a future owner member that reaches outside the owner could compare equal on the large world, whose owner has no body, media or effects; only a fixed off-list walk guards it.
+- 2026-12-20 · prelude-cost · src/lib/preludeDiet.ts:8,9,12,138,190-193,199,204,205,216,222,224,242 · 57 mutants survive the colocated preludeDiet tests in lines the effort changed, among them the verbs' world need (['world'] to []) and the member-name regex; the executor tests that may kill them were not in the run.
+- 2026-12-20 · prelude-cost · src/lib/statCodeExecutor.ts · the mutant run hit the 5-minute cap (36 colocated test files); the effort's lines there are unmeasured.
