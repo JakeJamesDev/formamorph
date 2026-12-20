@@ -1,7 +1,7 @@
 # Spec: Local Map and Background Crossfade
 
-Status: done
-Status note: 2026-12-20, tickets 01–05, last landing ad376276e. Review: 1 blocking gap fixed in ticket 05, spec text corrected. 2 gaps deferred to the backlog. Closed red: selectionReplay.test.mjs and statCodeExecutor.preludeCost.test.ts failed under load and pass alone.
+Status: ready-for-agent
+Status note: 2026-12-20, tickets 01–05 closed at ad376276e; reopened the same day for Q25–Q29 (list travel moves the map, right and middle drag). Earlier close: Review: 1 blocking gap fixed in ticket 05, spec text corrected. 2 gaps deferred to the backlog. Closed red: selectionReplay.test.mjs and statCodeExecutor.preludeCost.test.ts failed under load and pass alone.
 Spec session: local-map — spec
 
 ## Problem Statement
@@ -44,6 +44,11 @@ The two parts share no code and can land in either order.
 - **Q22.** Desktop shows a grab cursor over the map. The How to Play page names both gestures. No hint in the game.
 - **Q23.** The list keeps the anchor's Connections. A pan never changes it. Q5 stands.
 - **Q24.** No keyboard panning. The list and the location buttons already reach every place.
+- **Q25.** Travel from the list moves the map, not the list. The map glides to the new place and clears any pan. The list stays held until the turn lands. Travel from the map still holds both. This replaces Q17 for the list.
+- **Q26.** Recenter Map stays enabled while the list is held, even when the map already frames the player's place. It re-anchors the list too.
+- **Q27.** A right drag pans. The context menu never opens over the map, also on a right click that does not move.
+- **Q28.** A middle drag pans. A middle press over the map starts no autoscroll and no paste.
+- **Q29.** A drag pressed with two buttons is one drag. It ends only when every button is up. A right or middle press never travels.
 
 ## User Stories
 
@@ -110,6 +115,13 @@ The two parts share no code and can land in either order.
 53. As a player in the middle of a drag, I want the drag to keep control when a turn lands, so that the map never pulls away from my hand.
 54. As a desktop player, I want a grab cursor over the map, so that I can tell it pans.
 55. As a keyboard player, I want the list and the location buttons to reach every place, so that panning is never the only way to a place.
+56. As a player who travels from the list, I want the map to move to my new place, so that I see where I went.
+57. As a player who travels from the list, I want the rows to stay where they are, so that a second click never picks another row.
+58. As a player whose list still shows the old place, I want Recenter Map to bring the list to my place, so that I don't need to wait for a turn.
+59. As a player used to map tools, I want a right drag or a middle drag to pan the map, so that any mouse button works.
+60. As a player, I want no context menu after a right drag, so that a pan never ends in a menu.
+61. As a Windows player, I want a middle press on the map to start no autoscroll, so that the panel does not scroll while I pan.
+62. As a player who presses a second button mid-drag, I want the drag to go on until I let go of both, so that the map never sticks to the pointer.
 
 ## Implementation Decisions
 
@@ -128,11 +140,14 @@ The two parts share no code and can land in either order.
 - **A drag is not a click.** The full Map's press-to-click test decides whether a click that follows a drag travels.
 - **Recenter's state** comes from the camera, not the anchor: it is disabled only when the camera shows the framed view of the player's place.
 - **A reframe during a drag** waits for the drag to end, then glides. A pan sets no click guard; only a glide does.
+- **The hold has two anchors** (Q25, Q26): the map's anchor and the list's anchor. Travel from the map holds both. Travel from the list holds the list's anchor and moves the map's anchor to the player's place, which counts a reframe. Every other row of the table below moves both. Recenter Map is disabled only when both anchors are the player's place and the map is not panned.
+- **Every mouse button pans** (Q27–Q29), as on the full Map: the map blocks the context menu and cancels a press that is not the left button, so no autoscroll or paste starts. A drag ends when no button is down, not on the first release. Only a left click travels.
 - **The hold.** The Local Map keeps one anchor, the place it frames, apart from the player's place:
 
   | Event | Anchor |
   |---|---|
-  | Travel from the Local Map or its list | Holds |
+  | Travel from the Local Map | Holds |
+  | Travel from its list | Holds the list; moves the map to the player's place (Q25) |
   | A turn commits | Moves to the player's place |
   | Recenter | Moves to the player's place |
   | Any other change of the player's place (dialog, undo, rewind, load, script) | Moves to the player's place |
@@ -178,6 +193,10 @@ A good test here checks what the player sees and where a click goes, never the c
 - **Every cause fades**, at the game view's backdrop: a player move, an AI move, a script move, an undo, and a past page each change the picture through the one component.
 - **Playwright**, sampled per frame, because jsdom draws nothing: opacity rises with no frame showing the theme color; a double click on the Local Map lands once and the same box stays under the pointer; the wheel over the map scrolls the panel; phone-width taps. Prior art: the layer transition and entity view slide specs.
 - **Typing cost** is measured once by hand with a large image, before and after, and recorded in the ticket. No timing assertion in CI.
+- **List travel and every mouse button** (Q25–Q29) use the same three seams:
+  - The anchor hook's tests: travel from the list moves the map's anchor and holds the list's anchor; travel from the map holds both; Recenter's state while the list is held.
+  - The `GamePanels` harness: after a list click, the rows stay the same and the map marks the new place.
+  - Playwright, following the full Map's tests: a right drag and a middle drag pan; neither press opens the context menu or starts autoscroll; a drag with two buttons pressed ends only when both are up; a right or middle press on a location never travels; a list click glides the map.
 - **Panning** (Q14–Q24) uses the same three seams:
   - The pure pan-limit function, beside the framing tests: a world that fits the view, a wide world, a tall world, the mobile zoom.
   - The anchor hook's tests: each re-anchor event asks for a reframe, including a landed turn at the same place and Recenter at the player's place; travel from the map asks for none.
