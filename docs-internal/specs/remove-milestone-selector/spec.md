@@ -208,7 +208,7 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
 
 - **Background Pass Queue.** The milestone pass, its request, its place in the order and the selection it stores all go. The rule that a milestone waits for every due digest goes with it. Discover, describe item, digest and diary keep their order.
 - **One decision for what leaves.** A single function answers which memories are out: forgotten by the player. The narration band, the planner band, Scene Recall, Formaquestion's story so far and the memory ledger all read it. The selection-side force-keep of the opening goes; trimming already keeps it.
-- **Trimming.** The history band builder takes the protected ids and trims by Q13. Oldest first applies only without relevance scores. With Semantic Memory on, its ranking, Memory Cap and recent protection work as today, and pinned ids join the protected ones.
+- **Trimming.** The history band builder takes the protected ids and trims by Q13. Oldest first applies only without relevance scores. With Semantic Memory on, its ranking, Memory Cap and recent protection work as today, and pinned ids join the protected ones. The Memory Cap stays a hard limit: past it, the oldest pins leave first and show as held (ticket 07 ruling).
 - **Weights.** New turns get none, and ranking treats them as neutral (Q17).
 - **Pins.** The stored pin shape does not change: keep or drop. A player rewrite still sets a keep pin. The "Let the Story Decide" wording goes.
 - **Memory tab and Manage Memories.** Q18's layout on turn memories. The **Let Go** filter holds forgotten memories. The layout follows the Design System; a new visual pattern needs the user's approval first.
@@ -223,7 +223,7 @@ A failed mark at step 2, 4 or 5 stops the effort (Q22). Today's selector stays i
 
 A good test states what the player or the AI receives, not which function ran.
 
-- **History band builder:** what rides for a given set of memories, window and protected ids. Cases: everything fits; unpinned oldest leaves first; the newest two stay protected as today; the opening stays; the oldest pin leaves only after every unpinned memory; the opening leaves last; notes never leave; forgotten memories never ride; with relevance scores, pinned ids never rank out before unprotected ones. Prior art: the turn banding suites.
+- **History band builder:** what rides for a given set of memories, window and protected ids. Cases: everything fits; unpinned oldest leaves first; the newest two stay protected as today; the opening stays; the oldest pin leaves only after every unpinned memory; the opening leaves before the newest two (Q28); notes never leave; forgotten memories never ride; with relevance scores, pinned ids never rank out before unprotected ones. Prior art: the turn banding suites.
 - **Memory ledger:** which rows are kept, let go or held, for each pin, and that an old save's verdicts change nothing. Prior art: the memory view suites.
 - **Background Pass Queue:** a finished digest starts no further memory pass, and the remaining passes keep their order. Prior art: the queue's own suite.
 - **Save and preset loading:** an old save with verdicts loads, drops the field and keeps pins, notes and edits; an old preset with the two prompts loads and drops them. Prior art: the save fixture and preset suites.
