@@ -104,7 +104,7 @@ export const STICKY_BONUS = 1.25;
 /** Spread of the importance multiplier: the least important memory in the band ranks at 1/IMPORTANCE_SPREAD
  *  of the most important, all else equal. Importance is applied as a WITHIN-BAND RANK, never as the raw
  *  1-3 rating, because the rating's scale is model-relative — the same prompt separated must-keeps from
- *  drops by 0.64 on the cloud tier and 0.26 on Cydonia (milestone-select-probe, --prompt weight). Ranking
+ *  drops by 0.64 on the cloud tier and 0.26 on Cydonia (retired selector probe, --prompt weight). Ranking
  *  keeps only the ordering, which was correct on both tiers, and discards the magnitude, which was not.
  *  Chosen above STICKY_BONUS so a genuinely pivotal memory can still displace a merely topical incumbent. */
 export const IMPORTANCE_SPREAD = 1.6;

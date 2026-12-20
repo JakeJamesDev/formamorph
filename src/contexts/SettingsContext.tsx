@@ -450,12 +450,7 @@ function useProvideSettings() {
   // Synthesize narration audio sentence-by-sentence as the story streams (vs. after the full text).
   // Default off: streaming TTS competes with the LLM for the GPU when both run on one machine.
   const [streamNarrationAudio, setStreamNarrationAudio] = usePersistentState<boolean>(`${APP_ID}_streamNarrationAudio`, false, boolCodec);
-  // The single summaries toggle: generate a lazy per-turn memory digest as turns age out of the
-  // verbatim window AND feed those digests into context (recent-verbatim floor + a "story so far" band,
-  // milestone-filtered past the recent window — see lib/milestoneMemory). Default on since milestone
-  // memory landed: condensed history holds dialogue as well as full history at a fraction of the
-  // context. Note the persistent-state hook writes the default on first run, so this flip only reaches
-  // installs that have never opened the app — existing stores keep their recorded value.
+  // Digest turns as they leave the verbatim window and send the digests as the "story so far" band.
   const [memoryDigests, setMemoryDigests] = usePersistentState<boolean>(`${APP_ID}_memoryDigests`, true, boolCodec);
   // Which memories a request holds: up to the limit, or as many as fit with the limit off. memoryPriority is the share
   // that goes to the ones most relevant to the action (lib/entrySplit.ts). The defaults come once from the older keys,

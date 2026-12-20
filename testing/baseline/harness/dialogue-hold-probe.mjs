@@ -190,7 +190,7 @@ async function call(messages, extra = {}) {
 }
 const RECENT = num("--recent", 6);
 // The milestone selector ('fewshot' variant — gate-passing on both models: 0.94 must-recall,
-// 0.17 drop-keep; worked example fixed the commitment/resolution inversion. See milestone-select-probe.mjs.
+// 0.17 drop-keep; worked example fixed the commitment/resolution inversion.
 const SELECTOR_SYS = `You are the memory keeper of an interactive story. You are given the story's remembered moments as a numbered list, oldest first. Keep an entry only if someone in the story would bring it up again or act on it: a promise or debt still open, a threat or wound that persists, a thing gained and kept, a favor done or a slight given that changes how one character sees another, a secret learned, a task done well that someone might mention. Drop what no one would ever speak of again - passing movement, small talk, and any moment whose outcome a later entry already carries. When unsure whether something still matters, let it go.
 
 Example:

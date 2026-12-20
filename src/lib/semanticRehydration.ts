@@ -67,7 +67,7 @@ export function rehydrationCooldownBlocked(
 }
 
 /** Rank the band turns worth rehydrating for this action: candidates are digest-carrying band
- *  survivors (milestone selection has already run — a superseded scene can't come back), scored by
+ *  survivors (forgotten memories never come back), scored by
  *  plain cosine to the action, greedy best-first with the near-duplicate guard against both the
  *  already-chosen set and the floor turns' digests. Turns in `blocked` (the cooldown set) are
  *  excluded outright. A candidate must clear both the absolute floor and (once the band is big
