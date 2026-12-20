@@ -2,18 +2,13 @@ import {
   createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode,
 } from 'react';
 import { createPlaythroughStore, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
-import { createSaveWriter, saveEffectsOver, stateSnapshotOf } from '@/lib/saveWriter';
+import { stateSnapshotOf } from '@/lib/saveWriter';
 import { toastError } from '@/lib/linkToast';
-import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback, type TtsEngine } from '../lib/useTtsPlayback';
 import { createGameViewStore, type GameViewStore } from '@/lib/gameViewState';
 import { GameViewStoreContext } from './GameViewStoreContext';
 import { useStableCallback } from '@/lib/useStableCallback';
-import {
-  KEPT_ON_TURN_RESTORE, loadedStoreState, stateSlicesOf, writeSlices,
-  type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
-} from '@/lib/saveCodec';
-import { decodeRead, loadedLine, loadToasts, readSave, shownBeforeRestore, showLoadNotice } from '@/lib/saveRead';
+import { KEPT_ON_TURN_RESTORE, stateSlicesOf, writeSlices } from '@/lib/saveCodec';
 import { setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
@@ -31,18 +26,7 @@ import { playLibraryStats } from '../lib/portableStats';
 import { useGameData } from './GameDataContext';
 import { addedCharacters } from '../lib/ownedTraitsInPlay';
 import { libraryBooksInPlay } from '../lib/dictionarySelection';
-import type {
-  Entity,
-  Connection,
-  Item,
-  Effect,
-  GameLocation,
-  Stat,
-  GameState,
-  WeatherKind,
-  PersonaRef,
-  WorldVrmStore,
-} from '@/types';
+import type { GameLocation, GameState, WeatherKind, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 
 const EMPTY_STATS = {};
@@ -141,10 +125,8 @@ function usePlayFollowers(store: PlaythroughStore) {
 const followedDeltas = (entityStats: PlaythroughState['entityStats'], baseline: PlaythroughState['entityStatBaseline']): FollowedStatDeltas =>
   entityStatDeltas(entityStats ?? EMPTY_STATS, baseline ?? EMPTY_STATS);
 
-/** The game's save and load calls; the playthrough lives in the Playthrough Store and the UI state in the Game View Store. */
+/** The game's restore calls; the playthrough lives in the Playthrough Store and the UI state in the Game View Store. */
 function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearStatDeltas: () => void) {
-  const { setRolls: setPlaceholderRolls, rolls: placeholderRolls } = usePlaceholderSession();
-  const { statGroups: worldStatGroups, supporterCopy: worldSupporterCopy, worldId: openWorldId } = useGameData();
   const logsEndRef = useRef<HTMLDivElement>(null);
 
   /** Log something that happened to the app rather than in the story; shown without a timestamp. `at` is the clock
@@ -193,99 +175,16 @@ function useProvideGameplay(store: PlaythroughStore, view: GameViewStore, clearS
     return true;
   }, [store, restoreFailed, afterRestore]);
 
-  // The writer reads the latest render's rolls and world when it runs.
-  const rollsRef = useRef(placeholderRolls);
-  rollsRef.current = placeholderRolls;
-  const worldRef = useRef({ supporterCopy: worldSupporterCopy, worldId: openWorldId });
-  worldRef.current = { supporterCopy: worldSupporterCopy, worldId: openWorldId };
-  const [writer] = useState(() => createSaveWriter({
-    store, view, port: saveEffectsOver(store), rolls: () => rollsRef.current, world: () => worldRef.current,
-  }));
-  const saveGame = writer.save;
-  const autosaveGame = writer.autosave;
-
-  /** Restores a decoded save: the store replaced whole, then the session's rolls and the view's per-save values. */
-  const applyLoaded = useCallback((playthrough: LoadedPlaythrough, locations: GameLocation[]): boolean => {
-    let next: PlaythroughState;
-    try {
-      next = loadedStoreState(store.snapshot(), playthrough, locations);
-    } catch (error) {
-      return restoreFailed(error);
-    }
-    store.replace(next);
-    afterRestore(playthrough.state, true);
-    const { placeholderRolls: rolls, entityImageIndex: imageIndex, locationImageIndex: locationIndex, pendingAttachments: pending } = playthrough.perSave;
-    setPlaceholderRolls(rolls);
-    view.land((draft) => {
-      draft.set('entityImageIndex', imageIndex);
-      draft.set('locationImageIndex', locationIndex);
-      draft.set('pendingAttachments', pending);
-    });
-    return true;
-  }, [store, view, restoreFailed, afterRestore, setPlaceholderRolls]);
-
-  /** Load a save by its record `id` from IndexedDB, decode it through the Save Codec against the open world, and
-   *  apply it. Returns success. The arguments after `saveId` are the codec's world values; `entityOn` picks the
-   *  entities the engine places: the In-Play World's. */
-  const loadGame = useCallback(async (
-    saveId: string, locations: GameLocation[], worldStats: Stat[] = [], worldEntities?: readonly FitEntity[],
-    vrmStore?: WorldVrmStore, items?: readonly Item[], ownerStatTraits?: SaveWorld['ownerStatTraits'],
-    connections: readonly Connection[] = [], entityOn: (entity: Pick<Entity, 'id'>) => boolean = () => true, effects: readonly Effect[] = [],
-  ) => {
-    const world: SaveWorld = {
-      locations, worldStats, worldEntities, vrmStore, items, ownerStatTraits, connections, entityOn, effects, statGroups: worldStatGroups,
-    };
-    // The load's log lines carry the clock the game had when the load started.
-    const clock = store.get('gameTime');
-    try {
-      const read = await readSave(saveId);
-      if (!read) {
-        addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData), clock);
-        return false;
-      }
-      if (read.saveBoxName !== undefined) view.set('lastSaveName', read.saveBoxName);
-      const recordName = read.name;
-      // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
-      const { playthrough, notices } = await decodeRead(read, world, convertSaveFile as FlattenSave, loadToasts);
-      const show = (notice: LoadNotice) => showLoadNotice(notice, clock, store, loadToasts);
-      notices.filter(shownBeforeRestore).forEach(show);
-      const shownAfterRestore = notices.filter((n) => !shownBeforeRestore(n));
-      if (!playthrough) {
-        shownAfterRestore.forEach(show);
-        return false;
-      }
-      const success = applyLoaded(playthrough, locations);
-      if (success) {
-        addSystemLogEntry(loadedLine(recordName, notices.some((n) => n.kind === 'conversionFailed')), clock);
-        shownAfterRestore.forEach(show);
-        view.set('saveLoads', (n) => n + 1);
-      }
-      return success;
-    } catch (error) {
-      console.error('Error loading game:', error);
-      const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
-      toastError(error, { headline: loadFailed });
-      addSystemLogEntry(loadFailed, clock);
-      return false;
-    }
-  }, [store, view, applyLoaded, addSystemLogEntry, worldStatGroups]);
-
-  useEffect(() => terminateWorker, []);
-
   // The calls read the latest render's values when they run, so each keeps one identity for the game's life.
-  const stableLoadGame = useStableCallback(loadGame);
   const stableLoadGameState = useStableCallback(loadGameState);
   const stableRestoreFailed = useStableCallback(restoreFailed);
 
   return useMemo(() => ({
     restoreFailed: stableRestoreFailed,
     logsEndRef,
-    saveGame,
-    autosaveGame,
-    loadGame: stableLoadGame,
     saveCurrentGameState,
     loadGameState: stableLoadGameState,
-  }), [stableRestoreFailed, saveGame, autosaveGame, stableLoadGame, saveCurrentGameState, stableLoadGameState]);
+  }), [stableRestoreFailed, saveCurrentGameState, stableLoadGameState]);
 }
 
 type GameplayContextValue = ReturnType<typeof useProvideGameplay>;

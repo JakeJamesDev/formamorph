@@ -239,7 +239,7 @@ describe('the Action List across a save and load', () => {
       await waitFor(() => expect(tonics()).toBe(2 - i));
     }
     await waitFor(() => expect(value('calm')).toBe(90));
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'list-roundtrip'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'list-roundtrip' }); });
 
     // Leave the saved state: undo everything, back to three tonics and no helm.
     for (const name of ['Undo One', 'Undo', 'Undo']) {
@@ -250,7 +250,7 @@ describe('the Action List across a save and load', () => {
     expect(tonics()).toBe(3);
     expect(helmOn()).toBe(false);
 
-    await act(async () => { expect(await gameplay().loadGame('list-roundtrip', world.locations ?? [])).toBe(true); });
+    await act(async () => { expect(await gameplay().loadGame('list-roundtrip')).toBe(true); });
     await waitFor(() => expect(rows()).toEqual(['Equipped HelmOnly You', 'Used Tonic ×2']));
     expect(within(tray() as HTMLElement).getByRole('button', { name: /Since Last Turn/ })).toHaveTextContent('1 for the AI · 1 hidden');
     expect(tonics()).toBe(1);

@@ -10,7 +10,7 @@ import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import type { SaveRecord, World } from '@/types';
 import { playedStates, type Playthrough } from './playthroughs';
 import { readIn, type ProviderValue } from './valueList';
-import { loadArgsOf, type LoadArgs } from './worlds';
+import { SaveActionsHost } from '@/test/saveActionsHost';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 export { CAPTURING, decode, encode, storedText, writeStored } from './stored';
@@ -33,7 +33,9 @@ export function mountGameplay(): () => Live {
     <GameDataProvider>
       <PlaceholderSessionProvider>
         <GameplayProvider>
-          <Expose expose={(l) => { live = l; }} />
+          <SaveActionsHost>
+            <Expose expose={(l) => { live = l; }} />
+          </SaveActionsHost>
         </GameplayProvider>
       </PlaceholderSessionProvider>
     </GameDataProvider>,
@@ -147,33 +149,25 @@ export interface LoadedState {
 const readGroup = (g: Gameplay, group: 'state' | 'perSave' | 'provider') =>
   Object.fromEntries(readIn(group).map((key) => [key, g[key]]));
 
-/** Loads the stored save `id`, as the load dialog does. */
-export async function loadStored(live: () => Live, id: string, args: LoadArgs, locationsOnly = false): Promise<boolean> {
+/** Loads the stored save `id` through the save actions, as the load dialog does. */
+export async function loadStored(live: () => Live, id: string): Promise<boolean> {
   let loaded = false;
-  await act(async () => {
-    loaded = locationsOnly
-      ? await live().gameplay.loadGame(id, args.locations)
-      : await live().gameplay.loadGame(
-        id, args.locations, args.worldStats, args.worldEntities, args.vrmStore, args.items, args.ownerStatTraits,
-        args.connections, undefined, args.effects,
-      );
-  });
+  await act(async () => { loaded = await live().gameplay.loadGame(id); });
   // One more tick lets the effects a load starts settle.
   await act(async () => {});
   return loaded;
 }
 
-/** Stores `record` as it is, loads it against `world` over a played `before`, and reads what the load left. With
- *  `locationsOnly`, the load gets the locations and no other world value. */
+/** Stores `record` as it is, loads it against `world` over a played `before`, and reads what the load left. */
 export async function captureLoad(
-  record: SaveRecord, world: World, toasts: () => ShownToast[], before: Playthrough, locationsOnly = false,
+  record: SaveRecord, world: World, toasts: () => ShownToast[], before: Playthrough,
 ): Promise<LoadedState> {
   const live = mountGameplay();
-  const args = loadArgsOf(await openWorld(live, world));
+  await openWorld(live, world);
   await play(live, before);
   await copySaveRecord(record);
   const shownBefore = toasts().length;
-  const loaded = await loadStored(live, record.id, args, locationsOnly);
+  const loaded = await loadStored(live, record.id);
   const g = live().gameplay;
   return { loaded, toasts: toasts().slice(shownBefore), gameplayText: getGameplayText(), state: readGroup(g, 'state'), perSave: readGroup(g, 'perSave'), provider: readGroup(g, 'provider') };
 }

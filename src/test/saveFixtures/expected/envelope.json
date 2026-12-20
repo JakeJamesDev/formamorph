@@ -87,12 +87,30 @@
       {
         "id": "steady",
         "name": "Steady",
-        "modifiers": []
+        "modifiers": [
+          {
+            "id": "body",
+            "kind": "body",
+            "pick": {
+              "kind": "none"
+            }
+          }
+        ]
       },
       {
         "id": "restless",
         "name": "Restless",
-        "modifiers": []
+        "modifiers": [],
+        "requires": [
+          {
+            "all": [
+              {
+                "kind": "trait",
+                "id": "calm"
+              }
+            ]
+          }
+        ]
       }
     ],
     "disabledTraitIds": [
@@ -319,12 +337,30 @@
           {
             "id": "steady",
             "name": "Steady",
-            "modifiers": []
+            "modifiers": [
+              {
+                "id": "body",
+                "kind": "body",
+                "pick": {
+                  "kind": "none"
+                }
+              }
+            ]
           },
           {
             "id": "restless",
             "name": "Restless",
-            "modifiers": []
+            "modifiers": [],
+            "requires": [
+              {
+                "all": [
+                  {
+                    "kind": "trait",
+                    "id": "calm"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "disabledTraitIds": [
@@ -573,12 +609,30 @@
           {
             "id": "steady",
             "name": "Steady",
-            "modifiers": []
+            "modifiers": [
+              {
+                "id": "body",
+                "kind": "body",
+                "pick": {
+                  "kind": "none"
+                }
+              }
+            ]
           },
           {
             "id": "restless",
             "name": "Restless",
-            "modifiers": []
+            "modifiers": [],
+            "requires": [
+              {
+                "all": [
+                  {
+                    "kind": "trait",
+                    "id": "calm"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "disabledTraitIds": [
@@ -920,12 +974,30 @@
                 {
                   "id": "steady",
                   "name": "Steady",
-                  "modifiers": []
+                  "modifiers": [
+                    {
+                      "id": "body",
+                      "kind": "body",
+                      "pick": {
+                        "kind": "none"
+                      }
+                    }
+                  ]
                 },
                 {
                   "id": "restless",
                   "name": "Restless",
-                  "modifiers": []
+                  "modifiers": [],
+                  "requires": [
+                    {
+                      "all": [
+                        {
+                          "kind": "trait",
+                          "id": "calm"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ],
               "disabledTraitIds": [
@@ -1186,12 +1258,30 @@
               {
                 "id": "steady",
                 "name": "Steady",
-                "modifiers": []
+                "modifiers": [
+                  {
+                    "id": "body",
+                    "kind": "body",
+                    "pick": {
+                      "kind": "none"
+                    }
+                  }
+                ]
               },
               {
                 "id": "restless",
                 "name": "Restless",
-                "modifiers": []
+                "modifiers": [],
+                "requires": [
+                  {
+                    "all": [
+                      {
+                        "kind": "trait",
+                        "id": "calm"
+                      }
+                    ]
+                  }
+                ]
               }
             ],
             "disabledTraitIds": [
@@ -1460,12 +1550,30 @@
                     {
                       "id": "steady",
                       "name": "Steady",
-                      "modifiers": []
+                      "modifiers": [
+                        {
+                          "id": "body",
+                          "kind": "body",
+                          "pick": {
+                            "kind": "none"
+                          }
+                        }
+                      ]
                     },
                     {
                       "id": "restless",
                       "name": "Restless",
-                      "modifiers": []
+                      "modifiers": [],
+                      "requires": [
+                        {
+                          "all": [
+                            {
+                              "kind": "trait",
+                              "id": "calm"
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ],
                   "disabledTraitIds": [

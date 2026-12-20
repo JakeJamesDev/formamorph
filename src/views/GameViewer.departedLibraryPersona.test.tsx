@@ -78,7 +78,7 @@ describe('a departed library persona', () => {
     const departedStats = gameplay().entityStats[wren.id];
     expect(gameplay().ownedTraits[wren.id]?.chosen).toEqual(['oath']);
 
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'departed'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'departed' }); });
     cleanup();
     renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: 'departed' });
     await screen.findByPlaceholderText(/Type your action/);
@@ -109,7 +109,7 @@ describe('a departed library persona', () => {
       inGameplay: <Probe />, initialPersona: { ref: { source: 'library', entityId: wren.id }, libraryEntity: wren },
     });
     await screen.findByPlaceholderText(/Type your action/);
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'shipped'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'shipped' }); });
     const record = await getSaveRecord('shipped');
     if (!record) throw new Error('no save written');
     const { playedLibraryPersonaIds: _new, ...old } = record.currentState;
@@ -121,7 +121,7 @@ describe('a departed library persona', () => {
     await screen.findByTestId('persona-row');
     await changePersona('Mira');
     await waitFor(() => expect(ropeHolders()).toEqual([{ kind: 'entity', id: wren.id }]));
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'switched'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'switched' }); });
     cleanup();
 
     renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: 'switched' });

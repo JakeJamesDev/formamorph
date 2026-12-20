@@ -24,11 +24,14 @@ const BRAM = withMembership<Entity>({
   id: 'bram', name: 'Bram', kind: 'unique',
   routines: oneRoutine([{ id: 'at-cellar', place: 'cellar', weight: 1, schedule: [] }]),
 }, ['cellar']);
-/** Gated, so a load keeps her saved place and engine state until play reads the gate. */
+/** Gated: the codec test places every entity, a load through the save actions leaves her out (goldens under `family/`). */
 const MARA = withMembership<Entity>({
   id: 'mara', name: 'Mara', kind: 'unique', enabledWhen: [{ all: [{ kind: 'trait', id: 'steady' }] }],
   routines: oneRoutine([{ id: 'at-pier', place: 'pier', weight: 1, schedule: [] }]),
 }, ['pier']);
+/** The traits the stored playthroughs hold: Steady sets a Body, Restless needs a trait nobody holds. */
+export const STEADY: Trait = { id: 'steady', name: 'Steady', modifiers: [{ id: 'body', kind: 'body', pick: { kind: 'none' } }] };
+export const RESTLESS: Trait = { id: 'restless', name: 'Restless', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'calm' }] }] };
 const LAMP: Item = { id: 'lamp', name: 'Lamp', modifiers: [], equipRequires: [] };
 
 /** A world as a Formamorph world file holds it. */
@@ -36,7 +39,7 @@ const world = (id: string, over: Partial<World> = {}): World => ({
   id,
   worldOverview: { name: 'Sedge Landing', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '<NOTES>', tags: [] },
   stats: [stat('grit', 'Grit')], statGroups: [], locations: [PIER, CELLAR], connections: [{ id: 'pier-cellar', a: 'pier', b: 'cellar' }],
-  entities: [WREN, BRAM, MARA], traits: [], statUpdates: [], items: [LAMP], effects: [],
+  entities: [WREN, BRAM, MARA], traits: [STEADY, RESTLESS], statUpdates: [], items: [LAMP], effects: [],
   ...over,
   // A world file is wider than the fields a load reads; the rest take their defaults on load.
 } as unknown as World);

@@ -324,12 +324,12 @@ describe('a stopped choices re-roll', () => {
 
   it('lands nothing and puts nothing back over a save loaded while the re-roll ran', async () => {
     await start([BOX, BOARD]);
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     send('I go on.');
     await landed(3);
     await rerollHeldAt('before');
-    await act(async () => { await gameplay().loadGame(id, [{ id: 'harbor', name: 'Harbor' }]); });
+    await act(async () => { await gameplay().loadGame(id); });
     await runOut();
     const loaded = turnState();
     expect(loaded.choices).toEqual(['Wait 2', 'Go 2', 'Board 2']);
@@ -340,7 +340,7 @@ describe('a stopped choices re-roll', () => {
 
   it('leaves the AI context entries of a loaded save alone', async () => {
     const turn = await start([]);
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     cleanup();
     live = null;

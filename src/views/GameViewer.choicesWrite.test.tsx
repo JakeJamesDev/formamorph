@@ -169,11 +169,11 @@ describe('the save', () => {
     await enter(world);
     await send('I walk the pier.');
     await waitFor(() => expect(live().choices).toEqual([...AI, 'Board the ferry']));
-    await act(async () => { await live().saveGame('slot', 'Sedge Landing', 'w1', 'kept'); });
+    await act(async () => { await live().saveGame('slot', { overwriteId: 'kept' }); });
     // Wiped, so the load alone can bring the turn back.
     act(() => live().setFullMessageHistory([]));
     await waitFor(() => expect(closedTurns(history)).toBe(0));
-    await act(async () => { await live().loadGame('kept', world.locations, world.stats); });
+    await act(async () => { await live().loadGame('kept'); });
     await waitFor(() => expect(closedTurns(history)).toBe(1));
     expect(latestTurn()).toMatchObject({ choices: [...AI, 'Board the ferry'], aiChoices: AI });
     await waitFor(() => expect(live().choices).toEqual([...AI, 'Board the ferry']));

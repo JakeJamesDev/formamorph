@@ -131,7 +131,7 @@ describe('an entity and a location the resolver turns off', () => {
   it('are placed by no save load', async () => {
     forceOff({ entities: ['ghost'] });
     await start();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'save-off'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'save-off' }); });
     const saved = gameplay().entityPositions.ghost;
     cleanup();
     live = null;

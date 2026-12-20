@@ -131,7 +131,7 @@ describe('a position in a place that turns off (Q52)', () => {
     await turnText();
     expect(gameplay().entityPositions.pell).toBeUndefined();
 
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'save-lane-off'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'save-lane-off' }); });
     cleanup();
     live = null;
     renderGameViewer(world(1), { inGameplay: <Probe />, initialSaveId: 'save-lane-off' });

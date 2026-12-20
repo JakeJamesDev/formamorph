@@ -403,10 +403,10 @@ describe('a stopped stat re-roll', () => {
 
   it('lands nothing and restores nothing over a save loaded while the re-roll ran', async () => {
     await start();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     await rerollHeldAt('after');
-    await act(async () => { await gameplay().loadGame(id, [{ id: 'harbor', name: 'Harbor' }]); });
+    await act(async () => { await gameplay().loadGame(id); });
     await runOut();
     const loaded = turnState();
     await letGo();

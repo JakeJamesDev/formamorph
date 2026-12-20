@@ -401,8 +401,8 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
   it('re-rolls the same from a loaded save', async () => {
     const { start } = await playLow([script('a', 'after', onLow('row.edit("Changed.");'))]);
     const record = turn().scriptMemory?.edits;
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'row-record'); });
-    await act(async () => { expect(await gameplay().loadGame('row-record', [], [vigor])).toBe(true); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'row-record' }); });
+    await act(async () => { expect(await gameplay().loadGame('row-record')).toBe(true); });
     await idle();
     expect(turn().scriptMemory?.edits).toEqual(record);
     await rerollTo(-1);

@@ -47,7 +47,7 @@ describe('the steps after a load', () => {
     const world = harborWorld();
     renderGameViewer(world, { inGameplay: <Probe /> });
     await screen.findByPlaceholderText(/Type your action/);
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'kept'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'kept' }); });
     cleanup();
 
     renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: 'kept' });
@@ -67,7 +67,7 @@ describe('the steps after a load', () => {
     const world = harborWorld();
     renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'library', entityId: wren.id }, libraryEntity: wren } });
     await screen.findByPlaceholderText(/Type your action/);
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'as-wren'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'as-wren' }); });
     cleanup();
     // Since the save, the player gave Wren an Always On trait.
     const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', modifiers: [{ id: 's1', kind: 'stat', statId: 'grit', facet: 'value', amount: 4 }] };

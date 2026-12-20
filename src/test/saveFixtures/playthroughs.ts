@@ -14,7 +14,7 @@ import type {
   LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
   PlayerStat, RuntimeItem, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
-import { numberStat, PIER } from './worlds';
+import { numberStat, PIER, RESTLESS, STEADY } from './worlds';
 
 /** The live values a playthrough sets, by the provider's names. The turn's entity stat changes run from `entityStatBaseline` to `entityStats`. */
 export interface Playthrough {
@@ -102,7 +102,7 @@ const NO_BYTES = 'data:image/webp;base64,';
 /** A playthrough with every field set. */
 export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   globalStats: [grit(40)],
-  globalTraits: [{ id: 'steady', name: 'Steady', modifiers: [] }, { id: 'restless', name: 'Restless', modifiers: [] }],
+  globalTraits: [STEADY, RESTLESS],
   disabledTraitIds: ['restless'],
   appliedTraitValues: { steady: { grit: 5 } },
   cascadeOffTraitIds: { global: ['restless'], owners: { wren: ['brave'] } },

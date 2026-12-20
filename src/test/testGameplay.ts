@@ -11,6 +11,8 @@ import {
   usePlaythroughDictionaries, useRuntimeDictionary, useViewEntityStatChanges, useViewTurn, useViewed,
 } from '@/contexts/usePlayView';
 import * as followerBook from '@/lib/followerBook';
+import type { SaveActions } from '@/lib/gameActions/saveActions';
+import { saveHarness, type SaveWorldValues } from '@/test/saveActionsHost';
 import { logTo, resetEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
 import { MESSAGES_PER_PAGE, pageCount, pageMessages, pageOn } from '@/lib/turnHistory';
 import { i18n } from '@/i18n/instance';
@@ -32,6 +34,11 @@ type ViewSetters = { [K in ViewKey as `set${Capitalize<K>}`]: SliceSetter<GameVi
 
 /** What a test reads and writes: every slice (live), its setter, GameplayContext, and the playthrough calls. */
 export type TestGameplay = ReturnType<typeof useGameplay>
+  & {
+    saveGame: SaveActions['save'];
+    autosaveGame: SaveActions['autosave'];
+    loadGame: (saveId: string, world?: SaveWorldValues, targetWorldId?: string) => Promise<boolean>;
+  }
   & Pick<GameViewState, ViewKey>
   & ViewSetters
   & { ttsPlayback: TtsPlayback }
@@ -98,17 +105,20 @@ export function useTestGameplay(): TestGameplay {
   usePlaythroughState();
   const { rolls, setRolls } = usePlaceholderSession();
   const page = usePlayPage();
+  const family = () => {
+    const save = host?.actions?.save;
+    if (!save) throw new Error('save actions are read outside a Game Actions host');
+    return save;
+  };
   const extras = {
     ...ui,
-    // Where a game is mounted the family saves, and the world comes from the open game; elsewhere the context's call does.
-    saveGame: (...args: Parameters<typeof ui.saveGame>) => {
-      const save = host?.actions?.save;
-      return save ? save.save(args[0], { overwriteId: args[3], includeSceneImages: args[4]?.includeSceneImages }) : ui.saveGame(...args);
-    },
-    // Where a game is mounted the family loads, and reads the world values itself.
-    loadGame: (...args: Parameters<typeof ui.loadGame>) => {
-      const save = host?.actions?.save;
-      return save ? save.load(args[0]) : ui.loadGame(...args);
+    // The save actions family, from the mounted game's host.
+    saveGame: (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => family().save(name, opts),
+    autosaveGame: () => family().autosave(),
+    // `world` stages the values a load reads in place of the open world's; a load that names none reads the open world.
+    loadGame: (saveId: string, world?: SaveWorldValues, targetWorldId?: string) => {
+      saveHarness.values = world ?? null;
+      return family().load(saveId, targetWorldId);
     },
     ...usePageWrites(),
     ...usePlayLog(),

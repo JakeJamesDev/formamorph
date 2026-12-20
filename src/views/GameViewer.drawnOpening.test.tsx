@@ -82,12 +82,12 @@ async function send() {
 }
 
 async function saved(id: string): Promise<SaveRecord> {
-  await act(async () => { await live().saveGame('slot', 'Sedge Landing', 'w1', id); });
+  await act(async () => { await live().saveGame('slot', { overwriteId: id }); });
   return await getSaveRecord(id) as SaveRecord;
 }
 
-async function reload(id: string, world: World) {
-  await act(async () => { await live().loadGame(id, world.locations, world.stats); });
+async function reload(id: string) {
+  await act(async () => { await live().loadGame(id); });
   await turnDone();
 }
 
@@ -107,7 +107,7 @@ describe('the save records the Drawn Opening', () => {
     expect((await saved('entity')).drawnOpening).toEqual({ ownerId: 'pell', openingId: 'o1' });
 
     await act(async () => { live().setDrawnOpening(null); });
-    await reload('entity', world);
+    await reload('entity');
     expect(resolveDrawnOpening(live().drawnOpening, sourcesOf(world))).toMatchObject({ opening: { id: 'o1' }, owner: { category: 'entity' } });
     const deleted = entityWorld([]);
     expect(resolveDrawnOpening(live().drawnOpening, sourcesOf(deleted))).toBeNull();
@@ -134,7 +134,7 @@ describe('the save records the Drawn Opening', () => {
     await send();
     const { drawnOpening: _dropped, ...older } = await saved('older');
     await putSaveRecord(older as SaveRecord);
-    await reload('older', world);
+    await reload('older');
     expect(live().drawnOpening).toBeNull();
   });
 });

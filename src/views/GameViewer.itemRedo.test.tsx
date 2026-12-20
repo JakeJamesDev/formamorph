@@ -215,7 +215,7 @@ describe('Redo after an undone item edit', () => {
   it('is gone once a turn lands, after a load during it failed', async () => {
     await start();
     await editAndUndo();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'lost-save'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'lost-save' }); });
     let answer = () => {};
     holdNarration = new Promise((resolve) => { answer = resolve; });
     pressSend('I wait again.');
@@ -235,8 +235,8 @@ describe('Redo after an undone item edit', () => {
   it('is gone after a load', async () => {
     await start();
     await editAndUndo();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'redo-save'); });
-    await act(async () => { expect(await gameplay().loadGame('redo-save', world.locations ?? [])).toBe(true); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'redo-save' }); });
+    await act(async () => { expect(await gameplay().loadGame('redo-save')).toBe(true); });
     expect(await offersRedo()).toBe(false);
   });
 

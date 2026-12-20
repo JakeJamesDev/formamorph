@@ -151,7 +151,7 @@ describe('an entity whose Enabled gate fails', () => {
     expect(gameplay().uniqueStates.ghost.lastRun).toBeGreaterThan(engine.lastRun);
     expect(idleLeft()).toBe(idleLeft(engine));
 
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'save-off'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'save-off' }); });
     cleanup();
     live = null;
     await start('save-off');

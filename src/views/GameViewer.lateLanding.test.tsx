@@ -141,7 +141,7 @@ async function start(scripts: readonly Script[]) {
   vi.stubGlobal('fetch', vi.fn(endpoint));
   await playTurn('I wait.');
   await playTurn('I wait again.');
-  await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1'); });
+  await act(async () => { await gameplay().saveGame('slot'); });
 }
 
 /** Loads the save through the menu, as the player does. */
