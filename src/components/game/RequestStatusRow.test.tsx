@@ -46,7 +46,6 @@ describe('RequestStatusRow glyph', () => {
 
   it.each([
     ['digest', 'Summarizing turn…', 'bookOpen'],
-    ['milestone', 'Selecting memories…', 'bookOpen'],
     ['diary', 'Writing diary…', 'bookOpen'],
     ['discover', 'Describing character…', 'masks'],
   ] as const)('shows the %s pass as %s with its glyph beside it', (kind, label, glyph) => {

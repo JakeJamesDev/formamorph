@@ -159,9 +159,6 @@ export const PASS_ID_BY_TYPE: Partial<Record<AIRequestType, TurnPassId>> = {
   diary: 'diary',
 };
 
-/** Recorded types the parity comparisons deliberately leave out. */
-export const DRAINER_TYPES: AIRequestType[] = ['milestoneSelect'];
-
 /** The dock's destinations, as every recorded router prompt lists them. */
 export const PARITY_DESTINATIONS = ['Far Bank', 'The Common Green'];
 

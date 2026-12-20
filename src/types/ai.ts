@@ -209,10 +209,8 @@ export interface AITurnResult {
   /** The ids of the entities the player hid when this turn's narration was requested, which the narration naming
    *  does not make participants. Absent when none were, and on saves written before the field. */
   hiddenEntityIds?: string[];
-  /** How much the story turns on this turn, 1-3, as judged once by the memory selector when the digest
-   *  aged in. Ranks the digest band so a pivotal moment outbids a topical one. The scale is model-
-   *  relative, so consumers rank-normalize it rather than reading it directly. Absent on pre-weight
-   *  saves and whenever the model omitted a rating (~1 in 5) — absent means neutral, never zero. */
+  /** How much the story turns on this turn, 1-3: a weight stored by an older save, or set by a player
+   *  rewrite. Ranks the digest band, so consumers rank-normalize it. Absent means neutral, never zero. */
   importance?: number;
   /** Lazily-generated per-character diary: character name → that character's first-person entry about
    *  this turn. Written for each participant as turns age out; a character's full diary is these across

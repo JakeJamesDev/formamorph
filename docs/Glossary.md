@@ -61,8 +61,8 @@ The words Formamorph uses, and what each one means. Each term links the page tha
 | [Story-Invented Entity](Entities#entities-the-story-invents) | An entity the story names during the game that no author wrote. It joins the scene for that playthrough. |
 | [Memory](Memory) | What the story keeps from older turns. Recent turns go to the AI word for word; older ones go as short memories. |
 | [Memory Summaries](Memory#memory-settings) | The setting that condenses older turns into memories |
-| [Let Go](Memory#why-memory-exists) | A memory the story judged not worth sending. It stays in the list, struck through. |
-| [Pinned Memory](Memory#how-to-pin-or-forget-a-memory) | A memory you made the story keep. **Forget This Memory** does the opposite. |
+| [Let Go](Memory#why-memory-exists) | A memory you forgot. It stays in the list, struck through, and the story never sends it. |
+| [Pinned Memory](Memory#how-to-pin-or-forget-a-memory) | A memory the story keeps in when room runs short. **Forget This Memory** leaves one out for good. |
 | [Limit Memories](Memory#memory-settings) | The setting for the most memories one turn sends to the AI |
 | [Memory Priority](Memory#memory-settings) | Splits the memories sent between the newest ones and the older ones closest to your action |
 | [Scene Recall](Memory#memory-settings) | Sends a past scene word for word when your action goes back to it |

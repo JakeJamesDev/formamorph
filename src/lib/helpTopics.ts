@@ -196,7 +196,7 @@ Memories need **Memory Summaries**, the checkbox below. With it off, the oldest 
     title: 'Memories',
     body: `What the story remembers about earlier turns, and the place to change it.
 
-The story keeps your recent turns word for word and carries older turns as short memories. It prunes memories on purpose. Faded, struck-through lines are the ones it let go.
+The story keeps your recent turns word for word and carries older turns as short memories. Every memory stays until you forget it. Faded, struck-through lines are the ones you forgot.
 
 **What you can do to a memory**
 
@@ -204,9 +204,9 @@ The story keeps your recent turns word for word and carries older turns as short
 |---|---|
 | **Edit This Memory** | Rewrite a memory in your own words. The story always keeps your version. |
 | **Have the Story Write This Memory Again** | The story summarizes that turn again and shows the new text with the text it replaces. **Keep** stores it with a **Rewritten** badge. **Discard** leaves the memory as it was. |
-| **Pin This Memory** / **Forget This Memory** | Keep a memory the story let go, or let go of one it kept. **Clear the Pin and Let the Story Decide** gives the decision back to the story. |
+| **Pin This Memory** / **Forget This Memory** | Pin keeps a memory in when room runs short. Forget leaves it out for good. **Clear the Pin and Let the Story Decide** gives the decision back to the story. |
 | **Delete This Memory** | Removes a memory. Select the **Deleted** chip, then **Restore This Memory**, to bring it back. |
-| **Add Memory** | Writes a memory for something that never happened in a turn. The story never judges yours. |
+| **Add Memory** | Writes a memory for something that never happened in a turn. The story never leaves yours out. |
 
 **Edits and deletions can be undone.** The story's own summary is always kept under what you write. **Revert to the Original** restores one memory's wording.
 
@@ -239,13 +239,13 @@ Turn **Character Diaries** off, and the diaries your save already has still show
 
 Memories under the **Recent** line still go to the AI word for word. A pin on one of them matters only after it ages out.
 
-**Kept isn't the same as sent.** A kept memory is one the story judged worth carrying, or one you pinned. **Limit Memories**, or a full context, can leave some of them out. **Memory Priority** sets whether the newest ones go to the AI or the ones most relevant to your action.
+**Kept isn't the same as sent.** A kept memory is one you haven't forgotten. **Limit Memories**, or a full context, can leave some of them out. **Memory Priority** sets whether the newest ones go to the AI or the ones most relevant to your action.
 
 | Row | Means |
 |---|---|
 | **Left accent bar** | Sent to the AI last turn |
 | Plain | Kept, but not sent this turn |
-| Struck through | The story let this one go |
+| Struck through | You forgot this one |
 | **Scene** badge | **Scene Recall** sent the memory as its full original prose |
 
 The **Verbatim**, **Summary** and **Held** chips name the form the story has a memory in:

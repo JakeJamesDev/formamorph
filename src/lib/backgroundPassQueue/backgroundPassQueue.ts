@@ -1,16 +1,11 @@
 import type { ChatMessage, RuntimeItem } from '@/types';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
-import { applyDiary, applyDigest, applyImportance, parseTurnContent } from '@/lib/turnDigest';
+import { applyDiary, applyDigest, parseTurnContent } from '@/lib/turnDigest';
 import { sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
 import { isDiaryDeleted, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { cleanDiscoveredDescription } from '@/lib/runtimeCharacters';
 import { cleanItemDescription, dueItemDescriptions, type DescribeItemTarget } from '@/lib/inventory/describe';
-import type { BandTurn } from '@/lib/turnBanding';
 import type { MemoryNarrationFor, ReadingNames, StoredTurn } from '@/lib/coref/mentionMemory';
-import {
-  applyIncrementalVerdict, milestoneCandidates, resolveMilestoneKeep,
-  type IncrementalVerdict, type MemoryPinMap,
-} from '@/lib/milestoneMemory';
 
 /**
  * The Background Pass Queue: runs the silent passes a turn leaves behind while nothing else holds the
@@ -25,21 +20,11 @@ export const RATE_LIMIT_PAUSE_MS = 60_000;
 
 const isRateLimited = (error: unknown) => (error as { status?: unknown } | null)?.status === 429;
 
-export type BackgroundPassKind = 'discover' | 'describeItem' | 'digest' | 'diary' | 'milestone';
-
-/** The selector's verdict as the save stores it. */
-export interface StoredMilestoneSelection {
-  seen: string[];
-  selected: string[] | null;
-}
+export type BackgroundPassKind = 'discover' | 'describeItem' | 'digest' | 'diary';
 
 /** What the queue reads on each tick. */
 export interface QueueSnapshot {
   history: ChatMessage[];
-  /** The turns as the selector reads them: memory overrides applied, deleted memories gone. */
-  effectiveTurns: BandTurn[];
-  milestoneSelection: StoredMilestoneSelection | null;
-  memoryPins: MemoryPinMap;
   /** A turn, a scene render, or other work holds the model, so nothing new starts. */
   busy: boolean;
   concurrent: boolean;
@@ -83,11 +68,6 @@ export interface DiaryTarget extends TurnTarget {
   name: string;
 }
 
-export interface MilestoneRequest {
-  request: TransportRequest;
-  parse: (reply: string) => IncrementalVerdict | null;
-}
-
 /** What the view supplies: the request path, the request builders and the state writers. */
 export interface QueueEnv {
   send(request: TransportRequest): Promise<string>;
@@ -96,9 +76,7 @@ export interface QueueEnv {
   describeItemRequest(target: DescribeItemTarget): TransportRequest;
   /** Built when the pass starts, so it reads the entity text a discover just wrote. */
   diaryRequest(target: DiaryTarget): TransportRequest;
-  milestoneRequest(kept: string[], fresh: string[], attachTurnId: string): MilestoneRequest;
   setHistory(update: (prev: ChatMessage[]) => ChatMessage[]): void;
-  setMilestoneSelection(selection: StoredMilestoneSelection | null): void;
   /** Adds the described character to the save's discovered entities. */
   addDiscovered(target: DiscoverTarget, description: string): void;
   /** Sets the runtime item's description unless it already has one (Q144). */
@@ -128,7 +106,6 @@ export interface BackgroundPassQueue {
 /** The writes one pass may make, guarded by the queue. */
 interface PassWriter {
   history(update: (prev: ChatMessage[]) => ChatMessage[]): void;
-  selection(selection: StoredMilestoneSelection | null): void;
   discovered(target: DiscoverTarget, description: string): void;
   itemDescribed(target: DescribeItemTarget, description: string): void;
   /** Whether `history` still holds the narration the pass read. */
@@ -205,42 +182,6 @@ export function digestTarget(history: ChatMessage[], turnId: string): DigestTarg
   return narration.trim() ? targetAt(history, index, turnId, narration) : null;
 }
 
-/** The selector's next run: the selection pruned to live candidates, the kept old ones it shows, and the fresh ones it judges. */
-export function planMilestone(
-  turns: BandTurn[],
-  selection: StoredMilestoneSelection | null,
-  pins: MemoryPinMap,
-): { selection: StoredMilestoneSelection | null; kept: BandTurn[]; fresh: BandTurn[] } {
-  const candidates = milestoneCandidates(turns);
-  if (candidates.length === 0) return { selection, kept: [], fresh: [] };
-  const live = new Set(candidates.map((t) => t.turnId ?? ''));
-  // A rollback took turns away; a re-aging turn is judged fresh.
-  const pruned = selection && selection.seen.some((id) => !live.has(id))
-    ? {
-      seen: selection.seen.filter((id) => live.has(id)),
-      selected: selection.selected === null ? null : selection.selected.filter((id) => live.has(id)),
-    }
-    : selection;
-  const seen = new Set(pruned?.seen ?? []);
-  const fresh = candidates.filter((t) => t.turnId && !seen.has(t.turnId));
-  const old = candidates.filter((t) => t.turnId && seen.has(t.turnId));
-  const keptIds = resolveMilestoneKeep(
-    old,
-    pruned ? { seen, selected: pruned.selected === null ? null : new Set(pruned.selected) } : null,
-    pins,
-  );
-  return { selection: pruned, kept: old.filter((t) => keptIds.has(t.turnId!)), fresh };
-}
-
-function latestTurn(history: ChatMessage[]): { turnId: string; narration: string } | null {
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].role !== 'assistant') continue;
-    const turn = parseTurnContent(history[i].content);
-    return turn?.turnId ? { turnId: turn.turnId, narration: turn.narration ?? '' } : null;
-  }
-  return null;
-}
-
 function narrationOf(history: ChatMessage[], turnId: string): string | undefined {
   for (const message of history) {
     if (message.role !== 'assistant') continue;
@@ -310,11 +251,8 @@ export function dueDiaries(history: ChatMessage[], readingNames?: ReadingNames, 
   return due;
 }
 
-/**
- * The due passes in serial priority order: discover, describeItem, digest, diary, then the milestone once no digest is due.
- * `prune` is the selection without verdicts on turns that left, when nothing fresh carries it.
- */
-function dueItems(snapshot: QueueSnapshot, env: QueueEnv): { items: DueItem[]; prune: StoredMilestoneSelection | null } {
+/** The due passes in serial priority order: discover, describeItem, digest, diary. */
+function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
   const items: DueItem[] = [];
   if (snapshot.describeCharacters) {
     const known = [...snapshot.entityNames, ...snapshot.suppressedNames];
@@ -395,47 +333,7 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): { items: DueItem[]; p
       });
     }
   }
-  if (!snapshot.memoryDigests || digests.length > 0) return { items, prune: null }; // the selector reads every digest
-  const latest = latestTurn(snapshot.history);
-  if (!latest) return { items, prune: null };
-  const plan = planMilestone(snapshot.effectiveTurns, snapshot.milestoneSelection, snapshot.memoryPins);
-  if (plan.fresh.length === 0) {
-    return { items, prune: plan.selection !== snapshot.milestoneSelection ? plan.selection : null };
-  }
-  items.push({
-    kind: 'milestone',
-    key: 'milestone',
-    turnId: latest.turnId,
-    narration: latest.narration,
-    signature: JSON.stringify([latest.narration, plan.fresh.map((t) => t.turnId)]),
-    prepare: () => {
-      const keptIds = plan.kept.map((t) => t.turnId!);
-      const freshIds = plan.fresh.map((t) => t.turnId!);
-      const { request, parse } = env.milestoneRequest(
-        plan.kept.map((t) => (t.summary ?? '').trim()),
-        plan.fresh.map((t) => (t.summary ?? '').trim()),
-        latest.turnId,
-      );
-      return {
-        request,
-        apply: (reply, write) => {
-          if (!reply) return false;
-          // A malformed reply keeps every fresh entry: fail-safe, never fail-drop.
-          const verdict = parse(reply);
-          if (verdict && verdict.weights.size > 0) {
-            const byTurnId = new Map<string, number>();
-            verdict.weights.forEach((weight, i) => {
-              if (freshIds[i]) byTurnId.set(freshIds[i], weight);
-            });
-            write.history((prev) => (write.isCurrent(prev) ? applyImportance(prev, byTurnId) : prev));
-          }
-          write.selection(applyIncrementalVerdict(plan.selection, keptIds, freshIds, verdict));
-          return true;
-        },
-      };
-    },
-  });
-  return { items, prune: null };
+  return items;
 }
 
 /** Creates an idle queue; it ticks on every {@link BackgroundPassQueue.update} and after every pass ends. */
@@ -493,7 +391,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
         else if (!snapshot || !isCurrent(snapshot.history)) outcome = 'dropped';
         else {
           const write: PassWriter = {
-            history: writeHistory, selection: env.setMilestoneSelection, discovered: env.addDiscovered,
+            history: writeHistory, discovered: env.addDiscovered,
             itemDescribed: env.describeItem, isCurrent,
           };
           outcome = prepared.apply((reply ?? '').trim(), write) ? 'applied' : 'setAside';
@@ -529,8 +427,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       return;
     }
     if (pause) return;
-    const { items: due, prune } = dueItems(snapshot, env);
-    if (prune) env.setMilestoneSelection(prune);
+    const due = dueItems(snapshot, env);
     if (!snapshot.concurrent && runningItems.size > 0) return;
     const dueKeys = new Set(due.map((item) => item.key));
     for (const key of applied.keys()) if (!dueKeys.has(key)) applied.delete(key);

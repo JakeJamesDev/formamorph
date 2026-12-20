@@ -1582,7 +1582,6 @@
   },
   "backgroundPass": {
     "digest": "Summarizing turn…",
-    "milestone": "Selecting memories…",
     "diary": "Writing diary…",
     "discover": "Describing character…",
     "describeItem": "Describing item…"
@@ -4206,7 +4205,7 @@
         "info": "True for a memory listed under Custom: one the player wrote or a script pinned"
       },
       "kept": {
-        "info": "True when the story keeps the memory, though recall can still leave it out of a turn"
+        "info": "True unless the memory is forgotten, though it can still be left out of a turn"
       },
       "inContext": {
         "info": "True when the memory went to the AI on the last turn"

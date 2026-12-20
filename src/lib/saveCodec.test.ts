@@ -23,6 +23,7 @@ import { readIn, STATE_FIELDS, type ProviderValue } from '@/test/saveFixtures/va
 import { BASE_WORLD, loadArgsOf } from '@/test/saveFixtures/worlds';
 import { traitRows } from '@/test/traitRows';
 import type { GameState, LogEntry, PlayerStat, RuntimeItem, SaveRecord, World } from '@/types';
+import { scriptMemoriesFrom } from '@/lib/playReads';
 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
@@ -55,7 +56,6 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
     memoryPins: p.memoryPins ?? {},
     entityVisualPreference: p.entityVisualPreference ?? {},
     personaRef: p.personaRef,
-    milestoneSelection: p.milestoneSelection ?? null,
     turnTextEdits: p.turnTextEdits ?? {},
     memoryNotes: p.memoryNotes ?? [],
     sceneImages: p.sceneImages ?? {},
@@ -342,6 +342,36 @@ describe('the Save Codec round-trips a playthrough', () => {
     const { playthrough } = await decodeSave(record, saveWorldOf(BASE_WORLD, true), noFlatten);
     const read = playthrough?.state.fullMessageHistory?.map((message) => parseTurnContent(message.content)?.hiddenEntityIds);
     expect(read).toEqual([undefined, ['keeper']]);
+  });
+
+  it("drops a save's stored selection: its let-go memories return, and its pins, notes and edits survive", async () => {
+    const turn = (turnId: string) => [
+      { role: 'user' as const, content: 'I wait.' },
+      { role: 'assistant' as const, content: serializeTurnContent({ narration: 'Tide.', choices: [], stat_changes: [], turnId, summary: `Digest ${turnId}.` }) },
+    ];
+    const fullMessageHistory = ['t1', 't2', 't3', 't4'].flatMap(turn);
+    const { record } = writtenParts({ ...FULL_PLAYTHROUGH, fullMessageHistory }, { ...manual, id: 'old', name: 'Old' });
+    const pins = { t1: 'keep', t3: 'drop' } as const;
+    const textEdits = { t2: { memory: { text: 'The tide turned.', source: 'player' as const } } };
+    const notes = [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }];
+    const old = {
+      ...record, memoryPins: pins, turnTextEdits: textEdits, memoryNotes: notes,
+      milestoneSelection: { seen: ['t1', 't2', 't3', 't4'], selected: ['t1'] },
+    } as SaveRecord;
+
+    const { playthrough } = await decodeSave(old, saveWorldOf(BASE_WORLD, true), noFlatten);
+    if (!playthrough) throw new Error('the record did not decode');
+    expect(playthrough.perSave).not.toHaveProperty('milestoneSelection');
+    expect(playthrough.perSave).toMatchObject({ memoryPins: pins, turnTextEdits: textEdits, memoryNotes: notes });
+
+    const memories = scriptMemoriesFrom(
+      playthrough.state.fullMessageHistory ?? [],
+      { pins: playthrough.perSave.memoryPins, textEdits: playthrough.perSave.turnTextEdits, notes: playthrough.perSave.memoryNotes },
+      { contextMemoryIds: [], rehydratedMemoryIds: [] }, 0, undefined,
+    );
+    const kept = Object.fromEntries(memories.filter((m) => !m.custom).map((m) => [m.id, m.kept]));
+    expect(kept).toEqual({ t1: true, t2: true, t3: false, t4: true });
+    expect(memories.find((m) => m.id === 't2')?.text).toBe('The tide turned.');
   });
 
   it('writes a playthrough that sets every field, decodes it, and reads back what it wrote', async () => {

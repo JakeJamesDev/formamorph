@@ -38,7 +38,7 @@ export interface BandTurn {
   gameText: string;
   summary?: string;
   entities?: string[]; // participants recorded on this turn (drives entity-based rehydration)
-  importance?: number; // 1-3, the selector's write-time judgment; model-relative, so ranked not read
+  importance?: number; // 1-3, a stored weight; ranked, not read
   timeDelta?: number; // in-world hours this turn consumed (lib/gameClock); absent = the flat hour
   clockOffset?: number; // signed clock edits this turn absorbed; absent = none
 }
@@ -53,7 +53,7 @@ export interface BandCounts {
   turnsVerbatim: number;
   turnsBanded: number;
   turnsTotal: number;
-  /** Old-band digests removed by milestone selection (0 when selection is off or kept everything). */
+  /** Old-band digests the player forgot. */
   turnsSelectedOut: number;
   /** Digests that the limit or the space left out while relevance ranked them (0 at all Newest, without
    *  scores, or when every digest went in). */
@@ -110,7 +110,7 @@ export const STICKY_BONUS = 1.25;
 export const IMPORTANCE_SPREAD = 1.6;
 
 /** Map raw importance ratings to a multiplier in [1/IMPORTANCE_SPREAD, 1] by rank within the band.
- *  Unrated memories (the model omits ~1 in 5) sit at the neutral midpoint rather than the bottom, so an
+ *  Unrated memories sit at the neutral midpoint rather than the bottom, so an
  *  absent rating never costs a memory its slot. All-equal or all-absent ratings collapse to a flat 1 —
  *  the exact pre-feature ranking. */
 export function importanceFactors(ids: string[], importance: Map<string, number> | null | undefined): Map<string, number> {
@@ -437,9 +437,8 @@ export function buildBandedHistory(args: {
    *  without a stated *now*, models have re-opened a live scene as a fresh arrival and lost standing
    *  frame facts (probed on real failure turns via now-line-probe.mjs). Only rides when a band exists. */
   nowLine?: string;
-  /** Turn ids removed by milestone selection (selection + pins already resolved by the caller — see
-   *  lib/milestoneMemory). Absent/empty = no filtering, the pre-milestone behavior. The caller owns the
-   *  window math so every stage filters the exact same turns regardless of its own floor width. */
+  /** Turn ids the player forgot, resolved by the caller (lib/milestoneMemory). Absent/empty = no filtering.
+   *  The caller owns the window math so every stage filters the exact same turns. */
   milestoneDrop?: Set<string> | null;
   /** Turn ids the player pinned. They leave after every unpinned memory, oldest first, then the opening, then the newest
    *  two; with relevance scores they join the protected memories that never rank out. */
@@ -508,10 +507,7 @@ export function buildBandedHistory(args: {
   const candidates = turns.slice(0, turns.length - floorTaken.length);
   const spaceAfterFloor = budget - floorTokens;
 
-  // 2. Memories — older turns carrying a summary, less the ones the story let go.
-  // Milestone selection: the caller hands in the exact turn ids to remove (recent digests past the
-  // floor always survive by construction — they are never in the drop set). No selection yet = empty
-  // set = keep everything: fail-safe, never fail-drop.
+  // 2. Memories: older turns carrying a summary, less the ones the player forgot.
   let bandTurns = candidates.filter((t) => t.summary && t.summary.trim());
   let turnsSelectedOut = 0;
   if (milestoneDrop && milestoneDrop.size > 0) {

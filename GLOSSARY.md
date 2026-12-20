@@ -29,7 +29,7 @@ The module between the **Request Transport** and the screen that turns streamed 
 _Avoid_: sentence splitter, narration sink, reveal feed
 
 **Background Pass Queue**:
-The module that runs the silent passes a turn leaves behind — discover, digest, diary, milestone — while no turn and no scene render is running. It keeps two dependencies: a milestone waits for every due digest, and a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
+The module that runs the silent passes a turn leaves behind — discover, digest, diary — while no turn and no scene render is running. It keeps one dependency: a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
 _Avoid_: drainer, idle loop, background worker (the embedding batch is not one of these)
 
 **Tool**:

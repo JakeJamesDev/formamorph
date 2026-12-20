@@ -70,7 +70,6 @@ const loadFullEnvelope = async (live: ReturnType<typeof mount>) => {
     live().setPlaceholderRolls({ world: { hair: 'red' } });
     live().setMemoryPins({ 'turn-1': 'keep' });
     live().setEntityVisualPreference({ wren: 'model' });
-    live().setMilestoneSelection({ seen: ['turn-1'], selected: ['turn-1'] });
     live().setTurnTextEdits({ 'turn-1': { memory: { text: 'kept', source: 'player' } } });
     live().setMemoryNotes([{ id: 'note', text: 'a note', anchorTurn: 1 }]);
     live().setSceneImages({ 'turn-1': ['data:image/webp;base64,AA'] });
@@ -94,7 +93,6 @@ const expectNothingCarried = (live: ReturnType<typeof mount>) => {
   expect(live().entityVisualPreference).toEqual({});
   expect(live().entityImageIndex).toEqual({});
   expect(live().locationImageIndex).toEqual({});
-  expect(live().milestoneSelection).toBeNull();
   expect(live().turnTextEdits).toEqual({});
   expect(live().memoryNotes).toEqual([]);
   expect(live().sceneImages).toEqual({});

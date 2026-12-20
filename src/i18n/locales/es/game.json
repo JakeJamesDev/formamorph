@@ -1532,7 +1532,6 @@
   },
   "backgroundPass": {
     "digest": "Resumiendo el turno…",
-    "milestone": "Seleccionando recuerdos…",
     "diary": "Escribiendo el diario…",
     "discover": "Describiendo al personaje…",
     "describeItem": "Describiendo el objeto…"

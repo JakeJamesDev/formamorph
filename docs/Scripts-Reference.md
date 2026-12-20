@@ -1526,7 +1526,7 @@ Each memory in the list has these fields. All are read-only.
 | `text` | The text as the Memory panel shows it, edits included |
 | `name` | The name a script pinned the memory under, or `""` |
 | `custom` | True for a **Custom** memory |
-| `kept` | True when the story keeps the memory. Recall can still leave it out of a turn |
+| `kept` | True unless the memory is forgotten. A kept memory can still be left out of a turn |
 | `inContext` | True when the memory went to the AI on the last turn |
 | `pinned` | True when the memory is pinned to stay |
 | `forgotten` | True when the memory is pinned to go |
@@ -1548,9 +1548,9 @@ Four calls on a memory write the Memory panel's verdicts. The writes apply when 
 // The vault opened, so the story keeps the fact for good.
 if (stats.Keys.value >= 3) memories.pin("The vault under the chapel is open.");
 
-// Pin the newest summary that the story has not kept.
+// Pin the newest summary if it did not go to the AI last turn.
 const last = memories.filter((m) => !m.custom).at(-1);
-if (last && !last.kept) last.pin();
+if (last && !last.inContext) last.pin();
 ```
 
 ### Notes

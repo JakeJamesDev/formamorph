@@ -293,8 +293,6 @@ export interface TurnMaterial {
   subjects?: Partial<Record<TurnPassId, TurnPassSubject[]>>;
   /** The being this request is about, for a fan-out pass. */
   subject?: TurnPassSubject;
-  /** The milestone selector's digests, oldest first: the ones memory already keeps, then the ones to judge. */
-  milestone?: { kept: string[]; fresh: string[] };
 }
 
 /** The values a turn knows before any pass has answered. Everything else is derived mid-run. */

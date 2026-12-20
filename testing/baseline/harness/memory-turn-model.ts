@@ -5,14 +5,12 @@ import path from 'node:path';
 import { defaultNowLinePrompt, defaultRecapUserPrompt, defaultSystemPrompt, defaultThinkingPrompt } from '@/components/game/GamePrompts';
 import { DEFAULT_MAX_TOKENS } from '@/contexts/settingsDefaults';
 import { wearableSlots } from '@/lib/bodies';
-import { planMilestone, type StoredMilestoneSelection } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authoredScene';
 import { chipValues, sceneEntityChipValues } from '@/lib/chipValues/chipValues';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { flattenEnabledBookEntries } from '@/lib/dictionaryUtils';
 import { storySoFar } from '@/lib/formaquestion/storySoFar';
 import { estimateTokens } from '@/lib/memoryUtils';
-import { agedMilestoneCandidates, resolveMilestoneDrop } from '@/lib/milestoneMemory';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { createStatRequest, keyedScene } from '@/lib/statRequest';
 import { buildBandedHistory, historyReserve, parseTurns, type BandTurn } from '@/lib/turnBanding';
@@ -20,10 +18,10 @@ import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { PARITY_PROMPTS, PARITY_SETTINGS, fixture } from '@/lib/turnPipeline/parityTestInputs';
 import { buildPlannerBand } from '@/lib/turnPipeline/plannerBand';
 import { planTurn } from '@/lib/turnPipeline/planTurn';
-import { milestoneSelectPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnPassRequest, type TurnPlanInput, type TurnSettings } from '@/lib/turnPipeline/turnPlan';
 import { runTurn } from '@/lib/turnPipeline/turnRunner';
 import { migrateWorld } from '@/lib/version';
+import { frozenDrop, frozenPassRequest, frozenPlan, type FrozenSelection } from './memory-frozen-selector';
 import { FLOOR } from './memory-story';
 import type { AIRequestType, ChatMessage } from '@/types';
 
@@ -177,7 +175,7 @@ export interface Config extends Shape {
   arm: Arm;
   story: number;
   /** Real verdicts over the turns before, in place of the simulated ones. */
-  selection?: StoredMilestoneSelection;
+  selection?: FrozenSelection;
 }
 export interface Sent { type: AIRequestType; text: string; outChars: number; cachedChars: number; rest: string; request: TurnPassRequest }
 export interface Turn { sent: Sent[]; overflow: boolean; selectorOver: boolean; riding: number; storyChars: number; judgedOld: number }
@@ -196,7 +194,7 @@ function draw(story: number, turn: number): number {
 const keptAtAge = (c: Config, i: number, age: number) => i === 0 || draw(c.story, i) >= c.rate || age < c.lag;
 
 /** The stored selection once every turn of `turns` is judged. */
-function selectionAt(turns: BandTurn[], c: Config): StoredMilestoneSelection {
+function selectionAt(turns: BandTurn[], c: Config): FrozenSelection {
   const seen = turns.map((t) => t.turnId!);
   return { seen, selected: seen.filter((_, i) => keptAtAge(c, i, turns.length - 1 - i)) };
 }
@@ -228,14 +226,12 @@ function planInput(world: World, action: string, precall: boolean): TurnPlanInpu
 }
 
 /** The selector's plan and request over `turns`, the last of which just finished. */
-export function selectorTurn(world: World, turns: BandTurn[], selection: StoredMilestoneSelection) {
-  const plan = planMilestone(turns, selection, {});
+export function selectorTurn(world: World, turns: BandTurn[], selection: FrozenSelection) {
+  const plan = frozenPlan(turns, selection);
   const [kept, fresh] = [plan.kept, plan.fresh].map((list) => list.map((t) => t.summary!.trim()));
   if (fresh.length !== 1) throw new Error(`turn ${turns.length - 1} judged ${fresh.length} digests`);
   const turnId = turns[turns.length - 1].turnId!;
-  const request = milestoneSelectPass.buildRequest(planInput(world, '', false), {
-    ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId, baseCtx: world.ctx, destinations: [] }), milestone: { kept, fresh },
-  });
+  const request = frozenPassRequest(kept, fresh, turnId, world.ctx('<PERSONA|name>') ?? '');
   return { plan, request };
 }
 
@@ -254,8 +250,7 @@ export async function buildTurn(world: World, c: Config, n: number): Promise<Tur
   const { scene } = world;
   const input = planInput(world, action, c.precall);
   const selection = c.selection ?? selectionAt(past, c);
-  const drop = c.arm === 'keep' ? null
-    : resolveMilestoneDrop(agedMilestoneCandidates(past, FLOOR), { seen: new Set(selection.seen), selected: new Set(selection.selected) }, {});
+  const drop = c.arm === 'keep' ? null : frozenDrop(past, selection, FLOOR).drop;
   const system = world.narration(`${storyKey(c)}/${n}`, action, history.slice(0, n * 2));
   const band = buildBandedHistory({
     turns: past, contextWindow: c.window, promptTokens: estimateTokens(system.length), ...historyReserve(!!c.hosted, DEFAULT_MAX_TOKENS),

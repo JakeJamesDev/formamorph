@@ -54,7 +54,7 @@ export interface SnapshotMoment {
 
 /** The per-save slices a save writes beside its states. */
 const PER_SAVE_SLICES = [
-  'runtimeDictionaries', 'memoryPins', 'entityVisualPreference', 'personaRef', 'milestoneSelection', 'turnTextEdits', 'memoryNotes',
+  'runtimeDictionaries', 'memoryPins', 'entityVisualPreference', 'personaRef', 'turnTextEdits', 'memoryNotes',
   'sceneImages', 'actionAttachments', 'scriptTells', 'mentionReadings', 'mentionCorrections', 'sentActions', 'actionList', 'openingAction',
   'drawnOpening',
 ] as const satisfies readonly (keyof PlaythroughState)[];
@@ -370,7 +370,6 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(Object.keys(p.memoryPins).length ? { memoryPins: p.memoryPins } : {}),
     ...(Object.keys(p.entityVisualPreference).length ? { entityVisualPreference: p.entityVisualPreference } : {}),
     ...(p.personaRef ? { persona: p.personaRef } : {}),
-    ...(p.milestoneSelection ? { milestoneSelection: p.milestoneSelection } : {}),
     ...(Object.keys(p.turnTextEdits).length ? { turnTextEdits: p.turnTextEdits } : {}),
     ...(p.memoryNotes.length ? { memoryNotes: p.memoryNotes } : {}),
     ...(keepSceneImages && Object.keys(p.sceneImages).length ? { sceneImages: p.sceneImages } : {}),
@@ -471,10 +470,9 @@ export type LoadNotice =
   | { kind: 'rawLoadFailed'; error: unknown };
 
 /** The per-save values a load sets, each at its default when the save holds none. */
-export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries' | 'milestoneSelection'> {
+export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries'> {
   /** Null when the save holds none: the playthrough keeps the dictionaries it has. */
   runtimeDictionaries: Dictionary[] | null;
-  milestoneSelection: NonNullable<SaveRecord['milestoneSelection']> | null;
   carriedSupporterCopy: SupporterCopyMarker | null;
   entityImageIndex: Record<string, number>;
   locationImageIndex: Record<string, number>;
@@ -618,7 +616,6 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       entityImageIndex: {},
       locationImageIndex: {},
       personaRef: persona,
-      milestoneSelection: migrated.milestoneSelection ?? null,
       turnTextEdits: migrated.turnTextEdits ?? {},
       memoryNotes: migrated.memoryNotes ?? [],
       sceneImages: migrated.sceneImages ?? {},
@@ -658,7 +655,6 @@ function legacyPerSave(record: unknown, state: GameState): LoadedPerSave {
     entityImageIndex: {},
     locationImageIndex: {},
     personaRef: undefined,
-    milestoneSelection: null,
     turnTextEdits: {},
     memoryNotes: [],
     sceneImages: {},

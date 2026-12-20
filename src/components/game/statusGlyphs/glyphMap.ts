@@ -114,7 +114,6 @@ export const WAITING_FOR_ANSWER_STATUS: { readonly label: string; glyph: StatusG
 /** Each background pass's label and glyph, in display precedence: the first running pass shows. */
 export const BACKGROUND_PASS_STATUS: Record<BackgroundPassKind, { readonly label: string; glyph: StatusGlyphKey }> = {
   digest: { get label() { return i18n.t(($) => $.game.backgroundPass.digest); }, glyph: REQUEST_STATUS.summary.glyph },
-  milestone: { get label() { return i18n.t(($) => $.game.backgroundPass.milestone); }, glyph: REQUEST_STATUS.milestoneSelect.glyph },
   diary: { get label() { return i18n.t(($) => $.game.backgroundPass.diary); }, glyph: REQUEST_STATUS.diary.glyph },
   discover: { get label() { return i18n.t(($) => $.game.backgroundPass.discover); }, glyph: REQUEST_STATUS.discoverEntity.glyph },
   describeItem: { get label() { return i18n.t(($) => $.game.backgroundPass.describeItem); }, glyph: REQUEST_STATUS.inventory.glyph },

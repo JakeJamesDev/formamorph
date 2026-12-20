@@ -390,7 +390,6 @@
     "personaRef": {
       "$undefined": true
     },
-    "milestoneSelection": null,
     "turnTextEdits": {},
     "memoryNotes": []
   },

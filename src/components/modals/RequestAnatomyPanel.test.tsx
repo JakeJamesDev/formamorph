@@ -197,7 +197,8 @@ describe('RequestAnatomyPanel preview', () => {
   });
 
   it('draws a hub for every prompt in the rail', () => {
-    for (const tab of allGroupedTabs()) {
+    // No request sends the Milestone prompt, so it has no hub.
+    for (const tab of allGroupedTabs().filter((tab) => tab !== 'milestone')) {
       // The Player Move: Action prompt is sent only while Auto mode applies moves.
       show({ locationAutoApply: tab === 'location' }, tab);
       expect(screen.getAllByText('System Prompt', { selector: 'h3' }).length).toBeGreaterThan(0);

@@ -7,14 +7,13 @@ import { metCheck, strangersInPlay } from '@/lib/presence';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
 import { AiStreamError } from '@/lib/aiRequest/aiStream';
 import { buildBandedHistory, buildVerbatimHistory, parseTurns } from '@/lib/turnBanding';
-import { parseIncrementalMilestoneReply } from '@/lib/milestoneMemory';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import { withItemDescription } from '@/lib/inventory/describe';
 import { collectCandidateEvidence, extractCharacterCandidates } from '@/lib/characterCandidates';
 import { stripQuotedSpeech } from '@/lib/entityMatch';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import {
-  createBackgroundPassQueue, diaryPassInput, MAX_CONCURRENT_PASSES, RATE_LIMIT_PAUSE_MS, dueDiaries, dueDiscoveries, type QueueEnv, type QueueSnapshot, type StoredMilestoneSelection,
+  createBackgroundPassQueue, diaryPassInput, MAX_CONCURRENT_PASSES, RATE_LIMIT_PAUSE_MS, dueDiaries, dueDiscoveries, type QueueEnv, type QueueSnapshot,
 } from './backgroundPassQueue';
 
 /**
@@ -58,7 +57,6 @@ const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   let history = initial;
-  let selection: StoredMilestoneSelection | null = null;
   let session = 0;
   let dirty = false;
   const descriptions = new Map<string, string>();
@@ -79,9 +77,6 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
     }
     queue.update({
       history: rendered,
-      effectiveTurns: parseTurns(rendered),
-      milestoneSelection: selection,
-      memoryPins: {},
       ...gate,
     });
   };
@@ -136,16 +131,8 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
       gate.runtimeItems = withItemDescription(gate.runtimeItems, target.runtimeItemId, description);
       dirty = true;
     },
-    milestoneRequest: (kept, fresh, attachTurnId) => ({
-      request: { type: 'milestoneSelect', systemPrompt: 'SELECT', silent: true, attachTurnId, messages: [{ role: 'user', content: fresh.join('\n') }] },
-      parse: (reply) => parseIncrementalMilestoneReply(reply, kept.length, fresh.length),
-    }),
     setHistory: (update) => {
       history = update(history);
-      dirty = true;
-    },
-    setMilestoneSelection: (next) => {
-      selection = next;
       dirty = true;
     },
     session: () => session,
@@ -171,7 +158,6 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
     summaryOf: (id: string) => history
       .map((m) => (m.role === 'assistant' ? parseTurnContent(m.content) : null))
       .find((t) => t?.turnId === id)?.summary,
-    selection: () => selection,
     /** A history change the queue did not make. */
     replaceHistory: (next: ChatMessage[]) => {
       history = next;
@@ -187,7 +173,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
 }
 
 describe('serial mode', () => {
-  it('runs one pass at a time: digests oldest first, then the milestone', async () => {
+  it('runs one pass at a time, digests oldest first, and starts no memory pass after the last', async () => {
     const h = host(historyOf({ id: 't1' }, { id: 't2' }, { id: 't3' }));
     h.render();
     expect(h.targets()).toEqual(['summary:t1']);
@@ -195,7 +181,8 @@ describe('serial mode', () => {
     expect(h.targets()).toEqual(['summary:t1', 'summary:t2']);
     await h.sent[1].answer('Second.');
     await h.sent[2].answer('Third.');
-    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'summary:t3', 'milestoneSelect:t3']);
+    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'summary:t3']);
+    expect(h.queue.running().size).toBe(0);
     expect([h.summaryOf('t1'), h.summaryOf('t2'), h.summaryOf('t3')]).toEqual(['First.', 'Second.', 'Third.']);
   });
 
@@ -205,13 +192,12 @@ describe('serial mode', () => {
     h.queue.subscribe(() => seen.push([...h.queue.running()]));
     h.render();
     await h.sent[0].answer('First.');
-    await h.sent[1].answer('Keep: 1');
-    expect(seen).toEqual([['digest'], [], ['milestone'], []]);
+    expect(seen).toEqual([['digest'], []]);
   });
 });
 
 describe('concurrent mode', () => {
-  it('starts every due digest together and holds the milestone until they are written', async () => {
+  it('starts every due digest together and nothing after they are written', async () => {
     const h = host(historyOf({ id: 't1' }, { id: 't2' }, { id: 't3' }), { concurrent: true });
     h.render();
     expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'summary:t3']);
@@ -219,7 +205,8 @@ describe('concurrent mode', () => {
     await h.sent[0].answer('First.');
     expect(h.targets()).toHaveLength(3);
     await h.sent[2].answer('Third.');
-    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'summary:t3', 'milestoneSelect:t3']);
+    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'summary:t3']);
+    expect(h.queue.running().size).toBe(0);
   });
 
   it('does not resend an applied pass when a render lags behind its write', async () => {
@@ -231,7 +218,7 @@ describe('concurrent mode', () => {
     h.renderWith(firstWriteOnly);
     expect(h.targets()).toEqual(['summary:t1', 'summary:t2']);
     await h.settle();
-    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'milestoneSelect:t2']);
+    expect(h.targets()).toEqual(['summary:t1', 'summary:t2']);
   });
 
   it('never sends the same pass twice while it runs', async () => {
@@ -313,32 +300,19 @@ describe('due rules', () => {
     expect(h.targets()).toEqual(['summary:t2']);
   });
 
-  it('stores an empty digest, so the turn stops being due and the milestone proceeds', async () => {
+  it('stores an empty digest, so the turn stops being due', async () => {
     const h = host(historyOf({ id: 't1' }, { id: 't2' }));
     h.render();
     await h.sent[0].answer('   ');
     expect(h.summaryOf('t1')).toBe('');
     await h.sent[1].answer('Second.');
-    expect(h.targets()).toEqual(['summary:t1', 'summary:t2', 'milestoneSelect:t2']);
+    expect(h.targets()).toEqual(['summary:t1', 'summary:t2']);
   });
 
-  it('sends the milestone only for fresh candidates', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }, { id: 't2', summary: 'Second.' }));
+  it('sends nothing for a history whose digests are all written', () => {
+    const h = host(historyOf({ id: 't1', summary: 'First.' }, { id: 't2', summary: 'Second.' }), { concurrent: true });
     h.render();
-    await h.sent[0].answer('Keep: 1, 2');
-    expect(h.selection()).toEqual({ seen: ['t1', 't2'], selected: ['t1', 't2'] });
-    h.render();
-    expect(h.sent).toHaveLength(1);
-  });
-
-  it('prunes verdicts on turns that left when nothing is fresh to judge', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }, { id: 't2', summary: 'Second.' }));
-    h.render();
-    await h.sent[0].answer('Keep: 1');
-    h.replaceHistory(historyOf({ id: 't1', summary: 'First.' }));
-    await h.settle();
-    expect(h.selection()).toEqual({ seen: ['t1'], selected: ['t1'] });
-    expect(h.sent).toHaveLength(1);
+    expect(h.sent).toHaveLength(0);
   });
 
   it('sends nothing with Memory Digests off', () => {
@@ -378,14 +352,6 @@ describe('set-aside', () => {
     expect(h.summaryOf('t1')).toBeUndefined();
   });
 
-  it('keeps the milestone waiting while a digest is set aside', async () => {
-    const h = host(historyOf({ id: 't1' }, { id: 't2', summary: 'Second.' }));
-    h.render();
-    await h.sent[0].fail();
-    h.render();
-    expect(h.targets()).toEqual(['summary:t1']);
-  });
-
   it('keeps a failed pass aside across the queue\'s own writes', async () => {
     const h = host(historyOf({ id: 't1' }, { id: 't2' }, { id: 't3' }));
     h.render();
@@ -411,22 +377,6 @@ describe('set-aside', () => {
     h.render();
     expect(h.targets()).toEqual(['summary:t1', 'summary:t1']);
   });
-
-  it('sets an empty milestone reply aside without writing the selection', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }));
-    h.render();
-    await h.sent[0].answer('');
-    h.render();
-    expect(h.selection()).toBeNull();
-    expect(h.sent).toHaveLength(1);
-  });
-
-  it('applies a malformed milestone reply as keep-everything', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }, { id: 't2', summary: 'Second.' }));
-    h.render();
-    await h.sent[0].answer('I would rather describe the weather in great detail than pick a number here.');
-    expect(h.selection()).toEqual({ seen: ['t1', 't2'], selected: ['t1', 't2'] });
-  });
 });
 
 describe('cancel', () => {
@@ -439,14 +389,6 @@ describe('cancel', () => {
     expect(h.summaryOf('t1')).toBeUndefined();
     expect(h.targets()).toEqual(['summary:t1', 'summary:t1']);
     expect(h.sent[1].signal.aborted).toBe(false);
-  });
-
-  it('marks no candidate seen when a milestone is canceled', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }));
-    h.render();
-    h.queue.abort();
-    await h.sent[0].answer('Keep: 1');
-    expect(h.selection()).toBeNull();
   });
 
   it('treats a throw after abort as canceled, not failed', async () => {
@@ -505,23 +447,6 @@ describe('session guard', () => {
     h.gate.busy = false;
     h.render();
     expect(h.sent[1].request.messages[0].content).toContain('Edited narration.');
-  });
-
-  it('drops a milestone whose session changed', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }));
-    h.render();
-    h.newSession();
-    await h.sent[0].answer('Keep: 1');
-    expect(h.selection()).toBeNull();
-  });
-
-  it('drops a milestone whose latest turn was rolled back', async () => {
-    const h = host(historyOf({ id: 't1', summary: 'First.' }, { id: 't2', summary: 'Second.' }));
-    h.render();
-    h.gate.busy = true;
-    h.replaceHistory(historyOf({ id: 't1', summary: 'First.' }));
-    await h.sent[0].answer('Keep: 1, 2');
-    expect(h.selection()).toBeNull();
   });
 });
 
@@ -923,7 +848,7 @@ describe('priority across the kinds', () => {
     expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'inventory', 'summary']);
   });
 
-  it('runs discover, digest, diary, then milestone, one at a time', async () => {
+  it('runs discover, digest, then diary, one at a time, and nothing after', async () => {
     const h = host(
       historyOf({ id: 't1', entities: ['Mira', 'Odette'] }),
       { ...cast, memoryDigests: true, entityNames: ['Odette'] },
@@ -933,8 +858,8 @@ describe('priority across the kinds', () => {
     await h.sent[1].answer('Summary.');
     await h.sent[2].answer('Mira diary.');
     await h.sent[3].answer('Odette diary.');
-    await h.sent[4].answer('Keep: 1');
-    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'summary', 'diary', 'diary', 'milestoneSelect']);
+    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'summary', 'diary', 'diary']);
+    expect(h.queue.running().size).toBe(0);
     expect(h.names().slice(2, 4)).toEqual(['diary:t1:Mira', 'diary:t1:Odette']);
   });
 
@@ -1107,7 +1032,7 @@ describe('foreground jobs', () => {
   });
 
   it('removes a job canceled while waiting, and the passes behind it go on', async () => {
-    const h = host(historyOf({ id: 't1' }));
+    const h = host(historyOf({ id: 't1' }, { id: 't2' }));
     h.render();
     const { state, run } = job();
     const cancel = new AbortController();
@@ -1117,7 +1042,7 @@ describe('foreground jobs', () => {
     expect(h.queue.waiting()).toBe(false);
     await h.sent[0].answer('First.');
     expect(state.started).toBe(0);
-    expect(h.targets()).toEqual(['summary:t1', 'milestoneSelect:t1']);
+    expect(h.targets()).toEqual(['summary:t1', 'summary:t2']);
   });
 
   it('aborts a job canceled while running and frees the queue', async () => {
@@ -1297,14 +1222,13 @@ describe('Character Mentions', () => {
     const h = host(historyOf({ id: 't1', narration: NARRATION, entities: ['Odile'] }), { ...memory, ...mentions });
     h.render();
     for (let i = 0; i < 4 && h.sent[i]; i++) {
-      const reply = h.sent[i].request.type === 'milestoneSelect' ? '1' : 'She [Odile] left; she [a hooded woman] smiled.';
-      await h.sent[i].answer(reply);
+      await h.sent[i].answer('She [Odile] left; she [a hooded woman] smiled.');
     }
     expect(h.sent.map((s) => s.request.type)).toEqual(expect.arrayContaining(['summary', 'diary']));
     // The narration each pass reads; a diary's subject line carries the true name, as a name-based one does.
     const narrationRead = (s: { request: TransportRequest }) =>
       String(s.request.messages[s.request.type === 'diary' ? 1 : 0].content);
-    const read = h.sent.filter((s) => s.request.type !== 'milestoneSelect').map(narrationRead).join('\n');
+    const read = h.sent.map(narrationRead).join('\n');
     expect(read).toContain('[a hooded woman]');
     expect(read).not.toContain('Sabine');
     // Display, read-aloud, choices, exports and the Narration Stream read the stored turn.

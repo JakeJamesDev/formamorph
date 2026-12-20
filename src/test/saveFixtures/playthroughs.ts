@@ -66,7 +66,6 @@ export interface Playthrough {
   memoryPins?: Record<string, 'keep' | 'drop'>;
   entityVisualPreference?: EntityVisualPreference;
   personaRef?: PersonaRef;
-  milestoneSelection?: { seen: string[]; selected: string[] | null };
   turnTextEdits?: TurnTextEdits;
   memoryNotes?: MemoryNote[];
   sceneImages?: Record<string, string[]>;
@@ -149,7 +148,6 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   memoryPins: { 'turn-1': 'keep' },
   entityVisualPreference: { wren: 'image' },
   personaRef: { source: 'world', entityId: 'wren' },
-  milestoneSelection: { seen: ['turn-1'], selected: ['turn-1'] },
   turnTextEdits: { 'turn-1': { memory: { text: 'The tide was high.', source: 'player' } } },
   memoryNotes: [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }],
   sceneImages: { 'turn-1': [NO_BYTES] },

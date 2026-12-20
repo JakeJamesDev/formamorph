@@ -684,20 +684,14 @@ export interface SaveObject {
    *  (one shared value across every World chip); `unique` keys by placement id (a per-spot value). Written
    *  lazily on first resolution; absent ⇒ nothing rolled yet. Variables need no roll. */
   placeholderRolls?: PlaceholderRolls;
-  /** v2.x milestone memory: the player's memory pins, keyed by turn id — 'keep' force-holds that turn's
-   *  digest in long-term memory, 'drop' force-removes it. Absent (or empty) on older saves ⇒ no pins;
-   *  the AI selection itself is derived state and is never persisted. */
+  /** The player's memory pins, keyed by turn id: 'keep' protects that turn's memory from trimming, 'drop'
+   *  forgets it. Absent (or empty) ⇒ no pins. */
   memoryPins?: Record<string, 'keep' | 'drop'>;
   /** Which of an entity's two pictures the player would rather look at, keyed by entity id. Only set for
    *  entities carrying both an image and a 3D model, and only where the player asked; an entity with no
    *  entry falls back to the image. A viewing preference rather than story state, so it sits on the
    *  envelope beside the memory maps and does not rewind with an undo. */
   entityVisualPreference?: EntityVisualPreference;
-  /** v2.x incremental milestone memory: the selector's accumulated verdicts — which candidate turn
-   *  ids it has judged (`seen`) and which of those it kept (`selected`; null = a legacy malformed
-   *  full-vote, treated as keep-everything-seen). Absent on older saves ⇒ the loaded history is
-   *  judged fresh in one incremental batch. */
-  milestoneSelection?: { seen: string[]; selected: string[] | null };
   /** The player's changes to AI-written turn text (lib/turnTextEdits), keyed by turn id or written memory id.
    *  The turn's own text is never overwritten, so clearing a change restores the original. Absent ⇒ none. */
   turnTextEdits?: TurnTextEdits;

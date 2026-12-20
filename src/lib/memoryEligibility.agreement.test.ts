@@ -11,9 +11,9 @@ const turns: BandTurn[] = Array.from({ length: 10 }, (_, i) => ({
 const memoryOf = (text: string) => [...text.matchAll(/Digest\d+\./g)].map((m) => m[0]);
 
 describe('which memories are eligible', () => {
-  // t3 forgotten by the player, t5 pinned; the selector's verdict is still in force until it is removed.
+  // t3 forgotten by the player, t5 pinned.
   const pins = { t3: 'drop', t5: 'keep' } as const;
-  const { drop, pinned } = memoryEligibility(agedMilestoneCandidates(turns, FLOOR), null, pins);
+  const { drop, pinned } = memoryEligibility(agedMilestoneCandidates(turns, FLOOR), pins);
 
   it('marks the forgotten memory out and the pinned one held', () => {
     expect([...drop]).toEqual(['t3']);

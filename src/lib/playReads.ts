@@ -385,11 +385,11 @@ export const settleWorldFrom = (
 /** The Memory panel's rows as a script's `memories` reads them. */
 export function scriptMemoriesFrom(
   history: ChatMessage[], { pins, textEdits, notes }: MemoryFields,
-  state: Pick<PlayState, 'milestoneSelection' | 'contextMemoryIds' | 'rehydratedMemoryIds'>,
+  state: Pick<PlayState, 'contextMemoryIds' | 'rehydratedMemoryIds'>,
   verbatimTurns: number, calendar: WorldCalendar | undefined,
 ): SandboxMemory[] {
   return scriptMemories(buildMemoryLedger({
-    history, overrides: { textEdits, notes }, pins, selection: state.milestoneSelection, verbatimFloor: verbatimTurns,
+    history, overrides: { textEdits, notes }, pins, verbatimFloor: verbatimTurns,
     context: { bandIds: state.contextMemoryIds, rehydratedIds: state.rehydratedMemoryIds },
   }), history, calendar);
 }

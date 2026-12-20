@@ -102,8 +102,6 @@ export interface PlaythroughState {
   entityVisualPreference: EntityVisualPreference;
   /** Who the player plays; undo leaves it. */
   personaRef: PersonaRef | undefined;
-  /** The milestone verdicts: the turn ids judged and the ones kept (`selected` null keeps everything). */
-  milestoneSelection: { seen: string[]; selected: string[] | null } | null;
   /** The player's changes to AI-written turn text; the turn's own text stays as written. */
   turnTextEdits: TurnTextEdits;
   memoryNotes: MemoryNote[];
@@ -209,7 +207,6 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   memoryPins: {},
   entityVisualPreference: {},
   personaRef: undefined,
-  milestoneSelection: null,
   turnTextEdits: {},
   memoryNotes: [],
   sceneImages: {},

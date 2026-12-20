@@ -1,85 +1,94 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { planMilestone, type StoredMilestoneSelection } from '@/lib/backgroundPassQueue/backgroundPassQueue';
-import { agedMilestoneCandidates, applyIncrementalVerdict as appApply, parseIncrementalMilestoneReply as appParse, resolveMilestoneDrop } from '@/lib/milestoneMemory';
-import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
-import type { BandTurn } from '@/lib/turnBanding';
-import { PARITY_PROMPTS, PARITY_SETTINGS } from '@/lib/turnPipeline/parityTestInputs';
-import { milestoneSelectPass } from '@/lib/turnPipeline/turnPasses';
-import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
-import {
-  applyIncrementalVerdict, frozenDrop, frozenPlan, frozenRequest, parseIncrementalMilestoneReply, type FrozenSelection, type Pins,
-} from './memory-frozen-selector';
-import { FLOOR, bandTurn } from './memory-story';
+import { applyIncrementalVerdict, frozenRequest, parseIncrementalMilestoneReply } from './memory-frozen-selector';
 
-const input: TurnPlanInput = {
-  action: '', isGameStarted: true, destinationCount: 1, locationCount: 1, hasCurrentLocation: true,
-  settings: { ...PARITY_SETTINGS, stripLinksAndImages: true }, prompts: PARITY_PROMPTS,
-};
-/** The app's own request for the pass. */
-function appRequest(kept: string[], fresh: string[], personaName = '') {
-  const { systemPrompt, messages, maxTokens } = milestoneSelectPass.buildRequest(input, {
-    ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId: 't', baseCtx: { '<PERSONA|name>': personaName }, destinations: [] }),
-    milestone: { kept, fresh },
-  });
-  return { system: systemPrompt, user: String(messages[0].content), maxTokens, temperature: PROMPT_SAMPLER_PINS.milestoneSelect!.temperature };
-}
-
-const SUMMARIES = [
-  'You arrive at the mill.', 'You borrow **nine** silver.\n\n\n\nJoss nods.', 'Nothing much.', '', 'You lend Pell a [map](http://x.y/z).', '  You hide the key.  ',
-  'You repay Joss.', 'Rain falls.', 'You read "a, b = 3" on a sign; 5 of 7.', '![art](http://x.y/a.png) You meet Dorn.', 'You leave.', 'You return.',
-];
-/** Replies of every shape the parser meets, by turn. */
-const REPLIES = [
-  'Keep: none', 'Keep: 2\nForget: none\nWeight: 2=3', 'Keep: none\nForget: none\nWeight: none', '', 'I could not decide which of these moments really matter to the story.',
-  'Keep: 5, because it matters. Forget: 2 replaced by 5', 'Forget: 1 replaced by 3', '4', 'none', 'Keep: 4\nForget: 2 -> 4\nWeight: 4=1', 'Keep: 99', 'Keep: 3\nForget: 1',
-];
-
-describe('the frozen selector against the app\'s', () => {
-  it.each([['no pins', {}], ['pins', { t1: 'drop', t2: 'keep' }]] as Array<[string, Pins]>)('sends the same requests and lets go of the same memories over a story, with %s', (_, pins) => {
-    const turns: BandTurn[] = [];
-    let app: StoredMilestoneSelection | null = null;
-    let frozen: FrozenSelection | null = null;
-    let sent = 0;
-    const seenReplies = { dropped: 0, forgot: 0, malformed: 0 };
-    for (let i = 0; i < 36; i++) {
-      // A rollback takes turns away, and the story goes on from there.
-      if (i === 20) turns.length = 15;
-      turns.push(bandTurn(i, `I act ${i}.`, `Narration ${i}.`, SUMMARIES[i % SUMMARIES.length]));
-      const [a, f] = [planMilestone(turns, app, pins), frozenPlan(turns, frozen, pins)];
-      expect(f).toEqual(a);
-      if (a.fresh.length) {
-        const texts = [a.kept, a.fresh].map((list) => list.map((t) => t.summary!.trim()));
-        expect(JSON.stringify(frozenRequest(texts[0], texts[1]))).toBe(JSON.stringify(appRequest(texts[0], texts[1])));
-        sent++;
-        const reply = REPLIES[(i * 7) % REPLIES.length].replace(/^Keep: [45]/, `Keep: ${a.kept.length + 1}`).replace(/(replaced by|->) \d+/, `$1 ${a.kept.length + 1}`);
-        const verdicts = [appParse(reply, a.kept.length, a.fresh.length), parseIncrementalMilestoneReply(reply, a.kept.length, a.fresh.length)];
-        expect(verdicts[1]).toEqual(verdicts[0]);
-        const v = verdicts[0];
-        if (!v) seenReplies.malformed++;
-        else { seenReplies.forgot += v.forgetOld.size; seenReplies.dropped += a.fresh.length - v.keepFresh.size; }
-        const ids = [a.kept, a.fresh].map((list) => list.map((t) => t.turnId!));
-        app = appApply(a.selection, ids[0], ids[1], v);
-        frozen = applyIncrementalVerdict(f.selection, ids[0], ids[1], verdicts[1]);
-        expect(frozen).toEqual(app);
-      }
-      const aged = agedMilestoneCandidates(turns, FLOOR);
-      expect(frozenDrop(turns, frozen, FLOOR, pins)).toEqual({
-        aged, drop: resolveMilestoneDrop(aged, app && { seen: new Set(app.seen), selected: app.selected && new Set(app.selected) }, pins),
-      });
-    }
-    expect(sent).toBeGreaterThan(25);
-    for (const n of Object.values(seenReplies)) expect(n).toBeGreaterThan(0);
+describe('the frozen selector', () => {
+  it('names the persona in its system prompt', () => {
+    expect(frozenRequest(['old'], ['a', 'b'], 'Tamsin').system).toContain('The player is Tamsin.');
   });
 
-  it('names the persona where the app does, and judges several moments at once', () => {
-    expect(JSON.stringify(frozenRequest(['old'], ['a', 'b'], 'Tamsin'))).toBe(JSON.stringify(appRequest(['old'], ['a', 'b'], 'Tamsin')));
-    expect(frozenRequest(['old'], ['a'], 'Tamsin').system).toContain('The player is Tamsin.');
-  });
-
-  // Holds once the app's selector is gone and the comparisons above go with it.
   it('keeps its request', () => {
     const request = JSON.stringify(frozenRequest(['old a', 'old [b](http://x.y)'], ['new c'], 'Tamsin'));
     expect(createHash('sha256').update(request).digest('hex')).toBe('eb254208aebf9dbfa75e6e05cce6481a270f673f11e1004f5b11beeb1eea13e7');
+  });
+});
+
+describe('parseIncrementalMilestoneReply', () => {
+  it('parses Keep and honors a Forget only as a citation of a kept new entry', () => {
+    const v = parseIncrementalMilestoneReply('Keep: 4, 5\nForget: 2 replaced by 4', 3, 2)!;
+    expect([...v.keepFresh]).toEqual([0, 1]); // 4,5 → fresh indices 0,1
+    expect([...v.forgetOld]).toEqual([1]);    // 2 → old index 1, cited by kept 4
+  });
+
+  it('voids an uncited Forget and one whose citation is not kept — the anti-flip-flop filter', () => {
+    expect(parseIncrementalMilestoneReply('Keep: 4\nForget: 2', 3, 2)!.forgetOld.size).toBe(0);
+    expect(parseIncrementalMilestoneReply('Keep: 4\nForget: 2 replaced by 5', 3, 2)!.forgetOld.size).toBe(0);
+  });
+
+  it('parses one-line replies with trailing prose (the Cydonia shape)', () => {
+    const v = parseIncrementalMilestoneReply('Keep: 4 Forget: 2 replaced by 4 The promise is now fulfilled.', 3, 2)!;
+    expect([...v.keepFresh]).toEqual([0]);
+    expect([...v.forgetOld]).toEqual([1]);
+  });
+
+  it('ignores out-of-range numbers: Keep only applies to fresh, Forget only to old', () => {
+    const v = parseIncrementalMilestoneReply('Keep: 1, 4\nForget: none', 3, 2)!;
+    expect([...v.keepFresh]).toEqual([0]);
+    expect(v.forgetOld.size).toBe(0);
+  });
+
+  it('accepts a bare number list as keeps and "none" as keep-nothing', () => {
+    const v = parseIncrementalMilestoneReply('4, 5', 3, 2)!;
+    expect([...v.keepFresh]).toEqual([0, 1]);
+    expect(v.forgetOld.size).toBe(0);
+    const none = parseIncrementalMilestoneReply('Keep: none\nForget: none', 3, 2)!;
+    expect(none.keepFresh.size).toBe(0);
+    expect(none.forgetOld.size).toBe(0);
+  });
+
+  it('treats an explicit Forget with no Keep line as keep-nothing-new (and voids its uncited forget)', () => {
+    const v = parseIncrementalMilestoneReply('Forget: 2', 3, 2)!;
+    expect(v.keepFresh.size).toBe(0);
+    expect(v.forgetOld.size).toBe(0);
+  });
+
+  it('returns null on prose — callers keep all new and touch nothing old', () => {
+    expect(parseIncrementalMilestoneReply('', 3, 2)).toBeNull();
+    expect(parseIncrementalMilestoneReply('I would keep the moment with the ferryman because the debt still matters to him.', 3, 2)).toBeNull();
+  });
+});
+
+describe('applyIncrementalVerdict', () => {
+  const prev = { seen: ['t0', 't1', 't2'], selected: ['t0', 't2'] };
+
+  it('adds kept fresh ids and forgets superseded old ids, preserving everything else', () => {
+    const out = applyIncrementalVerdict(prev, ['t0', 't2'], ['t3', 't4'], {
+      keepFresh: new Set([1]),
+      forgetOld: new Set([1]),
+      weights: new Map(), // shown old index 1 = t2
+    });
+    expect(out.seen).toEqual(['t0', 't1', 't2', 't3', 't4']);
+    expect(out.selected).toEqual(['t0', 't4']);
+  });
+
+  it('a null verdict keeps every fresh entry and leaves old verdicts untouched', () => {
+    const out = applyIncrementalVerdict(prev, ['t0', 't2'], ['t3'], null);
+    expect(out.seen).toEqual(['t0', 't1', 't2', 't3']);
+    expect(out.selected).toEqual(['t0', 't2', 't3']);
+  });
+
+  it('materializes a legacy malformed full-vote (selected null) as keep-everything-seen', () => {
+    const out = applyIncrementalVerdict({ seen: ['t0', 't1'], selected: null }, ['t0', 't1'], ['t2'], {
+      keepFresh: new Set([0]),
+      forgetOld: new Set([0]),
+      weights: new Map(),
+    });
+    expect(out.selected).toEqual(['t1', 't2']);
+  });
+
+  it('starts from nothing: no prior selection, first batch judged', () => {
+    const out = applyIncrementalVerdict(null, [], ['t0', 't1'], { keepFresh: new Set([1]), forgetOld: new Set(), weights: new Map() });
+    expect(out.seen).toEqual(['t0', 't1']);
+    expect(out.selected).toEqual(['t1']);
   });
 });

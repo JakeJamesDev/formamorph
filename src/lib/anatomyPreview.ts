@@ -2,7 +2,7 @@ import type { AIRequestType, ChatMessage, Entity } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
-import { milestoneSelectPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
+import { narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
 import {
   emptyTurnMaterial,
   type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPlanInput, type TurnPrompts,
@@ -16,7 +16,7 @@ import type { ToldAction } from './actionList';
 import type { SectionStyle } from './promptPresets';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
-import { SAMPLE_MOMENTS, SAMPLE_TURN } from './previewValuePool';
+import { SAMPLE_TURN } from './previewValuePool';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -264,7 +264,6 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     sceneCast: FIXTURE_SCENE_CAST,
     subject: FIXTURE_SUBJECT,
     subjects: { entityLocationAuto: [FIXTURE_SUBJECT], entityLocationSuggest: [FIXTURE_SUBJECT] },
-    milestone: SAMPLE_MOMENTS,
   };
 }
 
@@ -396,7 +395,6 @@ export function buildAnatomyHub(
       .map(({ id, caption }) => draw(passById(id), caption));
   }
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
-  if (tab === 'milestone') return [draw(milestoneSelectPass, hubCaption(tab))];
   const id = hubPass[tab];
   return id ? [draw(passById(id), hubCaption(tab))] : [];
 }

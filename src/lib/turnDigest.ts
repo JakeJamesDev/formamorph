@@ -168,27 +168,6 @@ export function recentSceneTurns(history: ChatMessage[], turns: number, readingN
   return out.reverse();
 }
 
-/**
- * Patch importance ratings onto the assistant turns whose ids match, returning the new history.
- * Turns absent from the map, and ratings for ids not in the history, are left alone — a verdict that
- * lands after a rollback simply finds nothing to write. Returns the original array when nothing
- * matched, so callers can skip a state update.
- */
-export function applyImportance(history: ChatMessage[], byTurnId: Map<string, number>): ChatMessage[] {
-  if (byTurnId.size === 0) return history;
-  let found = false;
-  const next = history.map((message) => {
-    if (message.role !== 'assistant') return message;
-    const parsed = parseTurnContent(message.content);
-    if (!parsed || !parsed.turnId) return message;
-    const importance = byTurnId.get(parsed.turnId);
-    if (importance === undefined) return message;
-    found = true;
-    return { ...message, content: serializeTurnContent({ ...parsed, importance }) };
-  });
-  return found ? next : history;
-}
-
 /** Whether a trimmed diary entry carries a memory: a `nothing notable` entry does not. */
 export const diaryHoldsMemory = (text: string) => text.toLowerCase() !== 'nothing notable';
 

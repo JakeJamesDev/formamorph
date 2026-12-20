@@ -107,6 +107,7 @@ export const SHIPPED_RECORD = {
   version: '3.9.0',
   dictionaries: [{ id: 'harbor', name: 'Harbor', entries: [] }],
   memoryPins: { 'turn-1': 'keep' },
+  milestoneSelection: { seen: ['turn-1', 'turn-2'], selected: ['turn-1'] },
   memoryNotes: [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }],
   sentActions: { 'turn-2': { told: true, entries: [shippedUse()], after: shippedSnapshot() } },
   actionList: [shippedUse()],

@@ -52,18 +52,16 @@ const vectorOf = (text: string): Float32Array => {
   return v;
 };
 
-let seed: (memory?: { drop?: number[]; letGo?: number[]; rewrite?: number[] }) => void;
+let seed: (memory?: { drop?: number[]; rewrite?: number[] }) => void;
 function Seed() {
   const play = useTestGameplay();
-  seed = ({ drop = [], letGo = [], rewrite = [] } = {}) => {
+  seed = ({ drop = [], rewrite = [] } = {}) => {
     play.setFullMessageHistory(numbers.flatMap((n): ChatMessage[] => [
       { role: 'user', content: `Action ${n}.` },
       { role: 'assistant', content: serializeTurnContent({ narration: scene(n), choices: [], stat_changes: [], turnId: `t${n}`, summary: digest(n) }) },
     ]));
     play.setMemoryPins(Object.fromEntries(drop.map((n) => [`t${n}`, 'drop' as const])));
     play.setTurnTextEdits(Object.fromEntries(rewrite.map((n) => [`t${n}`, { memory: { text: REWRITE, source: 'player' as const } }])));
-    const seen = numbers.map((n) => `t${n}`);
-    play.setMilestoneSelection({ seen, selected: seen.filter((id) => !letGo.some((n) => id === `t${n}`)) });
     play.setIsGameStarted(true);
   };
   return null;
@@ -164,11 +162,8 @@ describe('the narration request with Scene Recall on', () => {
     expect(tokens).toBeLessThanOrEqual(FULL - ANSWER);
   });
 
-  it.each([
-    ['the story let go', { letGo: [TARGET] }],
-    ['the player let go', { drop: [TARGET] }],
-  ])('holds no scene that %s', async (_, memory) => {
-    const { scenes, memories } = await play({ memory });
+  it('holds no scene that the player let go', async () => {
+    const { scenes, memories } = await play({ memory: { drop: [TARGET] } });
     expect(scenes).toEqual([]);
     expect(memories).toEqual(OLDER.filter((n) => n !== TARGET));
   });

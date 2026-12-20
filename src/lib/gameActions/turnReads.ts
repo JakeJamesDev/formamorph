@@ -237,20 +237,14 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   const parseEffectiveTurns = (at: MemoryEdits, history: ChatMessage[]) => applyMemoryOverrides(parseTurns(history), memoryOverrides(at));
 
   /** Which memories are out and which are pinned, for every stage's history. */
-  const memoryEligible = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) => {
+  const memoryEligible = (at: Pick<PlayState, 'memoryPins'>, turns: ReturnType<typeof parseTurns>) => {
     const candidates = agedMilestoneCandidates(turns, settingsNow().settings.narrationVerbatimTurns);
     if (candidates.length === 0) return null;
-    const selection = at.milestoneSelection
-      ? {
-          seen: new Set(at.milestoneSelection.seen),
-          selected: at.milestoneSelection.selected === null ? null : new Set(at.milestoneSelection.selected),
-        }
-      : null;
-    return memoryEligibility(candidates, selection, at.memoryPins);
+    return memoryEligibility(candidates, at.memoryPins);
   };
-  const milestoneDrop = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
+  const milestoneDrop = (at: Pick<PlayState, 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
     memoryEligible(at, turns)?.drop ?? null;
-  const pinnedMemories = (at: Pick<PlayState, 'milestoneSelection' | 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
+  const pinnedMemories = (at: Pick<PlayState, 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
     memoryEligible(at, turns)?.pinned ?? null;
 
   /** The history sent to the model. `liveRecall` marks the real turn's call, which records what fired. */

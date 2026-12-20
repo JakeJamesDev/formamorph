@@ -837,14 +837,6 @@
     "source": "world",
     "entityId": "wren"
   },
-  "milestoneSelection": {
-    "seen": [
-      "turn-1"
-    ],
-    "selected": [
-      "turn-1"
-    ]
-  },
   "turnTextEdits": {
     "turn-1": {
       "memory": {

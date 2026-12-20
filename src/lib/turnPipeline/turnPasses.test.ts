@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, milestoneSelectPass, statItemEffectsLine, statPassOmits } from './turnPasses';
+import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statItemEffectsLine, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { defaultMilestoneSelectUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
 import {
   INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
@@ -1095,88 +1095,6 @@ describe('the scene-tag pass', () => {
   });
 });
 
-describe('the milestone selector pass', () => {
-  const REPLY_THREE = '\n\nReply with three lines:\n'
-    + 'Keep: the numbers of the NEW moments worth remembering, comma-separated, or "none".\n'
-    + 'Forget: the numbers of already-kept moments whose outcome a new moment now carries, or "none".\n'
-    + 'Weight: each kept number with its weight, like "<number>=<weight>", comma-separated, or "none".';
-  const REPLY_KEEP = '\n\nReply with one line:\nKeep: the numbers worth remembering, comma-separated, or "none".';
-  const selectMaterial = (kept: string[], fresh: string[]) => material({ milestone: { kept, fresh } });
-  const buildSelect = (kept: string[], fresh: string[], userTemplate = TEST_PROMPTS.milestoneSelectUser) =>
-    milestoneSelectPass.buildRequest(
-      input({ prompts: { ...TEST_PROMPTS, milestoneSelectUser: userTemplate } }),
-      selectMaterial(kept, fresh),
-    );
-
-  it('is not dispatched by the turn runner — the view runs it between turns', () => {
-    expect(TURN_PASSES.some((p) => p.id === 'milestoneSelect')).toBe(false);
-  });
-
-  // The shipped template must send what the selector was probed on, in both shapes.
-  it('sends the probed message with the shipped template once memory keeps something', () => {
-    const request = buildSelect(['old a', 'old b'], ['new c'], defaultMilestoneSelectUserPrompt);
-    expect(request.messages).toEqual([{
-      role: 'user',
-      content: `Moments already in memory, oldest first:\n1. old a\n2. old b\n\nNew moments to judge:\n3. new c${REPLY_THREE}`,
-    }]);
-  });
-
-  it('sends the probed first-run message with the shipped template, asking for Keep alone', () => {
-    expect(buildSelect([], ['new a', 'new b'], defaultMilestoneSelectUserPrompt).messages[0].content)
-      .toBe(`New moments to judge, oldest first:\n1. new a\n2. new b${REPLY_KEEP}`);
-  });
-
-  it('keeps the author text around the chips, and one blank line before the reply format', () => {
-    expect(buildSelect(['old a'], ['new b'], 'Judge these.\n<REMEMBERED MOMENTS>\n<NEW MOMENTS>\n\n').messages[0].content)
-      .toBe(`Judge these.\nMoments already in memory, oldest first:\n1. old a\nNew moments to judge:\n2. new b${REPLY_THREE}`);
-  });
-
-  it('leaves one blank line where an empty kept list sat between author text and the new list', () => {
-    const request = buildSelect([], ['new a'], 'Judge these.\n\n<REMEMBERED MOMENTS>\n\n<NEW MOMENTS>');
-    expect(request.messages[0].content).toBe(`Judge these.\n\nNew moments to judge, oldest first:\n1. new a${REPLY_KEEP}`);
-    expect(runsTile(request.messages[0].content, request.anatomy!.messages[0])).toBe(true);
-  });
-
-  it('sends a silent request at the pass cap, against the context the turn began in', () => {
-    const request = buildSelect(['old a'], ['new b']);
-    expect(request.type).toBe('milestoneSelect');
-    expect(request.maxTokens).toBe(300);
-    expect(request.silent).toBe(true);
-    expect(request.attachTurnId).toBe('turn-1');
-    expect(request.systemPrompt).toBe('MILESTONE CURRENT-LOCATION');
-  });
-
-  it('names its runs: the template, both lists as memory, and the reply format the app appends', () => {
-    const request = buildSelect(['old a'], ['new b']);
-    const content = request.messages[0].content;
-    const runs = request.anatomy!.messages[0];
-    expect(runsTile(content, runs)).toBe(true);
-    expect(runs.map((r) => [r.chip ?? r.source ?? r.contextLabel, content.slice(r.start, r.end)])).toEqual([
-      ['user-template', 'Kept: '],
-      ['<REMEMBERED MOMENTS>', 'Moments already in memory, oldest first:\n1. old a'],
-      ['user-template', ' | New: '],
-      ['<NEW MOMENTS>', 'New moments to judge:\n2. new b'],
-      ['reply-format', REPLY_THREE],
-    ]);
-    expect(runs.map((r) => r.contextLabel)).toEqual([undefined, 'condensed', undefined, 'condensed', 'reply-format']);
-    expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
-  });
-
-  it('still tiles its runs when the empty kept chip leads the message', () => {
-    const request = buildSelect([], ['new a'], defaultMilestoneSelectUserPrompt);
-    expect(runsTile(request.messages[0].content, request.anatomy!.messages[0])).toBe(true);
-  });
-
-  it('parses the reply against the two list lengths it numbered', () => {
-    const verdict = milestoneSelectPass.parseResponse('Keep: 3\nForget: 1 replaced by 3\nWeight: 3=2', selectMaterial(['A', 'B'], ['C']));
-    expect(verdict).toEqual({ keepFresh: new Set([0]), forgetOld: new Set([0]), weights: new Map([[0, 2]]) });
-  });
-
-  it('refuses to build without the two lists', () => {
-    expect(() => milestoneSelectPass.buildRequest(input(), material())).toThrow(/milestone/);
-  });
-});
-
 describe('Strip Links And Images at the request', () => {
   const diary = ['I saw the [gate](https://a.test/g) ![crest](https://a.test/c.png) today.', 'Nothing to report.'];
   const STRIPPED = '- I saw the gate today.\n- Nothing to report.';
@@ -1187,18 +1105,6 @@ describe('Strip Links And Images at the request', () => {
     expect(build('character', { subject }, {}, { stripLinksAndImages: true }).messages[0].content).not.toContain('](');
     expect(build('character', { subject }, {}, { stripLinksAndImages: false }).messages[0].content)
       .toContain('- I saw the [gate](https://a.test/g) ![crest](https://a.test/c.png) today.');
-  });
-
-  it('sends the milestone selector plain digests, and the same digests as written with the rule off', () => {
-    const linked = ['Met [Bram](https://a.test/b).'];
-    const fresh = ['Found ![map](https://a.test/m.png) it.'];
-    const sent = (stripLinksAndImages: boolean) => milestoneSelectPass.buildRequest(
-      input({}, { stripLinksAndImages }),
-      material({ milestone: { kept: linked, fresh } }),
-    ).messages[0].content;
-    expect(sent(true)).toContain('1. Met Bram.');
-    expect(sent(true)).toContain('2. Found it.');
-    expect(sent(false)).toContain('1. Met [Bram](https://a.test/b).');
   });
 
   it('sends the character note its first passage and later material as plain text, and as written with the rule off', () => {

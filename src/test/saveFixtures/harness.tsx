@@ -102,7 +102,6 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.memoryPins) g.setMemoryPins(p.memoryPins);
     if (p.entityVisualPreference) g.setEntityVisualPreference(p.entityVisualPreference);
     if (p.personaRef) g.setPersonaRef(p.personaRef);
-    if (p.milestoneSelection) g.setMilestoneSelection(p.milestoneSelection);
     if (p.turnTextEdits) g.setTurnTextEdits(p.turnTextEdits);
     if (p.memoryNotes) g.setMemoryNotes(p.memoryNotes);
     if (p.sceneImages) g.setSceneImages(p.sceneImages);

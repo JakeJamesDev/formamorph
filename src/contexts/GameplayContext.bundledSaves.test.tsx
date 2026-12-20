@@ -45,7 +45,6 @@ const TURNS: ChatMessage[] = [
   { role: 'user', content: 'I keep going.' },
   { role: 'assistant', content: reply },
 ];
-const VERDICTS = { seen: ['turn-1'], selected: null };
 
 const playWorldOf = (world: World) => playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
 
@@ -157,7 +156,6 @@ async function saveTwoTurns(world: World): Promise<string> {
     gameplay.setUniqueStates(book.uniques);
     if (start) gameplay.changeLocation(start);
     gameplay.setFullMessageHistory(TURNS);
-    gameplay.setMilestoneSelection(VERDICTS);
     gameplay.setIsGameStarted(true);
   });
   await act(async () => {
@@ -195,7 +193,6 @@ async function expectLoadedAndSettled(saveId: string, world: World) {
   // The turn came through whole.
   expect(gameplay.fullMessageHistory).toEqual(TURNS);
   expect(gameplay.gameStates).toHaveLength(2);
-  expect(gameplay.milestoneSelection).toEqual(VERDICTS);
   expect(gameplay.isGameStarted).toBe(true);
   expect(gameplay.saveLoads).toBe(1);
 

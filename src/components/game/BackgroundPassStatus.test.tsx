@@ -6,10 +6,9 @@ import { BackgroundPassStatus } from './BackgroundPassStatus';
 const statusFor = (...running: BackgroundPassKind[]) => render(<BackgroundPassStatus running={new Set(running)} />);
 
 describe('BackgroundPassStatus', () => {
-  it('shows one label by precedence: digest, then milestone, then diary, then discover', () => {
-    statusFor('discover', 'diary', 'milestone', 'digest');
+  it('shows one label by precedence: digest, then diary, then discover', () => {
+    statusFor('discover', 'diary', 'digest');
     expect(screen.getByText('Summarizing turn…')).toBeTruthy();
-    expect(screen.queryByText('Selecting memories…')).toBeNull();
     expect(screen.queryByText('Writing diary…')).toBeNull();
     expect(screen.queryByText('Describing character…')).toBeNull();
   });
@@ -23,12 +22,6 @@ describe('BackgroundPassStatus', () => {
   it('shows the discover alone', () => {
     statusFor('discover');
     expect(screen.getByText('Describing character…')).toBeTruthy();
-  });
-
-  it('shows the milestone over the diary', () => {
-    statusFor('diary', 'milestone');
-    expect(screen.getByText('Selecting memories…')).toBeTruthy();
-    expect(screen.queryByText('Writing diary…')).toBeNull();
   });
 
   it('shows the diary alone', () => {

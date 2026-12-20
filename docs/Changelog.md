@@ -103,6 +103,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The app, the help vector build and the probes now load the embedding model through one module, `src/lib/embedder.ts`.** Each call says whether its texts are queries or documents. Seven `.mjs` probes now run with `npx vite-node`, and the diary use probe picks entries with the app's model.
   - **A probe now measures how often narration brings back a hidden entity.** `testing/baseline/harness/hidden-return-probe.cli.ts` compares a hidden arm with a control.
 
+#### ➖ Removed
+
+- **👤 User-facing**
+  - **The story no longer lets memories go, so every memory stays until you forget it.** Memories an older save let go come back, and ones you forgot stay forgotten. Each turn sends one request fewer. In scripts, `kept` now means not forgotten.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**

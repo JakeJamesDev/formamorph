@@ -159,7 +159,6 @@ import { useBaselineTestHook } from "../lib/baselineTestHook";
 import {
   diaryPass,
   discoverEntityPass,
-  milestoneSelectPass,
   summaryPass,
   OPENING_STAND_IN,
 } from "../lib/turnPipeline/turnPasses";
@@ -465,7 +464,7 @@ const GameViewerView = ({
     openingPlacement: setOpeningPlacement, isWaitingForAI: setIsWaitingForAI,
     fullMessageHistory: setFullMessageHistory,
     discoveredEntities: setDiscoveredEntities, memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference,
-    personaRef: setPersonaRef, milestoneSelection: setMilestoneSelection, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
+    personaRef: setPersonaRef, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
     actionAttachments: setActionAttachments,
     openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening,
   } = playStore.setters;
@@ -1219,21 +1218,6 @@ const GameViewerView = ({
   const buildDiscoverRequestRef = useRef(buildDiscoverRequest);
   buildDiscoverRequestRef.current = buildDiscoverRequest;
 
-  /** The milestone selector's request over the kept and fresh digests, and the reply parser numbered to
-   *  match, attached to the latest turn. */
-  const buildMilestoneSelect = (kept: string[], fresh: string[], turnId: string | undefined) => {
-    const material = {
-      ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: turnId ?? "", baseCtx: turnReads.contextValues(), destinations: [] }),
-      milestone: { kept, fresh },
-    };
-    return {
-      request: { ...milestoneSelectPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), material), attachTurnId: turnId },
-      parse: (reply: string) => milestoneSelectPass.parseResponse(reply, material),
-    };
-  };
-  const buildMilestoneSelectRef = useRef(buildMilestoneSelect);
-  buildMilestoneSelectRef.current = buildMilestoneSelect;
-
   /** The digest request for one stored turn, attached to that turn. */
   const buildDigestRequest = (target: DigestTarget) => summaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
     ...emptyTurnMaterial({
@@ -1448,7 +1432,7 @@ const GameViewerView = ({
   };
 
 
-  // The Background Pass Queue runs the discover, digest, diary and milestone passes between turns. It lives
+  // The Background Pass Queue runs the discover, describe item, digest and diary passes between turns. It lives
   // as long as the view: leaving the game disposes it, which cancels its running passes.
   const passSessionRef = useRef(0); // bumped on load and new game, so a pass from the old session applies nothing
   const [passQueue, setPassQueue] = useState<BackgroundPassQueue | null>(null);
@@ -1462,9 +1446,7 @@ const GameViewerView = ({
       describeItemRequest,
       describeItem: (target, description) => setRuntimeItems((prev) => withItemDescription(prev, target.runtimeItemId, description)),
       diaryRequest: (target) => buildDiaryRequestRef.current(target),
-      milestoneRequest: (kept, fresh, attachTurnId) => buildMilestoneSelectRef.current(kept, fresh, attachTurnId),
       setHistory: setFullMessageHistory,
-      setMilestoneSelection,
       addDiscovered: (target, description) => {
         const entity = materializeDiscoveredEntity(target.name, description);
         const locationId = target.locationId ?? playStore.get('currentLocation')?.id;
@@ -1479,7 +1461,7 @@ const GameViewerView = ({
     });
     setPassQueue(queue);
     return () => queue.dispose();
-  }, [setFullMessageHistory, setMilestoneSelection, setDiscoveredEntities, setRuntimeItems, sendAiRequest]);
+  }, [setFullMessageHistory, setDiscoveredEntities, setRuntimeItems, sendAiRequest]);
   const setPassesRunning = useGameViewSetter('passesRunning');
   useLayoutEffect(() => {
     setPassesRunning(passQueue?.running() ?? NO_PASSES);
@@ -1503,9 +1485,6 @@ const GameViewerView = ({
     const { allEntities, readingNames, memoryNarration } = mentionNamesNow();
     passQueue?.update({
       history: settledHistory,
-      effectiveTurns: turnReads.parseEffectiveTurns(state, settledHistory),
-      milestoneSelection: state.milestoneSelection,
-      memoryPins: state.memoryPins,
       busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null,
       concurrent: concurrentTurnRequests,
       memoryDigests,
@@ -1858,7 +1837,6 @@ const GameViewerView = ({
       setSessionPersona(personaPick.libraryEntity ?? null);
       setEntityImageIndex({});
       setLocationImageIndex({});
-      setMilestoneSelection(null);
       setTurnTextEdits({});
       setMemoryNotes([]);
 
@@ -1965,7 +1943,6 @@ const GameViewerView = ({
     setEntityVisualPreference,
     setEntityImageIndex,
     setLocationImageIndex,
-    setMilestoneSelection,
     setTurnTextEdits,
     setMemoryNotes,
     rebaseRightDots,

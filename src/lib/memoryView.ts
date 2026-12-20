@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import type { ChatMessage } from '@/types';
 import { parseTurns } from './turnBanding';
-import { milestoneCandidates, agedMilestoneCandidates, memoryEligibility, type MemoryPinMap, type MilestoneSelection } from './milestoneMemory';
+import { milestoneCandidates, agedMilestoneCandidates, memoryEligibility, type MemoryPinMap } from './milestoneMemory';
 import { applyMemoryOverrides, isRemoved, type MemoryOverrides } from './memoryOverrides';
 import { isMemoryDeleted, memoryRewrite } from './turnTextEdits';
 import { dayAndHour, daypart, stampPlainLabel, hoursByPosition, type WorldCalendar } from './gameClock';
@@ -24,7 +24,7 @@ export interface MemoryRow {
   original?: string;
   /** How the row's text came to differ from the AI's first summary. */
   edited?: 'player' | 'ai';
-  /** Whether this memory currently rides in the story's context. */
+  /** The player has not forgotten this memory. */
   kept: boolean;
   /** The player's pin on this row, when set. */
   pin?: 'keep' | 'drop';
@@ -38,7 +38,7 @@ export interface MemoryRow {
    *  caller passes a clock, which it does only while the turn duration is actually measured. */
   stamp?: string;
   /** This memory reached the model on the last turn. Kept memories that lost on relevance, the band cap
-   *  or the token budget are `false` — kept is a standing verdict, this is per-turn. */
+   *  or the token budget are `false`: kept is a standing state, this is per-turn. */
   inContext: boolean;
   /** Sent as its full original prose rather than as a digest (Scene Recall). Implies `inContext`. */
   asScene: boolean;
@@ -49,7 +49,7 @@ export interface MemoryRow {
 
 export interface MemoryLedger {
   rows: MemoryRow[];
-  /** Index into `rows` (deleted excluded) where the "Recent" divider goes: from here on, a verdict is
+  /** Index into `rows` (deleted excluded) where the "Recent" divider goes: from here on, a pin is
    *  display-only because the turn still rides verbatim in the narration floor. */
   recentFrom: number;
   keptCount: number;
@@ -124,7 +124,6 @@ export function buildMemoryLedger(args: {
   history: ChatMessage[];
   overrides: MemoryOverrides;
   pins: MemoryPinMap;
-  selection: { seen: string[]; selected: string[] | null } | null;
   verbatimFloor: number;
   /** Omit to leave rows unstamped. Callers pass it only when the clock is measured, since under the flat
    *  hour-per-turn a stamp is a turn count wearing a date. */
@@ -133,20 +132,13 @@ export function buildMemoryLedger(args: {
    *  rather than a stale band being reported as current. */
   context?: { bandIds?: string[]; rehydratedIds?: string[] };
 }): MemoryLedger {
-  const { history, overrides, pins, selection, verbatimFloor, clock, context } = args;
+  const { history, overrides, pins, verbatimFloor, clock, context } = args;
   const rawTurns = parseTurns(history);
   const turns = applyMemoryOverrides(rawTurns, overrides);
   const candidates = milestoneCandidates(turns);
-  // Entries past the aged window are "Recent": their memory and verdict show the turn they form, but they
-  // still ride in context verbatim regardless — the verdict takes effect only once aged.
+  // Entries past the aged window are "Recent": they still ride in context verbatim, whatever their pin.
   const agedCount = agedMilestoneCandidates(turns, verbatimFloor).length;
-  const sel: MilestoneSelection | null = selection
-    ? {
-        seen: new Set(selection.seen),
-        selected: selection.selected === null ? null : new Set(selection.selected),
-      }
-    : null;
-  const { drop } = memoryEligibility(candidates, sel, pins);
+  const { drop } = memoryEligibility(candidates, pins);
   const keep = { has: (id: string) => !drop.has(id) };
   const originalById = new Map(rawTurns.flatMap((t) => (t.turnId && t.summary ? [[t.turnId, t.summary] as const] : [])));
   const layer = overrides.textEdits;

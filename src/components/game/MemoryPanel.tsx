@@ -15,10 +15,9 @@ import { Hint, Meta } from '@/components/ui/typography';
 import { useCalendar } from '@/contexts/usePlayView';
 
 /**
- * The Memory side-panel tab: the story's long-term memory at a glance. Lists every memory with the AI
- * selector's verdict (kept vs let go) and lets the player pin one in or out; a pin overrides the
- * selection until cleared. Recent turns (the verbatim floor) are listed under the Recent divider — their
- * verdict is display-only until they age out, because they are sent verbatim regardless.
+ * The Memory side-panel tab: the story's long-term memory at a glance. Lists every memory as kept or let go
+ * and lets the player pin one in or out. Recent turns (the verbatim floor) are listed under the Recent
+ * divider; their pin is display-only until they age out, because they are sent verbatim regardless.
  *
  * Rewriting, deleting, regenerating and hand-writing memories live one click away in the Memory Manager
  * (`MemoryManagerModal`); both surfaces read the same ledger so they can't disagree.
@@ -59,7 +58,6 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   const calendar = useCalendar();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const memoryPins = usePlaythroughSlice('memoryPins');
-  const milestoneSelection = usePlaythroughSlice('milestoneSelection');
   const turnTextEdits = usePlaythroughSlice('turnTextEdits');
   const memoryNotes = usePlaythroughSlice('memoryNotes');
   const gameTime = usePlaythroughSlice('gameTime');
@@ -92,13 +90,12 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
       history: fullMessageHistory,
       overrides: { textEdits: turnTextEdits, notes: memoryNotes },
       pins: memoryPins,
-      selection: milestoneSelection,
       verbatimFloor: narrationVerbatimTurns,
       // Ages are shown only while the clock measures each turn; the flat hour would date them arbitrarily.
       clock: aiClock ? { nowHours: gameTime, calendar } : undefined,
       context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
     }),
-    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, milestoneSelection, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
+    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
   );
 
   const setPin = (id: string, pin: 'keep' | 'drop' | null) => {

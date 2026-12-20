@@ -1,6 +1,6 @@
 # 08: Remove the Selector Request
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 07
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -22,9 +22,23 @@ The game stops sending the selector request; every memory stays until the player
 
 ## Acceptance criteria
 
-- [ ] A finished digest starts no further memory pass; remaining passes keep their order
-- [ ] An old save with verdicts loads, drops the field, and keeps pins, notes and edits; let-go memories return, forgotten ones stay forgotten
-- [ ] The memory ledger shows kept, let go and held rows per pin, and old verdicts change nothing
-- [ ] `memories` script surface: `kept` matches the new rule
-- [ ] Docs and help describe the new rule
-- [ ] Changelog fragment written
+- [x] A finished digest starts no further memory pass; remaining passes keep their order
+- [x] An old save with verdicts loads, drops the field, and keeps pins, notes and edits; let-go memories return, forgotten ones stay forgotten
+- [x] The memory ledger shows kept, let go and held rows per pin, and old verdicts change nothing
+- [x] `memories` script surface: `kept` matches the new rule
+- [x] Docs and help describe the new rule
+- [x] Changelog fragment written
+
+## Landed
+
+**Not verified**
+- The three memory probes typecheck but did not run; they need their data folders. They now always strip links from the selector request, as the frozen copy does.
+- `statCodeExecutor.preludeCost.test.ts` failed 3 of 4 gate runs under load (1-7% over 1.5x); it passes alone, and this diff does not touch it. It stays a known flaky test for the Script Landing Freeze effort.
+- `memory-fact-check.cli.ts:130` has a type error from before this ticket (a narration pass body missing `silent` and `quiet`).
+
+**For you**
+- ⚠️ Save export shape: saves no longer write `milestoneSelection`. Recorded as additive, since 3.9.0 reads a missing selection as none. The version is your call.
+- The Memory tab still has the Clear the Pin and Let the Story Decide button; ticket 09 renames it. Settings → Prompts still lists Milestone Select, with no request drawn under it; ticket 10 removes it.
+- The de, es and ru hover text for `kept` now needs review.
+
+Review: two agents, standards and spec. Folded in: help topics, stale comments, the root glossary, the Memory page's order line, the anatomy tests, ported parser tests.

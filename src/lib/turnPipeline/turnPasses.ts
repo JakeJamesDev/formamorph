@@ -41,9 +41,6 @@ import { ALL_WEATHER_KINDS } from '@/lib/weather';
 import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { cleanDiscoveredDescription, DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from '@/lib/runtimeCharacters';
 import {
-  milestoneMomentValues, milestoneReplyFormat, parseIncrementalMilestoneReply, type IncrementalVerdict,
-} from '@/lib/milestoneMemory';
-import {
   hasOocDirective,
   stripOocDirectives,
   planDirective,
@@ -1215,49 +1212,6 @@ export const sceneTagsPass: TurnPassRecord<string> = {
     ),
   ),
   parseResponse: (raw) => raw,
-};
-
-const milestoneOf = (material: TurnMaterial): { kept: string[]; fresh: string[] } => {
-  if (!material.milestone) throw new Error('the milestone selector needs its kept and fresh lists');
-  return material.milestone;
-};
-
-/**
- * Which older digests stay in long-term memory. The reply format rides after the template, out of the
- * author's reach, because the parser depends on it.
- *
- * A pass record for its request assembly, not for the turn runner: the view runs the selector between
- * turns, so it is absent from {@link TURN_PASSES}.
- */
-export const milestoneSelectPass: TurnPassRecord<IncrementalVerdict | null> = {
-  id: 'milestoneSelect',
-  type: 'milestoneSelect',
-  stage: 'postNarration',
-  fanOut: false,
-  isDue: (input) => input.settings.memoryDigests,
-  buildRequest: (input, material) => {
-    const { kept, fresh } = milestoneOf(material);
-    // An empty kept list leaves blank lines behind; they collapse, as the character note's do.
-    const template = trimTiled(tilePieces(collapseBlankLines(promptTemplatePieces(
-      input.prompts.milestoneSelectUser,
-      milestoneMomentValues(strippedEntries(kept, input), strippedEntries(fresh, input)),
-      { source: 'user-template', tokens: { '<REMEMBERED MOMENTS>': 'condensed', '<NEW MOMENTS>': 'condensed' } },
-    ))));
-    const format = milestoneReplyFormat(kept.length > 0);
-    const end = template.content.length;
-    return labeledRequest(
-      { type: 'milestoneSelect', maxTokens: TURN_PASS_CAPS.milestoneSelect, ...silentOn(material) },
-      systemTiled(input.prompts.milestoneSelect, material.baseCtx),
-      {
-        content: template.content + format,
-        runs: [...template.runs, { start: end, end: end + format.length, contextLabel: 'reply-format' }],
-      },
-    );
-  },
-  parseResponse: (raw, material) => {
-    const { kept, fresh } = milestoneOf(material);
-    return parseIncrementalMilestoneReply(raw, kept.length, fresh.length);
-  },
 };
 
 /**

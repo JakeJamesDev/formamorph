@@ -93,7 +93,6 @@ export const MemoryManagerModal = ({
   const calendar = useCalendar();
   const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
   const memoryPins = usePlaythroughSlice('memoryPins');
-  const milestoneSelection = usePlaythroughSlice('milestoneSelection');
   const turnTextEdits = usePlaythroughSlice('turnTextEdits');
   const memoryNotes = usePlaythroughSlice('memoryNotes');
   const gameTime = usePlaythroughSlice('gameTime');
@@ -141,13 +140,12 @@ export const MemoryManagerModal = ({
       history: fullMessageHistory,
       overrides: { textEdits: turnTextEdits, notes: memoryNotes },
       pins: memoryPins,
-      selection: milestoneSelection,
       verbatimFloor: narrationVerbatimTurns,
       // Ages are shown only while the clock measures each turn; the flat hour would date them arbitrarily.
       clock: aiClock ? { nowHours: gameTime, calendar } : undefined,
       context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
     }),
-    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, milestoneSelection, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
+    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
   );
 
   const oldestId = ledger.rows.find((r) => !r.deleted && !r.isNote)?.id;
@@ -227,8 +225,7 @@ export const MemoryManagerModal = ({
     if (row.isNote) {
       setMemoryNotes((prev) => playerEdit(prev, row.id, text));
     } else {
-      // A player rewrite is intent: force-keep it, so the selector never quietly lets go of text the
-      // player wrote. Clearing the pin later falls back to the stored verdict; the text stays edited.
+      // A player rewrite is intent: pin it, so trimming never drops text the player wrote.
       setTurnTextEdits((prev) => withMemoryText(prev, row.id, text, 'player'));
       setPin(row.id, 'keep');
     }
@@ -237,7 +234,7 @@ export const MemoryManagerModal = ({
 
   const revert = (row: MemoryRow) => {
     setTurnTextEdits((prev) => withoutMemoryText(prev, row.id));
-    // The auto-pin came with the edit, so it goes with it — back to the AI's own verdict.
+    // The auto-pin came with the edit, so it goes with it.
     if (row.edited === 'player') setPin(row.id, null);
   };
 

@@ -32,7 +32,7 @@ function sampleScriptSource(scene: ChipScene, history: ChatMessage[]): ToolScrip
   const opening = authoringStateOf(
     sampleWorld(), NO_OPENING_PICKS, openingPersonaOf({ source: 'library', entityId: persona.id }, { libraryEntity: persona }),
   );
-  const ledger = buildMemoryLedger({ history, overrides: {}, pins: {}, selection: null, verbatimFloor: 0 });
+  const ledger = buildMemoryLedger({ history, overrides: {}, pins: {}, verbatimFloor: 0 });
   return {
     state: {
       ...opening, notes: scene.notes,

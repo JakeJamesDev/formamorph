@@ -51,7 +51,6 @@ describe('requestStatus', () => {
 describe('BACKGROUND_PASS_STATUS', () => {
   it.each([
     ['digest', 'Summarizing turn…', 'bookOpen'],
-    ['milestone', 'Selecting memories…', 'bookOpen'],
     ['diary', 'Writing diary…', 'bookOpen'],
     ['discover', 'Describing character…', 'masks'],
   ] as const)('shows %s as %s with %s', (kind, label, glyph) => {
