@@ -8,7 +8,7 @@ Formamorph is **source-available under the [PolyForm Noncommercial License 1.0.0
 
 In plain terms: you keep the copyright to your work, but you grant the maintainer a broad license — including the right to include your contribution in **commercial** releases. Without this, your contribution couldn't legally ship in a paid build.
 
-**How to agree** (one-time): when you open your first pull request, the **CLA Assistant** bot comments with a link to the [CLA](CLA.md). Open the link, sign in with GitHub, and sign.
+**How to agree** (one-time): when you open your first pull request, the **CLA Assistant** bot comments with a link to the [CLA](CLA.md). Open the link, log in with GitHub, and click to agree.
 
 The bot records your signature and turns its status check green. You won't be asked again on future PRs unless the CLA changes.
 
