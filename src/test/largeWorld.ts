@@ -1,4 +1,4 @@
-/** The prelude cost test's large world, shared by the cost test and the owner-only reach tests. */
+/** A large world for the prelude cost: a full cast and item list with placeholders on every owner. */
 import type { Dictionary, Entity, Item, Placeholder, Stat } from '@/types';
 import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { codeDictionaries, sandboxDictionaries, sandboxPlaceholders } from '@/lib/statCodePlaceholders';

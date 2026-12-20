@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { largeWorld } from '@/test/largeWorld';
 import { BASE, rook } from '@/test/parityWorld';
-import { executeStatCode, type SandboxEntity, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
+import { executeStatCode, ROLL_HOOK, type SandboxEntity, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
 import { runInSandbox } from './scriptSandbox';
 import { dietSettings, OWNER_ONLY_MEMBERS, ownerOnlyReach } from './preludeDiet';
 
@@ -33,7 +33,7 @@ interface Shipped {
 
 /** The shipped values, each as the JSON text that crosses into the sandbox, and the roll draws. */
 const valuesOf = ({ state, data }: Shipped): string[] => {
-  const roll = (state.__formamorphRollPlaceholder as { state: { draws: string } } | undefined)?.state.draws;
+  const roll = (state[ROLL_HOOK] as { state: { draws: string } } | undefined)?.state.draws;
   return [...Object.values(data).flatMap(({ answers }) => answers.filter((answer): answer is string => typeof answer === 'string')), ...(roll ? [roll] : [])];
 };
 

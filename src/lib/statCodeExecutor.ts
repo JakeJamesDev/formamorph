@@ -599,7 +599,7 @@ export interface SandboxPlaceholderNode {
 }
 
 // The hook every entry's `roll()` calls, answered from shipped state. The prelude takes it and deletes the global.
-const ROLL_HOOK = '__formamorphRollPlaceholder';
+export const ROLL_HOOK = '__formamorphRollPlaceholder';
 // The hook a heavy read calls with its slot, answered from shipped data, taken and deleted like the roll hook.
 const HOST_READ_HOOK = '__formamorphHostRead';
 // The prelude's reader of a shipped slot, each answer cached for the run. User code's parameters shadow it.
