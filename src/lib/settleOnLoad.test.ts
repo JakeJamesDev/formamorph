@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
-import { useSettleOnSaveLoad } from './useSettleOnSaveLoad';
+import { settleOnLoad } from './settleOnLoad';
 import {
   activeTraits, deriveEffectiveStats, statTraitsInForce, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
@@ -25,15 +24,10 @@ const ward: Trait = {
   modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 20 }],
 };
 
-/** Mount the hook on `state` at load count 0, then report what a load to count 1 commits. */
+/** Reports what a load of `state` into `world` commits. */
 const loadInto = (state: TraitRuntimeState, world: TraitWorld) => {
   const commit = vi.fn<(result: GatedTraitResult) => void>();
-  const { rerender } = renderHook(
-    ({ loads }) => useSettleOnSaveLoad(loads, true, state, () => world, nameOf, commit),
-    { initialProps: { loads: 0 } },
-  );
-  expect(commit).not.toHaveBeenCalled();
-  rerender({ loads: 1 });
+  settleOnLoad(state, world, nameOf, commit);
   return commit;
 };
 
@@ -97,23 +91,6 @@ describe('settling traits on save load', () => {
     expect(commit.mock.calls[0][0].state.stats[0]).toMatchObject({ max: 110, value: 100 });
   });
 
-  it('waits for a pending persona, then settles against the world it brings', () => {
-    const commit = vi.fn<(result: GatedTraitResult) => void>();
-    // Until the library persona lands, its world is missing the Always On trait it carries.
-    const pending: TraitWorld = { traits: [], groups: [] };
-    const landed: TraitWorld = { traits: [sworn], groups: [] };
-    const state = saved();
-    const { rerender } = renderHook(
-      ({ loads, ready, world }) => useSettleOnSaveLoad(loads, ready, state, () => world, nameOf, commit),
-      { initialProps: { loads: 0, ready: true, world: pending } },
-    );
-    rerender({ loads: 1, ready: false, world: pending });
-    expect(commit).not.toHaveBeenCalled();
-    rerender({ loads: 1, ready: true, world: landed });
-    expect(commit).toHaveBeenCalledTimes(1);
-    expect(on(commit.mock.calls[0][0].state)).toEqual(['sworn']);
-  });
-
   describe('an older save’s code bounds', () => {
     // Albus is played and his linked Paladin trait raises Health's max by 10.
     const paladin: Trait = { id: 'paladin', name: 'Paladin', playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 10 }] };
@@ -138,11 +115,7 @@ describe('settling traits on save load', () => {
       const commit = vi.fn<(result: GatedTraitResult) => void>();
       const commitHistory = vi.fn<(next: GameState[]) => void>();
       const history = { states, commit: commitHistory };
-      const { rerender } = renderHook(
-        ({ loads }) => useSettleOnSaveLoad(loads, true, state, () => asAlbus, nameOf, commit, history),
-        { initialProps: { loads: 0 } },
-      );
-      rerender({ loads: 1 });
+      settleOnLoad(state, asAlbus, nameOf, commit, history);
       return { commit, commitHistory };
     };
 
@@ -183,33 +156,4 @@ describe('settling traits on save load', () => {
     });
   });
 
-  it('settles once per load, not on every render', () => {
-    const commit = vi.fn<(result: GatedTraitResult) => void>();
-    const world: TraitWorld = { traits: [sworn], groups: [] };
-    const { rerender } = renderHook(
-      ({ loads, state }) => useSettleOnSaveLoad(loads, true, state, () => world, nameOf, commit),
-      { initialProps: { loads: 3, state: saved() } },
-    );
-    rerender({ loads: 3, state: saved() });
-    expect(commit).not.toHaveBeenCalled();
-    rerender({ loads: 4, state: saved() });
-    rerender({ loads: 4, state: saved() });
-    expect(commit).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('settling with inputs read when the load runs', () => {
-  it('settles over the state a getter returns at the load, not the one the last render held', () => {
-    const commit = vi.fn<(result: GatedTraitResult) => void>();
-    let current = saved();
-    const { rerender } = renderHook(
-      ({ loads }) => useSettleOnSaveLoad(loads, true, () => current, () => ({ traits: [sworn], groups: [] }), nameOf, commit),
-      { initialProps: { loads: 0 } },
-    );
-    // A write that lands after the last render and before the load is what the settle sees.
-    current = saved({ stats: [{ ...stat, value: 70 }] });
-    rerender({ loads: 1 });
-    expect(commit).toHaveBeenCalledTimes(1);
-    expect(valueOf(commit.mock.calls[0][0].state)).toBe(80);
-  });
 });

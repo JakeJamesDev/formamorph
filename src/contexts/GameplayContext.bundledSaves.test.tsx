@@ -16,7 +16,7 @@ import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { resolveStartingLocation } from '@/lib/startingLocation';
 import { playStatWorld } from '@/lib/statLinks';
 import { entityStatTraitsInForce, type GatedTraitResult, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { useSettleOnSaveLoad } from '@/lib/useSettleOnSaveLoad';
+import { settleOnLoad } from '@/lib/settleOnLoad';
 import { PRE_EXPANSION_SHA, PRE_REFRESH_SHA, withoutAStat, worldAt } from '@/test/bundledRevisions';
 import type { ChatMessage, PersonaRef, Trait, World } from '@/types';
 import { GameDataProvider, useGameDataActions } from './GameDataContext';
@@ -55,9 +55,11 @@ interface Live {
   gates: (ref?: PersonaRef) => TraitWorld;
   settle: (state: TraitRuntimeState, world: TraitWorld, name: (trait: Trait) => string) => GatedTraitResult;
   state: TraitRuntimeState;
+  /** The settle after a load, as the save actions run it, over this render's state. */
+  settleLoad: () => void;
 }
 
-/** The view's load settle: the real hook and the real settle, over the live state and `world`'s gates. */
+/** The load settle: the real step and the real settle, over the live state and `world`'s gates. */
 function Play({ world, expose, onSettle }: { world: World; expose: (live: Live) => void; onSettle: () => void }) {
   const gameplay = useTestGameplay();
   const { personaRef, itemInstances, itemEffects, bodies, gameTime, calendar, globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats } = gameplay;
@@ -91,8 +93,8 @@ function Play({ world, expose, onSettle }: { world: World; expose: (live: Live) 
   }, [setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats, setItemInstances, setItemEffects, setBodies]);
   const history = useMemo(() => ({ states: gameStates, commit: setGameStates }), [gameStates, setGameStates]);
 
-  useSettleOnSaveLoad(gameplay.saveLoads, true, state, gates, nameOf, commit, history, countedSettle);
-  expose({ gameplay, gates, settle, state });
+  const settleLoad = () => settleOnLoad(state, gates(), nameOf, commit, history, countedSettle);
+  expose({ gameplay, gates, settle, state, settleLoad });
   return null;
 }
 
@@ -182,6 +184,7 @@ async function loadAndSettle(saveId: string, world: World) {
       (state, persona) => (ownerId) => entityStatTraitsInForce(state.ownedTraits ?? {}, gates(persona), ownerId));
   });
   expect(loaded).toBe(true);
+  await act(async () => { live().settleLoad(); });
   await waitFor(() => expect(settles.count).toBe(1));
   return { live, stats, entities };
 }

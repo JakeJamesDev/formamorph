@@ -86,6 +86,10 @@ Every load path behaves like today's full menu load. Players see no change excep
 
 The save record build, the write, the autosave queue and the slot trim live in one save writer module. Until ticket 04, GameplayContext's save calls and the family both call it; nothing is copied. Until then the test gameplay helper's save member forwards to the family where a Game Actions host is mounted, and to GameplayContext's call elsewhere. (Ticket 01 question.)
 
+Ticket 04 moves every suite that saves or loads, whole and with its cases unchanged, to save actions test files beside the family, and deletes the old files. One shared harness builds the family over real stores, run control, a play context, a recording port and the in-process flatten. A suite keeps a React mount only where a case needs a rendered hook. The test gameplay helper then forwards save and load to the family only. The mounted game view suites reach the game's own family: the test render mounts the inner game view and the test helper inside one Game Actions host, with no test-only prop. (Ticket 04 question.)
+
+Autosave captures the record of the turn that just landed before it waits for outside actions, so a turn that lands during the wait never takes its place (ticket 04 evidence; fixed in ticket 03). The save fixture expectations are recaptured under the In-Play World's entity gate, which every load in play already used. (Ticket 04 question.)
+
 **The load order (Q4, Q5, Q6).**
 
 1. Read the save record from IndexedDB, by id.
@@ -104,6 +108,8 @@ The save record build, the write, the autosave queue and the slot trim live in o
 9. Rebase the change dots (Q13).
 
 Until ticket 03 moves it last, the dots rebase runs through the port at the end of step 6 on all four paths, the dev fixture included. (Ticket 02 question.)
+
+All four steps of step 8 run after the wait, in the order listed, even where today's cast re-place ran before the settle. The wait resolves on the first committed render that carries the load's count with no pending persona. It stops on unmount or on a later load. The load returns true once the save is applied (end of step 6); steps 7 to 9 run after it returns, so a caller inside React's act does not wait on a render act holds back (ticket 03 evidence). No caller depends on those steps after the load returns. The settle's landing finishes before the rebase. Settle and the Avatar seed become plain functions; their hooks go. (Ticket 03 question.)
 
 React 19 commits the world swap and the store writes of step 6 in one render; no `flushSync` is needed (mediator's experiment, A8). The implementing ticket confirms the order of steps 7 to 9 against the mounted suites before it moves them.
 

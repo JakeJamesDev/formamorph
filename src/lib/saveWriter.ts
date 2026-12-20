@@ -61,6 +61,8 @@ export interface SaveWriter {
    *  always be gone back to. `turn` names the save, and a regenerate replaces its turn's autosave. Silent on success;
    *  fails once per session and keeps trying on later turns. */
   autosave: (worldName: string, worldId?: string, turn?: number, slots?: number) => Promise<boolean>;
+  /** Captures the autosave record now; the returned write runs as `autosave` does. */
+  prepareAutosave: (worldName: string, worldId?: string, turn?: number, slots?: number) => () => Promise<boolean>;
 }
 
 /** The one save implementation: GameplayContext's calls and the save actions family both run it. */
@@ -116,10 +118,9 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
     };
   };
 
-  return {
-    save: async (...args) => (await prepare(...args)()).ok,
-    autosave: (worldName, worldId, turn, slots) => {
-      const write = prepare(autosaveName(turn), worldName, worldId, undefined, { isAutosave: true });
+  const prepareAutosave: SaveWriter['prepareAutosave'] = (worldName, worldId, turn, slots) => {
+    const write = prepare(autosaveName(turn), worldName, worldId, undefined, { isAutosave: true });
+    return () => {
       const run = autosaveQueue.then(async () => {
         const trim = autosavesToTrim(await getAllSaveRecords(), worldName, worldId, slots, turn);
         const result = await write();
@@ -134,6 +135,12 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
       });
       autosaveQueue = run.catch(() => undefined);
       return run;
-    },
+    };
+  };
+
+  return {
+    save: async (...args) => (await prepare(...args)()).ok,
+    autosave: (...args) => prepareAutosave(...args)(),
+    prepareAutosave,
   };
 }

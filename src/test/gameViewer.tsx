@@ -23,7 +23,8 @@ import { AppOwners } from '@/contexts/AppOwners';
 import { WorldEntryProvider } from '@/contexts/WorldEntryContext';
 import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
 import { ScreensProvider } from '@/contexts/ScreensContext';
-import GameViewer from '@/views/GameViewer';
+import { GameViewerView } from '@/views/GameViewer';
+import { GameActionsProvider } from '@/contexts/GameActionsContext';
 import type { PersonaPick } from '@/lib/persona';
 import type { Dictionary, Entity, PlayerStat, World } from '@/types';
 
@@ -127,10 +128,13 @@ export function renderGameViewer(
                         <DialogHost view="gameViewer">
                           <SurfaceLayer id="gameViewer" screen>
                             <GameplayProvider>
-                              <ViewGate gate={gate}>
-                                <GameViewer initialCharacterData={null} onExitToMenu={onExitToMenu} initialSaveId={initialSaveId} initialTraits={initialTraits} initialPersona={initialPersona} initialOwnedTraits={initialOwnedTraits} initialDictionaries={initialDictionaries} />
-                              </ViewGate>
-                              {inGameplay}
+                              {/* One provider around the view and the probe, so the probe reads the game's own families. */}
+                              <GameActionsProvider>
+                                <ViewGate gate={gate}>
+                                  <GameViewerView initialCharacterData={null} onExitToMenu={onExitToMenu} initialSaveId={initialSaveId} initialTraits={initialTraits} initialPersona={initialPersona} initialOwnedTraits={initialOwnedTraits} initialDictionaries={initialDictionaries} />
+                                </ViewGate>
+                                {inGameplay}
+                              </GameActionsProvider>
                             </GameplayProvider>
                           </SurfaceLayer>
                         </DialogHost>

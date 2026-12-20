@@ -148,6 +148,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Memory rows in the Memory tab and Manage Memories now show fewer buttons, and they stay in place.** Each story memory has one pin button that shows your choice and opens **Pin**, **Default** and **Forget**. In Manage Memories, **Regenerate Memory**, **Revert to the Original** and **Delete This Memory** are in the **More** menu.
     - **Scripts that read only their own entity through `owner` now run faster in large worlds.** Such a Script now loads only that entity, not every entity, item and place. A Script that never calls `roll()` also skips loading the world's placeholder rolls.
     - **A save that fails to load leaves your current game, its world and its Save box as they were.** A save from another installed world now loads with that world's stat groups and character traits, and places its characters by that world's rules.
+    - **On desktop, the collapsed Stats, Traits and Inventory icons show no dot right after you load a save.** Before, a save that plays as a character from your library could show dots for changes the load made itself.
   - **Avatars:**
     - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.

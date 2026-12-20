@@ -1,32 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
-import type { Entity } from '@/types';
+import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
+import type { Entity, WorldOverview } from '@/types';
 import { defaultCharacterData } from './legacyVrm';
-import { useSeedAvatarOnSaveLoad } from './useLibraryAvatars';
+import { seedAvatarOnLoad } from './useLibraryAvatars';
 
 // Vitest serves the build's define as a global, so the real modules read this value as a `none` build would.
 vi.hoisted(() => { (globalThis as Record<string, unknown>).__AVATAR_SET__ = 'none'; });
 
-const contexts = vi.hoisted(() => ({
-  entities: [] as unknown[],
-  setCharacterData: (() => undefined) as (data: unknown) => void,
-}));
-vi.mock('@/contexts/GameDataContext', () => ({
-  useGameData: () => ({ entities: contexts.entities, worldOverview: {} }),
-}));
-vi.mock('@/contexts/GameplayContext', async () => {
-  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
-  const { usePlaythroughStore } = seededPlaythroughStore(() => ({}), { setters: { characterData: (update) => contexts.setCharacterData(update) } });
-  return { usePlaythroughStore };
-});
-
-/** The hook after one save load, on a world with `entities`; returns what it seeded. */
+/** The seed after one save load, on a world with `entities`; returns what it seeded. */
 const seededOn = (entities: Partial<Entity>[]) => {
   const setCharacterData = vi.fn();
-  contexts.entities = entities;
-  contexts.setCharacterData = setCharacterData;
-  const { rerender } = renderHook(({ loads }) => useSeedAvatarOnSaveLoad(loads, true, () => null), { initialProps: { loads: 0 } });
-  rerender({ loads: 1 });
+  const real = createPlaythroughStore(emptyPlaythrough());
+  const store = { ...real, setters: { ...real.setters, characterData: setCharacterData } };
+  seedAvatarOnLoad(store, null, { entities: entities as Entity[], worldOverview: {} as WorldOverview });
   return setCharacterData;
 };
 

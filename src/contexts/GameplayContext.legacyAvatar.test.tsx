@@ -2,11 +2,11 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import { GameplayProvider } from './GameplayContext';
+import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
-import { useSeedAvatarOnSaveLoad } from '@/lib/useLibraryAvatars';
+import { seedAvatarOnLoad } from '@/lib/useLibraryAvatars';
 import { LEGACY_VRM_ID, defaultCharacterData } from '@/lib/legacyVrm';
 import { putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
@@ -19,14 +19,17 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 interface Live {
   gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
+  /** The Avatar seed after a load, as the save actions run it, over this render's persona and world. */
+  seed: () => void;
 }
 
-/** GameViewer's seeding hook, mounted as GameViewer mounts it. */
+/** The game's contexts and the load's Avatar seed step. */
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
   const gameplay = useTestGameplay();
+  const store = usePlaythroughStore();
   const { persona } = useResolvedWorld();
-  useSeedAvatarOnSaveLoad(gameplay.saveLoads, !gameplay.personaPending, () => persona);
-  expose({ gameplay, gameData: useGameData() });
+  const gameData = useGameData();
+  expose({ gameplay, gameData, seed: () => seedAvatarOnLoad(store, persona, gameData) });
   return null;
 };
 
@@ -65,6 +68,7 @@ const loadInto = async (live: () => Live, world: World, saveId: string) => {
   let loaded: World | undefined;
   await act(async () => { loaded = live().gameData.loadWorldData(world).world; });
   await act(async () => { await live().gameplay.loadGame(saveId, [], [], [], loaded?.worldOverview.vrmStore); });
+  await act(async () => { live().seed(); });
 };
 
 describe('an old save at game load', () => {

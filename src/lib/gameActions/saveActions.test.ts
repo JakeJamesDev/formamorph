@@ -3,17 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAllSaveRecords, deleteSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
-import type { PlayWorld } from '@/lib/playReads';
+import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import type { FlattenSave } from '@/lib/saveCodec';
 import type { LoadToasts } from '@/lib/saveRead';
+import { storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import { oneRoutine } from '@/test/routines';
-import type { ChatMessage, Entity, GameLocation, GameState, SaveRecord, Trait, World } from '@/types';
+import { activeTraits } from '@/lib/traitRuntime';
+import { autosaveName } from '@/lib/autosave';
+import type { ChatMessage, Entity, GameLocation, GameState, PlayerStat, SaveRecord, Trait, World } from '@/types';
 import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored } from './crossWorldLoad';
 import { createPlayContext, type PlayInputs } from './playContext';
+import { playReadsFrom } from './playReadsFrom';
 import { createRunControl, newOpeningSession, type RunControl } from './runControl';
 import { saveActionsOver, type SaveActionsPort } from './saveActions';
 
@@ -26,6 +30,30 @@ vi.mock('@/lib/saveCodec', async (importOriginal) => {
     loadedStoreState: (...args: Parameters<typeof codec.loadedStoreState>) => {
       if (build.fails) throw new Error('unreadable state');
       return codec.loadedStoreState(...args);
+    },
+  };
+});
+
+// The steps after a load, recorded in the order they run; each wraps the real step.
+const steps = vi.hoisted(() => ({ ran: [] as string[], settledStats: [] as number[][] }));
+vi.mock('@/lib/settleOnLoad', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/settleOnLoad')>();
+  return {
+    ...real,
+    settleOnLoad: (...args: Parameters<typeof real.settleOnLoad>) => {
+      steps.ran.push('settle');
+      steps.settledStats.push(args[0].stats.map((stat) => stat.value as number));
+      return real.settleOnLoad(...args);
+    },
+  };
+});
+vi.mock('@/lib/useLibraryAvatars', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/useLibraryAvatars')>();
+  return {
+    ...real,
+    seedAvatarOnLoad: (...args: Parameters<typeof real.seedAvatarOnLoad>) => {
+      steps.ran.push('seed');
+      return real.seedAvatarOnLoad(...args);
     },
   };
 });
@@ -66,9 +94,11 @@ interface Setup {
   onEndTurn?: () => void;
   autosave?: { autosaveEnabled: boolean; autosaveSlots: number };
   flatten?: FlattenSave;
+  /** The port's wait for the render carrying the load; resolves at once by default. */
+  rendered?: (loads: number) => Promise<boolean>;
 }
 
-const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten, onEndTurn }: Setup = {}) => {
+const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten, onEndTurn, rendered }: Setup = {}) => {
   const playStore = createPlaythroughStore({ ...emptyPlaythrough(), fullMessageHistory: turns(2), currentLocation: harbor, gameTime: 30 });
   const viewStore = createGameViewStore();
   const run = createRunControl();
@@ -76,7 +106,7 @@ const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten
   const setRolls = vi.fn();
   set({
     gameData: {
-      worldOverview: { name: 'Sedge Landing' }, worldId: 'world-1', supporterCopy: null, locations: [harbor], playStats: [], playEntities: [mira],
+      worldOverview: { name: 'Sedge Landing' }, worldId: 'world-1', supporterCopy: null, locations: [harbor], playStats: [], playEntities: [mira], entities: [mira],
       items: [], connections: [], effects: [], statGroups: [{ id: 'open-group', name: 'Open' }],
     },
     libraryPersona: { libraryPersona: null, personaPending: false },
@@ -105,7 +135,12 @@ const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten
     cancelSceneImage: () => effects.push('cancelSceneImage'),
     abortPasses: () => effects.push('abortPasses'),
     clearStatDeltas: () => effects.push('clearStatDeltas'),
-    rebaseDots: () => effects.push('rebaseDots'),
+    rebaseDots: () => {
+      effects.push('rebaseDots');
+      steps.ran.push('rebaseDots');
+    },
+    placeCast: () => effects.push('placeCast'),
+    loadRendered: rendered ?? (async () => true),
   } satisfies SaveActionsPort;
   const endTurn = (turn: RunningTurn | null, how: string) => {
     if (!turn) return;
@@ -117,8 +152,12 @@ const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten
   const inProcess: FlattenSave = async (record) => ({
     convertedData: record as never, flattenedStates: flattenNestedGameStates(record as NestedState) as unknown as GameState[],
   });
-  const actions = saveActionsOver({ playStore, viewStore, play, run, port, flatten: flatten ?? inProcess, endTurn });
-  return { playStore, viewStore, run, port, effects, actions, setRolls, unmount: () => { mounted = false; } };
+  const scriptLanding = {
+    target: storeLandTarget(playStore), reads: (state: PlayState) => playReadsFrom(state, play, run),
+    port: { log: () => {}, callouts: () => {}, startTotals: () => { throw new Error('The load settle reports no action totals'); } },
+  };
+  const actions = saveActionsOver({ playStore, viewStore, play, run, port, flatten: flatten ?? inProcess, endTurn, scriptLanding });
+  return { playStore, viewStore, run, port, effects, actions, setRolls, play, set, unmount: () => { mounted = false; } };
 };
 
 /** Saves the store as it stands as "Slot A", then turns the open game into another one, and answers the record id. */
@@ -213,6 +252,18 @@ describe('save actions', () => {
     expect(port.log).not.toHaveBeenCalled();
   });
 
+  it('autosaves the turn that called it when another turn lands during its wait', async () => {
+    const { actions, run, playStore } = setup();
+    const release = run.outsideActions.hold();
+    const saving = actions.autosave();
+    playStore.set('fullMessageHistory', turns(3, 'next'));
+    release();
+    expect(await saving).toBe(true);
+    const records = await getAllSaveRecords();
+    expect(records.map((record) => record.name)).toEqual([autosaveName(2)]);
+    expect(records[0].messageHistory?.map((m) => m.content)).toEqual(turns(2).map((m) => m.content));
+  });
+
   it('writes no autosave while autosave is off', async () => {
     const { actions } = setup({ autosave: { autosaveEnabled: false, autosaveSlots: 3 } });
     expect(await actions.autosave()).toBe(false);
@@ -238,9 +289,10 @@ describe('the load', () => {
     expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
     expect(s.viewStore.get('saveLoads')).toBe(1);
     expect(ended).toEqual(expect.arrayContaining(['play', 'turn', 'landing', 'reroll', 'choicesReroll']));
-    expect(s.effects).toEqual([
+    // The steps after the load follow the load's own promise.
+    await vi.waitFor(() => expect(s.effects).toEqual([
       'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'clearStatDeltas', 'rebaseDots',
-    ]);
+    ]));
     expect(s.setRolls).toHaveBeenCalledTimes(1);
   });
 
@@ -319,7 +371,11 @@ describe('the load', () => {
     const s = setup();
     const id = await savedThenMoved(s);
     const calls: string[] = [];
-    s.run.choicesReroll.current = { abandon: () => calls.push('abandon'), restore: () => calls.push('restore') };
+    // As the real re-roll does, an abandon lets go of its handle.
+    s.run.choicesReroll.current = {
+      abandon: () => { calls.push('abandon'); s.run.choicesReroll.current = null; },
+      restore: () => calls.push('restore'),
+    };
     expect(await s.actions.load(id)).toBe(true);
     expect(calls).toEqual(['abandon']);
   });
@@ -437,6 +493,116 @@ describe('the load', () => {
     expect(await s.actions.load('old')).toBe(false);
     expect(s.playStore.snapshot()).toEqual(before);
     expect(s.effects).toEqual(['toast:processing', 'toast:dismiss']);
+  });
+});
+
+describe('the steps after the load', () => {
+  beforeEach(async () => {
+    build.fails = false;
+    steps.ran.length = 0;
+    steps.settledStats.length = 0;
+    for (const record of await getAllSaveRecords()) await deleteSaveRecord(record.id);
+  });
+
+  const health = (value: number): PlayerStat => ({
+    id: 'h', name: 'Health', type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [], baseMin: 0, baseMax: 100, baseRegen: 0,
+  });
+
+  /** A port wait the test resolves by hand. */
+  const heldRender = () => {
+    const wait = { resolve: (_rendered: boolean) => {}, asked: [] as number[] };
+    const rendered = (loads: number) => new Promise<boolean>((resolve) => {
+      wait.asked.push(loads);
+      wait.resolve = resolve;
+    });
+    return { wait, rendered };
+  };
+
+  it("runs the settle and the Avatar seed only after the port's wait, and rebases the dots after them", async () => {
+    const { wait, rendered } = heldRender();
+    const s = setup({ rendered });
+    const id = await savedThenMoved(s);
+    const loading = s.actions.load(id);
+    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    expect(steps.ran).toEqual([]);
+    wait.resolve(true);
+    expect(await loading).toBe(true);
+    await vi.waitFor(() => expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']));
+  });
+
+  it("runs only the later load's steps when a second load comes before the first one's render", async () => {
+    const resolvers: ((rendered: boolean) => void)[] = [];
+    const s = setup({ rendered: () => new Promise<boolean>((resolve) => { resolvers.push(resolve); }) });
+    s.playStore.set('globalStats', [health(50)]);
+    await s.actions.save('Fifty');
+    s.playStore.set('globalStats', [health(70)]);
+    await s.actions.save('Seventy');
+    const byName = new Map((await getAllSaveRecords()).map((record) => [record.name, record.id]));
+    expect(await s.actions.load(byName.get('Fifty')!)).toBe(true);
+    expect(await s.actions.load(byName.get('Seventy')!)).toBe(true);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    // A fake port answers both; only the load the store now holds may run its steps.
+    resolvers.forEach((resolve) => resolve(true));
+    await vi.waitFor(() => expect(steps.ran).toContain('rebaseDots'));
+    expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']);
+    expect(steps.settledStats).toEqual([[70]]);
+  });
+
+  it('waits for a pending persona, then settles against the world it brings', async () => {
+    // Until the library persona lands, the world is missing the Always On trait it carries.
+    const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', modifiers: [] };
+    const { wait, rendered } = heldRender();
+    const s = setup({ rendered });
+    const id = await savedThenMoved(s);
+    const loading = s.actions.load(id);
+    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    expect(activeTraits(s.playStore.get('globalTraits'), s.playStore.get('disabledTraitIds')).map((t) => t.id)).toEqual([]);
+    s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
+    wait.resolve(true);
+    expect(await loading).toBe(true);
+    expect(activeTraits(s.playStore.get('globalTraits'), s.playStore.get('disabledTraitIds')).map((t) => t.id)).toEqual(['sworn']);
+  });
+
+  it('ends the steps when a later load comes while the settle waits to land', async () => {
+    const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', modifiers: [] };
+    let draft: ReturnType<ReturnType<typeof setup>['playStore']['draft']> | null = null;
+    const s = setup({
+      // A re-roll's draft opens as the render lands, so the settle queues behind it.
+      rendered: async () => {
+        draft = s.playStore.draft();
+        return true;
+      },
+    });
+    const id = await savedThenMoved(s);
+    s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
+    const loading = s.actions.load(id);
+    await vi.waitFor(() => expect(steps.ran).toEqual(['settle']));
+    s.viewStore.set('saveLoads', (n) => n + 1);
+    draft!.drop();
+    expect(await loading).toBe(true);
+    // The steps run after the load's promise; give the landing and what follows it time to run.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(steps.ran).toEqual(['settle']);
+  });
+
+  it('stops when the game unmounts or a later load passes it, and the load still succeeds', async () => {
+    const s = setup({ rendered: async () => false });
+    const id = await savedThenMoved(s);
+    expect(await s.actions.load(id)).toBe(true);
+    expect(steps.ran).toEqual([]);
+  });
+
+  it('settles once per load, over the store as that load left it', async () => {
+    const s = setup();
+    s.playStore.set('globalStats', [health(50)]);
+    await s.actions.save('Fifty');
+    s.playStore.set('globalStats', [health(70)]);
+    await s.actions.save('Seventy');
+    const byName = new Map((await getAllSaveRecords()).map((record) => [record.name, record.id]));
+    s.playStore.set('globalStats', [health(10)]);
+    expect(await s.actions.load(byName.get('Fifty')!)).toBe(true);
+    expect(await s.actions.load(byName.get('Seventy')!)).toBe(true);
+    expect(steps.settledStats).toEqual([[50], [70]]);
   });
 });
 

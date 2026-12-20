@@ -1,12 +1,11 @@
 import { useAmbientSoundFollow, useViewedLookFollow } from '@/lib/useViewedFollows';
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold } from '@/lib/openingState';
-import { type ItemScriptEvent } from '@/lib/inventory';
 import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { createPlayReads, type PlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import * as followerBook from '@/lib/followerBook';
 import { logTo, resetEntityStats as resetStoredEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
-import { landed, routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
+import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
 import { scoped } from '@/lib/scope';
@@ -39,9 +38,9 @@ import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { GameActionsProvider, usePlayContext, useProvideGameActions, useRunControl } from "@/contexts/GameActionsContext";
 import { pageHistoryOver } from "@/lib/gameActions/pageHistoryActions";
 import { newOpeningSession } from "@/lib/gameActions/runControl";
+import { createLoadRenderWait } from "@/lib/gameActions/loadRenderWait";
 import { saveActionsOver, type SaveActionsPort } from "@/lib/gameActions/saveActions";
 import { saveEffectsOver } from "@/lib/saveWriter";
-import { loadSettleOver } from "@/lib/gameActions/loadSettle";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
 import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
@@ -59,7 +58,6 @@ import { changeLocationOver, type ChangeLocationOptions } from "@/lib/gameAction
 import { useGameplay, useLibraryPersona, usePlaythroughStore, useStatDeltaCalls } from "@/contexts/GameplayContext";
 import { useGameView, useGameViewSetter } from "@/contexts/useGameViewSlice";
 
-import { commitGatedTraits } from "@/lib/turnPipeline/storeSettle";
 import { latestPort } from "@/lib/latestPort";
 import { turnTransportOver, type TurnTransportPort } from "@/lib/gameActions/turnTransport";
 import type { RunTiming } from "@/lib/statCodeTiming";
@@ -156,7 +154,6 @@ import {
   BackdropPager, GameBackdrop, GameEntityDialog, GameLocationDialog, GameMentionReadingDevDialog, GameReadme, GameSoundtrack,
   GameStrangerDialog, PersonaNotice, TurnMentionReader,
 } from "@/components/game/GameViewLayers";
-import { useSeedAvatarOnSaveLoad } from "@/lib/useLibraryAvatars";
 import { startingLocationIn } from "../lib/startingLocation";
 import { type TokenValues } from "../lib/promptValues";
 import { useBaselineTestHook } from "../lib/baselineTestHook";
@@ -210,9 +207,7 @@ import { buildImagePrompt } from "../lib/imagePrompt";
 import { downloadBlob } from "../lib/downloadBlob";
 import { viewedSnapshotOf } from "../lib/turnHistory";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
-import { startingTraitLog, type GatedTraitResult, type TraitRuntimeState } from "../lib/traitRuntime";
-import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
-import { type CascadeReason } from "@/lib/cascadeReason";
+import { startingTraitLog, type TraitRuntimeState } from "../lib/traitRuntime";
 import { NO_WORLD_OPTION_VALUES } from "../lib/worldOptions";
 import { useIsMobile } from "../lib/useIsMobile";
 import {
@@ -285,8 +280,8 @@ const RECOLOR_SETTLE_MS = 400;
 const NO_OWNED_TRAITS: OwnedTraitPicks = {};
 const NO_PASSES: ReadonlySet<BackgroundPassKind> = new Set();
 
-
-const GameViewerView = ({
+/** The game view without its Game Actions provider; a host that mounts the provider itself renders this. */
+export const GameViewerView = ({
   initialTraits = [],
   initialOwnedTraits = NO_OWNED_TRAITS,
   initialOptionValues = NO_WORLD_OPTION_VALUES,
@@ -303,7 +298,7 @@ const GameViewerView = ({
   const play = usePlayContext();
   const {
     abortController: abortControllerRef, playController: playControllerRef,
-    sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef, choicesReroll: choicesRerollRef,
+    sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef,
     entityOffer: entityOfferRef, 
     tellTurn: tellTurnRef,
     newPlaythrough: newPlaythroughRef, openingAction: openingActionRef, openingSession: openingSessionRef, openingIds: openingIdsRef,
@@ -463,7 +458,6 @@ const GameViewerView = ({
   const [readsNow] = useState(() => () => playReadsFrom(playStore.getSnapshot(), play, runControl));
   // A log line carries the story clock the store holds when it is written.
   const addLogEntry = useCallback((entry: string) => logTo(playStore, entry, 'world', playStore.get('gameTime')), [playStore]);
-  const addSystemLogEntry = useCallback((entry: string) => logTo(playStore, entry, 'system', playStore.get('gameTime')), [playStore]);
   const placeCast = useCallback((world: PositionWorld) => followerBook.placeCast(playStore, world), [playStore]);
   const resetEntityStats = useCallback((values: EntityStatValues) => resetStoredEntityStats(playStore, values), [playStore]);
   const setRuntimeDictionaries = useCallback(
@@ -559,6 +553,7 @@ const GameViewerView = ({
   const landingPortRef = useRef<TurnLandingPort | null>(null);
   const sceneImagePortRef = useRef<SceneImagePort | null>(null);
   const savePortRef = useRef<SaveActionsPort | null>(null);
+  const [loadRender] = useState(() => createLoadRenderWait(saveLoads, !personaPending));
   const [sceneImage] = useState(() => sceneImageOver({
     playStore, viewStore, play, run: runControl, reads: turnReads, port: latestPort(sceneImagePortRef),
   }));
@@ -569,7 +564,7 @@ const GameViewerView = ({
   const [landing] = useState(() => turnLandingOver(landingDeps));
   const { scriptLanding, endTurn } = landing;
   const [saveActions] = useState(() => saveActionsOver({
-    playStore, viewStore, play, run: runControl, port: latestPort(savePortRef), endTurn,
+    playStore, viewStore, play, run: runControl, port: latestPort(savePortRef), endTurn, scriptLanding,
     // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
     flatten: convertSaveFile as FlattenSave,
   }));
@@ -1088,14 +1083,6 @@ const GameViewerView = ({
       owner: openingOwner(drawn.ownerId, [...entities, ...pickedAtStart(at.discovered())], persona, customPersonaEntity(traitEntities)),
     });
   };
-  // A loaded save ends the new playthrough: its regenerated page one rebuilds from state that already holds the
-  // At Game Start writes, so it must not run them again.
-  useEffect(() => {
-    if (saveLoads > 0) newPlaythroughRef.current = false;
-    // A loaded save replaces the turn under a running re-roll, so nothing of it lands or goes back.
-    rerollRef.current?.abandon();
-    choicesRerollRef.current?.abandon();
-  }, [saveLoads, newPlaythroughRef, rerollRef, choicesRerollRef]);
   /** Autosaves the turn whose snapshot just landed, under the settings and world as they stand. Silent on success;
    *  toasts once on failure (see the save writer). */
   const autosaveTurn = () => { void saveActions.autosave(); };
@@ -1633,41 +1620,6 @@ const GameViewerView = ({
     [passQueue, discoveredDescriptionJob],
   );
 
-  // The banner naming what the player's last switch or persona change turned off. Session-only.
-  // The settle after a loaded save reads the stores when it runs.
-  const [loadSettle] = useState(() => loadSettleOver({ playStore, play, run: runControl }));
-  /** Lands a trait and item settle with its banner; resolves with the item events it settled, which the caller fires. */
-  const landGatedTraits = useCallback(
-    (result: GatedTraitResult, because: CascadeReason): Promise<readonly ItemScriptEvent[]> => landed(
-      scriptLanding.target, (step) => commitGatedTraits(step, scriptLanding.reads(step.state), scriptLanding.port, result, because, loadSettle.state()),
-    ),
-    [loadSettle, scriptLanding],
-  );
-  // The load settle fires no item script and writes no Body line; what Bodies took off is one diagnostic (Q42).
-  const commitLoadSettle = useCallback(
-    (result: GatedTraitResult) => {
-      const n = result.items?.bodyUnequipped ?? 0;
-      void landGatedTraits(result.items ? { ...result, items: { ...result.items, bodyLog: [], events: [], changes: [] } } : result, { kind: 'worldChange' });
-      if (n) addSystemLogEntry(i18n.t(($) => $.play.gameView.log.unequippedNoFit, { count: n }));
-    },
-    [landGatedTraits, addSystemLogEntry],
-  );
-  useSettleOnSaveLoad(
-    saveLoads, !personaPending, loadSettle.state, loadSettle.world, loadSettle.nameOf, commitLoadSettle, loadSettle.history,
-    loadSettle.settle, loadSettle.recordOwned,
-  );
-  useSeedAvatarOnSaveLoad(saveLoads, !personaPending, () => readsNow().cast().persona);
-  // A load places the cast under the gates of the state before it; place it again under the loaded state's (Q52).
-  const placedLoads = useRef(saveLoads);
-  useEffect(() => {
-    if (saveLoads === placedLoads.current) return;
-    placedLoads.current = saveLoads;
-    const at = readsNow();
-    const inPlay = at.inPlay();
-    if (authoredLocations.every((l) => inPlay.isLocationOn(l.id))) return;
-    const state = playStore.getSnapshot();
-    placeCast(turnReads.positionWorldAt(state, storyMinute(state.gameTime, at.calendar()), at.location()?.id));
-  }, [saveLoads, authoredLocations, readsNow, placeCast, turnReads, playStore]);
   // The Action List Runner (ADR-0022) over the store: one per mounted view. Its landing is in gameActions/turnLandingActions.
   const { listLanding } = landing;
   const [listRunner, setListRunner] = useState<ActionListRunner | null>(null);
@@ -2066,6 +2018,8 @@ const GameViewerView = ({
       },
       clearStatDeltas: statDeltas.clear,
       rebaseDots: rebaseRightDots,
+      placeCast,
+      loadRendered: loadRender.wait,
     };
   });
   const menuModal = (directActions: boolean) => (
@@ -2098,6 +2052,9 @@ const GameViewerView = ({
     gameData: gameDataNow, libraryPersona: libraryPersonaNow, placeholderSession: placeholderSessionNow, listRunner, listLanding, passQueue,
     playWorld, playSession, narrationVerbatimTurns, characterMentions: settings.characterMentions, sceneSwitches,
   });
+  // A load's steps after the load wait for the render carrying it; a passive effect, so the play context's layout refresh is in.
+  useEffect(() => { loadRender.rendered(saveLoads, !personaPending); }, [loadRender, saveLoads, personaPending]);
+  useEffect(() => () => loadRender.end(), [loadRender]);
 
   // The Body slots a modifier fills, kept in the Game View Store; a write that leaves them as they were costs no render (Q43).
   const setBodyPicks = useGameViewSetter('bodyPicks');

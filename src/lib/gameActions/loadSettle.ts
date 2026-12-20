@@ -3,7 +3,7 @@ import type { PlayReads } from '@/lib/playReads';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import type { GatedTraitResult, TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { ItemInstance, PersonaRef, Trait } from '@/types';
-import type { SettleHistory } from '@/lib/useSettleOnSaveLoad';
+import type { SettleHistory } from '@/lib/settleOnLoad';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
