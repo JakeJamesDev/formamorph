@@ -871,10 +871,21 @@ function rowStatesOf(
 export function ruleStates(
   input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string, text?: ClauseText,
 ): RowState[] {
-  const idx = index(input);
+  const held = heldInputs.get(input);
+  const idx = held ? (held.idx ??= index(input)) : index(input);
+  const activeIn = held ? (held.activeIn ??= activeSets(input)) : activeSets(input);
   const owner = idx.owners.get(ownerId)?.owner
     ?? { id: ownerId, name: (ownerId !== null && idx.entities.get(ownerId)?.name) || '', traits: [], groups: [] };
-  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx, undefined, locale, text);
+  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeIn, idx, undefined, locale, text);
+}
+
+/** Inputs their caller never edits, with the lookups every `ruleStates` call on one shares. */
+const heldInputs = new WeakMap<GateInput, { idx?: Index; activeIn?: ActiveIn }>();
+
+/** Marks `input` as never edited again, so `ruleStates` builds its lookups once instead of on every call. */
+export function holdGateInput<T extends GateInput>(input: T): T {
+  if (!heldInputs.has(input)) heldInputs.set(input, {});
+  return input;
 }
 
 /** Each scope's trait id lists. */

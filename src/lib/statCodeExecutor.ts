@@ -18,7 +18,7 @@ import {
   CODE_BOUND_FIELDS, entityPath, memberPath, readEntityStatWrites, readOnlyPaths, readStatWrites, SELF_WRITABLE_FIELDS,
   type CodeBoundField, type StatOwnerEntry, type StatWriteEntry,
 } from './statWriteReaders';
-import { dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment } from './preludeDiet';
+import { dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, readsLayers, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment } from './preludeDiet';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -2423,7 +2423,7 @@ const MEDIA = '__formamorphMedia';
 /** The media prelude, after the world prelude, and `world`. `get(keys, field)` reads the first override in force
  *  along `keys`, else what the last key shows with none; `set` checks the name and lists the write, which reads
  *  back in the run; `image(name)` is the id `set` would write. A name of the wrong kind is a missing name (Q53). */
-const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather: SandboxWeather | undefined): string => {
+const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather: SandboxWeather | undefined, layerReads: boolean): string => {
   const entries = media?.entries ?? [];
   const byName: Record<ScriptMediaEntry['kind'], Record<string, string>> = { image: {}, sound: {}, layered: {} };
   for (const { id, name, kind } of entries) byName[kind][name] ??= id;
@@ -2432,7 +2432,8 @@ const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather
     overrides: flatMedia(media?.overrides ?? {}), defaults: media ? reads.deferred(() => flatMedia(media.defaults())) : -1,
     layered: Object.fromEntries((media?.layered ?? []).map((entry) => [entry.id, entry.layers])),
     layerHeld: flatKeys(media?.overrides.layers ?? {}, (settings) => settings),
-    layerRules: Object.fromEntries(Object.entries(media?.layerRules ?? {}).map(([key, build]) => [key, reads.deferred(build)])),
+    // Every slot builds when the run ships, so the rules' picks build only for code that can read them.
+    layerRules: !layerReads ? {} : Object.fromEntries(Object.entries(media?.layerRules ?? {}).map(([key, build]) => [key, reads.deferred(build)])),
   };
   return [
     `const ${MEDIA} = ((spec, writes, read) => {`,
@@ -3273,7 +3274,7 @@ export const executeStatCode = async (
         ...(selfMap || !currentStat ? [] : [`(${LOCK_STAT})(self, ${SELF_ASSIGNED}, (path) => ${LOOSE_NOTE}('self.' + path));`]),
         ...(!currentStat && selfTrait ? [`Object.freeze((${LOCK_FIELDS})(self, Object.keys(self), 'self.', ${LOOSE_NOTE}));`] : [])),
       seg('world', worldPrelude(places, diaryCast(entities, persona, discovered), openCast, memories, readsOf('world'), bodies)),
-      seg('media', mediaPrelude(media, readsOf('media'), weather)),
+      seg('media', mediaPrelude(media, readsOf('media'), weather, readsLayers(code))),
       seg('clock',
       `const clock = ((lock, advance) => {`,
       `  const clock = ${JSON.stringify(clockObject(clock))};`,

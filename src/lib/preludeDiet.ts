@@ -148,6 +148,10 @@ const oncePerCode = (read: (code: string) => boolean): ((code: string) => boolea
 
 const usesThis = oncePerCode((code) => THIS_KEYWORD.test(codeOnly(code)));
 
+/** Whether `code` can read a Layer's rule-picked Variant, which only the `layers` member reaches. */
+export const readsLayers = (code: string): boolean =>
+  !isOn('diet') || DYNAMIC_REACH.test(code) || usesThis(code) || /\blayers\b/.test(code);
+
 const isDroppable = (name: string): name is DroppableGroup => Object.hasOwn(PRELUDE_REACH, name);
 
 /** The droppable groups `code` reaches, with what they need; null when the run keeps the full program. `present`
