@@ -1,7 +1,7 @@
 # Spec: Local Map and Background Crossfade
 
-Status: done
-Status note: 2026-12-20, tickets 01–03, last landing dd0a60fc0. Review: spec text corrected. 3 gaps deferred to the backlog. Gates green on 2026-12-20.
+Status: ready-for-agent
+Status note: 2026-12-20, tickets 01–03 closed at dd0a60fc0, gates green. Reopened the same day for panning (Q14–Q24) after the user tested the fixed map.
 Spec session: local-map — spec
 
 ## Problem Statement
@@ -12,7 +12,7 @@ When the player does travel, the location background swaps in one frame. Every o
 
 ## Solution
 
-**Local Map.** A small **Map** sits in the Location tab. It shows the player's place and the places its **Connections** lead to, in the author's layout, at a size where names read. A click travels. The camera then holds still until the turn commits, so a second click in the same spot never sends the player somewhere else. The Connected Locations list moves directly under it and travels too.
+**Local Map.** A small **Map** sits in the Location tab. It shows the player's place and the places its **Connections** lead to, in the author's layout, at a size where names read. A click travels. The camera then holds still until the turn commits, so a second click in the same spot never sends the player somewhere else. The Connected Locations list moves directly under it and travels too. A drag pans the map to look further; a sent turn, a move or Recenter brings the view back.
 
 **Background Crossfade.** The location background fades from the old image to the new one over 600 ms, whatever caused the change.
 
@@ -33,6 +33,17 @@ The two parts share no code and can land in either order.
 - **Q11.** The framing rule is the player's place plus its Connected Locations. The prototype ruled out the immediate parent and the outermost parent (see Further Notes).
 - **Q12.** The map is tall on mobile and short everywhere else.
 - **Q13.** A click on the Local Map travels. The camera moves on the commit, not on the click.
+- **Q14.** The Local Map pans. It does not zoom: the framing rule sets the zoom, and the wheel keeps scrolling the panel. This replaces "No pan and no zoom".
+- **Q15.** On desktop, a mouse drag pans. A drag that ends on a location does not travel.
+- **Q16.** On touch, a two-finger drag pans. A one-finger drag scrolls the tab as before.
+- **Q17.** Every event that re-anchors the camera also clears a pan. Travel from the map keeps both the hold and the pan.
+- **Q18.** A pan stops at the box around every location, plus a margin of about half the map's size.
+- **Q19.** Recenter is enabled after a pan, even when the anchor is the player's place, and glides back.
+- **Q20.** A past turn's map pans too. Paging to another turn clears the pan.
+- **Q21.** A re-anchor during a drag waits for the release, then glides.
+- **Q22.** Desktop shows a grab cursor over the map. The How to Play page names both gestures. No hint in the game.
+- **Q23.** The list keeps the anchor's Connections. A pan never changes it. Q5 stands.
+- **Q24.** No keyboard panning. The list and the location buttons already reach every place.
 
 ## User Stories
 
@@ -85,6 +96,21 @@ The two parts share no code and can land in either order.
 42. As a world author with Layered Images, I want my Layers to keep their own transitions inside one image, so that a rain Layer fades as I tuned it.
 43. As a player, I want typing and streaming to stay as smooth as before, so that the fade costs nothing at rest.
 
+### Local Map Panning
+
+44. As a player, I want to drag the Local Map, so that I can look past what the frame shows.
+45. As a player, I want a drag that ends on a location to leave me where I am, so that looking around never moves me.
+46. As a player, I want the wheel over the map to keep scrolling the panel, so that the tab scrolls the same everywhere.
+47. As a player on a phone, I want two fingers to pan the map and one finger to scroll the tab, so that the tall map never traps my scroll.
+48. As a player, I want the pan to stop near the edge of the world, so that I never lose the map in empty space.
+49. As a player who panned away, I want Recenter to bring the view back to my place, so that I don't need to wait for a turn.
+50. As a player, I want a sent turn, a move and a loaded save to bring the view back to my place, so that the map shows where I am after the story moves on.
+51. As a player who travels from the map after a pan, I want the view to stay where I panned it, so that the next place stays under the pointer.
+52. As a player reading a past turn, I want to pan its map too, so that I can see where that turn happened.
+53. As a player in the middle of a drag, I want the drag to keep control when a turn lands, so that the map never pulls away from my hand.
+54. As a desktop player, I want a grab cursor over the map, so that I can tell it pans.
+55. As a keyboard player, I want the list and the location buttons to reach every place, so that panning is never the only way to a place.
+
 ## Implementation Decisions
 
 ### Local Map
@@ -96,7 +122,12 @@ The two parts share no code and can land in either order.
   3. An axis that does not fit at that zoom centers on the player's place and stays inside the set's bounds.
 - **Smallest zoom:** 0.5 on desktop, which draws a box 26 px tall with names about 10.5 px. On mobile it is the zoom that draws a box 40 px tall. Names grow in canvas units as the zoom falls, up to the box's room, and wrap to two lines.
 - **Height:** 200 px, or 340 px on mobile. Mobile is the game view's own test, not a new one.
-- **No pan and no zoom.** The map never takes the wheel or a touch drag from the panel's scroll.
+- **Panning, no zoom** (Q14–Q24). The wheel and a one-finger touch drag stay the panel's scroll. A mouse drag and a two-finger touch drag pan. Zoom stays where the framing rule set it; a two-finger gesture never changes it.
+- **Pan limits** are a pure function beside the framing rule: from the locations, the view size and the zoom, to the limits of the view. The limits are the box around every location, grown by half the view on each side.
+- **A pan never reaches the hold.** The anchor hook does not learn about pans. Instead, each re-anchor event asks the camera to reframe, a landed turn at the same place included. Reframing on an anchor id alone would miss that case, because the id does not change. Travel from the map asks for no reframe.
+- **A drag is not a click.** The full Map's press-to-click test decides whether a click that follows a drag travels.
+- **Recenter's state** comes from the camera, not the anchor: it is disabled only when the camera shows the framed view of the player's place.
+- **A reframe during a drag** waits for the drag to end, then glides. A pan sets no click guard; only a glide does.
 - **The hold.** The Local Map keeps one anchor, the place it frames, apart from the player's place:
 
   | Event | Anchor |
@@ -147,10 +178,14 @@ A good test here checks what the player sees and where a click goes, never the c
 - **Every cause fades**, at the game view's backdrop: a player move, an AI move, a script move, an undo, and a past page each change the picture through the one component.
 - **Playwright**, sampled per frame, because jsdom draws nothing: opacity rises with no frame showing the theme color; a double click on the Local Map lands once and the same box stays under the pointer; the wheel over the map scrolls the panel; phone-width taps. Prior art: the layer transition and entity view slide specs.
 - **Typing cost** is measured once by hand with a large image, before and after, and recorded in the ticket. No timing assertion in CI.
+- **Panning** (Q14–Q24) uses the same three seams:
+  - The pure pan-limit function, beside the framing tests: a world that fits the view, a wide world, a tall world, the mobile zoom.
+  - The anchor hook's tests: each re-anchor event asks for a reframe, including a landed turn at the same place and Recenter at the player's place; travel from the map asks for none.
+  - Playwright, because jsdom cannot drag: a drag pans and does not travel, also when it ends on a location; the wheel scrolls the panel; on touch, two fingers pan and one finger scrolls; the limits hold; Recenter is enabled after a pan and glides back; a turn that lands mid-drag waits for the release; a past turn pans.
 
 ## Out of Scope
 
-- Pan, zoom or search on the Local Map.
+- Zoom, keyboard panning or search on the Local Map.
 - Names for out-of-view places at the map's edge.
 - Any change to the full Map, the Change Location dialog or the Locations Canvas.
 - A setting for either part, or an author-chosen transition per location.
@@ -159,6 +194,8 @@ A good test here checks what the player sees and where a click goes, never the c
 - Travel rules, the AI router and prompts.
 
 ## Further Notes
+
+**Panning risk (unverified).** The map library pans with any drag, one finger included, and its two-finger gesture also zooms. Q16 may need its own touch handling, and Q14 may need the zoom pinned. Check this first.
 
 **Prototype.** Branch `prototype/location-minimap`, commit `1c2663d0e`. Start the `prototype-location-minimap` launch entry (port 5367) and open `?variant=A&height=short#dev?view=gameViewer&tab=location&fixture=bundled-emberwatch`.
 
