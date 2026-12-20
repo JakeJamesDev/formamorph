@@ -28,9 +28,8 @@ import type { Connection, GameLocation } from '@/types';
 /**
  * The Local Map: the player's place and the places its Connections lead to, in the author's layout, small
  * enough for the Location tab. A mouse drag or a two-finger drag pans it, within limits; it never zooms, so the
- * wheel and a one-finger drag scroll the panel. Its
- * boxes are buttons that travel when `onSelect` is given, and named pictures when it is not; either way the
- * player's place is marked as current.
+ * wheel and a one-finger drag scroll the panel. Its boxes are buttons that travel when `onSelect` is given, and
+ * named pictures when it is not; either way the player's place is marked as current.
  *
  * `anchorId` is the place the camera frames and `currentLocationId` is the place the player stands in. They
  * are the same place until the camera is held apart from the player.
@@ -179,8 +178,7 @@ function Inner({
     return () => observer.disconnect();
   }, []);
 
-  // A new place or a reframe request glides and clears a pan; the first frame, a resize and a world change land
-  // at once, and leave a pan alone. A request that arrives during a drag waits for the release.
+  // A new place or reframe request glides and clears a pan; other changes land at once; a drag defers it.
   useEffect(() => {
     if (!ready || !anchorId || dragging) return;
     const viewport = frameLocalMap({ placeId: anchorId, locations, connections, view: size, minZoom: localMapMinZoom(mobile) });
@@ -196,17 +194,18 @@ function Inner({
     void setViewport(viewport, { duration: glide ? CAMERA_MS : 0 });
   }, [ready, anchorId, reframeKey, dragging, locations, connections, size, mobile, reducedMotion, setViewport, markPanned]);
 
-  // A mouse drag pans, and so do two fingers; one finger stays the panel's scroll. The map library's own pan
-  // cannot do this: its touch pan takes one finger, and with its pinch off it drops a second finger.
+  // A mouse drag or two fingers pan; one finger scrolls the panel. The library's pan takes one finger only.
   const mouse = useRef<{ id: number; down: Point; active: boolean } | null>(null);
   const touches = useRef(new Map<number, Point>());
   const grip = useRef<{ from: LocalMapViewport; at: Point } | null>(null);
+  // Set once the press became a pan, wherever it ends; the click that follows never travels.
+  const panPressed = useRef(false);
 
   const centroid = (): Point => {
     const all = [...touches.current.values()];
     return { x: all.reduce((sum, p) => sum + p.x, 0) / all.length, y: all.reduce((sum, p) => sum + p.y, 0) / all.length };
   };
-  const grab = (at: Point) => { grip.current = { from: getViewport(), at }; setDragging(true); };
+  const grab = (at: Point) => { grip.current = { from: getViewport(), at }; panPressed.current = true; setDragging(true); };
   const release = () => { grip.current = null; setDragging(false); };
   const drag = (at: Point) => {
     const hold = grip.current;
@@ -255,6 +254,7 @@ function Inner({
   };
 
   const onPointerDownCapture = (event: React.PointerEvent) => {
+    panPressed.current = false;
     press.current = { at: { x: event.clientX, y: event.clientY }, ...(event.pointerType === 'touch' ? { slop: TOUCH_SLOP } : {}) };
     const at = { x: event.clientX, y: event.clientY };
     if (event.pointerType === 'touch') {
@@ -292,8 +292,9 @@ function Inner({
     return () => { el.removeEventListener('touchstart', keep); el.removeEventListener('touchmove', keep); };
   }, []);
 
-  /** A click that follows a drag never travels; one with no drag in it does. */
+  /** A click that follows a drag never travels; one with no drag in it does, and so does a keyboard press. */
   const choose = useCallback((id: string, event: React.MouseEvent) => {
+    if (event.detail > 0 && panPressed.current) return;
     if (!isTravelClick(press.current, { x: event.clientX, y: event.clientY, detail: event.detail })) return;
     onSelect?.(id);
   }, [onSelect]);

@@ -195,7 +195,7 @@ A good test here checks what the player sees and where a click goes, never the c
 
 ## Further Notes
 
-**Panning risk (unverified).** The map library pans with any drag, one finger included, and its two-finger gesture also zooms. Q16 may need its own touch handling, and Q14 may need the zoom pinned. Check this first.
+**Panning and the map library (ticket 04).** The library cannot pan as Q15 and Q16 require. With its pan on, one finger pans and the tab's scroll is lost. With its pinch off, it drops any touch that starts with more than one finger. So the Local Map turns off the library's pan, zoom and wheel and does its own pointer handling. A mouse press is followed on the window, so a drag that leaves the map keeps panning. The pan threshold equals the click threshold, so a drag never also travels. The map blocks the browser's own image drag on the Map Background.
 
 **Prototype.** Branch `prototype/location-minimap`, commit `1c2663d0e`. Start the `prototype-location-minimap` launch entry (port 5367) and open `?variant=A&height=short#dev?view=gameViewer&tab=location&fixture=bundled-emberwatch`.
 

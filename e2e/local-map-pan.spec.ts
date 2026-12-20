@@ -95,7 +95,19 @@ test.describe('Local Map panning, mouse', () => {
     expect(await travels(page)).toBe(before);
   });
 
-  test('a click right after a drag travels', async ({ page }) => {
+  test('a drag that leaves a location and returns to its start does not travel', async ({ page }) => {
+    const before = await travels(page);
+    const from = await centerOf(await travelBox(page));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + 20, { steps: 8 });
+    await page.mouse.move(from.x + 1, from.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(await travels(page)).toBe(before);
+  });
+
+  test('a click right after a drag travels',async ({ page }) => {
     const start = await emptySpot(page);
     await drag(page, start, { x: 10, y: 6 });
     const box = await travelBox(page);
