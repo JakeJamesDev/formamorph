@@ -853,6 +853,8 @@ One line per gap, newest last:
 - 2026-12-20 · prelude-cost · User story 9 · a future owner member that reaches outside the owner could compare equal on the large world, whose owner has no body, media or effects; only a fixed off-list walk guards it.
 - 2026-12-20 · prelude-cost · src/lib/preludeDiet.ts:8,9,12,138,190-193,199,204,205,216,222,224,242 · 57 mutants survive the colocated preludeDiet tests in lines the effort changed, among them the verbs' world need (['world'] to []) and the member-name regex; the executor tests that may kill them were not in the run.
 - 2026-12-20 · prelude-cost · src/lib/statCodeExecutor.ts · the mutant run hit the 5-minute cap (36 colocated test files); the effort's lines there are unmeasured.
-- 2026-12-20 · local-map · Testing Decisions, Playwright · no e2e test checks that the wheel over the Local Map scrolls the panel; ticket 02 saw it once by hand.
+- 2026-12-20 · local-map · Recenter's state · after a resize while panned, the framed view is not recomputed, so Recenter and the pan limits compare against the old size's frame.
+- 2026-12-20 · local-map · Q14–Q18, pan feel · a pan pushed past its limit does not move on the way back until the pointer makes up the overshoot; the clamp works on the offset from the grab point.
+- 2026-12-20 · local-map · src/lib/localMapFrame.ts:100,102 · 4 ArithmeticOperator mutants survive in the pan limits (`box.x / zoom`, `+ box.x * zoom`, and the same for y); the tests use boxes at the origin.
 - 2026-12-20 · local-map · src/lib/localMapFrame.ts:18,29,30,37,38,41,42,44,45,64,67,70-72,77 · 30 mutants survive and 1 has no coverage in the framing function, mostly ArithmeticOperator in the zoom and clamp math and ConditionalExpression in the framed-set choice.
 - 2026-12-20 · local-map · src/lib/gameActions/turnActions.ts · the mutant run hit the 5-minute cap; the effort's landedTurns lines there are unmeasured.

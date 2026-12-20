@@ -1,6 +1,6 @@
 # 05: A Drag That Comes Back Never Travels
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: a mouse drag that leaves a location and returns to within the click threshold of its start travels there (Q15).
 Blocked by: 04
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
