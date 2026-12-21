@@ -1,6 +1,7 @@
 # Spec: Chat Action Tray
 
 Status: ready-for-agent
+Spec session: chat-action-tray — spec
 
 The Chat layout gets the Action List tray, and a Chat send tells the narrator the shown entries. Lands before the panel ticket of the Skills spec, whose panel uses wait in this tray until Send.
 
