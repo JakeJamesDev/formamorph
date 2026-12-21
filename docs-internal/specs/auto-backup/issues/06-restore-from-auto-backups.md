@@ -17,3 +17,8 @@ Model rationale: Judgment: the empty-library offer and the auto backup list are 
 - [ ] A dev-route entry opens the offer.
 
 For you: read the offer and the list copy in both themes.
+
+## From Ticket 03 (4fb06500b3)
+
+- `BackupTarget.list` returns every install's files, and `read` returns a Blob.
+- Passes run one at a time, so a restore can wait there and block the next pass.

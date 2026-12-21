@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The install id and the app-storage backups stay with this install. -->
+<full-backup-content>
+    <exclude domain="file" path="autoBackup" />
+</full-backup-content>

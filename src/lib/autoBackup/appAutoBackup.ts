@@ -1,13 +1,16 @@
 /**
  * The app's one auto backup, on the target this platform has. Null where there is none.
  */
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
 import { writeAutoBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toastError } from '@/lib/linkToast';
 import { DeleteFailure, createAutoBackup, type AutoBackup, type AutoBackupState, type BackupFailure } from './autoBackup';
 import type { BackupBridge } from '@/lib/imageGen/desktop';
+import { androidTarget } from './androidTarget';
 import { desktopTarget } from './desktopTarget';
+import type { BackupTarget } from './target';
 
 const FAILURE_KEY = 'FORMAMORPH_autoBackupFailure';
 
@@ -51,16 +54,24 @@ function failureHeadline(error: unknown): string {
   }
 }
 
-let current: { bridge: BackupBridge; autoBackup: AutoBackup } | null = null;
+let current: { bridge: BackupBridge | 'android'; autoBackup: AutoBackup } | null = null;
+
+/** The target this platform has: the desktop bridge, Android's files, or none (web). */
+function platformTarget(): { key: BackupBridge | 'android'; make: () => BackupTarget } | null {
+  const bridge = typeof window === 'undefined' ? undefined : window.formamorphDesktop?.backups;
+  if (bridge) return { key: bridge, make: () => desktopTarget(bridge) };
+  if (Capacitor.getPlatform() === 'android') return { key: 'android', make: androidTarget };
+  return null;
+}
 
 export function getAutoBackup(): AutoBackup | null {
-  const bridge = typeof window === 'undefined' ? undefined : window.formamorphDesktop?.backups;
-  if (!bridge) return null;
-  if (current?.bridge !== bridge) {
+  const platform = platformTarget();
+  if (!platform) return null;
+  if (current?.bridge !== platform.key) {
     current = {
-      bridge,
+      bridge: platform.key,
       autoBackup: createAutoBackup({
-        target: desktopTarget(bridge),
+        target: platform.make(),
         build: writeAutoBackupInWorker,
         now: Date.now,
         failures: { read: readFailure, write: writeFailure },

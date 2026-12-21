@@ -312,13 +312,13 @@ While something downloads, you can see its progress from the main menu and from 
 
 **Backup & Restore** saves your worlds, saves, library entities, library dictionaries and Avatars to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup file first. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
 
-**Auto Backups Kept** shows in the desktop app, on the main menu and in a game. It sets how many auto backups to keep, from **Off** to 7. The default is 2. A new auto backup replaces the oldest one. See [Auto Backups](Saves-and-Backup#auto-backups).
+**Auto Backups Kept** shows in the desktop app and the Android app, on the main menu and in a game. It sets how many auto backups to keep, from **Off** to 7. The default is 2. A new auto backup replaces the oldest one. See [Auto Backups](Saves-and-Backup#auto-backups).
 
 - When you lower it, a red warning shows how many files you lose. The app deletes the oldest ones when you close Settings.
 - **Off** stops new auto backups and deletes nothing.
 - When you turn it on again, the app makes a backup as Settings closes, if the last one is more than a day old.
 
-Below the slider, you see the backup folder, `Documents\Formamorph\Backups`, and the date of your last auto backup. If a backup failed, or an old one couldn't be deleted, you see that too.
+Below the slider, you see the backup folder, such as `Documents\Formamorph\Backups`, and the date of your last auto backup. If a backup failed, or an old one couldn't be deleted, you see that too.
 
 ### Saves
 

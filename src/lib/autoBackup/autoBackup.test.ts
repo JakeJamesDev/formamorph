@@ -18,7 +18,7 @@ function fakeFolder(names: string[]) {
   const temps = new Set<string>();
   const problem: { read?: Error; write?: Error; remove?: Error } = {};
   const target: BackupTarget = {
-    info: async () => ({ folder: 'C:\\Backups', installId: OWN }),
+    info: async () => ({ folder: 'C:\\Backups', installId: OWN, kind: 'shared' }),
     list: async () => {
       if (problem.read) throw problem.read;
       return [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 }));

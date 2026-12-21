@@ -17,7 +17,7 @@ class BridgeFile {
   private over = false;
   private sending: Promise<void> = Promise.resolve();
 
-  constructor(private readonly bridge: BackupBridge, private readonly name: string) {}
+  constructor(private readonly bridge: FileSender, private readonly name: string) {}
 
   async add(chunk: Uint8Array): Promise<void> {
     this.chunks.push(chunk);
@@ -58,7 +58,11 @@ class BridgeFile {
   }
 }
 
-async function writeFile(bridge: BackupBridge, name: string, fill: (sink: WritableStream<Uint8Array>) => Promise<boolean>): Promise<boolean> {
+/** The part of the bridge that stores one file. The Android target keeps the same promises. */
+export type FileSender = Pick<BackupBridge, 'begin' | 'write' | 'commit' | 'discard'>;
+
+/** Stream `fill`'s bytes into one file through `bridge`, in joined chunks. */
+export async function writeFile(bridge: FileSender, name: string, fill: (sink: WritableStream<Uint8Array>) => Promise<boolean>): Promise<boolean> {
   const file = new BridgeFile(bridge, name);
   /** What the bridge failed with. A sink passed to a worker hands `fill` only a copy of it. */
   const failures: unknown[] = [];
@@ -104,7 +108,7 @@ async function readFile(bridge: BackupBridge, name: string): Promise<Blob> {
 }
 
 export const desktopTarget = (bridge: BackupBridge): BackupTarget => ({
-  info: () => bridge.info(),
+  info: async () => ({ ...await bridge.info(), kind: 'shared' }),
   list: () => bridge.list(),
   write: (name, fill) => writeFile(bridge, name, fill),
   read: (name) => readFile(bridge, name),

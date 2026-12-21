@@ -3,7 +3,9 @@ package ai.formamorph.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -37,6 +39,11 @@ class FileExportPlugin : Plugin() {
             saving.set(false)
             call.reject("Could not open the file picker", error)
         }
+    }
+
+    @PluginMethod
+    fun sdkInt(call: PluginCall) {
+        call.resolve(JSObject().put("sdkInt", Build.VERSION.SDK_INT))
     }
 
     private fun source(call: PluginCall): java.io.File {

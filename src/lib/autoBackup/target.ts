@@ -12,8 +12,11 @@ export interface BackupFile {
 }
 
 export interface BackupTarget {
-  /** The folder backups go to, and the id this install's file names carry. */
-  info(): Promise<{ folder: string; installId: string }>;
+  /**
+   * The folder backups go to, and the id this install's file names carry. `kind` says whether the folder
+   * outlives an uninstall (`shared`) or goes with the app (`app`).
+   */
+  info(): Promise<{ folder: string; installId: string; kind: 'shared' | 'app' }>;
   /** Every install's finished backups, in any order. */
   list(): Promise<BackupFile[]>;
   /**
