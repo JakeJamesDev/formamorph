@@ -54,6 +54,7 @@
 //          [--endpoint URL] [--model ID] [--runs 6] [--pool 3] [--arms control,A,B,C] [--only storm-crowd]
 //          [--ws free|pattern|xgrammar|outlines|lmfe] [--s0-ref REF] [--sheet sedge|familiar] [--cases FILE]
 //          [--world sedge|rampage|slime] [--show] [--dump] [--no-think] [--prompts-file FILE]
+//          [--world-file FILE] [--dump-json FILE]
 // --sheet familiar swaps every owner's stats for Fear, Morale, Energy and Trust (entity-stats-familiar-cases.json).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -127,11 +128,14 @@ type CaseFile = {
 type WorldSetup = { file: string; persona: string; description: string; loose: string[] };
 const worldCases = worldName === 'sedge' ? undefined
   : JSON.parse(readFileSync(path.join(BASELINE, 'world-stats-cases.json'), 'utf8')) as CaseFile & { worlds: Record<string, WorldSetup> };
+// --world-file plays another world in the Sedge setup; its entities carry their own stats.
+const worldFile = argVal('--world-file', '');
 const worldSetup: WorldSetup = worldCases?.worlds[worldName]
-  ?? { file: 'testing/baseline/sedge-landing.json', persona: 'The Stranger', description: 'A newcomer to the landing.', loose: [] };
+  ?? { file: worldFile || 'testing/baseline/sedge-landing.json', persona: 'The Stranger', description: 'A newcomer to the landing.', loose: [] };
 const world = migrateWorld(JSON.parse(readFileSync(path.resolve(worldSetup.file), 'utf8')));
 const sedgeFixture: CaseFile = worldCases
   ? { entityStats: {}, cases: worldCases.cases.filter((c) => c.world === worldName) }
+  : worldFile ? { entityStats: {}, cases: [] }
   : JSON.parse(readFileSync(path.join(BASELINE, 'entity-stats-cases.json'), 'utf8')) as CaseFile;
 // --cases swaps in another case file over the same entity stats (the held-out set).
 const casesFile = argVal('--cases', '');
@@ -153,7 +157,7 @@ const fixture = familiar ? {
   }),
 } : sedgeFixture;
 
-const location = worldName === 'sedge'
+const location = worldName === 'sedge' && !worldFile
   ? world.locations.find((candidate) => candidate.id === 'loc-sedge') : world.locations.find((candidate) => candidate.isStarting);
 if (!location) throw new Error(`${worldName} has no probe location.`);
 // Each placeholder takes its first value, so every run reads the same world.
@@ -779,6 +783,15 @@ function parse(arm: Arm, owners: Owner[], calls: Call[], replies: Reply[]): Pars
 
 const cases = fixture.cases.filter((c) => !only || only.split(',').includes(c.id));
 const ownersOf = (c: typeof cases[number]) => [playerOwner, ...c.present.map(entityOwner)];
+
+const dumpJson = args.includes('--dump-json') ? args[args.indexOf('--dump-json') + 1] : null;
+if (dumpJson) {
+  const bodies = cases.flatMap((c) => arms.flatMap((arm) => callsFor(arm, ownersOf(c), c.narration)
+    .map((call) => ({ case: c.id, arm, owner: call.owner?.name ?? null, body: requestFor(call, SEED).body }))));
+  writeFileSync(dumpJson, JSON.stringify(bodies));
+  console.log(`wrote ${bodies.length} request bodies to ${dumpJson}`);
+  process.exit(0);
+}
 
 if (args.includes('--dump')) {
   const c = cases[0];

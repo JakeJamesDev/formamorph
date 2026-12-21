@@ -1,0 +1,232 @@
+{
+ "id": "baseline-thornbury",
+ "version": "2.0.1",
+ "worldOverview": {
+  "name": "Thornbury (Baseline)",
+  "description": "A diagnostic world for stat-pass testing: concrete RPG stats, plain events.",
+  "author": "Baseline harness",
+  "thumbnail": null,
+  "bgm": null,
+  "use3DModel": false,
+  "tags": [
+   "baseline",
+   "diagnostic"
+  ],
+  "customPlayerVRM": null,
+  "systemPrompt": "A classic fantasy adventure in Thornbury, a small frontier town on the edge of goblin country. The tone is straightforward and adventurous. A healing potion costs 25 gold, a room at the inn costs 10 gold, and arrows cost 1 gold each."
+ },
+ "stats": [
+  {
+   "id": "stat-health",
+   "name": "Health",
+   "type": "number",
+   "description": "Hit points. Damage lowers it; healing raises it.",
+   "min": 0,
+   "max": 100,
+   "starting": 80,
+   "value": 80,
+   "regen": 0,
+   "descriptors": []
+  },
+  {
+   "id": "stat-stamina",
+   "name": "Stamina",
+   "type": "number",
+   "description": "Energy for running, climbing and fighting. Exertion lowers it; food and sleep restore it.",
+   "min": 0,
+   "max": 100,
+   "starting": 60,
+   "value": 60,
+   "regen": 0,
+   "descriptors": []
+  },
+  {
+   "id": "stat-gold",
+   "name": "Gold",
+   "type": "number",
+   "description": "Gold coins the player carries.",
+   "min": 0,
+   "max": 500,
+   "starting": 120,
+   "value": 120,
+   "regen": 0,
+   "descriptors": []
+  },
+  {
+   "id": "stat-arrows",
+   "name": "Arrows",
+   "type": "number",
+   "description": "Arrows in the player's quiver.",
+   "min": 0,
+   "max": 30,
+   "starting": 12,
+   "value": 12,
+   "regen": 0,
+   "descriptors": []
+  }
+ ],
+ "locations": [
+  {
+   "id": "loc-square",
+   "name": "Thornbury Square",
+   "playerDescription": "The town square.",
+   "aiDescription": "The cobbled town square of Thornbury, with a well, a notice board, Gorrin's merchant stall, and the town gate to the east.",
+   "aiSummary": "Thornbury's square: well, notice board, merchant stall, east gate.",
+   "entities": [],
+   "connections": [
+    "The Gilded Goose",
+    "The East Road"
+   ],
+   "isStarting": true
+  },
+  {
+   "id": "loc-inn",
+   "name": "The Gilded Goose",
+   "playerDescription": "The town inn.",
+   "aiDescription": "Thornbury's inn: a warm common room with a fireplace, a long bar, and rooms upstairs. A straw archery target stands in the yard out back.",
+   "aiSummary": "The town inn: fireplace, bar, rooms upstairs, target in the yard.",
+   "entities": [],
+   "connections": [
+    "Thornbury Square"
+   ],
+   "isStarting": false
+  },
+  {
+   "id": "loc-road",
+   "name": "The East Road",
+   "playerDescription": "The road out of town.",
+   "aiDescription": "A muddy road leading east from Thornbury into the hills, where goblin raiders attack travelers.",
+   "aiSummary": "A muddy road east into goblin hills.",
+   "entities": [],
+   "connections": [
+    "Thornbury Square"
+   ],
+   "isStarting": false
+  }
+ ],
+ "entities": [
+  {
+   "id": "ent-marta",
+   "name": "Marta",
+   "type": "Person",
+   "playerDescription": "The innkeeper.",
+   "aiDescription": "Marta runs the Gilded Goose inn. She is cheerful, talkative and proud of her inn.",
+   "aiSummary": "The cheerful innkeeper of the Gilded Goose.",
+   "image": null,
+   "sound": null,
+   "model": null,
+   "stats": [
+    {
+     "id": "marta-friendship",
+     "name": "Friendship",
+     "type": "number",
+     "description": "How much Marta likes the player.",
+     "min": 0,
+     "max": 100,
+     "starting": 30,
+     "value": 30,
+     "regen": 0,
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "id": "ent-gorrin",
+   "name": "Gorrin",
+   "type": "Person",
+   "playerDescription": "The merchant.",
+   "aiDescription": "Gorrin is a dwarf merchant who sells healing potions, arrows and supplies from a stall in the square.",
+   "aiSummary": "A dwarf merchant selling potions and supplies.",
+   "image": null,
+   "sound": null,
+   "model": null,
+   "stats": [
+    {
+     "id": "gorrin-potions",
+     "name": "Potions",
+     "type": "number",
+     "description": "Healing potions Gorrin has left to sell.",
+     "min": 0,
+     "max": 20,
+     "starting": 8,
+     "value": 8,
+     "regen": 0,
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "id": "ent-hale",
+   "name": "Captain Hale",
+   "type": "Person",
+   "playerDescription": "The guard captain.",
+   "aiDescription": "Captain Hale commands Thornbury's town guard. She is stern, honest and pays a bounty for goblin raiders.",
+   "aiSummary": "The stern captain of the town guard.",
+   "image": null,
+   "sound": null,
+   "model": null,
+   "stats": [
+    {
+     "id": "hale-trust",
+     "name": "Trust",
+     "type": "number",
+     "description": "How far Captain Hale trusts the player.",
+     "min": 0,
+     "max": 100,
+     "starting": 40,
+     "value": 40,
+     "regen": 0,
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "id": "ent-goblin",
+   "name": "Goblin Raider",
+   "type": "Creature",
+   "playerDescription": "A goblin raider.",
+   "aiDescription": "A goblin raider armed with a club and a rusty knife. It attacks on sight.",
+   "aiSummary": "A hostile goblin with a club.",
+   "image": null,
+   "sound": null,
+   "model": null,
+   "stats": [
+    {
+     "id": "goblin-health",
+     "name": "Health",
+     "type": "number",
+     "description": "The goblin's hit points.",
+     "min": 0,
+     "max": 30,
+     "starting": 30,
+     "value": 30,
+     "regen": 0,
+     "descriptors": []
+    }
+   ]
+  }
+ ],
+ "traits": [
+  {
+   "id": "trait-kael",
+   "name": "Kael the Ranger",
+   "playerDescription": "You are Kael, a ranger.",
+   "aiDescription": "The player character is Kael, a ranger who fights with a longbow and a dagger.",
+   "statChanges": [],
+   "isDefault": true,
+   "order": 0
+  },
+  {
+   "id": "trait-elf",
+   "name": "Elf",
+   "playerDescription": "You are an elf.",
+   "aiDescription": "Kael is an elf, with keen eyes and pointed ears.",
+   "statChanges": [],
+   "isDefault": true,
+   "order": 1
+  }
+ ],
+ "traitGroups": [],
+ "statUpdates": [],
+ "dictionary": []
+}

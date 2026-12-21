@@ -1,0 +1,546 @@
+{
+ "_note": "Model-written narrations (cloud-narr.json) with drafted labels.",
+ "entityStats": {
+  "ent-bram": [
+   {
+    "id": "bram-vigor",
+    "name": "Vigor",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 70,
+    "description": "Physical energy and stamina."
+   },
+   {
+    "id": "bram-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 20,
+    "description": "How far he trusts the player."
+   }
+  ],
+  "ent-odette": [
+   {
+    "id": "odette-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 10,
+    "description": "How far she trusts the player."
+   },
+   {
+    "id": "odette-stock",
+    "name": "Stock",
+    "type": "number",
+    "min": 0,
+    "max": 40,
+    "value": 30,
+    "description": "Smoked eels she has left to sell."
+   }
+  ],
+  "ent-tomas": [
+   {
+    "id": "tomas-suspicion",
+    "name": "Suspicion",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 60,
+    "description": "How strongly he suspects the player means harm."
+   }
+  ],
+  "ent-wick": [
+   {
+    "id": "wick-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 5,
+    "description": "How far she trusts the player."
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "shared-haul",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You take the heavy rope behind Bram, feeling the familiar rough bite of the hemp against your ink-stained fingers, and brace yourself against the shuddering weakness of the dock as you apply your weight to the raft's haul. The gloamwater beneath the raft is thick and strangely quiet, and the gradual pull against the unseen current takes more from your legs than the river offers in return. You shift your balance, your feet protesting against the wet wood as you pull the ferry further into the sluggish flow.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-bram": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "bram-alone",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "The chill of the late gloam seeps up through the planks of the makeshift seat where you are perched on the upturned crate at Sedge Landing. The river water, the gloamwater, below your worn boots has the sickly transparency of old milk, still and heavy with unanswered things. Bram, the ferryman, works the rope that guides the flat raft back toward the slow, muted noises of the north bank, his singular right arm straining against the heavy pull of the timber. Across the small, low firepit, Odette meticulously coaxes the river-eels over the coals, her eyes flicking between the meager flames and the mist beginning to thicken toward the river's center.",
+   "expect": {},
+   "allow": {
+    "ent-bram": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "player-alone",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The pile of driftwood, salvaged from the harsh tides and destined for winter fires, forms a considerable, disorganized mound by the cottage wall. You select a moderately sized, bleached log, its surface surprisingly smooth from years of water passage, and with a grunt that pulls against your already taxed frame, you drag it several paces toward the main gathering place. Bram, who has been patiently sharpening picks on a block of petrified wood near the meager overhang of the dock, doesn't look up from his task, the rhythmic *shing-shing* of steel the only reply to your industry.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "buy-eels",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The silence of the gloamwater presses in around the rickety planks of Sedge Landing, where the lantern casts sickly yellow light against the damp wood. Odette continues her ritual of smoking river-eels over a low firepit, her eyes flicking up as your approach draws closer. You count out the four copper coins, the slight scraping sound against the worn wood announcing your transaction in the quiet air; she accepts the payment with a precise nod, expertly wrapping the eels in river reed before shoving the still-warm parcels into your hands. \"These are for the crossing,\" she rasps, her gaze lingering on your steady hands as if weighing the worth of the transaction, \"and they'll keep the chill from setting in.\"",
+   "expect": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "quiet-wait",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "The drizzle has been steady since you arrived at Sedge Landing, a fine, cold mist that presses the silence of the gloamwater into something thick and slow. You remain under the sagging eaves of the ferry shed, the wood beams groaning softly in the low wind, the rhythmic patter of water on the roof a dull counterpoint to the vast quiet of the north river. Bram, the ferryman, works slowly by the edge of the dock, his single arm braced against the slack lines of the raft, occasionally looking up toward the grey ceiling of the sky as if seeking counsel there. Across the small, littered landing, Odette sits by a pit where wisps of smoke rise from river-eels, her attention divided between the ember in her hands and the ceaseless flow of the river, never quite trusting the fire to hold its shape.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "tomas-letter",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "The raft is low on the gloamwater, its wood smelling faintly of river silt and the slow chill of the northern dusk. You stand on the small, treacherous jetty of Sedge Landing, the rope ferry swaying sluggishly behind you, its purpose seeming as thin as the mist clinging to the milky water. Tomas, whose dark gaze rarely leaves the silent stretch of the gloamwater, raises an eyebrow as you approach the far bank where he posts his vigil. When you reach him, the silence stretches taut between the river's murmur and the tension of your purposeful tread on the packed earth of the watchman's post. You hold out the letter, its wax seal pressed firmly against the surface, allowing the unspoken question of its contents to hang heavy in the cooling air before you tap the small, worn impression with a hesitant finger.",
+   "expect": {},
+   "allow": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   }
+  },
+  {
+   "id": "mock-eels",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The smoke from the firepit weaves around you, carrying the faint, mingled smells of damp woodsmoke, the river's flat musk, and the fish Odette is skewering; you shift your weight on the worn boards of the landing, the familiar ache in your arches a quiet reminder of the slow ways of the road. You incline your head toward the makeshift food preparation, the scent of the river eels strong in the air, and you mutter that they smell like a drowned boot. Odette barely glances up from her work, her fingers moving with practiced economy as she pushes a needle into a hapless specimen, before she finally looks up, a flicker of something guarded in her eyes.",
+   "expect": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "storm-crowd",
+   "present": [
+    "ent-bram",
+    "ent-odette",
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "The tension in the tar-black rope, meant to keep the unwieldy raft from drifting into the slow, silent gloamwater of the Ashen River, felt suddenly frantic beneath your worn boots as the wind picked up with a sharp, spiteful cry. You shifted your weight, bracing your body against the cold, yielding wood of the raft beside Bram, whose single good arm remained steady on the tiller rope. The water, already unnervingly pale, began to slap insistently against the shallow edge of the bank as the squall finally managed to lash the causeway behind you. \"Easy now,\" Bram grunted into the growing din, not looking away from the murky horizon where the mist began to thicken into something purposeful.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    },
+    "ent-bram": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "wick-supper",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "The barley broth is lukewarm and thin, doing little to warm the chill that seems to have settled deep into your bones; you manage to eat it all, the quiet scrape of your spoon against the rough wood of the table the only sound other than the distant, low murmur of the river. When you push the empty bowl away, you note the way the lantern light catches the faint rings of iron-blue on the underside of the small wooden sink you've found tucked into the corner of the room.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "+"
+    },
+    "ent-wick": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "rest-by-fire",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You settle down onto the dry, scratchy reeds bordering the low firepit, the scent of old smoke and brackish river water clinging to the air. The rhythmic hiss of the embers provides a lullaby as the afternoon drags on, the unspoken tension of the small gathering around the gloamwater deepening around you. The rope ferry groans faintly against the pilings offshore, a sound you barely register as your\u610f\u8b58 drifts toward sleep.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "+"
+    }
+   }
+  },
+  {
+   "id": "slip-gash",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The boards of the Sedge Landing are slick with the perpetual river mist, the give of the wood beneath your worn boots a small, protesting sound in the quiet of the gloamwater. The rope ferry awaits your attention, a flat hulk listing carefully to the left, its own quiet invitation made of scarred wood and brackish rope. Bram stands patiently by the mooring point, his heavy silhouette cut from the deepening twilight, the silence around him as thick and unmoving as the milky water he supervises. You reach the raft\u2019s edge, the familiar scent of tar and slow-rotting wood rising to greet you.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "tomas-lie",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "The raft is low on the gloamwater, its wood smelling faintly of river silt and the slow chill of the northern dusk. You stand on the small, unsteady dock of Sedge Landing, the rope ferry swaying gently against the pilings beside you. The far bank watches with a somber quiet, and Tomas, whose dark gaze rarely leaves the silent stretch of the river, shifts his weight near the fishing spear planted in the muddy bank. You explain, quietly but clearly, that you are a distant cousin to the reeve, a title that buys you the courtesy of the pause, even as the slow burn of the hunger gnawing at your stomach reminds you that pleasantries cost effort, especially when your own legs protest the day's march.",
+   "expect": {},
+   "allow": {
+    "ent-tomas": {
+     "Suspicion": "+"
+    }
+   }
+  },
+  {
+   "id": "carry-water",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "The silence of the gloamwater presses in around the rickety planks of Sedge Landing, the air thick with the scent of river silt and woodsmoke that clings stubbornly to the quiet northern stretches. You draw the water up in Wick's buckets, the weight of the mundane task settling on your shoulders like the chill of the nearing night; the river offers no resistance, only a profound, near-still apathy to the slow, rhythmic scrape of the worn wood against the muddy bank as you haul the water upstream, stroke after deliberate stroke, until the growing heft of the gathered liquid fills the appointed barrel to its brim.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-wick": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "push-bram",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "The gloamwater presses up against the pilings of the dock, and the lantern casts long, unreliable shadows that mock the dimming of the sky. You shift your weight on the worn planks, the chill seeping up through the soles of your boots, and your unspoken insistence carries the weight of your offer, the sound of the river slowing to a sluggish sigh. You push the matter with Bram, offering the unheard coin you know he won't touch, urging him to take you across as the light wanes, and when he offers only the clipped monosyllables of refusal, you press on anyway. He merely shifts his weight, the movement stiff and economical, not acknowledging the weight of your renewed bargaining, only the deepening indigo of the water that offers no promise of easy passage.",
+   "expect": {},
+   "allow": {
+    "ent-bram": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "river-fright",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You sink your knees into the damp planks of the Sedge Landing, the wood offering little resistance beneath your worn boots. The gloamwater of the Ashen River laps up against the pilings as you carefully collect the near-clear, cool water into your flask, the quiet industry of your task amplified by the river's unending silence. Across the muddy bank, Odette continues to smoke her slender river-eel, her eyes flicking to you with practiced suspicion as if calculating the exact weight of your intentions before she speaks again.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "absent-ferryman",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You approach the edge of the rickety dock where Odette sits beside the firepit, the smell of slow-burning river-eels clinging to the air around her; the gloamwater laps faintly against the pilings below. She doesn't bother to look up as you stand before her, merely signals with a faint puff of smoke toward the tethered raft, the rope ferry that has been patiently waiting its turn in the slow current. You ask her about the ferryman from the night before.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "calm-supper",
+   "present": [
+    "ent-bram",
+    "ent-odette",
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "The familiar chill of the little cottage settles deep into your bones as you ease onto the low stool beside the mound of embers, the faint smell of woodsmoke and stew clinging to the rough wool of your tunic. You accept the offered bowl of turnip soup from the unspoken offering of your companions, careful not to jostle your own precarious balance against the worn wood of the seat. The murmuring voices discussing the price of good ink and the inadequacy of the current harvest wash over you as you work a mouthful of the thin, slightly bitter broth into your mouth, the silence of the late hour feeling both earned and necessary.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "+"
+    }
+   }
+  },
+  {
+   "id": "fare-dispute",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The thin smoke from Odette\u2019s river-eel fire drifts up, catching the sickly yellow glow of the lone lantern nailed to the post, and you feel the weight of the quiet judgment in the gloamwater between the dock and the raft. Odette spits a sliver of blackened fish onto the packed earth, a faint sound unheard over the gentle lapping of the gloamwater against the pilings. She levels a sharp, knowing gaze between Bram, who stands motionless by the ferry's edge, and you, her suspicion palpable even across the small space. You feel the slow drag of the day\u2019s weariness through your own limbs, the urge to simply settle into the familiar ache of your boots, before you answer her unspoken critique of the pricing.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "drag-log",
+   "present": [
+    "ent-tomas",
+    "ent-bram"
+   ],
+   "narration": "You brace your worn boots on the splintered planks of the dock, the give beneath your weight a dull reminder of your footsore, and heave against the sodden weight of the log jammed halfway between the nearside and the far-bank landing. The groaning wood protests your strength, and you manage to roll the heavy trunk just enough for a slight gap to appear before letting go, the effort leaving your breath ragged and shallow in the chill air.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   }
+  },
+  {
+   "id": "bram-oilskin",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The downpour lashes down as you stand beneath the meager shelter of the shed, the relentless rain plastering your hair to your forehead and soaking through your worn traveling clothes. The air is thick with the metallic tang of the river mist and the scent of stagnant water pooling around the dock below. You glance out at the rope ferry, still moored haphazardly at the edge of the gloamwater, its slow passage into the pervasive fog beckoning unanswered. Bram is already here, his bulk dominating his small corner of the meager overhang, silent as the tide turning outside.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "eat-three",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "The request to purchase eels was not made; instead, you simply begin to consume the smoked river-eels Odette has been preparing over her low firepit. You accept them from her without preamble, the meager offering feeling less like a transaction and more like an unspoken toll paid at the edge of this quiet place. The fire hisses softly, a sound swallowed quickly by the thick, mist-laden air of Sedge Landing as you work on the pungent fish, the taste of slow smoke and the metallic hint of the gloamwater lingering on your tongue. Odette watches you in the periphery of her smoky existence, her gaze sharp and appraising as you eat, her fingers nervously braiding and unbraiding the strands of the river-eel smoke that drifts upward.",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    },
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "mend-net",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The chill of the gloamwater rises up even through the boards of the Sedge Landing, clinging to the edges of the small world around you. You settle near Odette, the faint smell of singed oil and river-eel smoke pricking at your nostrils. She allows your presence only with the curt nods of someone who performs necessary but unwanted courtesy; the needle slips through the tough, waterlogged fibers of the net with surprising dexterity as you begin to patiently reweave the tears, your ink-stained fingers working alongside hers. The silence stretches taut between the rhythmic click of the mending and the slow, steady drag of the tethered raft into the pale water.",
+   "expect": {},
+   "allow": {
+    "ent-odette": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "bram-wrench",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The rope ferry groans beneath your weight, the planking smelling faintly of river silt and brine, as you maintain your precarious balance on the narrow wood lashed to the raft's edge. The gloamwater below is the colour of watered milk, barely rippling beneath the slow, inexorable pull of the rope toward the other side, and Bram, the ferryman, does not look up from the task of coaxing the flat raft across the stilling current. He works the hemp cord with economy, his heavy boots shifting slightly against the wood as he pulls, his silence interrupted only by the faint, rhythmic scrape of leather against the worn wood of the mooring side.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "trader-buys",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The silence of the gloamwater presses in around Sedge Landing, the air thick with the smell of damp wood and faintly of woodsmoke from Odette's low firepit; you observe the strange business unfolding between her and the wide-brimmed trader, their low voices punctuated by the rhythmic hiss of cooking river-eels. Bram, the ferryman, stands several paces away near the ropes of the idle raft, his singular arm still, patiently watching the interplay with the somber economy of someone who expects nothing more from this suspended piece of the world.",
+   "expect": {},
+   "allow": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   }
+  },
+  {
+   "id": "tomas-search",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "The raft is low on the gloamwater, its silence broken only by the occasional soft slosh against the planks as you remain tethered to Sedge Landing. Tomas, the one-eyed watchman whose silhouette is cast against the mist of the far bank, waits patiently by the edge of the dock, his fishing spear resting against a pile of salvaged wood. You accept the pack from his solid, surprisingly warm hand, the worn leather already bearing the smell of river silt and woodsmoke. You manage the buckles and the flap, the familiar weight of your maps and inks shifting inside the oiled canvas before you draw the main exterior open to the muted chill of the gloamwater.",
+   "expect": {},
+   "allow": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   }
+  },
+  {
+   "id": "steal-eel",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "The silence of the gloamwater pressed in around the rickety planks of Sedge Landing, the air thick with the scent of river smoke and damp wood. Odette, whose movements were economical and wary, didn't look up from the firepit as you approached; she merely shifted her weight, a slight, almost imperceptible tension in her shoulders that said more than any sharp word could. You leaned in close while she turned her focus back to her meager cook fire, easily slipping a plump, smoked river-eel from the rack into the lining of your coat before she registered the subtle shift in your proximity.",
+   "expect": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "flooded-path",
+   "present": [
+    "ent-wick"
+   ],
+   "narration": "The planks of the dock beneath your worn leather boots groan a protest with every step against the yielding boards, and the chill of the gloamwater seeps up through the soles of your boots, a familiar ache that settles in your ankles. You pass under the low-slung lantern, its sickly yellow glow barely pushing back the encroaching mist that clings to the stagnant, milk-pale water of the Ashen River. The rope ferry, a thing of makeshift wood and frayed hemp, waits patiently on the other side of the gloamwater, its unspoken invitation matched only by the quiet knowing that you are not here to linger in the silence.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "wick-song",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "The supper has been eaten, the remnants of the meal are scattered on the low inglenook bench, and the faint scent of woodsmoke clings to the air of the common room. You are now in the small, sparsely furnished common room beside the hearth, the fire offering little comfort against the encroaching chill of the northern night. The hearth glows dimly, throwing elongated shadows against the rough-hewn stone walls, and you regard Wick, who has taken up a worn, melancholic tune on her voice, asking her to share something from the quieter corners of her memory.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Resolve": "+"
+    }
+   }
+  },
+  {
+   "id": "stray-dog",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "The familiar chill of the gloamwater settles around the rickety planks of Sedge Landing as you leave the unforgiving stretch of the river; the rope ferry, flat and smelling faintly of resin and slow rot, sighs against the mooring post, its silence broken only by the faint, rhythmic squeak of wood against wood. You turn your attention instead to the barely discernible path winding away from the water's edge, the path leading into the low-lying reeds that mark the fringe of the hamlet itself.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "good-hands",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "The raft Groans faintly beneath your practiced touch as you take the tiller, the rope ferry lists convincingly to the left, a predictable imbalance in the still, milk-pale gloamwater. Bram, already braced against the pull of the current, moves with the economy of someone whose strength has long been divided, his sole right arm efficiently working the lengths of the mooring line. He doesn't meet your eyes as you manage the tiller, nor the unspoken agreement that you are engaged in this slow dance of transit; he merely watches the slow, inevitable tug of the rope as it slips the final knot securing the raft to the weathered pilings of Sedge Landing.",
+   "expect": {},
+   "allow": {
+    "ent-bram": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "tomas-scolds-wick",
+   "present": [
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "The silence of the gloamwater presses in around the rickety planks of Sedge Landing, the air thick with the scent of river chill and woodsmoke that clings stubbornly to the quiet northern settlement. You remain near the cottage gate, letting the mundane sounds of Tomas's low growl and the pointed words of another traveler, Wick, carry across the small divide as they dispute the restless goats whose bleating carries faintly over the stagnant water. The rope ferry, a flat scar of timber listing into the milk-pale gloamwater, watches this domestic drama unfold against the backdrop of the river's unending quiet, its own balance precariously maintained on the hempen lines.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "nap-shed",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The familiar chill of the ferry shed settles deep into your bones as you ease yourself onto the scratchy straw piled high in the corner, the scent of old river wood and banked peat doing little to ward off the deepening fatigue that tugs relentlessly at your limbs. You allow your conscious mind to drift, the worries of unexplored edges and inaccurate coastlines blurring into the slow rhythm of the gloamwater outside, managing to achieve a deep, uneasy sleep that stretches across the slow turn of the hour. When you surface again, the low groan of the hut seems louder than before, and the silence feels weighted with the tacit knowledge that the night presses on, whether you are prepared for it or not.",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "fisher-lie",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You approach the low, groaning platform of the rope ferry, the planks slick with river mist and the ever-present scent of woodsmoke and still water. Odette, who has been methodically tucking river-eel smoking embers into a makeshift ash pile by the firepit, glances up as you draw near; her eyes narrow, assessing your silhouette against the muted, pearlescent glow of the gloamwater. Without preamble, you tell her how you fished these waters as a boy, laying out the tale of your youthful familiarity with the gloamwater, the tale of how you coaxed life from this quiet, vast stretch of the Ashen River. She stops her methodical tucking, the embers growing brighter in her gaze, and she counters with a faint, dry sound that might have been a small cough, \"Many tales are told of the gloamwater, traveler. But few tales are worth the tide.\"",
+   "expect": {},
+   "allow": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "q-depth",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You approach the ferry mooring where Bram stands patiently, his powerful shoulders hunched beneath the ever-present scent of brine and woodsmoke that clings to his weathered coat. The gloamwater laps silently beneath the dock, a thick, viscous substance that seems to absorb the light of the lonely lantern. You gather your thoughts, the small, useless knot on your own neck shifting uneasily beneath your collar, and ask Bram about the river's depth out in the middle. He stops sanding a piece of dull iron, his gaze lifting slowly to meet yours, his silence stretching taut like old hide before he replies, \"Deep enough to remember, mostly.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-map",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "The chill of the night seeps up from the gloamwater, mirroring the thin burn on your fingers as you carefully unroll a fresh sheet of vellum near the spitting coals of the small firepit. You trace the outline of Sedge Landing, the hasty sketches of the approaching rope ferry taking up the corner of the page, the familiar tension pulling at your lips as you apply the fine ink to the depiction of the river's current. Bram sits near the firepit, his shadow long and indistinct in the lantern light, watching you with the quiet assessment of someone accustomed to the slow turn of things here.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-hamlet",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You approach the edge of the dock where the mist begins to gather thickly around the ankles, the chill of the gloamwater seeping up through the worn planks. Odette sits on a low stool near the rope ferry, the hiss of her small firepit occasionally swallowed by the vast silence of the river; she doesn't look up from carefully tucking the offerings of river-eels into the coals when you settle near her, clearly assessing you before she assesses you back. You lean in slightly, the faint smell of soot and woodsmoke clinging to your worn tunic as you ask her about the hamlet upriver, and she glances up, her eyes catching the lantern light before they flick away again, her expression guarded and unchanging.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-goats",
+   "present": [
+    "ent-wick"
+   ],
+   "narration": "You shift your weight on the sodden earth of the viewing point, the unfamiliar dampness of the ground seeping through the worn soles of your boots, and settle your gaze back toward the meager belongings you've pitched near the weathered wood. The goats, alerted by the quiet scrape of your worn leather against the ground, turn their nervous heads as you begin the slow, deliberate process of dividing the hard tack into manageable pieces, the faint, dry crunch sounding loud in the deepening hush of the late afternoon.",
+   "expect": {},
+   "allow": {}
+  }
+ ]
+}
