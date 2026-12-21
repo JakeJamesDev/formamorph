@@ -15,7 +15,7 @@ vi.mock('./androidTarget', () => ({
   androidTarget: () => ({
     info: async () => ({ folder: 'backups', installId: 'aaaaaaaaaaaa', kind: device.kind }),
     list: async () => [],
-    marks: async () => ({ held: null, partial: null }),
+    marks: async () => ({ held: null, partials: [], releaseDue: false }),
     clearTemps: async () => {},
   }),
 }));

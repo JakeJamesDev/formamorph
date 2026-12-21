@@ -25,4 +25,22 @@ function parseBackupName(name) {
   return Number.isNaN(time) ? null : { installId, time };
 }
 
-module.exports = { TEMP_SUFFIX, backupName, parseBackupName };
+const nameOrNull = (value) => (parseBackupName(value) ? value : null);
+
+/** Marks with only backup names in them, whatever `value` holds. */
+function cleanMarks(value) {
+  // A file from before the list names one partial backup.
+  const partials = Array.isArray(value?.partials) ? value.partials : [value?.partial];
+  return { held: nameOrNull(value?.held), partials: partials.filter(parseBackupName), releaseDue: value?.releaseDue === true };
+}
+
+/** The marks a marks file holds. A missing or damaged file is no marks. */
+function parseMarks(text) {
+  try {
+    return cleanMarks(JSON.parse(text));
+  } catch {
+    return cleanMarks(null);
+  }
+}
+
+module.exports = { TEMP_SUFFIX, backupName, parseBackupName, cleanMarks, parseMarks };

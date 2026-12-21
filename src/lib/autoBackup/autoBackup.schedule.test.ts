@@ -40,7 +40,7 @@ function launch(names: string[] = [OLD], failedAt: number | null = null, skipped
     read: async () => new Blob(),
     remove: async (name) => { files.delete(name); },
     clearTemps: async () => {},
-    marks: async () => ({ held: null, partial: null }),
+    marks: async () => ({ held: null, partials: [], releaseDue: false }),
     setMarks: async () => {},
   };
   const autoBackup = createAutoBackup({

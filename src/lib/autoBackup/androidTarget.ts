@@ -5,7 +5,7 @@
  * scan, not one per chunk.
  */
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import { TEMP_SUFFIX, parseBackupName } from '../../../electron/backupName.cjs';
+import { TEMP_SUFFIX, cleanMarks, parseBackupName, parseMarks } from '../../../electron/backupName.cjs';
 import { blobSink } from '@/lib/gzip';
 import { FileExport, writeChunk } from '@/lib/nativeFileChunks';
 import { writeFile, type FileSender } from './desktopTarget';
@@ -115,7 +115,6 @@ export function androidTarget(): BackupTarget {
     const { directory, folder } = await place();
     return { directory, path: `${folder}/backup-marks-${await ownId()}.json` };
   };
-  const nameOrNull = (value: unknown) => (typeof value === 'string' && parseBackupName(value) ? value : null);
 
   return {
     info: async () => {
@@ -125,21 +124,13 @@ export function androidTarget(): BackupTarget {
     },
     marks: async () => {
       const { directory, path } = await marksPath();
-      if (!await exists(path, directory)) return { held: null, partial: null };
+      if (!await exists(path, directory)) return parseMarks('');
       const { data } = await Filesystem.readFile({ path, directory, encoding: Encoding.UTF8 });
-      const saved = ((): { held?: unknown; partial?: unknown } | null => {
-        try {
-          return typeof data === 'string' ? JSON.parse(data) as { held?: unknown; partial?: unknown } : null;
-        } catch {
-          // A damaged file is no marks.
-          return null;
-        }
-      })();
-      return { held: nameOrNull(saved?.held), partial: nameOrNull(saved?.partial) };
+      return parseMarks(typeof data === 'string' ? data : '');
     },
     setMarks: async (marks) => {
       const { directory, path } = await marksPath();
-      const data = JSON.stringify({ held: nameOrNull(marks.held), partial: nameOrNull(marks.partial) });
+      const data = JSON.stringify(cleanMarks(marks));
       await Filesystem.writeFile({ path, directory, data, encoding: Encoding.UTF8, recursive: true });
     },
     list: async () => {

@@ -12,6 +12,7 @@ const { TEMP_SUFFIX, backupName } = backupNames;
 
 const OTHER = 'bbbbbbbbbbbb';
 const TIME = Date.UTC(2026, 11, 20, 18, 56, 6);
+const NO_MARKS = { held: null, partials: [], releaseDue: false };
 
 /** Runs the real preload against a fake IPC that dispatches into the main process's handlers. */
 function loadPreload(handlers) {
@@ -193,12 +194,13 @@ describe('the folder', () => {
     put(name);
     put(otherMarks, JSON.stringify({ held: backupName(OTHER, TIME), partial: null }));
 
-    expect(await target.marks()).toEqual({ held: null, partial: null });
-    await target.setMarks({ held: name, partial: name });
-    expect(await target.marks()).toEqual({ held: name, partial: name });
+    expect(await target.marks()).toEqual(NO_MARKS);
+    const marks = { held: name, partials: [name], releaseDue: true };
+    await target.setMarks(marks);
+    expect(await target.marks()).toEqual(marks);
 
     // A second launch reads what the first stored, and the other install's file is untouched.
-    expect(await launch().target.marks()).toEqual({ held: name, partial: name });
+    expect(await launch().target.marks()).toEqual(marks);
     await target.clearTemps();
     expect(JSON.parse(fs.readFileSync(path.join(folder, otherMarks), 'utf8'))).toEqual({ held: backupName(OTHER, TIME), partial: null });
     expect((await target.list()).map((file) => file.name)).toEqual([name]);
@@ -210,9 +212,19 @@ describe('the folder', () => {
     const id = (await target.info()).installId;
     put(`backup-marks-${id}.json`, '{"held":');
     put(`backup-marks-${id}.json${TEMP_SUFFIX}`, '{');
-    expect(await target.marks()).toEqual({ held: null, partial: null });
+    expect(await target.marks()).toEqual(NO_MARKS);
     await target.clearTemps();
     expect(inFolder()).toEqual([`backup-marks-${id}.json`]);
+  });
+
+  it('reads marks from before the list of partial backups, and drops what is no backup name', async () => {
+    const { target } = launch();
+    const id = (await target.info()).installId;
+    const [held, partial] = [backupName(id, TIME), backupName(id, TIME + 1000)];
+    put(`backup-marks-${id}.json`, JSON.stringify({ held, partial }));
+    expect(await target.marks()).toEqual({ held, partials: [partial], releaseDue: false });
+    put(`backup-marks-${id}.json`, JSON.stringify({ held: '../x', partials: [partial, '../x', 3], releaseDue: 'yes' }));
+    expect(await target.marks()).toEqual({ held: null, partials: [partial], releaseDue: false });
   });
 
   it('refuses to delete another install’s backup or any path', async () => {

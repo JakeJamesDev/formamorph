@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { backupName, parseBackupName } from '../../../electron/backupName.cjs';
+import { backupName } from '../../../electron/backupName.cjs';
+import { fakeBackupFolder as fakeFolder } from '@/test/fakeBackupFolder';
 import { DeleteFailure, createAutoBackup, type BackupFailure } from './autoBackup';
-import type { BackupMarks, BackupTarget } from './target';
 
 const OWN = 'aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbbbbbb';
@@ -11,43 +11,6 @@ const NOW = Date.UTC(2026, 11, 20, 18, 0, 0);
 
 /** A name `days` before now. */
 const daysAgo = (days: number, installId = OWN) => backupName(installId, NOW - days * DAY);
-
-/** A folder in memory that keeps the target port's promises, with a failure to switch on. */
-function fakeFolder(names: string[]) {
-  const files = new Set(names);
-  const temps = new Set<string>();
-  const problem: { reading?: Promise<void>; read?: Error; write?: Error; remove?: Error; marks?: Error } = {};
-  const marks: BackupMarks = { held: null, partial: null };
-  const target: BackupTarget = {
-    marks: async () => ({ ...marks }),
-    setMarks: async (next) => {
-      if (problem.marks) throw problem.marks;
-      Object.assign(marks, next);
-    },
-    info: async () => ({ folder: 'C:\\Backups', installId: OWN, kind: 'shared' }),
-    list: async () => {
-      if (problem.read) throw problem.read;
-      return [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 }));
-    },
-    write: async (name, fill) => {
-      const kept = await fill(new WritableStream());
-      if (problem.write) throw problem.write;
-      if (kept) files.add(name);
-      return kept;
-    },
-    read: async (name) => {
-      await problem.reading;
-      if (!files.has(name)) throw new Error('ENOENT');
-      return new Blob([name]);
-    },
-    remove: async (name) => {
-      if (problem.remove) throw problem.remove;
-      files.delete(name);
-    },
-    clearTemps: async () => { temps.clear(); },
-  };
-  return { target, temps, problem, marks, names: () => [...files].sort() };
-}
 
 /** One launch over `folder`. `store` outlives it, as browser storage does. `skipped` is how many rows each backup leaves out. */
 function launch(folder: ReturnType<typeof fakeFolder>, {
@@ -279,6 +242,15 @@ describe('the hold', () => {
     expect(folder.names()).toEqual([c]);
   });
 
+  it('ends at once when a library that was wiped is restored', async () => {
+    const folder = fakeFolder([a, b]);
+    const { autoBackup } = launch(folder, { hasData: false });
+    await autoBackup.start(2);
+    expect(folder.marks.held).toBe(b);
+    await autoBackup.restore(async () => {});
+    expect(folder.marks).toMatchObject({ held: null, releaseDue: false });
+  });
+
   it('ignores a held name whose file is gone', async () => {
     const folder = fakeFolder([a, b]);
     folder.marks.held = 'gone';
@@ -294,7 +266,7 @@ describe('a backup that skipped unreadable rows', () => {
     const { autoBackup, toast } = launch(folder, { skipped: 3 });
     await autoBackup.start(1);
     expect(folder.names()).toEqual([earlier, written].sort());
-    expect(folder.marks).toEqual({ held: earlier, partial: written });
+    expect(folder.marks).toEqual({ held: earlier, partials: [written], releaseDue: false });
     expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 3 }));
     expect(autoBackup.getState().failure).toEqual({ at: NOW, message: '3 rows could not be read', skipped: 3 });
   });
@@ -360,17 +332,159 @@ describe('a backup that skipped unreadable rows', () => {
   it('never takes the hold from another backup in the empty case', async () => {
     const [full, partial] = [daysAgo(4), daysAgo(3)];
     const folder = fakeFolder([full, partial]);
-    Object.assign(folder.marks, { held: full, partial });
+    Object.assign(folder.marks, { held: full, partials: [partial] });
     await launch(folder, { hasData: false }).autoBackup.start(2);
     expect(folder.marks.held).toBe(full);
   });
 
-  it('is held in the empty case when no hold exists', async () => {
-    const [full, partial] = [daysAgo(4), daysAgo(3)];
-    const folder = fakeFolder([full, partial]);
-    Object.assign(folder.marks, { held: null, partial });
-    await launch(folder, { hasData: false }).autoBackup.start(2);
-    expect(folder.marks.held).toBe(partial);
+  it.each([
+    ['the newest full backup, not the partial ones after it', [daysAgo(5), daysAgo(4)], daysAgo(4)],
+    ['the newest partial one when no full backup exists', [], daysAgo(2)],
+  ])('with no hold, holds %s', async (_label, fulls, held) => {
+    const partials = [daysAgo(3), daysAgo(2)];
+    for (const library of [{ skipped: 1 }, { hasData: false }]) {
+      const folder = fakeFolder([...fulls, ...partials]);
+      folder.marks.partials = partials;
+      await launch(folder, library).autoBackup.start(7);
+      expect(folder.marks.held).toBe(held);
+    }
+  });
+
+  it('gives a hold it took with no full backup to the first full one', async () => {
+    const [held, full, partial] = [daysAgo(6), daysAgo(4), daysAgo(2)];
+    const folder = fakeFolder([held, full, partial]);
+    Object.assign(folder.marks, { held, partials: [held, partial] });
+    await launch(folder, { skipped: 1 }).autoBackup.start(7);
+    expect(folder.marks.held).toBe(full);
+  });
+
+  it('keeps a full hold over a newer backup that marks from before the list do not call partial', async () => {
+    const [full, unlisted, partial] = [daysAgo(6), daysAgo(4), daysAgo(2)];
+    const folder = fakeFolder([full, unlisted, partial]);
+    Object.assign(folder.marks, { held: full, partials: [partial] });
+    await launch(folder, { skipped: 1 }).autoBackup.start(7);
+    expect(folder.marks.held).toBe(full);
+  });
+
+  it('is never held as a full one when its own marks could not be stored', async () => {
+    const full = daysAgo(5);
+    const folder = fakeFolder([full]);
+    const { autoBackup, clock } = launch(folder, { skipped: 1 });
+    folder.problem.marks = new Error('EPERM');
+    await autoBackup.start(1);
+    delete folder.problem.marks;
+    clock.now += 2 * DAY;
+    // Off turned back on runs the 24-hour check in the same launch.
+    await autoBackup.settingsClosed(0, 1);
+    expect(folder.marks.held).toBe(full);
+    expect(folder.names()).toContain(full);
+  });
+
+  it('is known as partial after a launch that ended before the hold was stored', async () => {
+    const full = daysAgo(5);
+    const folder = fakeFolder([full]);
+    const { write } = folder.target;
+    folder.target.write = async (name, fill) => {
+      const kept = await write(name, fill);
+      folder.problem.read = new Error('The app closed');
+      return kept;
+    };
+    await launch(folder, { skipped: 1 }).autoBackup.start(1);
+    expect(folder.marks).toEqual({ held: null, partials: [written], releaseDue: false });
+
+    Object.assign(folder.target, { write });
+    delete folder.problem.read;
+    await launch(folder, { skipped: 1, clock: { now: NOW + 2 * DAY } }).autoBackup.start(1);
+    expect(folder.marks.held).toBe(full);
+    expect(folder.names()).toContain(full);
+  });
+
+  it('forgets a partial backup once its file is gone', async () => {
+    const folder = fakeFolder([daysAgo(3)]);
+    folder.marks.partials = [daysAgo(9), daysAgo(3)];
+    await launch(folder, { skipped: 1 }).autoBackup.start(7);
+    expect(folder.marks.partials).toEqual([daysAgo(3), written]);
+  });
+});
+
+describe('a restore while the newest backup is partial', () => {
+  const full = daysAgo(5);
+  const COUNT = 2;
+
+  /** Launches over one folder, two days apart, as the page reloads after a restore. */
+  const player = () => {
+    const folder = fakeFolder([full]);
+    const store = { failure: null as BackupFailure | null };
+    let day = 0;
+    const next = async (skipped: number) => {
+      const clock = { now: NOW + day * DAY };
+      day += 2;
+      const { autoBackup } = launch(folder, { skipped, store, clock });
+      await autoBackup.start(COUNT);
+      return { autoBackup, name: backupName(OWN, clock.now) };
+    };
+    return { folder, next };
+  };
+
+  it('keeps the full backup through later partial ones, two past the count', async () => {
+    const { folder, next } = player();
+    const { autoBackup } = await next(1);
+    await autoBackup.restore(async () => {});
+    for (let i = 0; i < COUNT + 2; i += 1) await next(1);
+    expect(folder.names()).toContain(full);
+    expect(folder.names()).toHaveLength(COUNT + 1);
+  });
+
+  it('ends the hold at the next backup that skips no rows, and the full backup then rotates', async () => {
+    const { folder, next } = player();
+    const { autoBackup, name: first } = await next(1);
+    await autoBackup.restore(async () => {});
+    const { name: second } = await next(1);
+    expect(folder.names()).toEqual([full, first, second].sort());
+
+    const { name: clean } = await next(0);
+    expect(folder.names()).toEqual([first, second, clean].sort());
+    expect(folder.marks.held).toBeNull();
+    const { name: last } = await next(0);
+    expect(folder.names()).toEqual([second, clean, last].sort());
+  });
+
+  it('keeps the hold past a clean backup when the library is lost again after the restore', async () => {
+    const { folder, next } = player();
+    const { autoBackup } = await next(1);
+    await autoBackup.restore(async () => {});
+    await launch(folder, { hasData: false }).autoBackup.start(COUNT);
+    await next(0);
+    expect(folder.marks.held).toBe(full);
+  });
+
+  it('lets go once: a later hold needs its own restore', async () => {
+    const { folder, next } = player();
+    const { autoBackup } = await next(1);
+    await autoBackup.restore(async () => {});
+    const { name: clean } = await next(0);
+    await next(1);
+    await next(0);
+    expect(folder.marks.held).toBe(clean);
+  });
+
+  it.each([
+    ['behind a full one from a clock that ran ahead', [daysAgo(1), daysAgo(-30)], daysAgo(1)],
+    ['that a clock running ahead wrote', [daysAgo(1), daysAgo(-30)], daysAgo(-30)],
+  ])('counts a partial backup %s as the newest', async (_label, later, partial) => {
+    const folder = fakeFolder([full, ...later]);
+    Object.assign(folder.marks, { held: full, partials: [partial] });
+    await launch(folder).autoBackup.restore(async () => {});
+    expect(folder.marks).toMatchObject({ held: full, releaseDue: true });
+  });
+
+  it('deletes nothing when the end of the hold cannot be stored', async () => {
+    const [partial, newer] = [daysAgo(4), daysAgo(3)];
+    const folder = fakeFolder([full, partial, newer]);
+    Object.assign(folder.marks, { held: full, partials: [partial, newer], releaseDue: true });
+    folder.problem.marks = new Error('EPERM');
+    await launch(folder).autoBackup.start(1);
+    expect(folder.names()).toEqual([full, partial, newer, written].sort());
   });
 });
 

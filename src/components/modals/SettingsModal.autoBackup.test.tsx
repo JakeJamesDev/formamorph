@@ -43,7 +43,7 @@ function withBackups(count: number) {
     commit: async () => {},
     discard: async () => {},
     clearTemps: async () => {},
-    marks: async () => ({ held: null, partial: null }),
+    marks: async () => ({ held: null, partials: [], releaseDue: false }),
     setMarks: async () => {},
     read: async () => new Uint8Array(),
     remove: async (name) => { files.delete(name); },

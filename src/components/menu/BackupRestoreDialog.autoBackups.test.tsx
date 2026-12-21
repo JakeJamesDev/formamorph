@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { backupName } from '../../../electron/backupName.cjs';
+import { createAutoBackup } from '@/lib/autoBackup/autoBackup';
+import { fakeBackupFolder } from '@/test/fakeBackupFolder';
 import { BackupRestoreButtons, BackupRestoreDialog, type BackupStart, type RestoreSource } from './BackupRestoreDialog';
 
 const backup = vi.hoisted(() => ({ readBackupIndex: vi.fn(), analyzeBackup: vi.fn(), restoreBackup: vi.fn() }));
@@ -131,6 +133,27 @@ describe('restoring an auto backup', () => {
     pickFile(OLD.name);
     expect(await screen.findByText('Mara')).toBeInTheDocument();
     expect(source.undisturbed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the held backup', () => {
+  it('stays after a restore while the newest backup is partial', async () => {
+    const folder = fakeBackupFolder([OLD.name, NEW.name]);
+    Object.assign(folder.marks, { held: OLD.name, partials: [NEW.name] });
+    auto.source = createAutoBackup({
+      target: folder.target,
+      build: async () => ({ wrote: true, skipped: 0 }),
+      probe: async () => ({ hasContent: true, skipped: 0, wiped: false }),
+      now: () => NEW.time,
+      failures: { read: () => null, write: () => {} },
+      onFirstFailure: () => {},
+    });
+    open({ kind: 'restoreList' });
+    fireEvent.click((await screen.findByText(/^Dec 18, 2026/)).closest('button')!);
+    await screen.findByText('Mara');
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await screen.findByText('Backup restored. Reloading…');
+    expect(folder.marks).toEqual({ held: OLD.name, partials: [NEW.name], releaseDue: true });
   });
 });
 

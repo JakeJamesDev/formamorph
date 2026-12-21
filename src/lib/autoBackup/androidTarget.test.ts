@@ -92,6 +92,7 @@ import type { BackupTarget } from './target';
 
 const NAME = backupName('aaaaaaaaaaaa', Date.UTC(2026, 11, 20, 18, 0, 0));
 const NEWER = backupName('aaaaaaaaaaaa', Date.UTC(2026, 11, 21, 18, 0, 0));
+const NO_MARKS = { held: null, partials: [], releaseDue: false };
 
 /** Feeds `bytes` to the sink in pieces the size the compressor makes. */
 const feed = (bytes: Uint8Array, piece = 64 * 1024) => async (sink: WritableStream<Uint8Array>) => {
@@ -197,22 +198,30 @@ describe('the Android backup target', () => {
   });
 
   it('keeps the marks in a file named for this install beside the backups, out of the listing and the temp sweep', async () => {
-    expect(await target.marks()).toEqual({ held: null, partial: null });
+    expect(await target.marks()).toEqual(NO_MARKS);
     await target.write(NAME, feed(randomBytes(10)));
-    await target.setMarks({ held: NAME, partial: NEWER });
+    const marks = { held: NAME, partials: [NEWER], releaseDue: true };
+    await target.setMarks(marks);
     const { installId } = await target.info();
     expect(keys()).toContain(`DOCUMENTS/Formamorph/Backups/backup-marks-${installId}.json`);
 
-    expect(await androidTarget().marks()).toEqual({ held: NAME, partial: NEWER });
+    expect(await androidTarget().marks()).toEqual(marks);
     await target.clearTemps();
-    expect(await target.marks()).toEqual({ held: NAME, partial: NEWER });
+    expect(await target.marks()).toEqual(marks);
     expect((await target.list()).map((file) => file.name)).toEqual([NAME]);
   });
 
   it('reads damaged marks as none', async () => {
     const { installId } = await target.info();
     phone.state.files.set(`DOCUMENTS/Formamorph/Backups/backup-marks-${installId}.json`, Buffer.from('{"held":').toString('base64'));
-    expect(await target.marks()).toEqual({ held: null, partial: null });
+    expect(await target.marks()).toEqual(NO_MARKS);
+  });
+
+  it('reads marks from before the list of partial backups', async () => {
+    const { installId } = await target.info();
+    const old = JSON.stringify({ held: NAME, partial: NEWER });
+    phone.state.files.set(`DOCUMENTS/Formamorph/Backups/backup-marks-${installId}.json`, Buffer.from(old).toString('base64'));
+    expect(await target.marks()).toEqual({ held: NAME, partials: [NEWER], releaseDue: false });
   });
 
   it('lists nothing before the folder exists', async () => {

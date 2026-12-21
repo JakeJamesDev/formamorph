@@ -2,7 +2,7 @@
 // by a backup's own name, so no path crosses the bridge. No electron dependency, so plain Node tests it.
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
-const { TEMP_SUFFIX, parseBackupName } = require('./backupName.cjs');
+const { TEMP_SUFFIX, cleanMarks, parseBackupName, parseMarks } = require('./backupName.cjs');
 
 const INSTALL_ID_FILE = 'backup-install-id';
 const INSTALL_ID = /^[0-9a-f]{12}$/;
@@ -53,7 +53,6 @@ function createBackupFiles({ documentsDir, userDataDir, fsApi }) {
   }
   /** This install's marks file. The id in its name keeps installs that share the folder from touching each other's. */
   const marksFile = async () => path.join(folder(), `${MARKS_PREFIX}${await installId()}.json`);
-  const nameOrNull = (value) => (typeof value === 'string' && parseBackupName(value) ? value : null);
   const names = () => fsApi.readdir(folder()).catch(ifMissing([]));
   const drop = (file) => fsApi.unlink(file).catch(ifMissing(undefined));
 
@@ -116,23 +115,14 @@ function createBackupFiles({ documentsDir, userDataDir, fsApi }) {
     },
 
     /** This install's marks; none when the file is missing or damaged. */
-    marks: async () => {
-      // eslint-disable-next-line i18next/no-literal-string -- a text encoding
-      const text = await fsApi.readFile(await marksFile(), 'utf8').catch(ifMissing(''));
-      let saved = null;
-      try {
-        saved = text ? JSON.parse(text) : null;
-      } catch {
-        // A damaged file is no marks.
-      }
-      return { held: nameOrNull(saved?.held), partial: nameOrNull(saved?.partial) };
-    },
+    // eslint-disable-next-line i18next/no-literal-string -- a text encoding
+    marks: async () => parseMarks(await fsApi.readFile(await marksFile(), 'utf8').catch(ifMissing(''))),
     /** Replaces the marks whole: a temp file is renamed over the old one, so a crash leaves one or the other. */
     setMarks: async (marks) => {
       const file = await marksFile();
       const temp = file + TEMP_SUFFIX;
       await fsApi.mkdir(folder(), { recursive: true });
-      await fsApi.writeFile(temp, JSON.stringify({ held: nameOrNull(marks.held), partial: nameOrNull(marks.partial) }));
+      await fsApi.writeFile(temp, JSON.stringify(cleanMarks(marks)));
       await fsApi.rename(temp, file);
     },
 

@@ -462,7 +462,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
       // It runs to the end even if the dialog closes: stopping midway would leave half a restore.
       const request = { index, plans: ticked, overwrite, modes, webpSupported: supportsWebp() };
       const run = () => (totalImages ? withOptimizeProgress(totalImages, (tick) => restoreBackup(request, tick)) : restoreBackup(request));
-      // No auto backup runs beside a restore, and a completed one releases the held backup.
+      // No auto backup runs beside a restore, and a completed one settles the held backup.
       if (source) await source.restore(run);
       else await run();
       if (mounted.current) setStep('restore-done');

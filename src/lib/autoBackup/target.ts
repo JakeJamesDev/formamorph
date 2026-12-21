@@ -2,22 +2,15 @@
  * Where auto backups go. The auto backup module reaches storage only through this port, so a platform adds a
  * target and no rule of its own.
  */
-import { parseBackupName } from '../../../electron/backupName.cjs';
+import { parseBackupName, type BackupMarks } from '../../../electron/backupName.cjs';
+
+export type { BackupMarks };
 
 /** One finished backup file. The time is the one its name carries. */
 export interface BackupFile {
   name: string;
   time: number;
   size: number;
-}
-
-/**
- * What the module keeps beside the backups. `held` is the backup rotation never deletes. `partial` is the latest
- * backup that skipped unreadable rows, so a later partial backup does not take the hold from the last full one.
- */
-export interface BackupMarks {
-  held: string | null;
-  partial: string | null;
 }
 
 export interface BackupTarget {

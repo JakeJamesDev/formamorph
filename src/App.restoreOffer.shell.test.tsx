@@ -33,7 +33,7 @@ vi.mock('@/lib/autoBackup/appAutoBackup', async (original) => {
       read: async () => new Blob(),
       remove: async () => {},
       clearTemps: async () => {},
-      marks: async () => ({ held: null, partial: null }),
+      marks: async () => ({ held: null, partials: [], releaseDue: false }),
       setMarks: async () => {},
     } satisfies BackupTarget,
     build: async () => ({ wrote: true, skipped: 0 }),
