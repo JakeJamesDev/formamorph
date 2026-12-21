@@ -146,6 +146,23 @@ export function readOrNull<T>(request: IDBRequest<T>): Promise<T | null> {
 }
 
 /**
+ * One value by key: undefined when it is gone, null when the browser can't read it.
+ *
+ * A failed read counts as an unreadable value only once the store still answers for its key and a second read
+ * fails too. A lost connection or a broken store rejects instead.
+ */
+export async function getReadable(db: IDBDatabase, storeName: string, key: IDBValidKey): Promise<unknown> {
+  const store = () => db.transaction([storeName], 'readonly').objectStore(storeName);
+  try {
+    return await promisifyRequest<unknown>(store().get(key));
+  } catch {
+    const again = store();
+    if ((await promisifyRequest(again.getKey(key))) === undefined) return undefined;
+    return readOrNull<unknown>(again.get(key));
+  }
+}
+
+/**
  * Every value in a store that reads back.
  *
  * A record whose file is lost fails `getAll` for the whole store, so that case reads one key at a time.

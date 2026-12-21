@@ -3489,6 +3489,7 @@
   "backup": {
     "notJson": "Not a valid JSON file.",
     "notBackup": "This file is not a Formamorph backup.",
+    "damaged": "This backup file is damaged or incomplete.",
     "categories": {
       "worlds": "Worlds",
       "saves": "Saves",

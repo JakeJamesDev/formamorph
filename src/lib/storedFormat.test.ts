@@ -28,7 +28,7 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
   return {
     indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
     restoreBackupInWorker: (request: RestoreRequest) => runJsonFileOp({ op: 'restoreBackup', request }),
-    serializeJsonBlobSplit: vi.fn(),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
   };
 });
 
@@ -40,9 +40,9 @@ import { READABLE_FORMATS, lockedFormat, type ContentKind } from '@/lib/contentF
 import { detectWorldFormat } from '@/lib/worldFormat';
 import { detectEntityFormat, detectDictionaryFormat } from '@/lib/componentFormat';
 import { detectSaveFormat } from '@/lib/saveFormat';
-import { analyzeBackup, buildBackup, readBackupIndex, restoreBackup, type BackupCategory, type RestoreRequest } from '@/lib/backup';
+import { analyzeBackup, readBackupIndex, restoreBackup, type BackupCategory, type BackupSelection, type RestoreRequest } from '@/lib/backup';
 import { STORE_TARGETS } from '@/lib/backupRestore';
-import { jsonParts } from '@/lib/jsonFileOps';
+import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { WORLD_META_STORE, WORLD_STORE } from '@/lib/worldLibrary';
 import { applyMerge, planMerge, snapshotsOf } from '@/lib/profileMerge/engine';
@@ -150,9 +150,9 @@ async function writtenByNewerApp(kind: Kind): Promise<Record<string, unknown>> {
 
 /** Back up `kind`'s stored record, empty its store, and restore the backup. */
 async function restoreOf(kind: Kind): Promise<void> {
-  const bundle = await buildBackup({ [kind.category]: new Set([kind.id]) });
+  const file = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z');
   await kind.wipe();
-  const index = await readBackupIndex(new Blob(jsonParts(bundle, 3)));
+  const index = await readBackupIndex(file);
   await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: ALL, modes: {}, webpSupported: false });
 }
 

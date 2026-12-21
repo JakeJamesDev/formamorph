@@ -37,19 +37,28 @@ async function toBase64(blob: Blob): Promise<string> {
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
 
+/** Bytes per call over the native bridge, which carries each call's payload as one string. */
+const STAGE_CHUNK = 3 * 2 ** 20;
+
+/** Write `blob` to the cache in chunks. Resolves with the file's native URI. */
+async function stageFile(blob: Blob, path: string): Promise<string> {
+  const directory = Directory.Cache;
+  const { uri } = await Filesystem.writeFile({
+    path, directory, data: await toBase64(blob.slice(0, STAGE_CHUNK)), recursive: true,
+  });
+  for (let start = STAGE_CHUNK; start < blob.size; start += STAGE_CHUNK) {
+    await Filesystem.appendFile({ path, directory, data: await toBase64(blob.slice(start, start + STAGE_CHUNK)) });
+  }
+  return uri;
+}
+
 /** Stage each export separately while the native Save As picker is open. */
 async function saveFile(blob: Blob, filename: string): Promise<void> {
   // eslint-disable-next-line i18next/no-literal-string -- cache path, not text
   const path = `exports/${randomUUID()}`;
-  const { uri } = await Filesystem.writeFile({
-    path,
-    data: await toBase64(blob),
-    directory: Directory.Cache,
-    recursive: true,
-  });
   try {
     await FileExport.save({
-      uri,
+      uri: await stageFile(blob, path),
       filename: filename.replace(/[/\\]/g, '-'),
       mimeType: blob.type || 'application/octet-stream',
     });

@@ -54,7 +54,7 @@ Each save joins the folder of its world. The dialog opens that folder, and a mes
 
 1. On the main menu, open **Settings**, select the **Data** tab, then select **Back Up** in the **Backup & Restore** row.
 2. Clear the checkbox of each item you do not want. All items start selected.
-3. Select **Save backup**. You get a file named `formamorph-backup-` and the date.
+3. Select **Save backup**. You get a file named `formamorph-backup-<date>.json.gz`.
 4. Keep the file in a safe place, away from the app's own folder.
 
 Make a backup before you update the app or move to a new device. See [What a Backup Holds](#what-a-backup-holds).
@@ -64,7 +64,7 @@ Make a backup before you update the app or move to a new device. See [What a Bac
 <!-- route: settings.data#start-restore -->
 
 1. On the main menu, open **Settings**, select the **Data** tab, then select **Restore** in the **Backup & Restore** row.
-2. Select a backup `.json` file.
+2. Select a backup file. Its name ends in `.json.gz`, or in `.json` if an older version made it.
 3. Clear the checkbox of each item you do not want.
 4. Items you already have show an **exists** tag. To replace them, select **Overwrite existing** in their group.
 5. Select **Restore**. The app reloads when it is done.
@@ -191,9 +191,11 @@ The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open
 | **World images**, **Entity images** | Choose **Keep as-is**, **Optimize** or **Downscale** for the images the restore writes |
 | **Restore** | Writes the selected items, then reloads the app |
 
-A file that is not a Formamorph backup shows *This file is not a Formamorph backup.*
+A file that is not a Formamorph backup shows *This file is not a Formamorph backup.* A `.json.gz` file that did not copy or download in full shows *This backup file is damaged or incomplete.* Copy or download it again.
 
 ### What a Backup Holds
+
+A backup is one `.json.gz` file: JSON text, compressed with gzip. Formamorph reads it as it is, so you don't need to unpack it.
 
 | In the backup | Not in the backup |
 |---|---|

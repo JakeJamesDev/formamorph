@@ -1,6 +1,6 @@
 /**
  * Full-library backup bundle: export every world, save, library entity, and library
- * dictionary into one self-contained `.json`, and restore it later. Images are already base64-embedded
+ * dictionary into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
  * in these records, so the bundle is offline-safe and portable across origins — the fix for itch/web
  * users whose origin-scoped IndexedDB is orphaned when a hosted build updates.
  *
@@ -10,9 +10,8 @@
 import { getAllReadable } from '@/lib/idb';
 import { WORLD_META_STORE } from '@/lib/worldLibrary';
 import { downloadBlob } from '@/lib/downloadBlob';
-import { indexBackupInWorker, restoreBackupInWorker, serializeJsonBlobSplit } from '@/lib/jsonFileWorkerUtils';
+import { buildBackupInWorker, indexBackupInWorker, restoreBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { getAllSaveRecords } from '@/components/modals/dbUtils';
-import { APP_VERSION } from '@/lib/version';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
 import { i18n } from '@/i18n/instance';
 import {
@@ -28,21 +27,12 @@ import {
 import {
   STORE_TARGETS, applyBackup, optimizes, type CategoryPlan, type RestoreCounts, type RestoreRequest, type StoreTarget,
 } from '@/lib/backupRestore';
+import { backupAction, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
 
-/** Bumped only if the bundle's shape changes incompatibly; readers warn on a newer value but still try. */
-export const BACKUP_FORMAT = 1;
-
-// Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`
-// and `backupRestore`.
+// Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`,
+// `backupRestore` and `backupWrite`.
 export { BACKUP_CATEGORIES, itemLabel, applyBackup, optimizes };
-export type { BackupCategory, BackupEntry, BackupIndex, IdRecord, CategoryPlan, RestoreCounts, RestoreRequest };
-
-export interface BackupBundle {
-  formamorphBackup: number;
-  appVersion: string;
-  exportedAt: string;
-  data: Record<BackupCategory, IdRecord[]>;
-}
+export type { BackupCategory, BackupEntry, BackupIndex, IdRecord, CategoryPlan, RestoreCounts, RestoreRequest, BackupBundle, BackupSelection };
 
 /** A category's name in the backup dialog. */
 export function categoryLabel(category: BackupCategory): string {
@@ -86,9 +76,9 @@ export interface BackupItem {
   blocked?: string;
 }
 
-/** Why a record can't go in a backup, or null. A stamped save holds a Supporter world's books. */
+/** Why a record can't go in a backup, or null. */
 const backupBlock = (category: BackupCategory, record: IdRecord): string | null =>
-  supporterCopyBlock(record as SupporterCopyTarget, category === 'saves' ? 'exportSave' : 'backup');
+  supporterCopyBlock(record as SupporterCopyTarget, backupAction(category));
 
 /** List every store's items (id + display label) so the UI can offer per-item selection, grouped by category. */
 export async function listBackupItems(): Promise<Record<BackupCategory, BackupItem[]>> {
@@ -104,33 +94,12 @@ export async function listBackupItems(): Promise<Record<BackupCategory, BackupIt
   return out;
 }
 
-/** Per-category sets of the record ids to include. A missing or empty set means "none from that category". */
-export type BackupSelection = Partial<Record<BackupCategory, Set<string>>>;
-
-/** Read the selected records into one bundle stamped with the current app version and time. Each category
- *  keeps only the ids in its selection set; unselected categories come back as empty arrays. */
-export async function buildBackup(selection: BackupSelection): Promise<BackupBundle> {
-  const data: Record<BackupCategory, IdRecord[]> = { worlds: [], saves: [], entities: [], dictionaries: [] };
-  await Promise.all(
-    BACKUP_CATEGORIES.map(async (category) => {
-      const ids = selection[category];
-      if (!ids || ids.size === 0) return;
-      data[category] = (await readCategory(category)).filter((r) => ids.has(r.id) && !backupBlock(category, r));
-    }),
-  );
-  return {
-    formamorphBackup: BACKUP_FORMAT,
-    appVersion: APP_VERSION,
-    exportedAt: new Date().toISOString(),
-    data,
-  };
-}
-
 /** Index a backup file for restore in the JSON file worker. Throws on a file that is not a backup. */
 export const readBackupIndex = (file: Blob): Promise<BackupIndex> => indexBackupInWorker(file).catch((err: unknown) => {
   switch (backupFileProblem(err)) {
     case 'notJson': throw new Error(i18n.t(($) => $.game.backup.notJson));
     case 'notBackup': throw new Error(i18n.t(($) => $.game.backup.notBackup));
+    case 'damaged': throw new Error(i18n.t(($) => $.game.backup.damaged));
     case null: throw err;
   }
 });
@@ -164,19 +133,13 @@ export async function analyzeBackup(index: BackupIndex): Promise<CategoryPlan[]>
 export const restoreBackup = (request: RestoreRequest, onProgress?: (done: number) => void): Promise<RestoreCounts> =>
   restoreBackupInWorker(request, onProgress);
 
-/** The `.json` filename a backup saves under, dated from the bundle. */
-function backupFilename(bundle: BackupBundle): string {
-  return `formamorph-backup-${(bundle.exportedAt || new Date().toISOString()).slice(0, 10)}.json`;
-}
-
 /**
- * Save the backup to a file. A plain download rather than the File System Access save picker: that API's
- * write is blocked in embedded contexts (the itch app's HTML wrapper), where it both errored on overwrite
- * and, via the failed-write fallback, popped a second save dialog. A download is one dialog (or none) and
- * works everywhere.
+ * Save the selected records to a gzip backup file named for today. A plain download rather than the File
+ * System Access save picker: that API's write is blocked in embedded contexts (the itch app's HTML wrapper),
+ * where it both errored on overwrite and, via the failed-write fallback, popped a second save dialog. A
+ * download is one dialog (or none) and works everywhere.
  */
-export async function saveBackup(bundle: BackupBundle): Promise<void> {
-  // Off-thread: a bundle is every selected world and save, the largest payload the app ever serializes.
-  // Depth 3 (bundle → data → category → record) writes each record as its own part.
-  downloadBlob(await serializeJsonBlobSplit(bundle, 3), backupFilename(bundle));
+export async function saveBackup(selection: BackupSelection): Promise<void> {
+  const exportedAt = new Date().toISOString();
+  downloadBlob(await buildBackupInWorker(selection, exportedAt), `formamorph-backup-${exportedAt.slice(0, 10)}.json.gz`);
 }

@@ -10,24 +10,31 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
     indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
     restoreBackupInWorker: (request: RestoreRequest, onProgress?: (done: number) => void) =>
       runJsonFileOp({ op: 'restoreBackup', request }, onProgress as (p: unknown) => void),
-    serializeJsonBlobSplit: vi.fn(),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
   };
 });
 import {
   readBackupIndex, splitByConflict, BACKUP_CATEGORIES, itemLabel,
-  buildBackup, listBackupItems, analyzeBackup, applyBackup, restoreBackup,
-  type BackupBundle, type BackupIndex, type RestoreRequest,
+  listBackupItems, analyzeBackup, applyBackup, restoreBackup,
+  type BackupBundle, type BackupIndex, type BackupSelection, type RestoreRequest,
 } from '@/lib/backup';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
-import { jsonParts } from '@/lib/jsonFileOps';
+import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
+import { gunzip } from '@/lib/gzip';
 import { STORE_TARGETS, type StoreTarget } from '@/lib/backupRestore';
 import {
   WORLD_LIBRARY_DB, WORLD_META_STORE, WORLD_STORE, worldMetaOf, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
+import { copySaveRecord, deleteSaveRecord } from '@/components/modals/dbUtils';
+import type { SaveRecord } from '@/types';
 import { READABLE_FORMATS } from '@/lib/contentFormat';
 
-/** The file `saveBackup` writes for a bundle. */
-const backupFile = (bundle: unknown) => new Blob(jsonParts(bundle, 3));
+const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
+/** The file a backup of `selection` saves. */
+const buildFile = (selection: BackupSelection) => buildBackupInWorker(selection, EXPORTED_AT);
+/** What a built file holds, read without the code under test's own index. */
+const buildBundle = async (selection: BackupSelection): Promise<BackupBundle> =>
+  JSON.parse(await (await gunzip((await buildFile(selection)).stream(), '')).text()) as BackupBundle;
 const indexOf = (value: unknown) => readBackupIndex(new Blob([JSON.stringify(value)]));
 
 /** A Blob whose `text()` fails past `max` bytes, as V8 does past its maximum string length. */
@@ -218,29 +225,29 @@ describe('backup round trip (IndexedDB)', () => {
       { id: 'copy', label: 'Copy', blocked: "You can't back up a Supporter world" },
     ]));
 
-    const bundle = await buildBackup({ worlds: new Set(['plain', 'copy']) });
+    const bundle = await buildBundle({ worlds: new Set(['plain', 'copy']) });
     expect(bundle.data.worlds.map((r) => r.id)).toEqual(['plain']);
   });
 
   it('lists a stamped save as blocked and leaves it out of the bundle', async () => {
     const supporterCopy = { listingId: 'listing-1', accountId: 'account-1', revision: 1 };
-    const saves = vi.spyOn(await import('@/components/modals/dbUtils'), 'getAllSaveRecords').mockResolvedValue([
-      { id: 's-plain', name: 'Plain' }, { id: 's-stamped', name: 'Stamped', supporterCopy },
-    ] as never);
+    for (const save of [{ id: 's-plain', name: 'Plain' }, { id: 's-stamped', name: 'Stamped', supporterCopy }]) {
+      await copySaveRecord(save as unknown as SaveRecord);
+    }
 
     const items = await listBackupItems();
     expect(items.saves.find((r) => r.id === 's-stamped')?.blocked).toBe("You can't export saves of a Supporter world");
     expect(items.saves.find((r) => r.id === 's-plain')?.blocked).toBeUndefined();
-    const bundle = await buildBackup({ saves: new Set(['s-plain', 's-stamped']) });
+    const bundle = await buildBundle({ saves: new Set(['s-plain', 's-stamped']) });
     expect(bundle.data.saves.map((r) => r.id)).toEqual(['s-plain']);
-    saves.mockRestore();
+    for (const id of ['s-plain', 's-stamped']) await deleteSaveRecord(id);
   });
 
   it('backs up the other worlds when one world file is lost', async () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Keep' }, { id: 'lost', name: 'Lost' }]);
     const restore = refuseReads({ worlds: ['lost'] });
 
-    const bundle = await buildBackup({ worlds: new Set(['w1', 'lost']) });
+    const bundle = await buildBundle({ worlds: new Set(['w1', 'lost']) });
 
     restore();
     expect(bundle.data.worlds.map((r) => r.id)).toEqual(['w1']);
@@ -251,7 +258,7 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('entitiesDB', 'entities', [{ id: 'e1', name: 'Mara' }]);
 
     // entities unselected entirely; only w1 of the two worlds.
-    const bundle = await buildBackup({ worlds: new Set(['w1']) });
+    const bundle = await buildBundle({ worlds: new Set(['w1']) });
 
     expect(bundle.data.worlds.map((r) => r.id)).toEqual(['w1']);
     expect(bundle.data.entities).toEqual([]); // an unselected category exports nothing
@@ -260,20 +267,20 @@ describe('backup round trip (IndexedDB)', () => {
 
   it('treats an empty selection set as “none from that category”', async () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1' }]);
-    const bundle = await buildBackup({ worlds: new Set() });
+    const bundle = await buildBundle({ worlds: new Set() });
     expect(bundle.data.worlds).toEqual([]);
   });
 
   it('restores a bundle into empty storage — the orphaned-origin recovery path', async () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }]);
     await seed('dictionariesDB', 'dictionaries', [{ id: 'd1', name: 'Lore' }]);
-    const bundle = await buildBackup({ worlds: new Set(['w1']), dictionaries: new Set(['d1']) });
+    const file = await buildFile({ worlds: new Set(['w1']), dictionaries: new Set(['d1']) });
 
     // The new origin: nothing stored at all.
     await wipe('worldsDB', 'worlds');
     await wipe('dictionariesDB', 'dictionaries');
 
-    const index = await readBackupIndex(backupFile(bundle));
+    const index = await readBackupIndex(file);
     const result = await applyBackup(index, await analyzeBackup(index), NO_OVERWRITE);
 
     expect(result.worlds).toEqual({ added: 1, overwritten: 0, skipped: 0 });
@@ -325,7 +332,7 @@ describe('backup round trip (IndexedDB)', () => {
         dictionaries: [],
       },
     };
-    const whole = backupFile(bundle);
+    const whole = new Blob([JSON.stringify(bundle)]);
     // Every record fits under the limit; the file as a whole does not.
     expect(whole.size).toBeGreaterThan(400);
 
@@ -377,10 +384,10 @@ describe('backup round trip (IndexedDB)', () => {
       { id: 'w2', name: 'Salt Reach', data: { worldOverview: {}, entities: [] } },
     ];
     await seed(WORLD_LIBRARY_DB, WORLD_STORE, worlds);
-    const bundle = await buildBackup({ worlds: new Set(['w1', 'w2']) });
+    const file = await buildFile({ worlds: new Set(['w1', 'w2']) });
     await wipe(WORLD_LIBRARY_DB, WORLD_STORE);
 
-    const index = await readBackupIndex(backupFile(bundle));
+    const index = await readBackupIndex(file);
     await restoreBackup({
       index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
     });

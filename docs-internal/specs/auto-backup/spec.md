@@ -102,6 +102,8 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - Auto backups also leave out bundled worlds the player has not changed (the existing unedited-default test in the world storage service). Manual backups keep them.
 - Every backup, manual and auto, is written gzip-compressed with a `.json.gz` name. Restore detects gzip by its magic bytes (1F 8B), not by name, and reads both gzip and plain `.json`. Plain `.json` backups are in released builds, so this read path is required, not compat for an unreleased form.
 - Restore decompresses a gzip backup to a Blob first, then indexes it with the existing byte-span index.
+- A gzip backup that fails to decompress gets its own message: the backup file is damaged or incomplete. It never reads as "not a backup".
+- The build runs in the JSON file worker and writes to a byte stream sink. Every target's sink must be reachable from that worker.
 - Avatars restore with their original ids, upserted through the library store as the other categories are. They never go through the Model Library's import path, which assigns new ids and would leave every pick resolving to the User's Default.
 - **One build pipeline, per record**, for manual and auto: read one record, serialize it, feed it to a `CompressionStream`, and write the compressed chunks to the target. Peak memory stays near one record, never the whole library. This replaces today's read-everything-then-serialize path. Avatar Blobs are base64-encoded in chunks into the stream.
 - ⚠️ Export-shape change: a new category and a new file form. Older app versions cannot read a `.json.gz` backup.
@@ -134,7 +136,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - **Android 11+ (Capacitor):** writes chunks with `appendFile` to a temp file in the cache directory, then copies it once into `Documents/Formamorph/Backups`. One copy avoids a media scan per chunk. Reads use `readFileInChunks`. No manifest permission is added.
 - **Android 10 and older (API 29 and below):** the same, with app storage as the final folder. These backups do not survive uninstall or Clear data.
 - **Web:** no target. The module does not run.
-- The manual save on Android still sends the file as one bridge string today. Avatars make it larger. It moves to the chunked write in this effort.
+- The manual save on Android still sends the file as one bridge string today. Avatars make it larger. It moves to the chunked write in this effort, in the shared download path, so every Android export writes in chunks.
 
 ### Startup
 
@@ -175,6 +177,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - Cloud or account-server backups.
 - Any automatic copy on web.
 - A backup flush when the app closes.
+- Recognizing a gzip backup in the world, save, entity and dictionary imports. Their pickers filter to `.json`.
 - Finding the root cause of the reported wipes beyond the `persist()` call.
 
 ## Further Notes

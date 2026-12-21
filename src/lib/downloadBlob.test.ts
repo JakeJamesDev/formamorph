@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const bridge = vi.hoisted(() => ({
   native: false,
   write: vi.fn(),
+  append: vi.fn(),
   save: vi.fn(),
   remove: vi.fn(),
   toast: vi.fn(),
@@ -17,7 +19,7 @@ vi.mock('@capacitor/core', () => ({
 }));
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Cache: 'CACHE' },
-  Filesystem: { writeFile: bridge.write, deleteFile: bridge.remove },
+  Filesystem: { writeFile: bridge.write, appendFile: bridge.append, deleteFile: bridge.remove },
 }));
 vi.mock('react-toastify', () => ({ toast: { error: bridge.toast } }));
 
@@ -28,6 +30,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   bridge.native = true;
   bridge.write.mockImplementation(({ path }: { path: string }) => Promise.resolve({ uri: `file:///cache/${path}` }));
+  bridge.append.mockResolvedValue(undefined);
   bridge.save.mockResolvedValue(undefined);
   bridge.remove.mockResolvedValue(undefined);
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -69,6 +72,32 @@ describe('downloadBlob', () => {
     await exported();
     expect([...atob(bridge.write.mock.calls[0][0].data)].map(c => c.charCodeAt(0))).toEqual(bytes);
     expect(bridge.save.mock.calls[0][0].mimeType).toBe('image/webp');
+  });
+
+  it('sends a large export over the bridge in chunks that join to the same bytes', async () => {
+    const bytes = randomBytes(7 * 2 ** 20 + 5);
+    downloadBlob(new Blob([bytes], { type: 'application/gzip' }), 'formamorph-backup-2026-12-20.json.gz');
+    await exported();
+    const [write] = bridge.write.mock.calls.map(([options]) => options);
+    const appends = bridge.append.mock.calls.map(([options]) => options);
+    expect(bridge.write).toHaveBeenCalledOnce();
+    expect(appends.length).toBeGreaterThan(0);
+    const pieces = [write, ...appends].map(({ data }) => Buffer.from(data, 'base64'));
+    expect(Buffer.concat(pieces).equals(bytes)).toBe(true);
+    for (const piece of pieces) expect(piece.length).toBeLessThanOrEqual(4 * 2 ** 20);
+    for (const append of appends) expect(append).toMatchObject({ path: write.path, directory: 'CACHE' });
+    expect(bridge.save).toHaveBeenCalledOnce();
+    expect(bridge.save.mock.calls[0][0]).toMatchObject({
+      uri: `file:///cache/${write.path}`, filename: 'formamorph-backup-2026-12-20.json.gz', mimeType: 'application/gzip',
+    });
+  });
+
+  it('removes the partial file and opens no picker when a later chunk fails', async () => {
+    bridge.append.mockRejectedValue(new Error('Disk full'));
+    downloadBlob(new Blob([new Uint8Array(4 * 2 ** 20)]), 'backup.json.gz');
+    await vi.waitFor(() => expect(bridge.toast).toHaveBeenCalledOnce());
+    expect(bridge.save).not.toHaveBeenCalled();
+    expect(bridge.remove).toHaveBeenCalledWith({ path: bridge.write.mock.calls[0][0].path, directory: 'CACHE' });
   });
 
   it('uses a plain filename and a binary MIME fallback', async () => {

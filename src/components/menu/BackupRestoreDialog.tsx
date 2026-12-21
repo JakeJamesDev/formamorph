@@ -22,7 +22,6 @@ import { Hint, Meta } from '@/components/ui/typography';
 import { BreadcrumbLabel, BreadcrumbTip } from '@/components/ui/breadcrumb-picker';
 import { Tip } from '@/components/ui/tooltip';
 import {
-  buildBackup,
   saveBackup,
   listBackupItems,
   readBackupIndex,
@@ -167,6 +166,9 @@ function CategoryTree({
   );
 }
 
+/** `.gz` and the MIME types cover pickers that don't match a two-part extension, Android's among them. */
+const BACKUP_ACCEPT = '.json,.json.gz,.gz,application/json,application/gzip,application/x-gzip';
+
 /** The Settings Data row's Back Up and Restore buttons. Restore picks the file before the dialog opens. */
 export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { onStart: (start: BackupStart) => void; backUpLabel: string; restoreLabel: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -176,7 +178,7 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
   };
   return (
     <div className="flex flex-wrap gap-2">
-      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={handleFile} />
+      <input ref={fileRef} type="file" accept={BACKUP_ACCEPT} className="hidden" onChange={handleFile} />
       <Button variant="outline" size="sm" onClick={() => onStart({ kind: 'backup' })} {...targetAttribute('settings.data', 'start-backup')}>
         {backUpLabel}
       </Button>
@@ -307,7 +309,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
   const handleSave = async () => {
     setBusy(true);
     try {
-      await saveBackup(await buildBackup(exportSel));
+      await saveBackup(exportSel);
       if (mounted.current) setStep('backup-done');
     } catch (err) {
       toastError(err, { headline: t(($) => $.game.backupRestore.backupFailed, { message: (err as Error).message }) });

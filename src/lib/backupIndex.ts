@@ -3,31 +3,38 @@
  * worker runs the index pass.
  */
 import type { Entity, World } from '@/types';
+import { gunzip, isGzip } from './gzip';
 import { BackupShapeError, BackupSyntaxError, scanBackupSpans, type Span } from './backupScan';
 import { countWorldImages } from './mediaIndex';
 import { embeddedImageFiles } from './entityImages';
+import { fixedEnglish } from './fixedEnglish';
 import { coverData } from './mediaImages';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
 
 /** Why a file is not a readable backup. */
-export type BackupFileProblem = 'notJson' | 'notBackup';
+export type BackupFileProblem = 'notJson' | 'notBackup' | 'damaged';
 
 /** Error names that carry the problem across the worker, which passes only `name` and `message`. */
-// eslint-disable-next-line i18next/no-literal-string -- error class names
-const problemNames: Record<BackupFileProblem, string> = { notJson: 'BackupNotJsonError', notBackup: 'NotABackupError' };
+/* eslint-disable i18next/no-literal-string -- error class names */
+const problemNames: Record<BackupFileProblem, string> = {
+  notJson: 'BackupNotJsonError', notBackup: 'NotABackupError', damaged: 'BackupDamagedError',
+};
+/* eslint-enable i18next/no-literal-string */
+
+const problemMessages: Record<BackupFileProblem, string> = {
+  notJson: fixedEnglish('Not a valid JSON file.'),
+  notBackup: fixedEnglish('This file is not a Formamorph backup.'),
+  damaged: fixedEnglish('This backup file is damaged or incomplete.'),
+};
 
 /** A refusal the page words from its problem; the message is the worker's fixed English. */
-const backupFileError = (problem: BackupFileProblem): Error => Object.assign(
-  problem === 'notJson' ? new Error('Not a valid JSON file.') : new Error('This file is not a Formamorph backup.'),
-  { name: problemNames[problem] },
-);
+const backupFileError = (problem: BackupFileProblem): Error =>
+  Object.assign(new Error(problemMessages[problem]), { name: problemNames[problem] });
 
 /** The problem a backup read was refused for, or null for any other error. */
 export function backupFileProblem(err: unknown): BackupFileProblem | null {
   const name = err instanceof Error ? err.name : undefined;
-  if (name === problemNames.notJson) return 'notJson';
-  if (name === problemNames.notBackup) return 'notBackup';
-  return null;
+  return (Object.keys(problemNames) as BackupFileProblem[]).find((problem) => problemNames[problem] === name) ?? null;
 }
 
 /* eslint-disable no-restricted-syntax -- the category ids, which define their union */
@@ -71,6 +78,7 @@ export interface BackupIndex {
   formamorphBackup: number;
   appVersion: string;
   exportedAt: string;
+  /** The backup's JSON, decompressed when the picked file was gzip. */
   file: Blob;
   data: Record<BackupCategory, BackupEntry[]>;
 }
@@ -123,11 +131,24 @@ const parseSpan = async (file: Blob, span: Span): Promise<unknown> => {
   }
 };
 
+/** The JSON of a backup file: a gzip one decompressed, a plain `.json` one as it is. */
+async function backupJson(file: Blob): Promise<Blob> {
+  if (!(await isGzip(file))) return file;
+  const bytes = file.stream();
+  try {
+    return await gunzip(bytes, 'application/json');
+  } catch (err) {
+    // Decompression fails with a TypeError; any other error comes from reading the file.
+    throw err instanceof TypeError ? backupFileError('damaged') : err;
+  }
+}
+
 /**
- * Index a backup file one record at a time, so no string holds the whole file. Missing categories become
- * `[]` and records without a string id are dropped. Throws on a file that is not a backup.
+ * Index a backup file, gzip or plain, one record at a time, so no string holds the whole file. Missing
+ * categories become `[]` and records without a string id are dropped. Throws on a file that is not a backup.
  */
-export async function indexBackup(file: Blob): Promise<BackupIndex> {
+export async function indexBackup(picked: Blob): Promise<BackupIndex> {
+  const file = await backupJson(picked);
   let spans;
   try {
     spans = await scanBackupSpans(file, BACKUP_CATEGORIES);

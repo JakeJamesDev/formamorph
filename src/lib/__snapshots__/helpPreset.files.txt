@@ -56,6 +56,7 @@ src/lib/backupFileKind.ts
 src/lib/backupIndex.ts
 src/lib/backupRestore.ts
 src/lib/backupScan.ts
+src/lib/backupWrite.ts
 src/lib/blankWorld.ts
 src/lib/blobHash.ts
 src/lib/blueprintChips.ts
@@ -275,6 +276,7 @@ src/lib/gateMemo.ts
 src/lib/gateStats.ts
 src/lib/globalSaveFields.ts
 src/lib/groupTree.ts
+src/lib/gzip.ts
 src/lib/heldReasons.ts
 src/lib/highlightUtils.ts
 src/lib/historyReveal.ts

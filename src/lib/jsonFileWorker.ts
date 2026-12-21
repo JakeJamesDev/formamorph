@@ -1,6 +1,6 @@
 /**
  * Web Worker for the JSON file boundary: serializing an export payload to a Blob, parsing an imported
- * file's text, measuring a world's publish size, and indexing and restoring a backup. Each is a long call over
+ * file's text, measuring a world's publish size, and building, indexing and restoring a backup. Each is a long call over
  * payloads that carry embedded base64 images (worlds, backups, saves), so running them here keeps the UI responsive.
  * See `createWorkerClient` for the request/response model.
  */

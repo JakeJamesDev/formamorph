@@ -5,7 +5,6 @@ import { BackupRestoreDialog } from './BackupRestoreDialog';
 
 const backup = vi.hoisted(() => ({
   listBackupItems: vi.fn(),
-  buildBackup: vi.fn(async () => ({})),
   saveBackup: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/backup', async (importOriginal) => ({ ...(await importOriginal<object>()), ...backup }));
@@ -32,7 +31,7 @@ describe('backing up with a Supporter Copy in the library', () => {
     fireEvent.click(all);
     fireEvent.click(all);
     fireEvent.click(screen.getByRole('button', { name: 'Save backup' }));
-    await waitFor(() => expect(backup.buildBackup).toHaveBeenCalledTimes(1));
-    expect([...(backup.buildBackup.mock.calls[0] as unknown as [{ worlds: Set<string> }])[0].worlds]).toEqual(['plain']);
+    await waitFor(() => expect(backup.saveBackup).toHaveBeenCalledTimes(1));
+    expect([...(backup.saveBackup.mock.calls[0] as unknown as [{ worlds: Set<string> }])[0].worlds]).toEqual(['plain']);
   });
 });
