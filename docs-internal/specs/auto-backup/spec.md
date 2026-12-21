@@ -115,6 +115,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - A manual backup with skipped rows is saved too. The selection step says how many items the app can't read, and the last step says how many were left out. The 7-day reminder still restarts. A backup that would hold no item is a failure and is not saved. (Ruled 2026-12-20, close review.)
   - Both counts include unreadable items the list cannot show, whatever the player selected. The last step adds the selected items the build could not write, also when an item's data or an Avatar's file is missing. Auto backups do not count missing data.
   - When no item could be written, the dialog stays on the selection step and an error toast gives the reason. A library of only unreadable items shows the count there in place of "Nothing to back up yet", and Save stays disabled.
+- An Avatar file that stops reading partway counts as an unreadable row. The app discards that attempt and builds the backup again without the Avatar. (Ruled 2026-12-20, close review.)
 - "Nothing to write" is judged on the bundle that would be written: after Supporter copies, bundled content and unreadable rows are removed. A read error that blocks a whole store aborts the attempt; it never reads as empty.
 
 ### Auto backup module
@@ -138,6 +139,12 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
   - Only a restore that completes releases it. When this install's newest backup is partial, that restore keeps the hold, and the next backup that skips no rows releases it. If a check finds nothing to write before that backup runs, the release is canceled and the hold stays until the next restore. (Ruled 2026-12-20, close review.)
   - A partial backup never takes the hold while an older full backup of this install exists. The newest full backup takes it instead.
   - The startup check looks at the library before it touches the backup folder, and remembers the answer for this launch. A temp file that cannot be deleted never stops it. If the library could not be read or the hold could not be stored, the next pass tries again first, and no backup is deleted in this launch until that works. A late success opens no restore offer. (Ruled 2026-12-20, close review.)
+    - A temp file that cannot be deleted is not reported.
+    - A late hold takes the newest backup from before the library was seen empty. The retry waits for the next due backup, so it can come up to an hour later.
+    - If a partial backup was written before the late hold is stored, the hold goes where a timely one would be: to the newest full backup before that partial one.
+    - An empty backup list keeps the check open, because a missing folder reads as empty. On a new install, the check ends once the list shows only backups made in this launch, and nothing is held.
+    - A completed restore while the hold is still not stored: if the newest backup is partial, the hold is stored then, with its release due. If it is full, the hold is dropped.
+    - Closing Settings on a lowered count before the check has run looks at the library first, and deletes nothing if that or the hold fails.
 - No backup starts while Backup & Restore is restoring, and rotation never deletes the file a restore is reading.
 - Stale temp files of this install are deleted at startup. The listing ignores temp names.
 - **Failure:** the module records the last success and the last error. It shows one toast at the first failure of any streak, including before any success, and no more until a backup succeeds. The last error is kept in browser storage, so a restart does not toast again. A missing or denied Documents folder is an ordinary failure.
@@ -175,6 +182,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 - The restore side lists the auto backups from the target, newest first, with date and size, beside the file picker. Picking one runs the same index-and-choose flow as a picked file. On desktop and Android, Restore opens this list with a "Choose a File" button and the folder hint. Web opens the file picker directly. Android 10 and older show no folder, since a file picker cannot reach app storage.
 - The file picker accepts `.json.gz` and gzip MIME types as well as `.json`.
+- A stored default world that is unchanged does not count as existing when the backup's copy holds the player's content, so a restore after a wipe brings that copy back with Overwrite Existing off. A backup's unchanged default still counts as existing. (Ruled 2026-12-20, close review.)
 
 ## Testing Decisions
 

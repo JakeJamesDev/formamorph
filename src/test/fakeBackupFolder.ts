@@ -5,7 +5,7 @@ import type { BackupMarks, BackupTarget } from '@/lib/autoBackup/target';
 export function fakeBackupFolder(names: string[]) {
   const files = new Set(names);
   const temps = new Set<string>();
-  const problem: { reading?: Promise<void>; read?: Error; write?: Error; remove?: Error; marks?: Error } = {};
+  const problem: { reading?: Promise<void>; read?: Error; write?: Error; remove?: Error; marks?: Error; temps?: Error; missing?: boolean } = {};
   const marks: BackupMarks = { held: null, partials: [], releaseDue: false };
   const target: BackupTarget = {
     marks: async () => ({ ...marks }),
@@ -16,6 +16,8 @@ export function fakeBackupFolder(names: string[]) {
     info: async () => ({ folder: 'C:\\Backups', installId: 'aaaaaaaaaaaa', kind: 'shared' }),
     list: async () => {
       if (problem.read) throw problem.read;
+      // Both targets read a missing folder as an empty one.
+      if (problem.missing) return [];
       return [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 }));
     },
     write: async (name, fill) => {
@@ -33,7 +35,10 @@ export function fakeBackupFolder(names: string[]) {
       if (problem.remove) throw problem.remove;
       files.delete(name);
     },
-    clearTemps: async () => { temps.clear(); },
+    clearTemps: async () => {
+      if (problem.temps) throw problem.temps;
+      temps.clear();
+    },
   };
   return { target, temps, problem, marks, names: () => [...files].sort() };
 }

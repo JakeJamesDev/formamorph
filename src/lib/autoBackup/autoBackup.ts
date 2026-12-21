@@ -48,7 +48,7 @@ export interface AutoBackupState {
   backups: readonly BackupFile[] | null;
   /** The held backup's name, which rotation never deletes. Null when none is held or the folder is not read yet. */
   held: string | null;
-  /** The last failure, null once a backup succeeds. */
+  /** The last failure, null once a backup succeeds with nothing else wrong. */
   failure: BackupFailure | null;
   /** The startup check has answered, or failed. Until then the restore offer may still come. */
   startChecked: boolean;
@@ -180,7 +180,26 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     return { installId, backups, marks };
   };
 
+  /**
+   * What this launch still has to do before it may delete a backup: read the library (`look`), or store the hold
+   * a library with nothing to write needs (`hold`). Null once settled.
+   */
+  let owed: 'look' | 'hold' | null = 'look';
+  /** The backups started since the last loss: an empty library, or the partial backup listed first. A late hold passes them over. */
+  let sinceLoss: string[] = [];
+  const sawLoss = () => {
+    owed = 'hold';
+    sinceLoss = [];
+  };
+
+  // Read through a function: the narrowing of `owed` does not see what an awaited step settles.
+  const isOwed = () => owed !== null;
+  /** Why the last try at the check failed. */
+  let checkError: unknown = null;
+
+  /** Delete `files`, or nothing while the startup check is owed. */
   const removeAll = async (files: readonly BackupFile[]) => {
+    if (isOwed()) return;
     for (const file of files) await target.remove(file.name).catch((error: unknown) => { throw new DeleteFailure(error); });
     if (files.length) await readOwn();
   };
@@ -221,7 +240,7 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       });
       // The listing is read now: a second window may have written a backup since the timer was set.
       if (now() < capEnd()) return;
-      await backUp(installId, kept);
+      await afterCheck(() => backUp(installId, kept));
     } finally {
       schedule();
     }
@@ -235,27 +254,67 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     set({ held: next.held });
   };
 
+  const holdFromBeforeLoss = (marks: BackupMarks, own: readonly BackupFile[]) =>
+    nextHold(own.filter((file) => !sinceLoss.includes(file.name)), marks, own);
+
+  const look = async () => {
+    const found = await probe();
+    if (!found.hasContent) sawLoss();
+    else if (owed === 'look') owed = null;
+    return found;
+  };
   /** A library with nothing to write holds the newest backup, so the backups left cannot rotate out. */
-  const holdNewest = async () => {
+  const storeHold = async () => {
     const { backups, marks } = await readOwn();
     // A new loss: a restore from before it no longer ends the hold.
-    await keepMarks(marks, { held: nextHold(backups, marks, backups), releaseDue: false });
+    await keepMarks(marks, { held: holdFromBeforeLoss(marks, backups), releaseDue: false });
+    // A folder that is missing for a moment lists nothing, so an empty list settles nothing.
+    if (backups.length) owed = null;
   };
-  /** What every launch does first: offer a backup to a wiped library, and hold one when there is nothing to write. */
+
+  /**
+   * Run a pass after another try at what the startup check still owes. If that fails, the pass runs all the same,
+   * deletes nothing, and the failure is reported at its end.
+   */
+  const afterCheck = async (pass: () => Promise<void>) => {
+    checkError = null;
+    try {
+      if (owed === 'look') await look();
+      if (isOwed()) await storeHold();
+    } catch (error) {
+      checkError = error;
+    }
+    await pass();
+    if (checkError !== null && isOwed()) throw checkError;
+  };
+
+  /**
+   * What every launch does first: offer a backup to a wiped library, and hold one when there is nothing to write.
+   * The library comes before the folder, so a folder that fails cannot hide a wipe. Resolves with `hasContent`.
+   */
   const startCheck = async () => {
-    const { hasContent, skipped, wiped } = await probe();
+    const looked = await look().then((found) => ({ found }), (error: unknown) => ({ error }));
+    // A leftover temp file harms nothing. A folder that is out of reach fails, and is reported, below.
+    await target.clearTemps().catch(() => {});
+    if ('error' in looked) {
+      // Settings shows the folder even when the library can't be read.
+      await readOwn();
+      throw looked.error;
+    }
+    const { hasContent, skipped, wiped } = looked.found;
     set({ startChecked: true, offer: wiped ? newestFirst(await target.list())[0] ?? null : null });
-    if (hasContent) return false;
-    await holdNewest();
+    if (isOwed()) await storeHold();
+    else await readOwn();
     // A library of only unreadable rows is damaged, not empty.
-    if (skipped > 0) throw new SkippedRows(skipped);
-    return true;
+    if (!hasContent && skipped > 0) throw new SkippedRows(skipped);
+    return hasContent;
   };
 
   const backUp = async (installId: string, keep: number) => {
     const at = now();
     const name = backupName(installId, at);
     lastAttempt = at;
+    sinceLoss.push(name);
     // Only changes raised before the build starts are covered; a later write keeps its own first-write time.
     const covered = unsaved;
     unsaved = null;
@@ -278,17 +337,20 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       throw error;
     }
     if (!wrote) {
-      await holdNewest();
+      sawLoss();
+      await storeHold();
       if (skipped > 0) throw new SkippedRows(skipped);
       return;
     }
     const { backups, marks } = await readOwn();
     let held = heldIn(marks, backups);
     if (skipped > 0) {
+      // A hold stored late ends where one stored on time would: this backup moves it to the newest earlier one.
+      sinceLoss = [name];
       // The newest earlier backup is the last one that may hold what this one left out.
       held = nextHold(backups.filter((file) => file.name !== name), marks, backups);
       await keepMarks(marks, { held, partials: marks.partials.filter((partial) => backups.some((file) => file.name === partial)) });
-    } else if (marks.releaseDue) {
+    } else if (marks.releaseDue && !isOwed()) {
       held = null;
       await keepMarks(marks, { held, releaseDue: false });
     }
@@ -298,7 +360,7 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       if (!skipped) throw error;
     });
     if (skipped > 0) throw new SkippedRows(skipped);
-    if (state.failure) setFailure(null);
+    if (state.failure && checkError === null) setFailure(null);
   };
 
   const backUpIfDue = async (keep: number) => {
@@ -314,18 +376,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     start: (keep: number): Promise<void> => {
       if (!started) kept = keep;
       return started ??= (keep > 0
-        ? reported(async () => {
-          await target.clearTemps();
-          // Read first, so Settings shows the folder even when the probe fails.
-          await readOwn();
-          if (!await startCheck()) await backUpIfDue(keep);
-        })
+        ? reported(async () => { if (await startCheck()) await backUpIfDue(keep); })
         // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
-        : inTurn(async () => {
-          await target.clearTemps();
-          await readOwn();
-          await startCheck();
-        }, () => {})
+        : inTurn(async () => { await startCheck(); }, () => {})
       ).then(() => {
         startSettled = true;
         // A check that failed offers nothing, and must not hold up the launch.
@@ -372,7 +425,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
         // Either may be the last one written, if the clock ran ahead.
         const newest = [backups.at(-1), newestBy(backups, now())];
         const damaged = newest.some((file) => file && marks.partials.includes(file.name));
-        await keepMarks(marks, damaged ? { releaseDue: true } : { held: null, releaseDue: false });
+        // A hold still owed from the startup check is stored now, or the release would find nothing to keep.
+        const held = owed === 'hold' ? holdFromBeforeLoss(marks, backups) : marks.held;
+        await keepMarks(marks, damaged ? { held, releaseDue: true } : { held: null, releaseDue: false });
       } catch (error) {
         report(error);
       }
@@ -388,12 +443,12 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       schedule();
       if (keep <= 0) return;
       if (opened <= 0) {
-        if (started) await reported(() => backUpIfDue(keep));
+        if (started) await reported(() => afterCheck(() => backUpIfDue(keep)));
       } else if (keep < opened) {
-        await reported(async () => {
+        await reported(() => afterCheck(async () => {
           const { backups, marks } = await readOwn();
           await removeAll(backupsToDelete(backups, keep, undefined, heldIn(marks, backups)));
-        });
+        }));
       }
     },
 
