@@ -856,5 +856,12 @@ One line per gap, newest last:
 - 2026-12-20 · local-map · Recenter's state · after a resize while panned, the framed view is not recomputed, so Recenter and the pan limits compare against the old size's frame.
 - 2026-12-20 · local-map · Q14–Q18, pan feel · a pan pushed past its limit does not move on the way back until the pointer makes up the overshoot; the clamp works on the offset from the grab point.
 - 2026-12-20 · local-map · src/lib/localMapFrame.ts:100,102 · 4 ArithmeticOperator mutants survive in the pan limits (`box.x / zoom`, `+ box.x * zoom`, and the same for y); the tests use boxes at the origin.
+- 2026-12-20 · local-map · e2e/local-map-pan.spec.ts, pan-limit test · failed once in a full 42-test run (7.0 min, machine under load) and passed alone (34.7 s); likely a timing wait.
 - 2026-12-20 · local-map · src/lib/localMapFrame.ts:18,29,30,37,38,41,42,44,45,64,67,70-72,77 · 30 mutants survive and 1 has no coverage in the framing function, mostly ArithmeticOperator in the zoom and clamp math and ConditionalExpression in the framed-set choice.
 - 2026-12-20 · local-map · src/lib/gameActions/turnActions.ts · the mutant run hit the 5-minute cap; the effort's landedTurns lines there are unmeasured.
+- 2026-12-20 · save-actions · Q6, load order step 6 · The world swap runs after the store replace and the end of play, so a swap that threw would leave the loaded save in the old world; no path is known to throw.
+- 2026-12-20 · save-actions · Ticket 04, harness ruling · 32 of the 33 moved save actions suites mount the provider stack through the save actions host, where the ruling kept a mount only for cases that need a rendered hook.
+- 2026-12-20 · save-actions · Ticket 04, cases keep their assertions · The reshaped supporter-copy case "stamps a save written before the world's marker read answers" is not proven to still catch its bug, and the game view suite's three call-identity checks left with the calls.
+- 2026-12-20 · save-actions · src/lib/gameActions/loadRenderWait.ts:14 · an ObjectLiteral mutant survives: {}
+- 2026-12-20 · save-actions · src/lib/settleOnLoad.ts:18 · a MethodExpression mutant survives: next.some((stat, i) => stat === stats[i])
+- 2026-12-20 · save-actions · src/lib/settleOnLoad.ts:22 · an ArrayDeclaration mutant survives: ["Stryker was here"]

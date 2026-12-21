@@ -1,6 +1,7 @@
 # Spec: Save Actions
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-20; tickets 01–04, last landing b0443f11f. Review: spec text corrected. 3 gaps deferred to the backlog. Closed red: src/views/GameViewer.oneRender.test.tsx (passes alone).
 Spec session: save-actions — spec
 
 ## Problem Statement
@@ -88,7 +89,7 @@ The save record build, the write, the autosave queue and the slot trim live in o
 
 Ticket 04 moves every suite that saves or loads, whole and with its cases unchanged, to save actions test files beside the family, and deletes the old files. One shared harness builds the family over real stores, run control, a play context, a recording port and the in-process flatten. A suite keeps a React mount only where a case needs a rendered hook. The test gameplay helper then forwards save and load to the family only. The mounted game view suites reach the game's own family: the test render mounts the inner game view and the test helper inside one Game Actions host, with no test-only prop. (Ticket 04 question.)
 
-Autosave captures the record of the turn that just landed before it waits for outside actions, so a turn that lands during the wait never takes its place (ticket 04 evidence; fixed in ticket 03). The save fixture expectations are recaptured under the In-Play World's entity gate, which every load in play already used. (Ticket 04 question.)
+Autosave captures the record of the turn that just landed before it waits for outside actions, so a turn that lands during the wait never takes its place (ticket 04 evidence; fixed in ticket 03). The family's save fixture suite reads its own expected files, recorded under the In-Play World's entity gate, which every load in play already used; the Save Codec's own suite keeps the shared ones. The family suite has no case for a load with no world values, since the family always reads the whole world; the codec suite covers that fixture (user's yes). (Ticket 04 question.)
 
 **The load order (Q4, Q5, Q6).**
 
@@ -138,7 +139,7 @@ React 19 commits the world swap and the store writes of step 6 in one render; no
 - ADR-0023 gets a dated amendment: GameplayContext no longer holds the save and load calls.
 - The glossary's Game Actions entry and the Game Actions object's code comment name six families once the family lands. A **Save Actions** entry is added.
 
-**Changelog.** One player-facing (👤) Fixed entry covering the three fixes in the Solution. The rest is invisible.
+**Changelog.** Two player-facing (👤) Fixed entries: one for the failed load and the cross-world load, one for the dots after a load. The rest is invisible.
 
 ## Testing Decisions
 

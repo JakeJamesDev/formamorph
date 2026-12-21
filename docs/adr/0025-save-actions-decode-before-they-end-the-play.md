@@ -20,9 +20,9 @@ Two failures followed from the order.
 - **Decode first.** The load reads and decodes the save against the target world before it changes anything.
 - **Replace, then end, in one block.** On success, with no wait between the steps, the load builds the loaded state, replaces the store, ends the old play, and swaps the world when the target differs. The replace comes first because it drops the open draft and its queue (ADR-0023). Ending a stat re-roll first would flush that queue into the old state, and the slices a load keeps would carry it into the loaded game.
 - **A cross-world decode places every entity.** The target world is not open yet, so it has no In-Play World. Every other value comes from the target world. The cast re-place after the swap applies that world's gates.
-- **Steps after the load are steps of the action.** It waits until the render carrying the loaded persona has refreshed the play context, then runs the settle, the Avatar seed and the cast re-place, and rebases the change dots last.
+- **Steps after the load are steps of the action.** It waits until the render carrying the loaded persona has refreshed the play context, then runs the settle, the Avatar seed and the cast re-place, and rebases the change dots last. The load returns once the save is applied; these steps run after it returns, so a caller never waits on a render.
 - **A load stops if the game unmounts** during its awaits. It never swaps the world of a game the player has left.
-- **The port holds effects only:** toasts and log lines, the world swap, the persona wait, the dots rebase, the cast placement and the pass and scene image cancels. Storage is real IndexedDB, which tests replace with fake-indexeddb.
+- **The port holds effects only:** toasts and log lines, the world swap, the persona wait, the dots rebase, the cast placement and the pass and scene image cancels. It also carries two reads that live outside the stores: the settings getter and the mounted check. Storage is real IndexedDB, which tests replace with fake-indexeddb.
 
 ## Consequences
 

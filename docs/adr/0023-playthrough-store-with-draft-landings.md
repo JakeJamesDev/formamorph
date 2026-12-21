@@ -3,7 +3,7 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019, ADR-0020, ADR-0021, ADR-0022
 
-**Amended 2026-12-20:** The save and load calls will leave GameplayContext for the save actions family. See [ADR-0025](0025-save-actions-decode-before-they-end-the-play.md).
+**Amended 2026-12-20:** The save and load calls left GameplayContext for the save actions family. See [ADR-0025](0025-save-actions-decode-before-they-end-the-play.md).
 
 ## Context
 
