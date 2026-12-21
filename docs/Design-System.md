@@ -24,13 +24,14 @@ Cards use `card` rather than inventing a second panel color. Destructive, succes
 
 ## Rule: The Same Spot Keeps Doing What the User Expects
 
-After a click, a second click in the same place repeats the action on the next item, undoes it, or does nothing. It never triggers a different action. The rule protects the **action** under the cursor, so other movement is fine.
+Judge each control by its job. Some controls exist to change the layout, and the user expects things to move when they click one. For the rest, a second click in the same place should repeat the action on the next item, undo it, or do nothing.
 
 | Control | A second click means | So the layout |
 |---|---|---|
 | **Next**, **+**, or **Delete** in a list | Do it again, to the next one | Puts the next one's button under the cursor. Rows in a list with **Delete** share one height. |
-| Chevron, checkbox, star | Undo it | Keeps that same control under the cursor |
+| Checkbox, star | Undo it | Keeps that same control under the cursor |
 | **Send**, **Confirm**, **Buy** | Nothing, it was an accident | Puts no different action there |
+| Collapsible header, **Regenerate** | Depends on what the click changed | May move, the control included. Add no gaps or reserved space to hold it still. |
 
 - ⏳ **Changes the user didn't cause:** a page load, a live list, or a finished download never moves a control the user could be about to click. Keep the space of anything that comes and goes. In a Settings row, a download's progress, error, and **Retry** take the place of the description, at the height of its tallest text.
 - 🎯 **Choices the user steps through:** tiles, tabs, and segmented options stay put when one is selected. The content under them can change height.
