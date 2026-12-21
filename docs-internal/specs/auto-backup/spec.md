@@ -1,6 +1,7 @@
 # Spec: Auto Backup
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-21. Tickets 01–14 landed; the last landing is 1e1c4f4b7. The first close review opened tickets 09–14; the second fixed two hold gaps in 0caf13456. 8 gaps deferred to the backlog. Closed red: scripts/selectionReplay.test.mjs failed in the full run and passes alone.
 Spec session: auto-backup — spec
 
 ## Problem Statement
@@ -144,6 +145,8 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
     - If a partial backup was written before the late hold is stored, the hold goes where a timely one would be: to the newest full backup before that partial one.
     - An empty backup list keeps the check open, because a missing folder reads as empty. On a new install, the check ends once the list shows only backups made in this launch, and nothing is held.
     - A completed restore while the hold is still not stored: if the newest backup is partial, the hold is stored then, with its release due. If it is full, the hold is dropped.
+    - Lowering the count while the newest backup is partial and nothing is held stores the hold on the last full backup first.
+    - An empty folder listing changes no stored hold.
     - Closing Settings on a lowered count before the check has run looks at the library first, and deletes nothing if that or the hold fails.
 - No backup starts while Backup & Restore is restoring, and rotation never deletes the file a restore is reading.
 - Stale temp files of this install are deleted at startup. The listing ignores temp names.

@@ -1,6 +1,6 @@
 # 09: Restore Keeps the Hold While Rows Stay Unreadable
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: a restore that skips the damaged row still releases the last full backup
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

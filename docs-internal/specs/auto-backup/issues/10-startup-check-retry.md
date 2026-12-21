@@ -1,6 +1,6 @@
 # 10: Retry a Failed Startup Check
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: a startup check that fails is never tried again, so a wiped library gets no hold
 Blocked by: 09
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

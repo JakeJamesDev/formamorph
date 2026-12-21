@@ -1,6 +1,6 @@
 # 14: Restore Over an Unchanged Default World
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: after a wipe, a restore skips the player's copy of a default world (found while building ticket 11)
 Blocked by: 12
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

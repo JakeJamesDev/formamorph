@@ -1,6 +1,6 @@
 # 11: Back Up a Default World Replaced by a Listing
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: a default world replaced by a community download counts as unchanged, so auto backups leave it out
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

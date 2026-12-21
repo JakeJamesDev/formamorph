@@ -1,6 +1,6 @@
 # 13: Back Up Past an Avatar That Stops Reading
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: one Avatar file that stops reading partway fails every backup (found while building ticket 12)
 Blocked by: 10, 12
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

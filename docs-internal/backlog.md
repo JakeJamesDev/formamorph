@@ -865,3 +865,23 @@ One line per gap, newest last:
 - 2026-12-20 · save-actions · src/lib/gameActions/loadRenderWait.ts:14 · an ObjectLiteral mutant survives: {}
 - 2026-12-20 · save-actions · src/lib/settleOnLoad.ts:18 · a MethodExpression mutant survives: next.some((stat, i) => stat === stats[i])
 - 2026-12-20 · save-actions · src/lib/settleOnLoad.ts:22 · an ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-20 · auto-backup · ticket 06 · Leaving the main menu during a restore can cut it off, because the Load Game dialog ends the worker they share; older than this effort.
+- 2026-12-20 · auto-backup · ticket 12 · A whole store that fails to list still shows "Nothing to back up yet" in a manual backup.
+- 2026-12-20 · auto-backup · ticket 11 · The desktop profile merge keeps the newer stamp, so a freshly seeded default world can beat an older edited or downloaded copy.
+- 2026-12-20 · auto-backup · ticket 11 · World details show "Downloaded" with no date for a default world that a downloaded copy replaced.
+- 2026-12-20 · auto-backup · ticket 09 · If a partial backup's mark can't be stored and the app closes, the next launch reads that backup as full.
+- 2026-12-20 · auto-backup · ticket 09 · A full backup dated in the future by a wrong clock can take the hold before the newest real one.
+- 2026-12-20 · auto-backup · ticket 09 · Android writes the marks file in place, so a crash during the write can lose the hold and the list of partial backups; desktop uses a temp file and a rename.
+- 2026-12-20 · auto-backup · ticket 10 · A failed startup check can be tried again up to 60 minutes later, and closing the app before then leaves no hold.
+- 2026-12-21 · auto-backup · src/lib/autoBackup/autoBackup.ts:29,101,109,113,131,136,193,196,208,219,220,227,239,246,256,267,287,310,328,348,354,361,389,397,409,455,456,464,465 · 49 mutants survive the module's own tests: mostly timer re-arming, early exits and boundary checks (ConditionalExpression, EqualityOperator, LogicalOperator, ArrayDeclaration and others).
+- 2026-12-21 · auto-backup · src/lib/autoBackup/appAutoBackup.ts:15,17,18,20,67,68,69,85,92,93 · 19 mutants survive the stored failure read and the platform choice.
+- 2026-12-21 · auto-backup · src/lib/backupWrite.ts:35,38,43,66,91,101,117,123,190,198,200,224,225,246,271,273 · 23 mutants survive, the supporter-copy action and the probe's empty-piece check among them.
+- 2026-12-21 · auto-backup · src/lib/backup.ts:78,79,88,98,99,166,198 · 7 BlockStatement, CallExpression, ArrowFunction and ConditionalExpression mutants survive.
+- 2026-12-21 · auto-backup · src/lib/backupScan.ts:104,134 · 3 ConditionalExpression mutants survive (true in place of each check).
+- 2026-12-21 · auto-backup · src/lib/downloadBlob.ts:28,68 · an EqualityOperator and a BooleanLiteral mutant survive the chunked file write.
+- 2026-12-21 · auto-backup · src/lib/profileMerge/engine.ts:143,145 · 10 mutants survive the library-write signal after a profile merge; no engine test covers it.
+- 2026-12-21 · auto-backup · src/lib/jsonFileOps.ts:42,44,46 · 3 StringLiteral mutants survive the backup op names.
+- 2026-12-21 · auto-backup · src/lib/libraryWriteSignal.ts:13,18,19,32,36,37,38 · 15 mutants survive the cross-tab channel's open and close.
+- 2026-12-21 · auto-backup · src/lib/supporterCopy.ts:43,44,45,49,127,128 · 6 mutants survive the backup and restore rows.
+- 2026-12-21 · auto-backup · src/contexts/useStartupSequence.ts:61,65,73,101,122,125 · 45 mutants survive the hook's own tests, which leave the startup order's combined holds to the App-shell tests.
+- 2026-12-21 · auto-backup · src/lib/autoBackup/androidTarget.ts · Not mutated: the mutant tool counts its test file as a scanner and leaves it out.

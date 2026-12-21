@@ -1,6 +1,6 @@
 # 12: Say What a Manual Backup Left Out
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-20: a manual backup leaves out unreadable items and still reports success
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
