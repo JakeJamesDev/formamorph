@@ -349,6 +349,7 @@ src/lib/libraryMedia.ts
 src/lib/libraryPlaceholders.ts
 src/lib/librarySources.ts
 src/lib/libraryVrm.ts
+src/lib/libraryWriteSignal.ts
 src/lib/likeCount.ts
 src/lib/likesMarker.ts
 src/lib/linkedContent.ts

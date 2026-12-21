@@ -1,4 +1,5 @@
 import { cachedConnection, getAllReadable, promisifyRequest, transactionDone, withLiveConnection, writeAfterRead, type CachedConnection } from '@/lib/idb';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { isHiddenCopy } from '@/lib/supporterCopyVisibility';
 import type { CommunityLink, LibraryDetails, LibrarySupporterCopyMarker } from '@/types';
 
@@ -149,12 +150,12 @@ export class LibraryStore<T, M> {
   }
 
   /** Upsert by `id`; `createdAt` is sticky (stamped once), `lastAccessed` bumped each store. */
-  async store(record: StoredRecord<T>): Promise<void> {
+  async store(record: StoredRecord<T>, { seeding = false }: { seeding?: boolean } = {}): Promise<void> {
     await this.ensureInitialized();
     if (!record.name || !record.data || !this.isValid(record.data)) {
       throw new Error(`Invalid ${this.lowerNoun}: missing required fields`);
     }
-    return this.withStore('readwrite', (store) => {
+    await this.withStore('readwrite', (store) => {
       const read = store.get(record.id) as IDBRequest<StoredRecord<T> | undefined>;
       return writeAfterRead(store.transaction, read, (existing) => {
         store.put({
@@ -178,6 +179,8 @@ export class LibraryStore<T, M> {
         });
       });
     });
+    // A seeded copy is the bundle's, which no auto backup holds.
+    if (!seeding) raiseLibraryWrite();
   }
 
   /** Remove a record from the library by `id`. */
@@ -188,5 +191,6 @@ export class LibraryStore<T, M> {
       store.delete(id);
       return transactionDone(store.transaction);
     });
+    raiseLibraryWrite();
   }
 }

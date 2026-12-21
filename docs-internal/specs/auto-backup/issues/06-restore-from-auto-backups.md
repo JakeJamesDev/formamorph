@@ -22,3 +22,7 @@ For you: read the offer and the list copy in both themes.
 
 - `BackupTarget.list` returns every install's files, and `read` returns a Blob.
 - Passes run one at a time, so a restore can wait there and block the next pass.
+
+## From Ticket 07 (6ef47e8da6)
+
+- Not verified on a device: whether a reinstalled Android app can list the old files in `Documents/Formamorph/Backups`. The file picker must stay the fallback.

@@ -18,3 +18,8 @@ Model rationale: Judgment: the download reminder is new player-facing copy.
 - [ ] Settings > Data shows the slider on web, where it drives only the reminder; its hint there says so.
 
 For you: read the reminder copy in both themes.
+
+## From Ticket 07 (6ef47e8da6)
+
+- `BackupTarget.info()` returns `kind`. `'app'` is Android 10 and older: show the reminder there. `'shared'` never shows it.
+- `getAutoBackup()` returns null on web, and the slider and status line show only when it does not. On web, show the slider without the status line.

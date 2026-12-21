@@ -17,6 +17,7 @@ import { contentHash } from '@/lib/contentHash';
 import { isHiddenCopy } from '@/lib/supporterCopyVisibility';
 import { parseSupporterSchedule, type SupporterScheduleEntry } from '@/lib/supporterSchedule';
 import type { SupporterScheduleSave } from '@/lib/supporterScheduleEdit';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { announceWorldDeleted, announceWorldSaved } from '@/lib/worldChangeSignal';
 import {
   forgetDeletedDefaultWorld, readDeletedDefaultWorlds, seedWorldData, tombstoneDefaultWorld, type BundledWorlds, type DefaultWorldSeed,
@@ -429,7 +430,10 @@ class WorldStorageService {
       putWorldRecord(transaction, { ...record, data: withStoredFormat('world', revised) });
       wrote = true;
     });
-    if (wrote) announceWorldSaved(worldId);
+    if (wrote) {
+      announceWorldSaved(worldId);
+      raiseLibraryWrite();
+    }
   }
 
   /** Load one world's full `data` (with `id` injected); rejects if missing, malformed, or lacking any
@@ -518,7 +522,7 @@ class WorldStorageService {
 
   /** Upsert a world by `id`, read-merging sticky local-only fields (`sourceId`, `dirty`, `createdAt`, etc.)
    *  so the community download link and creation stamp survive edits; throws on missing required fields. */
-  async storeWorld(world: StoredWorldRecord) {
+  async storeWorld(world: StoredWorldRecord, { seeding = false }: { seeding?: boolean } = {}) {
     await this.ensureInitialized();
 
     //Generate unique ID always
@@ -555,6 +559,8 @@ class WorldStorageService {
       });
     });
     announceWorldSaved(world.id);
+    // A seeded copy is the bundle's, which no auto backup holds.
+    if (!seeding) raiseLibraryWrite();
     clearUnreadableWorld(world.id);
     // A default deleted in another tab and saved back here exists again.
     forgetDeletedDefaultWorld(world.id);
@@ -620,7 +626,7 @@ class WorldStorageService {
             thumbnail: coverData(data.worldOverview) || '',
             data,
           };
-          await this.storeWorld({ ...fullWorld, sourceHash: hash });
+          await this.storeWorld({ ...fullWorld, sourceHash: hash }, { seeding: true });
           // Only announce a real content change: a first-run seed has nothing to compare, and a backfill is
           // just adopting the hash — neither is news to the player.
           if (existing && !backfill) updated.push(fullWorld.name);
@@ -656,9 +662,10 @@ class WorldStorageService {
     await this.ensureInitialized();
 
     const transaction = libraryTransaction(this.db!, 'readwrite');
-    return writeAfterRead(transaction, transaction.objectStore(WORLD_STORE).get(worldId), (existing) => {
+    await writeAfterRead(transaction, transaction.objectStore(WORLD_STORE).get(worldId), (existing) => {
       if (existing) putWorldRecord(transaction, { ...existing, sourceId, sourceUpdatedAt });
     });
+    raiseLibraryWrite();
   }
 
   /** Remove a world from IndexedDB by `id`; this is the only path that drops the sticky `sourceId` link. */
@@ -673,6 +680,7 @@ class WorldStorageService {
     deleteWorldRecord(transaction, worldId);
     await transactionDone(transaction);
     announceWorldDeleted(worldId);
+    raiseLibraryWrite();
     clearUnreadableWorld(worldId);
     // Deleting a default is permanent: without this the next seed pass sees it missing and re-creates it.
     // A no-op for any non-default id.
@@ -699,7 +707,10 @@ class WorldStorageService {
   async removeUnreadableWorld(worldId: string): Promise<boolean> {
     await this.ensureInitialized();
     const removed = await deleteUnreadableWorld(this.db!, worldId);
-    if (removed) announceWorldDeleted(worldId);
+    if (removed) {
+      announceWorldDeleted(worldId);
+      raiseLibraryWrite();
+    }
     clearUnreadableWorld(worldId);
     return removed;
   }

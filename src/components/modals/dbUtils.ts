@@ -1,6 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import { cachedConnection, getAllReadable, promisifyRequest, transactionDone } from '@/lib/idb';
 import { withStoredFormat } from '@/lib/contentFormat';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import type { SaveRecord } from '@/types';
 
 export const DB_NAME = 'FORMAMORPH_DB';
@@ -34,6 +35,12 @@ export const putSaveRecord = (record: SaveRecord) => copySaveRecord(withStoredFo
 
 /** Store a save record as it is, stamp included. Resolves at commit: a full disk aborts it after the put. */
 export const copySaveRecord = async (record: SaveRecord) => {
+  await writeSaveRecord(record);
+  raiseLibraryWrite();
+};
+
+/** {@link copySaveRecord} without the library-write signal, for a restore that raises it once when it ends. */
+export const writeSaveRecord = async (record: SaveRecord) => {
   const transaction = (await initDB()).transaction([STORE_NAME], 'readwrite');
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
@@ -66,6 +73,7 @@ async function warnUnreadable(readable: SaveRecord[]): Promise<void> {
 
 export const deleteSaveRecord = async (id: string) => {
   await promisifyRequest((await store(STORE_NAME, 'readwrite')).delete(id));
+  raiseLibraryWrite();
 };
 
 /**

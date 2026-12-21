@@ -1,6 +1,7 @@
 import { randomUUID } from '@/lib/uuid';
 import { getAllReadable, promisifyRequest, readOrNull, transactionDone, writeAfterRead } from '@/lib/idb';
 import { blobHash } from '@/lib/blobHash';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { readVrmMeta } from '@/lib/vrmMeta';
 import { optimizeImageDataUrl, IMAGE_CAPS } from '@/lib/imageOptim';
 import { renderVrmThumbnail } from '@/lib/vrmThumbnail';
@@ -292,7 +293,7 @@ class ModelStorageService {
           license,
           ...await fileThumbnailFields(thumbnail),
         },
-      });
+      }, { seeding: true });
       // Only mark seeded once the store has actually landed. A transient fetch/store failure leaves the flag
       // unset so the next launch retries, rather than locking the model out forever. The fetch is a bundled
       // same-origin file (browser-cached), so re-attempting on failure is cheap.
@@ -501,6 +502,7 @@ class ModelStorageService {
       transaction.objectStore(MODELS_STORE).delete(id);
       await transactionDone(transaction);
     });
+    raiseLibraryWrite();
   }
 }
 

@@ -2,6 +2,7 @@
  * The profile merge engine: plans which AppData items come into the folder's profile, then copies them one at
  * a time. Free of storage, so tests feed snapshots in and read the plan and the copies out.
  */
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 
 /** What a category's progress counts: items copied, or bytes moved. */
 export type MergeUnit = 'items' | 'bytes';
@@ -132,6 +133,20 @@ export class MergeHalt extends Error {
  * with its reason. A `MergeHalt` or an aborted signal ends the run and rejects.
  */
 export async function applyMerge(
+  plans: CategoryPlan[],
+  categories: Pick<MergeCategory, 'key' | 'copy' | 'finish'>[],
+  onProgress?: (progress: MergeProgress) => void,
+  signal?: AbortSignal,
+): Promise<CategoryResult[]> {
+  try {
+    return await copyPlans(plans, categories, onProgress, signal);
+  } finally {
+    // One signal when the merge ends, also when it halts, for a plan that had items to copy.
+    if (plans.some((plan) => writesOf(plan).length > 0)) raiseLibraryWrite();
+  }
+}
+
+async function copyPlans(
   plans: CategoryPlan[],
   categories: Pick<MergeCategory, 'key' | 'copy' | 'finish'>[],
   onProgress: (progress: MergeProgress) => void = () => {},

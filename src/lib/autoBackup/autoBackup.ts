@@ -7,6 +7,12 @@ import { ownBackups, type BackupFile, type BackupTarget } from './target';
 
 /** A backup is due once the newest is older than this. */
 const BACKUP_AGE_MS = 24 * 60 * 60 * 1000;
+/** After a library write, a backup waits for this much quiet... */
+const QUIET_MS = 10 * 60 * 1000;
+/** ...but never longer than this from the oldest unsaved change, so a write every turn cannot hold it off. */
+const MAX_WAIT_MS = 60 * 60 * 1000;
+/** At most one backup per this span, a failed attempt included. */
+const MIN_GAP_MS = 60 * 60 * 1000;
 
 export interface BackupFailure {
   at: number;
@@ -41,6 +47,14 @@ export interface AutoBackupPorts {
   failures: { read: () => BackupFailure | null; write: (failure: BackupFailure | null) => void };
   /** Hears the first failure of each streak. */
   onFirstFailure: (error: unknown) => void;
+  /** The timer for a scheduled backup. Tests drive it with the clock. */
+  timers?: { set: (run: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
+}
+
+/** The span of library writes a backup has not yet covered. */
+interface Unsaved {
+  first: number;
+  last: number;
 }
 
 /**
@@ -54,7 +68,8 @@ export function backupsToDelete(own: readonly BackupFile[], keep: number, justWr
 
 export type AutoBackup = ReturnType<typeof createAutoBackup>;
 
-export function createAutoBackup({ target, build, now, failures, onFirstFailure }: AutoBackupPorts) {
+export function createAutoBackup({ target, build, now, failures, onFirstFailure, timers }: AutoBackupPorts) {
+  const timer = timers ?? { set: (run: () => void, ms: number) => setTimeout(run, ms), clear: (handle: unknown) => { clearTimeout(handle as ReturnType<typeof setTimeout>); } };
   let state: AutoBackupState = { folder: null, backups: null, failure: failures.read() };
   const listeners = new Set<() => void>();
   const set = (patch: Partial<AutoBackupState>) => {
@@ -92,10 +107,57 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure 
     if (files.length) await readOwn();
   };
 
+  // Library writes since the last backup began, and what the scheduled backup needs to time itself.
+  let unsaved: Unsaved | null = null;
+  let kept = 0;
+  let lastAttempt = Number.NEGATIVE_INFINITY;
+  let startSettled = false;
+  let pending: unknown = null;
+
+  // Read through a function: the narrowing of `unsaved` does not see a write that lands during the build.
+  const writtenSince = (): Unsaved | null => unsaved;
+  const newestOwnTime = () => state.backups?.filter((file) => file.time <= now()).at(-1)?.time ?? Number.NEGATIVE_INFINITY;
+  // The stored failure's time keeps a failed attempt in the hour across a restart.
+  const capEnd = () => Math.max(lastAttempt, state.failure?.at ?? Number.NEGATIVE_INFINITY, newestOwnTime()) + MIN_GAP_MS;
+  const quietEnd = (span: Unsaved) => Math.min(span.last + QUIET_MS, span.first + MAX_WAIT_MS);
+
+  /** Arm the one timer for the next scheduled backup. The startup pass goes first, so nothing runs before it ends. */
+  const schedule = () => {
+    if (pending !== null) timer.clear(pending);
+    pending = null;
+    if (!unsaved || kept <= 0 || !startSettled) return;
+    const due = Math.max(quietEnd(unsaved), capEnd());
+    pending = timer.set(() => {
+      pending = null;
+      void reported(scheduledPass);
+    }, Math.max(0, due - now()));
+  };
+
+  const scheduledPass = async () => {
+    try {
+      if (!unsaved || kept <= 0 || now() < quietEnd(unsaved)) return;
+      const { installId } = await readOwn();
+      // The listing is read now: a second window may have written a backup since the timer was set.
+      if (now() < capEnd()) return;
+      await backUp(installId, kept);
+    } finally {
+      schedule();
+    }
+  };
+
   const backUp = async (installId: string, keep: number) => {
     const at = now();
     const name = backupName(installId, at);
-    if (!await target.write(name, (sink) => build(new Date(at).toISOString(), sink))) return;
+    lastAttempt = at;
+    // Only changes raised before the build starts are covered; a later write keeps its own first-write time.
+    const covered = unsaved;
+    unsaved = null;
+    try {
+      if (!await target.write(name, (sink) => build(new Date(at).toISOString(), sink))) return;
+    } catch (error) {
+      if (covered) unsaved = { first: covered.first, last: Math.max(covered.last, writtenSince()?.last ?? covered.last) };
+      throw error;
+    }
     const { backups } = await readOwn();
     // At most one: a wipe puts the count back to its default, which must not cost a week of backups at once.
     await removeAll(backupsToDelete(backups, keep, name).slice(0, 1));
@@ -113,16 +175,36 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure 
 
   return {
     /** The startup pass, once per launch, for when the bundled worlds have loaded. A `keep` of 0 is Off. */
-    start: (keep: number): Promise<void> => started ??= keep > 0
-      ? reported(async () => {
-        await target.clearTemps();
-        await backUpIfDue(keep);
-      })
-      // Off reports no failure. The pass still reads the folder, which Settings shows.
-      : inTurn(async () => {
-        await target.clearTemps();
-        await readOwn();
-      }, () => {}),
+    start: (keep: number): Promise<void> => {
+      if (!started) kept = keep;
+      return started ??= (keep > 0
+        ? reported(async () => {
+          await target.clearTemps();
+          await backUpIfDue(keep);
+        })
+        // Off reports no failure. The pass still reads the folder, which Settings shows.
+        : inTurn(async () => {
+          await target.clearTemps();
+          await readOwn();
+        }, () => {})
+      ).then(() => {
+        startSettled = true;
+        schedule();
+      });
+    },
+
+    /**
+     * A library write happened. A backup follows once 10 minutes pass with no further write, or once the oldest
+     * unsaved change is 60 minutes old, and never within an hour of the last one. Off ignores it.
+     */
+    libraryWritten: (keep: number): void => {
+      // After the startup pass, the count changes only when Settings closes.
+      if (!started) kept = keep;
+      if (kept <= 0) return;
+      const at = now();
+      unsaved = { first: unsaved?.first ?? at, last: at };
+      schedule();
+    },
 
     /**
      * Apply the count the player left in Settings. `opened` is the count when Settings opened: only a lowered
@@ -130,6 +212,8 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure 
      * A count turned on before the startup pass is left to that pass, which waits for the bundled worlds.
      */
     settingsClosed: async (opened: number, keep: number): Promise<void> => {
+      kept = keep;
+      schedule();
       if (keep <= 0) return;
       if (opened <= 0) {
         if (started) await reported(() => backUpIfDue(keep));

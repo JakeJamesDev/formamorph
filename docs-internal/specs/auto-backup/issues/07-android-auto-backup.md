@@ -34,3 +34,9 @@ For you: on an Android 11+ device, write a backup, uninstall, reinstall, and res
 ## From Ticket 01 (954690d94a)
 
 - `stageFile` in the shared download module writes a Blob to the cache in 3 MB chunks. It is private to that module and needs the whole Blob; this target receives stream chunks. Share the append step instead of copying it.
+
+## From Ticket 03 (4fb06500b3)
+
+- `getAutoBackup` is where a platform adds its target. `writeAutoBackup` takes any `WritableStream`.
+- The worker's end of a transferred stream closes before its last chunks arrive. Wait for the target's own close before the copy into the final folder.
+- A `.cjs` file the page imports must be listed in `scripts/sharedCjs.mjs`, or the dev server fails to load the app.

@@ -4,7 +4,8 @@
  */
 import type { SaveRecord } from '@/types';
 import { openDatabase, transactionDone } from './idb';
-import { copySaveRecord } from '@/components/modals/dbUtils';
+import { writeSaveRecord } from '@/components/modals/dbUtils';
+import { raiseLibraryWrite } from './libraryWriteSignal';
 import { WORLD_LIBRARY_DB, WORLD_STORE, openWorldLibrary, putWorldRecords } from './worldLibrary';
 import {
   RECORD_IMAGES,
@@ -62,7 +63,7 @@ async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<voi
 /** Write records for one category back into its store (saves route through the dbUtils helper). */
 async function restoreCategory(category: BackupCategory, records: IdRecord[]): Promise<void> {
   if (category === 'saves') {
-    for (const rec of records) await copySaveRecord(rec as unknown as SaveRecord);
+    for (const rec of records) await writeSaveRecord(rec as unknown as SaveRecord);
     return;
   }
   await writeStore(STORE_TARGETS[category], records);
@@ -89,18 +90,27 @@ export async function applyBackup(
   transform: (category: BackupCategory, record: IdRecord) => Promise<IdRecord> = async (_, r) => r,
 ): Promise<RestoreCounts> {
   const result = {} as RestoreCounts;
-  for (const plan of plans) {
-    const conflictsToWrite = overwrite[plan.category] ? plan.conflicts : [];
-    for (const entry of [...plan.fresh, ...conflictsToWrite]) {
-      await restoreCategory(plan.category, [await transform(plan.category, await readBackupRecord(index, entry))]);
+  let wrote = false;
+  try {
+    for (const plan of plans) {
+      const conflictsToWrite = overwrite[plan.category] ? plan.conflicts : [];
+      for (const entry of [...plan.fresh, ...conflictsToWrite]) {
+        const record = await transform(plan.category, await readBackupRecord(index, entry));
+        // Set first: a write that fails midway may still have changed the library.
+        wrote = true;
+        await restoreCategory(plan.category, [record]);
+      }
+      result[plan.category] = {
+        added: plan.fresh.length,
+        overwritten: conflictsToWrite.length,
+        skipped: overwrite[plan.category] ? 0 : plan.conflicts.length,
+      };
     }
-    result[plan.category] = {
-      added: plan.fresh.length,
-      overwritten: conflictsToWrite.length,
-      skipped: overwrite[plan.category] ? 0 : plan.conflicts.length,
-    };
+    return result;
+  } finally {
+    // One signal when the restore ends, and also when it fails after writing.
+    if (wrote) raiseLibraryWrite();
   }
-  return result;
 }
 
 /** Everything a restore needs; structured-cloneable, so it crosses into the worker as is. */
