@@ -101,6 +101,9 @@
   "toast": {
     "viewDetails": "Ver detalles →"
   },
+  "storageDataLoss": {
+    "notice": "Los datos guardados de Formamorph estaban dañados y hubo que borrarlos. Si tienes una copia de seguridad, usa Copia de seguridad y restauración para recuperar tus datos."
+  },
   "import": {
     "imported": {
       "save_one": "Se importó {{count, number}} partida guardada.",
@@ -157,6 +160,7 @@
       "avatar": "Formamorph no puede guardar el avatar de jugador."
     },
     "invalidWorldFile": "Este no es un archivo de mundo válido.",
+    "backupFile": "Ese es un archivo de copia de seguridad. Restáuralo en Configuración, en la pestaña Datos.",
     "invalidDictionaryFile": "Este no es un archivo de diccionario válido.",
     "cannotReadFile": "Formamorph no puede leer este archivo.",
     "couldNotImportLorebook": "No se pudo importar el lorebook de {{fileName}}.",

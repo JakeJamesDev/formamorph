@@ -10,7 +10,7 @@
     "addModifier": "Agregar un modificador…"
   },
   "aiContextInstrument": {
-    "turnTokensInfo": "Suma todos los bloques que un prompt puede usar en este lugar. Cada prompt usa solo algunos.",
+    "turnTokensInfo": "Suma todos los bloques que un prompt puede usar en este lugar, excepto Lista de entidades. Cada prompt usa solo algunos.",
     "destinationsInfo": "Muestra los lugares a los que el jugador puede llegar desde aquí en un turno. La IA decide si una acción cuenta como viaje.",
     "delivery": {
       "full": "Completo",
@@ -560,6 +560,7 @@
     "typePlaceholder": "Escribe el tipo de entidad",
     "quoteColor": "Color de las citas",
     "quoteColorAuto": "Automático",
+    "quoteColorSample": "“Así se ve {{color}}.”",
     "quoteSwatches": {
       "amber": "Ámbar",
       "green": "Verde",
@@ -580,7 +581,19 @@
       "plum": "Ciruela",
       "magenta": "Magenta",
       "pink": "Rosado",
-      "slate": "Pizarra"
+      "slate": "Pizarra",
+      "grass": "Césped",
+      "purple": "Morado",
+      "raspberry": "Frambuesa",
+      "lavender": "Lavanda",
+      "mulberry": "Mora",
+      "brick": "Ladrillo",
+      "heather": "Brezo",
+      "azure": "Azur",
+      "orchid": "Orquídea",
+      "grape": "Uva",
+      "crimson": "Carmesí",
+      "iris": "Iris"
     },
     "strangerDescription": "Descripción como desconocido",
     "roles": {
@@ -778,6 +791,7 @@
     "fixing": "Corrigiendo…",
     "fixAll": "Corregir todo",
     "fix": "Corregir",
+    "copyDetails": "Copiar detalles",
     "dismiss": "Descartar",
     "dismissNamed": "Descartar: {{headline}}",
     "repairFor": "Reparación para {{name}}",
@@ -1270,6 +1284,7 @@
     "emptySlot": "Ranura vacía",
     "removeFromSlot": "Quitar de la ranura",
     "deleteFromWorld": "Eliminar del mundo",
+    "removeImage": "Quitar imagen",
     "fileKinds": {
       "image": {
         "search": "Buscar imágenes",
@@ -2206,7 +2221,9 @@
     "buttonNew_other": "Banco de pruebas, {{count, number}} hallazgos nuevos",
     "buttonCount_one": "Banco de pruebas, {{count, number}} hallazgo",
     "buttonCount_many": "Banco de pruebas, {{count, number}} hallazgos",
-    "buttonCount_other": "Banco de pruebas, {{count, number}} hallazgos"
+    "buttonCount_other": "Banco de pruebas, {{count, number}} hallazgos",
+    "failedLabel": "No se pudo revisar si este mundo tiene problemas",
+    "failedTip": "No se pudo revisar si este mundo tiene problemas. Abre el Banco de pruebas para volver a revisarlo."
   },
   "timeConditionControls": {
     "label": "Hora del día"
@@ -2906,6 +2923,7 @@
         "parent": "Lugar superior",
         "reachable": "Lugares accesibles",
         "destinations": "Destinos",
+        "roster": "Lista de entidades",
         "entities": "Entidades aquí",
         "subEntities": "Entidades en sublugares",
         "reachableEntities": "Entidades accesibles",
@@ -2918,6 +2936,7 @@
         "reachable": "En lugares accesibles",
         "known": "Conocidas aquí"
       },
+      "rosterRepeats": "Repite las entidades de los cuatro bloques de abajo, así que no se cuenta en el total del turno",
       "dictionaryAllEntries": "Lista todas las entradas activadas ({{entries, number}}), porque aquí no hay texto de escena para coincidir con palabras clave"
     },
     "layeredSizes": {
@@ -3130,6 +3149,18 @@
       },
       "worldTooLarge": {
         "summary": "El mundo supera el límite de publicación"
+      },
+      "traitGateReport": {
+        "summary": "Requisitos de rasgos y números de elecciones"
+      },
+      "benchCheckFailed": {
+        "summary_one": "{{count, number}} revisión no terminó. Sus problemas no aparecen en la lista.",
+        "summary_many": "{{count, number}} revisiones no terminaron. Sus problemas no aparecen en la lista.",
+        "summary_other": "{{count, number}} revisiones no terminaron. Sus problemas no aparecen en la lista.",
+        "failed": "Una revisión se detuvo con un error. Sus problemas no aparecen en la lista: “{{check}}”",
+        "failedUnnamed": "Una revisión se detuvo con un error. Sus problemas no aparecen en la lista.",
+        "timedOut": "Una revisión tardó demasiado y se omitió. Sus problemas no aparecen en la lista: “{{check}}”",
+        "timedOutUnnamed": "Una revisión tardó demasiado y se omitió. Sus problemas no aparecen en la lista."
       },
       "sourceNotFound": {
         "summary_one": "{{count, number}} copia vinculada sigue un origen que su autor quitó",

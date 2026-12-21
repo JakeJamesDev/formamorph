@@ -26,6 +26,10 @@
       "label": "Música de fondo",
       "description": "Reproduce la música de cada lugar durante la escena"
     },
+    "musicVolume": {
+      "label": "Volumen de la música",
+      "description": "Ajusta qué tan fuerte suena la música"
+    },
     "locationBackground": {
       "label": "Fondo del lugar",
       "description": "Muestra la imagen del lugar detrás del juego"
@@ -153,9 +157,22 @@
       "description": "Condensa los turnos antiguos para que las historias largas sigan siendo coherentes",
       "info": "Los turnos recientes se conservan palabra por palabra; los antiguos se reducen a un resumen que la IA sigue leyendo.\n\nEjecuta una solicitud extra por turno. Edita su prompt en **Prompts → Resúmenes**."
     },
+    "limitMemories": {
+      "label": "Limitar memorias",
+      "description": "Limita cuántas memorias lee la IA en cada turno",
+      "info": "Un límite más bajo acorta cada solicitud, pero la IA lee menos de lo que pasó antes.\n\n- Sin límite, la IA lee todas las memorias que caben en la ventana de contexto\n- Una escena que envía **Recuerdo de escenas** no cuenta para el límite\n- **Prioridad de memorias** define qué memorias se incluyen",
+      "needsMemorySummaries": "Necesita “Resúmenes de memoria”"
+    },
+    "memoryPriority": {
+      "description": "Reparte las memorias entre las más nuevas y las más relevantes, y siempre envía la inicial",
+      "info": "Las memorias más relevantes son las antiguas que más se parecen a tu acción, así que la IA recuerda una vieja promesa cuando vuelves a ver a esa persona.\n\n- Arrastra a la **izquierda** para enviar más de ellas. Las dos memorias más nuevas siempre se incluyen.\n- Sin límite, el reparto importa cuando ya no caben todas las memorias\n- Ejecuta un modelo pequeño **en tu dispositivo**. Hasta que esté listo, se incluyen memorias más nuevas.\n- Cuando todo está en **Más nuevas**, no necesita ningún modelo",
+      "needsMemorySummaries": "Necesita “Resúmenes de memoria”",
+      "limitTooLow": "Un límite de 3 envía solo la inicial y las dos más nuevas"
+    },
     "sceneRecall": {
       "description": "Recupera una escena pasada completa cuando tu acción vuelve a ella",
-      "info": "Vuelve con alguien a quien le hiciste una promesa y la IA relee esa escena palabra por palabra. La escena se marca como pasado.\n\n- Como máximo **dos escenas** por turno\n- Nunca casi duplicadas entre sí ni de turnos recientes\n- Encuentra cualquier memoria conservada, incluso una que quedó fuera este turno\n- Ejecuta un modelo pequeño **en tu dispositivo**"
+      "info": "Vuelve con alguien a quien le hiciste una promesa y la IA relee esa escena palabra por palabra. La escena se marca como pasado.\n\n- Como máximo **dos escenas** por turno\n- Nunca casi duplicadas entre sí ni de turnos recientes\n- Encuentra cualquier memoria conservada, incluso una que quedó fuera este turno\n- Ejecuta un modelo pequeño **en tu dispositivo**",
+      "needsMemorySummaries": "Necesita “Resúmenes de memoria”"
     },
     "timeInMemory": {
       "label": "Tiempo en la memoria",
@@ -185,6 +202,19 @@
       "label": "Diarios de personajes",
       "description": "Da a cada personaje un diario que moldea su motivación",
       "info": "Después de cada turno, cada personaje presente escribe una **entrada de diario en primera persona**. Las entradas recientes de un personaje alimentan su motivación.\n\nEjecuta una solicitud extra por cada personaje presente. Edita su prompt en **Prompts → Diario**."
+    },
+    "limitDiaryEntries": {
+      "label": "Limitar entradas de diario",
+      "description": "Limita cuántas entradas de diario lee cada personaje",
+      "info": "Un personaje lee su propio diario antes de decidir qué hacer.\n\n- Cada entrada agrega texto a la solicitud de cada personaje de la escena\n- Sin límite, un personaje lee su **diario completo**. Usa más tokens a medida que crece la historia.\n- **Prioridad del diario** define qué entradas se incluyen",
+      "needsCharacterDiaries": "Necesita “Diarios de personajes”"
+    },
+    "diaryPriority": {
+      "description": "Reparte el límite entre las entradas más nuevas y las más relevantes",
+      "info": "Las entradas más relevantes son las antiguas que más se parecen a tu acción, así que un viejo rival recuerda la última vez que desenvainaste un arma.\n\n- Arrastra a la **izquierda** para enviar más de ellas. La entrada más nueva siempre se incluye.\n- Omite una entrada que casi repite otra y toma la siguiente más cercana\n- Ejecuta un modelo pequeño **en tu dispositivo**. Hasta que esté listo, se incluyen entradas más nuevas.\n- Cuando todo está en **Más nuevas**, no necesita ningún modelo",
+      "needsCharacterDiaries": "Necesita “Diarios de personajes”",
+      "needsLimit": "Se incluyen todas las entradas mientras “Limitar entradas de diario” está desactivado",
+      "limitTooLow": "Un límite de 1 envía solo la entrada más nueva"
     },
     "continueTheStory": {
       "label": "Continuar la historia",
@@ -547,7 +577,20 @@
     "backupRestore": {
       "label": "Copia de seguridad y restauración",
       "description": "Guarda tus datos en un archivo o los restaura desde uno",
-      "info": "Una copia de seguridad contiene tus mundos, partidas guardadas, entidades de la biblioteca y diccionarios de la biblioteca. Haz una antes de actualizar la app o de pasarte a un dispositivo nuevo."
+      "info": "Una copia de seguridad contiene tus mundos, partidas guardadas, entidades de la biblioteca, diccionarios de la biblioteca y avatares. Haz una antes de actualizar la app o de pasarte a un dispositivo nuevo."
+    },
+    "autoBackupsKept": {
+      "label": "Copias automáticas conservadas",
+      "description": "Conserva esta cantidad de copias automáticas de tus datos y reemplaza la más antigua",
+      "info": "Una copia automática es un archivo con los mismos datos que **Crear copia de seguridad**. Te permite recuperar tus datos si alguna vez se pierden.\n- Se hace al iniciar la app, si tu última copia automática tiene más de un día\n- Se hace después de que juegas o cambias tu biblioteca, como máximo una vez por hora\n- Deja fuera los mundos predeterminados que no cambiaste\n- **Desactivado** detiene las copias nuevas y conserva los archivos que tienes"
+    },
+    "autoBackupsKeptWithReminder": {
+      "info": "Una copia automática es un archivo con los mismos datos que **Crear copia de seguridad**. Te permite recuperar tus datos si alguna vez se pierden.\n- Se hace al iniciar la app, si tu última copia automática tiene más de un día\n- Se hace después de que juegas o cambias tu biblioteca, como máximo una vez por hora\n- Deja fuera los mundos predeterminados que no cambiaste\n- Te recuerda cada 7 días que guardes un archivo de copia de seguridad\n- **Desactivado** detiene el recordatorio y las copias nuevas, y conserva los archivos que tienes"
+    },
+    "backupReminder": {
+      "label": "Recordatorio de copia de seguridad",
+      "description": "Te recuerda cada 7 días que descargues una copia de seguridad",
+      "info": "Tu navegador puede borrar tus mundos y partidas guardadas. La versión web no puede hacer copias automáticas, así que descarga una copia de seguridad para conservarlos."
     },
     "authoringTour": {
       "label": "Recorrido de creación",
@@ -559,6 +602,22 @@
       "description": "Envía un conteo diario que ayuda a decidir a qué se dedica el tiempo de desarrollo",
       "info": "Los conteos diarios muestran cuántos jugadores vuelven cada día y cada mes, y en qué plataformas y versiones de la app. Muestran qué plataformas necesitan más soporte y si una actualización retiene jugadores o los pierde.\n- Envía un ID aleatorio para esta copia de la app, además de la versión de la app y la plataforma\n- Envía el idioma de tu dispositivo\n- Envía tu opción **Idioma de la IA** como un idioma de su lista u “otro”, nunca el texto que escribes\n- El servidor guarda una forma cifrada del ID y conserva solo los totales al terminar cada mes\n- No envía datos de juego, mundos ni datos de la cuenta\n- Empieza después de que aceptas la advertencia de contenido para adultos"
     }
+  },
+  "autoBackup": {
+    "off": "Desactivado",
+    "deletesOnClose_one": "Elimina tu copia automática más antigua cuando cierras Configuración",
+    "deletesOnClose_many": "Elimina tus {{count, number}} copias automáticas más antiguas cuando cierras Configuración",
+    "deletesOnClose_other": "Elimina tus {{count, number}} copias automáticas más antiguas cuando cierras Configuración",
+    "folder": "Carpeta de copias de seguridad: {{folder}}",
+    "lastBackup": "Última copia automática: {{date}}",
+    "noBackups": "Todavía no hay copias automáticas",
+    "failed": "La copia automática falló el {{date}}: {{reason}}",
+    "failedDiskFull": "La copia automática falló el {{date}}: el disco está lleno",
+    "failedNoAccess": "La copia automática falló el {{date}}: la app no puede guardar en esta carpeta",
+    "failedDelete": "No se pudo eliminar una copia automática antigua el {{date}}",
+    "failedSkipped_one": "La copia automática del {{date}} dejó fuera {{count, number}} elemento que no pudo leer",
+    "failedSkipped_many": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que no pudo leer",
+    "failedSkipped_other": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que no pudo leer"
   },
   "buttons": {
     "resetSizeSpacing": "Restablecer tamaño y espaciado",
@@ -728,6 +787,7 @@
     "toolsHint": "Permite que la IA busque información mientras escribe",
     "memoryTitle": "Memoria",
     "memoryHint": "Define qué conserva la IA de los turnos anteriores",
+    "descriptionWithSize": "{{description}} (descarga de {{megabytes, number}} MB)",
     "downloadFailed": "Falló la descarga del modelo: {{error}}",
     "retry": "Intentar de nuevo",
     "timeTitle": "Tiempo",
@@ -751,6 +811,15 @@
     "weeks_one": "Semana",
     "weeks_many": "Semanas",
     "weeks_other": "Semanas"
+  },
+  "prioritySlider": {
+    "newest": "Más nuevas",
+    "newestCount": "Más nuevas: {{entries, number}}",
+    "newestPercent": "Más nuevas: {{percent, number}} %",
+    "relevant": "Más relevantes",
+    "relevantCount": "Más relevantes: {{entries, number}}",
+    "relevantPercent": "Más relevantes: {{percent, number}} %",
+    "spoken": "{{newest}}, {{relevant}}"
   },
   "presetOptionName": {
     "supporterPreset": "Preset de mecenas"
@@ -801,6 +870,7 @@
     "backupTitle": "Copia de seguridad",
     "savesTitle": "Partidas guardadas",
     "authoringTitle": "Creación",
+    "resetTitle": "Restablecer",
     "privacyTitle": "Privacidad",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",

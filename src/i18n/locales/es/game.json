@@ -227,6 +227,9 @@
     "restoreMemory": "Restaurar esta memoria",
     "revertToOriginal": "Volver al original",
     "editMemory": "Editar esta memoria",
+    "regenerateMemory": "Regenerar memoria",
+    "stopRegenerating": "Detener la regeneración",
+    "more": "Más",
     "deleteMemory": "Eliminar esta memoria",
     "yours": "Tuya",
     "scene": "Escena",
@@ -261,6 +264,8 @@
     "restoreEntry": "Restaurar esta entrada",
     "revertToOriginal": "Volver al original",
     "editEntry": "Editar esta entrada",
+    "regenerateEntry": "Regenerar entrada",
+    "stopRegenerating": "Detener la regeneración",
     "deleteEntry": "Eliminar esta entrada"
   },
   "regeneratePreview": {
@@ -282,6 +287,14 @@
     "diaryLink_one": "Diario de {{name}} · {{count, number}} entrada",
     "diaryLink_many": "Diario de {{name}} · {{count, number}} entradas",
     "diaryLink_other": "Diario de {{name}} · {{count, number}} entradas"
+  },
+  "itemModal": {
+    "edit": "Editar",
+    "redo": "Rehacer",
+    "description": "Descripción",
+    "slot": "Ranura",
+    "noSlot": "Ninguna",
+    "save": "Guardar"
   },
   "locationModal": {
     "title": "Cambiar de lugar",
@@ -375,6 +388,7 @@
     "exitFullScreen": "Salir de pantalla completa",
     "exitToMainMenu": "Salir al menú principal",
     "moreActions": "Más acciones",
+    "moreActionsDownloads": "Más acciones ({{downloads}})",
     "saveNamePlaceholder": "Escribe un nombre para la partida",
     "save": "Guardar",
     "saveSceneImages_one": "Guardar también la {{count, number}} imagen de escena",
@@ -536,7 +550,7 @@
       "characterMentions": {
         "label": "Menciones de personajes",
         "description": "Vincula cada nombre y pronombre de la narración con su entidad",
-        "info": "Indica quién es “ella”, “él” o “el mensajero” en cada pasaje cuando termina.\n\n- Ejecuta un modelo **en tu dispositivo**\n- Una sola descarga al activarlo\n- Solo historias en inglés\n- Al desactivarlo se borra la descarga"
+        "info": "Indica quién es “ella”, “él” o “el mensajero” en cada pasaje cuando termina.\n\n- Ejecuta un modelo **en tu dispositivo**\n- Una sola descarga al activarlo\n- Solo historias en inglés\n- Al desactivarlo se borra la descarga\n- Su tamaño y **Eliminar** están en **Datos** › **Descargas**"
       },
       "characterMentionsModel": {
         "label": "Modelo de menciones",
@@ -551,11 +565,17 @@
         "label": "CUDA",
         "description": "Descarga la versión CUDA del motor para tu tarjeta NVIDIA"
       },
+      "memoryPriority": {
+        "label": "Prioridad de memorias"
+      },
       "sceneRecall": {
         "label": "Recuerdo de escenas"
       },
       "semanticLore": {
         "label": "Lore semántico"
+      },
+      "diaryPriority": {
+        "label": "Prioridad del diario"
       }
     },
     "notes": {
@@ -750,8 +770,65 @@
     "notChecked": "Sin comprobar",
     "recheck": "Volver a comprobar"
   },
+  "downloads": {
+    "title": "Descargas",
+    "download": "Descargar",
+    "downloadNamed": "Descargar {{name}}",
+    "cancelNamed": "Cancelar la descarga de {{name}}",
+    "retry": "Intentar de nuevo",
+    "retryNamed": "Intentar de nuevo la descarga de {{name}}",
+    "delete": "Eliminar",
+    "deleteNamed": "Eliminar {{name}}",
+    "progressLabel": "Descarga de {{name}}",
+    "updating": "Actualizando a una versión nueva",
+    "failed": "Falló la descarga: {{error}}",
+    "megabytes": "{{megabytes, number}} MB",
+    "sizeToDownload": "Descarga de {{size}}",
+    "sizeOnDevice": "{{size}} en este dispositivo",
+    "nothingOnDevice": "Nada en este dispositivo",
+    "deleteTitle": "¿Eliminar {{name}}?",
+    "deleteDescription": "{{frees}} {{afterDelete}}",
+    "deleteDescriptionWithWarning": "{{frees}} {{warning}} {{afterDelete}}",
+    "turnsOffAndFrees": "Esto desactiva {{settings}} y libera {{size}}.",
+    "frees": "Esto libera {{size}}.",
+    "deleteFailed": "No se pudo eliminar {{name}}",
+    "done": "Listo",
+    "circle": {
+      "preparing": "Descargas: preparando",
+      "progress": "Descargas: {{percent, number}} %",
+      "failed": "Descargas: falló una descarga",
+      "preparingFailed": "Descargas: preparando, y falló una descarga",
+      "progressFailed": "Descargas: {{percent, number}} %, y falló una descarga",
+      "manage": "Administrar descargas"
+    },
+    "semanticModel": {
+      "name": "Modelo semántico",
+      "description": "Encuentra memorias, lore y secciones de ayuda por significado",
+      "afterDelete": "Puedes volver a descargarlo cuando quieras.",
+      "notStored": "No se pudieron guardar los archivos en este dispositivo"
+    },
+    "characterMentions": {
+      "afterDelete": "Puedes volver a descargarlas cuando quieras."
+    },
+    "textToSpeech": {
+      "name": "Texto a voz",
+      "description": "Lee la narración en voz alta",
+      "afterDelete": "El modelo de voz se descarga de nuevo la próxima vez que uses Texto a voz."
+    },
+    "nvidiaEngine": {
+      "name": "Motor CUDA",
+      "description": "Ejecuta más rápido el motor integrado en tarjetas gráficas NVIDIA",
+      "afterDelete": "Sin CUDA, el motor integrado usa Vulkan."
+    },
+    "linkedImages": {
+      "name": "Imágenes enlazadas",
+      "description": "Guarda copias de las imágenes enlazadas de tus mundos para que se vean sin conexión",
+      "afterDelete": "Tus mundos y partidas guardadas no cambian. Las imágenes se descargan de nuevo cuando tengas conexión."
+    }
+  },
   "characterMentionsRows": {
     "downloadFailed": "Falló la descarga del modelo: {{error}}",
+    "startFailed": "No se pudo iniciar el modelo: {{error}}",
     "retry": "Intentar de nuevo",
     "downloadSize": "Descarga de {{megabytes, number}} MB"
   },
@@ -1507,10 +1584,12 @@
       "storyboard": "Generando guion gráfico…",
       "narration": "Generando narración…",
       "choices": "Generando opciones…",
+      "statPick": "Generando selección de estadísticas…",
       "statUpdates": "Generando actualizaciones de estadísticas…",
-      "locationChange": "Generando cambio de lugar…",
-      "narratedMove": "Generando movimiento narrado…",
-      "entityLocation": "Generando lugar de la entidad…",
+      "locationChange": "Generando cambio de lugar: acción…",
+      "moveCheck": "Generando cambio de lugar: comprobación…",
+      "narratedMove": "Generando cambio de lugar: narración…",
+      "entityLocation": "Generando cambio de lugar de entidades…",
       "summary": "Generando resúmenes…",
       "diary": "Generando diario…",
       "discoverEntity": "Generando descubrir entidad…",
@@ -1518,7 +1597,8 @@
       "openingTime": "Generando comienzo…",
       "weather": "Generando clima…",
       "sceneTags": "Generando etiquetas de escena…",
-      "inventory": "Generando inventario…",
+      "itemPick": "Generando selección de objetos…",
+      "inventory": "Generando actualizaciones de inventario…",
       "response": "Generando respuesta…"
     },
     "waitingForAnswer": "Esperando tu respuesta…"
@@ -1554,11 +1634,14 @@
       "narration": "{{hint}}. Haz clic para abrir el prompt de narración.",
       "thinking": "{{hint}}. Haz clic para abrir el prompt de planificación.",
       "choices": "{{hint}}. Haz clic para abrir el prompt de opciones.",
+      "statpick": "{{hint}}. Haz clic para abrir el prompt de selección de estadísticas.",
       "statupdates": "{{hint}}. Haz clic para abrir el prompt de actualizaciones de estadísticas.",
-      "inventory": "{{hint}}. Haz clic para abrir el prompt de inventario.",
-      "location": "{{hint}}. Haz clic para abrir el prompt de cambio de lugar.",
-      "narratedmove": "{{hint}}. Haz clic para abrir el prompt de movimiento narrado.",
-      "entitylocation": "{{hint}}. Haz clic para abrir el prompt de lugar de la entidad.",
+      "itempick": "{{hint}}. Haz clic para abrir el prompt de selección de objetos.",
+      "inventory": "{{hint}}. Haz clic para abrir el prompt “Actualizaciones de inventario”.",
+      "location": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: acción”.",
+      "movecheck": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: comprobación”.",
+      "narratedmove": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: narración”.",
+      "entitylocation": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar de entidades”.",
       "summary": "{{hint}}. Haz clic para abrir el prompt de resúmenes.",
       "timepassed": "{{hint}}. Haz clic para abrir el prompt del reloj.",
       "timeopening": "{{hint}}. Haz clic para abrir el prompt de comienzo.",
@@ -2104,6 +2187,14 @@
     "notNow": "Ahora no",
     "download": "Descargar"
   },
+  "backupReminder": {
+    "region": "Recordatorio de copia de seguridad",
+    "title": "Haz una copia de seguridad de tus datos",
+    "bodyBrowser": "Tu navegador puede borrar tus mundos y partidas guardadas. Descarga una copia de seguridad para conservarlos.",
+    "bodyApp": "Al desinstalar la app se eliminan tus mundos, tus partidas guardadas y sus copias automáticas. Guarda un archivo de copia de seguridad para conservarlos.",
+    "remindLater": "Recordármelo en 7 días",
+    "backUp": "Crear copia de seguridad"
+  },
   "translationNotice": {
     "region": "Nueva traducción",
     "title": "{{language}}: traducción en desarrollo",
@@ -2354,10 +2445,22 @@
     "backup": "Copia de seguridad",
     "restore": "Restaurar",
     "reading": "Leyendo la copia de seguridad…",
+    "pickBackup": "Selecciona una copia automática para elegir qué restaurar, o elige un archivo de copia de seguridad",
+    "findingBackups": "Buscando copias automáticas…",
+    "noAutoBackups": "No se encontraron copias automáticas",
+    "listFailed": "La app no puede leer la carpeta de copias de seguridad. Aun así puedes elegir un archivo.",
+    "chooseFile": "Elegir un archivo",
+    "folderHint": "Las copias automáticas están en {{folder}}. Si alguna no aparece en la lista, selecciona <strong>Elegir un archivo</strong> y búscala en esa carpeta.",
     "checking": "Revisando tu biblioteca…",
     "nothingToBackUp": "Todavía no hay nada que respaldar",
     "selectBackup": "Selecciona qué respaldar",
+    "unreadable_one": "La app no puede leer {{count, number}} elemento de tu biblioteca. La copia de seguridad lo deja fuera.",
+    "unreadable_many": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
+    "unreadable_other": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
     "saved": "Copia de seguridad guardada. Guarda el archivo en un lugar seguro.",
+    "savedWithout_one": "Copia de seguridad guardada sin {{count, number}} elemento que la app no pudo leer. Guarda el archivo en un lugar seguro.",
+    "savedWithout_many": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
+    "savedWithout_other": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
     "empty": "Esta copia de seguridad está vacía, así que no hay nada que restaurar.",
     "selectRestore": "Selecciona qué restaurar. Un elemento marcado con <tag>existe</tag> ya está guardado. Activa <strong>Sobrescribir existentes</strong> en su grupo para reemplazarlo.",
     "restored": "Copia de seguridad restaurada. Recargando…",
@@ -2694,6 +2797,8 @@
     "hostedStopped": "Formamorph AI detuvo la respuesta",
     "noBody": "La respuesta no tiene contenido para transmitir",
     "unreachable": "No se pudo conectar con tu servidor de IA.",
+    "serverDown": "Tu servidor de IA no responde. Intenta de nuevo más tarde.",
+    "tokenRefused": "Tu servidor de IA no aceptó tu “Token de API”.",
     "fixConnection": "Arreglar la conexión →",
     "failed": "No se pudo procesar la solicitud a la IA",
     "extraParamsError": "Los parámetros adicionales de este endpoint tienen un error. Las solicitudes se envían sin ellos.",
@@ -2779,6 +2884,7 @@
     "needsNewer": "Este modelo necesita una versión más reciente de Formamorph",
     "checksumMismatch": "Un archivo descargado no coincidió con su suma de verificación",
     "fileMissing": "Falta un archivo del modelo en la caché",
+    "modelStopped": "El modelo dejó de responder",
     "downloadFailed": "No se pudo descargar un archivo del modelo (error {{status}})"
   },
   "imageGen": {
@@ -2906,6 +3012,8 @@
       "tooFewAt": "Inventario (pasada) omitió {{label}}: no hay ninguno o hay muy pocos en “{{owner}}”",
       "sameSum": "Inventario (pasada) omitió {{label}}: una compra de la respuesta es la misma suma",
       "repeats": "Inventario (pasada) omitió {{label}}: la respuesta lo repite",
+      "priceNotTold": "Inventario (pasada) omitió el precio “{{price}}” de {{label}}: la historia no indica ese precio",
+      "sumNotTold": "Inventario (pasada) omitió {{label}}: la historia no indica esa suma",
       "buyCovers": "Inventario (pasada) omitió {{label}}: una compra de la respuesta cubre este objeto",
       "payCovers": "Inventario (pasada) omitió {{label}}: un pago de la respuesta cubre este dinero",
       "undone": "Inventario (pasada) omitió {{label}}: {{line}}",
@@ -3050,7 +3158,8 @@
   "tts": {
     "voiceFailed": "La voz “{{voice}}” no se pudo cargar ({{status}}).",
     "phonemesFailed": "Los datos de fonemas no se pudieron cargar ({{status}}).",
-    "noWebGpu": "Este navegador no es compatible con WebGPU, así que Texto a voz no puede ejecutarse. Abre Formamorph en un navegador con WebGPU, como Chrome o Edge."
+    "noWebGpu": "Este navegador no es compatible con WebGPU, así que Texto a voz no puede ejecutarse. Abre Formamorph en un navegador con WebGPU, como Chrome o Edge.",
+    "fileIncomplete": "Un archivo descargado está incompleto"
   },
   "openingPick": {
     "world": "Mundo",
@@ -3256,6 +3365,8 @@
     "gave": "Le diste {{item}} a {{to}}",
     "dropped": "Soltaste {{item}}",
     "pickedUp": "Recogiste {{item}}",
+    "deleted": "Eliminaste {{item}}",
+    "edited": "Editaste {{item}}",
     "stat": "{{stat}} {{from, number}} → {{to, number}}",
     "statOwned": "{{stat}} de {{owner}} {{from, number}} → {{to, number}}",
     "traitOn": "Activaste {{trait}}",
@@ -3266,6 +3377,8 @@
     "persona": "Cambiaste de persona a {{persona}}",
     "personaNone": "Cambiaste de persona a Ninguna",
     "option": "{{option}} {{from}} → {{to}}",
+    "waited": "Esperaste {{span}}",
+    "setBack": "Atrasaste el reloj {{span}}",
     "repeated": "{{line}} ×{{times, number}}"
   },
   "componentUpdateRun": {
@@ -3315,8 +3428,10 @@
   "anatomyPreview": {
     "example": "Este ejemplo es {{name}}.",
     "locationAuto": "Se envía antes de la narración. El movimiento se aplica primero, así que todo el turno ocurre en el nuevo lugar.",
-    "narratedMove": "Se envía después de la narración cuando tu acción no te llevó a ningún lado. El movimiento se aplica antes del resto del turno.",
-    "locationSuggest": "Se envía después de la narración. Se ofrece el movimiento y tú eliges si lo tomas.",
+    "moveCheck": "Se envía después de la narración cuando tu acción no te llevó a ningún lado. Después sigue “Cambio de lugar: narración”, a menos que la respuesta sea no.",
+    "moveCheckSuggest": "Se envía después de la narración. Después sigue “Cambio de lugar: narración”, a menos que la respuesta sea no.",
+    "narratedMove": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. El movimiento se aplica antes del resto del turno.",
+    "locationSuggest": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. Se ofrece el movimiento y tú eliges si lo tomas.",
     "entityLocation": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte. Este ejemplo es {{name}}."
   },
   "crashReport": {
@@ -3448,14 +3563,33 @@
     "saveFile": "Ese es un archivo de partida guardada, no un diccionario.",
     "notRecognized": "Este archivo no es un diccionario. Importa un diccionario de Formamorph o un lorebook de SillyTavern, Agnai, NovelAI o RisuAI."
   },
+  "restoreOffer": {
+    "title": "¿Restaurar tus datos?",
+    "description": "Tus mundos, partidas guardadas y elementos de la biblioteca no están en la app. Tienes una copia automática del {{date}} ({{size}}) y puedes elegir qué restaurar de ella.",
+    "later": "También puedes restaurarla después en <strong>Configuración</strong>, en la pestaña <strong>Datos</strong>.",
+    "notNow": "Ahora no",
+    "restore": "Restaurar copia"
+  },
+  "autoBackup": {
+    "failed": "Falló la copia automática de tus datos.",
+    "failedDiskFull": "Falló la copia automática de tus datos porque el disco está lleno.",
+    "failedNoAccess": "Falló la copia automática de tus datos porque la app no puede guardar en la carpeta de copias de seguridad.",
+    "failedDelete": "No se pudo eliminar una copia automática antigua. Tu copia más reciente está a salvo.",
+    "failedSkipped_one": "La copia automática no pudo leer {{count, number}} elemento y lo dejó fuera.",
+    "failedSkipped_many": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera.",
+    "failedSkipped_other": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera."
+  },
   "backup": {
     "notJson": "No es un archivo JSON válido.",
     "notBackup": "Este archivo no es una copia de seguridad de Formamorph.",
+    "damaged": "Este archivo de copia de seguridad está dañado o incompleto.",
+    "nothingRead": "La app no puede leer ninguno de los elementos que seleccionaste.",
     "categories": {
       "worlds": "Mundos",
       "saves": "Partidas guardadas",
       "entities": "Entidades",
-      "dictionaries": "Diccionarios"
+      "dictionaries": "Diccionarios",
+      "avatars": "Avatares"
     }
   },
   "imageSource": {
@@ -4173,7 +4307,7 @@
         "info": "True para una memoria listada en Personalizadas: una que escribió el jugador o que fijó un script"
       },
       "kept": {
-        "info": "True cuando la historia conserva la memoria, aunque el recuerdo aún puede dejarla fuera de un turno"
+        "info": "True salvo que la memoria esté olvidada, aunque aún puede quedar fuera de un turno"
       },
       "inContext": {
         "info": "True cuando la memoria se envió a la IA en el último turno"
@@ -4185,10 +4319,10 @@
         "info": "True cuando la memoria está fijada para irse"
       },
       "pin": {
-        "info": "Fija la memoria para que se quede cuando termine el turno, como hace Fijar esta memoria en el Administrador de memorias. En una memoria personalizada la llamada se ignora, y la ejecución lo indica."
+        "info": "Fija la memoria para que se quede cuando termine el turno, como hace Fijar en el Administrador de memorias. En una memoria personalizada la llamada se ignora, y la ejecución lo indica."
       },
       "forget": {
-        "info": "Fija la memoria para que se vaya cuando termine el turno, como hace Olvidar esta memoria en el Administrador de memorias. En una memoria personalizada la llamada se ignora, y la ejecución lo indica."
+        "info": "Fija la memoria para que se vaya cuando termine el turno, como hace Olvidar en el Administrador de memorias. En una memoria personalizada la llamada se ignora, y la ejecución lo indica."
       },
       "edit": {
         "info": "Reescribe la memoria cuando termina el turno, como hace una edición en el Administrador de memorias. Un resumen conserva su original y sigue fijado, y en una memoria con nombre la edición se revierte con su turno."
@@ -5386,7 +5520,9 @@
       "destinations": "Destinos",
       "destinationsHelp_one": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} paso de distancia, con los lugares del camino",
       "destinationsHelp_many": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} pasos de distancia, con los lugares del camino",
-      "destinationsHelp_other": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} pasos de distancia, con los lugares del camino"
+      "destinationsHelp_other": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} pasos de distancia, con los lugares del camino",
+      "selected": "Seleccionados",
+      "selectedHelp": "Envía el lugar actual y los lugares a los que se refiere la acción del jugador, o “Actual”, “Sub” y “Alcanzables” si no se encontró ninguno"
     },
     "entityScope": {
       "here": "Aquí",
@@ -5398,7 +5534,13 @@
       "known": "Conocidas",
       "knownHelp": "Envía los resúmenes de las entidades cuyo Conocido en abarca este lugar",
       "inScene": "En escena",
-      "inSceneHelp": "Envía las entidades de los últimos turnos, estén donde estén"
+      "inSceneHelp": "Envía las entidades de los últimos turnos, estén donde estén",
+      "selected": "Seleccionadas",
+      "selectedHelp": "Envía las entidades a las que se refiere la acción del jugador, o “Lista” si no se encontró ninguna",
+      "roster": "Lista",
+      "rosterHelp": "Envía las entidades que están aquí, cerca, que se conocen aquí o que se nombran en la acción del jugador o en la última narración, con menos detalle cuanto más lejos están",
+      "involved": "Involucradas",
+      "involvedHelp": "Envía las entidades de aquí y otras que tienen una relación con ellas o con el jugador, o que se nombran en la acción del jugador o en la última narración"
     },
     "content": {
       "label": "Contenido",
@@ -5455,7 +5597,9 @@
       "statsHelp": "Envía las estadísticas de cada entidad: rango, descriptor y descripción",
       "personaStatsHelp": "Envía las estadísticas propias de la persona: rango, descriptor y descripción",
       "movement": "Movimiento",
-      "movementHelp": "Marca cada entidad que sigue al jugador, lo espera o no puede irse ahora"
+      "movementHelp": "Marca cada entidad que sigue al jugador, lo espera o no puede irse ahora",
+      "presence": "Presencia",
+      "presenceHelp": "Indica dónde está cada entidad: aquí, cerca, en otra parte o ausente"
     },
     "strangers": {
       "knownNameOnly": "Solo el nombre conocido",
@@ -5465,7 +5609,11 @@
       "foreground": "Primer plano",
       "foregroundHelp": "Envía el lore activado por palabras clave al final del prompt, bajo “## Foreground Lore”",
       "background": "Fondo",
-      "backgroundHelp": "Envía el lore al principio, con la configuración del mundo, bajo “## Background Lore”"
+      "backgroundHelp": "Envía el lore al principio, con la configuración del mundo, bajo “## Background Lore”",
+      "triggered": "Activado",
+      "triggeredHelp": "Envía el lore cuyas palabras clave activa el turno",
+      "selected": "Seleccionado",
+      "selectedHelp": "Envía el lore al que se refiere la acción del jugador, o el lore activado si no se encontró ninguno"
     },
     "time": {
       "format": "Formato",
@@ -5919,6 +6067,7 @@
   "promptGroups": {
     "groups": {
       "story": "Historia",
+      "movement": "Movimiento",
       "trackers": "Seguimiento",
       "memory": "Memoria",
       "images": "Imágenes"
@@ -5927,11 +6076,14 @@
       "narration": "Narración",
       "thinking": "Planificación",
       "choices": "Opciones",
+      "statpick": "Selección de estadísticas",
       "statupdates": "Cambios de estadísticas",
-      "inventory": "Inventario",
-      "location": "Cambio de lugar",
-      "narratedmove": "Movimiento narrado",
-      "entitylocation": "Lugar de las entidades",
+      "itempick": "Selección de objetos",
+      "inventory": "Actualizaciones de inventario",
+      "location": "Cambio de lugar: acción",
+      "movecheck": "Cambio de lugar: comprobación",
+      "narratedmove": "Cambio de lugar: narración",
+      "entitylocation": "Cambio de lugar de entidades",
       "summary": "Resúmenes",
       "milestone": "Selección de hitos",
       "timepassed": "Reloj",
@@ -5948,10 +6100,13 @@
       "narration": "Escribe la historia en sí, la prosa que lees en cada turno",
       "thinking": "Planifica el turno antes de escribirlo: quién está presente y qué pasa después",
       "choices": "Ofrece tus opciones para el turno, escritas con tu propia voz",
+      "statpick": "Nombra las estadísticas que cambiaron en este turno. Si no hay ninguna, Cambios de estadísticas no se envía.",
       "statupdates": "Lee lo que pasó y registra qué estadísticas cambiaron",
+      "itempick": "Nombra los objetos y el dinero que cambiaron en este turno. Si no hay ninguno, “Actualizaciones de inventario” no se envía.",
       "inventory": "Lee lo que pasó y registra quién ganó, perdió, movió, usó o encontró un objeto",
       "location": "Decide si tu acción te lleva a un lugar nuevo",
-      "narratedmove": "Decide si la narración termina contigo en un lugar nuevo",
+      "movecheck": "Decide si la narración te sacó de tu lugar. Si no, “Cambio de lugar: narración” no se envía.",
+      "narratedmove": "Decide en qué lugar te deja la narración",
       "entitylocation": "Decide si cada entidad presente viene contigo o se queda",
       "summary": "Resume un turno anterior en una línea que la IA todavía puede leer después",
       "diary": "Registra la nota privada, en primera persona, de cada personaje presente sobre el turno",
@@ -6025,7 +6180,8 @@
     },
     "ownerAndTiming": "{{owner}} · {{timing}}",
     "replaceCodeTitle": "Reemplazar el código existente",
-    "replaceCodeDescription": "Este cuadro ya tiene código. Insertar esta plantilla lo sobrescribe."
+    "replaceCodeDescription": "Este cuadro ya tiene código. Insertar esta plantilla lo sobrescribe.",
+    "stopped": "Los scripts del mundo se detuvieron antes de terminar. Sus cambios no se aplicaron."
   },
   "placeholderBlueprints": {
     "ownedName": "{{name}} de {{owner}}",
@@ -6638,7 +6794,13 @@
       "deleted": "Memorias eliminadas"
     },
     "sentAsScene": "Enviada a la IA como la escena completa en el último turno",
-    "sent": "Enviada a la IA en el último turno"
+    "sent": "Enviada a la IA en el último turno",
+    "pin": "Fijar",
+    "default": "Predeterminado",
+    "forget": "Olvidar",
+    "pinned": "Fijada",
+    "forgotten": "Olvidada",
+    "pinChoice": "Fijar u olvidar"
   },
   "onMap": {
     "always": "Siempre",

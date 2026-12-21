@@ -10,7 +10,7 @@
     "addModifier": "Modifikator hinzufügen…"
   },
   "aiContextInstrument": {
-    "turnTokensInfo": "Zählt alle Blöcke zusammen, die ein Prompt an diesem Ort nutzen kann. Jeder Prompt nutzt nur einige davon.",
+    "turnTokensInfo": "Zählt alle Blöcke zusammen, die ein Prompt an diesem Ort nutzen kann, außer der Entitätenliste. Jeder Prompt nutzt nur einige davon.",
     "destinationsInfo": "Listet die Orte auf, die der Spieler von hier aus in einem Zug erreichen kann. Die KI entscheidet, ob eine Aktion als Reise zählt.",
     "delivery": {
       "full": "Vollständig",
@@ -496,7 +496,7 @@
     "whenAppliedAgain": "Bei erneuter Anwendung",
     "maxCopies": "Max. Kopien",
     "noLimit": "Kein Limit",
-    "separateBySource": "Nach Quelle trennen",
+    "separateBySource": "Nach Quelle aufteilen",
     "modifiers": "Modifikatoren"
   },
   "effectScripts": {
@@ -528,6 +528,7 @@
     "typePlaceholder": "Entitätstyp eingeben",
     "quoteColor": "Zitatfarbe",
     "quoteColorAuto": "Auto",
+    "quoteColorSample": "„So sieht {{color}} aus.“",
     "quoteSwatches": {
       "amber": "Bernstein",
       "green": "Grün",
@@ -548,7 +549,19 @@
       "plum": "Pflaume",
       "magenta": "Magenta",
       "pink": "Pink",
-      "slate": "Schiefer"
+      "slate": "Schiefer",
+      "grass": "Gras",
+      "purple": "Lila",
+      "raspberry": "Himbeere",
+      "lavender": "Lavendel",
+      "mulberry": "Maulbeere",
+      "brick": "Ziegel",
+      "heather": "Heidekraut",
+      "azure": "Azur",
+      "orchid": "Orchidee",
+      "grape": "Traube",
+      "crimson": "Karmesin",
+      "iris": "Iris"
     },
     "strangerDescription": "Beschreibung für Fremde",
     "roles": {
@@ -746,6 +759,7 @@
     "fixing": "Wird behoben…",
     "fixAll": "Alle beheben",
     "fix": "Beheben",
+    "copyDetails": "Details kopieren",
     "dismiss": "Ignorieren",
     "dismissNamed": "Ignorieren: {{headline}}",
     "repairFor": "Reparatur für {{name}}",
@@ -805,7 +819,7 @@
     "duration": "Dauer",
     "permanent": "Dauerhaft",
     "instant": "Sofort",
-    "untilRemoved": "Bis zum Entfernen",
+    "untilRemoved": "Bis entfernt",
     "durationAmount": "Dauerwert",
     "stat": "Statuswert",
     "selectStat": "Statuswert auswählen",
@@ -2151,7 +2165,9 @@
     "buttonNew_one": "Prüfstand, {{count, number}} neuer Befund",
     "buttonNew_other": "Prüfstand, {{count, number}} neue Befunde",
     "buttonCount_one": "Prüfstand, {{count, number}} Befund",
-    "buttonCount_other": "Prüfstand, {{count, number}} Befunde"
+    "buttonCount_other": "Prüfstand, {{count, number}} Befunde",
+    "failedLabel": "Diese Welt konnte nicht auf Probleme geprüft werden",
+    "failedTip": "Diese Welt konnte nicht auf Probleme geprüft werden. Öffne den Prüfstand, um sie erneut zu prüfen."
   },
   "timeConditionControls": {
     "label": "Tageszeit"
@@ -2391,7 +2407,7 @@
   },
   "useWorldEffectsAdapter": {
     "instant": "Sofort",
-    "untilRemoved": "Bis zum Entfernen",
+    "untilRemoved": "Bis entfernt",
     "newGroupName": "Neue Gruppe",
     "effects": "Effekte",
     "selectHint": "Wähle einen Effekt zum Bearbeiten aus oder füge einen hinzu",
@@ -2531,7 +2547,7 @@
     "name": "Name",
     "type": "Typ",
     "playerDescription": "Beschreibung für Spieler",
-    "shownToPlayer": "Dem Spieler angezeigt",
+    "shownToPlayer": "Sichtbar für Spieler",
     "changeableDuringPlay": "Im Spiel änderbar",
     "newOption": "Neue Weltoption",
     "addOption": "Weltoption hinzufügen",
@@ -2831,6 +2847,7 @@
         "parent": "Übergeordneter Ort",
         "reachable": "Erreichbare Orte",
         "destinations": "Ziele",
+        "roster": "Entitätenliste",
         "entities": "Entitäten hier",
         "subEntities": "Entitäten in Unterorten",
         "reachableEntities": "Erreichbare Entitäten",
@@ -2843,6 +2860,7 @@
         "reachable": "In erreichbaren Orten",
         "known": "Hier bekannt"
       },
+      "rosterRepeats": "Wiederholt die Entitäten der vier Blöcke darunter und zählt daher nicht zur Gesamtsumme des Zugs",
       "dictionaryAllEntries": "Listet jeden aktivierten Eintrag auf ({{entries, number}}), weil hier kein Szenentext ist, der Schlüsselwörter treffen könnte"
     },
     "layeredSizes": {
@@ -3027,6 +3045,17 @@
       },
       "worldTooLarge": {
         "summary": "Die Welt ist über dem Veröffentlichungslimit"
+      },
+      "traitGateReport": {
+        "summary": "Voraussetzungen von Eigenschaften und Auswahlanzahlen"
+      },
+      "benchCheckFailed": {
+        "summary_one": "{{count, number}} Prüfung wurde nicht abgeschlossen. Ihre Probleme sind nicht aufgeführt.",
+        "summary_other": "{{count, number}} Prüfungen wurden nicht abgeschlossen. Ihre Probleme sind nicht aufgeführt.",
+        "failed": "Eine Prüfung wurde mit einem Fehler abgebrochen. Ihre Probleme sind nicht aufgeführt: „{{check}}“",
+        "failedUnnamed": "Eine Prüfung wurde mit einem Fehler abgebrochen. Ihre Probleme sind nicht aufgeführt.",
+        "timedOut": "Eine Prüfung hat zu lange gedauert und wurde übersprungen. Ihre Probleme sind nicht aufgeführt: „{{check}}“",
+        "timedOutUnnamed": "Eine Prüfung hat zu lange gedauert und wurde übersprungen. Ihre Probleme sind nicht aufgeführt."
       },
       "sourceNotFound": {
         "summary_one": "{{count, number}} verknüpfte Kopie folgt einer Quelle, die der Autor entfernt hat",

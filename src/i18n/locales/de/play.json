@@ -81,6 +81,11 @@
     "editAvatar": "Avatar bearbeiten",
     "noDescription": "Keine Beschreibung vorhanden."
   },
+  "itemEdit": {
+    "slotLocked": "Gesperrt, solange ausgerüstet",
+    "slotLockedBy": "Gesperrt, solange ausgerüstet von {{names}}",
+    "you": "dir"
+  },
   "equipped": {
     "title": "Ausgerüstet",
     "nothing": "Nichts ist ausgerüstet.",
@@ -88,6 +93,8 @@
   },
   "entityList": {
     "following": "Folgt dir",
+    "hide": "{{name}} ausblenden",
+    "show": "{{name}} anzeigen",
     "remove": "{{name}} entfernen"
   },
   "item": {
@@ -100,7 +107,8 @@
     "currentLocation": "Aktueller Ort: {{name}}",
     "unknown": "Unbekannt",
     "description": "Beschreibung:",
-    "connected": "Verbundene Orte:"
+    "connected": "Verbundene Orte:",
+    "recenter": "Karte zentrieren"
   },
   "locationMap": {
     "unknown_one": "{{count, number}} unbekannt",
@@ -148,6 +156,25 @@
     "current": "Aktuell",
     "notListed": "Nicht aufgeführt",
     "notCharacter": "Kein Charakter"
+  },
+  "clockWait": {
+    "trigger": "Zeit der Geschichte ändern, {{time}}",
+    "add": "+{{span}}",
+    "subtract": "−{{span}}",
+    "addLabel": "{{span}} hinzufügen",
+    "until": "Bis",
+    "untilLabel": "Bis: {{daypart}}",
+    "reset": "Zurücksetzen",
+    "cancel": "Abbrechen",
+    "confirm": "Warten",
+    "waitTab": "Warten",
+    "setTab": "Zeit einstellen",
+    "setConfirm": "Zeit einstellen",
+    "day": "Tag {{day}}",
+    "previousDay": "Vorheriger Tag",
+    "nextDay": "Nächster Tag",
+    "preview": "{{time}} · {{daypart}} · {{change}}",
+    "noChange": "Keine Änderung"
   },
   "personaRow": {
     "none": "Keine",
@@ -259,6 +286,8 @@
     "pickUpItem": "{{name}} aufheben",
     "drop": "Fallen lassen",
     "pickUp": "Aufheben",
+    "deleteItem": "{{name}} löschen",
+    "delete": "Löschen",
     "giveItem": "{{name}} weitergeben",
     "noEntities": "Es sind keine Entitäten in der Szene.",
     "giveTo": "Geben an",
@@ -361,6 +390,7 @@
       "movedTo": "Gewechselt zum Ort: {{location}}",
       "startingIn": "Start am Ort: {{location}}",
       "stoppedAi": "Du hast die KI gestoppt.",
+      "notLandedAgain": "„{{action}}“ wurde aus „Seit dem letzten Zug“ entfernt, weil es nach „Statuswerte neu generieren“ nicht noch einmal passieren konnte.",
       "sceneTagsFailed": "Szenen-Tags fehlgeschlagen",
       "sceneImageFailed": "Szenenbild fehlgeschlagen",
       "unequippedNoFit_one": "{{count, number}} Gegenstand abgelegt, der nicht mehr passt",
@@ -403,6 +433,7 @@
       "exitToMainMenu": "Zum Hauptmenü",
       "musicOff": "Musik ausschalten",
       "musicOn": "Musik einschalten",
+      "musicVolume": "Musiklautstärke",
       "showUi": "UI anzeigen",
       "hideUi": "UI ausblenden",
       "railStory": "Geschichte",
