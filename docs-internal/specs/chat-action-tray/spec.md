@@ -38,10 +38,12 @@ Details stated to the user before the spec, with no objection:
 
 - **Q7** The count is rows: "Used Tonic ×2" is one action.
 - **Q8** Folded lines start folded each time the game opens. The open state is not saved, and no save shape changes.
-- **Q9** The folded line shows from the moment of Send, not when the narration arrives.
-- **Q10** A turn sent with an empty action box shows no bubble. Its folded line carries the bubble's menu (Edit, Copy).
+- **Q9** The folded line shows as soon as the sent turn shows in the chat, not when the narration arrives.
+- **Q10** A turn sent with an empty action box shows no bubble. Its folded line carries the bubble's menu. Edit works. Copy is off, because there is no text to copy (user, 2026-12-21).
 - **Q11** Chat turns sent before this change keep "Only You" on every row, because the AI never heard them.
 - **Q12** A player at the latest text stays there when the tray grows or shrinks.
+
+In this spec, "native thinking off" means `thinkingMode === 'off'`, the mode that Settings labels **Native**. Inline, Planning and Staged all count as on.
 
 ## User Stories
 
@@ -55,16 +57,16 @@ Details stated to the user before the spec, with no objection:
 8. As a Chat player, I want the tray header to count what the AI will hear and what is hidden, so that I can check at a glance.
 9. As a Chat player, I want to fold the tray, so that it does not crowd the story.
 10. As a Chat player, I want to send with an empty action box when the list has shown entries, so that using a potion and pressing Send is a whole turn.
-11. As a Chat player with native thinking on, I want Send to need typed text, so that I never send a turn that tells the narrator nothing.
+11. As a Chat player whose Thinking setting is Inline, Planning or Staged, I want Send to need typed text while the list has entries, so that I never send a turn that tells the narrator nothing.
 12. As a Chat player, I want the Inventory pass not to repeat an item I already used from the panel, so that I do not lose it twice.
 13. As a Chat player, I want a hidden entry to block nothing, so that typing the same action after a correction still works.
 14. As a Chat player, I want a sent turn to show how many actions it carried, so that I can see why the story reacted.
 15. As a Chat player, I want to open that line and read the rows, so that I can check the details.
 16. As a Chat player, I want hidden rows of a sent turn marked "Only You", so that I know the AI never saw them.
 17. As a Chat player, I want sent lists folded by default, so that a long chat stays easy to read.
-18. As a Chat player, I want the folded line to appear as soon as I send, so that nothing jumps in above the narration while it streams.
+18. As a Chat player, I want the folded line to appear together with my sent turn, so that nothing jumps in above the narration while it streams.
 19. As a Chat player, I want no empty bubble for a turn I sent without text, so that the chat shows only what I did.
-20. As a Chat player, I want to edit or copy the action of a turn I sent without text, so that such a turn is as editable as any other.
+20. As a Chat player, I want to edit the action of a turn I sent without text, so that I can add the words later.
 21. As a Chat player, I want Regenerate to bring back the list and my text and wait, so that I can hide or undo before I resend.
 22. As a Chat player, I want Regenerate on a turn with no listed actions to resend at once, so that the common case stays one click.
 23. As a Chat player, I want my images back in the box when Regenerate reopens a turn, so that I do not attach them again.
@@ -85,23 +87,25 @@ Details stated to the user before the spec, with no objection:
 
 **Telling the narrator (Q0).** A Chat turn passes the shown entries into the turn like a Pages turn. Narration appends the Action List block in the thinking-off lane (Action List Q10), and the Inventory pass guard matches the same entries (Action List Q44, Q45). The sent record marks itself as told under the Pages rule. The prompts and the block's text do not change.
 
-**Empty send (Q3).** The handler that sends and the Send button's hold use one condition: at least one shown entry, and native thinking off for narration.
+**Empty send (Q3).** The handler and the Send button share one check for whether an empty box can send: at least one shown entry, and `thinkingMode === 'off'`. The button is held only when the box is empty, the list has entries and that check fails. With an empty box and an empty list the button stays enabled and the click does nothing, as today.
 
-**Regenerate (Q1).** Every page-two-or-later regenerate of a turn with a sent record goes through the reopen path: restore the state at send, reopen the list, put the action and its images back, wait. The Chat-only path that resends a turn with its old record goes away, with the send option that carried it. A record without its snapshots still falls back to the pre-turn restore (Action List Q57). The opening turn keeps its own path (Action List Q56). A turn that Chat recorded as untold reopens like any other and is told when it is sent again.
+**Regenerate (Q1).** Every page-two-or-later regenerate of a turn with a sent record goes through the reopen path: restore the state at send, reopen the list, put the action and its images back, wait. The Chat-only path that resends a turn with its old record goes away, with the send option that carried it. A record without its snapshots still falls back to the pre-turn restore (Action List Q57). The opening turn keeps its own path (Action List Q56). A turn that Chat recorded as untold reopens like any other and is told when it is sent again. The reopened text and images replace what was waiting in the box, as in Pages. The resend's wait for a changed persona goes; its wait for the start weather stays.
 
-After a reopen, the Chat list ends on the turn before, and the view shows that end.
+After a reopen, the Chat list ends on the turn before. The view shows that end, and that turn becomes the viewed turn, so the tray's buttons work.
 
 **Tray in Chat (Q0, Q4).** Chat mounts the tray that Pages mounts, in the same place above the action box. Its buttons are off while a turn runs, while an earlier action's runs go on, and while a past turn is viewed. Chat sets the viewed turn from the reading line, so this needs no new state.
 
-**Tray height (Q6).** The rows sit in the shared scroll area with a limit of five rows. The header stays outside it. A new entry scrolls the newest row into view. The newest row stays at the bottom edge, so after an Undo the next row's Undo lands under the cursor. Toggling hide does not scroll.
+**Tray height (Q6).** The rows sit in the shared scroll area with a limit of five rows or a third of the app's height, whichever is smaller. The app's height is the one that shrinks with the on-screen keyboard. The header stays outside it. The newest row is in view when the tray appears, and after an action adds to it or changes it. The newest row stays at the bottom edge, so after an Undo the next row's Undo lands under the cursor. Toggling hide does not scroll.
 
-**Chat view position (Q12).** When the tray changes the chat's height, a player at the latest text is kept there. A player who has scrolled up keeps their place. A turn pinned to the top after a submit stays pinned. The correction counts as a code scroll, so it never changes the viewed turn.
+**Chat view position (Q12).** A player is at the latest text when the latest turn is the viewed turn and its end is in view. If the tray then grows over that end, the view scrolls to the bottom of the list. If the end still fits, nothing scrolls, so a short turn pinned to the top stays there. A player who is not at the latest text keeps their place. While a turn runs or its text still appears, the tray never scrolls the view. A tray height change never moves the viewed turn from the latest turn to an older one.
 
 **Folded line (Q2, Q5, Q7–Q11).** From the prototype: right-aligned under the bubble and its images, in the muted foreground at the label size, no wider than the bubble's limit. It is the Action List icon, the count and a chevron that points right when closed and down when open. The rows open below it with the tray's animation, so the line itself does not move. The rows are the same read-only rows the Pages action line shows.
 
-- The line reads the sent list by turn id. While the turn runs, it uses the live turn's id, as the turn's script images do (Q9).
-- A turn whose stored action is empty draws no bubble, whichever layout sent it. The line is then the target of the player bubble's menu (Q10).
-- A turn with an empty action and no sent list draws neither.
+- The line and the player's images read by turn id. A turn with no narration yet uses the live turn's id, as its script images do. So both appear together with the sent turn, and nothing moves when the narration arrives (Q9).
+- A turn with an empty action and a sent list draws no bubble, whichever layout sent it. The line takes the bubble's place and its menu (Q10). Empty means no text after trimming.
+- A turn with an empty action and no sent list keeps its bubble, so the player can edit the text back.
+- Copy is off on an empty action, in both layouts.
+- The opening turn shows no folded line, as in Pages.
 - The open state lives above the virtualized rows, so scrolling a turn out of view and back keeps it for the session.
 
 **Copy.** The count needs a new plural string in every shipped language, written under the Writing Guide. Everything else reuses the tray's strings.
@@ -112,9 +116,9 @@ After a reopen, the Chat list ends on the turn before, and the view shows that e
 
 A good test drives the game as a player does and asserts what the player or the model sees: the request body, the rows, the state after a click. No new seam is needed.
 
-- **GameViewer harness (main seam).** It renders the game with a stubbed endpoint and already covers the Action List in both layouts. In Chat: a send tells the shown entries and leaves out hidden ones; the record is marked told; an empty send works with thinking off and is held with thinking on; a matching Inventory pass use is dropped; Regenerate reopens the list, text and images and sends no request; Regenerate with no list resends at once; Regenerate Stats keeps the listed actions; a stopped or failed turn gives the list back. The tests that pin Action List Q31 and Q55 in Chat are replaced, because those rulings are replaced.
-- **GamePanels Chat harness (existing).** The tray renders in Chat with working hide and undo; its buttons are off on a past turn and during a turn. The folded line shows the count, opens, marks hidden rows, shows during the live turn, and stands alone with a working menu when the action is empty. An untold record marks every row "Only You".
-- **Playwright Chat specs (existing).** Layout facts that jsdom cannot show: the view stays at the latest text as the tray grows; a scrolled-up view keeps its place; a pinned turn stays pinned; the tray stops growing at the limit with the newest row in view, at desktop and mobile sizes; repeated clicks at one point undo row after row.
+- **GameViewer harness (main seam).** It renders the game with a stubbed endpoint and already covers the Action List in both layouts. In Chat: a send tells the shown entries and leaves out hidden ones; the record is marked told; an empty send works with `thinkingMode` 'off' and is held in Inline and in Planning; a matching Inventory pass use is dropped; Regenerate reopens the list, text and images and sends no request; a reopen from a past viewed turn leaves the tray's buttons on; Regenerate with no list resends at once; Regenerate Stats keeps the listed actions; a stopped or failed turn gives the list back. The tests that pin Action List Q31 and Q55 in Chat are replaced, because those rulings are replaced. These are the Chat tests in `GameViewer.tellNarrator.test.tsx` and `GameViewer.stoppedTurnList.test.tsx`, and the Chat persona re-send in `turnRerollActions.test.tsx`. Some carry no Q31 or Q55 tag.
+- **GamePanels Chat harness (existing).** The tray renders in Chat with working hide and undo; its buttons are off on a past turn and during a turn. The folded line shows the count, opens, marks hidden rows, shows during the live turn, and stands alone with a working menu when the action is empty. An untold record marks every row "Only You". A sent turn shows its images and its line before the narration exists. An action edited to empty with no sent list keeps its bubble and menu. Copy is off on an empty action. Send stays enabled with an empty box and an empty list.
+- **Playwright Chat specs (existing).** Layout facts that jsdom cannot show: the view stays at the latest text as the tray grows; a scrolled-up view keeps its place; a short pinned turn stays pinned while its end fits, and its end stays in view when the tray would cover it; the tray stops growing at the limit with the newest row in view, at desktop and mobile sizes; repeated clicks at one point undo row after row.
 - Each guard is proven by putting back the bug it prevents (`test-bar` skill).
 - **No probe.** The prompt text is unchanged. A test asserts that the same list and action give the same narration request in both layouts.
 
