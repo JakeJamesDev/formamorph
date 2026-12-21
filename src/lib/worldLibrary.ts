@@ -139,9 +139,14 @@ export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
   };
 }
 
-/** Whether a stored world is a bundled default that nobody has edited. */
-export const isUneditedDefault = (meta: Pick<WorldMetaRecord, 'sourceHash' | 'dirty'> | undefined): boolean =>
-  meta?.sourceHash !== undefined && !meta.dirty;
+/** Whether a world stored under a bundled id holds the player's content: their edits, or a community download.
+ *  Seeding and publishing never stamp `downloadedAt`. */
+export const holdsPlayerContent = (world: { dirty?: boolean; downloadedAt?: string }): boolean =>
+  !!world.dirty || !!world.downloadedAt;
+
+/** Whether a stored world is a bundled default that nobody has edited or replaced with a download. */
+export const isUneditedDefault = (meta: Pick<WorldMetaRecord, 'sourceHash' | 'dirty' | 'downloadedAt'> | undefined): boolean =>
+  meta?.sourceHash !== undefined && !holdsPlayerContent(meta);
 
 /** The list fields alone, as the menu and pickers take them. */
 export function listFieldsOf(meta: WorldMetaRecord): WorldMetadata {

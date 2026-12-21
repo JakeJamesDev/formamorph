@@ -99,7 +99,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 ### Backup bundle
 
 - The bundle gains an **avatars** category: the player's library Avatars from the Model Library, with their files embedded. Bundled Avatars and Supporter copies are left out, as Supporter copies already are for other categories. "Bundled" means the ids the running build ships, so a seeded Avatar this build cannot seed again is backed up. Backup & Restore does not list a bundled Avatar.
-- Auto backups also leave out bundled worlds the player has not changed (the existing unedited-default test in the world storage service). Manual backups keep them.
+- Auto backups also leave out bundled worlds the player has not changed (the existing unedited-default test in the world storage service). Manual backups keep them. A bundled world whose content came from a community download is the player's content: auto backups hold it, and the default world sync leaves it alone. (Ruled 2026-12-20, close review.) One shared check decides this from the download stamp, and the custom code notice and Publish use it too. A copy that an earlier sync already overwrote still has the stamp, so it counts as a download.
 - Every backup, manual and auto, is written gzip-compressed with a `.json.gz` name. Restore detects gzip by its magic bytes (1F 8B), not by name, and reads both gzip and plain `.json`. Plain `.json` backups are in released builds, so this read path is required, not compat for an unreleased form.
 - Restore decompresses a gzip backup to a Blob first, then indexes it with the existing byte-span index.
 - A gzip backup that fails to decompress gets its own message: the backup file is damaged or incomplete. It never reads as "not a backup".
@@ -112,6 +112,9 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 - The backup read counts rows it could not read, in every category. Today's readable-rows fallback drops them without notice.
 - A backup with skipped rows is still written, is reported as a failure (Q16, naming the count), and triggers the hold (below).
+- A manual backup with skipped rows is saved too. The selection step says how many items the app can't read, and the last step says how many were left out. The 7-day reminder still restarts. A backup that would hold no item is a failure and is not saved. (Ruled 2026-12-20, close review.)
+  - Both counts include unreadable items the list cannot show, whatever the player selected. The last step adds the selected items the build could not write, also when an item's data or an Avatar's file is missing. Auto backups do not count missing data.
+  - When no item could be written, the dialog stays on the selection step and an error toast gives the reason. A library of only unreadable items shows the count there in place of "Nothing to back up yet", and Save stays disabled.
 - "Nothing to write" is judged on the bundle that would be written: after Supporter copies, bundled content and unreadable rows are removed. A read error that blocks a whole store aborts the attempt; it never reads as empty.
 
 ### Auto backup module
@@ -132,7 +135,9 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - **Hold:** one held backup at most. When the app starts with nothing to write, or a later pass finds nothing to write, and this install has backups, the newest is held. The startup check runs on every launch, even when no backup is due or the setting is Off. When a backup skips unreadable rows, the newest earlier backup is held. A held file is never rotated out. It is released when the player restores from any backup, and replaced by the next hold. The hold's file name is kept beside the backups, not in browser storage, in a file named with the install id.
   - A partial backup (one that skipped rows) never replaces an existing hold, so rows that stay unreadable cannot free the last full backup. The hold file also records the latest partial backup.
   - The held file does not count toward the setting. The hold is stored before rotation deletes anything.
-  - Only a restore that completes releases it.
+  - Only a restore that completes releases it. When this install's newest backup is partial, that restore keeps the hold, and the next backup that skips no rows releases it. If a check finds nothing to write before that backup runs, the release is canceled and the hold stays until the next restore. (Ruled 2026-12-20, close review.)
+  - A partial backup never takes the hold while an older full backup of this install exists. The newest full backup takes it instead.
+  - The startup check looks at the library before it touches the backup folder, and remembers the answer for this launch. A temp file that cannot be deleted never stops it. If the library could not be read or the hold could not be stored, the next pass tries again first, and no backup is deleted in this launch until that works. A late success opens no restore offer. (Ruled 2026-12-20, close review.)
 - No backup starts while Backup & Restore is restoring, and rotation never deletes the file a restore is reading.
 - Stale temp files of this install are deleted at startup. The listing ignores temp names.
 - **Failure:** the module records the last success and the last error. It shows one toast at the first failure of any streak, including before any success, and no more until a backup succeeds. The last error is kept in browser storage, so a restart does not toast again. A missing or denied Documents folder is an ordinary failure.
@@ -148,7 +153,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 ### Startup
 
 - At startup, the app calls `navigator.storage.persist()` where the API exists. This call already existed before the effort.
-- An empty library at startup with at least one listed backup opens an offer to restore the newest. Accepting opens Backup & Restore on that backup's restore list. Declining closes it for this launch; the hold keeps the backup.
+- An empty library at startup with at least one listed backup opens an offer to restore the newest. Accepting opens Backup & Restore on that backup's choose step. Declining closes it for this launch; the hold keeps the backup.
 - An empty library at startup, with or without backups, seeds the shipped Avatars again. Their seeding is one-shot behind a `localStorage` flag, so a wipe of IndexedDB alone would lose them for good, and backups leave them out. (Ruled 2026-12-21. A player who emptied the library on purpose gets them back too.) The check runs once per launch, on every platform.
 - "Empty" here is stricter than "nothing to write": no stored row except unchanged bundled worlds and bundled Avatars, so a Supporter copy counts as content. An unreadable row counts as content for the seeding but not for the offer. If a store cannot be read, there is no offer and no seeding.
 - Order: intro, age gate, the launcher's merge offer, the restore offer, then the other startup steps. A merge means no restore offer in that launch. A failed check continues without the offer.
@@ -158,12 +163,13 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 - One setting: the number of auto backups to keep, Off or 1 to 7, default 2. Its default lives in the settings defaults. It is device-local and never exported.
 - The Backup section of the Data tab gets the slider and a status line: the resolved backup folder path, the last backup time and, after a failure, the last error. Both show in play too; only the Backup & Restore buttons stay on the main menu. Each platform shows them once its ticket gives them something to drive.
-- On web and on Android 10 and older, the same setting drives the reminder: Off turns it off, any count turns it on. Web shows it as a "Backup Reminder" switch, where On stores the default count. Android 10 and older show the slider.
+- On web and on Android 10 and older, the same setting drives the reminder: Off turns it off, any count turns it on. Web shows it as a "Backup Reminder" checkbox, the app's on/off control, where on stores the default count. Android 10 and older show the slider.
 
 ### Download reminder (web, Android 10 and older)
 
 - The reminder shows 7 days after the later of: first launch, the last manual backup download, the last dismiss. It never shows while the library has nothing to write.
 - It has a button that opens Backup & Restore and a dismiss.
+- It is a corner card on the main menu, never in play. A launch that shows the new-translation card does not show it. A canceled save does not count as a backup.
 
 ### Backup & Restore dialog
 

@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { randomUUID } from "@/lib/uuid";
 import { newBlankWorld } from "@/lib/blankWorld";
 import { filledScripts, SCRIPT_TIMING_LABEL, type ScriptHome } from "@/lib/scripts";
-import { isDefaultWorldId } from "@/lib/defaultWorlds";
+import { isDefaultWorldId, isUnchangedDefaultWorld } from "@/lib/defaultWorlds";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useGameData, useGameDataActions } from '../contexts/GameDataContext';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
@@ -634,7 +634,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     openPublish(attempt.payload, undefined, models.find((record) => record.id === model.id)?.sourceId);
   };
 
-  /** Publish the selected world, unless it is a bundled world the player never edited. */
+  /** Publish the selected world, unless it is a bundled world with its bundled content. */
   const publishWorld = (world: WorldRecord) => {
     if (supporterCopyBlock(world, 'publish')) return;
     // A selected world always holds its migrated data (selectWorld); WorldRecord is loose.
@@ -2144,10 +2144,10 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
           {/* Notices about this world, below the panels so they never squeeze the detail columns. */}
           <div className="shrink-0 space-y-1.5 pt-3 empty:pt-0">
-            {/* Trust a pristine bundled default (id is unspoofable — imports/downloads always re-mint ids),
-                so our own example worlds don't warn. An edited default (`dirty`) forfeits that trust. */}
+            {/* Our own bundled worlds don't warn. The id alone proves nothing: a download can overwrite a
+                bundled world in place, so an edited or replaced one warns like any other world. */}
             <WorldCodeNotice
-              trusted={isDefaultWorldId(selectedWorld?.id ?? '') && !selectedWorld?.dirty}
+              trusted={!!selectedWorld && isUnchangedDefaultWorld(selectedWorld)}
               onExamine={() => setShowCodeModal(true)}
             />
 

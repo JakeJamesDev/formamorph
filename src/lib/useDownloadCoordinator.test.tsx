@@ -234,6 +234,8 @@ describe('useDownloadCoordinator', () => {
     expect(result.current.worlds).toHaveLength(1); // replaced, not appended
     expect(result.current.worlds[0].id).toBe('local-1'); // same id
     expect(result.current.worlds[0].sourceUpdatedAt).toBe('T2');
+    // The stamp is what tells a replaced default world from the bundled one.
+    expect(storeWorld).toHaveBeenCalledWith(expect.objectContaining({ id: 'local-1', downloadedAt: expect.any(String) }));
   });
 
   describe('required sources and add-ons', () => {

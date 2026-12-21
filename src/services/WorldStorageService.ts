@@ -9,7 +9,7 @@ import { buildPublishBodyInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toast } from 'react-toastify';
 import { promisifyRequest, transactionDone, writeAfterRead } from '@/lib/idb';
 import {
-  WORLD_META_STORE, WORLD_STORE, deleteUnreadableWorld, deleteWorldRecord, isUneditedDefault, libraryTransaction, listFieldsOf, openWorldLibrary,
+  WORLD_META_STORE, WORLD_STORE, deleteUnreadableWorld, deleteWorldRecord, holdsPlayerContent, isUneditedDefault, libraryTransaction, listFieldsOf, openWorldLibrary,
   putWorldRecord, readAllWorldMeta, readWorldMeta, type LinkedCopy, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
 import { clearUnreadableWorld, reportUnreadableWorld, syncUnreadableWorlds } from '@/lib/unreadableWorlds';
@@ -359,7 +359,8 @@ class WorldStorageService {
   }
 
   /**
-   * Whether a stored world is a bundled default that no save has edited, so it still takes bundled updates.
+   * Whether a stored world is a bundled default that no save has edited and no download has replaced, so it still
+   * takes bundled updates.
    *
    * @param worldId - The local record's id
    */
@@ -568,7 +569,7 @@ class WorldStorageService {
 
   /** Seed missing default worlds and auto-update unedited ones whose bundled content no longer matches the
    *  stored copy's `sourceHash`. Runs every launch (cheap when nothing changed). A world is left untouched if
-   *  the player has edited it (`dirty`), since that diverges from the bundled default (git-dirty model), or if
+   *  it holds the player's content (`holdsPlayerContent`), since that diverges from the bundled default, or if
    *  they deleted it — absent alone can't be trusted to mean "never seeded", so a deleted default carries a
    *  tombstone and stays gone even when the bundled copy changes.
    *  `bundled` is `bundledWorlds`, passed in so this module never bundles the worlds.
@@ -582,12 +583,12 @@ class WorldStorageService {
     await this.ensureInitialized();
     const deleted = readDeletedDefaultWorlds();
     defaultWorlds = defaultWorlds.filter((w) => !deleted.has(w.id));
-    // Metadata by id: only the bundled defaults are compared, and only their `sourceHash` and `dirty`.
+    // Metadata by id: only the bundled defaults are compared, and only the fields named here.
     const [stored, worldIds] = await Promise.all([
       Promise.all(defaultWorlds.map((w) => readWorldMeta(this.db!, w.id))),
       this.getWorldIds(),
     ]);
-    const byId = new Map<string, { dirty?: boolean; sourceHash?: string }>(
+    const byId = new Map<string, Pick<WorldMetaRecord, 'dirty' | 'downloadedAt' | 'sourceHash'>>(
       stored.filter((w): w is WorldMetaRecord => !!w).map((w) => [w.id, w]),
     );
     // A stored world without readable metadata may hold edits, so a reseed could overwrite them.
@@ -607,10 +608,10 @@ class WorldStorageService {
           const backfill = existing !== undefined && existing.sourceHash === undefined;
 
           if (existing) {
-            // Replace only an unedited copy whose content differs from the bundle. An edited world (`dirty`)
-            // is always left alone (git-dirty model). Comparing the *content* — not a version — is what makes
+            // Replace only an unchanged copy whose content differs from the bundle. An edited or downloaded
+            // world is always left alone. Comparing the *content* — not a version — is what makes
             // this converge: after a reseed the hashes match, so it can't re-fire on every launch.
-            if (existing.dirty || existing.sourceHash === await bundled.hashOf(world.id)) return;
+            if (holdsPlayerContent(existing) || existing.sourceHash === await bundled.hashOf(world.id)) return;
           }
 
           // Hash the raw text, then parse it — one read, and no re-serializing a multi-MB parsed world.
