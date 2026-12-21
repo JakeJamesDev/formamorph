@@ -280,3 +280,35 @@ test('after a player scroll into history, Jump to Latest returns to a short turn
   await pinnedAtTop(page);
   await expect(jump(page)).toBeHidden();
 });
+
+test('a Regenerate that reopens the list leaves the end of the turn before in view, the tray buttons on', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the stat edit that lists an action sits in a drawer on mobile');
+  await openChat(page);
+
+  await page.getByRole('button', { name: 'Edit Stats' }).click();
+  const coin = page.getByRole('spinbutton', { name: 'Coin' });
+  await coin.fill('70');
+  await coin.press('Enter');
+  const tray = page.getByRole('region', { name: 'Since Last Turn' });
+  await expect(tray).toBeVisible();
+  await submit(page, 'I step through the seam.');
+  await expect.poll(async () => (await geometry(page)).latestLabel).toBe('Turn 9');
+  await expect(tray).toBeHidden();
+  await expect(send(page)).toBeEnabled({ timeout: 60_000 });
+  await jump(page).click();
+  await expect.poll(async () => movingFrames(await nextFrames(page, 10)) === 0 && !(await jump(page).isVisible())).toBe(true);
+  // Read a little way up: the Regenerate button stays on screen.
+  const box = (await page.locator('[data-chat-scroller]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -60);
+
+  await page.getByRole('button', { name: 'Regenerate Narration' }).click();
+
+  await expect(page.getByPlaceholder(/Type your action/)).toHaveValue('I step through the seam.');
+  await expect.poll(async () => (await geometry(page)).latestLabel).toBe('Turn 8');
+  await expect.poll(async () => {
+    const { latestEnd, viewportHeight } = await geometry(page);
+    return latestEnd > 0 && latestEnd <= viewportHeight;
+  }).toBe(true);
+  await expect(tray.getByRole('button', { name: 'Undo' })).toBeEnabled();
+});

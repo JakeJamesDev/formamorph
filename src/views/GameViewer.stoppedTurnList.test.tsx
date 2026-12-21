@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
@@ -7,6 +7,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
+import { pageTurnId } from '@/lib/actionAttachments';
 import { defaultActionListPrompt } from '@/components/game/GamePrompts';
 import type { Item, Placement, Slot, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
@@ -206,28 +207,34 @@ describe.each(ends)('a turn that %s before its narration lands', (_, endTurn) =>
     expect(closedTurns(history())).toBe(1);
   });
 
-  it('leaves the turn before it regenerating in Chat from its state at send (Q55)', async () => {
+  it('leaves the turn before it reopening in Chat from its state at send', async () => {
     await startChat();
     await useTonic();
     await send('I wait.');
     await useTonic();
     await endTurn('I ring the bell.');
-    const before = requests.length;
     regenerate();
-    await waitFor(() => expect(requests.length).toBeGreaterThan(before));
-    await turnDone();
-    expect(closedTurns(history())).toBe(2);
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
     expect(tonics()).toBe(2);
+    expect(closedTurns(history())).toBe(1);
   });
 });
 
-describe('a Chat regenerate that fails', () => {
-  it('gives the re-sent list back to the live list, its actions applied, and the next send records it once', async () => {
+describe('a reopened Chat turn that fails when sent again', () => {
+  it('gives its list back to the live list, its actions applied, and the next send records it once', async () => {
+    localStorage.setItem('FORMAMORPH_imageAttachments', 'true');
     await startChat();
     await useTonic();
     await send('I wait.');
-    await endTurn({ kind: 'fail' }, regenerate);
+    const image = { id: 'a1', mime: 'image/jpeg' as const, dataUrl: 'data:image/jpeg;base64,AAAA' };
+    act(() => gameplay().setActionAttachments({ [pageTurnId(history(), 2) ?? '']: [image] }));
+    regenerate();
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await sendFailing('I wait.');
+    expect(screen.getByRole('button', { name: 'Remove attached image 1' })).toBeInTheDocument();
     expect(closedTurns(history())).toBe(1);
+    expect(box()).toHaveValue('I wait.');
     expect(tonics()).toBe(2);
     await waitFor(() => expect(gameplay().actionList.map((e) => e.facts.kind)).toEqual(['use']));
 
@@ -263,15 +270,14 @@ describe('a turn stopped after its narration started', () => {
     expect(box()).toHaveValue('I wait.');
   });
 
-  it('regenerates in Chat from its state at send (Q55)', async () => {
+  it('keeps its page in Chat, and a regenerate reopens it', async () => {
     await startChat();
     await useTonic();
     await sendStopped('I wait.', 'The tide');
-    const before = requests.length;
     regenerate();
-    await waitFor(() => expect(requests.length).toBeGreaterThan(before));
-    await turnDone();
-    expect(closedTurns(history())).toBe(2);
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
     expect(tonics()).toBe(2);
+    expect(closedTurns(history())).toBe(1);
   });
 });

@@ -10,8 +10,6 @@ export interface TurnStartValues {
   transport: TransportSettings;
   /** The paced fade drives the reveal. */
   paced: boolean;
-  /** The narration shows as a chat. */
-  chatLayout: boolean;
 }
 
 /**

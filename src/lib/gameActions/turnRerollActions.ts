@@ -56,7 +56,7 @@ const samePersona = (a: PersonaRef | undefined, b: PersonaRef | undefined) => (a
 
 /**
  * Regenerate, rollback, regenerate choices and regenerate stats. Each reads the stores when it runs; a regenerate
- * re-sends at once over the restored state (Q25).
+ * of a turn with no listed actions re-sends at once over the restored state (Q25).
  */
 export const turnRerollsOver = (
   deps: TurnActionsDeps,
@@ -139,11 +139,10 @@ export const turnRerollsOver = (
     family.cleanupBetweenTurns();
   };
 
-  /** Sends now, or once the next render committed when the persona or the start weather the play context reads changed (Q25). */
-  const resend = (personaBefore: PersonaRef | undefined, weatherBefore: boolean, action: string, options: SendOptions) => {
+  /** Sends now, or once the next render committed when the start weather the play context reads changed (Q25). */
+  const resend = (weatherBefore: boolean, action: string, options: SendOptions) => {
     family.cleanupBetweenTurns();
-    const contextKept = samePersona(personaBefore, playStore.get('personaRef')) && weatherBefore === port.startWeatherSet();
-    if (contextKept) void send(action, options);
+    if (weatherBefore === port.startWeatherSet()) void send(action, options);
     else port.sendAfterRender(action, options);
   };
 
@@ -160,6 +159,8 @@ export const turnRerollsOver = (
     viewStore.set('pendingAttachments', latestTurnAttachments(state.actionAttachments, state.fullMessageHistory));
     rewindForReroll(page);
     viewStore.set('playerInput', action);
+    // The turn before is the latest one now, so the panels follow it and their buttons work.
+    viewStore.set('userPage', null);
     family.cleanupBetweenTurns();
     return true;
   };
@@ -170,11 +171,7 @@ export const turnRerollsOver = (
     const history = state.fullMessageHistory;
     if (!canRegenerate(page, pageCount(history.length))) return;
     const action = lastTurnAction(history);
-    const { chatLayout } = port.startValues();
-    if (page >= 2 && action !== null && !chatLayout && reopenRegenerate(state, page, action)) return;
-    // Chat has no tray, so its re-roll keeps the listed actions and re-sends at once (Q55).
-    const chatRecord = page >= 2 && chatLayout ? sentListOf(state, page) : undefined;
-    const chatSent = chatRecord?.after ? chatRecord : undefined;
+    if (page >= 2 && action !== null && reopenRegenerate(state, page, action)) return;
     // Page one restores the pre-game state; a loaded save never captured it, so the emptied live state stands in.
     const previousState = regenerateState(state.gameStates, run.initialState.current, page)
       ?? (page === 1 ? { ...port.saveGameState(), fullMessageHistory: [] } : null);
@@ -182,9 +179,8 @@ export const turnRerollsOver = (
     // Page one draws again before the restore. A pool of one Opening Narration has nothing else to show.
     const redraw = page === 1 ? port.redrawOpening() : null;
     if (redraw?.narration && redraw.text === pageOneNarration(history)) return;
-    const personaBefore = state.personaRef;
     const weatherBefore = port.startWeatherSet();
-    if (!(chatSent?.after ? restoreSendState(chatSent.after) : port.restoreState(previousState))) return;
+    if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
     rewindForReroll(page);
     // The notes scratchpad stays: on the latest page it is at least as fresh as the message's frozen notes.
@@ -193,7 +189,7 @@ export const turnRerollsOver = (
       playStore.set('isGameStarted', false);
       const box = redraw.start(action);
       if (redraw.narration) {
-        resend(personaBefore, weatherBefore, OPENING_STAND_IN, { writtenNarration: redraw.text });
+        resend(weatherBefore, OPENING_STAND_IN, { writtenNarration: redraw.text });
         return;
       }
       viewStore.set('playerInput', box);
@@ -201,8 +197,8 @@ export const turnRerollsOver = (
       return;
     }
     // The images are read before the rewind's cleanup drops them.
-    resend(personaBefore, weatherBefore, action, {
-      resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true, resentList: chatSent,
+    resend(weatherBefore, action, {
+      resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true,
     });
   };
 

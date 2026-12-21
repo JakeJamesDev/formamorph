@@ -3,6 +3,7 @@
  * The caller takes and restores the snapshots; this module only holds them.
  */
 
+import type { ThinkingMode } from '@/contexts/SettingsContext';
 import type { GameState, ItemRef, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
@@ -255,7 +256,7 @@ export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar)
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
 
-/** The list a turn was sent with. `told` is false when the send told the AI nothing (a Chat send, Q31). */
+/** The list a turn was sent with. `told` is false when the send told the AI nothing (thinking not set to Native). */
 export interface SentActionList<S> {
   told: boolean;
   entries: SentAction<S>[];
@@ -383,6 +384,13 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
   const hidden = list.filter((entry) => entry.hidden || neverTold(entry.facts.kind)).length;
   return { shown: list.length - hidden, hidden };
 }
+
+/** Whether a send tells the shown entries: the thinking-off lane only (Q10). */
+export const tellsList = (thinkingMode: ThinkingMode): boolean => thinkingMode === 'off';
+
+/** Whether an empty action box can send: a shown entry, and a send that tells it (Q11, Q32). */
+export const sendsEmptyBox = <S>(list: ActionList<S>, thinkingMode: ThinkingMode): boolean =>
+  tellsList(thinkingMode) && listCounts(list).shown > 0;
 
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 

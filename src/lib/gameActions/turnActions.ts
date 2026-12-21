@@ -12,7 +12,7 @@ import type { TurnTransport } from './turnTransport';
 import { activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
 import { setTurnAttachments } from '@/lib/actionAttachments';
-import { type ActionSnapshot, type SentActionList, clockOffsetOf, closeList, listCounts, recordSent, reopenSent, toldActions } from '@/lib/actionList';
+import { type ActionSnapshot, clockOffsetOf, closeList, recordSent, sendsEmptyBox, tellsList, toldActions } from '@/lib/actionList';
 import { narrationOf } from '@/lib/aiResponse';
 import { entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneWrites } from '@/lib/chipValues/liveScene';
@@ -103,8 +103,6 @@ const SCRIPTED_PASSES = new Set(['narration', 'choices']);
 /** What a send carries besides its action. */
 export interface SendOptions {
   writtenNarration?: string;
-  /** The re-sent turn's list, recorded in place of the live one. */
-  resentList?: SentActionList<ActionSnapshot>;
   /** This turn replaces the latest one. */
   regenerate?: boolean;
   attachments?: ImageAttachment[];
@@ -214,7 +212,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
    * pipeline owns the turn's control flow; the `advance` derivations below feed it and the Turn Commit receives it.
    */
   const sendNow = async (action: string, options: SendOptions = {}): Promise<void> => {
-    const { writtenNarration, attachments, resentAttachments, resentList, regenerate = false, script, hidesBefore } = options;
+    const { writtenNarration, attachments, resentAttachments, regenerate = false, script, hidesBefore } = options;
     // A named entity is shown first, and the turn is sent again over the Hides that shows it.
     const atNamed = playStore.snapshot();
     const namedReads = readsFrom(atNamed, play);
@@ -261,9 +259,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const systemPrompt = resolveWorldPrompt(gameData.worldOverview, 'narration', settings.systemPrompt, declinedWorldPrompts);
     const narrationAnswerCap = narrationBudgetOf({ settings, aiSnapshot }).answerCap;
     const memoryLimit = settings.limitMemories ? settings.memoryLimit : null;
-    // A send tells the narrator the shown entries from Pages with thinking off (Q10, Q31).
-    const chatLayout = start.chatLayout;
-    const tellsActionList = !chatLayout && thinkingMode === "off";
+    const tellsActionList = tellsList(thinkingMode);
     const effectiveNotes = turnReads.effectiveNotes(sentStore);
     const worldScriptsChangeChoices = scriptsChangeChoices({
       scripts: gameData.worldScripts, stats: gameData.stats, statGroups: gameData.statGroups, traits: gameData.traits,
@@ -305,16 +301,14 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     if (fullMessageHistory.length === 0) run.initialState.current = stateAtSend();
     // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
     const sentState: ActionSnapshot | undefined =
-      resentList?.after ?? (actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined);
-    const sentEntries = resentList?.entries ?? actionList;
+      actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined;
 
     // Places a move can reach from here. Nowhere to go means nothing to route: the router's reply is matched
     // against this exact list, so with it empty the call cannot produce a move however the model answers.
     const reach = walkableDestinationEntries(currentLocation, locations, connections, (id) => inPlay.canEnter(currentLocation?.id, id));
     const destinations = reach.map((entry) => entry.location);
-    // A Chat send tells nothing (Q31) and a scripted turn plays canned narration. The narration pass rides the
-    // entries in the thinking-off lane only (Q10).
-    const told = script || chatLayout ? [] : toldActions(actionList);
+    // A scripted turn plays canned narration. The narration pass rides the entries in the thinking-off lane only (Q10).
+    const told = script ? [] : toldActions(actionList);
     const planInput = {
       action,
       isGameStarted,
@@ -450,13 +444,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       const carried = resentAttachments ?? plan.attachments;
       playStore.set('actionAttachments', (prev) => setTurnAttachments(prev, turnId, carried));
       if (!resentAttachments) viewStore.set('pendingAttachments', []);
-      const liveAtSend = resentList ? reopenSent(resentList)?.list ?? [] : actionList;
       // A written page one was never the player's text, and a scripted turn's action is canned.
       const box = plan.writtenNarration === null && !script ? { text: action, images: resentAttachments ?? attachments ?? [] } : null;
-      run.unlandedList.current = { turnId, list: liveAtSend, sent: sentActions, box, hides: hidesBefore };
+      run.unlandedList.current = { turnId, list: actionList, sent: sentActions, box, hides: hidesBefore };
       run.redoTurn.current = turnId;
       playStore.set('actionList', (list) => closeList(list).live);
-      playStore.set('sentActions', (map) => recordSent(map, turnId, sentEntries, tellsActionList && !script, sentState));
+      playStore.set('sentActions', (map) => recordSent(map, turnId, actionList, tellsActionList && !script, sentState));
       // This turn hasn't entered history yet; an abort before the user message is added (the up-front
       // location request) must not be mistaken for "narration came through" (see abortGeneration).
       run.userTurnAdded.current = false;
@@ -1018,7 +1011,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         reasoning: run.turnReasoning.current,
         playerInFrame,
         gameTime,
-        clockOffset: clockOffsetOf(sentEntries),
+        clockOffset: clockOffsetOf(actionList),
         fixedTurnHours,
         calendar,
         codeWrites: turnWorldWrites,
@@ -1183,11 +1176,10 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     });
   };
 
-  /** Sends the action box, or the shown list entries when Pages with thinking off tells them (Q11, Q32). */
+  /** Sends the action box, or the shown list entries when thinking off tells them (Q11, Q32). */
   const handleSendAction = () => {
     const input = viewStore.get('playerInput').trim();
-    const { chatLayout, reads } = port.startValues();
-    const sendsEmpty = !chatLayout && reads.settings.thinkingMode === "off" && listCounts(playStore.get('actionList')).shown > 0;
+    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), port.startValues().reads.settings.thinkingMode);
     // A scene render holds the turn as well as the input: the model and the image server share one card.
     if ((!input && !sendsEmpty) || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return;
     void send(input, { attachments: viewStore.get('pendingAttachments') });

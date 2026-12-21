@@ -128,9 +128,9 @@ export const setupTurnActions = (options: {
     toolSnapshot: () => { throw new Error('No request here builds a Tool Snapshot'); },
     showSilentRequests: false, noteReasoningReply: () => {}, noteSchemaRejected: () => {}, streamNarrationAudio,
   });
-  // What a render hands out now; a Settings change, a Fade-in toggle or a layout switch replaces it.
+  // What a render hands out now; a Settings change or a Fade-in toggle replaces it.
   const live: { values: TurnStartValues; redraw: OpeningRedraw | null; startWeatherSet: boolean } = {
-    values: { reads, transport: transportSettings(), paced: false, chatLayout: false },
+    values: { reads, transport: transportSettings(), paced: false },
     redraw: null,
     startWeatherSet: false,
   };

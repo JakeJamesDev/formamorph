@@ -14,7 +14,6 @@ import { createActionListRunner, type ActionListRunner } from '@/lib/actionListR
 import { preloadEnginesFor } from '@/lib/sandboxPreload';
 import {
 } from '@/lib/actionList';
-import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { pinBlueprintsFrom } from '@/lib/playPins';
 import { withOwnedRecorded, withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
@@ -759,8 +758,6 @@ export const GameViewerView = ({
   // DEV dev-router: open an in-game modal when the hash asks for it (Menu routes via MenuModal's own
   // devOpenLoad prop below). Tree-shaken in prod.
   const devRoute = useDevRoute();
-  const chatLayout = useNarrationLayout() === "chat";
-  // A send tells the narrator the shown entries from Pages with thinking off (Q10, Q31).
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     switch (devRoute?.modal) {
@@ -1280,7 +1277,7 @@ export const GameViewerView = ({
   // Send and Stop's effects, as this render committed them.
   useLayoutEffect(() => {
     turnActionsPortRef.current = {
-      startValues: () => ({ reads: readsDeps.port.settings(), transport: transportLatest.settings(), paced: fadeRevealActive, chatLayout }),
+      startValues: () => ({ reads: readsDeps.port.settings(), transport: transportLatest.settings(), paced: fadeRevealActive }),
       saveGameState: saveCurrentGameState,
       autosave: autosaveTurn,
       drainStatDeltas,

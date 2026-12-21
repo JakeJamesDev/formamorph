@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
@@ -7,8 +7,6 @@ import { bodyFixture } from '@/test/bodyFixture';
 
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
-import { pageTurnId } from '@/lib/actionAttachments';
-import { toggleHidden } from '@/lib/actionList';
 import { defaultActionListPrompt } from '@/components/game/GamePrompts';
 import type { Item, Placement, PlayerStat, Slot, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
@@ -44,6 +42,7 @@ const gameplay = () => {
 /** Every request body's messages, in send order. */
 let requests: { role: string; content: unknown }[][] = [];
 const NARRATION = 'The tide turns under the pier.';
+let inventoryReply = JSON.stringify({ operations: [] });
 function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -54,6 +53,7 @@ function stubEndpoint() {
     const system = text(messages.find((m) => m.role === 'system')?.content);
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Ring the bell\n2. Wait at the dock'));
     if (system.includes('stat tracker')) return sseResponse(sseReply('No changes.'));
+    if (system.includes('inventory keeper')) return sseResponse(sseReply(inventoryReply));
     return sseResponse(sseReply(NARRATION));
   }));
 }
@@ -113,6 +113,7 @@ beforeEach(async () => {
   for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
   live = null;
   requests = [];
+  inventoryReply = JSON.stringify({ operations: [] });
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
@@ -308,54 +309,122 @@ describe('when the list is not told', () => {
     expect(within(sent).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Used TonicOnly You']);
   });
 
-  it('tells nothing from the Chat layout, and records the entries as untold (Q31)', async () => {
-    localStorage.setItem('FORMAMORPH_narrationLayout', 'chat');
-    // jsdom has no scrolling; the chat layout scrolls to the latest turn.
-    const realScrollTo = HTMLElement.prototype.scrollTo;
-    HTMLElement.prototype.scrollTo = () => {};
-    onTestFinished(() => { HTMLElement.prototype.scrollTo = realScrollTo; });
-    await start();
+  it.each(['inline', 'precall'])('holds an empty Chat send with %s thinking, and tells nothing', async (mode) => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', mode);
+    await startChat();
     fireEvent.change(box(), { target: { value: '' } });
     await useTonic();
     expect(sendButton()).toBeDisabled();
+    // Enter takes the handler's path, which the button's state does not cover.
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(gameplay().isWaitingForAI).toBe(false);
     await send('I wait.');
     expect(requestsWith('Used Tonic')).toEqual([]);
-    expect(Object.values(gameplay().sentActions).map((r) => [r.told, r.entries.length])).toEqual([[false, 1]]);
+    expect(Object.values(gameplay().sentActions).map((r) => r.told)).toEqual([false]);
   });
+});
 
-  it('re-sends a Chat regenerate at once, the listed actions kept and untold (Q55)', async () => {
+describe('the Chat layout', () => {
+  it('shows the tray with hide and undo, tells the shown entries on Send and marks the record told', async () => {
     await startChat();
     await useTonic();
+    await equipHelm();
+    hideRow(1);
+    expect(rowTexts()).toEqual(['Used Tonic', 'Equipped HelmOnly You']);
+    fireEvent.click(within(tray() as HTMLElement).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
+    await equipHelm();
+    hideRow(1);
+    await send('I wait.');
+
+    expect(lastMessagesWith('Used Tonic')).toHaveLength(1);
+    expect(requestsWith('Equipped Helm')).toEqual([]);
+    expect(tray()).toBeNull();
+    expect(Object.values(gameplay().sentActions).map((r) => [r.told, r.entries.length])).toEqual([[true, 2]]);
+  });
+
+  it('does nothing on Send with an empty box and no entry, and sends once an entry is shown', async () => {
+    await startChat();
+    fireEvent.change(box(), { target: { value: '' } });
+    fireEvent.click(sendButton());
+    expect(gameplay().isWaitingForAI).toBe(false);
+    expect(requests).toEqual([]);
+    await useTonic();
+    await send();
+    expect(lastMessagesWith('Used Tonic')).toHaveLength(1);
+    expect(history().filter((m) => m.role === 'user').at(-1)?.content).toBe('');
+  });
+
+  it('sends the narration request Pages sends for the same list and action', async () => {
+    const told = () => requestsWith(defaultActionListPrompt)[0];
+    await start();
+    await useTonic();
+    await send('I wait.');
+    const pages = told();
+    cleanup();
+    for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
+    requests = [];
+    await startChat();
+    await useTonic();
+    await send('I wait.');
+    expect(told()).toEqual(pages);
+  });
+
+  it('drops an Inventory pass use the list already told', async () => {
+    await startChat();
+    // Set after the opening turn, whose pass must not use a tonic.
+    inventoryReply = JSON.stringify({ operations: [{ op: 'use', item: 'Tonic', quantity: 1, owner: 'you' }] });
+    await useTonic();
+    await send('I drink the tonic.');
+    await waitFor(() => expect(JSON.stringify(gameplay().logEntries)).toContain('the player already did it'));
+    expect(tonics()).toBe(2);
+  });
+
+  it('reopens a regenerated turn with its list and text, sends nothing and waits for Send', async () => {
+    await startChat();
+    await useTonic();
+    await equipHelm();
+    hideRow(1);
     await send('I wait.');
     requests = [];
     await chatRegenerate();
-    expect(closedTurns(history())).toBe(2);
-    expect(requestsWith('Used Tonic')).toEqual([]);
-    expect(gameplay().actionList).toEqual([]);
+
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic', 'Equipped HelmOnly You']));
+    expect(box()).toHaveValue('I wait.');
+    expect(closedTurns(history())).toBe(1);
+    expect(requests).toEqual([]);
+    expect(within(tray() as HTMLElement).getByRole('button', { name: 'Undo' })).toBeEnabled();
+
+    await send();
+    expect(lastMessagesWith('Used Tonic')).toHaveLength(1);
     expect(tonics()).toBe(2);
   });
 
-  it('keeps the listed actions on every Chat regenerate of the turn, the record unchanged (Q15, Q55)', async () => {
+  it('tells an untold turn when it is sent again', async () => {
     await startChat();
     await useTonic();
-    fireEvent.click(screen.getByRole('button', { name: 'Equip Helm' }));
-    await waitFor(() => expect(gameplay().actionList).toHaveLength(2));
-    // Chat has no tray to hide a row from; a hidden flag from the Pages layout rides along all the same.
-    act(() => gameplay().setActionList(toggleHidden(gameplay().actionList, gameplay().actionList[1].id)));
     await send('I wait.');
-    const latestRecord = () => gameplay().sentActions[pageTurnId(history(), 2) ?? ''];
-    const original = latestRecord();
-    expect(original.entries.map((e) => [e.facts.kind, e.hidden])).toEqual([['use', false], ['equip', true]]);
+    // The record an older Chat send stored.
+    act(() => gameplay().setSentActions((map) => Object.fromEntries(Object.entries(map).map(([id, r]) => [id, { ...r, told: false }]))));
     await chatRegenerate();
-    await chatRegenerate();
-    expect(closedTurns(history())).toBe(2);
-    expect(tonics()).toBe(2);
-    expect(screen.queryByRole('button', { name: 'Equip Helm' })).toBeNull();
-    // The record is what the sent page shows in the Pages layout.
-    expect(latestRecord()).toEqual(original);
+    requests = [];
+    await send();
+    expect(lastMessagesWith('Used Tonic')).toHaveLength(1);
+    expect(Object.values(gameplay().sentActions).map((r) => r.told)).toEqual([true]);
   });
 
-  it('starts Regenerate Stats after a Chat regenerate from the state at send (Q53)', async () => {
+  it('re-sends a turn with no listed actions at once', async () => {
+    await startChat();
+    await send('I wait.');
+    requests = [];
+    await chatRegenerate();
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    await turnDone();
+    expect(closedTurns(history())).toBe(2);
+    expect(box()).toHaveValue('');
+  });
+
+  it('starts Regenerate Stats after a reopened turn is sent again from the state at send (Q53)', async () => {
     const calm: PlayerStat = { id: 'calm', name: 'Calm', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
     const scripted: Item = { ...tonic, scripts: [{ id: 'u', timing: 'used', code: 'stats.Calm.value = 90;' }] };
     await startChat({ ...world, ...harborWorld({ stats: [calm] }), items: [scripted, helm], slots, bodies: world.bodies, placements });
@@ -363,6 +432,7 @@ describe('when the list is not told', () => {
     await waitFor(() => expect(calmValue()).toBe(90));
     await send('I wait.');
     await chatRegenerate();
+    await send();
     requests = [];
     act(() => gameplay().setActiveTab('stats'));
     const regenerateStats = () => screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)!;
@@ -386,12 +456,10 @@ async function startChat(played: World = world) {
   await start(played);
 }
 
-/** Regenerates the latest Chat turn and waits for the resend to settle. */
+/** Regenerates the latest Chat turn and waits until the game is idle. */
 async function chatRegenerate() {
-  const before = requests.length;
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Regenerate Narration' }).at(-1)).toBeEnabled());
   fireEvent.click(screen.getAllByRole('button', { name: 'Regenerate Narration' }).at(-1)!);
-  await waitFor(() => expect(requests.length).toBeGreaterThan(before));
   await turnDone();
 }
 

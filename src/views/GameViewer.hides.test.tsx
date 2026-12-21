@@ -295,7 +295,7 @@ describe('an entity the player hides in a game', () => {
     expect(play.entityHides).toEqual({});
   });
 
-  it('is hidden again when a Chat regenerate of the turn that named it is canceled', async () => {
+  it('is hidden again when a reopened Chat turn that named it is sent again and canceled', async () => {
     localStorage.setItem('FORMAMORPH_narrationLayout', 'chat');
     const scrollTo = HTMLElement.prototype.scrollTo;
     HTMLElement.prototype.scrollTo = () => {};
@@ -304,10 +304,14 @@ describe('an entity the player hides in a game', () => {
     await start();
     await hideWithAListedAction();
     await playTurn('I call to Hesk.');
+    // The regenerate reopens the turn at its start, before the name showed him.
+    regenerate();
+    await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));
     narrationHangs = true;
     const requests = narrated.length;
-    regenerate();
+    send('I call to Hesk.');
     await waitFor(() => expect(narrated.length).toBeGreaterThan(requests));
+    expect(play.entityHides).toEqual({});
     expect(narrated.at(-1)).toContain('Hesk');
     fireEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));

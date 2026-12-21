@@ -91,30 +91,33 @@ describe('regenerate', () => {
     expect(t.viewStore.get('landedTurns')).toBe(0);
   });
 
-  it('starts a Chat re-send whose restore changed the persona after the next render, on the restored persona', async () => {
+  it('restores the persona a reopened turn was sent with, and sends nothing', () => {
     const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [] };
     const asMira: PersonaRef = { source: 'world', entityId: 'mira' };
     const t = setup({ history: pagesOf('t0', 't1'), entities: [mira] });
-    t.live.values = { ...t.live.values, chatLayout: true };
     const after: ActionSnapshot = { state: snapshotNow(t, { personaRef: asMira }), persona: asMira };
-    t.playStore.set('sentActions', { t1: { told: false, entries: [], after } });
+    const entry = { id: 'use-1', facts: { kind: 'use', item: { key: 'tonic', name: 'Tonic' }, instanceId: 'i1' } as const, count: 1, hidden: false };
+    t.playStore.set('sentActions', { t1: { told: false, entries: [{ ...entry, snapshots: [after] }], after } });
 
     t.actions.handleRegenerate();
 
-    // The play context reads the session persona only once the render after the restore commits.
-    expect(t.sent).toEqual([]);
-    expect(t.playStore.get('isWaitingForAI')).toBe(false);
     expect(t.playStore.get('personaRef')).toEqual(asMira);
-    expect(t.deferred).toEqual([{ action: 'look', options: expect.objectContaining({ regenerate: true, resentList: expect.objectContaining({ after }) }) }]);
+    expect(t.sent).toEqual([]);
+    expect(t.deferred).toEqual([]);
+  });
 
-    // The render commits; the game view sends what waited.
-    let sentAs: PersonaRef | undefined;
-    t.on((kind) => { if (kind === 'narration') sentAs = t.playStore.get('personaRef'); });
-    const [waiting] = t.deferred;
-    await t.actions.send(waiting.action, waiting.options);
+  it('re-sends at once from the turn\'s start when the record lost its snapshots (Q57)', async () => {
+    const t = setup({ history: pagesOf('t0', 't1') });
+    t.playStore.set('gameStates', [snapshotNow(t, { gameTime: 60 }), snapshotNow(t, { gameTime: 120 })]);
+    const entry = { id: 'use-1', facts: { kind: 'use', item: { key: 'tonic', name: 'Tonic' }, instanceId: 'i1' } as const, count: 1, hidden: false };
+    t.playStore.set('sentActions', { t1: { told: true, entries: [entry], after: { state: snapshotNow(t, { gameTime: 90 }), persona: null } } });
 
-    expect(sentAs).toEqual(asMira);
-    expect(lastTurn(t.playStore.get('fullMessageHistory'))?.narration).toBe('The ferry bell rings twice.');
+    t.actions.handleRegenerate();
+
+    expect(t.playStore.get('isWaitingForAI')).toBe(true);
+    expect(t.playStore.get('gameTime')).toBe(60);
+    expect(t.playStore.get('actionList')).toEqual([]);
+    await settled(t);
   });
 
   it('starts a redrawn Opening Narration on page one at once', async () => {
@@ -171,8 +174,14 @@ describe('regenerate', () => {
     const listed: ActionSnapshot = { state: snapshotNow(t, { gameTime: 60 }), persona: null };
     const entry = { id: 'travel', facts: { kind: 'travel', from: null, to: { id: 'pier', name: 'Pier' } } as const, count: 1, hidden: false };
     t.playStore.set('sentActions', { t1: { told: true, entries: [{ ...entry, snapshots: [listed] }], after: atSend } });
+    const image = { id: 'a1', mime: 'image/jpeg' as const, dataUrl: 'data:image/jpeg;base64,AAAA' };
+    t.playStore.set('actionAttachments', { t1: [image] });
+    t.viewStore.set('pendingAttachments', [{ ...image, id: 'waiting' }]);
+    // The player reads an older turn when they reopen.
+    t.viewStore.set('userPage', 1);
 
-    t.actions.handleRegenerate();
+    // Chat regenerates the latest turn, whichever turn is viewed.
+    t.actions.handleRegenerate(2);
 
     expect(t.sent).toEqual([]);
     expect(t.deferred).toEqual([]);
@@ -181,6 +190,8 @@ describe('regenerate', () => {
     expect(t.playStore.get('actionList')).toEqual([{ ...entry, snapshots: [listed] }]);
     expect(t.playStore.get('sentActions')).toEqual({});
     expect(t.viewStore.get('playerInput')).toBe('look');
+    expect(t.viewStore.get('pendingAttachments')).toEqual([image]);
+    expect(t.viewStore.get('userPage')).toBeNull();
     expect(t.effects).toContain('cancelSceneImage');
   });
 });

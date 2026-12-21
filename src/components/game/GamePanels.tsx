@@ -21,7 +21,7 @@ import { useSentenceHighlight } from '@/lib/useSentenceHighlight';
 import { usePresence } from '@/lib/usePresence';
 import { numbered, type EntityPresence } from '@/lib/presence';
 import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
-import { listCounts, mergingClockFrom } from '@/lib/actionList';
+import { mergingClockFrom, sendsEmptyBox } from '@/lib/actionList';
 import { useInventorySettle } from './useInventorySettle';
 import { useAllEntities } from '@/lib/useAllEntities';
 import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
@@ -745,7 +745,7 @@ export const MiddlePanelBody = ({
   });
   const chatLayout = useNarrationLayout() === 'chat';
   // Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32).
-  const emptySendHeld = actionList.length > 0 && !(!chatLayout && thinkingMode === 'off' && listCounts(actionList).shown > 0);
+  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, thinkingMode);
   // The narration fades out above the status strip while it shows.
   const statusShowing = Boolean(progressBar);
   const narrationFade = statusShowing ? NARRATION_FADE_UNDER_STRIP : NARRATION_FADE;
@@ -1277,7 +1277,7 @@ export const MiddlePanelBody = ({
             )}
           </div>
           <div className={cn('flex flex-col gap-2', attachDragOver && 'rounded-md ring-2 ring-inset ring-ring')} {...intakeProps}>
-            {!chatLayout && <ActionTray />}
+            <ActionTray />
             {imageAttachments && (
               <AttachmentThumbs
                 attachments={pendingAttachments}
