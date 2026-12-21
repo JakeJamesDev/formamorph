@@ -27,6 +27,7 @@ import {
 import {
   STORE_TARGETS, applyBackup, optimizes, type CategoryPlan, type RestoreCounts, type RestoreRequest, type StoreTarget,
 } from '@/lib/backupRestore';
+import { restartBackupReminder } from '@/lib/backupReminder';
 import { backupAction, isLeftOut, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
 
 // Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`,
@@ -143,5 +144,9 @@ export const restoreBackup = (request: RestoreRequest, onProgress?: (done: numbe
  */
 export async function saveBackup(selection: BackupSelection): Promise<void> {
   const exportedAt = new Date().toISOString();
-  downloadBlob(await buildBackupInWorker(selection, exportedAt), `formamorph-backup-${exportedAt.slice(0, 10)}.json.gz`);
+  const file = await buildBackupInWorker(selection, exportedAt);
+  // Not awaited: Android's picker can stay open for as long as the player likes.
+  void downloadBlob(file, `formamorph-backup-${exportedAt.slice(0, 10)}.json.gz`).then((saved) => {
+    if (saved) restartBackupReminder();
+  });
 }

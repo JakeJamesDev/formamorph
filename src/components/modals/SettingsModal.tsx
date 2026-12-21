@@ -13,7 +13,7 @@ import { SurfaceTab } from '@/components/ui/surface';
 import { findTargetRow, routeText, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { BackupRestoreButtons, type BackupStart } from '@/components/menu/BackupRestoreDialog';
 import { AutoBackupRows } from '@/components/modals/AutoBackupRows';
-import { getAutoBackup, useAutoBackupsKeptOnClose } from '@/lib/autoBackup/appAutoBackup';
+import { useAutoBackupsKeptOnClose } from '@/lib/autoBackup/appAutoBackup';
 import { useLanding } from '@/lib/surface/useLanding';
 import { ToolsTab } from '@/components/modals/ToolsTab';
 import { EMPTY_TOOLS_VIEW, TOOL_EDIT_TABS, type ToolsView } from '@/components/modals/toolsView';
@@ -629,7 +629,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   useEffect(() => { if (isOpen) setAutosaveSlotsAtOpen(autosaveSlots); }, [isOpen]);
   // Auto Backups Kept works the same way, and its files go when Settings closes.
   const autoBackupsKeptAtOpen = useAutoBackupsKeptOnClose(isOpen, autoBackupsKept);
-  const autoBackups = getAutoBackup() !== null;
   const themeState = useTheme();
   const desktop = isDesktop();
   const [connectionGuideOpen, setConnectionGuideOpen] = useState(false);
@@ -2267,7 +2266,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                 <DownloadsSection />
               </div>
 
-              {(onOpenBackup || autoBackups) && (
               <Section title={t(($) => $.settings.settingsModal.backupTitle)}>
               {onOpenBackup && (
               <Row {...rowCopy('backupRestore')}>
@@ -2276,7 +2274,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               )}
               <AutoBackupRows kept={autoBackupsKept} keptAtOpen={autoBackupsKeptAtOpen} onChange={setAutoBackupsKept} />
               </Section>
-              )}
 
               <Section title={t(($) => $.settings.settingsModal.savesTitle)}>
               <CheckRow

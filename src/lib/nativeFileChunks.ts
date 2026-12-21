@@ -4,7 +4,8 @@ import { i18n } from '@/i18n/instance';
 import { atCaller } from '@/lib/callerStack';
 
 interface FileExportPlugin {
-  save(options: { uri: string; filename: string; mimeType: string }): Promise<void>;
+  /** `saved` is false when the player cancels the picker. */
+  save(options: { uri: string; filename: string; mimeType: string }): Promise<{ saved: boolean }>;
   /** The device's `Build.VERSION.SDK_INT`. */
   sdkInt(): Promise<{ sdkInt: number }>;
 }

@@ -31,16 +31,17 @@ async function stageFile(blob: Blob, path: string): Promise<string> {
   return uri as string;
 }
 
-/** Stage each export separately while the native Save As picker is open. */
-async function saveFile(blob: Blob, filename: string): Promise<void> {
+/** Stage each export separately while the native Save As picker is open. False when the player cancels the picker. */
+async function saveFile(blob: Blob, filename: string): Promise<boolean> {
   // eslint-disable-next-line i18next/no-literal-string -- cache path, not text
   const path = `exports/${randomUUID()}`;
   try {
-    await FileExport.save({
+    const { saved } = await FileExport.save({
       uri: await stageFile(blob, path),
       filename: filename.replace(/[/\\]/g, '-'),
       mimeType: blob.type || 'application/octet-stream',
     });
+    return saved;
   } finally {
     await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch((error: unknown) => {
       console.warn('Could not remove the temporary export:', error);
@@ -48,17 +49,21 @@ async function saveFile(blob: Blob, filename: string): Promise<void> {
   }
 }
 
-/** Save a file through Android's Save As picker or a browser download. */
-export function downloadBlob(blob: Blob, filename: string): void {
+/**
+ * Save a file through Android's Save As picker or a browser download. Never rejects: resolves with false when the
+ * player cancels the picker or the save fails. A browser download counts as saved once it starts.
+ */
+export function downloadBlob(blob: Blob, filename: string): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
-    saveFile(blob, filename).catch((error: unknown) => {
+    return saveFile(blob, filename).catch((error: unknown) => {
       // The plugin's own text names its internals, so the headline is ours and Error Details keeps the reason.
       console.error('Failed to save an export:', error);
       toastError(error, { headline: i18n.t(($) => $.game.downloadBlob.couldNotSave, { filename }) });
+      return false;
     });
-    return;
   }
   const href = URL.createObjectURL(blob);
   downloadUrl(href, filename);
   URL.revokeObjectURL(href);
+  return Promise.resolve(true);
 }

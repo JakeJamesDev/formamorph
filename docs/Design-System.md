@@ -3374,6 +3374,7 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | Show rule and placement | `useDueTranslationNotice`, `TranslationNoticeHost` in the same file |
 | Slot above the bottom controls | [`menuCornerSlot.ts`](../src/lib/menuCornerSlot.ts) |
 | Tour wait | `useTutorialNoteWaiting` in [`tutorials.ts`](../src/lib/tutorials.ts) |
+| Second card in the same place | [`BackupReminder`](../src/components/menu/BackupReminder.tsx): icon, title, one paragraph, then a ghost and a primary button. It never shows in a launch that shows this notice, so a second click on **Got It** hits nothing. |
 
 ### Responsive behavior
 
@@ -3381,7 +3382,7 @@ The card keeps `w-80` and shrinks to the screen width less `2rem` on mobile.
 
 ### State reference
 
-Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language.
+Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language. `#dev?view=mainMenu&modal=backupReminder` shows the backup reminder, and `&tab=app` shows its Android 10 text.
 
 | State | Card shows |
 |---|---|

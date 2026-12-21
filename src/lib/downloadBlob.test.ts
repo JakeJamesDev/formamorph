@@ -31,7 +31,7 @@ beforeEach(() => {
   bridge.native = true;
   bridge.write.mockImplementation(({ path }: { path: string }) => Promise.resolve({ uri: `file:///cache/${path}` }));
   bridge.append.mockResolvedValue(undefined);
-  bridge.save.mockResolvedValue(undefined);
+  bridge.save.mockResolvedValue({ saved: true });
   bridge.remove.mockResolvedValue(undefined);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -108,7 +108,7 @@ describe('downloadBlob', () => {
 
   it('keeps overlapping exports separate and retains bytes until the picker finishes', async () => {
     let finish: () => void = () => {};
-    bridge.save.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    bridge.save.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ saved: true }); }));
     downloadBlob(new Blob(['first']), 'same.json');
     await vi.waitFor(() => expect(bridge.save).toHaveBeenCalledOnce());
     expect(bridge.remove).not.toHaveBeenCalled();
@@ -123,15 +123,16 @@ describe('downloadBlob', () => {
     await vi.waitFor(() => expect(bridge.remove).toHaveBeenCalledTimes(2));
   });
 
-  it('cleans up quietly when the native picker resolves a cancellation', async () => {
-    downloadBlob(new Blob(['{}']), 'world.json');
-    await exported();
+  it('cleans up quietly when the player cancels the native picker, and says nothing was saved', async () => {
+    bridge.save.mockResolvedValue({ saved: false });
+    expect(await downloadBlob(new Blob(['{}']), 'world.json')).toBe(false);
+    expect(bridge.remove).toHaveBeenCalledOnce();
     expect(bridge.toast).not.toHaveBeenCalled();
   });
 
   it('reports native write failures and still cleans up', async () => {
     bridge.save.mockRejectedValue(new Error('Provider denied writing'));
-    downloadBlob(new Blob(['{}']), 'world.json');
+    expect(await downloadBlob(new Blob(['{}']), 'world.json')).toBe(false);
     await vi.waitFor(() => expect(toastTexts(bridge.toast)).toEqual(['Could not save world.json.View Details →']));
     expect(bridge.remove).toHaveBeenCalledOnce();
   });

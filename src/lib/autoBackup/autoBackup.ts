@@ -42,6 +42,8 @@ const textOf = (error: unknown): string => (error instanceof Error ? error.messa
 export interface AutoBackupState {
   /** The backup folder, null until it is known. */
   folder: string | null;
+  /** Whether the folder outlives an uninstall, as the target reports it. Absent until it is known. */
+  kind?: 'shared' | 'app';
   /** This install's backups, oldest first. Null until the folder has been read. */
   backups: readonly BackupFile[] | null;
   /** The held backup's name, which rotation never deletes. Null when none is held or the folder is not read yet. */
@@ -130,8 +132,8 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
 
   /** Read this install's backups, oldest first, and its marks. */
   const readOwn = async () => {
-    const { folder, installId } = await target.info();
-    set({ folder });
+    const { folder, installId, kind } = await target.info();
+    set({ folder, kind });
     const backups = ownBackups(await target.list(), installId);
     const marks = await target.marks();
     set({ backups, held: heldIn(marks, backups) });

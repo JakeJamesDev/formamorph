@@ -85,9 +85,21 @@ describe('Auto Backups Kept in Settings', () => {
     expect(screen.queryByText('Backup & Restore')).not.toBeInTheDocument();
   });
 
-  it('hides where the platform makes no auto backups', () => {
+  it('is the reminder checkbox on the web: Off stores 0, on stores the default count, any count reads as on', () => {
+    localStorage.setItem('FORMAMORPH_autoBackupsKept', '7');
     render(app(true));
-    expect(screen.queryByRole('group', { name: 'Backup' })).not.toBeInTheDocument();
+    const checkbox = screen.getByRole('checkbox', { name: 'Backup Reminder' });
+    expect(checkbox).toBeChecked();
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(localStorage.getItem('FORMAMORPH_autoBackupsKept')).toBe('0');
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(localStorage.getItem('FORMAMORPH_autoBackupsKept')).toBe('2');
+    expect(document.getElementById('autoBackupsKept')).toBeNull();
+    expect(screen.queryByText(/^Backup folder: /)).not.toBeInTheDocument();
+    expect(screen.queryByText('No auto backups yet')).not.toBeInTheDocument();
+    expect(screen.queryByText(/when you close Settings/)).not.toBeInTheDocument();
   });
 
   it('waits for the bundled worlds before it reads or writes', async () => {

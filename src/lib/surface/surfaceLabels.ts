@@ -103,6 +103,7 @@ const ENTRIES: [string, string][] = [
   ['credits', 'Credits'],
   ['profileMerge', 'Merge Your Other Data'],
   ['translationNotice', 'New Translation'],
+  ['backupReminder', 'Backup Reminder'],
   ['usernameRename', 'Choose a New Username'],
   ['profile', 'User Profile'],
   ['deleteAccount', 'Delete Account'],

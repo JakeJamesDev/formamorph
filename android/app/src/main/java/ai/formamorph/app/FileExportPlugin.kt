@@ -60,7 +60,7 @@ class FileExportPlugin : Plugin() {
         }
         if (result.resultCode != Activity.RESULT_OK) {
             saving.set(false)
-            call.resolve()
+            call.resolve(JSObject().put("saved", false))
             return
         }
         try {
@@ -71,7 +71,7 @@ class FileExportPlugin : Plugin() {
                     val output = context.contentResolver.openOutputStream(uri, "wt")
                         ?: throw java.io.IOException("Could not open export destination")
                     output.use { ExportFiles.copy(file, it) }
-                    call.resolve()
+                    call.resolve(JSObject().put("saved", true))
                 } catch (error: Exception) {
                     call.reject("Could not save the file", error)
                 } finally {

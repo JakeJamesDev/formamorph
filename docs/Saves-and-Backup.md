@@ -73,6 +73,19 @@ The desktop app and the Android app back up your data on their own. When you sta
 
 To get your data back, restore an auto backup as you would any backup file. See [How to Restore a Backup](#how-to-restore-a-backup).
 
+## Backup Reminder
+<!-- keywords: remind, weekly, every week, nag, popup, card, dismiss, snooze, stop asking, turn off reminder, web version, browser, itch, download a copy -->
+<!-- route: backupReminder -->
+
+The web version can't make auto backups, so a card on the main menu reminds you to download a backup. On Android 10 and older, it reminds you too, because an uninstall deletes your auto backups.
+
+- The card shows 7 days after your last backup. If you haven't made one, it shows 7 days after you first start the app.
+- **Back Up** opens [the Backup & Restore dialog](#the-backup--restore-dialog). The card goes away once you save a backup.
+- **Remind Me in 7 Days** hides the card for 7 days.
+- The card doesn't show during a game, or while you have nothing to back up.
+- To stop the reminder in the web version, turn off [**Backup Reminder**](Settings#backup) in **Settings** > **Data**.
+- To stop it on Android 10 and older, set [**Auto Backups Kept**](Settings#backup) to **Off**. That also stops auto backups.
+
 ## How to Restore a Backup
 <!-- keywords: recover, bring back, get back, import, reinstall, new device, lost data, migrate, load archive, everything gone, wiped, merge, duplicates, disappeared, old computer, put back -->
 <!-- route: settings.data#start-restore -->

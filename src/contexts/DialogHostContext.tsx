@@ -39,6 +39,7 @@ import { toastFeedbackNotify } from '@/lib/feedbackToast';
 import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
 import { FirstRunStep } from '@/components/FirstRunStep';
 import { EventAckModal } from '@/components/events/EventAckModal';
+import { BackupReminderHost } from '@/components/menu/BackupReminder';
 import { CudaNoticeHost } from '@/components/menu/CudaNotice';
 import { TranslationNoticeHost, useDueTranslationNotice } from '@/components/menu/TranslationNotice';
 import { ProfileMergeHost } from '@/components/menu/ProfileMergeHost';
@@ -149,6 +150,10 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   const { settingsRequest, clearSettingsRequest, surfaceRequest, clearSurfaceRequest } = settings;
   const devRoute = useDevRoute();
   const translationNotice = useDueTranslationNotice();
+  // A launch that owes the translation notice shows no backup reminder: a second click on
+  // Got It would hit its buttons.
+  const [translationOwed, setTranslationOwed] = useState(false);
+  if (COMMUNITY_ENABLED && translationNotice && !translationOwed) setTranslationOwed(true);
 
   // --- Settings ------------------------------------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -434,6 +439,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             <CudaNoticeHost held={startup.cudaHeld || !!translationNotice} />
           </>
         )}
+        <BackupReminderHost held={startup.cudaHeld || translationOwed} onBackUp={() => openBackup({ kind: 'backup' })} />
         <FeedbackHubDialog
           open={feedbackOpen}
           onOpenChange={setFeedbackOpen}

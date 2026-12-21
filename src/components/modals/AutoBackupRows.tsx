@@ -1,11 +1,11 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { HeldLine, Row, ValueSlider } from '@/components/SettingsRows';
+import { CheckRow, HeldLine, Row, ValueSlider } from '@/components/SettingsRows';
 import { FieldError, Hint } from '@/components/ui/typography';
-import { MAX_AUTO_BACKUPS_KEPT } from '@/contexts/settingsDefaults';
+import { DEFAULT_AUTO_BACKUPS_KEPT, MAX_AUTO_BACKUPS_KEPT } from '@/contexts/settingsDefaults';
 import { formatDate } from '@/i18n/formatLocale';
 import { backupsToDelete, type AutoBackupState, type BackupFailure } from '@/lib/autoBackup/autoBackup';
-import { backupFailureKind, useAutoBackupState } from '@/lib/autoBackup/appAutoBackup';
+import { backupFailureKind, useAutoBackupState, useBackupReminderPlace } from '@/lib/autoBackup/appAutoBackup';
 import { rowCopy } from './settingsRowCopy';
 
 const SLIDER_ID = 'autoBackupsKept';
@@ -46,17 +46,28 @@ function Status({ state }: { state: AutoBackupState }) {
 }
 
 /**
- * How many auto backups to keep, and how the last one went. Shows only where this platform makes them.
+ * How many auto backups to keep, and how the last one went. The web makes none, so there the same
+ * setting is the backup reminder's checkbox: any count is on.
  * `keptAtOpen` is the count when Settings opened: a lower one deletes files once Settings closes.
  */
 export function AutoBackupRows({ kept, keptAtOpen, onChange }: { kept: number; keptAtOpen: number; onChange: (kept: number) => void }) {
   const { t } = useTranslation('settings');
   const state = useAutoBackupState();
-  if (!state) return null;
-  const deleted = kept < keptAtOpen ? backupsToDelete(state.backups ?? [], kept, undefined, state.held).length : 0;
+  const reminderPlace = useBackupReminderPlace();
+  if (reminderPlace === 'browser') {
+    return (
+      <CheckRow
+        htmlFor="backupReminder"
+        checked={kept > 0}
+        onChange={(on) => onChange(on ? DEFAULT_AUTO_BACKUPS_KEPT : 0)}
+        {...rowCopy('backupReminder')}
+      />
+    );
+  }
+  const deleted = state && kept < keptAtOpen ? backupsToDelete(state.backups ?? [], kept, undefined, state.held).length : 0;
   return (
     <>
-      <Row htmlFor={SLIDER_ID} {...rowCopy('autoBackupsKept')}>
+      <Row htmlFor={SLIDER_ID} {...rowCopy(reminderPlace === 'app' ? 'autoBackupsKeptWithReminder' : 'autoBackupsKept')}>
         <div className="grid gap-1">
           <ValueSlider
             id={SLIDER_ID}
@@ -70,7 +81,7 @@ export function AutoBackupRows({ kept, keptAtOpen, onChange }: { kept: number; k
           {deleted > 0 && <FieldError role="status">{t(($) => $.settings.autoBackup.deletesOnClose, { count: deleted })}</FieldError>}
         </div>
       </Row>
-      <Row><Status state={state} /></Row>
+      {state && <Row><Status state={state} /></Row>}
     </>
   );
 }

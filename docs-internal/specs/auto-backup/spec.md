@@ -9,7 +9,7 @@ Some players report that their library disappeared: worlds, saves, library entit
 
 Likely causes on web and in the Android webview:
 
-- The app never asks the browser to keep its storage (`navigator.storage.persist()` has no call in `src/` at 2026-12-20). Best-effort storage can be evicted under disk pressure, and Safari clears it after a week without a visit.
+- The app asks the browser to keep its storage at startup (`navigator.storage.persist()`, since v2.4.0), but the browser can refuse. Best-effort storage can be evicted under disk pressure, and Safari clears it after a week without a visit.
 - Library data lives in one origin's IndexedDB. Anything that clears that origin clears everything. An itch upload that changes the origin orphans the old data.
 
 ## Solution
@@ -32,7 +32,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 | # | Ruling |
 |---|---|
 | Q1 | Auto backup covers desktop, Android and web. |
-| Q2 | This effort calls `navigator.storage.persist()`. |
+| Q2 | The app calls `navigator.storage.persist()`. *(Already met: the call has shipped since v2.4.0.)* |
 | Q3 | A backup runs at startup when the newest is over 24 hours old, and after library changes (Q14). |
 | Q4 | The player keeps 2 backups by default; the slider goes up to 7. |
 | Q5 | An auto backup holds what a manual backup holds, except bundled worlds the player has not changed. Manual backups keep them. *(Reopened: bundled worlds add about 230 MB gzipped to every backup and reload on their own.)* |
@@ -45,7 +45,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 | Q12 | Web keeps no automatic copy; it gets `persist()` and a download reminder. |
 | Q13 | Auto backups are listed in Backup & Restore. An empty library at startup offers to restore one. No Open Folder button. |
 | Q14 | A library write schedules a backup after 10 quiet minutes, or once changes have waited 60 minutes, at most once per hour. *(Reopened: every turn writes a save, so 10 quiet minutes never occur during play.)* |
-| Q15 | Web reminds every 7 days; Off on the slider turns the reminder off; dismissing snoozes 7 days. |
+| Q15 | Web reminds every 7 days; Off turns the reminder off; dismissing snoozes 7 days. *(Reopened: web shows an on/off switch, since every count does the same there.)* |
 | Q16 | A failure shows one toast per failure streak, plus a status line with the last success and the last error. |
 | Q17 | The slider and status line live in Settings > Data, in the Backup section. |
 | Q18 | Android 10 and older write to app storage with no permission prompt, and also get the 7-day download reminder. *(Reopened: app storage dies on uninstall and Clear data.)* |
@@ -147,15 +147,18 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 ### Startup
 
-- At startup, the app calls `navigator.storage.persist()` where the API exists.
+- At startup, the app calls `navigator.storage.persist()` where the API exists. This call already existed before the effort.
 - An empty library at startup with at least one listed backup opens an offer to restore the newest. Accepting opens Backup & Restore on that backup's restore list. Declining closes it for this launch; the hold keeps the backup.
-- An empty library at startup, with or without backups, seeds the shipped Avatars again. Their seeding is one-shot behind a `localStorage` flag, so a wipe of IndexedDB alone would lose them for good, and backups leave them out. (Ruled 2026-12-21. A player who emptied the library on purpose gets them back too.)
+- An empty library at startup, with or without backups, seeds the shipped Avatars again. Their seeding is one-shot behind a `localStorage` flag, so a wipe of IndexedDB alone would lose them for good, and backups leave them out. (Ruled 2026-12-21. A player who emptied the library on purpose gets them back too.) The check runs once per launch, on every platform.
+- "Empty" here is stricter than "nothing to write": no stored row except unchanged bundled worlds and bundled Avatars, so a Supporter copy counts as content. An unreadable row counts as content for the seeding but not for the offer. If a store cannot be read, there is no offer and no seeding.
+- Order: intro, age gate, the launcher's merge offer, the restore offer, then the other startup steps. A merge means no restore offer in that launch. A failed check continues without the offer.
+- The offer counts every install's backups and shows with the setting at Off too. If the newest backup cannot be read, the player sees why and gets the list.
 
 ### Settings > Data
 
 - One setting: the number of auto backups to keep, Off or 1 to 7, default 2. Its default lives in the settings defaults. It is device-local and never exported.
 - The Backup section of the Data tab gets the slider and a status line: the resolved backup folder path, the last backup time and, after a failure, the last error. Both show in play too; only the Backup & Restore buttons stay on the main menu. Each platform shows them once its ticket gives them something to drive.
-- On web and on Android 10 and older, the same setting drives the reminder: Off turns it off, any count turns it on.
+- On web and on Android 10 and older, the same setting drives the reminder: Off turns it off, any count turns it on. Web shows it as a "Backup Reminder" switch, where On stores the default count. Android 10 and older show the slider.
 
 ### Download reminder (web, Android 10 and older)
 
@@ -164,7 +167,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 ### Backup & Restore dialog
 
-- The restore side lists the auto backups from the target, newest first, with date and size, beside the file picker. Picking one runs the same index-and-choose flow as a picked file.
+- The restore side lists the auto backups from the target, newest first, with date and size, beside the file picker. Picking one runs the same index-and-choose flow as a picked file. On desktop and Android, Restore opens this list with a "Choose a File" button and the folder hint. Web opens the file picker directly. Android 10 and older show no folder, since a file picker cannot reach app storage.
 - The file picker accepts `.json.gz` and gzip MIME types as well as `.json`.
 
 ## Testing Decisions

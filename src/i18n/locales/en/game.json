@@ -2155,6 +2155,14 @@
     "notNow": "Not Now",
     "download": "Download"
   },
+  "backupReminder": {
+    "region": "Backup Reminder",
+    "title": "Back Up Your Data",
+    "bodyBrowser": "Your browser can clear your worlds and saves. Download a backup to keep a copy of them.",
+    "bodyApp": "Uninstalling the app deletes your worlds, your saves and their auto backups. Save a backup file to keep a copy.",
+    "remindLater": "Remind Me in 7 Days",
+    "backUp": "Back Up"
+  },
   "translationNotice": {
     "region": "New Translation",
     "title": "{{language}} Translation (WIP)",

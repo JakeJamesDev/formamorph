@@ -98,6 +98,16 @@ export function useAutoBackupState(): AutoBackupState | null {
   return useSyncExternalStore<AutoBackupState | null>(autoBackup?.subscribe ?? noSubscription, autoBackup?.getState ?? noState);
 }
 
+/** Where the player's data is kept when no auto backup outlives it: a browser, or an app that deletes its backups with it. */
+export type BackupReminderPlace = 'browser' | 'app';
+
+/** Where the download reminder applies on this platform. Null where auto backups outlive the app, and until that is known. */
+export function useBackupReminderPlace(): BackupReminderPlace | null {
+  const state = useAutoBackupState();
+  if (!state) return 'browser';
+  return state.kind === 'app' ? 'app' : null;
+}
+
 /** Applies the count the player left each time Settings closes. Returns the count Settings opened with. */
 export function useAutoBackupsKeptOnClose(isOpen: boolean, kept: number): number {
   const [keptAtOpen, setKeptAtOpen] = useState(kept);

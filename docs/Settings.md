@@ -320,6 +320,10 @@ While something downloads, you can see its progress from the main menu and from 
 
 Below the slider, you see the backup folder, such as `Documents\Formamorph\Backups`, and the date of your last auto backup. If a backup failed, or an old one couldn't be deleted, you see that too.
 
+On Android 10 and older, **Off** also stops the [backup reminder](Saves-and-Backup#backup-reminder).
+
+**Backup Reminder** takes its place in the web version, which can't make auto backups. It reminds you every 7 days to download a backup. It's on by default. See [Backup Reminder](Saves-and-Backup#backup-reminder).
+
 ### Saves
 
 **Autosave** saves after every turn, named by turn. It never changes your own saves.

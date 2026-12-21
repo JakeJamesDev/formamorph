@@ -21,6 +21,7 @@ export const UNREPORTED_SURFACES: Partial<Record<SurfaceId, string>> = {
   likePrompt: IN_GAME_CARD,
   storyCard: IN_GAME_CARD,
   translationNotice: MENU_CARD,
+  backupReminder: MENU_CARD,
 };
 
 /** A prop or call that names a surface: a quoted literal, or an expression in braces. */
