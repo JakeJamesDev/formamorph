@@ -10,7 +10,7 @@ Model rationale: No named risk: 02 settles the concurrency, 03 builds the questi
 
 - [ ] The failing test comes first for spec problem 3 (a second, unlinked item).
 - [ ] A file that names a listing the library does not hold becomes an item that follows that listing. It is not shown as the player's own work.
-- [ ] A file with the same content links to the held item and asks nothing.
+- [ ] A file with the same content links to the held item and asks nothing. This includes a card whose portrait is generated art.
 - [ ] A file that differs asks first, also when the held copy has no edits. Yes replaces the library item and links the world's copy to it.
 - [ ] When the item is the player's own and this world already holds a linked copy, the question adds the extra line.
 - [ ] The library is written only after Connect World References is confirmed. Cancel at the question or at that step leaves the library, the Avatar library and the world as they were.

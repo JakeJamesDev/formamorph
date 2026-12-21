@@ -1,5 +1,6 @@
 import { cachedConnection, getAllReadable, promisifyRequest, transactionDone, withLiveConnection, writeAfterRead, type CachedConnection } from '@/lib/idb';
 import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
+import { libraryRevision } from '@/lib/linkedContent';
 import { isHiddenCopy } from '@/lib/supporterCopyVisibility';
 import type { CommunityLink, LibraryDetails, LibrarySupporterCopyMarker } from '@/types';
 
@@ -17,6 +18,17 @@ export interface StoredRecord<T> extends CommunityLink {
   libraryDetails?: LibraryDetails;
   /** Local-only: set when the item was saved from a Supporter Copy. Once set it never clears. */
   supporterCopy?: LibrarySupporterCopyMarker;
+}
+
+/** A guarded write's record. A name or payload left out keeps the stored one. */
+export type GuardedRecord<T> = Omit<StoredRecord<T>, 'name' | 'data'> & Partial<Pick<StoredRecord<T>, 'name' | 'data'>>;
+
+/** What must still be true in the transaction that writes. */
+export interface WriteGuard {
+  /** The stored record must be at one of these revisions. */
+  revisions: readonly string[];
+  /** Set when the record may be new: none stored under its id, and no visible one that follows `sourceId`. */
+  absent?: { sourceId?: string };
 }
 
 /** The grid row of a record this app cannot read: record-level fields only, nothing read from its content. */
@@ -157,30 +169,73 @@ export class LibraryStore<T, M> {
     }
     await this.withStore('readwrite', (store) => {
       const read = store.get(record.id) as IDBRequest<StoredRecord<T> | undefined>;
-      return writeAfterRead(store.transaction, read, (existing) => {
-        store.put({
-          id: record.id,
-          name: record.name,
-          data: this.stamp(record.data),
-          libraryDetails: record.libraryDetails ?? existing?.libraryDetails,
-          // Read-merged and never cleared, so an editor save or a plain re-save can't unmark the item.
-          supporterCopy: existing?.supporterCopy ?? record.supporterCopy,
-          createdAt: existing?.createdAt ?? record.createdAt ?? new Date().toISOString(),
-          lastAccessed: new Date().toISOString(),
-          // Community link (publish/download): read-merged so an editor save that passes only id/name/data
-          // keeps it. `??`, not `||`: a download's `dirty: false` must win over an existing `true`.
-          sourceId: record.sourceId ?? existing?.sourceId,
-          dirty: record.dirty ?? existing?.dirty,
-          editedAt: record.editedAt ?? existing?.editedAt,
-          downloadedAt: record.downloadedAt ?? existing?.downloadedAt,
-          sourceUpdatedAt: record.sourceUpdatedAt ?? existing?.sourceUpdatedAt,
-          sourceAuthorId: record.sourceAuthorId ?? existing?.sourceAuthorId,
-          sourceAuthorName: record.sourceAuthorName ?? existing?.sourceAuthorName,
-        });
-      });
+      return writeAfterRead(store.transaction, read, (existing) => { store.put(this.merged(record, existing)); });
     });
     // A seeded copy is the bundle's, which no auto backup holds.
     if (!seeding) raiseLibraryWrite();
+  }
+
+  /**
+   * {@link store}, only while `guard` holds. The check and the write share one transaction.
+   *
+   * @returns Whether the record was written
+   */
+  async storeIf(record: GuardedRecord<T>, guard: WriteGuard): Promise<boolean> {
+    await this.ensureInitialized();
+    const listing = guard.absent?.sourceId;
+    const follows = (row: unknown): boolean => {
+      const other = row as StoredRecord<T> | undefined;
+      return other?.sourceId === listing && other?.id !== record.id && !isHiddenCopy(other?.supporterCopy);
+    };
+    // Read before the write opens: reading a record whose file is lost would abort a writing transaction.
+    const seen = new Set<IDBValidKey>();
+    if (listing !== undefined) {
+      for (const key of await this.withStore('readonly', (store) => promisifyRequest(store.getAllKeys()))) seen.add(key);
+      if ((await this.withDb((db) => getAllReadable(db, this.storeName))).some(follows)) return false;
+    }
+    const written = await this.withStore('readwrite', async (store) => {
+      const done = transactionDone(store.transaction);
+      // Awaited below; an earlier throw reports itself instead.
+      done.catch(() => {});
+      const existing = await promisifyRequest<StoredRecord<T> | undefined>(store.get(record.id));
+      let holds = !!guard.absent;
+      if (existing) holds = guard.revisions.includes(libraryRevision(existing));
+      else if (listing !== undefined) {
+        const added = (await promisifyRequest(store.getAllKeys())).filter((key) => !seen.has(key));
+        holds = !(await Promise.all(added.map((key) => promisifyRequest<unknown>(store.get(key))))).some(follows);
+      }
+      if (holds) store.put(this.merged(record, existing));
+      await done;
+      return holds;
+    });
+    if (written) raiseLibraryWrite();
+    return written;
+  }
+
+  /** The record a write stores over `existing`. */
+  private merged(record: GuardedRecord<T>, existing: StoredRecord<T> | undefined): StoredRecord<T> {
+    const name = record.name ?? existing?.name;
+    const data = record.data ? this.stamp(record.data) : existing?.data;
+    if (!name || !data || !this.isValid(data)) throw new Error(`Invalid ${this.lowerNoun}: missing required fields`);
+    return {
+      id: record.id,
+      name,
+      data,
+      libraryDetails: record.libraryDetails ?? existing?.libraryDetails,
+      // Read-merged and never cleared, so an editor save or a plain re-save can't unmark the item.
+      supporterCopy: existing?.supporterCopy ?? record.supporterCopy,
+      createdAt: existing?.createdAt ?? record.createdAt ?? new Date().toISOString(),
+      lastAccessed: new Date().toISOString(),
+      // Community link (publish/download): read-merged so an editor save that passes only id/name/data
+      // keeps it. `??`, not `||`: a download's `dirty: false` must win over an existing `true`.
+      sourceId: record.sourceId ?? existing?.sourceId,
+      dirty: record.dirty ?? existing?.dirty,
+      editedAt: record.editedAt ?? existing?.editedAt,
+      downloadedAt: record.downloadedAt ?? existing?.downloadedAt,
+      sourceUpdatedAt: record.sourceUpdatedAt ?? existing?.sourceUpdatedAt,
+      sourceAuthorId: record.sourceAuthorId ?? existing?.sourceAuthorId,
+      sourceAuthorName: record.sourceAuthorName ?? existing?.sourceAuthorName,
+    };
   }
 
   /** Remove a record from the library by `id`. */

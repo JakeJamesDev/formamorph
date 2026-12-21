@@ -13,6 +13,7 @@ import { embedEntityCard } from './entityCard';
 import { entityPublishPayload, worldPublishPayload } from './publishPayload';
 import { PUBLISH_LIMITS } from './publishLimits';
 import { saveDownloadToLibrary } from './librarySources';
+import { commitArrival, judgeArrival, type OpenArrival } from './libraryArrival';
 import { withCarriedVrm } from './entityVrmCarry';
 import type { Entity, MediaAsset, World } from '@/types';
 
@@ -233,18 +234,92 @@ describe('character card import', () => {
 });
 
 describe('entity listing download', () => {
+  const judge = (content: object, sourceId = 'listing-1') => judgeArrival('entity', content as Entity, { kind: 'listing', sourceId, name: 'Wren' });
+  const download = async (content: object, sourceId?: string) => {
+    const result = await commitArrival(await judge(content, sourceId) as OpenArrival);
+    if (result.status !== 'stored') throw new Error('the commit was stale');
+    return result;
+  };
+
   it('adds the carried Avatar to the library before storing the entity', async () => {
     const file = await asset(vrmFile('Heron'));
     const content = { id: 'author-id', name: 'Wren', vrmPick: { kind: 'library', id: 'author-record' }, vrm: { name: 'Heron', file, hash: 'h' } };
 
-    const installed = await saveDownloadToLibrary('entity', content as Entity, { sourceId: 'listing-1', name: 'Wren' });
-    await saveDownloadToLibrary('entity', content as Entity, { sourceId: 'listing-2', name: 'Wren' });
+    const installed = await download(content);
+    await download(content, 'listing-2');
 
     const ids = await libraryIds();
     expect(ids).toHaveLength(1);
-    const stored = await EntityStorageService.getEntityData(installed.libraryId);
+    const stored = await EntityStorageService.getEntityData(installed.item.id);
     expect(stored.vrmPick).toEqual({ kind: 'library', id: ids[0] });
     expect(stored).not.toHaveProperty('vrm');
+    expect(installed.content).toMatchObject({ vrmPick: { kind: 'library', id: ids[0] } });
+  });
+
+  it('reads a repeat as the same content by the Avatar file, not by the hash the listing states', async () => {
+    const carry = async (title: string) => (
+      { id: 'author-id', name: 'Wren', vrmPick: { kind: 'library', id: 'author-record' }, vrm: { name: 'Heron', file: await asset(vrmFile(title)), hash: 'h' } });
+    await download(await carry('Heron'));
+
+    expect((await judge(await carry('Heron'))).verdict).toBe('same');
+    expect((await judge(await carry('Egret'))).verdict).toBe('replaceable');
+    expect((await judge({ id: 'author-id', name: 'Wren' })).verdict).toBe('replaceable');
+  });
+
+  it('reads a held pick whose Avatar is gone as different, so its edited mark stays', async () => {
+    await EntityStorageService.storeEntity({
+      id: 'mine', name: 'Wren', data: { id: 'mine', name: 'Wren', vrmPick: { kind: 'library', id: 'gone' } }, sourceId: 'listing-1', dirty: true,
+    });
+
+    expect((await judge({ id: 'author-id', name: 'Wren' })).verdict).toBe('edited');
+  });
+
+  /** Commit content that carries an Avatar while another tab edits the item right before the write. */
+  const loseRace = async (avatar: File, usedElsewhere = false) => {
+    const arrival = await judge({ id: 'author-id', name: 'Wren', vrm: { name: 'Heron', file: await asset(avatar), hash: 'h' } });
+    const real = EntityStorageService.storeEntityIf.bind(EntityStorageService);
+    vi.spyOn(EntityStorageService, 'storeEntityIf').mockImplementationOnce(async (record, guard) => {
+      const vrmPick = usedElsewhere ? record.data?.vrmPick : undefined;
+      await EntityStorageService.storeEntity({ id: 'mine', name: 'Wren', data: { id: 'mine', name: 'Wren', vrmPick }, sourceId: 'listing-1', dirty: true, editedAt: 'T-edit' });
+      return real(record, guard);
+    });
+    return commitArrival(arrival as OpenArrival);
+  };
+
+  it('takes its Avatar back out when the item changes right before the write', async () => {
+    expect((await loseRace(vrmFile('Heron'))).status).toBe('stale');
+    expect(await libraryIds()).toEqual([]);
+  });
+
+  it('leaves the Avatar when the library already had it, or when another entity picks it', async () => {
+    const own = await addModel(vrmFile('Heron'));
+    expect((await loseRace(vrmFile('Heron'))).status).toBe('stale');
+    expect(await libraryIds()).toEqual([own.id]);
+    await EntityStorageService.deleteEntity('mine');
+
+    expect((await loseRace(vrmFile('Egret'), true)).status).toBe('stale');
+    expect(await libraryIds()).toHaveLength(2);
+  });
+
+  it('takes its Avatar back out when the write fails', async () => {
+    const arrival = await judge({ id: 'author-id', name: 'Wren', vrm: { name: 'Heron', file: await asset(vrmFile('Heron')), hash: 'h' } });
+    vi.spyOn(EntityStorageService, 'storeEntityIf').mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'));
+
+    await expect(commitArrival(arrival as OpenArrival)).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    expect(await libraryIds()).toEqual([]);
+    // One failed commit does not hold up the next.
+    expect((await commitArrival(arrival as OpenArrival)).status).toBe('stored');
+  });
+
+  it('adds no Avatar for a judgment, or for a commit the library moved past', async () => {
+    const file = await asset(vrmFile('Heron'));
+    const arrival = await judge({ id: 'author-id', name: 'Wren', vrm: { name: 'Heron', file, hash: 'h' } });
+    await EntityStorageService.storeEntity({ id: 'mine', name: 'Wren', data: { id: 'mine', name: 'Wren' }, sourceId: 'listing-1', dirty: true, editedAt: 'T-edit' });
+
+    const result = await commitArrival(arrival as OpenArrival);
+
+    expect(result.status).toBe('stale');
+    expect(await libraryIds()).toEqual([]);
   });
 });
 

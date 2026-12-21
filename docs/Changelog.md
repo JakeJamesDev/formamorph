@@ -23,6 +23,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### 🔧 Fixed
 
 - **👤 User-facing**
+  - **Community Creations:**
+    - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
   - **Importing one card over a library entity now keeps its Routines and relationships.** A file with only a changed Placeholder value now counts as different, not the same.
 
 ---

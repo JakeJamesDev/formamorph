@@ -12,6 +12,7 @@ import {
 } from '@/lib/linkedContent';
 import type { InstalledSource } from '@/lib/worldDependencies';
 import AuthService from '@/services/AuthService';
+import type { GuardedRecord, WriteGuard } from '@/services/LibraryStore';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import { withLibraryPick } from '@/lib/libraryVrm';
@@ -76,7 +77,7 @@ export function librarySourceLine(record: LibraryStamps): string {
 }
 
 /** The signed-in account's id, or undefined while nobody is signed in. */
-function currentUserId(): string | undefined {
+export function currentUserId(): string | undefined {
   return String(AuthService.getCurrentUser()?.id ?? '') || undefined;
 }
 
@@ -111,22 +112,26 @@ function summarize(kind: LibraryKind, record: LibraryStamps & { id: string; name
 
 /** How one kind reaches its own library. The two differ only in which service they go through and which
  *  extra field their picker row draws, so that difference lives here rather than at each call site. */
-const LIBRARIES: Record<LibraryKind, {
+export const LIBRARIES: Record<LibraryKind, {
   list: () => Promise<(LibraryStamps & { id: string; name: string; lockedFormat?: number })[]>;
   load: (id: string) => Promise<LinkableContent>;
   store: (record: CommunityLink & { id: string; name: string; createdAt: string; data: LinkableContent; libraryDetails?: LibraryDetails; supporterCopy?: LibrarySupporterCopyMarker }) => Promise<void>;
+  /** Write only while `guard` holds. */
+  storeIf: (record: GuardedRecord<LinkableContent>, guard: WriteGuard) => Promise<boolean>;
   row: (meta: DictionaryMetadata & EntityMetadata) => Partial<LibraryItemSummary>;
 }> = {
   dictionary: {
     list: () => DictionaryStorageService.getDictionaryMetadata(),
     load: (id) => DictionaryStorageService.getDictionaryData(id),
     store: (record) => DictionaryStorageService.storeDictionary({ ...record, data: record.data as Dictionary }),
+    storeIf: (record, guard) => DictionaryStorageService.storeDictionaryIf(record as GuardedRecord<Dictionary>, guard),
     row: (meta) => ({ entryCount: meta.entryCount }),
   },
   entity: {
     list: () => EntityStorageService.getEntityMetadata(),
     load: (id) => EntityStorageService.getEntityData(id),
     store: (record) => EntityStorageService.storeEntity({ ...record, data: record.data as Entity }),
+    storeIf: (record, guard) => EntityStorageService.storeEntityIf(record as GuardedRecord<Entity>, guard),
     row: (meta) => ({ image: meta.image ?? undefined }),
   },
 };
@@ -236,16 +241,19 @@ export interface DownloadedListing {
   authorName?: string;
 }
 
+/** A Community Creations listing as the origin of arriving content. */
+export type ListingOrigin = { kind: 'listing' } & DownloadedListing;
+
 /**
- * Store a component downloaded from the catalog as a library item that follows its listing.
+ * Store a file that names a listing as a library item that follows it. Downloads go through `libraryArrival`.
  *
- * One local copy per listing, as every other library download is: re-downloading refreshes the copy the
+ * One local copy per listing: a second import refreshes the copy the
  * player already has rather than leaving them two rows with the same name. The copy takes its own record
  * id, never the content's — a listing forked from the same ancestor as a local original carries that id
  * too, and writing there would silently replace a different item.
  *
  * @param kind - Which library the component belongs in
- * @param content - The downloaded content
+ * @param content - The file's content
  * @param listing - Where it came from
  * @returns The library item, with the revision a world copy following it holds against
  */
@@ -253,7 +261,7 @@ export async function saveDownloadToLibrary(
   kind: LibraryKind, content: LinkableContent, listing: DownloadedListing,
   libraryDetails?: LibraryDetails,
 ): Promise<InstalledSource> {
-  // Downloaded content is untyped JSON; the gate has refused any shape this app cannot read.
+  // A file's content is untyped JSON; the gate has refused any shape this app cannot read.
   const readable = withoutStamp(assertReadable(kind, content)) as unknown as LinkableContent;
   const held = (await LIBRARIES[kind].list()).find((record) => record.sourceId === listing.sourceId);
   // An edited copy is kept exactly as it is, and the world's copy follows it. Replacing it here would
@@ -276,7 +284,6 @@ export async function saveDownloadToLibrary(
     libraryDetails: libraryDetails ? { ...held?.libraryDetails, ...libraryDetails } : shared.libraryDetails,
     sourceId: listing.sourceId,
     downloadedAt: now,
-    // A fresh download is by definition unedited, which also clears the flag on a copy that was edited.
     dirty: false,
     ...(listing.sourceUpdatedAt ? { sourceUpdatedAt: listing.sourceUpdatedAt } : {}),
     ...(listing.authorId ? { sourceAuthorId: listing.authorId } : {}),

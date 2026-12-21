@@ -127,6 +127,9 @@ Derived while writing and reviewing this spec. The user saw these and approved t
 - A file that names no listing and matches nothing becomes the player's own item, as today.
 - Every content replacement writes the edit stamp, because the store never clears an old one (D4).
 - A download of the same content renews the listing stamps and keeps the revision (D4).
+- A listing download with the same content also clears the edited mark, because the copy now matches the published version. Q8 keeps the mark for files only. If the credits of an edited copy differ, a direct download writes the listing's credits, because the player said yes to the replacement. A required item or an add-on leaves that copy, its credits and its mark alone. (Ruling from ticket 02.)
+- For a listing, only the stored edited mark counts. Q11 covers files only. Every editor save and World Editor write-back sets that mark, so a download never replaces the player's unpublished edits without asking. (Ruling from ticket 02.)
+- A yes covers only the revision the player saw. If the copy changes during the fetch, the app asks again and keeps the fetched content. A "new" verdict is also checked in the write transaction. (Ruling from ticket 02.)
 - The name falls back from the content to the listing to the untitled text, on every path.
 - The newer-content gate and the credit split run inside the module.
 - The Avatar is adopted only in commit. Callers pass it on unadopted, so a canceled, skipped or kept file leaves no Avatar behind.
@@ -206,6 +209,7 @@ If one does not reproduce, record that in the ticket and drop its fix.
 **Known limits.**
 
 - A file names no author. An author who imports their own published file as a new item sees it as someone else's until they download the listing.
+- Generated art follows the app font. After a Font change, an unchanged card without a portrait reads as different.
 - While signed out, the app cannot recognize an item downloaded from the player's own listing as theirs, so Q11 does not protect it.
 
 ## Further Notes

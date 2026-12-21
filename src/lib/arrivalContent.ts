@@ -6,6 +6,8 @@ import { buildDictionaryFile, parseDictionaryFile } from '@/lib/dictionaryFile';
 import { galleryLinks } from '@/lib/entityImages';
 import { asCardPixels, buildEntityCardData, parseEntityCardData } from '@/lib/entityFile';
 import { webpPictureKey } from '@/lib/entityCard';
+import { readCarriedVrm, type PortableEntity } from '@/lib/entityVrmCarry';
+import { assetHash } from '@/lib/libraryVrm';
 import { dataUrlMime } from '@/lib/imageBytes';
 import { entityPicture } from '@/lib/entityLook';
 import { FLAT_LOSSLESS, pictureFile } from '@/lib/layeredFlatten';
@@ -15,6 +17,7 @@ import { carriedBlueprints } from '@/lib/blueprintTravel';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
 import { chipTexts, stable, type LinkableContent } from '@/lib/linkedContent';
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
+import ModelStorageService from '@/services/ModelStorageService';
 import type { Entity, Opening } from '@/types';
 
 /** A listing carries every field; a file holds what the held item would export. */
@@ -34,7 +37,7 @@ export async function sameArrivingContent(
   incoming: LinkableContent, held: LinkableContent, origin: ArrivalOrigin,
 ): Promise<boolean> {
   try {
-    if (origin.kind === 'listing') return await comparable(incoming) === await comparable(held);
+    if (origin.kind === 'listing') return await comparable(incoming) === await comparable(held, true);
     if ('entries' in held || 'entries' in incoming) {
       return 'entries' in held && await comparable(incoming) === await comparable(parseDictionaryFile(buildDictionaryFile(held)));
     }
@@ -42,14 +45,14 @@ export async function sameArrivingContent(
       withoutGeneratedArt(incoming, origin.links, origin.artPortrait),
       exportedForm(held, origin.links).then((form) => withoutGeneratedArt(form, origin.links)),
     ]);
-    return await comparable(arrived) === await comparable(exported);
+    return await comparable(arrived) === await comparable(exported, true);
   } catch (error) {
     console.error('Could not compare the arriving content:', error);
     return false;
   }
 }
 
-/** `held` as a card of it reads back. The Avatar compares as stored. */
+/** `held` as a card of it reads back, with the Avatar pick it holds. */
 async function exportedForm(held: Entity, links: ComponentFileLinks): Promise<Entity> {
   const primary = entityPicture(held);
   const file = primary && await pictureFile(primary, undefined, FLAT_LOSSLESS);
@@ -82,19 +85,34 @@ async function withoutGeneratedArt(entity: Entity, links: ComponentFileLinks, kn
   return extras.length ? { ...rest, images: extras } : rest;
 }
 
-/** One side of a compare as text: ids a carry mints are left out, and pictures lose their embedded card. */
-async function comparable(item: LinkableContent): Promise<string> {
+/**
+ * The Avatar an entity picks, by its file's hash. A commit drops an arriving pick this library lacks, so it reads
+ * as none; a held one is still the player's choice, so it matches nothing.
+ */
+async function avatarToken({ vrm, vrmPick }: PortableEntity, held: boolean): Promise<string | undefined> {
+  const carried = readCarriedVrm(vrm);
+  if (carried) return `avatar:${await assetHash(carried.file)}`; // eslint-disable-line i18next/no-literal-string -- a compare token
+  if (vrmPick?.kind !== 'library') return vrmPick?.kind;
+  const hash = (await ModelStorageService.getModelHashes()).get(vrmPick.id)?.hash;
+  if (!hash) return held ? `missing:${vrmPick.id}` : undefined; // eslint-disable-line i18next/no-literal-string -- a compare token
+  return `avatar:${hash}`; // eslint-disable-line i18next/no-literal-string -- a compare token
+}
+
+/** One side of a compare as text: ids a carry mints are left out, pictures lose their embedded card, and the Avatar
+ *  is its file's hash. `held` is the library's side. */
+async function comparable(item: LinkableContent, held = false): Promise<string> {
   if ('entries' in item) {
     const { id: _book, entries, ...book } = item;
     return JSON.stringify(stable({ ...book, entries: entries.map(({ id: _entry, ...entry }) => entry) }));
   }
-  const { id: _id, images: _images, ...rest } = item;
+  const { id: _id, images: _images, vrm: _vrm, vrmPick: _pick, ...rest } = item as PortableEntity;
+  const avatar = await avatarToken(item, held);
   const images = await Promise.all(galleryLinks(item).map(async (link) => (
     'data' in link ? { ...link, data: await pictureKey(link.data) } : link
   )));
   // Ids are replaced before the keys are sorted, so weights keyed by opening id sort alike on both sides.
   const byPosition = new Map((item.openings ?? []).map((opening, index) => [opening.id, `opening#${index}`])); // eslint-disable-line i18next/no-literal-string -- a compare token
-  return JSON.stringify(stable(withRewrittenIds({ ...rest, ...(images.length ? { images } : {}) }, byPosition)));
+  return JSON.stringify(stable(withRewrittenIds({ ...rest, ...(avatar ? { avatar } : {}), ...(images.length ? { images } : {}) }, byPosition)));
 }
 
 /** `value` with every occurrence of each old id rewritten. */

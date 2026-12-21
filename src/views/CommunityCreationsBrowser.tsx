@@ -54,12 +54,10 @@ import type { PromptLibrary, PromptListingContent } from "@/lib/promptDownload";
 import type { MascotLibrary, MascotListingContent } from "@/lib/mascotDownload";
 import { useDeviceDownload } from "@/lib/useDeviceDownload";
 import { useDownscalePrompt } from "@/lib/useDownscalePrompt";
-import EntityStorageService from "@/services/EntityStorageService";
-import DictionaryStorageService from "@/services/DictionaryStorageService";
 import ModelStorageService from "@/services/ModelStorageService";
 import { avatarListingToVrmData } from "@/lib/avatarDownload";
 import type {
-  Entity, Dictionary, EntityMetadata, DictionaryMetadata, ModelMetadata, AvatarListingContent, ServerEvent,
+  Entity, EntityMetadata, DictionaryMetadata, ModelMetadata, AvatarListingContent, ServerEvent,
 } from "@/types";
 import { EventBanner, EventBannerChips } from "@/components/events/EventBanner";
 import { useEventBanners } from "@/components/events/useEventBanners";
@@ -474,23 +472,17 @@ const CommunityCreationsBrowser = ({
 
   // Entities, dictionaries, and models download into their own libraries, one copy per listing. Worlds
   // keep the coordinator's multi-copy flow (see useLibraryDownload for why the two differ).
-  const entityDownload = useLibraryDownload<Entity>({
+  const entityDownload = useLibraryDownload({
     kind: 'entity',
     records: entities,
-    store: async (id, entity, link) => {
-      await EntityStorageService.storeEntity({ id, name: entity.name, data: entity, ...link });
-    },
     refresh: refreshEntities,
     // Offer to shrink oversized portraits before they land, as worlds do for their images.
-    onFetched: (entity) => promptEntity(entity),
+    onFetched: (entity) => promptEntity(entity as Entity),
   });
 
-  const dictionaryDownload = useLibraryDownload<Dictionary>({
+  const dictionaryDownload = useLibraryDownload({
     kind: 'dictionary',
     records: dictionaries,
-    store: async (id, book, link) => {
-      await DictionaryStorageService.storeDictionary({ id, name: book.name, data: book, ...link });
-    },
     refresh: refreshDictionaries,
   });
 
@@ -1559,7 +1551,7 @@ const CommunityCreationsBrowser = ({
           while fading out, so the name doesn't vanish mid-animation. */}
       <ConfirmDialog
         open={!!entityDownload.dirtyConfirm}
-        onOpenChange={(v) => { if (!v) entityDownload.setDirtyConfirm(null); }}
+        onOpenChange={(v) => { if (!v) entityDownload.dismissDirtyConfirm(); }}
         title={t(($) => $.shared.community.browser.replaceEntityTitle)}
         description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: entityDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={entityDownload.confirmDirtyDownload}
@@ -1567,7 +1559,7 @@ const CommunityCreationsBrowser = ({
 
       <ConfirmDialog
         open={!!dictionaryDownload.dirtyConfirm}
-        onOpenChange={(v) => { if (!v) dictionaryDownload.setDirtyConfirm(null); }}
+        onOpenChange={(v) => { if (!v) dictionaryDownload.dismissDirtyConfirm(); }}
         title={t(($) => $.shared.community.browser.replaceDictionaryTitle)}
         description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: dictionaryDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={dictionaryDownload.confirmDirtyDownload}
@@ -1575,7 +1567,7 @@ const CommunityCreationsBrowser = ({
 
       <ConfirmDialog
         open={!!promptDownload.dirtyConfirm}
-        onOpenChange={(v) => { if (!v) promptDownload.setDirtyConfirm(null); }}
+        onOpenChange={(v) => { if (!v) promptDownload.dismissDirtyConfirm(); }}
         title={t(($) => $.shared.community.browser.replacePresetTitle)}
         description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: promptDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={promptDownload.confirmDirtyDownload}
@@ -1583,7 +1575,7 @@ const CommunityCreationsBrowser = ({
 
       <ConfirmDialog
         open={!!mascotDownload.dirtyConfirm}
-        onOpenChange={(v) => { if (!v) mascotDownload.setDirtyConfirm(null); }}
+        onOpenChange={(v) => { if (!v) mascotDownload.dismissDirtyConfirm(); }}
         title={t(($) => $.shared.community.browser.replaceMascotTitle)}
         description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: mascotDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={mascotDownload.confirmDirtyDownload}

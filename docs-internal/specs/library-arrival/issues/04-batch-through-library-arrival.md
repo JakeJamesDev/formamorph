@@ -15,6 +15,7 @@ Model rationale: No named risk, and the player text below is approved. The exist
 - [ ] Version 2 of a file pack replaces version 1 when nothing was edited in between. After an editor save, that copy is kept.
 - [ ] Two files for one listing in one batch: the first is stored, the second is kept back and named. When their content is the same, the second counts as already in the library.
 - [ ] A credits-only difference updates an unedited copy's credits. It leaves an edited copy alone and counts the file as already in the library.
+- [ ] The batch reads whether a portrait is generated art before it resizes any picture, as the single-file path does since 01. A test covers a card without a portrait that is imported again with a smaller picture size.
 - [ ] One file that fails does not stop the others. A kept or skipped file leaves no Avatar behind.
 - [ ] A SillyTavern card and its lorebook import as before.
 - [ ] The old store function is gone, and nothing outside the module stores an arriving entity or dictionary that names a listing.
