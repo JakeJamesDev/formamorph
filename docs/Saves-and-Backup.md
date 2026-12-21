@@ -59,6 +59,19 @@ Each save joins the folder of its world. The dialog opens that folder, and a mes
 
 Make a backup before you update the app or move to a new device. See [What a Backup Holds](#what-a-backup-holds).
 
+## Auto Backups
+<!-- keywords: automatic, daily, scheduled, documents folder, where are my backups, lost everything, data loss, recover, crash, reinstall, disk full, background, how many, on its own, forgot to back up -->
+<!-- route: settings.data -->
+
+The desktop app backs up your data on its own. When you start it, it makes an auto backup if your last one is more than a day old.
+
+- The files go to `Documents\Formamorph\Backups`. Each name starts with `formamorph-auto-`, then has the date and time.
+- An auto backup holds the same data as a backup you make, without the default worlds you haven't changed.
+- The app keeps your last 2 auto backups. To keep more, or to turn them off, change [**Auto Backups Kept**](Settings#backup).
+- If an auto backup fails, the app tells you once and keeps the files you have. **Settings** > **Data** shows the reason.
+
+To get your data back, restore an auto backup as you would any backup file. See [How to Restore a Backup](#how-to-restore-a-backup).
+
 ## How to Restore a Backup
 <!-- keywords: recover, bring back, get back, import, reinstall, new device, lost data, migrate, load archive, everything gone, wiped, merge, duplicates, disappeared, old computer, put back -->
 <!-- route: settings.data#start-restore -->

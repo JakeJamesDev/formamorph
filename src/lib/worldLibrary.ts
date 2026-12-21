@@ -139,6 +139,10 @@ export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
   };
 }
 
+/** Whether a stored world is a bundled default that nobody has edited. */
+export const isUneditedDefault = (meta: Pick<WorldMetaRecord, 'sourceHash' | 'dirty'> | undefined): boolean =>
+  meta?.sourceHash !== undefined && !meta.dirty;
+
 /** The list fields alone, as the menu and pickers take them. */
 export function listFieldsOf(meta: WorldMetaRecord): WorldMetadata {
   const { sourceHash: _hash, linkedCopies: _copies, ...fields } = meta;

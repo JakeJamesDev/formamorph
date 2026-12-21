@@ -579,6 +579,11 @@
       "description": "Saves your data to a file, or restores it from one",
       "info": "A backup holds your worlds, saves, library entities, library dictionaries and Avatars. Make one before you update the app or move to a new device."
     },
+    "autoBackupsKept": {
+      "label": "Auto Backups Kept",
+      "description": "Keeps this many auto backups of your data, replacing the oldest",
+      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Leaves out the default worlds you haven't changed\n- **Off** stops new backups and keeps the files you have"
+    },
     "authoringTour": {
       "label": "Authoring Tour",
       "description": "Guides you through building a new world, one field at a time",
@@ -589,6 +594,18 @@
       "description": "Sends a daily count that helps decide where development time goes",
       "info": "Daily counts show how many players come back each day and month, and on which platforms and app versions. They show which platforms need the most support and whether an update keeps players or loses them.\n- Sends a random ID for this copy of the app, plus the app version and platform\n- Sends your device language\n- Sends your **AI Language** setting as a language from its list or \"other,\" never the text you type\n- The server stores a scrambled form of the ID and keeps only totals after each month\n- Sends no play data, worlds, or account details\n- Starts after you accept the adult-content warning"
     }
+  },
+  "autoBackup": {
+    "off": "Off",
+    "deletesOnClose_one": "Deletes your oldest auto backup when you close Settings",
+    "deletesOnClose_other": "Deletes your {{count, number}} oldest auto backups when you close Settings",
+    "folder": "Backup folder: {{folder}}",
+    "lastBackup": "Last auto backup: {{date}}",
+    "noBackups": "No auto backups yet",
+    "failed": "Auto backup failed on {{date}}: {{reason}}",
+    "failedDiskFull": "Auto backup failed on {{date}}: the disk is full",
+    "failedNoAccess": "Auto backup failed on {{date}}: the app can't save to this folder",
+    "failedDelete": "An old auto backup couldn't be deleted on {{date}}"
   },
   "buttons": {
     "resetSizeSpacing": "Reset Size & Spacing",

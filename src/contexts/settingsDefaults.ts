@@ -330,6 +330,10 @@ export const DEFAULT_TOOLS_ENABLED = true;
 export const DEFAULT_EDITOR_AUTO_SAVE = true;
 // The Daily Send that counts this install as active. Off sends nothing.
 export const DEFAULT_DAILY_SEND_ENABLED = true;
+// How many auto backups this install keeps. 0 is Off, which makes none.
+export const DEFAULT_AUTO_BACKUPS_KEPT = 2;
+export const MAX_AUTO_BACKUPS_KEPT = 7;
+export const clampAutoBackupsKept = (count: number) => Math.min(MAX_AUTO_BACKUPS_KEPT, Math.max(0, count));
 // Seconds the World Editor waits after the last change before an autosave. The slider spans the min and max.
 export const DEFAULT_EDITOR_AUTO_SAVE_IDLE_S = 30;
 export const MIN_EDITOR_AUTO_SAVE_IDLE_S = 10;

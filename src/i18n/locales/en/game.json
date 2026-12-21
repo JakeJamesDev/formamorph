@@ -3486,6 +3486,12 @@
     "saveFile": "That's a save file, not a dictionary.",
     "notRecognized": "This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook."
   },
+  "autoBackup": {
+    "failed": "The auto backup of your data failed.",
+    "failedDiskFull": "The auto backup of your data failed because the disk is full.",
+    "failedNoAccess": "The auto backup of your data failed because the app can't save to the backup folder.",
+    "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe."
+  },
   "backup": {
     "notJson": "Not a valid JSON file.",
     "notBackup": "This file is not a Formamorph backup.",

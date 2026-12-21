@@ -29,6 +29,7 @@ const { mergeSource, writeMarker, SOURCE_STORES } = require('./profileMerge.cjs'
 const { openSource } = require('./profileMergeSource.cjs');
 const { readFields, fillField } = require('./profileMergeModelFolder.cjs');
 const { modelSides, plannedModelsDir, sourceModelsDir } = require('./profileMergeModels.cjs');
+const { createBackupFiles, registerBackupFiles } = require('./backupFiles.cjs');
 const { samePath } = require('./samePath.cjs');
 const { corsResponse } = require('./corsShim.cjs');
 const { httpOrigin, stripOrigin } = require('./originStrip.cjs');
@@ -686,6 +687,14 @@ ipcMain.handle('llm-delete-model', async (_event, fileName) => {
   try { fs.unlinkSync(path.join(modelsDir(), projector)); } catch { /* the model has none */ }
   try { fs.unlinkSync(target); return true; } catch { return false; }
 });
+
+// Auto backups, outside the profile that a wipe takes.
+registerBackupFiles(ipcMain, createBackupFiles({
+  // eslint-disable-next-line i18next/no-literal-string -- an Electron path name
+  documentsDir: () => app.getPath('documents'),
+  userDataDir: () => app.getPath('userData'),
+  fsApi: fs.promises,
+}));
 
 // Profile merge: the renderer reads the AppData profile's records through these and writes them itself.
 let mergeReader = null;

@@ -9,10 +9,11 @@ import type { PublishBody } from './publishBody';
 import type { PublishPayload } from './publishPayload';
 import type { World } from '@/types';
 
-const client = createWorkerClient(
-  // type:'module' — required in dev, where Vite serves the worker with bare ESM imports a classic worker rejects.
-  () => new Worker(new URL('./jsonFileWorker.ts', import.meta.url), { type: 'module' }),
-);
+// type:'module' — required in dev, where Vite serves the worker with bare ESM imports a classic worker rejects.
+const createWorker = () => new Worker(new URL('./jsonFileWorker.ts', import.meta.url), { type: 'module' });
+const client = createWorkerClient(createWorker);
+/** Its own worker: a closing dialog or editor terminates the shared one, which would cut a backup off. */
+const autoBackupClient = createWorkerClient(createWorker);
 
 /** Serialize `value` to a downloadable Blob off the main thread. `space` matches `JSON.stringify`'s. */
 export const serializeJsonBlob = (
@@ -25,6 +26,10 @@ export const serializeJsonBlob = (
 /** Build the gzip backup file of the selected records off the main thread. */
 export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string): Promise<Blob> =>
   client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<Blob>;
+
+/** Write an auto backup to `sink` off the main thread. False when there is nothing to back up. */
+export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<boolean> =>
+  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink }, undefined, [sink]) as Promise<boolean>;
 
 /** Index a backup file for restore off the main thread. Rejects on a file that is not a backup. */
 export const indexBackupInWorker = (file: Blob): Promise<BackupIndex> =>

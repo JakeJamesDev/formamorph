@@ -9,7 +9,7 @@ import { assertReadable } from './contentFormat';
 import { indexBackup } from './backupIndex';
 import { backupFileError, isBackupFile } from './backupFileKind';
 import { restoreBackup, type RestoreRequest } from './backupRestore';
-import { writeBackup, type BackupSelection } from './backupWrite';
+import { writeAutoBackup, writeBackup, type BackupSelection } from './backupWrite';
 import { blobSink } from './gzip';
 
 export type JsonFileOp =
@@ -19,6 +19,7 @@ export type JsonFileOp =
   | { op: 'measure'; value: unknown }
   | { op: 'publishBody'; payload: PublishPayload; contestEventId: string | null }
   | { op: 'buildBackup'; selection: BackupSelection; exportedAt: string }
+  | { op: 'writeAutoBackup'; exportedAt: string; sink: WritableStream<Uint8Array> }
   | { op: 'indexBackup'; file: Blob }
   | { op: 'restoreBackup'; request: RestoreRequest };
 
@@ -42,6 +43,8 @@ export function runJsonFileOp(request: JsonFileOp, onProgress?: (progress: unkno
       const { sink, blob } = blobSink('application/gzip');
       return writeBackup(request.selection, request.exportedAt, sink).then(blob);
     }
+    case 'writeAutoBackup':
+      return writeAutoBackup(request.exportedAt, request.sink);
     case 'indexBackup':
       return indexBackup(request.file);
     case 'restoreBackup':

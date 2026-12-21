@@ -10,6 +10,7 @@ Model rationale: Judgment: the empty-library offer and the auto backup list are 
 
 - [ ] The restore side of Backup & Restore lists the target's auto backups, newest first, with date and size, beside the file picker. Picking one runs the same index-and-choose flow as a picked file.
 - [ ] An empty library at startup with at least one listed backup opens an offer to restore the newest. Accepting opens Backup & Restore on its restore list. Declining closes it for this launch.
+- [ ] When the app starts with an empty library, with or without backups, the shipped Avatars this build bundles seed again even though their seeded flags are set. A library with any player content never brings back a shipped Avatar the player deleted. Tests cover both cases.
 - [ ] No auto backup starts while a restore runs, and rotation never deletes the file a restore is reading.
 - [ ] The Backup & Restore hint names the backup folder, so a player after an Android reinstall can pick the file.
 - [ ] RTL tests: the list, the offer's accept and decline, and no backup during a restore.

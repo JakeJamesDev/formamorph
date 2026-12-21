@@ -1,0 +1,262 @@
+import { describe, expect, it, vi } from 'vitest';
+import { backupName, parseBackupName } from '../../../electron/backupName.cjs';
+import { DeleteFailure, createAutoBackup, type BackupFailure } from './autoBackup';
+import type { BackupTarget } from './target';
+
+const OWN = 'aaaaaaaaaaaa';
+const OTHER = 'bbbbbbbbbbbb';
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const NOW = Date.UTC(2026, 11, 20, 18, 0, 0);
+
+/** A name `days` before now. */
+const daysAgo = (days: number, installId = OWN) => backupName(installId, NOW - days * DAY);
+
+/** A folder in memory that keeps the target port's promises, with a failure to switch on. */
+function fakeFolder(names: string[]) {
+  const files = new Set(names);
+  const temps = new Set<string>();
+  const problem: { read?: Error; write?: Error; remove?: Error } = {};
+  const target: BackupTarget = {
+    info: async () => ({ folder: 'C:\\Backups', installId: OWN }),
+    list: async () => {
+      if (problem.read) throw problem.read;
+      return [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 }));
+    },
+    write: async (name, fill) => {
+      const kept = await fill(new WritableStream());
+      if (problem.write) throw problem.write;
+      if (kept) files.add(name);
+      return kept;
+    },
+    read: async () => new Blob(),
+    remove: async (name) => {
+      if (problem.remove) throw problem.remove;
+      files.delete(name);
+    },
+    clearTemps: async () => { temps.clear(); },
+  };
+  return { target, temps, problem, names: () => [...files].sort() };
+}
+
+/** One launch over `folder`. `store` outlives it, as browser storage does. */
+function launch(folder: ReturnType<typeof fakeFolder>, { hasData = true, store = { failure: null as BackupFailure | null }, clock = { now: NOW } } = {}) {
+  const toast = vi.fn();
+  const autoBackup = createAutoBackup({
+    target: folder.target,
+    build: async () => hasData,
+    now: () => clock.now,
+    failures: { read: () => store.failure, write: (failure) => { store.failure = failure; } },
+    onFirstFailure: toast,
+  });
+  return { autoBackup, toast, store, clock };
+}
+
+const written = backupName(OWN, NOW);
+
+describe('the startup backup', () => {
+  it('runs when this install has no backup', async () => {
+    const folder = fakeFolder([]);
+    const { autoBackup } = launch(folder);
+    await autoBackup.start(2);
+    expect(folder.names()).toEqual([written]);
+    expect(autoBackup.getState().backups).toMatchObject([{ name: written, time: NOW }]);
+  });
+
+  it.each([
+    ['at 24 hours', DAY, false],
+    ['past 24 hours', DAY + 1000, true],
+  ])('judges the newest backup %s old', async (_label, age, runs) => {
+    const newest = backupName(OWN, NOW - age);
+    const folder = fakeFolder([daysAgo(5), newest]);
+    await launch(folder).autoBackup.start(7);
+    expect(folder.names().includes(written)).toBe(runs);
+  });
+
+  it('runs once per launch', async () => {
+    const folder = fakeFolder([]);
+    const { autoBackup, clock } = launch(folder);
+    await autoBackup.start(7);
+    clock.now += 2 * DAY;
+    await autoBackup.start(7);
+    expect(folder.names()).toEqual([written]);
+  });
+
+  it('ignores how fresh another install’s backup is', async () => {
+    const other = backupName(OTHER, NOW - HOUR);
+    const folder = fakeFolder([other]);
+    await launch(folder).autoBackup.start(2);
+    expect(folder.names()).toEqual([written, other]);
+  });
+
+  it('is not held off by a backup from a clock that ran ahead, and keeps what it writes', async () => {
+    const ahead = [daysAgo(-30), daysAgo(-31)];
+    const folder = fakeFolder(ahead);
+    await launch(folder).autoBackup.start(2);
+    expect(folder.names()).toEqual([written, ahead[1]].sort());
+  });
+
+  it('writes and deletes nothing when there is nothing to back up', async () => {
+    const old = [daysAgo(4), daysAgo(3), daysAgo(2)];
+    const folder = fakeFolder(old);
+    const { autoBackup, toast } = launch(folder, { hasData: false });
+    await autoBackup.start(1);
+    expect(folder.names()).toEqual(old);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('deletes what an unfinished write left', async () => {
+    const folder = fakeFolder([daysAgo(0.5)]);
+    folder.temps.add('half');
+    await launch(folder).autoBackup.start(2);
+    expect(folder.temps.size).toBe(0);
+  });
+
+  it('makes and deletes no backup when Off, and still reads the folder', async () => {
+    const old = [daysAgo(4), daysAgo(3), daysAgo(2)];
+    const folder = fakeFolder(old);
+    const { autoBackup } = launch(folder);
+    await autoBackup.start(0);
+    expect(folder.names()).toEqual(old);
+    expect(autoBackup.getState()).toMatchObject({ folder: 'C:\\Backups', failure: null });
+    expect(autoBackup.getState().backups).toHaveLength(3);
+  });
+});
+
+describe('rotation', () => {
+  it('deletes the oldest backup beyond the count', async () => {
+    const folder = fakeFolder([daysAgo(3), daysAgo(2)]);
+    await launch(folder).autoBackup.start(2);
+    expect(folder.names()).toEqual([daysAgo(2), written]);
+  });
+
+  it('deletes one backup at most, however far past the count the folder is', async () => {
+    const week = [7, 6, 5, 4, 3, 2].map((days) => daysAgo(days));
+    const folder = fakeFolder(week);
+    await launch(folder).autoBackup.start(2);
+    expect(folder.names()).toEqual([...week.slice(1), written]);
+  });
+
+  it('never counts or deletes another install’s backups', async () => {
+    const others = [9, 8, 7].map((days) => daysAgo(days, OTHER));
+    const folder = fakeFolder([...others, daysAgo(2)]);
+    await launch(folder).autoBackup.start(2);
+    expect(folder.names()).toEqual([daysAgo(2), written, ...others].sort());
+  });
+
+  it('deletes nothing when the write fails', async () => {
+    const old = [daysAgo(4), daysAgo(3), daysAgo(2)];
+    const folder = fakeFolder(old);
+    folder.problem.write = new Error('ENOSPC: no space left on device, write');
+    await launch(folder).autoBackup.start(1);
+    expect(folder.names()).toEqual(old);
+  });
+});
+
+describe('the count left in Settings', () => {
+  const week = [6, 5, 4, 3, 2, 1, 0.5].map((days) => daysAgo(days));
+
+  it('trims everything past a lowered count', async () => {
+    const others = [daysAgo(9, OTHER)];
+    const folder = fakeFolder([...week, ...others]);
+    await launch(folder).autoBackup.settingsClosed(7, 2);
+    expect(folder.names()).toEqual([...week.slice(-2), ...others].sort());
+  });
+
+  it.each([
+    ['an untouched count, as after a wipe put it back to its default', 2, 2],
+    ['a raised count', 2, 5],
+    ['Off', 7, 0],
+  ])('deletes nothing for %s', async (_label, opened, kept) => {
+    const folder = fakeFolder(week);
+    await launch(folder).autoBackup.settingsClosed(opened, kept);
+    expect(folder.names()).toEqual([...week].sort());
+  });
+
+  it('backs up when Off is turned on and the last backup is old', async () => {
+    const folder = fakeFolder([daysAgo(3)]);
+    const { autoBackup } = launch(folder);
+    await autoBackup.start(0);
+    await autoBackup.settingsClosed(0, 2);
+    expect(folder.names()).toEqual([daysAgo(3), written]);
+  });
+
+  it('leaves a count turned on early to the startup pass, which waits for the bundled worlds', async () => {
+    const folder = fakeFolder([]);
+    const { autoBackup } = launch(folder);
+    await autoBackup.settingsClosed(0, 2);
+    expect(folder.names()).toEqual([]);
+    await autoBackup.start(2);
+    expect(folder.names()).toEqual([written]);
+  });
+
+  it('waits for the backup under way', async () => {
+    const folder = fakeFolder([daysAgo(3), daysAgo(2)]);
+    const { autoBackup } = launch(folder);
+    await Promise.all([autoBackup.start(7), autoBackup.settingsClosed(7, 1)]);
+    expect(folder.names()).toEqual([written]);
+  });
+});
+
+describe('a failure', () => {
+  const denied = new Error("EPERM: operation not permitted, mkdir 'C:\\Backups'");
+
+  it('toasts once for a streak that starts before any success, across restarts', async () => {
+    const folder = fakeFolder([]);
+    folder.problem.write = denied;
+    const first = launch(folder);
+    await first.autoBackup.start(2);
+    expect(first.toast).toHaveBeenCalledExactlyOnceWith(denied);
+    expect(first.autoBackup.getState().failure).toEqual({ at: NOW, message: denied.message });
+
+    const second = launch(folder, { store: first.store });
+    expect(second.autoBackup.getState().failure).not.toBeNull();
+    await second.autoBackup.start(2);
+    expect(second.toast).not.toHaveBeenCalled();
+  });
+
+  it('toasts again after a success ends the streak', async () => {
+    const folder = fakeFolder([]);
+    folder.problem.write = denied;
+    const failed = launch(folder);
+    await failed.autoBackup.start(2);
+
+    delete folder.problem.write;
+    const worked = launch(folder, { store: failed.store });
+    await worked.autoBackup.start(2);
+    expect(worked.autoBackup.getState().failure).toBeNull();
+
+    folder.problem.write = denied;
+    const failedAgain = launch(folder, { store: failed.store, clock: { now: NOW + 2 * DAY } });
+    await failedAgain.autoBackup.start(2);
+    expect(failedAgain.toast).toHaveBeenCalledOnce();
+  });
+
+  it('to read the folder is reported too', async () => {
+    const folder = fakeFolder([daysAgo(3)]);
+    folder.problem.read = denied;
+    const { autoBackup, toast } = launch(folder);
+    await autoBackup.start(1);
+    expect(toast).toHaveBeenCalledOnce();
+    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: denied.message });
+  });
+
+  it('to delete an old backup is told apart from a failed backup', async () => {
+    const folder = fakeFolder([daysAgo(4), daysAgo(3)]);
+    folder.problem.remove = denied;
+    const { autoBackup, toast } = launch(folder);
+    await autoBackup.start(1);
+    expect(folder.names()).toContain(written);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(expect.any(DeleteFailure));
+    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: denied.message, deleting: true });
+  });
+
+  it('is silent when Off', async () => {
+    const folder = fakeFolder([]);
+    folder.problem.read = denied;
+    const { autoBackup, toast } = launch(folder);
+    await autoBackup.start(0);
+    expect(toast).not.toHaveBeenCalled();
+    expect(autoBackup.getState().failure).toBeNull();
+  });
+});

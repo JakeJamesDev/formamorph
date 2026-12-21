@@ -12,6 +12,8 @@ import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
 import { SurfaceTab } from '@/components/ui/surface';
 import { findTargetRow, routeText, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { BackupRestoreButtons, type BackupStart } from '@/components/menu/BackupRestoreDialog';
+import { AutoBackupRows } from '@/components/modals/AutoBackupRows';
+import { getAutoBackup, useAutoBackupsKeptOnClose } from '@/lib/autoBackup/appAutoBackup';
 import { useLanding } from '@/lib/surface/useLanding';
 import { ToolsTab } from '@/components/modals/ToolsTab';
 import { EMPTY_TOOLS_VIEW, TOOL_EDIT_TABS, type ToolsView } from '@/components/modals/toolsView';
@@ -548,6 +550,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setAutosaveEnabled,
     autosaveSlots,
     setAutosaveSlots,
+    autoBackupsKept,
+    setAutoBackupsKept,
     editorAutoSave,
     setEditorAutoSave,
     editorAutoSaveIdleSeconds,
@@ -623,6 +627,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const [autosaveSlotsAtOpen, setAutosaveSlotsAtOpen] = useState(autosaveSlots);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- taken on open only; the edits after it are what it is compared with
   useEffect(() => { if (isOpen) setAutosaveSlotsAtOpen(autosaveSlots); }, [isOpen]);
+  // Auto Backups Kept works the same way, and its files go when Settings closes.
+  const autoBackupsKeptAtOpen = useAutoBackupsKeptOnClose(isOpen, autoBackupsKept);
+  const autoBackups = getAutoBackup() !== null;
   const themeState = useTheme();
   const desktop = isDesktop();
   const [connectionGuideOpen, setConnectionGuideOpen] = useState(false);
@@ -2260,11 +2267,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                 <DownloadsSection />
               </div>
 
-              {onOpenBackup && (
+              {(onOpenBackup || autoBackups) && (
               <Section title={t(($) => $.settings.settingsModal.backupTitle)}>
+              {onOpenBackup && (
               <Row {...rowCopy('backupRestore')}>
                 <BackupRestoreButtons onStart={onOpenBackup} backUpLabel={settingsButtons().backUp} restoreLabel={settingsButtons().restoreBackup} />
               </Row>
+              )}
+              <AutoBackupRows kept={autoBackupsKept} keptAtOpen={autoBackupsKeptAtOpen} onChange={setAutoBackupsKept} />
               </Section>
               )}
 

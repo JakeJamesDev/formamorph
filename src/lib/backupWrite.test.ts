@@ -8,10 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const catalog = vi.hoisted(() => ({ t: vi.fn(() => '') }));
 vi.mock('@/i18n/instance', () => ({ i18n: catalog }));
 
-import { writeBackup } from './backupWrite';
+import { writeAutoBackup, writeBackup } from './backupWrite';
 import { backupFileProblem, indexBackup, readBackupRecord } from './backupIndex';
 import { STORE_TARGETS } from './backupRestore';
-import { copySaveRecord } from '@/components/modals/dbUtils';
+import { BUNDLED_AVATARS } from './defaultAvatar';
+import { STORE_NAME, copySaveRecord, initDB } from '@/components/modals/dbUtils';
 import { transactionDone } from './idb';
 import { refuseReads } from '@/test/idbRefusal';
 import type { SaveRecord } from '@/types';
@@ -251,6 +252,63 @@ describe('an Avatar in the backup', () => {
 
     expect(read).toBeGreaterThan(0);
     expect(read).toBeLessThan(bytes.length / 4);
+  });
+});
+
+describe('writeAutoBackup', () => {
+  type Ids = Record<string, { id: string }[]>;
+  const idsIn = (text: string) =>
+    Object.fromEntries(Object.entries((JSON.parse(text) as { data: Ids }).data).map(([category, records]) => [category, records.map((r) => r.id).sort()]));
+
+  async function clear(db: IDBDatabase, stores: string[]) {
+    const transaction = db.transaction(stores, 'readwrite');
+    for (const store of stores) transaction.objectStore(store).clear();
+    await transactionDone(transaction);
+  }
+  async function seedWorlds(records: { id: string; [key: string]: unknown }[]) {
+    const target = STORE_TARGETS.worlds;
+    const db = await target.open();
+    await clear(db, [...db.objectStoreNames]);
+    await target.write(db, records);
+    db.close();
+  }
+  const avatar = (id: string) => ({ id, name: id, data: { type: 'model/vrm', blob: new Blob([new Uint8Array(8)]) } });
+  const bundled = { id: 'bundled', name: 'Bundled', data: {}, sourceHash: 'abc' };
+
+  beforeEach(async () => {
+    await clear(await initDB(), [STORE_NAME]);
+    await seedWorlds([]);
+    await seedStore('avatars', []);
+  });
+
+  it('holds the whole library except bundled worlds the player has not changed', async () => {
+    await seedWorlds([bundled, { ...bundled, id: 'edited', dirty: true }, { id: 'own', name: 'Own', data: {} }]);
+    await seedEntities([{ id: 'e1', name: 'Mara' }]);
+    await seedStore('avatars', [avatar(BUNDLED_AVATARS[0].id), avatar('a1')]);
+    await copySaveRecord({ id: 's1', name: 'Turn 8' } as unknown as SaveRecord);
+    const { sink, end, text } = collector();
+
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toBe(true);
+
+    expect(end.closed).toBe(true);
+    expect(idsIn(text())).toMatchObject({ worlds: ['edited', 'own'], saves: ['s1'], entities: ['e1'], avatars: ['a1'] });
+  });
+
+  it('refuses a backup that would hold nothing, once Supporter copies and bundled content are out', async () => {
+    const supporterCopy = { listingId: 'listing-1', accountId: 'account-1', revision: 1 };
+    await seedWorlds([bundled, { id: 'supporter', name: 'Supporter', data: {}, supporterCopy }]);
+    await seedStore('avatars', [avatar(BUNDLED_AVATARS[0].id)]);
+    const { sink, end } = collector();
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toBe(false);
+    expect(end.closed).toBe(false);
+    expect(end.aborted).toBeDefined();
+  });
+
+  it('rejects when a store can’t be opened, and never reads it as empty', async () => {
+    const lost = new Error('Connection lost');
+    const open = vi.spyOn(STORE_TARGETS.entities, 'open').mockRejectedValue(lost);
+    await expect(writeAutoBackup(EXPORTED_AT, collector().sink)).rejects.toBe(lost);
+    open.mockRestore();
   });
 });
 

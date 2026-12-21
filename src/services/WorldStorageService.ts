@@ -9,7 +9,7 @@ import { buildPublishBodyInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toast } from 'react-toastify';
 import { promisifyRequest, transactionDone, writeAfterRead } from '@/lib/idb';
 import {
-  WORLD_META_STORE, WORLD_STORE, deleteUnreadableWorld, deleteWorldRecord, libraryTransaction, listFieldsOf, openWorldLibrary,
+  WORLD_META_STORE, WORLD_STORE, deleteUnreadableWorld, deleteWorldRecord, isUneditedDefault, libraryTransaction, listFieldsOf, openWorldLibrary,
   putWorldRecord, readAllWorldMeta, readWorldMeta, type LinkedCopy, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
 import { clearUnreadableWorld, reportUnreadableWorld, syncUnreadableWorlds } from '@/lib/unreadableWorlds';
@@ -363,8 +363,7 @@ class WorldStorageService {
    * @param worldId - The local record's id
    */
   async isUneditedDefault(worldId: string): Promise<boolean> {
-    const meta = await this.readMetaOf(worldId);
-    return meta?.sourceHash !== undefined && !meta.dirty;
+    return isUneditedDefault(await this.readMetaOf(worldId));
   }
 
   /**

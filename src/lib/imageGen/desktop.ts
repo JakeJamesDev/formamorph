@@ -9,6 +9,21 @@ import type { UpdateDownloadResult } from '@/lib/updates/updateBridge';
 import type { VramClass } from '@/lib/vramClass';
 import type { WindowChromeBridge } from '@/lib/windowChromeBridge';
 
+/** The preload's `backups` bridge. */
+export interface BackupBridge {
+  info: () => Promise<{ folder: string; installId: string }>;
+  list: () => Promise<{ name: string; time: number; size: number }[]>;
+  /** Starts a file under a temp name; the id names it in the calls after it. */
+  begin: (name: string) => Promise<number>;
+  write: (id: number, bytes: Uint8Array) => Promise<void>;
+  commit: (id: number) => Promise<void>;
+  discard: (id: number) => Promise<void>;
+  clearTemps: () => Promise<void>;
+  /** Bytes from `offset`, empty at the end of the file. */
+  read: (name: string, offset: number) => Promise<Uint8Array>;
+  remove: (name: string) => Promise<void>;
+}
+
 export interface DesktopFetchRequest {
   url: string;
   method?: string;
@@ -333,6 +348,8 @@ declare global {
         /** Subscribe to download progress; returns an unsubscribe fn. */
         onDownloadProgress: (cb: (progress: LocalDownloadProgress) => void) => () => void;
       };
+      /** Auto backup files in the Documents folder (electron/backupFiles.cjs). */
+      backups?: BackupBridge;
       /** The AppData profile merge (electron/profileMergeSource.cjs). */
       profileMerge?: ProfileMergeBridge;
       /** Desktop auto-updater bridge (implemented in preload.cjs / electron/updater.cjs). Detection is done

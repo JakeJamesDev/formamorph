@@ -144,6 +144,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 - At startup, the app calls `navigator.storage.persist()` where the API exists.
 - An empty library at startup with at least one listed backup opens an offer to restore the newest. Accepting opens Backup & Restore on that backup's restore list. Declining closes it for this launch; the hold keeps the backup.
+- An empty library at startup, with or without backups, seeds the shipped Avatars again. Their seeding is one-shot behind a `localStorage` flag, so a wipe of IndexedDB alone would lose them for good, and backups leave them out. (Ruled 2026-12-21. A player who emptied the library on purpose gets them back too.)
 
 ### Settings > Data
 

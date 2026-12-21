@@ -83,6 +83,18 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
       return () => ipcRenderer.removeListener('llm-download-progress', handler);
     },
   },
+  // Auto backup files in the Documents folder. See backupFiles.cjs.
+  backups: {
+    info: () => ipcRenderer.invoke('backup-info'),
+    list: () => ipcRenderer.invoke('backup-list'),
+    begin: (name) => ipcRenderer.invoke('backup-begin', name),
+    write: (id, bytes) => ipcRenderer.invoke('backup-write', id, bytes),
+    commit: (id) => ipcRenderer.invoke('backup-commit', id),
+    discard: (id) => ipcRenderer.invoke('backup-discard', id),
+    clearTemps: () => ipcRenderer.invoke('backup-clear-temps'),
+    read: (name, offset) => ipcRenderer.invoke('backup-read', name, offset),
+    remove: (name) => ipcRenderer.invoke('backup-remove', name),
+  },
   // Profile merge: whether the AppData profile waits to merge, its record summaries and records, and the
   // marker that ends the offer.
   profileMerge: {

@@ -18,3 +18,4 @@ Model rationale: Default rule: rotation exception and a row count with every rul
 ## From Ticket 01 (954690d94a)
 
 - `getReadable` returns null for an unreadable row, undefined for a missing one, and rejects when the store itself fails. Count the nulls in `categoryJson`.
+- From ticket 02 (a3933b165e): an Avatar whose file fails on its first read is skipped in `avatarJson`. Count that skip too. A later read failure aborts the backup, so it is already a failure.

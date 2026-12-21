@@ -12,9 +12,10 @@ import { base64Chunks } from './blobBase64';
 import { isBundledAvatar } from './defaultAvatar';
 import { wrappedAvatar, type FlatAvatar } from './flatAvatar';
 import { gzipInto } from './gzip';
-import { getReadable, isReadable, withLiveConnection } from './idb';
+import { getAllReadable, getReadable, isReadable, promisifyRequest, withLiveConnection } from './idb';
 import { supporterCopyAllows, type SupporterCopyAction, type SupporterCopyTarget } from './supporterCopy';
 import { APP_VERSION } from './version';
+import { WORLD_META_STORE, isUneditedDefault, type WorldMetaRecord } from './worldLibrary';
 
 /** Bumped only if the bundle's shape changes incompatibly; readers warn on a newer value but still try. */
 export const BACKUP_FORMAT = 1;
@@ -85,16 +86,24 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncG
   }
 }
 
-/** The bundle's JSON in pieces, at most one record in each. */
-async function* bundleJson(selection: BackupSelection, exportedAt: string): AsyncGenerator<string> {
+/** Stops a bundle that holds no record. */
+class EmptyBundle extends Error {}
+
+/** The bundle's JSON in pieces, at most one record in each. With `refuseEmpty`, one that holds no record throws {@link EmptyBundle}. */
+async function* bundleJson(selection: BackupSelection, exportedAt: string, refuseEmpty = false): AsyncGenerator<string> {
   const header: Omit<BackupBundle, 'data'> = { formamorphBackup: BACKUP_FORMAT, appVersion: APP_VERSION, exportedAt };
   // eslint-disable-next-line i18next/no-literal-string -- JSON
   yield `${JSON.stringify(header).slice(0, -1)},"data":{`;
+  let empty = true;
   for (const [n, category] of BACKUP_CATEGORIES.entries()) {
     yield `${n ? ',' : ''}${JSON.stringify(category)}:[`;
-    yield* categoryJson(category, selection[category] ?? new Set());
+    for await (const json of categoryJson(category, selection[category] ?? new Set())) {
+      empty = false;
+      yield json;
+    }
     yield ']';
   }
+  if (empty && refuseEmpty) throw new EmptyBundle();
   yield '}}';
 }
 
@@ -104,3 +113,45 @@ async function* bundleJson(selection: BackupSelection, exportedAt: string): Asyn
  */
 export const writeBackup = (selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>): Promise<void> =>
   gzipInto(bundleJson(selection, exportedAt), sink);
+
+/** Every stored record by id, except bundled worlds the player has not changed: they load again on their own. */
+async function autoBackupSelection(): Promise<BackupSelection> {
+  const selection: BackupSelection = {};
+  for (const category of BACKUP_CATEGORIES) {
+    if (category === 'saves') {
+      selection.saves = await withLiveConnection(initDB, (db) => storedIds(db, STORE_NAME));
+      continue;
+    }
+    const target = STORE_TARGETS[category];
+    const db = await target.open();
+    try {
+      const ids = await storedIds(db, target.store);
+      if (category === 'worlds') {
+        const metas = await getAllReadable<WorldMetaRecord>(db, WORLD_META_STORE);
+        for (const meta of metas) if (isUneditedDefault(meta)) ids.delete(meta.id);
+      }
+      selection[category] = ids;
+    } finally {
+      db.close();
+    }
+  }
+  return selection;
+}
+
+/** The ids alone, so no record is read before its turn. */
+const storedIds = async (db: IDBDatabase, store: string): Promise<Set<string>> =>
+  new Set((await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[]);
+
+/**
+ * Write everything an auto backup holds to `sink`, as {@link writeBackup} does. Resolves with false, and aborts
+ * the sink, when there is nothing to back up.
+ */
+export async function writeAutoBackup(exportedAt: string, sink: WritableStream<Uint8Array>): Promise<boolean> {
+  try {
+    await gzipInto(bundleJson(await autoBackupSelection(), exportedAt, true), sink);
+    return true;
+  } catch (error) {
+    if (error instanceof EmptyBundle) return false;
+    throw error;
+  }
+}

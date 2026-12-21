@@ -673,6 +673,11 @@ export const settingsCopy = () => ({
     get description() { return i18n.t(($) => $.settings.copy.backupRestore.description); },
     get info() { return i18n.t(($) => $.settings.copy.backupRestore.info); },
   },
+  autoBackupsKept: {
+    get label() { return i18n.t(($) => $.settings.copy.autoBackupsKept.label); },
+    get description() { return i18n.t(($) => $.settings.copy.autoBackupsKept.description); },
+    get info() { return i18n.t(($) => $.settings.copy.autoBackupsKept.info); },
+  },
   authoringTour: {
     get label() { return i18n.t(($) => $.settings.copy.authoringTour.label); },
     get description() { return i18n.t(($) => $.settings.copy.authoringTour.description); },
