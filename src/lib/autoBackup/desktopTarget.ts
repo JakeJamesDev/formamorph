@@ -16,6 +16,8 @@ class BridgeFile {
   private bytes = 0;
   private over = false;
   private sending: Promise<void> = Promise.resolve();
+  /** What the bridge failed with first. A sink passed to a worker hands `fill` only a copy of it. */
+  failure: { error: unknown } | null = null;
 
   constructor(private readonly bridge: FileSender, private readonly name: string) {}
 
@@ -41,8 +43,13 @@ class BridgeFile {
     }
     this.chunks = [];
     this.bytes = 0;
-    this.id ??= await this.bridge.begin(this.name);
-    await this.bridge.write(this.id, joined);
+    try {
+      this.id ??= await this.bridge.begin(this.name);
+      await this.bridge.write(this.id, joined);
+    } catch (error) {
+      this.failure ??= { error };
+      throw error;
+    }
   }
 
   async commit(): Promise<void> {
@@ -64,14 +71,11 @@ export type FileSender = Pick<BackupBridge, 'begin' | 'write' | 'commit' | 'disc
 /** Stream `fill`'s bytes into one file through `bridge`, in joined chunks. */
 export async function writeFile(bridge: FileSender, name: string, fill: (sink: WritableStream<Uint8Array>) => Promise<boolean>): Promise<boolean> {
   const file = new BridgeFile(bridge, name);
-  /** What the bridge failed with. A sink passed to a worker hands `fill` only a copy of it. */
-  const failures: unknown[] = [];
   let stored!: () => void;
   let lost!: (reason: unknown) => void;
   const allStored = new Promise<void>((resolve, reject) => { stored = resolve; lost = reject; });
   allStored.catch(() => {});
   const failed = (error: unknown): never => {
-    failures.push(error);
     lost(error);
     throw error;
   };
@@ -83,6 +87,8 @@ export async function writeFile(bridge: FileSender, name: string, fill: (sink: W
   try {
     if (!await fill(sink)) {
       await file.discard();
+      // A build that gave up may have missed a write that failed, even one still under way, which is no refusal.
+      if (file.failure) throw file.failure.error;
       return false;
     }
     // A worker's end of the sink closes before the last chunks arrive here.
@@ -91,7 +97,7 @@ export async function writeFile(bridge: FileSender, name: string, fill: (sink: W
     return true;
   } catch (error) {
     await file.discard();
-    throw failures.length ? failures[0] : error;
+    throw file.failure ? file.failure.error : error;
   }
 }
 

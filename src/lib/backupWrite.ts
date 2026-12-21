@@ -11,7 +11,7 @@ import { FILE_KEY } from './backupScan';
 import { base64Chunks } from './blobBase64';
 import { isBundledAvatar } from './defaultAvatar';
 import { wrappedAvatar, type FlatAvatar } from './flatAvatar';
-import { gzipInto } from './gzip';
+import { blobSink, gzipInto } from './gzip';
 import { getAllReadable, getReadable, isReadable, promisifyRequest, withLiveConnection } from './idb';
 import { supporterCopyAllows, type SupporterCopyAction, type SupporterCopyTarget } from './supporterCopy';
 import { APP_VERSION } from './version';
@@ -37,9 +37,16 @@ export const backupAction = (category: BackupCategory): SupporterCopyAction => (
 /** Whether a backup never holds the record, because it is an Avatar this build bundles. */
 export const isBundledRecord = (category: BackupCategory, id: string): boolean => category === 'avatars' && isBundledAvatar(id);
 
+/** Stops a build at an Avatar whose file stopped reading partway, because part of its record is already written. */
+class CutAvatar extends Error {
+  constructor(readonly id: string, cause: unknown) {
+    super(undefined, { cause });
+  }
+}
+
 /**
  * An Avatar's JSON in pieces, its file as base64 in the last member. Yields nothing when the file can't be read
- * from the start. A read that fails later throws, because part of the record is already written.
+ * from the start. A read that fails later throws {@link CutAvatar}.
  */
 async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unread): AsyncGenerator<string> {
   const record = wrappedAvatar(stored);
@@ -49,16 +56,22 @@ async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unrea
     return;
   }
   const chunks = base64Chunks(blob);
-  let first;
+  let chunk;
   try {
-    first = await chunks.next();
+    chunk = await chunks.next();
   } catch {
     unread.unreadable += 1;
     return;
   }
   yield JSON.stringify({ ...record, data, [FILE_KEY]: '' }).slice(0, -2);
-  if (!first.done) yield first.value;
-  yield* chunks;
+  while (!chunk.done) {
+    yield chunk.value;
+    try {
+      chunk = await chunks.next();
+    } catch (error) {
+      throw new CutAvatar(record.id, error);
+    }
+  }
   yield '"}';
 }
 
@@ -73,8 +86,9 @@ interface Unread {
 }
 
 /** The JSON of a category's selected records in pieces, comma-separated. Each record is read when the one before
- *  it has been taken. Skips a record barred from backups, and counts one that is unreadable or missing. */
-async function* categoryJson(category: BackupCategory, ids: Set<string>, unread: Unread): AsyncGenerator<string> {
+ *  it has been taken. Skips a record barred from backups, and counts one that is unreadable or missing. An Avatar
+ *  in `leaveOut` counts as unreadable and is not read. */
+async function* categoryJson(category: BackupCategory, ids: Set<string>, unread: Unread, leaveOut: readonly string[] = []): AsyncGenerator<string> {
   const store = category === 'saves' ? STORE_NAME : STORE_TARGETS[category].store;
   const own = category === 'saves' ? null : await STORE_TARGETS[category].open();
   // A transaction per record: one can't stay open while the sink catches up.
@@ -84,6 +98,10 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>, unread:
   let separator = '';
   try {
     for (const id of ids) {
+      if (category === 'avatars' && leaveOut.includes(id)) {
+        unread.unreadable += 1;
+        continue;
+      }
       const bundled = isBundledRecord(category, id);
       const record = bundled ? null : await read(id);
       if (record === null && !bundled) unread.unreadable += 1;
@@ -111,14 +129,14 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>, unread:
 class EmptyBundle extends Error {}
 
 /** The bundle's JSON in pieces, at most one record in each. One that holds no record throws {@link EmptyBundle}. */
-async function* bundleJson(selection: BackupSelection, exportedAt: string, unread: Unread): AsyncGenerator<string> {
+async function* bundleJson(selection: BackupSelection, exportedAt: string, unread: Unread, leaveOut: readonly string[]): AsyncGenerator<string> {
   const header: Omit<BackupBundle, 'data'> = { formamorphBackup: BACKUP_FORMAT, appVersion: APP_VERSION, exportedAt };
   // eslint-disable-next-line i18next/no-literal-string -- JSON
   yield `${JSON.stringify(header).slice(0, -1)},"data":{`;
   let empty = true;
   for (const [n, category] of BACKUP_CATEGORIES.entries()) {
     yield `${n ? ',' : ''}${JSON.stringify(category)}:[`;
-    for await (const json of categoryJson(category, selection[category] ?? new Set(), unread)) {
+    for await (const json of categoryJson(category, selection[category] ?? new Set(), unread, leaveOut)) {
       empty = false;
       yield json;
     }
@@ -128,14 +146,25 @@ async function* bundleJson(selection: BackupSelection, exportedAt: string, unrea
   yield '}}';
 }
 
+/**
+ * Set when a build stopped at an Avatar whose file failed partway. The sink is aborted. Build again into a new
+ * sink, with this id added to `leaveOut`.
+ */
+interface Stopped {
+  stoppedAt?: string;
+}
+
 /** Write a bundle to `sink`: closed when complete, aborted on a failure or when no record could go in. */
-async function writeBundle(selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>) {
+async function writeBundle(
+  selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[],
+): Promise<{ wrote: boolean; unread: Unread } & Stopped> {
   const unread: Unread = { unreadable: 0, missing: 0 };
   try {
-    await gzipInto(bundleJson(selection, exportedAt, unread), sink);
+    await gzipInto(bundleJson(selection, exportedAt, unread, leaveOut), sink);
     return { wrote: true, unread };
   } catch (error) {
     if (error instanceof EmptyBundle) return { wrote: false, unread };
+    if (error instanceof CutAvatar) return { wrote: false, unread, stoppedAt: error.id };
     throw error;
   }
 }
@@ -146,8 +175,8 @@ export interface BuiltBackup {
   leftOut: number;
 }
 
-/** What a manual backup did: whether it wrote a file, and how many selected records that file lacks. */
-export interface BackupResult {
+/** What one build of a manual backup did: whether it wrote a file, and how many selected records that file lacks. */
+export interface BackupResult extends Stopped {
   wrote: boolean;
   leftOut: number;
 }
@@ -155,10 +184,24 @@ export interface BackupResult {
 /**
  * Write the selected records to `sink` as a gzip backup file, stamped with `exportedAt`. Closes the sink when the
  * backup is complete and aborts it on a failure. Reports `wrote: false` when none of the records could be read.
+ * The Avatars in `leaveOut` are counted and not read.
  */
-export async function writeBackup(selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>): Promise<BackupResult> {
-  const { wrote, unread } = await writeBundle(selection, exportedAt, sink);
-  return { wrote, leftOut: unread.unreadable + unread.missing };
+export async function writeBackup(
+  selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[] = [],
+): Promise<BackupResult> {
+  const { unread, ...result } = await writeBundle(selection, exportedAt, sink, leaveOut);
+  return { ...result, leftOut: unread.unreadable + unread.missing };
+}
+
+/** Build the selected records' backup file, again from the start for each Avatar whose file stops reading partway. */
+export async function buildBackup(selection: BackupSelection, exportedAt: string): Promise<BuiltBackup> {
+  const leaveOut: string[] = [];
+  for (;;) {
+    const { sink, blob } = blobSink('application/gzip');
+    const result = await writeBackup(selection, exportedAt, sink, leaveOut);
+    if (result.stoppedAt === undefined) return { file: result.wrote ? blob() : null, leftOut: result.leftOut };
+    leaveOut.push(result.stoppedAt);
+  }
 }
 
 /** Every stored record by id, except bundled worlds the player has not changed: they load again on their own. */
@@ -189,8 +232,8 @@ async function autoBackupSelection(): Promise<BackupSelection> {
 const storedIds = async (db: IDBDatabase, store: string): Promise<Set<string>> =>
   new Set((await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[]);
 
-/** What an auto backup did: whether it wrote a file, and how many rows it could not read. */
-export interface AutoBackupResult {
+/** What one build of an auto backup did: whether it wrote a file, and how many rows it could not read. */
+export interface AutoBackupResult extends Stopped {
   wrote: boolean;
   skipped: number;
 }
@@ -199,9 +242,11 @@ export interface AutoBackupResult {
  * Write everything an auto backup holds to `sink`, as {@link writeBackup} does. Aborts the sink and reports
  * `wrote: false` when there is nothing to back up. A store that fails rejects, and never reads as empty.
  */
-export async function writeAutoBackup(exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> {
-  const { wrote, unread } = await writeBundle(await autoBackupSelection(), exportedAt, sink);
-  return { wrote, skipped: unread.unreadable };
+export async function writeAutoBackup(
+  exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[] = [],
+): Promise<AutoBackupResult> {
+  const { unread, ...result } = await writeBundle(await autoBackupSelection(), exportedAt, sink, leaveOut);
+  return { ...result, skipped: unread.unreadable };
 }
 
 /** What {@link probeAutoBackup} found. */
@@ -214,14 +259,22 @@ export interface AutoBackupProbe {
 
 /**
  * Whether {@link writeAutoBackup} would write a record, and how many unreadable rows it passed to find out.
- * Stops at the first record, and rejects when a store fails.
+ * Stops at the first record that reads to its end, and rejects when a store fails.
  */
 export async function probeAutoBackup(): Promise<AutoBackupProbe> {
   const selection = await autoBackupSelection();
   const unread: Unread = { unreadable: 0, missing: 0 };
   for (const category of BACKUP_CATEGORIES) {
-    for await (const piece of categoryJson(category, selection[category] ?? new Set(), unread)) {
-      if (piece) return { hasContent: true, skipped: unread.unreadable, wiped: false };
+    for (const id of selection[category] ?? []) {
+      let found = false;
+      try {
+        for await (const piece of categoryJson(category, new Set([id]), unread)) found ||= piece !== '';
+      } catch (error) {
+        if (!(error instanceof CutAvatar)) throw error;
+        unread.unreadable += 1;
+        continue;
+      }
+      if (found) return { hasContent: true, skipped: unread.unreadable, wiped: false };
     }
   }
   return { hasContent: false, skipped: unread.unreadable, wiped: !unread.barred };

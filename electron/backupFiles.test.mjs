@@ -135,6 +135,44 @@ describe('a backup', () => {
     expect(inFolder()).toEqual([]);
   });
 
+  it('leaves nothing of an attempt that was given up partway, and the next one under the same name is whole', async () => {
+    const { target } = launch();
+    const name = backupName((await target.info()).installId, TIME);
+    let during;
+    expect(await target.write(name, async (sink) => {
+      const writer = sink.getWriter();
+      await writer.write(bytesOf(2_000_000, 1));
+      during = inFolder();
+      await writer.abort(new Error('The file could not be read'));
+      return false;
+    })).toBe(false);
+    expect(during).toEqual([name + TEMP_SUFFIX]);
+    expect(inFolder()).toEqual([]);
+
+    expect(await target.write(name, sending(bytesOf(100, 2)))).toBe(true);
+    expect(inFolder()).toEqual([name]);
+    expect(await target.list()).toEqual([{ name, time: TIME, size: 100 }]);
+  });
+
+  it.each([
+    ['before', async (write) => { await write.catch(() => {}); }],
+    ['after', async (write) => { write.catch(() => {}); }],
+  ])('fails on a write that failed %s the builder gave up', async (_when, giveUp) => {
+    const full = Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
+    const open = async (...args) => {
+      const handle = await fs.promises.open(...args);
+      vi.spyOn(handle, 'writeFile').mockImplementation(() => new Promise((_, reject) => { setTimeout(reject, 20, full); }));
+      return handle;
+    };
+    const { target } = launch({ fsApi: { ...fs.promises, open } });
+    const name = backupName((await target.info()).installId, TIME);
+    await expect(target.write(name, async (sink) => {
+      await giveUp(sink.getWriter().write(bytesOf(2_000_000, 1)));
+      return false;
+    })).rejects.toThrow('ENOSPC');
+    expect(inFolder()).toEqual([]);
+  });
+
   it('reports a full disk, leaves the older backup, and deletes the part it wrote', async () => {
     const id = (await launch().target.info()).installId;
     const older = backupName(id, TIME - 1000);

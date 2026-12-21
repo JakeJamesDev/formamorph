@@ -9,8 +9,7 @@ import { assertReadable } from './contentFormat';
 import { indexBackup } from './backupIndex';
 import { backupFileError, isBackupFile } from './backupFileKind';
 import { restoreBackup, type RestoreRequest } from './backupRestore';
-import { probeAutoBackup, writeAutoBackup, writeBackup, type BackupSelection, type BuiltBackup } from './backupWrite';
-import { blobSink } from './gzip';
+import { buildBackup, probeAutoBackup, writeAutoBackup, type BackupSelection } from './backupWrite';
 
 export type JsonFileOp =
   | { op: 'serialize'; value: unknown; space?: number; mime?: string }
@@ -19,7 +18,7 @@ export type JsonFileOp =
   | { op: 'measure'; value: unknown }
   | { op: 'publishBody'; payload: PublishPayload; contestEventId: string | null }
   | { op: 'buildBackup'; selection: BackupSelection; exportedAt: string }
-  | { op: 'writeAutoBackup'; exportedAt: string; sink: WritableStream<Uint8Array> }
+  | { op: 'writeAutoBackup'; exportedAt: string; sink: WritableStream<Uint8Array>; leaveOut: readonly string[] }
   | { op: 'probeAutoBackup' }
   | { op: 'indexBackup'; file: Blob }
   | { op: 'restoreBackup'; request: RestoreRequest };
@@ -40,13 +39,10 @@ export function runJsonFileOp(request: JsonFileOp, onProgress?: (progress: unkno
       return measurePublishBytes(request.value);
     case 'publishBody':
       return buildPublishBody(request.payload, request.contestEventId);
-    case 'buildBackup': {
-      const { sink, blob } = blobSink('application/gzip');
-      return writeBackup(request.selection, request.exportedAt, sink)
-        .then(({ wrote, leftOut }): BuiltBackup => ({ file: wrote ? blob() : null, leftOut }));
-    }
+    case 'buildBackup':
+      return buildBackup(request.selection, request.exportedAt);
     case 'writeAutoBackup':
-      return writeAutoBackup(request.exportedAt, request.sink);
+      return writeAutoBackup(request.exportedAt, request.sink, request.leaveOut);
     case 'probeAutoBackup':
       return probeAutoBackup();
     case 'indexBackup':

@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { refuseReads } from '@/test/idbRefusal';
+import { loseFile } from '@/test/loseFile';
 
 // The worker's own op, run in-process: jsdom and node have no Worker.
 vi.mock('@/lib/jsonFileWorkerUtils', async () => {
@@ -532,6 +533,26 @@ describe('Avatars in a backup (IndexedDB)', () => {
     expect({ ...stored, data }).toEqual({ ...worn, data: originalData });
     expect(blob.type).toBe('model/vrm');
     expect(Buffer.from(await blob.arrayBuffer()).equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it('restores the world and the good Avatar of a library where another Avatar stops reading partway', async () => {
+    const bytes = bytesOf(1_000_003);
+    await seedAvatars([avatar('cut', 'Torn Coat', bytesOf(2_000_003)), avatar('good', 'Marsh Coat', bytes)]);
+    await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }]);
+    const readAgain = loseFile([2_000_003], 1);
+    const { file, leftOut } = await buildBackupInWorker({ worlds: new Set(['w1']), avatars: new Set(['cut', 'good']) }, EXPORTED_AT);
+    readAgain();
+    await wipe('FORMAMORPH_MODELS_DB', 'models');
+    await wipe('worldsDB', 'worlds');
+
+    await restoreAll(await readBackupIndex(file!));
+
+    expect(leftOut).toBe(1);
+    expect((await readAll('worldsDB', 'worlds')).map((r) => r.name)).toEqual(['Sedge Landing']);
+    const [stored, ...others] = await readAll<StoredModelRecord>('FORMAMORPH_MODELS_DB', 'models');
+    expect(others).toEqual([]);
+    expect(stored.id).toBe('good');
+    expect(Buffer.from(await stored.data.blob.arrayBuffer()).equals(Buffer.from(bytes))).toBe(true);
   });
 
   it('leaves out the Avatars this build ships, and keeps a seeded one it does not hold', async () => {

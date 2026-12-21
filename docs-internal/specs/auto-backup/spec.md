@@ -115,7 +115,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - A manual backup with skipped rows is saved too. The selection step says how many items the app can't read, and the last step says how many were left out. The 7-day reminder still restarts. A backup that would hold no item is a failure and is not saved. (Ruled 2026-12-20, close review.)
   - Both counts include unreadable items the list cannot show, whatever the player selected. The last step adds the selected items the build could not write, also when an item's data or an Avatar's file is missing. Auto backups do not count missing data.
   - When no item could be written, the dialog stays on the selection step and an error toast gives the reason. A library of only unreadable items shows the count there in place of "Nothing to back up yet", and Save stays disabled.
-- An Avatar file that stops reading partway counts as an unreadable row. The app discards that attempt and builds the backup again without the Avatar. (Ruled 2026-12-20, close review.)
+- An Avatar file that stops reading partway counts as an unreadable row. The app discards that attempt and builds the backup again without the Avatar. (Ruled 2026-12-20, close review.) The startup check judges it the same way: when nothing else is readable, it reads Avatar files to the end and stops at the first whole one.
 - "Nothing to write" is judged on the bundle that would be written: after Supporter copies, bundled content and unreadable rows are removed. A read error that blocks a whole store aborts the attempt; it never reads as empty.
 
 ### Auto backup module

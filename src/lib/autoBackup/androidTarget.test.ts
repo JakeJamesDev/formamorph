@@ -148,6 +148,24 @@ describe('the Android backup target', () => {
     expect(keys()).toEqual([]);
   });
 
+  it('keeps nothing of an attempt that was given up partway, and the next one under the same name is whole', async () => {
+    let during: string[] = [];
+    expect(await target.write(NAME, async (sink) => {
+      const writer = sink.getWriter();
+      await writer.write(randomBytes(2 ** 21));
+      during = keys();
+      await writer.abort(new Error('The file could not be read'));
+      return false;
+    })).toBe(false);
+    expect(during).toEqual([`CACHE/autoBackup-temp/${NAME}`]);
+    expect(keys()).toEqual([]);
+
+    const bytes = randomBytes(5000);
+    expect(await target.write(NAME, feed(bytes))).toBe(true);
+    expect(keys()).toEqual([`DOCUMENTS/Formamorph/Backups/${NAME}`]);
+    expect(stored(`DOCUMENTS/Formamorph/Backups/${NAME}`).equals(bytes)).toBe(true);
+  });
+
   it('writes nothing for an empty backup', async () => {
     await target.write(NAME, async (sink) => { await sink.getWriter().close(); return true; });
     expect(keys()).toEqual([]);

@@ -66,8 +66,12 @@ export interface RestoreList {
 
 export interface AutoBackupPorts {
   target: BackupTarget;
-  /** Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up. */
-  build: (exportedAt: string, sink: WritableStream<Uint8Array>) => Promise<{ wrote: boolean; skipped: number }>;
+  /**
+   * Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up, and
+   * when the build stopped at a damaged Avatar, whose id is then the result's `stoppedAt`. A build given that id in
+   * `leaveOut` counts the Avatar as skipped and goes past it.
+   */
+  build: (exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[]) => Promise<{ wrote: boolean; skipped: number; stoppedAt?: string }>;
   /**
    * Whether a backup would hold a record, how many unreadable rows the check passed, and whether the library holds
    * nothing readable of the player's (`wiped`). Rejects when a store fails, which is never "empty".
@@ -319,19 +323,26 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     const covered = unsaved;
     unsaved = null;
     let skipped = 0;
+    /** The damaged Avatars found so far. Each one costs another build, which leaves it out. */
+    const leaveOut: string[] = [];
     let wrote: boolean;
     try {
-      wrote = await target.write(name, async (sink) => {
-        const result = await build(new Date(at).toISOString(), sink);
-        skipped = result.skipped;
-        if (result.wrote && skipped > 0) {
-          partialsHere.push(name);
-          // Stored before the file gets its name, so a crash can't leave a partial backup that reads as full.
-          // The hold is stored after the write, and a failure is reported there.
-          await readMarks().then((marks) => target.setMarks(marks)).catch(() => {});
-        }
-        return result.wrote;
-      });
+      let known: number;
+      do {
+        known = leaveOut.length;
+        wrote = await target.write(name, async (sink) => {
+          const result = await build(new Date(at).toISOString(), sink, leaveOut);
+          skipped = result.skipped;
+          if (result.stoppedAt !== undefined) leaveOut.push(result.stoppedAt);
+          if (result.wrote && skipped > 0) {
+            partialsHere.push(name);
+            // Stored before the file gets its name, so a crash can't leave a partial backup that reads as full.
+            // The hold is stored after the write, and a failure is reported there.
+            await readMarks().then((marks) => target.setMarks(marks)).catch(() => {});
+          }
+          return result.wrote;
+        });
+      } while (leaveOut.length > known);
     } catch (error) {
       if (covered) unsaved = { first: covered.first, last: Math.max(covered.last, writtenSince()?.last ?? covered.last) };
       throw error;

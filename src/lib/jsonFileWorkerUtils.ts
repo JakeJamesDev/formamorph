@@ -28,8 +28,10 @@ export const buildBackupInWorker = (selection: BackupSelection, exportedAt: stri
   client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<BuiltBackup>;
 
 /** Write an auto backup to `sink` off the main thread. `wrote` is false when there is nothing to back up. */
-export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> =>
-  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink }, undefined, [sink]) as Promise<AutoBackupResult>;
+export const writeAutoBackupInWorker = (
+  exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[],
+): Promise<AutoBackupResult> =>
+  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink, leaveOut }, undefined, [sink]) as Promise<AutoBackupResult>;
 
 /** What an auto backup would find in the library. Rejects when a store fails. */
 export const probeAutoBackupInWorker = (): Promise<AutoBackupProbe> =>

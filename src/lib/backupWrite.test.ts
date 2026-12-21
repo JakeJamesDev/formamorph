@@ -8,13 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const catalog = vi.hoisted(() => ({ t: vi.fn(() => '') }));
 vi.mock('@/i18n/instance', () => ({ i18n: catalog }));
 
-import { libraryIsEmpty, probeAutoBackup, writeAutoBackup, writeBackup } from './backupWrite';
+import { buildBackup, libraryIsEmpty, probeAutoBackup, writeAutoBackup, writeBackup } from './backupWrite';
 import { backupFileProblem, indexBackup, readBackupRecord } from './backupIndex';
 import { STORE_TARGETS } from './backupRestore';
 import { BUNDLED_AVATARS } from './defaultAvatar';
 import { STORE_NAME, copySaveRecord, initDB } from '@/components/modals/dbUtils';
 import { transactionDone } from './idb';
 import { refuseReads } from '@/test/idbRefusal';
+import { loseFile } from '@/test/loseFile';
 import type { SaveRecord } from '@/types';
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
@@ -229,23 +230,11 @@ describe('an Avatar in the backup', () => {
   const avatar = (id: string, size: number) => ({ id, name: id, data: { type: 'model/vrm', blob: new Blob([new Uint8Array(size)]) } });
   const idsIn = (text: string) => (JSON.parse(text) as { data: { avatars: { id: string }[] } }).data.avatars.map((r) => r.id);
 
-  /** Lose the bytes of the stored file that is `size` long, from `from` on, as a file cut or gone from disk does. */
-  const lose = (size: number, from: number) => {
-    const slice = Blob.prototype.slice;
-    return vi.spyOn(Blob.prototype, 'slice').mockImplementation(function (this: Blob, start = 0, end) {
-      const part = slice.call(this, start, end);
-      if (this.size === size && start >= from) {
-        part.arrayBuffer = () => Promise.reject(new DOMException('The file could not be read', 'NotReadableError'));
-      }
-      return part;
-    });
-  };
-
   afterEach(() => { vi.restoreAllMocks(); });
 
   it('is skipped when its file can’t be read at all, and the others stay', async () => {
     await seedStore('avatars', [avatar('a1', 10), avatar('lost', 11), avatar('a2', 12)]);
-    lose(11, 0);
+    loseFile([11], 0);
     const { sink, end, text } = collector();
 
     await writeBackup({ avatars: new Set(['lost', 'a1', 'a2']) }, EXPORTED_AT, sink);
@@ -254,14 +243,42 @@ describe('an Avatar in the backup', () => {
     expect(idsIn(text())).toEqual(['a1', 'a2']);
   });
 
-  it('fails the backup when its file stops reading partway', async () => {
+  it('stops the build and is named when its file stops reading partway, and the sink is aborted', async () => {
     await seedStore('avatars', [avatar('a1', 10), avatar('cut', 3 * MB)]);
-    lose(3 * MB, 1);
+    loseFile([3 * MB], 1);
     const { sink, end } = collector();
 
-    await expect(writeBackup({ avatars: new Set(['a1', 'cut']) }, EXPORTED_AT, sink)).rejects.toThrow('The file could not be read');
+    expect(await writeBackup({ avatars: new Set(['a1', 'cut']) }, EXPORTED_AT, sink)).toMatchObject({ wrote: false, stoppedAt: 'cut' });
 
-    expect(end).toEqual({ closed: false, aborted: expect.objectContaining({ name: 'NotReadableError' }) });
+    expect(end.closed).toBe(false);
+    expect(end.aborted).toBeDefined();
+  });
+
+  it('is left out and counted when its file stops reading partway, however many do', async () => {
+    await seedStore('avatars', [avatar('cut1', 3 * MB), avatar('a1', 10), avatar('cut2', 2 * MB)]);
+    loseFile([3 * MB, 2 * MB], 1);
+
+    const { file, leftOut } = await buildBackup({ avatars: new Set(['cut1', 'a1', 'cut2']) }, EXPORTED_AT);
+
+    expect(leftOut).toBe(2);
+    expect(idsIn(gunzipSync(Buffer.from(await file!.arrayBuffer())).toString('utf8'))).toEqual(['a1']);
+  });
+
+  it('gives no file, and is counted, when it is the only item', async () => {
+    await seedStore('avatars', [avatar('cut', 3 * MB)]);
+    loseFile([3 * MB], 1);
+    expect(await buildBackup({ avatars: new Set(['cut']) }, EXPORTED_AT)).toEqual({ file: null, leftOut: 1 });
+  });
+
+  it('is read once when no file is damaged', async () => {
+    await seedStore('avatars', [avatar('a1', 2 * MB), avatar('a2', 3 * MB)]);
+    const slice = vi.spyOn(Blob.prototype, 'slice');
+
+    await buildBackup({ avatars: new Set(['a1', 'a2']) }, EXPORTED_AT);
+
+    const reads = slice.mock.contexts.map((blob, n) => `${(blob as Blob).size} from ${slice.mock.calls[n][0]}`);
+    expect(new Set(reads).size).toBe(reads.length);
+    expect(slice.mock.results.reduce((sum, { value }) => sum + (value as Blob).size, 0)).toBe(5 * MB);
   });
 
   it('is read no further while the sink is still busy', async () => {
@@ -348,16 +365,11 @@ describe('writeAutoBackup', () => {
     await seedEntities([{ id: 'e1' }, { id: 'lost' }]);
     await seedStore('avatars', [avatar('a1'), { ...avatar('cut'), data: { type: 'model/vrm', blob: new Blob([new Uint8Array(9)]) } }]);
     const restore = refuseReads({ entities: ['lost'] });
-    const slice = Blob.prototype.slice;
-    vi.spyOn(Blob.prototype, 'slice').mockImplementation(function (this: Blob, start = 0, end) {
-      const part = slice.call(this, start, end);
-      if (this.size === 9) part.arrayBuffer = () => Promise.reject(new DOMException('The file could not be read', 'NotReadableError'));
-      return part;
-    });
+    const readAgain = loseFile([9], 0);
     const { sink, text } = collector();
 
     expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 2 });
-    vi.restoreAllMocks();
+    readAgain();
     restore();
 
     expect(idsIn(text())).toMatchObject({ entities: ['e1'], avatars: ['a1'] });
@@ -382,6 +394,17 @@ describe('writeAutoBackup', () => {
     expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1, wiped: true });
     restore();
     expect(await libraryIsEmpty()).toBe(false);
+  });
+
+  it('reads an Avatar that fails partway as unreadable, so a library with nothing else reads as wiped', async () => {
+    const cut = { id: 'cut', data: { type: 'model/vrm', blob: new Blob([new Uint8Array(2 ** 21)]) } };
+    await seedStore('avatars', [cut]);
+    const restore = loseFile([2 ** 21], 1);
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1, wiped: true });
+
+    await seedStore('avatars', [cut, avatar('whole')]);
+    expect(await probeAutoBackup()).toEqual({ hasContent: true, skipped: 1, wiped: false });
+    restore();
   });
 
   it('probes for content by the same rules, and rejects when a store fails', async () => {

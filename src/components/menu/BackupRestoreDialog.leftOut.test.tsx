@@ -1,8 +1,10 @@
 // Must load before importing anything that opens IndexedDB.
 import 'fake-indexeddb/auto';
+import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { refuseReads } from '@/test/idbRefusal';
+import { loseFile } from '@/test/loseFile';
 import type { BackupSelection } from '@/lib/backupWrite';
 
 const download = vi.hoisted(() => ({ downloadBlob: vi.fn(async (_file: Blob, _name: string) => true) }));
@@ -34,11 +36,20 @@ async function clear(db: IDBDatabase, stores: string[]) {
   await transactionDone(transaction);
 }
 
-async function seed(library: { worlds?: string[]; saves?: string[] }) {
+/** The length of each seeded Avatar's file: more than one chunk of the build's reads. A Node `Blob` survives the store's clone; jsdom's does not. */
+const AVATAR_BYTES = 2_000_003;
+
+async function seed(library: { worlds?: string[]; saves?: string[]; avatars?: string[] }) {
   const db = await STORE_TARGETS.worlds.open();
   await clear(db, [...db.objectStoreNames]);
   await STORE_TARGETS.worlds.write(db, (library.worlds ?? []).map((id) => ({ id, name: id, data: {} })));
   db.close();
+  const models = await STORE_TARGETS.avatars.open();
+  await clear(models, [STORE_TARGETS.avatars.store]);
+  await STORE_TARGETS.avatars.write(models, (library.avatars ?? []).map((id) => ({
+    id, name: id, data: { type: 'model/vrm', blob: new NodeBlob([new Uint8Array(AVATAR_BYTES)]) },
+  })));
+  models.close();
   await clear(await initDB(), [STORE_NAME]);
   for (const id of library.saves ?? []) await copySaveRecord({ id, name: id } as unknown as SaveRecord);
 }
@@ -101,6 +112,31 @@ describe('backing up a library with items the app can’t read', () => {
     expect(localStorage.getItem(BACKUP_REMINDER_KEY)).toBeNull();
     expect(screen.getByText('Lost Fen')).toBeInTheDocument();
     await waitFor(() => expect(saveButton()).toBeEnabled());
+  });
+
+  it('counts an Avatar that stops reading partway, and saves the rest', async () => {
+    await seed({ worlds: ['Harbor Town'], avatars: ['Torn Coat'] });
+    restoreReads = loseFile([AVATAR_BYTES], 1, NodeBlob as unknown as typeof Blob);
+    openBackup();
+    await screen.findByText('Torn Coat');
+
+    fireEvent.click(saveButton());
+    await screen.findByText(/^Backup saved without 1 item/);
+    expect(download.downloadBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves no file when an Avatar that stops reading partway is all there is', async () => {
+    await seed({ avatars: ['Torn Coat'] });
+    restoreReads = loseFile([AVATAR_BYTES], 1, NodeBlob as unknown as typeof Blob);
+    openBackup();
+    await screen.findByText('Torn Coat');
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
+      expect.anything(),
+      { headline: "Backup failed: The app can't read any of the items you selected." },
+    ));
+    expect(download.downloadBlob).not.toHaveBeenCalled();
   });
 
   it('shows the count, never an empty library, when nothing in it can be read', async () => {
