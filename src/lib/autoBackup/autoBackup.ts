@@ -270,10 +270,11 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   /** A library with nothing to write holds the newest backup, so the backups left cannot rotate out. */
   const storeHold = async () => {
     const { backups, marks } = await readOwn();
+    // A folder that is missing for a moment lists nothing, so an empty list settles nothing and ends no hold.
+    if (!backups.length) return;
     // A new loss: a restore from before it no longer ends the hold.
     await keepMarks(marks, { held: holdFromBeforeLoss(marks, backups), releaseDue: false });
-    // A folder that is missing for a moment lists nothing, so an empty list settles nothing.
-    if (backups.length) owed = null;
+    owed = null;
   };
 
   /**
@@ -458,7 +459,13 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       } else if (keep < opened) {
         await reported(() => afterCheck(async () => {
           const { backups, marks } = await readOwn();
-          await removeAll(backupsToDelete(backups, keep, undefined, heldIn(marks, backups)));
+          let held = heldIn(marks, backups);
+          // A partial backup whose hold was never stored must not outlive the last full one.
+          if (!held && marks.partials.includes(backups.at(-1)?.name ?? '')) {
+            held = nextHold(backups.slice(0, -1), marks, backups);
+            await keepMarks(marks, { held });
+          }
+          await removeAll(backupsToDelete(backups, keep, undefined, held));
         }));
       }
     },

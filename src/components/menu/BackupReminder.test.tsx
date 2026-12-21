@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AutoBackupState } from '@/lib/autoBackup/autoBackup';
+import type { BackupReminderPlace } from '@/lib/autoBackup/appAutoBackup';
 import { BACKUP_REMINDER_KEY, resetBackupReminderForTests, restartBackupReminder } from '@/lib/backupReminder';
 import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { setMenuCornerSlot } from '@/lib/menuCornerSlot';
@@ -10,8 +10,7 @@ const app = vi.hoisted(() => ({
   kept: 2,
   libraryReady: true,
   hasContent: true as boolean | Error,
-  /** The auto backup's state, or null on the web. */
-  state: null as Partial<AutoBackupState> | null,
+  place: 'browser' as BackupReminderPlace | null,
 }));
 vi.mock('@/contexts/SettingsContext', () => ({ useSettings: () => ({ autoBackupsKept: app.kept }) }));
 vi.mock('@/contexts/LibraryStoreContext', () => ({ useLibraryStore: () => ({ libraryReady: app.libraryReady }) }));
@@ -21,7 +20,7 @@ vi.mock('@/lib/jsonFileWorkerUtils', () => ({
     : Promise.resolve({ hasContent: app.hasContent, skipped: 0 })),
 }));
 vi.mock('@/lib/autoBackup/appAutoBackup', () => ({
-  useBackupReminderPlace: () => (!app.state ? 'browser' : app.state.kind === 'app' ? 'app' : null),
+  useBackupReminderPlace: () => app.place,
 }));
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -47,7 +46,7 @@ beforeEach(() => {
   localStorage.clear();
   resetBackupReminderForTests();
   onBackUp.mockClear();
-  Object.assign(app, { kept: 2, libraryReady: true, hasContent: true, state: null });
+  Object.assign(app, { kept: 2, libraryReady: true, hasContent: true, place: 'browser' });
   slot = document.body.appendChild(document.createElement('div'));
   setMenuCornerSlot(slot);
 });
@@ -144,16 +143,18 @@ describe('the backup reminder', () => {
     expect(card()).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['shows on Android 10 and older, naming the uninstall', { kind: 'app' as const }, 'Uninstalling the app deletes your worlds'],
-    ['stays hidden where auto backups outlive the app', { kind: 'shared' as const }, null],
-    ['stays hidden until the backup folder is known', {}, null],
-  ])('%s', async (_name, state, text) => {
-    app.state = state;
+  it('names the uninstall where the app\'s own storage holds the auto backups', async () => {
+    app.place = 'app';
     render(host());
     await relaunchAfter(8 * DAY);
-    if (text) expect(card()).toHaveTextContent(text);
-    else expect(card()).not.toBeInTheDocument();
+    expect(card()).toHaveTextContent('Uninstalling the app deletes your worlds');
+  });
+
+  it('stays hidden where no reminder applies', async () => {
+    app.place = null;
+    render(host());
+    await relaunchAfter(8 * DAY);
+    expect(card()).not.toBeInTheDocument();
   });
 
   it('waits while it is held, and for the bundled worlds', async () => {

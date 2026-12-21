@@ -380,6 +380,22 @@ describe('a backup that skipped unreadable rows', () => {
     expect(folder.names()).toContain(full);
   });
 
+  it('does not outlive the last full backup when the count is lowered before the hold could be stored', async () => {
+    const full = daysAgo(5);
+    const folder = fakeFolder([full]);
+    const { autoBackup } = launch(folder, { skipped: 1 });
+    folder.problem.marks = new Error('EPERM');
+    await autoBackup.start(2);
+    await autoBackup.settingsClosed(2, 1);
+    expect(folder.names()).toEqual([full, written]);
+    expect(folder.marks.held).toBeNull();
+
+    delete folder.problem.marks;
+    await autoBackup.settingsClosed(2, 1);
+    expect(folder.names()).toEqual([full, written]);
+    expect(folder.marks.held).toBe(full);
+  });
+
   it('is known as partial after a launch that ended before the hold was stored', async () => {
     const full = daysAgo(5);
     const folder = fakeFolder([full]);

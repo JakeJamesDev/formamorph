@@ -130,6 +130,14 @@ describe('a startup check that failed', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('keeps the hold of an earlier launch while the folder is missing for a moment', async () => {
+    const folder = fakeBackupFolder([older, newest]);
+    folder.marks.held = older;
+    folder.problem.missing = true;
+    await launch(folder, { content: false }).autoBackup.start(2);
+    expect(folder.marks.held).toBe(older);
+  });
+
   it('leaves a new install with no hold, and with rotation and the failure streak as usual', async () => {
     const folder = fakeBackupFolder([]);
     const library = { content: false };

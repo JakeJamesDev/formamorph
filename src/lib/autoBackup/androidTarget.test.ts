@@ -207,7 +207,7 @@ describe('the Android backup target', () => {
     await target.write(NAME, feed(randomBytes(10)));
     const folder = 'DOCUMENTS/Formamorph/Backups';
     phone.state.files.set(`${folder}/${NAME}.tmp`, '');
-    phone.state.files.set(`${folder}/hold-aaaaaaaaaaaa.json`, '');
+    phone.state.files.set(`${folder}/backup-marks-aaaaaaaaaaaa.json`, '');
     const listed = (await target.list()).sort((a, b) => a.time - b.time);
     expect(listed).toEqual([
       { name: NAME, time: Date.UTC(2026, 11, 20, 18, 0, 0), size: 10 },
@@ -259,11 +259,14 @@ describe('the Android backup target', () => {
     expect(keys()).toEqual([]);
   });
 
-  it('clears the temp files an interrupted write left in the cache and in the folder, and keeps backups', async () => {
+  it('clears the temp files its own interrupted write left, and keeps backups and another install\'s temp file', async () => {
+    const folder = 'DOCUMENTS/Formamorph/Backups';
+    const { installId } = await target.info();
     await target.write(NAME, feed(randomBytes(10)));
     phone.state.files.set('CACHE/autoBackup-temp/old', '');
-    phone.state.files.set(`DOCUMENTS/Formamorph/Backups/${NEWER}.tmp`, '');
+    phone.state.files.set(`${folder}/${backupName(installId, Date.UTC(2026, 11, 21, 18, 0, 0))}.tmp`, '');
+    phone.state.files.set(`${folder}/${NEWER}.tmp`, '');
     await target.clearTemps();
-    expect(keys()).toEqual([`DOCUMENTS/Formamorph/Backups/${NAME}`]);
+    expect(keys().sort()).toEqual(['DATA/autoBackup/installId', `${folder}/${NAME}`, `${folder}/${NEWER}.tmp`]);
   });
 });

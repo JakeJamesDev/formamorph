@@ -63,7 +63,12 @@ Make a backup before you update the app or move to a new device. See [What a Bac
 <!-- keywords: automatic, daily, scheduled, documents folder, where are my backups, lost everything, data loss, recover, crash, reinstall, disk full, background, how many, on its own, forgot to back up -->
 <!-- route: settings.data -->
 
-The desktop app and the Android app back up your data on their own. When you start the app, it makes an auto backup if your last one is more than a day old.
+The desktop app and the Android app back up your data on their own, at these times:
+
+- When you start the app, if your last auto backup is more than a day old.
+- After you play, or change your worlds or library. The app waits until 10 minutes pass with no change, or until a change is an hour old. It makes at most one auto backup an hour.
+
+About the files:
 
 - On desktop, the files go to `Documents\Formamorph\Backups`. On Android 11 and newer, they go to `Documents/Formamorph/Backups` on your device, and they stay if you uninstall the app. On Android 10 and older, they go to the app's own storage, and an uninstall or **Clear data** deletes them.
 - Each name starts with `formamorph-auto-`, then has the date and time.

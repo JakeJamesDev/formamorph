@@ -582,10 +582,10 @@
     "autoBackupsKept": {
       "label": "Auto Backups Kept",
       "description": "Keeps this many auto backups of your data, replacing the oldest",
-      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Leaves out the default worlds you haven't changed\n- **Off** stops new backups and keeps the files you have"
+      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Runs after you play or change your library, at most once an hour\n- Leaves out the default worlds you haven't changed\n- **Off** stops new backups and keeps the files you have"
     },
     "autoBackupsKeptWithReminder": {
-      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Leaves out the default worlds you haven't changed\n- Reminds you every 7 days to save a backup file\n- **Off** stops the reminder and new backups, and keeps the files you have"
+      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Runs after you play or change your library, at most once an hour\n- Leaves out the default worlds you haven't changed\n- Reminds you every 7 days to save a backup file\n- **Off** stops the reminder and new backups, and keeps the files you have"
     },
     "backupReminder": {
       "label": "Backup Reminder",

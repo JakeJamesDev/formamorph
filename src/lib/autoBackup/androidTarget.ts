@@ -179,7 +179,9 @@ export function androidTarget(): BackupTarget {
         }
       };
       await leftovers(CACHE_FOLDER, Directory.Cache, () => true);
-      await leftovers(folder, directory, (name) => name.endsWith(TEMP_SUFFIX));
+      const own = await ownId();
+      await leftovers(folder, directory, (name) => name.endsWith(TEMP_SUFFIX)
+        && parseBackupName(name.slice(0, -TEMP_SUFFIX.length))?.installId === own);
     },
   };
 }
