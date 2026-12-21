@@ -45,12 +45,14 @@ async function rendersOf(write: () => void): Promise<typeof renders> {
 }
 
 describe('one write, one render', () => {
-  afterEach(() => { cleanup(); live = null; });
+  afterEach(() => { cleanup(); live = null; localStorage.clear(); });
 
   const mount = async () => {
     renderGameViewer({ ...harborWorld({ stats: [bloat] }) }, { inGameplay: <Probe /> });
     await screen.findByPlaceholderText(/Type your action/);
     await waitFor(() => expect(gameplay().playerLookStats.stats).toHaveLength(1));
+    // Startup reads the model's reasoning capability on a delay, and storing it renders every panel.
+    await waitFor(() => expect(localStorage.getItem('FORMAMORPH_reasoningSupport')).toContain('reasons'));
   };
 
   it('renders each panel once for a global stat write that moves the look', async () => {
