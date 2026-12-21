@@ -1,6 +1,6 @@
 # 14: Restore Over an Unchanged Default World
 
-Status: ready-for-agent
+Status: ready-for-human
 Source: close review 2026-12-20: after a wipe, a restore skips the player's copy of a default world (found while building ticket 11)
 Blocked by: 12
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
@@ -22,10 +22,22 @@ This applies to auto backups, manual backups and released plain `.json` backups.
 
 ## Acceptance criteria
 
-- [ ] Test from the wipe on: an edited default world is backed up, the library is wiped, the default worlds load again, and a restore with Overwrite Existing off brings back the edited copy. Red before the fix.
-- [ ] The same test for a default world replaced by a community download.
-- [ ] Test: after that restore, the default world sync leaves the restored world alone on the next launch.
-- [ ] Test: an unchanged default in a manual backup still counts as existing, and the stored one stays.
-- [ ] Test: a stored default world with edits still counts as existing, and is skipped with Overwrite Existing off.
-- [ ] RTL test: the row for the restored copy shows no "exists" mark, and the result counts it as added.
-- [ ] A released plain `.json` backup with an edited default world gives the same result.
+- [x] Test from the wipe on: an edited default world is backed up, the library is wiped, the default worlds load again, and a restore with Overwrite Existing off brings back the edited copy. Red before the fix. `backup.defaultWorlds.test.ts`, "brings back an edited copy"; red with the rule removed.
+- [x] The same test for a default world replaced by a community download. `backup.defaultWorlds.test.ts`, "brings back a community download", for all three file kinds; red with the rule removed.
+- [x] Test: after that restore, the default world sync leaves the restored world alone on the next launch. The same tests launch again with a changed bundle hash.
+- [x] Test: an unchanged default in a manual backup still counts as existing, and the stored one stays. `backup.defaultWorlds.test.ts`, "skips an unchanged default in a manual backup".
+- [x] Test: a stored default world with edits still counts as existing, and is skipped with Overwrite Existing off. `backup.defaultWorlds.test.ts`, "skips the backup copy of a stored default the player edited / downloaded".
+- [x] RTL test: the row for the restored copy shows no "exists" mark, and the result counts it as added. `BackupRestoreDialog.defaultWorlds.test.tsx`. The dialog shows no count, so the test reads the restore's result.
+- [x] A released plain `.json` backup with an edited default world gives the same result. `backup.defaultWorlds.test.ts`, the released `.json` rows, built in the 3.9.0 shape.
+
+## Landed
+
+- The backup index records which worlds hold the player's content, and the conflict check reads it.
+- The review found one more path: the player changes the default after the dialog reads the backup. The restore now checks the stored world again before it writes, and skips it.
+- The wiki page Saves and Backup says when the **exists** tag is left off.
+
+**Not verified:**
+
+- The wipe was reproduced in tests that empty the real stores, not in a running browser.
+
+**For you:** nothing.

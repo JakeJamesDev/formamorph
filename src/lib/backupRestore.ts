@@ -6,7 +6,7 @@ import type { SaveRecord } from '@/types';
 import { openDatabase, transactionDone } from './idb';
 import { writeSaveRecord } from '@/components/modals/dbUtils';
 import { raiseLibraryWrite } from './libraryWriteSignal';
-import { WORLD_LIBRARY_DB, WORLD_STORE, openWorldLibrary, putWorldRecords } from './worldLibrary';
+import { WORLD_LIBRARY_DB, WORLD_STORE, isUneditedDefault, openWorldLibrary, putWorldRecords, readWorldMeta } from './worldLibrary';
 import {
   RECORD_IMAGES,
   readBackupRecord,
@@ -69,6 +69,17 @@ async function restoreCategory(category: BackupCategory, records: IdRecord[]): P
   await writeStore(STORE_TARGETS[category], records);
 }
 
+/** Whether a world is stored now that is not an unchanged default. */
+async function storedWorldBlocks(id: string): Promise<boolean> {
+  const db = await openWorldLibrary();
+  try {
+    const meta = await readWorldMeta(db, id);
+    return meta !== undefined && !isUneditedDefault(meta);
+  } finally {
+    db.close();
+  }
+}
+
 /** Per-category split of a backup against what's already stored: `fresh` ids are new, `conflicts` collide. */
 export interface CategoryPlan {
   category: BackupCategory;
@@ -81,7 +92,9 @@ export type RestoreCounts = Record<BackupCategory, { added: number; overwritten:
 /**
  * Apply the plans: always write `fresh` records; write `conflicts` only for categories the user chose to
  * overwrite. Each record is read, passed through `transform`, and written before the next is read, so
- * only one is held at a time. Returns per-category counts of what was written vs. skipped.
+ * only one is held at a time. The player can change a default world after the plan was made, so
+ * a `fresh` world with their content is checked again before its write. Returns per-category counts of what
+ * was written vs. skipped.
  */
 export async function applyBackup(
   index: BackupIndex,
@@ -94,16 +107,21 @@ export async function applyBackup(
   try {
     for (const plan of plans) {
       const conflictsToWrite = overwrite[plan.category] ? plan.conflicts : [];
+      let lateConflicts = 0;
       for (const entry of [...plan.fresh, ...conflictsToWrite]) {
         const record = await transform(plan.category, await readBackupRecord(index, entry));
+        if (entry.playerContent && !overwrite[plan.category] && await storedWorldBlocks(entry.id)) {
+          lateConflicts++;
+          continue;
+        }
         // Set first: a write that fails midway may still have changed the library.
         wrote = true;
         await restoreCategory(plan.category, [record]);
       }
       result[plan.category] = {
-        added: plan.fresh.length,
+        added: plan.fresh.length - lateConflicts,
         overwritten: conflictsToWrite.length,
-        skipped: overwrite[plan.category] ? 0 : plan.conflicts.length,
+        skipped: overwrite[plan.category] ? 0 : plan.conflicts.length + lateConflicts,
       };
     }
     return result;

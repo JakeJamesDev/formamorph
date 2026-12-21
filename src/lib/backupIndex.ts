@@ -10,6 +10,7 @@ import { countWorldImages } from './mediaIndex';
 import { embeddedImageFiles } from './entityImages';
 import { fixedEnglish } from './fixedEnglish';
 import { coverData } from './mediaImages';
+import { holdsPlayerContent, type WorldMetaRecord } from './worldLibrary';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
 
 /** Why a file is not a readable backup. */
@@ -74,6 +75,8 @@ export interface BackupEntry {
   file?: Span;
   /** Images the record holds, for restore progress. */
   images: number;
+  /** Set on a world the player edited or downloaded, so a restore puts it over an unchanged default. */
+  playerContent?: true;
 }
 
 /** A backup file read for restore. Records stay in the file until `readBackupRecord` reads one. */
@@ -188,6 +191,7 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
       end: span.end,
       ...(cut ? { file: cut } : {}),
       images: countImages(category, record),
+      ...(category === 'worlds' && holdsPlayerContent(record as Pick<WorldMetaRecord, 'dirty' | 'downloadedAt'>) ? { playerContent: true } : {}),
     });
   }
   return {

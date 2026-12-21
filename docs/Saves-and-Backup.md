@@ -225,7 +225,7 @@ Below the list, you see the backup folder. After you reinstall the Android app, 
 
 | Control | What it does |
 |---|---|
-| **exists** tag | Marks an item that is already on this device |
+| **exists** tag | Marks an item that is already on this device. A default world you haven't changed gets no tag when the backup holds a copy you changed or downloaded, and the restore replaces it. |
 | **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. |
 | **World images**, **Entity images** | Choose **Keep as-is**, **Optimize** or **Downscale** for the images the restore writes |
 | **Restore** | Writes the selected items, then reloads the app |

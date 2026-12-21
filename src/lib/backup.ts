@@ -8,7 +8,7 @@
  * re-derivable, not irreplaceable authored content.
  */
 import { countUnreadable, getAllReadable, promisifyRequest, withLiveConnection } from '@/lib/idb';
-import { openWorldLibrary, readAllWorldMeta } from '@/lib/worldLibrary';
+import { isUneditedDefault, openWorldLibrary, readAllWorldMeta, type WorldMetaRecord } from '@/lib/worldLibrary';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { buildBackupInWorker, indexBackupInWorker, restoreBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { STORE_NAME, getAllSaveRecords, initDB } from '@/components/modals/dbUtils';
@@ -159,8 +159,15 @@ export function splitByConflict<T extends { id: string }>(
   return { fresh, conflicts };
 }
 
-async function existingIdsFor(category: BackupCategory): Promise<Set<string>> {
-  return new Set((await listCategory(category)).records.map((r) => r.id));
+/** The stored ids that `incoming` collides with. An unchanged default world yields to the player's own copy of it. */
+async function conflictingIdsFor(category: BackupCategory, incoming: BackupEntry[]): Promise<Set<string>> {
+  const { records } = await listCategory(category);
+  const conflicting = new Set(records.map((r) => r.id));
+  if (category !== 'worlds') return conflicting;
+  // `listCategory` returns world metadata typed as plain records.
+  const unchanged = new Set((records as unknown as WorldMetaRecord[]).filter(isUneditedDefault).map((r) => r.id));
+  for (const { id, playerContent } of incoming) if (playerContent && unchanged.has(id)) conflicting.delete(id);
+  return conflicting;
 }
 
 /** Compare a backup against current storage, yielding one plan per category (for the import summary). */
@@ -168,7 +175,7 @@ export async function analyzeBackup(index: BackupIndex): Promise<CategoryPlan[]>
   return Promise.all(
     BACKUP_CATEGORIES.map(async (category) => ({
       category,
-      ...splitByConflict(index.data[category], await existingIdsFor(category)),
+      ...splitByConflict(index.data[category], await conflictingIdsFor(category, index.data[category])),
     })),
   );
 }
