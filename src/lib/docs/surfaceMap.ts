@@ -119,6 +119,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   // `menu` is the main menu's Load Game dialog.
   menu: { page: 'Saves-and-Backup', anchor: 'the-load-game-dialog' },
   backup: { page: 'Saves-and-Backup', anchor: 'the-backup--restore-dialog' },
+  restoreOffer: { page: 'Saves-and-Backup', anchor: 'the-restore-your-data-dialog' },
   profileMerge: { page: 'Saves-and-Backup', anchor: 'the-merge-your-other-data-dialog' },
   'profileMerge.offer': { page: 'Saves-and-Backup', anchor: 'the-merge-your-other-data-dialog' },
   'profileMerge.run': { page: 'Saves-and-Backup', anchor: 'the-merge-your-other-data-dialog' },

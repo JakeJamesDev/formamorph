@@ -17,14 +17,20 @@ function launch(names: string[] = [OLD], failedAt: number | null = null, skipped
   const files = new Set(names);
   const before = new Set(names);
   const clock = { now: NOW };
-  const problem: { write?: Error } = {};
+  const problem: { write?: Error; read?: Error; failedReads?: number } = {};
   const timers: { id: number; due: number; run: () => void }[] = [];
   let nextId = 0;
   const builds: number[] = [];
   const hold: { gate: Promise<void> | null } = { gate: null };
   const target: BackupTarget = {
     info: async () => ({ folder: 'C:\\Backups', installId: OWN, kind: 'app' as const }),
-    list: async () => [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 })),
+    list: async () => {
+      if (problem.read) {
+        problem.failedReads = (problem.failedReads ?? 0) + 1;
+        throw problem.read;
+      }
+      return [...files].map((name) => ({ name, time: parseBackupName(name)!.time, size: 1 }));
+    },
     write: async (name, fill) => {
       const kept = await fill(new WritableStream());
       if (problem.write) throw problem.write;
@@ -44,7 +50,7 @@ function launch(names: string[] = [OLD], failedAt: number | null = null, skipped
       await hold.gate;
       return { wrote: true, skipped };
     },
-    probe: async () => ({ hasContent: true, skipped: 0 }),
+    probe: async () => ({ hasContent: true, skipped: 0, wiped: false }),
     now: () => clock.now,
     failures: { read: () => (failedAt === null ? null : { at: failedAt, message: 'ENOSPC' }), write: () => {} },
     onFirstFailure: () => {},
@@ -176,6 +182,56 @@ describe('a backup after library changes', () => {
     expect(newMinutes()).toEqual([]);
     await advance(MIN);
     expect(newMinutes()).toEqual([70]);
+  });
+
+  it('counts a folder that could not be read toward the hour', async () => {
+    const { autoBackup, advance, problem, newMinutes } = await started();
+    problem.read = new Error('EPERM');
+    autoBackup.libraryWritten(7);
+    await advance(69 * MIN);
+    expect(problem.failedReads).toBe(1);
+    expect(newMinutes()).toEqual([]);
+    problem.read = undefined;
+    await advance(MIN);
+    expect(newMinutes()).toEqual([70]);
+  });
+
+  it('waits for a running restore, and never starts once the restore has completed', async () => {
+    const { autoBackup, advance, builds } = await started();
+    let finish!: () => void;
+    const restored = autoBackup.restore(() => new Promise<void>((resolve) => { finish = resolve; }));
+    autoBackup.libraryWritten(7);
+    await advance(2 * HOUR);
+    expect(builds).toEqual([]);
+    finish();
+    await restored;
+    autoBackup.libraryWritten(7);
+    await advance(2 * HOUR);
+    expect(builds).toEqual([]);
+  });
+
+  it('runs again after a restore that failed', async () => {
+    const { autoBackup, advance, newMinutes } = await started();
+    const restored = autoBackup.restore(() => Promise.reject(new Error('Quota')));
+    autoBackup.libraryWritten(7);
+    await expect(restored).rejects.toThrow('Quota');
+    await advance(10 * MIN);
+    expect(newMinutes()).toEqual([10]);
+  });
+
+  it('starts a restore only after the running backup ends', async () => {
+    const { autoBackup, advance, hold } = await started();
+    let release!: () => void;
+    hold.gate = new Promise<void>((resolve) => { release = resolve; });
+    autoBackup.libraryWritten(7);
+    await advance(10 * MIN);
+    let began = false;
+    const restored = autoBackup.restore(async () => { began = true; });
+    await flush();
+    expect(began).toBe(false);
+    release();
+    await restored;
+    expect(began).toBe(true);
   });
 
   it('keeps a failed attempt of the last launch inside the hour', async () => {

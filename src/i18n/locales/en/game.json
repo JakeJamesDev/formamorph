@@ -2412,6 +2412,12 @@
     "backup": "Backup",
     "restore": "Restore",
     "reading": "Reading the backup…",
+    "pickBackup": "Select an auto backup to choose what to restore, or choose a backup file",
+    "findingBackups": "Looking for auto backups…",
+    "noAutoBackups": "No auto backups found",
+    "listFailed": "The app can't read the backup folder. You can still choose a file.",
+    "chooseFile": "Choose a File",
+    "folderHint": "Auto backups are in {{folder}}. If one isn't in the list, select <strong>Choose a File</strong> and pick it from that folder.",
     "checking": "Checking your library…",
     "nothingToBackUp": "Nothing to back up yet",
     "selectBackup": "Select what to back up",
@@ -3493,6 +3499,13 @@
     "worldFile": "That's a world file. Import it from the Worlds tab.",
     "saveFile": "That's a save file, not a dictionary.",
     "notRecognized": "This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook."
+  },
+  "restoreOffer": {
+    "title": "Restore Your Data?",
+    "description": "Your worlds, saves and library items aren't in the app. You have an auto backup from {{date}} ({{size}}), and you can choose what to restore from it.",
+    "later": "You can also restore it later in <strong>Settings</strong>, on the <strong>Data</strong> tab.",
+    "notNow": "Not Now",
+    "restore": "Restore Backup"
   },
   "autoBackup": {
     "failed": "The auto backup of your data failed.",

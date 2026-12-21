@@ -21,7 +21,7 @@ vi.mock('@/lib/embeddingWorkerClient', async (importOriginal) => ({
 // The probe reads IndexedDB in a worker, which jsdom has none of. Every backup here is fresh, so none is written.
 vi.mock('@/lib/jsonFileWorkerUtils', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/jsonFileWorkerUtils')>(),
-  probeAutoBackupInWorker: () => Promise.resolve({ hasContent: true, skipped: 0 }),
+  probeAutoBackupInWorker: () => Promise.resolve({ hasContent: true, skipped: 0, wiped: false }),
 }));
 
 const toasts = vi.hoisted(() => ({ toastError: vi.fn() }));

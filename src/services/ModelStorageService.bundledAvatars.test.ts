@@ -15,6 +15,7 @@ import {
   setUserDefaultAvatar,
 } from '@/lib/defaultAvatar';
 import { promisifyRequest } from '@/lib/idb';
+import { STORE_TARGETS } from '@/lib/backupRestore';
 import { makeVrm1 } from '@/test/glbFixture';
 
 vi.mock('@/lib/vrmThumbnail', () => ({ renderVrmThumbnail: vi.fn(async () => undefined) }));
@@ -269,5 +270,80 @@ describe('a bundled file that is not there', () => {
     await ModelStorageService.seedBundledAvatars(NSFW);
     expect(await libraryIds()).toEqual([]);
     expect(NSFW.map((avatar) => localStorage.getItem(avatar.seededKey))).toEqual([null, null]);
+  });
+});
+
+describe('a launch on an emptied library', () => {
+  /** A page load: a service that has not checked the library yet. */
+  const launch = () => new (ModelStorageService.constructor as new () => typeof ModelStorageService)();
+  const putEntity = async (id: string) => {
+    const db = await STORE_TARGETS.entities.open();
+    await STORE_TARGETS.entities.write(db, [{ id }]);
+    db.close();
+  };
+  const clearEntities = async () => {
+    const db = await STORE_TARGETS.entities.open();
+    await promisifyRequest(db.transaction(['entities'], 'readwrite').objectStore('entities').clear());
+    db.close();
+  };
+  /** Both seeded and then gone, with their flags still set. */
+  const lostAvatars = async () => {
+    serveBoth();
+    await launch().seedBundledAvatars(NSFW);
+    for (const { id } of NSFW) await ModelStorageService.deleteModel(id);
+  };
+  afterEach(clearEntities);
+
+  it('seeds the shipped Avatars again', async () => {
+    await lostAvatars();
+    await launch().seedBundledAvatars(NSFW);
+    expect((await libraryIds()).sort()).toEqual([DEFAULT_AVATAR_ID, PRALINE_AVATAR_ID].sort());
+  });
+
+  it('brings back no deleted Avatar beside any content of the player’s', async () => {
+    await lostAvatars();
+    await putEntity('mara');
+    await launch().seedBundledAvatars(NSFW);
+    expect(await libraryIds()).toEqual([]);
+
+    await clearEntities();
+    const own = await ModelStorageService.addModel(new File([await makeVrm1({ name: 'Heron' })], 'heron.vrm', { type: 'model/vrm' }));
+    await launch().seedBundledAvatars(NSFW);
+    expect(await libraryIds()).toEqual([own.id]);
+  });
+
+  it('leaves an Avatar deleted later in the same launch gone', async () => {
+    await lostAvatars();
+    const service = launch();
+    await service.seedBundledAvatars(NSFW);
+    await service.deleteModel(PRALINE_AVATAR_ID);
+    await service.seedBundledAvatars(NSFW);
+    expect(await libraryIds()).toEqual([DEFAULT_AVATAR_ID]);
+  });
+
+  it('brings back no Avatar beside content added after a launch that failed to fetch them', async () => {
+    await lostAvatars();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('Offline'); }));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await launch().seedBundledAvatars(NSFW);
+    logged.mockRestore();
+    serveBoth();
+    await putEntity('mara');
+    await launch().seedBundledAvatars(NSFW);
+    expect(await libraryIds()).toEqual([]);
+
+    await clearEntities();
+    await launch().seedBundledAvatars(NSFW);
+    expect(await libraryIds()).toHaveLength(NSFW.length);
+  });
+
+  it('seeds nothing when the library cannot be read', async () => {
+    await lostAvatars();
+    const open = vi.spyOn(STORE_TARGETS.dictionaries, 'open').mockRejectedValue(new Error('Connection lost'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await launch().seedBundledAvatars(NSFW);
+    open.mockRestore();
+    logged.mockRestore();
+    expect(await libraryIds()).toEqual([]);
   });
 });

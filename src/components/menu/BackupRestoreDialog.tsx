@@ -1,10 +1,16 @@
 import { i18n } from '@/i18n/instance';
 import type { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useResetOnOpen } from '@/lib/useResetOnOpen';
+import { DOUBLE_CLICK_GUARD_MS } from '@/lib/useLingering';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { getAutoBackup } from '@/lib/autoBackup/appAutoBackup';
+import type { AutoBackup, RestoreList } from '@/lib/autoBackup/autoBackup';
+import { parseBackupName } from '../../../electron/backupName.cjs';
+import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
+import { formatDate } from '@/i18n/formatLocale';
+import { formatModelSize } from '@/lib/localModels';
 import { filesFrom } from '@/lib/importFiles';
 import { toastError } from '@/lib/linkToast';
 import { Archive } from 'lucide-react';
@@ -19,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Hint, Meta } from '@/components/ui/typography';
+import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { BreadcrumbLabel, BreadcrumbTip } from '@/components/ui/breadcrumb-picker';
 import { Tip } from '@/components/ui/tooltip';
 import {
@@ -69,10 +75,43 @@ function OptimizeSelect({ kind, value, onChange }: { kind: 'world' | 'entity'; v
   );
 }
 
-type Step = 'backup-what' | 'backup-done' | 'restore-reading' | 'restore-what' | 'restore-done';
+type Step = 'backup-what' | 'backup-done' | 'restore-pick' | 'restore-reading' | 'restore-what' | 'restore-done';
 
-/** What the dialog opens on: the backup list, or the restore list for a picked file. */
-export type BackupStart = { kind: 'backup' } | { kind: 'restore'; file: File };
+/**
+ * What the dialog opens on: the items to back up, the checklist of a picked file, the list of auto backups, or the
+ * checklist of one auto backup.
+ */
+export type BackupStart =
+  | { kind: 'backup' }
+  | { kind: 'restore'; file: File }
+  | { kind: 'restoreList' }
+  | { kind: 'restoreAuto'; name: string };
+
+/** Where the restore side finds auto backups, and what a restore holds off. */
+export type RestoreSource = Pick<AutoBackup, 'restoreList' | 'read' | 'undisturbed' | 'restore'>;
+
+/** What a restore reads: a picked file, or an auto backup by name. */
+type Picked = { file: File } | { name: string };
+
+/** Sizes the folder hint before the folder is known. */
+// eslint-disable-next-line no-restricted-syntax -- a folder path, never shown
+const USUAL_FOLDER = 'Documents/Formamorph/Backups';
+
+const firstStep = (start: BackupStart): Step =>
+  (start.kind === 'backup' ? 'backup-what' : start.kind === 'restoreList' ? 'restore-pick' : 'restore-reading');
+const firstPick = (start: BackupStart): Picked | null =>
+  (start.kind === 'restore' ? { file: start.file } : start.kind === 'restoreAuto' ? { name: start.name } : null);
+
+/** Index a picked backup. Rotation never deletes the file while it is read. */
+async function readPicked(picked: Picked, source: RestoreSource | null): Promise<BackupIndex> {
+  if ('name' in picked) {
+    if (!source) throw new Error('No auto backups on this platform');
+    return readBackupIndex(await source.read(picked.name));
+  }
+  const { file } = picked;
+  // An auto backup picked through the file picker can be one that rotation deletes.
+  return source && parseBackupName(file.name) ? source.undisturbed(() => readBackupIndex(file)) : readBackupIndex(file);
+}
 
 /** A category and the selectable rows under it; `exists` marks a restore item that collides with a stored one. */
 interface Group {
@@ -171,20 +210,64 @@ function CategoryTree({
 /** `.gz` and the MIME types cover pickers that don't match a two-part extension, Android's among them. */
 const BACKUP_ACCEPT = '.json,.json.gz,.gz,application/json,application/gzip,application/x-gzip';
 
-/** The Settings Data row's Back Up and Restore buttons. Restore picks the file before the dialog opens. */
+/** The auto backups to restore from, newest first. The list and the hint keep their space, so nothing moves as they load. */
+function RestorePick({ list, onPick }: { list: RestoreList | 'failed' | null; onPick: (picked: Picked) => void }) {
+  const { t } = useTranslation('game');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const loaded = list === 'failed' ? null : list;
+  return (
+    <div className="flex flex-col gap-2">
+      <Hint>{t(($) => $.game.backupRestore.pickBackup)}</Hint>
+      <ScrollArea className="h-[min(12rem,30dvh)] rounded-md border">
+        <div className="p-1">
+          {list === null && <Meta as="p" className="px-2 py-1.5">{t(($) => $.game.backupRestore.findingBackups)}</Meta>}
+          {list === 'failed' && <FieldError role="status" className="px-2 py-1.5">{t(($) => $.game.backupRestore.listFailed)}</FieldError>}
+          {loaded?.backups.length === 0 && <Meta as="p" className="px-2 py-1.5">{t(($) => $.game.backupRestore.noAutoBackups)}</Meta>}
+          {loaded?.backups.map(({ name, time, size }) => (
+            <CompactSelectionRow key={name} aria-pressed={undefined} onClick={() => onPick({ name })}>
+              <span className="flex items-baseline justify-between gap-4">
+                <span>{formatDate(time, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                <Meta className="shrink-0">{formatModelSize(size)}</Meta>
+              </span>
+            </CompactSelectionRow>
+          ))}
+        </div>
+      </ScrollArea>
+      <div>
+        <BackupFileInput ref={fileRef} onFile={(file) => onPick({ file })} />
+        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>{t(($) => $.game.backupRestore.chooseFile)}</Button>
+      </div>
+      <Hint className="select-text [overflow-wrap:anywhere]" style={loaded?.folder ? undefined : { visibility: 'hidden' }}>
+        <Trans t={t} i18nKey={($) => $.game.backupRestore.folderHint} values={{ folder: loaded?.folder ?? USUAL_FOLDER }} components={{ strong: <strong /> }} />
+      </Hint>
+    </div>
+  );
+}
+
+const BackupFileInput = forwardRef<HTMLInputElement, { onFile: (file: File) => void }>(({ onFile }, ref) => (
+  <input
+    ref={ref}
+    type="file"
+    accept={BACKUP_ACCEPT}
+    className="hidden"
+    onChange={(event) => {
+      const [file] = filesFrom(event);
+      if (file) onFile(file);
+    }}
+  />
+));
+BackupFileInput.displayName = 'BackupFileInput';
+
+/** The Settings Data row's Back Up and Restore buttons. Restore lists the auto backups where there are any to list, else it picks the file before the dialog opens. */
 export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { onStart: (start: BackupStart) => void; backUpLabel: string; restoreLabel: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const handleFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const [file] = filesFrom(event);
-    if (file) onStart({ kind: 'restore', file });
-  };
   return (
     <div className="flex flex-wrap gap-2">
-      <input ref={fileRef} type="file" accept={BACKUP_ACCEPT} className="hidden" onChange={handleFile} />
+      <BackupFileInput ref={fileRef} onFile={(file) => onStart({ kind: 'restore', file })} />
       <Button variant="outline" size="sm" onClick={() => onStart({ kind: 'backup' })} {...targetAttribute('settings.data', 'start-backup')}>
         {backUpLabel}
       </Button>
-      <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} {...targetAttribute('settings.data', 'start-restore')}>
+      <Button variant="outline" size="sm" onClick={() => (getAutoBackup() ? onStart({ kind: 'restoreList' }) : fileRef.current?.click())} {...targetAttribute('settings.data', 'start-restore')}>
         {restoreLabel}
       </Button>
     </div>
@@ -193,12 +276,17 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 
 /**
  * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries and Avatars to save to a file. Restore
- * reads the file `start` carries, then picks what to bring back; each group's Overwrite existing governs
- * its stored items.
+ * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
+ * its stored items. `devSource` replaces the platform's auto backups with canned ones.
  */
-export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boolean; start: BackupStart; onOpenChange: (o: boolean) => void }) {
+export function BackupRestoreDialog({ open, start, onOpenChange, devSource = null }: {
+  open: boolean;
+  start: BackupStart;
+  onOpenChange: (o: boolean) => void;
+  devSource?: RestoreSource | null;
+}) {
   const { t } = useTranslation(['game', 'shared']);
-  const [step, setStep] = useState<Step>(start.kind === 'backup' ? 'backup-what' : 'restore-reading');
+  const [step, setStep] = useState<Step>(firstStep(start));
   const [busy, setBusy] = useState(false);
   const mounted = useMountedRef();
 
@@ -207,6 +295,9 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
   const [exportSel, setExportSel] = useState<SelState>(emptySel);
 
   // Restore state
+  const source: RestoreSource | null = devSource ?? getAutoBackup();
+  const [list, setList] = useState<RestoreList | 'failed' | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [index, setIndex] = useState<BackupIndex | null>(null);
   const [plans, setPlans] = useState<CategoryPlan[] | null>(null);
   const [restoreSel, setRestoreSel] = useState<SelState>(emptySel);
@@ -215,7 +306,9 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
   const [entityOpt, setEntityOpt] = useState<OptimizeMode>('off');
 
   const reset = () => {
-    setStep(start.kind === 'backup' ? 'backup-what' : 'restore-reading');
+    setStep(firstStep(start));
+    setList(null);
+    setPicked(firstPick(start));
     setBusy(false);
     setItems(null);
     setExportSel(emptySel());
@@ -279,15 +372,40 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
     }));
   const restoreCount = BACKUP_CATEGORIES.reduce((n, c) => n + restoreSel[c].size, 0);
 
-  // Reads the picked file once the dialog opens on it. A file that fails to read closes the dialog.
-  const restoreFile = open && start.kind === 'restore' ? start.file : null;
+  // Read once per visit to the list: a backup made meanwhile must not move the rows under the pointer.
   useEffect(() => {
-    if (!restoreFile) return;
+    if (!open || step !== 'restore-pick' || !source) return;
+    let live = true;
+    setList(null);
+    // The rows stay away from the second click of a double click on Settings' Restore.
+    const shown = new Promise((resolve) => { setTimeout(resolve, DOUBLE_CLICK_GUARD_MS); });
+    Promise.all([source.restoreList(), shown]).then(
+      ([found]) => { if (live) setList(found); },
+      (error: unknown) => {
+        console.error('Failed to list the auto backups:', error);
+        if (live) setList('failed');
+      },
+    );
+    return () => { live = false; };
+  }, [open, step, source]);
+
+  const pick = (next: Picked) => {
+    setPicked(next);
+    setStep('restore-reading');
+  };
+
+  // Reads what was picked. A backup that fails to read goes back to the list, or closes the dialog where there is none.
+  const reading = open ? picked : null;
+  useEffect(() => {
+    if (!reading) return;
     let live = true;
     (async () => {
+      // The reading text stays this long, whether the read works or fails.
+      const shown = new Promise((resolve) => { setTimeout(resolve, DOUBLE_CLICK_GUARD_MS); });
       try {
-        const read = await readBackupIndex(restoreFile);
+        const read = await readPicked(reading, source);
         const analyzed = await analyzeBackup(read);
+        await shown;
         if (!live) return;
         setIndex(read);
         setPlans(analyzed);
@@ -297,16 +415,19 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
         setOverwrite(emptyFlags());
         setStep('restore-what');
       } catch (err) {
+        await shown;
         if (!live) return;
         toastError(err, i18n.t(($) => $.game.backupRestore.readFailed));
-        onOpenChange(false);
+        setPicked(null);
+        if (source) setStep('restore-pick');
+        else onOpenChange(false);
       }
     })();
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onOpenChange is a fresh closure each render; the read belongs to the file alone
-  }, [restoreFile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onOpenChange is a fresh closure each render; the read belongs to the pick alone
+  }, [reading]);
 
   const handleSave = async () => {
     setBusy(true);
@@ -340,10 +461,10 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
       // The worker reads, optimizes and writes each record in turn; the WebP probe needs this thread's DOM.
       // It runs to the end even if the dialog closes: stopping midway would leave half a restore.
       const request = { index, plans: ticked, overwrite, modes, webpSupported: supportsWebp() };
-      if (totalImages) await withOptimizeProgress(totalImages, (tick) => restoreBackup(request, tick));
-      else await restoreBackup(request);
-      // A restore from any backup releases the held auto backup. Awaited, since the page reloads soon after.
-      await getAutoBackup()?.restored();
+      const run = () => (totalImages ? withOptimizeProgress(totalImages, (tick) => restoreBackup(request, tick)) : restoreBackup(request));
+      // No auto backup runs beside a restore, and a completed one releases the held backup.
+      if (source) await source.restore(run);
+      else await run();
       if (mounted.current) setStep('restore-done');
       setTimeout(() => window.location.reload(), 900);
     } catch (err) {
@@ -354,7 +475,12 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent surface="backup" className="sm:max-w-lg">
+      <DialogContent
+        surface="backup"
+        className="sm:max-w-lg"
+        // The second tap that opened the dialog can land beside it before it has its size.
+        onInteractOutside={(event) => { if (step === 'restore-reading') event.preventDefault(); }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Archive className="h-4 w-4" /> {t(($) => $.game.backupRestore.title)}</DialogTitle>
           <DialogDescription>
@@ -364,7 +490,10 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
         </DialogHeader>
 
         <div className="py-2">
-          {step === 'restore-reading' && <Meta as="p">{t(($) => $.game.backupRestore.reading)}</Meta>}
+          {step === 'restore-pick' && <RestorePick list={list} onPick={pick} />}
+
+          {/* As tall as the list, so on mobile Cancel is not under the tap that opened the dialog. */}
+          {step === 'restore-reading' && <Meta as="p" className="min-h-[min(12rem,30dvh)]">{t(($) => $.game.backupRestore.reading)}</Meta>}
 
           {step === 'backup-what' &&
             (items === null ? (
@@ -420,12 +549,6 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
         </div>
 
         <DialogFooter>
-          {step === 'restore-reading' && (
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              {t(($) => $.shared.buttons.cancel)}
-            </Button>
-          )}
-
           {step === 'backup-what' && (
             <>
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
@@ -439,12 +562,13 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
 
           {step === 'backup-done' && <Button onClick={() => onOpenChange(false)}>{t(($) => $.game.backupRestore.done)}</Button>}
 
-          {step === 'restore-what' && (
+          {/* Restore shows disabled before there is a checklist, so Cancel never sits where Restore will be. */}
+          {(step === 'restore-pick' || step === 'restore-reading' || step === 'restore-what') && (
             <>
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t(($) => $.shared.buttons.cancel)}
               </Button>
-              <Button onClick={handleRestore} disabled={busy || restoreCount === 0}>
+              <Button onClick={handleRestore} disabled={busy || step !== 'restore-what' || restoreCount === 0}>
                 {t(($) => $.game.backupRestore.restore)}
               </Button>
             </>

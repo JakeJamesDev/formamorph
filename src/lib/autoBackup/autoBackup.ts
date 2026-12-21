@@ -50,14 +50,29 @@ export interface AutoBackupState {
   held: string | null;
   /** The last failure, null once a backup succeeds. */
   failure: BackupFailure | null;
+  /** The startup check has answered, or failed. Until then the restore offer may still come. */
+  startChecked: boolean;
+  /** The newest backup of any install, when the library held nothing at startup. */
+  offer: BackupFile | null;
+}
+
+/** What the restore list shows. */
+export interface RestoreList {
+  /** Every install's backups, newest first. */
+  backups: BackupFile[];
+  /** The backup folder, null where a file picker can't reach it. */
+  folder: string | null;
 }
 
 export interface AutoBackupPorts {
   target: BackupTarget;
   /** Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up. */
   build: (exportedAt: string, sink: WritableStream<Uint8Array>) => Promise<{ wrote: boolean; skipped: number }>;
-  /** Whether a backup would hold a record, and how many unreadable rows the check passed. Rejects when a store fails, which is never "empty". */
-  probe: () => Promise<{ hasContent: boolean; skipped: number }>;
+  /**
+   * Whether a backup would hold a record, how many unreadable rows the check passed, and whether the library holds
+   * nothing readable of the player's (`wiped`). Rejects when a store fails, which is never "empty".
+   */
+  probe: () => Promise<{ hasContent: boolean; skipped: number; wiped: boolean }>;
   now: () => number;
   /** Keeps the last failure across launches, so a restart does not start a new streak. */
   failures: { read: () => BackupFailure | null; write: (failure: BackupFailure | null) => void };
@@ -84,6 +99,8 @@ export function backupsToDelete(own: readonly BackupFile[], keep: number, justWr
   return rotating.filter((file) => file.name !== justWritten).slice(0, Math.max(0, rotating.length - keep));
 }
 
+const newestFirst = (files: readonly BackupFile[]): BackupFile[] => [...files].sort((a, b) => b.time - a.time);
+
 /** The held name when it is still one of `own`. */
 const heldIn = (marks: BackupMarks, own: readonly BackupFile[]): string | null =>
   own.some((file) => file.name === marks.held) ? marks.held : null;
@@ -102,7 +119,7 @@ export type AutoBackup = ReturnType<typeof createAutoBackup>;
 
 export function createAutoBackup({ target, build, probe, now, failures, onFirstFailure, timers }: AutoBackupPorts) {
   const timer = timers ?? { set: (run: () => void, ms: number) => setTimeout(run, ms), clear: (handle: unknown) => { clearTimeout(handle as ReturnType<typeof setTimeout>); } };
-  let state: AutoBackupState = { folder: null, backups: null, held: null, failure: failures.read() };
+  let state: AutoBackupState = { folder: null, backups: null, held: null, failure: failures.read(), startChecked: false, offer: null };
   const listeners = new Set<() => void>();
   const set = (patch: Partial<AutoBackupState>) => {
     state = { ...state, ...patch };
@@ -115,11 +132,19 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
 
   // One pass at a time, so two never read the folder and delete from it at once.
   let lastPass: Promise<void> = Promise.resolve();
+  // A completed restore reloads the page, which would cut off a pass started now.
+  let reloading = false;
   const inTurn = (pass: () => Promise<void>, onError: (error: unknown) => void): Promise<void> => {
-    lastPass = lastPass.then(pass).catch(onError);
+    lastPass = lastPass.then(() => (reloading ? undefined : pass())).catch(onError);
     return lastPass;
   };
-  const reported = (pass: () => Promise<void>) => inTurn(pass, (error) => {
+  /** Run `task` with no pass beside it. A failure is the caller's, and lets the passes go on. */
+  const alone = <T>(task: () => Promise<T>): Promise<T> => {
+    const result = lastPass.then(task);
+    lastPass = result.then(() => {}, () => {});
+    return result;
+  };
+  const report = (error: unknown) => {
     const firstOfStreak = state.failure === null;
     setFailure({
       at: now(),
@@ -128,7 +153,8 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       ...(error instanceof SkippedRows && { skipped: error.count }),
     });
     if (firstOfStreak) onFirstFailure(error);
-  });
+  };
+  const reported = (pass: () => Promise<void>) => inTurn(pass, report);
 
   /** Read this install's backups, oldest first, and its marks. */
   const readOwn = async () => {
@@ -174,7 +200,11 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   const scheduledPass = async () => {
     try {
       if (!unsaved || kept <= 0 || now() < quietEnd(unsaved)) return;
-      const { installId } = await readOwn();
+      const { installId } = await readOwn().catch((error: unknown) => {
+        // Counted here: the timer is armed again before the failure is stored.
+        lastAttempt = now();
+        throw error;
+      });
       // The listing is read now: a second window may have written a backup since the timer was set.
       if (now() < capEnd()) return;
       await backUp(installId, kept);
@@ -195,8 +225,10 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     const { backups, marks } = await readOwn();
     await keepMarks(marks, nextHold(backups.at(-1), marks, backups), marks.partial);
   };
-  const holdNewestIfEmpty = async () => {
-    const { hasContent, skipped } = await probe();
+  /** What every launch does first: offer a backup to a wiped library, and hold one when there is nothing to write. */
+  const startCheck = async () => {
+    const { hasContent, skipped, wiped } = await probe();
+    set({ startChecked: true, offer: wiped ? newestFirst(await target.list())[0] ?? null : null });
     if (hasContent) return false;
     await holdNewest();
     // A library of only unreadable rows is damaged, not empty.
@@ -262,16 +294,18 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
           await target.clearTemps();
           // Read first, so Settings shows the folder even when the probe fails.
           await readOwn();
-          if (!await holdNewestIfEmpty()) await backUpIfDue(keep);
+          if (!await startCheck()) await backUpIfDue(keep);
         })
         // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
         : inTurn(async () => {
           await target.clearTemps();
           await readOwn();
-          await holdNewestIfEmpty();
+          await startCheck();
         }, () => {})
       ).then(() => {
         startSettled = true;
+        // A check that failed offers nothing, and must not hold up the launch.
+        if (!state.startChecked) set({ startChecked: true });
         schedule();
       });
     },
@@ -289,10 +323,31 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       schedule();
     },
 
-    /** A restore has completed, from any backup: the hold is released. */
-    restored: (): Promise<void> => reported(async () => {
-      const { marks } = await readOwn();
-      await keepMarks(marks, null, marks.partial);
+    /** Every install's backups for the player to restore from. */
+    restoreList: async (): Promise<RestoreList> => {
+      const { folder, kind } = await target.info();
+      return { backups: newestFirst(await target.list()), folder: kind === 'shared' ? folder : null };
+    },
+
+    /** Run `task` with no pass beside it: rotation can't delete a file it reads. */
+    undisturbed: alone,
+
+    /** One backup's bytes. No pass runs meanwhile, so rotation can't delete the file under the read. */
+    read: (name: string): Promise<Blob> => alone(() => target.read(name)),
+
+    /**
+     * Run a restore from any backup, with no pass beside it. Once it completes the hold is released, and no
+     * further pass starts: the page is about to reload. A failed restore rejects and keeps the hold.
+     */
+    restore: (run: () => Promise<unknown>): Promise<void> => alone(async () => {
+      await run();
+      reloading = true;
+      try {
+        const { marks } = await readOwn();
+        await keepMarks(marks, null, marks.partial);
+      } catch (error) {
+        report(error);
+      }
     }),
 
     /**

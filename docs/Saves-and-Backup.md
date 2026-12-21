@@ -71,7 +71,9 @@ The desktop app and the Android app back up your data on their own. When you sta
 - The app keeps your last 2 auto backups. To keep more, or to turn them off, change [**Auto Backups Kept**](Settings#backup).
 - If an auto backup fails, the app tells you once and keeps the files you have. **Settings** > **Data** shows the reason.
 
-To get your data back, restore an auto backup as you would any backup file. See [How to Restore a Backup](#how-to-restore-a-backup).
+To get your data back, select **Restore** in the **Data** tab of **Settings**, then select an auto backup. See [How to Restore a Backup](#how-to-restore-a-backup). No auto backup starts while a restore runs.
+
+If your library is empty when the app starts, it offers your newest auto backup. See [The Restore Your Data Dialog](#the-restore-your-data-dialog).
 
 ## Backup Reminder
 <!-- keywords: remind, weekly, every week, nag, popup, card, dismiss, snooze, stop asking, turn off reminder, web version, browser, itch, download a copy -->
@@ -91,10 +93,14 @@ The web version can't make auto backups, so a card on the main menu reminds you 
 <!-- route: settings.data#start-restore -->
 
 1. On the main menu, open **Settings**, select the **Data** tab, then select **Restore** in the **Backup & Restore** row.
-2. Select a backup file. Its name ends in `.json.gz`, or in `.json` if an older version made it.
+2. Choose the backup:
+   - In the desktop app and the Android app, select an auto backup from the list. For any other backup, select **Choose a File**.
+   - In the web version, select a backup file.
 3. Clear the checkbox of each item you do not want.
 4. Items you already have show an **exists** tag. To replace them, select **Overwrite existing** in their group.
 5. Select **Restore**. The app reloads when it is done.
+
+The name of a backup file ends in `.json.gz`, or in `.json` if an older version made it.
 
 Restore adds to what you have. It never erases an item that is not in the backup.
 
@@ -209,7 +215,9 @@ The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open
 
 **Back Up** lists what you have in up to five groups: **Worlds**, **Saves**, **Entities**, **Dictionaries** and **Avatars**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
 
-**Restore** asks for a backup file first, then shows the groups that the file holds.
+**Restore** asks for a backup first, then shows the groups that it holds. In the web version, you select a file. In the desktop app and the Android app, you select from a list of your auto backups, newest first, with the date and size of each. **Choose a File** opens a backup from anywhere else.
+
+Below the list, you see the backup folder. After you reinstall the Android app, the list can miss the files from before. Select **Choose a File** and pick one from that folder. Android 10 and older show no folder, because you can't open it there.
 
 | Control | What it does |
 |---|---|
@@ -250,6 +258,17 @@ Formamorph stores your data in the app's browser storage on your device. Nothing
 The web version asks the browser to keep its storage. A browser can still clear it, and a hosted copy of the app on a new address starts empty. Make a backup if your data matters to you.
 
 On Windows and Linux, copy the whole folder to move your data to a new place.
+
+## The Restore Your Data Dialog
+<!-- keywords: everything gone, empty library, lost everything, wiped, reinstalled, newest auto backup, offer, startup, deleted avatars came back -->
+<!-- route: restoreOffer -->
+
+In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves and library items are gone and there is an auto backup in the folder. It shows the date and size of the newest one.
+
+- **Restore Backup** opens that backup in [the Backup & Restore dialog](#the-backup--restore-dialog), so you can choose what to restore. If the file is damaged, you get the list of your auto backups instead.
+- **Not Now** closes it. It opens again the next time you start the app, until you have something in your library.
+
+The Avatars that come with Formamorph also return when your library is empty, even if you deleted them.
 
 ## The Merge Your Other Data Dialog
 <!-- keywords: merge, appdata, missing worlds, missing saves, taskbar pin, shortcut, data disappeared, two copies, don't merge -->

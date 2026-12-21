@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const catalog = vi.hoisted(() => ({ t: vi.fn(() => '') }));
 vi.mock('@/i18n/instance', () => ({ i18n: catalog }));
 
-import { probeAutoBackup, writeAutoBackup, writeBackup } from './backupWrite';
+import { libraryIsEmpty, probeAutoBackup, writeAutoBackup, writeBackup } from './backupWrite';
 import { backupFileProblem, indexBackup, readBackupRecord } from './backupIndex';
 import { STORE_TARGETS } from './backupRestore';
 import { BUNDLED_AVATARS } from './defaultAvatar';
@@ -302,7 +302,13 @@ describe('writeAutoBackup', () => {
     expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: false, skipped: 0 });
     expect(end.closed).toBe(false);
     expect(end.aborted).toBeDefined();
-    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0 });
+    // The Supporter Copy is the player's, though no backup holds it.
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0, wiped: false });
+    expect(await libraryIsEmpty()).toBe(false);
+
+    await seedWorlds([bundled]);
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0, wiped: true });
+    expect(await libraryIsEmpty()).toBe(true);
   });
 
   it('counts the rows it could not read, in every category, and still writes the rest', async () => {
@@ -334,17 +340,20 @@ describe('writeAutoBackup', () => {
     await seedEntities([{ id: 'lost' }]);
     const restore = refuseReads({ entities: ['lost'] });
     expect(await writeAutoBackup(EXPORTED_AT, collector().sink)).toEqual({ wrote: false, skipped: 1 });
-    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1 });
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1, wiped: true });
     restore();
+    expect(await libraryIsEmpty()).toBe(false);
   });
 
   it('probes for content by the same rules, and rejects when a store fails', async () => {
-    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0 });
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0, wiped: true });
     await seedEntities([{ id: 'e1' }]);
-    expect(await probeAutoBackup()).toMatchObject({ hasContent: true });
+    expect(await probeAutoBackup()).toMatchObject({ hasContent: true, wiped: false });
+    expect(await libraryIsEmpty()).toBe(false);
     const lost = new Error('Connection lost');
     const open = vi.spyOn(STORE_TARGETS.entities, 'open').mockRejectedValue(lost);
     await expect(probeAutoBackup()).rejects.toBe(lost);
+    await expect(libraryIsEmpty()).rejects.toBe(lost);
     open.mockRestore();
   });
 

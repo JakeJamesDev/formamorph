@@ -89,6 +89,7 @@ const ENTRIES: [string, string][] = [
   ['location', 'Change Location'],
   ['menu', 'Load Game'],
   ['backup', 'Backup & Restore'],
+  ['restoreOffer', 'Restore Your Data?'],
   ['unreadableWorlds', "Worlds That Can't Be Read"],
   ['updateRequired', 'Update Formamorph'],
   ['whatsNew', "What's New"],

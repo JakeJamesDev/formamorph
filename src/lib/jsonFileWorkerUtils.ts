@@ -4,7 +4,7 @@
 import { createWorkerClient } from './createWorkerClient';
 import type { BackupIndex } from './backupIndex';
 import type { RestoreCounts, RestoreRequest } from './backupRestore';
-import type { AutoBackupResult, BackupSelection } from './backupWrite';
+import type { AutoBackupProbe, AutoBackupResult, BackupSelection } from './backupWrite';
 import type { PublishBody } from './publishBody';
 import type { PublishPayload } from './publishPayload';
 import type { World } from '@/types';
@@ -31,9 +31,9 @@ export const buildBackupInWorker = (selection: BackupSelection, exportedAt: stri
 export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> =>
   autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink }, undefined, [sink]) as Promise<AutoBackupResult>;
 
-/** Whether an auto backup would hold a record, and how many unreadable rows the check passed. Rejects when a store fails. */
-export const probeAutoBackupInWorker = (): Promise<{ hasContent: boolean; skipped: number }> =>
-  autoBackupClient.run({ op: 'probeAutoBackup' }) as Promise<{ hasContent: boolean; skipped: number }>;
+/** What an auto backup would find in the library. Rejects when a store fails. */
+export const probeAutoBackupInWorker = (): Promise<AutoBackupProbe> =>
+  autoBackupClient.run({ op: 'probeAutoBackup' }) as Promise<AutoBackupProbe>;
 
 /** Index a backup file for restore off the main thread. Rejects on a file that is not a backup. */
 export const indexBackupInWorker = (file: Blob): Promise<BackupIndex> =>

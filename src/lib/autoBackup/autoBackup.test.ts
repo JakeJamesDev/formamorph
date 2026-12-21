@@ -16,7 +16,7 @@ const daysAgo = (days: number, installId = OWN) => backupName(installId, NOW - d
 function fakeFolder(names: string[]) {
   const files = new Set(names);
   const temps = new Set<string>();
-  const problem: { read?: Error; write?: Error; remove?: Error; marks?: Error } = {};
+  const problem: { reading?: Promise<void>; read?: Error; write?: Error; remove?: Error; marks?: Error } = {};
   const marks: BackupMarks = { held: null, partial: null };
   const target: BackupTarget = {
     marks: async () => ({ ...marks }),
@@ -35,7 +35,11 @@ function fakeFolder(names: string[]) {
       if (kept) files.add(name);
       return kept;
     },
-    read: async () => new Blob(),
+    read: async (name) => {
+      await problem.reading;
+      if (!files.has(name)) throw new Error('ENOENT');
+      return new Blob([name]);
+    },
     remove: async (name) => {
       if (problem.remove) throw problem.remove;
       files.delete(name);
@@ -49,7 +53,7 @@ function fakeFolder(names: string[]) {
 function launch(folder: ReturnType<typeof fakeFolder>, {
   hasData = true,
   skipped = 0,
-  probe = async () => ({ hasContent: hasData, skipped: hasData ? 0 : skipped }),
+  probe = async () => ({ hasContent: hasData, skipped: hasData ? 0 : skipped, wiped: !hasData }),
   store = { failure: null as BackupFailure | null },
   clock = { now: NOW },
 } = {}) {
@@ -234,7 +238,7 @@ describe('the hold', () => {
 
   it('holds when a later pass finds nothing to write', async () => {
     const folder = fakeFolder([a, daysAgo(2)]);
-    const { autoBackup } = launch(folder, { hasData: false, probe: async () => ({ hasContent: true, skipped: 0 }) });
+    const { autoBackup } = launch(folder, { hasData: false, probe: async () => ({ hasContent: true, skipped: 0, wiped: false }) });
     await autoBackup.start(2);
     expect(folder.marks.held).toBe(daysAgo(2));
   });
@@ -267,10 +271,11 @@ describe('the hold', () => {
     await autoBackup.settingsClosed(7, 1);
     expect(folder.names()).toEqual([a, c]);
 
-    await autoBackup.restored();
+    await autoBackup.restore(async () => {});
     expect(folder.marks.held).toBeNull();
     expect(autoBackup.getState().held).toBeNull();
-    await autoBackup.settingsClosed(7, 1);
+    // The page reloads after a restore.
+    await launch(folder).autoBackup.settingsClosed(7, 1);
     expect(folder.names()).toEqual([c]);
   });
 
@@ -338,7 +343,7 @@ describe('a backup that skipped unreadable rows', () => {
     expect(folder.marks.held).toBe(daysAgo(3));
     expect(startup.autoBackup.getState().failure).toMatchObject({ skipped: 4 });
 
-    const later = launch(fakeFolder([daysAgo(3)]), { hasData: false, skipped: 4, probe: async () => ({ hasContent: true, skipped: 0 }) });
+    const later = launch(fakeFolder([daysAgo(3)]), { hasData: false, skipped: 4, probe: async () => ({ hasContent: true, skipped: 0, wiped: false }) });
     await later.autoBackup.start(2);
     expect(later.autoBackup.getState().failure).toMatchObject({ skipped: 4 });
   });
@@ -429,5 +434,90 @@ describe('a failure', () => {
     await autoBackup.start(0);
     expect(toast).not.toHaveBeenCalled();
     expect(autoBackup.getState().failure).toBeNull();
+  });
+});
+
+describe('the restore offer', () => {
+  const [old, newer] = [daysAgo(4), daysAgo(2, OTHER)];
+
+  it('names the newest backup of any install when the library is wiped, Off included', async () => {
+    for (const keep of [2, 0]) {
+      const { autoBackup } = launch(fakeFolder([newer, old]), { hasData: false });
+      expect(autoBackup.getState()).toMatchObject({ startChecked: false, offer: null });
+      await autoBackup.start(keep);
+      expect(autoBackup.getState()).toMatchObject({ startChecked: true, offer: { name: newer } });
+    }
+  });
+
+  it('comes for a library of only unreadable rows, which is still reported', async () => {
+    const { autoBackup, toast } = launch(fakeFolder([old]), { hasData: false, skipped: 2 });
+    await autoBackup.start(2);
+    expect(autoBackup.getState().offer).toMatchObject({ name: old });
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['nothing to write but a Supporter Copy', [old], async () => ({ hasContent: false, skipped: 0, wiped: false })],
+    ['no backups', [], async () => ({ hasContent: false, skipped: 0, wiped: true })],
+    ['a check that fails', [old], () => Promise.reject(new Error('Connection lost'))],
+  ])('stays away with %s, and lets the launch go on', async (_label, names, probe) => {
+    const { autoBackup } = launch(fakeFolder(names), { probe });
+    await autoBackup.start(2);
+    expect(autoBackup.getState()).toMatchObject({ startChecked: true, offer: null });
+  });
+
+  it('lets the launch go on when the folder cannot be read', async () => {
+    const folder = fakeFolder([old]);
+    folder.problem.read = new Error('EPERM');
+    const { autoBackup } = launch(folder, { hasData: false });
+    await autoBackup.start(2);
+    expect(autoBackup.getState()).toMatchObject({ startChecked: true, offer: null });
+  });
+});
+
+describe('restoring', () => {
+  it('lists every install’s backups, newest first', async () => {
+    const [a, b, c] = [daysAgo(3), daysAgo(2, OTHER), daysAgo(1)];
+    const { backups, folder } = await launch(fakeFolder([b, a, c])).autoBackup.restoreList();
+    expect(backups.map((file) => file.name)).toEqual([c, b, a]);
+    expect(folder).toBe('C:\\Backups');
+  });
+
+  it('leaves out a folder that goes with the app, which a file picker cannot reach', async () => {
+    const folder = fakeFolder([]);
+    folder.target.info = async () => ({ folder: '/data/app', installId: OWN, kind: 'app' });
+    expect((await launch(folder).autoBackup.restoreList()).folder).toBeNull();
+  });
+
+  it('keeps a backup from rotation until its read ends', async () => {
+    const oldest = daysAgo(5);
+    const folder = fakeFolder([oldest, daysAgo(4)]);
+    let finish!: () => void;
+    folder.problem.reading = new Promise<void>((resolve) => { finish = resolve; });
+    const { autoBackup } = launch(folder);
+    const read = autoBackup.read(oldest);
+    const started = autoBackup.start(1);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    expect(folder.names()).toContain(oldest);
+    finish();
+    expect(await (await read).text()).toBe(oldest);
+    await started;
+    expect(folder.names()).not.toContain(oldest);
+  });
+
+  it('lets backups run again after a read that failed', async () => {
+    const folder = fakeFolder([]);
+    const { autoBackup } = launch(folder);
+    await expect(autoBackup.read('gone')).rejects.toThrow('ENOENT');
+    await autoBackup.start(2);
+    expect(folder.names()).toEqual([written]);
+  });
+
+  it('keeps the hold when the restore fails', async () => {
+    const held = daysAgo(3);
+    const folder = fakeFolder([held]);
+    folder.marks.held = held;
+    await expect(launch(folder).autoBackup.restore(() => Promise.reject(new Error('Quota')))).rejects.toThrow('Quota');
+    expect(folder.marks.held).toBe(held);
   });
 });

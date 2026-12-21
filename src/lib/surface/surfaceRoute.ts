@@ -51,6 +51,7 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   firstRun: { host: 'mainMenu' },
   avatar: { host: 'mainMenu' },
   backup: { host: 'mainMenu' },
+  restoreOffer: { ancestor: 'mainMenu' },
   aiSetup: { host: 'mainMenu' },
   community: { host: 'mainMenu' },
   profile: { host: 'any' },

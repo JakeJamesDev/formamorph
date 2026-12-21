@@ -62,6 +62,8 @@ async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unrea
 /** Rows a backup skipped because the browser could not read them. */
 interface Unread {
   count: number;
+  /** A readable row was barred, as a Supporter Copy is. */
+  barred?: boolean;
 }
 
 /** The JSON of a category's selected records in pieces, comma-separated. Each record is read when the one before
@@ -79,7 +81,11 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>, unread:
       const leftOut = isLeftOut(category, id);
       const record = leftOut ? null : await read(id);
       if (record === null && !leftOut) unread.count += 1;
-      if (!isReadable(record) || !supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) continue;
+      if (!isReadable(record)) continue;
+      if (!supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) {
+        unread.barred = true;
+        continue;
+      }
       const pieces = category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar, unread) : [JSON.stringify(record)];
       let started = false;
       for await (const piece of pieces) {
@@ -171,17 +177,34 @@ export async function writeAutoBackup(exportedAt: string, sink: WritableStream<U
   }
 }
 
+/** What {@link probeAutoBackup} found. */
+export interface AutoBackupProbe {
+  hasContent: boolean;
+  skipped: number;
+  /** Nothing readable of the player's is left. A Supporter Copy counts as theirs, an unreadable row does not. */
+  wiped: boolean;
+}
+
 /**
  * Whether {@link writeAutoBackup} would write a record, and how many unreadable rows it passed to find out.
  * Stops at the first record, and rejects when a store fails.
  */
-export async function probeAutoBackup(): Promise<{ hasContent: boolean; skipped: number }> {
+export async function probeAutoBackup(): Promise<AutoBackupProbe> {
   const selection = await autoBackupSelection();
   const unread: Unread = { count: 0 };
   for (const category of BACKUP_CATEGORIES) {
     for await (const piece of categoryJson(category, selection[category] ?? new Set(), unread)) {
-      if (piece) return { hasContent: true, skipped: unread.count };
+      if (piece) return { hasContent: true, skipped: unread.count, wiped: false };
     }
   }
-  return { hasContent: false, skipped: unread.count };
+  return { hasContent: false, skipped: unread.count, wiped: !unread.barred };
+}
+
+/**
+ * Whether the library holds no row at all but unchanged bundled worlds and bundled Avatars. An unreadable row and a
+ * Supporter Copy both count as content. Rejects when a store fails.
+ */
+export async function libraryIsEmpty(): Promise<boolean> {
+  const selection = await autoBackupSelection();
+  return BACKUP_CATEGORIES.every((category) => [...selection[category] ?? []].every((id) => isLeftOut(category, id)));
 }
