@@ -90,7 +90,7 @@ import { useIsMobile } from '@/lib/useIsMobile';
 import { WhatsNewVersionButton } from '@/components/whatsNew/WhatsNewVersionButton';
 import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
-import { importCharacterFile } from '@/lib/entityFile';
+import { adoptCardVrm, importCharacterFile } from '@/lib/entityFile';
 import { hasGeneratedArt } from '@/lib/arrivalContent';
 import { withCarriedVrm } from '@/lib/entityVrmCarry';
 import { importedDefaultPersona, isJsonFile, isStPersonaBackupFile, readStPersonaFiles, stPersonaReport } from '@/lib/stPersonaImport';
@@ -722,7 +722,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   useEffect(() => {
     if (!import.meta.env.DEV || devRoute?.modal !== 'importComponent' || !firstImportSight(devRoute)) return;
     void import('@/lib/devImportComponentSample').then(async (sample) => {
-      await reviewComponentFile('entity', sample.devImportContent(), await sample.devImportLinks());
+      // `tab=replace` and `tab=reviewEdited` first put an edited copy in the library for the file to meet.
+      const links = devRoute.tab ? await sample.devHoldEditedCopy(devRoute.tab === 'reviewEdited') : await sample.devImportLinks();
+      await reviewComponentFile('entity', sample.devImportContent(), links);
     });
   }, [devRoute, firstImportSight, reviewComponentFile]);
 
@@ -864,7 +866,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     const reports: StoredImport[] = [];
     let lorebooks = 0;
     for (const file of files) {
-      try { parsed.push({ ...(await importCharacterFile(file)), fileName: file.name }); }
+      // Each card's Avatar is adopted only where the card is stored, so a canceled one leaves none behind.
+      try { parsed.push({ ...(await importCharacterFile(file, { deferVrm: true })), fileName: file.name }); }
       catch (error) {
         console.error('Error importing character:', file.name, error);
         skipped.push({ fileName: file.name, cause: writtenCause(error, t(($) => $.game.mainMenu.cannotReadFile)), error });
@@ -878,7 +881,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       const artPortrait = await hasGeneratedArt(parsed[0].entity, parsed[0].links);
       const mode = await promptImagesBatch(embeddedImageFiles(parsed[0].entity), IMAGE_CAPS.entity);
       const record = await applyEntityImagesOptimize(parsed[0].entity, mode, () => {});
-      await reviewComponentFile('entity', record, parsed[0].links, parsed[0].libraryDetails, { openingIds: parsed[0].openingIds, artPortrait });
+      await reviewComponentFile('entity', { ...record, ...parsed[0].vrm } as typeof record, parsed[0].links, parsed[0].libraryDetails, { openingIds: parsed[0].openingIds, artPortrait });
       return;
     }
 
@@ -889,11 +892,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       const total = mode === 'off' ? 0 : parsed.reduce((n, p) => n + embeddedImageFiles(p.entity).length, 0);
       const storeAll = async (tick: (done: number) => void) => {
         let done = 0;
-        for (const { entity, book, links, libraryDetails, fileName, report, bookReport } of parsed) {
+        for (const { entity, vrm, book, links, libraryDetails, fileName, report, bookReport } of parsed) {
           let cardReport = report;
           // Guarded per card: a portrait can blow the storage quota mid-batch, and that must not drop the rest.
           try {
-            const record = await applyEntityImagesOptimize(entity, mode, () => tick(++done));
+            const sized = await applyEntityImagesOptimize(entity, mode, () => tick(++done));
+            const record = vrm ? await adoptCardVrm(sized, vrm) : sized;
             // A card naming a listing goes through the same store a reviewed one does, so a batch import
             // refreshes the copy the player already holds rather than adding a second row of one name.
             if (links.source?.sourceId) {

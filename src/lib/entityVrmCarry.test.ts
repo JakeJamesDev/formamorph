@@ -8,7 +8,7 @@ import WorldStorageService from '@/services/WorldStorageService';
 import { promisifyRequest } from '@/lib/idb';
 import { blobToDataUrl } from '@/lib/imageSource';
 import { makeVrm1 } from '@/test/glbFixture';
-import { buildEntityCardData, importCharacterFile } from './entityFile';
+import { buildEntityCardData, importCharacterFile, parseEntityCardData } from './entityFile';
 import { embedEntityCard } from './entityCard';
 import { entityPublishPayload, worldPublishPayload } from './publishPayload';
 import { PUBLISH_LIMITS } from './publishLimits';
@@ -320,6 +320,24 @@ describe('entity listing download', () => {
 
     expect(result.status).toBe('stale');
     expect(await libraryIds()).toEqual([]);
+  });
+});
+
+describe('entity file of a held item', () => {
+  it('reads an export with an Avatar as the same content, and judging adds no Avatar', async () => {
+    const { id } = await addModel(vrmFile('Sedge'));
+    const held: Entity = { id: 'held', name: 'Sedge', aiDescription: 'A ferrywoman.', vrmPick: { kind: 'library', id } };
+    await EntityStorageService.storeEntity({ id: 'held', name: 'Sedge', createdAt: '2026-01-01T00:00:00.000Z', data: held });
+    const file = buildEntityCardData(await withCarriedVrm(held)) as unknown as { vrm: unknown; vrmPick: unknown };
+    await clearLibrary();
+    const arriving = { ...parseEntityCardData(file), vrm: file.vrm, vrmPick: file.vrmPick } as Entity;
+    const other = await addModel(vrmFile('Sedge'));
+    await EntityStorageService.storeEntity({ id: 'held', name: 'Sedge', createdAt: '2026-01-01T00:00:00.000Z', data: { ...held, vrmPick: { kind: 'library', id: other.id } } });
+
+    const arrival = await judgeArrival('entity', arriving, { kind: 'file', links: { source: { libraryId: 'held' } } });
+
+    expect(arrival.verdict).toBe('same');
+    expect(await libraryIds()).toEqual([other.id]);
   });
 });
 

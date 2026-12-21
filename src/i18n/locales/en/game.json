@@ -6375,9 +6375,16 @@
     "fileSourceDeleted": "The library item this file follows was deleted.",
     "updatedFromFile": "“{{name}}” updated from the imported file.",
     "alreadyHasContent": "“{{name}}” already has this file's content.",
+    "replacesChanges": "Apply Updates also replaces the changes in your library.",
     "incomingLabel": "File",
     "fileDiffersDictionary": "The imported file differs from the library dictionary “{{name}}”. Select an action for each world.",
     "fileDiffersEntity": "The imported file differs from the library entity “{{name}}”. Select an action for each world."
+  },
+  "replaceLibraryItem": {
+    "entityTitle": "Replace your library entity?",
+    "dictionaryTitle": "Replace your library dictionary?",
+    "body": "Your library's “{{name}}” has changes. This file replaces it, and those changes are lost.",
+    "confirm": "Replace"
   },
   "usePersonaNotice": {
     "personaGone": "Your persona for this save no longer exists. You're playing with no persona."

@@ -99,6 +99,8 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  `importComponent` raises the component-file import review on a canned file
  *  (`devImportComponentSample.ts`), because in the app it opens only for a chosen file that names worlds.
  *  Importing from it does write: the character lands in the library, and a world you tick gets a copy.
+ *  `tab=replace` writes an edited library copy first, so the replace question opens; `tab=reviewEdited` also
+ *  writes a world that links it, so the update review opens with its extra line.
  *  `replaceSource` opens the World Editor and raises the Bench's Replace From Library picker over a canned
  *  missing copy, because in the app it opens only from an Issues row whose source is gone. Replace
  *  closes it and writes nothing. `imageReplace`, `codeRename` and `replaceAll` open the World Editor and raise,

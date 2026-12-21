@@ -3,11 +3,12 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   commitArrival, heldState, judgeArrival, settleArrival,
-  type Arrival, type OpenArrival,
+  type Arrival, type FileOrigin, type OpenArrival,
 } from './libraryArrival';
 import { NEWER_CONTENT_ERROR, READABLE_FORMATS, stampContent } from './contentFormat';
-import { buildDictionaryFile } from './dictionaryFile';
-import { buildEntityCardData } from './entityFile';
+import { buildDictionaryFile, parseDictionaryFile } from './dictionaryFile';
+import { buildEntityCardData, parseEntityCardData } from './entityFile';
+import type { ComponentFileSource } from './componentFileLinks';
 import { LIBRARIES, libraryItemData, libraryLines, type LibraryKind, type ListingOrigin } from './librarySources';
 import { libraryRevision, type LinkableContent } from './linkedContent';
 import { STORE_TARGETS } from './backupRestore';
@@ -16,7 +17,8 @@ import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import type { CommunityLink, Dictionary, Entity, LibraryDetails } from '@/types';
 
-vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
+const user = vi.hoisted(() => ({ current: null as { id: string } | null }));
+vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => user.current } }));
 
 const KINDS = ['entity', 'dictionary'] as const;
 
@@ -72,6 +74,7 @@ const stored = async (arrival: Arrival, options?: { revision?: string }) => {
 const arrive = async (kind: LibraryKind, arriving: LinkableContent, from = origin) => stored(await judgeArrival(kind, arriving, from));
 
 beforeEach(async () => {
+  user.current = null;
   for (const kind of KINDS) for (const row of await rows(kind)) await remove(kind, row.id);
 });
 
@@ -279,5 +282,138 @@ describe.each(KINDS)('a listing arriving as %s', (kind) => {
     expect((await settleArrival(arrival, 'an older revision')).status).toBe('edited');
     expect((await settleArrival(arrival, libraryRevision(was[0]))).status).toBe('stored');
     expect((await rows(kind))[0]).toMatchObject({ dirty: false, libraryDetails: { author } });
+  });
+});
+
+/** Content as a file of it reads back. */
+const asFile = (kind: LibraryKind, text: string, over: object = {}): LinkableContent => {
+  const source = content(kind, text, over);
+  return 'entries' in source ? parseDictionaryFile(buildDictionaryFile(source)) : parseEntityCardData(buildEntityCardData(source));
+};
+
+const fileFrom = (source: ComponentFileSource, over: Partial<FileOrigin> = {}): FileOrigin => ({ kind: 'file', links: { source }, ...over });
+const byListing = fileFrom({ sourceId: 'listing-1', sourceName: 'Sedge' });
+const byLibraryId = fileFrom({ libraryId: 'held' });
+const EDITED: Held = { dirty: true, editedAt: '2026-02-02T00:00:00.000Z' };
+const OWN: Held = { sourceId: undefined, downloadedAt: undefined, sourceUpdatedAt: undefined };
+
+describe.each(KINDS)('a file arriving as %s', (kind) => {
+  const locked = { format: READABLE_FORMATS[kind] + 1 };
+  const bring = async (text: string, from = byListing, over: object = {}) => judgeArrival(kind, asFile(kind, text, over), from);
+
+  it.each<[string, Held | null, string, FileOrigin, Arrival['verdict']]>([
+    ['nothing', null, '', byListing, 'new'],
+    ['the same content', {}, 'A', byListing, 'same'],
+    ['the same content, marked as edited', EDITED, 'A', byListing, 'same'],
+    ['other content', {}, 'B', byListing, 'replaceable'],
+    ['other content that was edited', EDITED, 'B', byListing, 'edited'],
+    ['the player\'s unpublished item', OWN, 'B', byLibraryId, 'edited'],
+    ['an item the signed-in player published', { sourceAuthorId: 'me' }, 'B', byListing, 'edited'],
+    ['a copy this app cannot read', { data: locked }, 'B', byListing, 'locked'],
+    ['an edited copy this app cannot read', { data: locked, dirty: true }, 'B', byListing, 'locked'],
+  ])('over %s reads as its verdict and writes nothing', async (_case, held, text, from, verdict) => {
+    user.current = { id: 'me' };
+    if (held) await hold(kind, text, held);
+    const was = await rows(kind);
+
+    expect((await bring('A', from)).verdict).toBe(verdict);
+    expect(await rows(kind)).toEqual(was);
+  });
+
+  it('matches by listing before library item id, and never by the content\'s own id', async () => {
+    await hold(kind, 'B');
+    await LIBRARIES[kind].store({ id: 'other', name: 'Other', createdAt: OLD, data: { ...content(kind, 'C'), id: 'other' } });
+
+    const both = await bring('A', fileFrom({ sourceId: 'listing-1', libraryId: 'other' }));
+    const neither = await judgeArrival(kind, content(kind, 'A', { id: 'held' }), { kind: 'file', links: {} });
+
+    expect(both.verdict !== 'new' && both.verdict !== 'locked' && both.held.id).toBe('held');
+    expect(neither.verdict).toBe('new');
+  });
+
+  it('stores a new file that names a listing as edited, with equal stamps and no author', async () => {
+    const { item } = await stored(await bring('A'));
+
+    const [row] = await rows(kind);
+    expect(row).toMatchObject({ sourceId: 'listing-1', dirty: true });
+    expect(row.editedAt).toBe(row.downloadedAt);
+    expect(row.sourceAuthorId).toBeUndefined();
+    expect(item).toMatchObject({ owned: false, sourceId: 'listing-1', revision: libraryRevision(row) });
+    expect(await heldState(kind, byListing)).toMatchObject({ verdict: 'edited', held: { fromFile: true } });
+  });
+
+  it('stores a new file that names no listing as the player\'s own item, unmarked', async () => {
+    const { item } = await stored(await judgeArrival(kind, asFile(kind, 'A'), { kind: 'file', links: {} }));
+
+    const [row] = await rows(kind);
+    expect(row.dirty).toBeFalsy();
+    expect(row.sourceId).toBeUndefined();
+    expect(item).toMatchObject({ owned: true, revision: libraryRevision(row) });
+  });
+
+  it('stops reading as from a file after an editor save', async () => {
+    const { item, content: kept } = await stored(await bring('A'));
+    await LIBRARIES[kind].store({ id: item.id, name: item.name, createdAt: OLD, data: kept, dirty: true, editedAt: '2027-01-01T00:00:00.000Z' });
+
+    expect(await heldState(kind, byListing)).toMatchObject({ held: { fromFile: false } });
+  });
+
+  it('never reads an unedited download as from a file', async () => {
+    await arrive(kind, content(kind, 'A'));
+
+    expect(await heldState(kind, byListing)).toMatchObject({ verdict: 'replaceable', held: { fromFile: false } });
+  });
+
+  it('keeps the listing and author stamps a replacement holds', async () => {
+    await hold(kind, 'B', { sourceAuthorId: 'u-ann', sourceAuthorName: 'ann' });
+
+    const { item } = await stored(await bring('A'));
+
+    const [row] = await rows(kind);
+    expect(row).toMatchObject({ sourceId: 'listing-1', sourceUpdatedAt: 'T1', sourceAuthorId: 'u-ann', sourceAuthorName: 'ann', dirty: true });
+    expect(row.editedAt).toBe(row.downloadedAt);
+    expect(row.downloadedAt).not.toBe(OLD);
+    expect(item.revision).toBe(libraryRevision(row));
+    expect(await textOf(kind, 'held')).toBe('A');
+  });
+
+  it('moves only the edit stamp when the file names no listing', async () => {
+    await hold(kind, 'B');
+
+    await stored(await bring('A', byLibraryId));
+
+    const [row] = await rows(kind);
+    expect(row).toMatchObject({ sourceId: 'listing-1', downloadedAt: OLD, dirty: true });
+    expect(row.editedAt).not.toBe(OLD);
+    expect(await heldState(kind, byLibraryId)).toMatchObject({ held: { fromFile: false } });
+  });
+
+  it.each<[string, Held]>([['an unedited', {}], ['an edited', EDITED]])('updates only the credits of %s copy with the same content', async (_case, held) => {
+    await hold(kind, 'A', held);
+    const [was] = await rows(kind);
+
+    const { item } = await stored(await bring('A', { ...byListing, libraryDetails: { author: 'River Quill' } }));
+
+    const [row] = await rows(kind);
+    expect(row.libraryDetails).toEqual({ author: 'River Quill' });
+    expect([row.dirty, row.editedAt, row.downloadedAt]).toEqual([was.dirty, was.editedAt, was.downloadedAt]);
+    expect(item.revision).toBe(libraryRevision(was));
+  });
+
+  it('writes nothing for a file with nothing new', async () => {
+    await hold(kind, 'A');
+    const was = await rows(kind);
+
+    await stored(await bring('A'));
+
+    expect(await rows(kind)).toEqual(was);
+  });
+
+  it('is stale when the listing arrives between the judgment and the commit', async () => {
+    const arrival = open(await bring('A'));
+    await hold(kind, 'B');
+
+    expect(await commitArrival(arrival)).toMatchObject({ status: 'stale', arrival: { verdict: 'replaceable' } });
+    expect(await textOf(kind, 'held')).toBe('B');
   });
 });

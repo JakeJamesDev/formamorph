@@ -3,7 +3,8 @@
  * with the item the library holds; nothing is written until {@link commitArrival}. Callers own dialogs and toasts.
  */
 import { i18n } from '@/i18n/instance';
-import { sameArrivingContent } from '@/lib/arrivalContent';
+import { mergeCardIntoHeld, sameArrivingContent, type CardArrival } from '@/lib/arrivalContent';
+import { heldLibraryItem } from '@/lib/componentImport';
 import { splitLibraryContent } from '@/lib/contentAuthor';
 import { assertReadable } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
@@ -16,26 +17,35 @@ import { randomUUID } from '@/lib/uuid';
 import { migrateLibraryDictionary, migrateLibraryEntity } from '@/lib/version';
 import EntityStorageService from '@/services/EntityStorageService';
 import ModelStorageService from '@/services/ModelStorageService';
-import type { LibraryDetails } from '@/types';
+import type { CommunityLink, Entity, LibraryDetails, LibrarySupporterCopyMarker } from '@/types';
 
 /** The library's own item for an arrival. */
 export interface HeldItem extends LibrarySource {
   /** The copy has changes its listing does not. */
   edited: boolean;
   libraryDetails?: LibraryDetails;
+  supporterCopy?: LibrarySupporterCopyMarker;
+  /** The copy came from a file and was not edited since: the edited mark, with equal edit and download stamps.
+   *  It can be the player's own item too, so check `owned` first. */
+  fromFile: boolean;
 }
+
+/** A file as the origin of arriving content, with what it says about itself. */
+export type FileOrigin = { kind: 'file'; libraryDetails?: LibraryDetails } & CardArrival;
+
+export type Origin = ListingOrigin | FileOrigin;
 
 /** What the library holds for an origin, before any content is read. */
 export type HeldState =
   | { verdict: 'new' }
   | { verdict: 'replaceable' | 'edited'; held: HeldItem }
-  /** An edited copy this app cannot read. `format` is what its content needs. */
+  /** A copy this app cannot read, which `format` says. A listing replaces an unedited one, a file neither. */
   | { verdict: 'locked'; held: HeldItem; format: number };
 
 /** The arriving content, ready to store. */
 interface ArrivalBase {
   kind: LibraryKind;
-  origin: ListingOrigin;
+  origin: Origin;
   /** The content as it arrived, which a later judgment reads again. */
   arrived: LinkableContent;
   content: LinkableContent;
@@ -68,22 +78,38 @@ export function readArrival(kind: LibraryKind, raw: unknown): LinkableContent {
   return withoutStamp(assertReadable(kind, raw)) as unknown as LinkableContent;
 }
 
-/** What the library holds for `origin`. */
-export async function heldState(kind: LibraryKind, origin: ListingOrigin): Promise<HeldState> {
-  const record = (await LIBRARIES[kind].list()).find((row) => row.sourceId === origin.sourceId);
+/** The listing an origin names, where it names one. */
+const listingOf = (origin: Origin): string | undefined =>
+  (origin.kind === 'listing' ? origin.sourceId : origin.links.source?.sourceId?.trim() || undefined);
+
+/**
+ * What the library holds for `origin`. A file matches by listing, then by library item id, and the player's own
+ * item counts as edited.
+ */
+export async function heldState(kind: LibraryKind, origin: Origin): Promise<HeldState> {
+  const rows = await LIBRARIES[kind].list();
+  const record = origin.kind === 'listing'
+    ? rows.find((row) => row.sourceId === origin.sourceId)
+    : heldLibraryItem(origin.links.source, rows);
   if (!record) return { verdict: 'new' };
+  const owned = libraryOwned(record, currentUserId());
   const held: HeldItem = {
     id: record.id,
     name: record.name,
     revision: libraryRevision(record),
-    owned: libraryOwned(record, currentUserId()),
-    sourceId: origin.sourceId,
-    edited: !!record.dirty,
+    owned,
+    ...(record.sourceId ? { sourceId: record.sourceId } : {}),
+    edited: !!record.dirty || (origin.kind === 'file' && owned),
+    fromFile: !!record.dirty && !!record.editedAt && record.editedAt === record.downloadedAt,
     ...(record.libraryDetails ? { libraryDetails: record.libraryDetails } : {}),
+    ...(record.supporterCopy ? { supporterCopy: record.supporterCopy } : {}),
   };
-  if (!held.edited) return { verdict: 'replaceable', held };
-  // An edited copy this app cannot read holds edits from a newer app, so nothing replaces it (Q54).
-  return record.lockedFormat === undefined ? { verdict: 'edited', held } : { verdict: 'locked', held, format: record.lockedFormat };
+  // A file never replaces a copy this app cannot read: the fields it would keep cannot be read either.
+  // A listing may, unless the copy holds edits from a newer app (Q54).
+  if (record.lockedFormat !== undefined && (origin.kind === 'file' || held.edited)) {
+    return { verdict: 'locked', held, format: record.lockedFormat };
+  }
+  return { verdict: held.edited ? 'edited' : 'replaceable', held };
 }
 
 /**
@@ -93,15 +119,20 @@ export async function heldState(kind: LibraryKind, origin: ListingOrigin): Promi
  * @param arrived - The content as it came, or as {@link readArrival} returned it
  * @param origin - Where it came from
  * @throws NewerContentError when this app cannot read the content
+ * @throws Error for a file over an item whose content cannot be loaded
  */
-export async function judgeArrival(kind: LibraryKind, arrived: LinkableContent, origin: ListingOrigin): Promise<Arrival> {
-  const shared = splitLibraryContent(readArrival(kind, arrived), origin.authorName);
+export async function judgeArrival(kind: LibraryKind, arrived: LinkableContent, origin: Origin): Promise<Arrival> {
+  const shared = splitLibraryContent(readArrival(kind, arrived), origin.kind === 'listing' ? origin.authorName : undefined);
   const current = kind === 'dictionary' ? migrateLibraryDictionary(shared.content) : migrateLibraryEntity(shared.content);
   // The fallback comes before the comparison, so a listing with a blank name matches the copy stored from it.
-  const name = current.name?.trim() || origin.name?.trim() || i18n.t(($) => $.game.librarySources.untitled);
+  const originName = origin.kind === 'listing' ? origin.name : origin.links.source?.sourceName;
+  const name = current.name?.trim() || originName?.trim() || i18n.t(($) => $.game.librarySources.untitled);
+  const details = origin.kind === 'file' && origin.libraryDetails
+    ? { ...shared.libraryDetails, ...origin.libraryDetails }
+    : shared.libraryDetails;
   const base: ArrivalBase = {
     kind, origin, arrived, content: { ...current, name },
-    ...(shared.libraryDetails ? { libraryDetails: shared.libraryDetails } : {}),
+    ...(details ? { libraryDetails: details } : {}),
   };
 
   const state = await heldState(kind, origin);
@@ -109,10 +140,18 @@ export async function judgeArrival(kind: LibraryKind, arrived: LinkableContent, 
   if (state.verdict === 'locked') return { ...base, ...state };
   // Null for a copy this app cannot read, which then has nothing to compare.
   const heldContent = await libraryItemData(kind, state.held.id);
+  // Without the held content a file would replace fields it cannot carry.
+  if (!heldContent && origin.kind === 'file') throw new Error(i18n.t(($) => $.game.useComponentUpdates.fileSourceDeleted));
+  // A file adds its credits to the held details, where a listing states them all.
+  if (origin.kind === 'file' && details) base.libraryDetails = { ...state.held.libraryDetails, ...details };
   if (heldContent && await sameArrivingContent(base.content, heldContent, origin)) {
     const creditsDiffer = !!base.libraryDetails
       && JSON.stringify(stable(base.libraryDetails)) !== JSON.stringify(stable(state.held.libraryDetails));
     return { ...base, verdict: 'same', held: state.held, heldContent, creditsDiffer };
+  }
+  // A card has no place for some fields, so the replacement keeps the held values.
+  if (origin.kind === 'file' && kind === 'entity') {
+    base.content = await mergeCardIntoHeld(base.content as Entity, heldContent as Entity, origin);
   }
   return { ...base, ...state };
 }
@@ -126,11 +165,12 @@ function replacesChanges(arrival: Arrival): arrival is Extract<Arrival, { held: 
 async function stillHolds(arrival: OpenArrival, revisions: readonly string[]): Promise<boolean> {
   const state = await heldState(arrival.kind, arrival.origin);
   if (state.verdict === 'new') return arrival.verdict === 'new';
+  if (state.verdict === 'locked' && arrival.origin.kind === 'file') return false;
   return state.held.id === (arrival.verdict === 'new' ? arrival.id : arrival.held.id) && revisions.includes(state.held.revision);
 }
 
 /** A marker for one content write, which is never the one it replaces. */
-function nextRevision(held: string | undefined): string {
+export function nextRevision(held: string | undefined): string {
   const now = new Date();
   const stamp = now.toISOString();
   return stamp === held ? new Date(now.getTime() + 1).toISOString() : stamp;
@@ -168,8 +208,9 @@ async function adopt(kind: LibraryKind, content: LinkableContent) {
 /**
  * Store a judged arrival. An edited copy is replaced: the caller asks first.
  *
- * Content the library already holds keeps its revision and renews its listing stamps. Any other write gives the
- * item a new revision, so linked worlds are offered the change.
+ * Content the library already holds keeps its revision: a listing renews its stamps, a file writes only new
+ * credits. Any other write gives the item a new revision, so linked worlds are offered the change. A file leaves
+ * the item marked as edited, and one that names a listing stamps the download with the same revision.
  *
  * @param arrival - What {@link judgeArrival} returned
  * @param options.revision - The revision to write. A repeat commit with the same one succeeds.
@@ -182,48 +223,71 @@ async function commit(arrival: OpenArrival, revision: string | undefined): Promi
   const { kind, origin, content, libraryDetails } = arrival;
   const held = arrival.verdict === 'new' ? undefined : arrival.held;
   const id = arrival.verdict === 'new' ? arrival.id : arrival.held.id;
+  const listing = listingOf(origin);
   const revisions = [...(held ? [held.revision] : []), ...(revision ? [revision] : [])];
   const stale = async (): Promise<CommitResult> => ({ status: 'stale', arrival: await judgeArrival(kind, arrival.arrived, origin) });
   // The store checks again as it writes. This earlier check keeps a stale commit from adopting an Avatar.
   if (!await stillHolds(arrival, revisions)) return stale();
 
   const same = arrival.verdict === 'same';
+  // A file with nothing new writes nothing, so the item keeps every stamp it has.
+  const untouched = arrival.verdict === 'same' && origin.kind === 'file' && !arrival.creditsDiffer;
   const written = revision ?? nextRevision(held?.revision);
-  const editedAt = same ? arrival.held.revision : held && written;
-  const adopted = same ? { content: arrival.heldContent, drop: async () => {} } : await adopt(kind, content);
+  const adopted = arrival.verdict === 'same' ? { content: arrival.heldContent, drop: async () => {} } : await adopt(kind, content);
   const data = { ...adopted.content, id };
-  let stored = false;
+
+  let editedAt: string | undefined;
+  let stamps: CommunityLink;
+  if (origin.kind === 'listing') {
+    editedAt = same ? held?.revision : held && written;
+    stamps = {
+      sourceId: origin.sourceId,
+      downloadedAt: written,
+      dirty: false,
+      ...(origin.sourceUpdatedAt ? { sourceUpdatedAt: origin.sourceUpdatedAt } : {}),
+      ...(origin.authorId ? { sourceAuthorId: origin.authorId } : {}),
+      ...(origin.authorName ? { sourceAuthorName: origin.authorName } : {}),
+    };
+  } else if (same) {
+    stamps = {};
+  } else {
+    // A new item that names no listing is the player's own, with nothing to mark.
+    editedAt = held || listing ? written : undefined;
+    stamps = {
+      ...(held || listing ? { dirty: true } : {}),
+      ...(listing ? { downloadedAt: written } : {}),
+      // A replacement keeps the listing and author stamps it holds.
+      ...(!held && listing ? { sourceId: listing } : {}),
+    };
+  }
+  let stored = untouched;
   try {
-    stored = await LIBRARIES[kind].storeIf({
+    stored ||= await LIBRARIES[kind].storeIf({
       id,
       ...(same ? {} : { name: data.name, data }),
       createdAt: written,
       libraryDetails,
-      sourceId: origin.sourceId,
-      downloadedAt: written,
-      dirty: false,
+      ...stamps,
       // Written even for a copy never edited here: its download stamp was its revision, and that stamp moves.
       ...(editedAt ? { editedAt } : {}),
-      ...(origin.sourceUpdatedAt ? { sourceUpdatedAt: origin.sourceUpdatedAt } : {}),
-      ...(origin.authorId ? { sourceAuthorId: origin.authorId } : {}),
-      ...(origin.authorName ? { sourceAuthorName: origin.authorName } : {}),
-    }, { revisions, ...(held ? {} : { absent: { sourceId: origin.sourceId } }) });
+    }, { revisions, ...(held ? {} : { absent: { sourceId: listing } }) });
   } finally {
     if (!stored) await adopted.drop();
   }
   if (!stored) return stale();
 
+  const sourceId = origin.kind === 'listing' || !held ? listing : held.sourceId;
   return {
     status: 'stored',
     item: {
       id,
-      name: same ? arrival.held.name : data.name,
-      revision: editedAt || written,
+      name: same && held ? held.name : data.name,
+      revision: same && held ? held.revision : editedAt ?? written,
       // A listing that names no author leaves the stored one.
-      owned: origin.authorId
+      owned: origin.kind === 'listing' && origin.authorId
         ? libraryOwned({ sourceId: origin.sourceId, sourceAuthorId: origin.authorId }, currentUserId())
-        : !!held?.owned,
-      sourceId: origin.sourceId,
+        : held ? held.owned : !listing,
+      ...(sourceId ? { sourceId } : {}),
     },
     content: data,
   };

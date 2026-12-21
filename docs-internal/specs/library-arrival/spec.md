@@ -54,6 +54,7 @@ Derived while writing and reviewing this spec. The user saw these and approved t
 - **D5 Reason text:** messages say that the copy has changes, not that the player edited it, because the changes can come from a file.
 - **D6 Fields a card cannot carry:** an entity card has no place for some entity fields, such as Routines and relationships. A replacement from a card keeps the held item's values for them. Without this, a replacement deletes them.
 - **D7 Locked copy:** a listing download replaces an unedited copy this app cannot read, as today, and that repairs it. An edited one is refused. A file never replaces a locked copy, because its held fields cannot be read. The file rule is a change from today.
+  A refused file shows the existing Update Required dialog. (Ruling from ticket 03.)
 
 ## User Stories
 
@@ -116,6 +117,8 @@ Derived while writing and reviewing this spec. The user saw these and approved t
 
 **Stale verdicts.** A dialog can stay open while the item changes elsewhere. Commit passes the held revision it expects, and the store checks it in the transaction that writes. If the item changed or is gone, commit writes nothing and returns the new verdict, and the caller acts on that.
 
+A single file with a stale verdict is judged again from the start, with the content already read. An unedited or missing copy that no world uses is then written without a question. An edited copy asks again. When worlds use the copy, the review closes and opens again with fresh rows. Worlds the player ticked in the import dialog still get a linked copy when the file ends as stored or the same. A ticked world that already links the item gets no second copy. After a cancel or a refusal, the ticked worlds get nothing. (Rulings from ticket 03.)
+
 **Retry.** The update review needs the new revision before it commits, and its Retry commits again. The caller can therefore supply the revision. A repeat commit with the same revision succeeds and is not stale.
 
 **Held state before content.** The module can report the held item's state from the origin alone. The direct download needs this to ask before it fetches (story 14).
@@ -124,6 +127,7 @@ Derived while writing and reviewing this spec. The user saw these and approved t
 
 - A listing download is stored as unedited, with the listing's update stamp and author.
 - A file that names a listing is stored as edited, with equal edit and download stamps (Q12). A replacement keeps the held item's listing and author stamps.
+- A file that names no listing and replaces an item that has one moves only the edit stamp and sets the edited mark. It never reads as "from a file", so a batch keeps it. (Ruling from ticket 03.)
 - A file that names no listing and matches nothing becomes the player's own item, as today.
 - Every content replacement writes the edit stamp, because the store never clears an old one (D4).
 - A download of the same content renews the listing stamps and keeps the revision (D4).
@@ -210,6 +214,7 @@ If one does not reproduce, record that in the ticket and drop its fix.
 
 - A file names no author. An author who imports their own published file as a new item sees it as someone else's until they download the listing.
 - Generated art follows the app font. After a Font change, an unchanged card without a portrait reads as different.
+- Content with placeholder values in the old format gets new value ids at each conversion. A repeat download of it reads as different and gives linked worlds an update.
 - While signed out, the app cannot recognize an item downloaded from the player's own listing as theirs, so Q11 does not protect it.
 
 ## Further Notes

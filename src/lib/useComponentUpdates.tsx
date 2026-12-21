@@ -5,13 +5,17 @@ import { toastError } from '@/lib/linkToast';
 import { UpdateAvailableDialog, type IncomingFile } from '@/components/modals/UpdateAvailableDialog';
 import { affectedCopies, type LiveWorld } from '@/lib/componentUpdateRun';
 import type { UpdateRow } from '@/lib/componentUpdates';
-import {
-  libraryItemData, libraryItems, replaceLibraryItemContent, type LibraryKind,
-} from '@/lib/librarySources';
+import type { SupporterCopyTarget } from '@/lib/supporterCopy';
+import { libraryItemData, libraryItems, type LibraryKind } from '@/lib/librarySources';
+import { commitArrival, nextRevision, type Arrival } from '@/lib/libraryArrival';
+import { useMountedRef } from '@/lib/useMountedRef';
+import { offerContentUpdate } from '@/lib/needsVersion';
+import { readCarriedVrm, type PortableEntity } from '@/lib/entityVrmCarry';
+import { assetHash } from '@/lib/libraryVrm';
+import { withVrmPick } from '@/lib/worldVrmStore';
+import { ReplaceLibraryItemDialog, type ReplaceAsk } from '@/components/modals/ReplaceLibraryItemDialog';
+import ModelStorageService from '@/services/ModelStorageService';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
-import type { LibraryDetails } from '@/types';
-import { libraryItemDetails } from '@/lib/librarySources';
-import { mergeCardIntoHeld, sameArrivingContent, type CardArrival } from '@/lib/arrivalContent';
 
 /** One review in progress: the item checked, its content, and the worlds behind it. */
 interface Review {
@@ -20,6 +24,37 @@ interface Review {
   rows: UpdateRow[];
   /** Present when the content under review came from an imported file. */
   incoming?: IncomingFile;
+  /** Runs when the review closes. */
+  onClosed?: () => void;
+}
+
+/** What an imported file's caller hears. */
+export interface ImportOutcome {
+  /** After each write. */
+  onStored: () => void;
+  /** Once the library item holds the file's content: after a review closes, else at once. */
+  onSettled?: (item: LibrarySource, content: LinkableContent) => void;
+}
+
+const reportImportFailure = (error: unknown) =>
+  toastError(error, i18n.t(($) => $.game.useComponentFileImport.addToLibraryFailed));
+
+/**
+ * The incoming content as the review compares it. A carried Avatar reads as the library Avatar with the same
+ * file, or under its own name; only a commit adds it.
+ */
+async function reviewForm(content: LinkableContent): Promise<{ content: LinkableContent; avatar?: IncomingFile['avatar'] }> {
+  if ('entries' in content) return { content };
+  const { vrm, ...rest } = content as PortableEntity;
+  const carried = readCarriedVrm(vrm);
+  if (!carried) return { content: rest };
+  const hash = await assetHash(carried.file);
+  const held = [...await ModelStorageService.getModelHashes()].find(([, model]) => model.hash === hash);
+  const id = held?.[0] ?? `carried:${hash}`; // eslint-disable-line i18next/no-literal-string -- a stand-in id
+  return {
+    content: withVrmPick(rest, { kind: 'library', id }),
+    ...(held ? {} : { avatar: [id, { name: carried.name, hash }] }),
+  };
 }
 
 /**
@@ -33,6 +68,8 @@ interface Review {
  */
 export function useComponentUpdates(live?: LiveWorld[]) {
   const [review, setReview] = useState<Review | null>(null);
+  const [ask, setAsk] = useState<ReplaceAsk | null>(null);
+  const mounted = useMountedRef();
 
   // The editor rebuilds `live` on every keystroke, so the check reads it rather than depending on it.
   const liveRef = useRef(live);
@@ -57,66 +94,92 @@ export function useComponentUpdates(live?: LiveWorld[]) {
   }, []);
 
   /**
-   * Review an imported file against the library item its source already has here.
+   * Act on an imported file whose item the library holds, or held when the file was judged.
    *
-   * The file is the incoming revision: nothing is written until Apply Updates, which saves it to the
-   * library item and then runs each world's answer. A file that matches the item changes nothing, and a
-   * file no world holds a copy of is simply saved. An entity keeps the held values of the fields a card
-   * cannot carry.
+   * With worlds using the item, the update review opens and nothing is written until Apply Updates. Else the
+   * file is saved, after a question where it replaces changes. A stale answer is judged again from the start.
    *
-   * @param kind - Which library the item is in
-   * @param libraryId - The library item the file's source names here
-   * @param content - The file's content
-   * @param arrival - What the file says about where it came from
+   * @param arrival - The judged file
+   * @param outcome - What the caller hears
+   * @param agreed - The revision of an edited copy the player agreed to replace
    */
-  const reviewImportedFile = useCallback(async (
-    kind: LibraryKind, libraryId: string, content: LinkableContent, arrival: CardArrival, libraryDetails?: LibraryDetails,
-  ) => {
-    const item = (await libraryItems(kind)).find((row) => row.id === libraryId);
-    // Without the held content the file would replace fields it cannot carry.
-    const held = item && await libraryItemData(kind, libraryId);
-    if (!item || !held) throw new Error(i18n.t(($) => $.game.useComponentUpdates.fileSourceDeleted));
-
-    const existingDetails = libraryDetails ? await libraryItemDetails(kind, libraryId) : undefined;
-    const details = libraryDetails ? { ...existingDetails, ...libraryDetails } : undefined;
-    if (await sameArrivingContent(content, held, { kind: 'file', ...arrival })) {
-      if (details && JSON.stringify(details) !== JSON.stringify(existingDetails)) {
-        await replaceLibraryItemContent(kind, libraryId, held, new Date().toISOString(), details);
-        toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: item.name }));
-        return;
-      }
-      toast.info(i18n.t(($) => $.game.useComponentUpdates.alreadyHasContent, { name: item.name }));
+  const reviewImportedFile = useCallback(async function settle(
+    arrival: Arrival, outcome: ImportOutcome, agreed?: string,
+  ): Promise<void> {
+    const { kind } = arrival;
+    if (arrival.verdict === 'locked') {
+      offerContentUpdate(kind, arrival.format);
       return;
     }
 
-    // The worlds get this too, so their copies keep what the card cannot carry.
-    const replacement = !('entries' in held) && !('entries' in content)
-      ? await mergeCardIntoHeld(content, held, arrival)
-      : content;
+    /** Commit, toasting on success. A stale answer goes around again. */
+    const save = async (success: () => void) => {
+      const result = await commitArrival(arrival);
+      if (result.status === 'stale') return settle(result.arrival, outcome, agreed);
+      outcome.onStored();
+      success();
+      outcome.onSettled?.(result.item, result.content);
+    };
+
+    if (arrival.verdict === 'new') {
+      return save(() => toast.success(i18n.t(($) => $.game.useComponentFileImport.savedToLibrary, { name: arrival.content.name })));
+    }
+    const { held } = arrival;
+    const updated = () => toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: held.name }));
+    if (arrival.verdict === 'same') {
+      // With no new credits the commit writes nothing.
+      return save(arrival.creditsDiffer ? updated : () => {
+        toast.info(i18n.t(($) => $.game.useComponentUpdates.alreadyHasContent, { name: held.name }));
+      });
+    }
+
     // One marker for the whole review, so a retry writes the same revision rather than a second one.
-    const revision = new Date().toISOString();
-    const commit = () => replaceLibraryItemContent(kind, libraryId, replacement, revision, details);
-    const source: LibrarySource = { ...item, revision };
+    const revision = nextRevision(held.revision);
+    const source: LibrarySource & SupporterCopyTarget = { ...held, revision };
     const rows = await affectedCopies(source, liveRef.current);
     if (!rows.length) {
-      await commit();
-      toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: item.name }));
-      return;
+      if (arrival.verdict === 'edited' && agreed !== held.revision) {
+        if (!mounted.current) return;
+        setAsk({ kind, name: held.name, confirm: () => {
+          void settle(arrival, outcome, held.revision).catch(reportImportFailure);
+        } });
+        return;
+      }
+      return save(updated);
     }
 
+    const preview = await reviewForm(arrival.content);
+    if (!mounted.current) return;
+    const differs = kind === 'dictionary'
+      ? i18n.t(($) => $.game.useComponentUpdates.fileDiffersDictionary, { name: held.name })
+      : i18n.t(($) => $.game.useComponentUpdates.fileDiffersEntity, { name: held.name });
+    let stored: { item: LibrarySource; content: LinkableContent } | undefined;
     setReview({
       source,
-      sourceData: replacement,
+      onClosed: () => { if (stored) outcome.onSettled?.(stored.item, stored.content); },
+      sourceData: preview.content,
       rows,
       incoming: {
         label: i18n.t(($) => $.game.useComponentUpdates.incomingLabel),
-        description: kind === 'dictionary'
-          ? i18n.t(($) => $.game.useComponentUpdates.fileDiffersDictionary, { name: item.name })
-          : i18n.t(($) => $.game.useComponentUpdates.fileDiffersEntity, { name: item.name }),
-        commit,
+        description: arrival.verdict === 'edited'
+          ? `${differs} ${i18n.t(($) => $.game.useComponentUpdates.replacesChanges)}`
+          : differs,
+        avatar: preview.avatar,
+        commit: async () => {
+          const result = await commitArrival(arrival, { revision });
+          if (result.status === 'stale') {
+            if (!mounted.current) return null;
+            setReview(null);
+            void settle(result.arrival, outcome, agreed).catch(reportImportFailure);
+            return null;
+          }
+          outcome.onStored();
+          stored = result;
+          return result.content;
+        },
       },
     });
-  }, []);
+  }, [mounted]);
 
   const updateDialog: ReactNode = (
     <UpdateAvailableDialog
@@ -125,9 +188,19 @@ export function useComponentUpdates(live?: LiveWorld[]) {
       rows={review?.rows ?? []}
       live={live}
       incoming={review?.incoming}
-      onClose={() => setReview(null)}
+      onClose={() => {
+        setReview(null);
+        review?.onClosed?.();
+      }}
     />
   );
 
-  return { checkForUpdates, reviewImportedFile, updateDialog };
+  const dialogs: ReactNode = (
+    <>
+      {updateDialog}
+      <ReplaceLibraryItemDialog ask={ask} onClose={() => setAsk(null)} />
+    </>
+  );
+
+  return { checkForUpdates, reviewImportedFile, updateDialog: dialogs };
 }
