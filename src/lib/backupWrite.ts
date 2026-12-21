@@ -35,7 +35,7 @@ export type BackupSelection = Partial<Record<BackupCategory, Set<string>>>;
 export const backupAction = (category: BackupCategory): SupporterCopyAction => (category === 'saves' ? 'exportSave' : 'backup');
 
 /** Whether a backup never holds the record, because it is an Avatar this build bundles. */
-export const isLeftOut = (category: BackupCategory, id: string): boolean => category === 'avatars' && isBundledAvatar(id);
+export const isBundledRecord = (category: BackupCategory, id: string): boolean => category === 'avatars' && isBundledAvatar(id);
 
 /**
  * An Avatar's JSON in pieces, its file as base64 in the last member. Yields nothing when the file can't be read
@@ -44,13 +44,16 @@ export const isLeftOut = (category: BackupCategory, id: string): boolean => cate
 async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unread): AsyncGenerator<string> {
   const record = wrappedAvatar(stored);
   const { blob, ...data }: Partial<VrmData> = record.data ?? {};
-  if (!blob) return;
+  if (!blob) {
+    unread.missing += 1;
+    return;
+  }
   const chunks = base64Chunks(blob);
   let first;
   try {
     first = await chunks.next();
   } catch {
-    unread.count += 1;
+    unread.unreadable += 1;
     return;
   }
   yield JSON.stringify({ ...record, data, [FILE_KEY]: '' }).slice(0, -2);
@@ -59,15 +62,18 @@ async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unrea
   yield '"}';
 }
 
-/** Rows a backup skipped because the browser could not read them. */
+/** Rows a backup left out though its selection named them. */
 interface Unread {
-  count: number;
+  /** The browser could not read them. */
+  unreadable: number;
+  /** The row is gone, or it is an Avatar with no file. */
+  missing: number;
   /** A readable row was barred, as a Supporter Copy is. */
   barred?: boolean;
 }
 
 /** The JSON of a category's selected records in pieces, comma-separated. Each record is read when the one before
- *  it has been taken. Skips a record that is gone or barred from backups, and counts one that is unreadable. */
+ *  it has been taken. Skips a record barred from backups, and counts one that is unreadable or missing. */
 async function* categoryJson(category: BackupCategory, ids: Set<string>, unread: Unread): AsyncGenerator<string> {
   const store = category === 'saves' ? STORE_NAME : STORE_TARGETS[category].store;
   const own = category === 'saves' ? null : await STORE_TARGETS[category].open();
@@ -78,9 +84,10 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>, unread:
   let separator = '';
   try {
     for (const id of ids) {
-      const leftOut = isLeftOut(category, id);
-      const record = leftOut ? null : await read(id);
-      if (record === null && !leftOut) unread.count += 1;
+      const bundled = isBundledRecord(category, id);
+      const record = bundled ? null : await read(id);
+      if (record === null && !bundled) unread.unreadable += 1;
+      if (record === undefined) unread.missing += 1;
       if (!isReadable(record)) continue;
       if (!supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) {
         unread.barred = true;
@@ -103,8 +110,8 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>, unread:
 /** Stops a bundle that holds no record. */
 class EmptyBundle extends Error {}
 
-/** The bundle's JSON in pieces, at most one record in each. With `refuseEmpty`, one that holds no record throws {@link EmptyBundle}. */
-async function* bundleJson(selection: BackupSelection, exportedAt: string, unread: Unread, refuseEmpty = false): AsyncGenerator<string> {
+/** The bundle's JSON in pieces, at most one record in each. One that holds no record throws {@link EmptyBundle}. */
+async function* bundleJson(selection: BackupSelection, exportedAt: string, unread: Unread): AsyncGenerator<string> {
   const header: Omit<BackupBundle, 'data'> = { formamorphBackup: BACKUP_FORMAT, appVersion: APP_VERSION, exportedAt };
   // eslint-disable-next-line i18next/no-literal-string -- JSON
   yield `${JSON.stringify(header).slice(0, -1)},"data":{`;
@@ -117,16 +124,42 @@ async function* bundleJson(selection: BackupSelection, exportedAt: string, unrea
     }
     yield ']';
   }
-  if (empty && refuseEmpty) throw new EmptyBundle();
+  if (empty) throw new EmptyBundle();
   yield '}}';
+}
+
+/** Write a bundle to `sink`: closed when complete, aborted on a failure or when no record could go in. */
+async function writeBundle(selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>) {
+  const unread: Unread = { unreadable: 0, missing: 0 };
+  try {
+    await gzipInto(bundleJson(selection, exportedAt, unread), sink);
+    return { wrote: true, unread };
+  } catch (error) {
+    if (error instanceof EmptyBundle) return { wrote: false, unread };
+    throw error;
+  }
+}
+
+/** A built backup file, null when none of the selected records could be read, and how many of them it lacks. */
+export interface BuiltBackup {
+  file: Blob | null;
+  leftOut: number;
+}
+
+/** What a manual backup did: whether it wrote a file, and how many selected records that file lacks. */
+export interface BackupResult {
+  wrote: boolean;
+  leftOut: number;
 }
 
 /**
  * Write the selected records to `sink` as a gzip backup file, stamped with `exportedAt`. Closes the sink when the
- * backup is complete and aborts it on a failure.
+ * backup is complete and aborts it on a failure. Reports `wrote: false` when none of the records could be read.
  */
-export const writeBackup = (selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>): Promise<void> =>
-  gzipInto(bundleJson(selection, exportedAt, { count: 0 }), sink);
+export async function writeBackup(selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>): Promise<BackupResult> {
+  const { wrote, unread } = await writeBundle(selection, exportedAt, sink);
+  return { wrote, leftOut: unread.unreadable + unread.missing };
+}
 
 /** Every stored record by id, except bundled worlds the player has not changed: they load again on their own. */
 async function autoBackupSelection(): Promise<BackupSelection> {
@@ -167,14 +200,8 @@ export interface AutoBackupResult {
  * `wrote: false` when there is nothing to back up. A store that fails rejects, and never reads as empty.
  */
 export async function writeAutoBackup(exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> {
-  const unread: Unread = { count: 0 };
-  try {
-    await gzipInto(bundleJson(await autoBackupSelection(), exportedAt, unread, true), sink);
-    return { wrote: true, skipped: unread.count };
-  } catch (error) {
-    if (error instanceof EmptyBundle) return { wrote: false, skipped: unread.count };
-    throw error;
-  }
+  const { wrote, unread } = await writeBundle(await autoBackupSelection(), exportedAt, sink);
+  return { wrote, skipped: unread.unreadable };
 }
 
 /** What {@link probeAutoBackup} found. */
@@ -191,13 +218,13 @@ export interface AutoBackupProbe {
  */
 export async function probeAutoBackup(): Promise<AutoBackupProbe> {
   const selection = await autoBackupSelection();
-  const unread: Unread = { count: 0 };
+  const unread: Unread = { unreadable: 0, missing: 0 };
   for (const category of BACKUP_CATEGORIES) {
     for await (const piece of categoryJson(category, selection[category] ?? new Set(), unread)) {
-      if (piece) return { hasContent: true, skipped: unread.count, wiped: false };
+      if (piece) return { hasContent: true, skipped: unread.unreadable, wiped: false };
     }
   }
-  return { hasContent: false, skipped: unread.count, wiped: !unread.barred };
+  return { hasContent: false, skipped: unread.unreadable, wiped: !unread.barred };
 }
 
 /**
@@ -206,5 +233,5 @@ export async function probeAutoBackup(): Promise<AutoBackupProbe> {
  */
 export async function libraryIsEmpty(): Promise<boolean> {
   const selection = await autoBackupSelection();
-  return BACKUP_CATEGORIES.every((category) => [...selection[category] ?? []].every((id) => isLeftOut(category, id)));
+  return BACKUP_CATEGORIES.every((category) => [...selection[category] ?? []].every((id) => isBundledRecord(category, id)));
 }

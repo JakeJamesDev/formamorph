@@ -7,11 +7,11 @@
  * Settings, downloaded models, and caches are intentionally excluded: they're either device-local or
  * re-derivable, not irreplaceable authored content.
  */
-import { getAllReadable } from '@/lib/idb';
-import { WORLD_META_STORE } from '@/lib/worldLibrary';
+import { countUnreadable, getAllReadable, promisifyRequest, withLiveConnection } from '@/lib/idb';
+import { openWorldLibrary, readAllWorldMeta } from '@/lib/worldLibrary';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { buildBackupInWorker, indexBackupInWorker, restoreBackupInWorker } from '@/lib/jsonFileWorkerUtils';
-import { getAllSaveRecords } from '@/components/modals/dbUtils';
+import { STORE_NAME, getAllSaveRecords, initDB } from '@/components/modals/dbUtils';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
 import { i18n } from '@/i18n/instance';
 import {
@@ -28,7 +28,7 @@ import {
   STORE_TARGETS, applyBackup, optimizes, type CategoryPlan, type RestoreCounts, type RestoreRequest, type StoreTarget,
 } from '@/lib/backupRestore';
 import { restartBackupReminder } from '@/lib/backupReminder';
-import { backupAction, isLeftOut, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
+import { backupAction, isBundledRecord, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
 
 // Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`,
 // `backupRestore` and `backupWrite`.
@@ -62,11 +62,42 @@ async function readCategory(category: BackupCategory): Promise<IdRecord[]> {
     : readStore(STORE_TARGETS[category]);
 }
 
-/** Read one category's records for listing; worlds come from the metadata store, without their data. */
-function listCategory(category: BackupCategory): Promise<IdRecord[]> {
-  return category === 'worlds'
-    ? readStore({ ...STORE_TARGETS.worlds, store: WORLD_META_STORE })
-    : readCategory(category);
+/** A category's records for listing, and how many more are stored that the browser can't read. */
+interface CategoryListing {
+  records: IdRecord[];
+  unreadable: number;
+}
+
+/** Read one category's records for listing; worlds come as metadata, without their data. */
+async function listCategory(category: BackupCategory): Promise<CategoryListing> {
+  if (category === 'worlds') {
+    const db = await openWorldLibrary();
+    try {
+      const { meta, unreadable } = await readAllWorldMeta(db);
+      return { records: meta as unknown as IdRecord[], unreadable: unreadable.length };
+    } finally {
+      db.close();
+    }
+  }
+  const records = await readCategory(category);
+  return { records, unreadable: await unreadableIn(category, records) };
+}
+
+/** How many of a category's stored rows are not in `listed` because the browser can't read them. */
+async function unreadableIn(category: Exclude<BackupCategory, 'worlds'>, listed: IdRecord[]): Promise<number> {
+  const have = new Set(listed.map((r) => r.id));
+  const count = async (db: IDBDatabase, store: string) => {
+    const keys = (await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[];
+    return countUnreadable(db, store, keys.filter((id) => !have.has(id) && !isBundledRecord(category, id)));
+  };
+  if (category === 'saves') return withLiveConnection(initDB, (db) => count(db, STORE_NAME));
+  const target = STORE_TARGETS[category];
+  const db = await target.open();
+  try {
+    return await count(db, target.store);
+  } finally {
+    db.close();
+  }
 }
 
 /** One selectable line in the backup/restore checklist. */
@@ -82,19 +113,29 @@ export interface BackupItem {
 const backupBlock = (category: BackupCategory, record: IdRecord): string | null =>
   supporterCopyBlock(record as SupporterCopyTarget, backupAction(category));
 
+/** What the library offers a backup. */
+export interface BackupListing {
+  items: Record<BackupCategory, BackupItem[]>;
+  /** Stored items missing from `items` because the browser can't read them. */
+  unreadable: number;
+}
+
 /** List every item a backup can hold (id + display label), grouped by category, plus the blocked ones. */
-export async function listBackupItems(): Promise<Record<BackupCategory, BackupItem[]>> {
+export async function listBackupItems(): Promise<BackupListing> {
+  let unreadable = 0;
   const out = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } as Record<BackupCategory, BackupItem[]>;
   await Promise.all(
     BACKUP_CATEGORIES.map(async (category) => {
-      const listed = (await listCategory(category)).filter((r) => !isLeftOut(category, r.id));
+      const found = await listCategory(category);
+      unreadable += found.unreadable;
+      const listed = found.records.filter((r) => !isBundledRecord(category, r.id));
       out[category] = listed.map((r) => {
         const blocked = backupBlock(category, r);
         return { id: r.id, label: itemLabel(r), breadcrumb: itemBreadcrumb(category, r), ...(blocked ? { blocked } : {}) };
       });
     }),
   );
-  return out;
+  return { items: out, unreadable };
 }
 
 /** Index a backup file for restore in the JSON file worker. Throws on a file that is not a backup. */
@@ -119,7 +160,7 @@ export function splitByConflict<T extends { id: string }>(
 }
 
 async function existingIdsFor(category: BackupCategory): Promise<Set<string>> {
-  return new Set((await listCategory(category)).map((r) => r.id));
+  return new Set((await listCategory(category)).records.map((r) => r.id));
 }
 
 /** Compare a backup against current storage, yielding one plan per category (for the import summary). */
@@ -141,12 +182,16 @@ export const restoreBackup = (request: RestoreRequest, onProgress?: (done: numbe
  * System Access save picker: that API's write is blocked in embedded contexts (the itch app's HTML wrapper),
  * where it both errored on overwrite and, via the failed-write fallback, popped a second save dialog. A
  * download is one dialog (or none) and works everywhere.
+ *
+ * Returns how many selected records the file lacks. Throws, with no file, when it would hold none of them.
  */
-export async function saveBackup(selection: BackupSelection): Promise<void> {
+export async function saveBackup(selection: BackupSelection): Promise<number> {
   const exportedAt = new Date().toISOString();
-  const file = await buildBackupInWorker(selection, exportedAt);
+  const { file, leftOut } = await buildBackupInWorker(selection, exportedAt);
+  if (!file) throw new Error(i18n.t(($) => $.game.backup.nothingRead));
   // Not awaited: Android's picker can stay open for as long as the player likes.
   void downloadBlob(file, `formamorph-backup-${exportedAt.slice(0, 10)}.json.gz`).then((saved) => {
     if (saved) restartBackupReminder();
   });
+  return leftOut;
 }

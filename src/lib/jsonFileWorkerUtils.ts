@@ -4,7 +4,7 @@
 import { createWorkerClient } from './createWorkerClient';
 import type { BackupIndex } from './backupIndex';
 import type { RestoreCounts, RestoreRequest } from './backupRestore';
-import type { AutoBackupProbe, AutoBackupResult, BackupSelection } from './backupWrite';
+import type { AutoBackupProbe, AutoBackupResult, BackupSelection, BuiltBackup } from './backupWrite';
 import type { PublishBody } from './publishBody';
 import type { PublishPayload } from './publishPayload';
 import type { World } from '@/types';
@@ -24,8 +24,8 @@ export const serializeJsonBlob = (
   client.run({ op: 'serialize', value, space, mime }) as Promise<Blob>;
 
 /** Build the gzip backup file of the selected records off the main thread. */
-export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string): Promise<Blob> =>
-  client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<Blob>;
+export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string): Promise<BuiltBackup> =>
+  client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<BuiltBackup>;
 
 /** Write an auto backup to `sink` off the main thread. `wrote` is false when there is nothing to back up. */
 export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> =>

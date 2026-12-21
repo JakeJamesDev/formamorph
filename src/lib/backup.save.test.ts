@@ -22,7 +22,7 @@ describe('saveBackup', () => {
   it('downloads the built file as a .json.gz with the date the bundle carries', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-02T09:30:00.000Z') });
     const file = new Blob(['gz']);
-    mocks.buildBackupInWorker.mockResolvedValue(file);
+    mocks.buildBackupInWorker.mockResolvedValue({ file, leftOut: 0 });
     const selection = { worlds: new Set(['w1']) };
 
     await saveBackup(selection);
@@ -36,7 +36,7 @@ describe('saveBackup', () => {
     ['leaves the reminder alone when the player cancels the save', false, null],
   ])('%s', async (_name, saved, stored) => {
     vi.useFakeTimers({ now: new Date('2026-10-02T09:30:00.000Z') });
-    mocks.buildBackupInWorker.mockResolvedValue(new Blob(['gz']));
+    mocks.buildBackupInWorker.mockResolvedValue({ file: new Blob(['gz']), leftOut: 0 });
     mocks.downloadBlob.mockResolvedValue(saved);
     await saveBackup({});
     await vi.advanceTimersByTimeAsync(0);

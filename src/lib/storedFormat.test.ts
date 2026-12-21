@@ -150,9 +150,9 @@ async function writtenByNewerApp(kind: Kind): Promise<Record<string, unknown>> {
 
 /** Back up `kind`'s stored record, empty its store, and restore the backup. */
 async function restoreOf(kind: Kind): Promise<void> {
-  const file = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z');
+  const { file } = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z');
   await kind.wipe();
-  const index = await readBackupIndex(file);
+  const index = await readBackupIndex(file!);
   await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: ALL, modes: {}, webpSupported: false });
 }
 

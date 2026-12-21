@@ -40,6 +40,7 @@ import {
   type BackupCategory,
   type BackupIndex,
   type BackupItem,
+  type BackupListing,
   type CategoryPlan,
 } from '@/lib/backup';
 import type { OptimizeMode } from '@/lib/imageOptim';
@@ -78,17 +79,23 @@ function OptimizeSelect({ kind, value, onChange }: { kind: 'world' | 'entity'; v
 type Step = 'backup-what' | 'backup-done' | 'restore-pick' | 'restore-reading' | 'restore-what' | 'restore-done';
 
 /**
- * What the dialog opens on: the items to back up, the checklist of a picked file, the list of auto backups, or the
+ * What the dialog opens on: the items to back up, the last step of a backup (dev routes only), the
+ * checklist of a picked file, the list of auto backups, or the
  * checklist of one auto backup.
  */
 export type BackupStart =
   | { kind: 'backup' }
+  | { kind: 'backupSaved'; leftOut: number }
   | { kind: 'restore'; file: File }
   | { kind: 'restoreList' }
   | { kind: 'restoreAuto'; name: string };
 
 /** Where the restore side finds auto backups, and what a restore holds off. */
 export type RestoreSource = Pick<AutoBackup, 'restoreList' | 'read' | 'undisturbed' | 'restore'>;
+
+/** Where the backup side gets its items and saves them. */
+export type BackupSide = { list: typeof listBackupItems; save: typeof saveBackup };
+const LIBRARY: BackupSide = { list: listBackupItems, save: saveBackup };
 
 /** What a restore reads: a picked file, or an auto backup by name. */
 type Picked = { file: File } | { name: string };
@@ -98,7 +105,7 @@ type Picked = { file: File } | { name: string };
 const USUAL_FOLDER = 'Documents/Formamorph/Backups';
 
 const firstStep = (start: BackupStart): Step =>
-  (start.kind === 'backup' ? 'backup-what' : start.kind === 'restoreList' ? 'restore-pick' : 'restore-reading');
+  (start.kind === 'backup' ? 'backup-what' : start.kind === 'backupSaved' ? 'backup-done' : start.kind === 'restoreList' ? 'restore-pick' : 'restore-reading');
 const firstPick = (start: BackupStart): Picked | null =>
   (start.kind === 'restore' ? { file: start.file } : start.kind === 'restoreAuto' ? { name: start.name } : null);
 
@@ -277,13 +284,14 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 /**
  * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries and Avatars to save to a file. Restore
  * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
- * its stored items. `devSource` replaces the platform's auto backups with canned ones.
+ * its stored items. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
  */
-export function BackupRestoreDialog({ open, start, onOpenChange, devSource = null }: {
+export function BackupRestoreDialog({ open, start, onOpenChange, devSource = null, devSide = null }: {
   open: boolean;
   start: BackupStart;
   onOpenChange: (o: boolean) => void;
   devSource?: RestoreSource | null;
+  devSide?: BackupSide | null;
 }) {
   const { t } = useTranslation(['game', 'shared']);
   const [step, setStep] = useState<Step>(firstStep(start));
@@ -291,7 +299,10 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   const mounted = useMountedRef();
 
   // Backup state
-  const [items, setItems] = useState<Record<BackupCategory, BackupItem[]> | null>(null);
+  const side = devSide ?? LIBRARY;
+  const [listing, setListing] = useState<BackupListing | null>(null);
+  /** Items the saved file lacks: the ones the list could not show, and the selected ones that failed. */
+  const [leftOut, setLeftOut] = useState(0);
   const [exportSel, setExportSel] = useState<SelState>(emptySel);
 
   // Restore state
@@ -310,7 +321,8 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
     setList(null);
     setPicked(firstPick(start));
     setBusy(false);
-    setItems(null);
+    setListing(null);
+    setLeftOut(start.kind === 'backupSaved' ? start.leftOut : 0);
     setExportSel(emptySel());
     setIndex(null);
     setPlans(null);
@@ -327,20 +339,20 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   useEffect(() => {
     if (!open || step !== 'backup-what') return;
     let live = true;
-    setItems(null);
-    listBackupItems()
-      .then((list) => {
+    setListing(null);
+    side.list()
+      .then((found) => {
         if (!live) return;
-        setItems(list);
+        setListing(found);
         const sel = emptySel();
-        for (const c of BACKUP_CATEGORIES) sel[c] = new Set(list[c].filter((i) => !i.blocked).map((i) => i.id));
+        for (const c of BACKUP_CATEGORIES) sel[c] = new Set(found.items[c].filter((i) => !i.blocked).map((i) => i.id));
         setExportSel(sel);
       })
-      .catch(() => live && setItems({ worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] }));
+      .catch(() => live && setListing({ items: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] }, unreadable: 0 }));
     return () => {
       live = false;
     };
-  }, [open, step]);
+  }, [open, step, side]);
 
   const toggleItem = (setter: React.Dispatch<React.SetStateAction<SelState>>) => (c: BackupCategory, id: string, on: boolean) =>
     setter((prev) => {
@@ -356,9 +368,10 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   ) => (c: BackupCategory, on: boolean) =>
     setter((prev) => ({ ...prev, [c]: on ? new Set(groupsFor().find((g) => g.category === c)?.rows.filter((r) => !r.blocked).map((r) => r.id)) : new Set() }));
 
-  const exportGroups: Group[] = items
-    ? BACKUP_CATEGORIES.filter((c) => items[c].length > 0).map((c) => ({ category: c, rows: items[c] }))
+  const exportGroups: Group[] = listing
+    ? BACKUP_CATEGORIES.filter((c) => listing.items[c].length > 0).map((c) => ({ category: c, rows: listing.items[c] }))
     : [];
+  const unreadable = listing?.unreadable ?? 0;
   const exportCount = BACKUP_CATEGORIES.reduce((n, c) => n + exportSel[c].size, 0);
 
   const restoreGroups: Group[] = (plans ?? [])
@@ -432,8 +445,11 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   const handleSave = async () => {
     setBusy(true);
     try {
-      await saveBackup(exportSel);
-      if (mounted.current) setStep('backup-done');
+      const failed = await side.save(exportSel);
+      if (mounted.current) {
+        setLeftOut(unreadable + failed);
+        setStep('backup-done');
+      }
     } catch (err) {
       toastError(err, { headline: t(($) => $.game.backupRestore.backupFailed, { message: (err as Error).message }) });
     } finally {
@@ -496,13 +512,16 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
           {step === 'restore-reading' && <Meta as="p" className="min-h-[min(12rem,30dvh)]">{t(($) => $.game.backupRestore.reading)}</Meta>}
 
           {step === 'backup-what' &&
-            (items === null ? (
+            (listing === null ? (
               <Meta as="p">{t(($) => $.game.backupRestore.checking)}</Meta>
             ) : exportGroups.length === 0 ? (
-              <Meta as="p">{t(($) => $.game.backupRestore.nothingToBackUp)}</Meta>
+              unreadable > 0
+                ? <FieldError role="status">{t(($) => $.game.backupRestore.unreadable, { count: unreadable })}</FieldError>
+                : <Meta as="p">{t(($) => $.game.backupRestore.nothingToBackUp)}</Meta>
             ) : (
               <div className="flex flex-col gap-2">
                 <Hint>{t(($) => $.game.backupRestore.selectBackup)}</Hint>
+                {unreadable > 0 && <FieldError role="status">{t(($) => $.game.backupRestore.unreadable, { count: unreadable })}</FieldError>}
                 <CategoryTree
                   groups={exportGroups}
                   selected={exportSel}
@@ -512,8 +531,9 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
               </div>
             ))}
 
-          {step === 'backup-done' && (
-            <Meta as="p">{t(($) => $.game.backupRestore.saved)}</Meta>
+          {step === 'backup-done' && (leftOut > 0
+            ? <FieldError role="status">{t(($) => $.game.backupRestore.savedWithout, { count: leftOut })}</FieldError>
+            : <Meta as="p">{t(($) => $.game.backupRestore.saved)}</Meta>
           )}
 
           {step === 'restore-what' &&

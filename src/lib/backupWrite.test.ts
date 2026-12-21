@@ -84,6 +84,39 @@ describe('writeBackup', () => {
     expect(data.entities).toEqual(records);
   });
 
+  it('counts each selected record the file lacks, but no Supporter Copy and no bundled Avatar', async () => {
+    const supporterCopy = { listingId: 'listing-1', accountId: 'account-1', revision: 1 };
+    await seedEntities([{ id: 'e1' }, { id: 'lost' }, { id: 'copy', supporterCopy }, { id: 'unticked' }]);
+    await seedStore('avatars', [{ id: BUNDLED_AVATARS[0].id }, { id: 'noFile', name: 'No file', data: {} }]);
+    await copySaveRecord({ id: 'lostSave', name: 'Turn 9' } as unknown as SaveRecord);
+    const restore = refuseReads({ entities: ['lost', 'unticked'], avatars: [BUNDLED_AVATARS[0].id], [STORE_NAME]: ['lostSave'] });
+    const { sink, end } = collector();
+
+    const result = await writeBackup({
+      entities: new Set(['e1', 'lost', 'copy', 'gone']),
+      avatars: new Set([BUNDLED_AVATARS[0].id, 'noFile']),
+      saves: new Set(['lostSave']),
+    }, EXPORTED_AT, sink);
+    restore();
+
+    // lost, gone, noFile and lostSave.
+    expect(result).toEqual({ wrote: true, leftOut: 4 });
+    expect(end.closed).toBe(true);
+  });
+
+  it('writes no file when none of the selected records can be read', async () => {
+    await seedEntities([{ id: 'lost' }]);
+    const restore = refuseReads({ entities: ['lost'] });
+    const { sink, end } = collector();
+
+    const result = await writeBackup({ entities: new Set(['lost']) }, EXPORTED_AT, sink);
+    restore();
+
+    expect(result).toEqual({ wrote: false, leftOut: 1 });
+    expect(end.closed).toBe(false);
+    expect(end.aborted).toBeDefined();
+  });
+
   it('drops one unreadable record and keeps the rest', async () => {
     await seedEntities([{ id: 'e1' }, { id: 'lost' }, { id: 'e2' }]);
     const restore = refuseReads({ entities: ['lost'] });
@@ -328,6 +361,12 @@ describe('writeAutoBackup', () => {
     restore();
 
     expect(idsIn(text())).toMatchObject({ entities: ['e1'], avatars: ['a1'] });
+  });
+
+  it('does not count an Avatar with no file as unread, so it never makes every auto backup partial', async () => {
+    await seedEntities([{ id: 'e1' }]);
+    await seedStore('avatars', [{ id: 'noFile', name: 'No file', data: {} }]);
+    expect(await writeAutoBackup(EXPORTED_AT, collector().sink)).toEqual({ wrote: true, skipped: 0 });
   });
 
   it('counts neither a bundled row nor a Supporter Copy as unread', async () => {

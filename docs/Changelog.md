@@ -159,6 +159,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **On desktop, the collapsed Stats, Traits and Inventory icons show no dot right after you load a save.** Before, a save that plays as a character from your library could show dots for changes the load made itself.
   - **Avatars:**
     - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
+  - **Backups:**
+    - **A backup you save now tells you how many items the app couldn't read.** Before, the file missed those items with no message. If the app can read none of the items you select, it shows an error and saves no file.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

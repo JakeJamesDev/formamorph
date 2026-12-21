@@ -35,7 +35,7 @@ import ModelStorageService, { type StoredModelRecord } from '@/services/ModelSto
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 /** The file a backup of `selection` saves. */
-const buildFile = (selection: BackupSelection) => buildBackupInWorker(selection, EXPORTED_AT);
+const buildFile = async (selection: BackupSelection) => (await buildBackupInWorker(selection, EXPORTED_AT)).file!;
 /** What a built file holds, read without the code under test's own index. */
 const buildBundle = async (selection: BackupSelection): Promise<BackupBundle> =>
   JSON.parse(await (await gunzip((await buildFile(selection)).stream(), '')).text()) as BackupBundle;
@@ -214,17 +214,41 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }]);
     await seed('entitiesDB', 'entities', [{ id: 'e1', name: 'Mara' }]);
 
-    const items = await listBackupItems();
+    const { items } = await listBackupItems();
     expect(items.worlds).toEqual([{ id: 'w1', label: 'Sedge Landing' }]);
     expect(items.entities).toEqual([{ id: 'e1', label: 'Mara' }]);
     expect(items.dictionaries).toEqual([]);
+  });
+
+  it('counts the stored rows of every category that the list can’t show, and no bundled Avatar', async () => {
+    await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }, { id: 'lostWorld' }]);
+    await seed('entitiesDB', 'entities', [{ id: 'e1', name: 'Mara' }, { id: 'lostEntity' }]);
+    await seed('FORMAMORPH_MODELS_DB', 'models', [{ id: DEFAULT_AVATAR_ID }, { id: 'lostAvatar' }]);
+    await copySaveRecord({ id: 'lostSave', name: 'Turn 9' } as unknown as SaveRecord);
+    // A library upgrade writes no metadata row for a world it can't read.
+    const db = await STORE_TARGETS.worlds.open();
+    const drop = db.transaction([WORLD_META_STORE], 'readwrite');
+    drop.objectStore(WORLD_META_STORE).delete('lostWorld');
+    await transactionDone(drop);
+    db.close();
+    const restore = refuseReads({
+      [WORLD_STORE]: ['lostWorld'], entities: ['lostEntity'], models: [DEFAULT_AVATAR_ID, 'lostAvatar'], saveRecords: ['lostSave'],
+    });
+
+    const { items, unreadable } = await listBackupItems();
+    restore();
+    await deleteSaveRecord('lostSave');
+
+    expect(unreadable).toBe(4);
+    expect(items.worlds.map((r) => r.id)).toEqual(['w1']);
+    expect(items.entities.map((r) => r.id)).toEqual(['e1']);
   });
 
   it('lists a Supporter Copy as blocked and leaves it out of the bundle even when selected', async () => {
     const supporterCopy = { listingId: 'listing-1', accountId: 'account-1', revision: 1 };
     await seed('worldsDB', 'worlds', [{ id: 'plain', name: 'Plain' }, { id: 'copy', name: 'Copy', supporterCopy } as { id: string }]);
 
-    const items = await listBackupItems();
+    const { items } = await listBackupItems();
     expect(items.worlds).toEqual(expect.arrayContaining([
       { id: 'plain', label: 'Plain' },
       { id: 'copy', label: 'Copy', blocked: "You can't back up a Supporter world" },
@@ -240,7 +264,7 @@ describe('backup round trip (IndexedDB)', () => {
       await copySaveRecord(save as unknown as SaveRecord);
     }
 
-    const items = await listBackupItems();
+    const { items } = await listBackupItems();
     expect(items.saves.find((r) => r.id === 's-stamped')?.blocked).toBe("You can't export saves of a Supporter world");
     expect(items.saves.find((r) => r.id === 's-plain')?.blocked).toBeUndefined();
     const bundle = await buildBundle({ saves: new Set(['s-plain', 's-stamped']) });
@@ -272,7 +296,9 @@ describe('backup round trip (IndexedDB)', () => {
 
   it('treats an empty selection set as “none from that category”', async () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1' }]);
-    const bundle = await buildBundle({ worlds: new Set() });
+    await seed('entitiesDB', 'entities', [{ id: 'e1' }]);
+    // A bundle with no record at all is refused, so one entity goes in.
+    const bundle = await buildBundle({ worlds: new Set(), entities: new Set(['e1']) });
     expect(bundle.data.worlds).toEqual([]);
   });
 
@@ -411,7 +437,7 @@ describe('backup round trip (IndexedDB)', () => {
       wholeReads.push(this.name);
       return getAll.apply(this, args);
     });
-    expect(await listBackupItems().then((items) => items.worlds)).toEqual([
+    expect(await listBackupItems().then(({ items }) => items.worlds)).toEqual([
       { id: 'w1', label: 'Sedge Landing' }, { id: 'w2', label: 'Salt Reach' },
     ]);
     await analyzeBackup(index);
@@ -515,7 +541,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
       avatar('copy', 'Copy', undefined, { supporterCopy }),
     ]);
 
-    const items = await listBackupItems();
+    const { items } = await listBackupItems();
     expect(items.avatars.map(({ id, blocked }) => [id, !!blocked])).toEqual([
       ['copy', true], ['mine', false], [PRALINE_AVATAR_ID, false],
     ]);
@@ -528,7 +554,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
   it('backs up an Avatar still stored in the shape from before the library wrapper', async () => {
     const flat = (id: string) => ({ id, name: 'Old Coat', type: 'model/vrm', blob: new Blob([bytesOf(5)]), size: 5, addedAt: '2025-01-01T00:00:00.000Z' });
     await seed('FORMAMORPH_MODELS_DB', 'models', [flat('old'), flat(LEGACY_DEFAULT_AVATAR_ID)]);
-    expect((await listBackupItems()).avatars.map((r) => r.id)).toEqual(['old']);
+    expect((await listBackupItems()).items.avatars.map((r) => r.id)).toEqual(['old']);
     const file = await buildFile({ avatars: new Set(['old', LEGACY_DEFAULT_AVATAR_ID]) });
     await wipe('FORMAMORPH_MODELS_DB', 'models');
 

@@ -180,6 +180,12 @@ export async function getAllReadable<T extends object>(db: IDBDatabase, storeNam
   return rows.filter(isReadable) as T[];
 }
 
+/** How many of `keys` the browser can't read. A key that is gone doesn't count. */
+export async function countUnreadable(db: IDBDatabase, storeName: string, keys: string[]): Promise<number> {
+  const values = await Promise.all(keys.map((key) => getReadable(db, storeName, key)));
+  return values.filter((value) => value === null).length;
+}
+
 /**
  * Resolve when `transaction` commits; reject with its error when it fails or aborts.
  *

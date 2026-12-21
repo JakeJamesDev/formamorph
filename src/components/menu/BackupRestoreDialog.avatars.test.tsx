@@ -5,7 +5,7 @@ import { BackupRestoreDialog } from './BackupRestoreDialog';
 
 const backup = vi.hoisted(() => ({
   listBackupItems: vi.fn(),
-  saveBackup: vi.fn(async () => {}),
+  saveBackup: vi.fn(async () => 0),
 }));
 vi.mock('@/lib/backup', async (importOriginal) => ({ ...(await importOriginal<object>()), ...backup }));
 
@@ -14,8 +14,11 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('backing up Avatars', () => {
   it('lists them as a group and saves the ones left selected', async () => {
     backup.listBackupItems.mockResolvedValue({
-      worlds: [], saves: [], entities: [], dictionaries: [],
-      avatars: [{ id: 'a1', label: 'Marsh Coat' }, { id: 'a2', label: 'Reed Hood' }],
+      items: {
+        worlds: [], saves: [], entities: [], dictionaries: [],
+        avatars: [{ id: 'a1', label: 'Marsh Coat' }, { id: 'a2', label: 'Reed Hood' }],
+      },
+      unreadable: 0,
     });
     render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 

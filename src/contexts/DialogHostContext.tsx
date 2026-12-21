@@ -4,7 +4,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
 import { AiSetupGate, type GateReason } from '@/components/AiSetupGate';
-import { BackupRestoreDialog, type BackupStart, type RestoreSource } from '@/components/menu/BackupRestoreDialog';
+import { BackupRestoreDialog, type BackupSide, type BackupStart, type RestoreSource } from '@/components/menu/BackupRestoreDialog';
 import { RestoreOfferDialog } from '@/components/menu/RestoreOfferDialog';
 import { useAutoBackupState } from '@/lib/autoBackup/appAutoBackup';
 import type { BackupFile } from '@/lib/autoBackup/target';
@@ -194,6 +194,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   const [merges, setMerges] = useState(0);
   const [offerAnswer, setOfferAnswer] = useState<'accepted' | 'declined' | null>(null);
   const [devBackups, setDevBackups] = useState<{ source: RestoreSource; offer: BackupFile | null } | null>(null);
+  const [devBackupSide, setDevBackupSide] = useState<BackupSide | null>(null);
   const offer = devBackups?.offer ?? autoBackup?.offer ?? null;
   const offerDue = offer !== null && offerAnswer === null && merges === 0;
 
@@ -394,6 +395,17 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
       });
       return () => { live = false; };
     }
+    if (modal === 'backup' && devRoute?.fixture?.startsWith('leftOut')) {
+      const fixture = devRoute.fixture;
+      let live = true;
+      void import('@/lib/devBackupLeftOutSample').then(({ DEV_LEFT_OUT }) => {
+        if (!live || !DEV_LEFT_OUT[fixture]) return;
+        setDevBackupSide(DEV_LEFT_OUT[fixture].side);
+        showBackup(DEV_LEFT_OUT[fixture].start);
+      });
+      return () => { live = false; };
+    }
+    setDevBackupSide(null);
     if (modal === 'backup') setSettingsTab('data');
     if (modal !== 'backup') return;
     // Backup opens with Settings closed. It waits a task, so Settings hides the page before it opens and
@@ -525,7 +537,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             onDecline={() => setOfferAnswer('declined')}
           />
         )}
-        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} devSource={devBackups?.source} />
+        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} devSource={devBackups?.source} devSide={devBackupSide} />
       </StateContext.Provider>
     </ActionsContext.Provider>
   );
