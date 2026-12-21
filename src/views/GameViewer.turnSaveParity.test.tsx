@@ -6,6 +6,7 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
+import { APP_VERSION } from '@/lib/version';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 import type { PlayerStat, SaveRecord, Script, World } from '@/types';
 
@@ -43,6 +44,7 @@ const record: Record<string, string[]> = recording ? {} : JSON.parse(readFileSyn
 /**
  * The bytes with each id numbered by first appearance, so two runs compare. The wall clock's stamps and the
  * crawl reveal's text at snapshot time vary from run to run on the same build, so both read as one token.
+ * The running version's stamp is a token too: a release bump changes it, and any other version still fails.
  */
 function normalized(json: string): string {
   const seen = new Map<string, string>();
@@ -53,7 +55,8 @@ function normalized(json: string): string {
   return json
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, number)
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, '<time>')
-    .replace(/"gameplayText":"[^"]*"/g, '"gameplayText":"<revealed>"');
+    .replace(/"gameplayText":"[^"]*"/g, '"gameplayText":"<revealed>"')
+    .replaceAll(`"version":"${APP_VERSION}"`, '"version":"<app version>"');
 }
 
 const stat = (id: string, name: string): PlayerStat =>

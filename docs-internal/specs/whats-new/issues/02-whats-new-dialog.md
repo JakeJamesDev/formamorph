@@ -12,7 +12,7 @@ The footer version text opens What's New on every build: desktop, Android, web, 
 - **Layout (B4).** Use the prototype on branch `prototype/whats-new`, `?variant=B4`, as the visual reference. Rewrite it properly; don't copy prototype code.
   - The header shows the version. On builds with an update bridge, the release channel select sits right-aligned beside the close button.
   - Two tabs: What's New and Recent Changes. Recent Changes keeps today's fetched changelog view until ticket 03 replaces it.
-  - The What's New tab shows the first intro paragraph as the lead, then the tiles, then the remaining intro paragraphs as small text.
+  - The What's New tab shows every intro paragraph, then the tiles.
   - Full changelog is bottom-left. The primary action is bottom-right: Check for updates, Download, or Close, as today.
 - **Tiles.** Use the spec's pairing rule on a three-column grid that becomes one column on narrow widths.
   - A Major tile has a dialogue-colored left edge and its mapped Lucide icon. An unmapped emoji gets a default icon.

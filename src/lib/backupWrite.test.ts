@@ -44,14 +44,8 @@ function collector(onWrite: () => unknown = () => {}) {
   return { sink, end, text: () => gunzipSync(Buffer.concat(chunks)).toString('utf8') };
 }
 
-/** Text that gzip can't shrink, so compressed bytes reach the sink while the build runs. */
-const noise = (length: number) => {
-  let seed = length;
-  return Array.from({ length }, () => {
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    return String.fromCharCode(33 + (seed >> 8) % 90);
-  }).join('');
-};
+/** Text that gzip can't shrink, so a held sink fills the streams' buffers within a few records on any platform. */
+const noise = (length: number) => randomBytes(length).toString('base64').slice(0, length);
 
 beforeEach(() => seedEntities([]));
 

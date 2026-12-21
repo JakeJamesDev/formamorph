@@ -163,10 +163,12 @@ describe('What’s New tiles', () => {
       'new:Openings tab', 'fixes:',
     ]);
     expect(within(dialog).getByText('Fixed things, and more.')).toBeInTheDocument();
-    // The lead sits above the tiles; the rest of the intro sits below them.
-    const text = dialog.textContent ?? '';
-    expect(text.indexOf('From GitHub.')).toBeLessThan(text.indexOf('Since Last Turn'));
-    expect(text.indexOf('Fixed things')).toBeLessThan(text.indexOf('Second paragraph.'));
+    // The whole intro sits above the tiles, in its written order.
+    const lead = within(dialog).getByText('From GitHub.');
+    const second = within(dialog).getByText('Second paragraph.');
+    const firstTile = dialog.querySelector('[data-tile]')!;
+    expect(lead.compareDocumentPosition(second)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(second.compareDocumentPosition(firstTile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('shows a Major with an unmapped emoji with the default icon, not the emoji', async () => {
