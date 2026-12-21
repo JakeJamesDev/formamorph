@@ -195,7 +195,7 @@ function Inner({
   }, [ready, anchorId, reframeKey, dragging, locations, connections, size, mobile, reducedMotion, setViewport, markPanned]);
 
   // A mouse drag or two fingers pan; one finger scrolls the panel. The library's pan takes one finger only.
-  const mouse = useRef<{ id: number; down: Point; active: boolean } | null>(null);
+  const mouse = useRef<{ id: number; down: Point; active: boolean; button: number } | null>(null);
   const touches = useRef(new Map<number, Point>());
   const grip = useRef<{ from: LocalMapViewport; at: Point } | null>(null);
   // Set once the press became a pan, wherever it ends; the click that follows never travels.
@@ -249,12 +249,29 @@ function Inner({
     }
     drag(at);
   };
+  // Windows opens the menu on the release of a right drag, wherever it lands: the next menu is blocked, once.
+  const menuGuard = useRef<(() => void) | null>(null);
+  const clearMenuGuard = useCallback(() => { menuGuard.current?.(); menuGuard.current = null; }, []);
+  const guardNextMenu = useCallback(() => {
+    clearMenuGuard();
+    const block = (event: Event) => { event.preventDefault(); clearMenuGuard(); };
+    window.addEventListener('contextmenu', block, true);
+    window.addEventListener('pointerdown', clearMenuGuard, true);
+    menuGuard.current = () => {
+      window.removeEventListener('contextmenu', block, true);
+      window.removeEventListener('pointerdown', clearMenuGuard, true);
+    };
+  }, [clearMenuGuard]);
+  useEffect(() => clearMenuGuard, [clearMenuGuard]);
   live.current.end = (event) => {
     const held = mouse.current;
     if (!held || held.id !== event.pointerId) return;
     mouse.current = null;
     stopFollowing();
-    if (held.active) release();
+    if (held.active) {
+      release();
+      if (held.button === 2) guardNextMenu();
+    }
   };
 
   const onPointerDownCapture = (event: React.PointerEvent) => {
@@ -264,11 +281,13 @@ function Inner({
     if (event.pointerType === 'touch') {
       touches.current.set(event.pointerId, at);
       if (touches.current.size >= 2) grab(centroid());
+    } else if (event.button > 2 || (event.pointerType === 'pen' && event.button !== 0)) {
+      // Back, forward, and a pen's barrel or eraser press pan nothing.
     } else {
       // A press whose release was lost (the window lost focus) must not leave its drag holding the camera.
       if (mouse.current?.active) release();
       stopFollowing();
-      mouse.current = { id: event.pointerId, down: at, active: false };
+      mouse.current = { id: event.pointerId, down: at, active: false, button: event.button };
       window.addEventListener('pointermove', windowMove);
       window.addEventListener('pointerup', windowEnd);
       window.addEventListener('pointercancel', windowEnd);

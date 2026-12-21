@@ -239,7 +239,7 @@ test.describe('Local Map, every mouse button and list travel', () => {
 
   const buttons = ['right', 'middle'] as const;
 
-  /** Records whether each press and context menu over the map was cancelled, as the page sees it after its own handlers. */
+  /** Records whether each press and context menu over the map was canceled, as the page sees it after its own handlers. */
   const watchCancels = (page: Page) => page.evaluate(() => {
     const seen = { menus: [] as boolean[], downs: [] as { button: number; prevented: boolean }[] };
     (window as unknown as { cancels: typeof seen }).cancels = seen;
@@ -297,6 +297,20 @@ test.describe('Local Map, every mouse button and list travel', () => {
     const others = seen.downs.filter((d) => d.button !== 0);
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((d) => d.prevented)).toBe(true);
+  });
+
+  test('a right drag let go over the panel opens no context menu, and a right click on the panel after it does', async ({ page }) => {
+    await watchCancels(page);
+    const start = await emptySpot(page);
+    const map = (await mapOf(page).boundingBox())!;
+    const outside = { x: start.x, y: map.y + map.height + 60 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(outside.x, outside.y, { steps: 12 });
+    await page.mouse.up({ button: 'right' });
+    await page.mouse.click(outside.x, outside.y, { button: 'right' });
+    const seen = await cancels(page);
+    expect(seen.menus).toEqual([true, false]);
   });
 
   test('a drag with two buttons pressed ends only when both are up, and the map never sticks to the pointer', async ({ page }) => {

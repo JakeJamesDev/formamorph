@@ -102,7 +102,7 @@ describe('LocalMap', () => {
       }));
     };
 
-    it.each([[1, 4, 'middle'], [2, 2, 'right']])('pans with the %i (%s) button and a press on a box never travels', async (button, buttons) => {
+    it.each([['middle', 1, 4], ['right', 2, 2]])('pans with the %s button and a press on a box never travels', async (_name, button, buttons) => {
       const onSelect = vi.fn();
       show({ onSelect });
       const box = await screen.findByRole('button', { name: 'Market' });
@@ -175,6 +175,53 @@ describe('LocalMap', () => {
         fireEvent.click(box, { button, detail: 1, clientX: 100, clientY: 100 });
       }
       expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('blocks the one context menu that follows a right drag, wherever it opens, and no later one', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 2, x: 180, y: 100 });
+      send(window, 'pointerup', { button: 2, buttons: 0, x: 180, y: 100 });
+      expect(fireEvent.contextMenu(document.body)).toBe(false);
+      expect(fireEvent.contextMenu(document.body)).toBe(true);
+    });
+
+    it('lets a right click outside the map open its menu after a right press that never became a drag', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointerup', { button: 2, buttons: 0, x: 100, y: 100 });
+      expect(fireEvent.contextMenu(document.body)).toBe(true);
+    });
+
+    it('clears the block at the next press, so a menu after a drag released off the page opens', async () => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      send(box, 'pointerdown', { button: 2, buttons: 2, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 2, x: 180, y: 100 });
+      send(window, 'pointerup', { button: 2, buttons: 0, x: 180, y: 100 });
+      send(document.body, 'pointerdown', { button: 2, buttons: 2, x: 400, y: 400 });
+      expect(fireEvent.contextMenu(document.body)).toBe(true);
+    });
+
+    it.each([
+      ['back', 3, 8, 'mouse'],
+      ['forward', 4, 16, 'mouse'],
+      ['pen barrel', 2, 2, 'pen'],
+      ['pen eraser', 5, 32, 'pen'],
+    ])('starts no pan from the %s button', async (_name, button, buttons, pointerType) => {
+      show({ onSelect: vi.fn() });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      await waitFor(() => expect(transform()).not.toBe(''));
+      const before = transform();
+      fireEvent(box, new PointerEvent('pointerdown', {
+        bubbles: true, pointerId: 1, pointerType, button, buttons, clientX: 100, clientY: 100,
+      }));
+      send(window, 'pointermove', { buttons, x: 160, y: 100 });
+      expect(transform()).toBe(before);
     });
 
     it('ends a drag whose release happened outside the page, on the next move with no button down', async () => {
