@@ -1995,7 +1995,6 @@ export const GameViewerView = ({
   };
 
   // Menu save/load handlers, extracted so the desktop (header) and mobile (tab-row) MenuModal instances share them.
-  // A save waits for a Script Landing in progress, so it records the state after it (Q6).
   const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => saveActions.save(name, opts);
   const handleMenuLoad = (id: string, targetWorldId?: string) => saveActions.load(id, targetWorldId);
   // The family's effects are this render's, set once it commits.
