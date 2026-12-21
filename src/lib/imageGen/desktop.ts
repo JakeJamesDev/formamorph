@@ -19,6 +19,9 @@ export interface BackupBridge {
   commit: (id: number) => Promise<void>;
   discard: (id: number) => Promise<void>;
   clearTemps: () => Promise<void>;
+  /** This install's held and partial backup names (see `BackupMarks`). */
+  marks: () => Promise<{ held: string | null; partial: string | null }>;
+  setMarks: (marks: { held: string | null; partial: string | null }) => Promise<void>;
   /** Bytes from `offset`, empty at the end of the file. */
   read: (name: string, offset: number) => Promise<Uint8Array>;
   remove: (name: string) => Promise<void>;

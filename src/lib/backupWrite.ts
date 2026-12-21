@@ -41,7 +41,7 @@ export const isLeftOut = (category: BackupCategory, id: string): boolean => cate
  * An Avatar's JSON in pieces, its file as base64 in the last member. Yields nothing when the file can't be read
  * from the start. A read that fails later throws, because part of the record is already written.
  */
-async function* avatarJson(stored: StoredModelRecord | FlatAvatar): AsyncGenerator<string> {
+async function* avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unread): AsyncGenerator<string> {
   const record = wrappedAvatar(stored);
   const { blob, ...data }: Partial<VrmData> = record.data ?? {};
   if (!blob) return;
@@ -50,6 +50,7 @@ async function* avatarJson(stored: StoredModelRecord | FlatAvatar): AsyncGenerat
   try {
     first = await chunks.next();
   } catch {
+    unread.count += 1;
     return;
   }
   yield JSON.stringify({ ...record, data, [FILE_KEY]: '' }).slice(0, -2);
@@ -58,9 +59,14 @@ async function* avatarJson(stored: StoredModelRecord | FlatAvatar): AsyncGenerat
   yield '"}';
 }
 
+/** Rows a backup skipped because the browser could not read them. */
+interface Unread {
+  count: number;
+}
+
 /** The JSON of a category's selected records in pieces, comma-separated. Each record is read when the one before
- *  it has been taken. Skips a record that is gone, unreadable, or barred from backups. */
-async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncGenerator<string> {
+ *  it has been taken. Skips a record that is gone or barred from backups, and counts one that is unreadable. */
+async function* categoryJson(category: BackupCategory, ids: Set<string>, unread: Unread): AsyncGenerator<string> {
   const store = category === 'saves' ? STORE_NAME : STORE_TARGETS[category].store;
   const own = category === 'saves' ? null : await STORE_TARGETS[category].open();
   // A transaction per record: one can't stay open while the sink catches up.
@@ -70,9 +76,11 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncG
   let separator = '';
   try {
     for (const id of ids) {
-      const record = isLeftOut(category, id) ? null : await read(id);
+      const leftOut = isLeftOut(category, id);
+      const record = leftOut ? null : await read(id);
+      if (record === null && !leftOut) unread.count += 1;
       if (!isReadable(record) || !supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) continue;
-      const pieces = category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar) : [JSON.stringify(record)];
+      const pieces = category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar, unread) : [JSON.stringify(record)];
       let started = false;
       for await (const piece of pieces) {
         if (!started) yield separator;
@@ -90,14 +98,14 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncG
 class EmptyBundle extends Error {}
 
 /** The bundle's JSON in pieces, at most one record in each. With `refuseEmpty`, one that holds no record throws {@link EmptyBundle}. */
-async function* bundleJson(selection: BackupSelection, exportedAt: string, refuseEmpty = false): AsyncGenerator<string> {
+async function* bundleJson(selection: BackupSelection, exportedAt: string, unread: Unread, refuseEmpty = false): AsyncGenerator<string> {
   const header: Omit<BackupBundle, 'data'> = { formamorphBackup: BACKUP_FORMAT, appVersion: APP_VERSION, exportedAt };
   // eslint-disable-next-line i18next/no-literal-string -- JSON
   yield `${JSON.stringify(header).slice(0, -1)},"data":{`;
   let empty = true;
   for (const [n, category] of BACKUP_CATEGORIES.entries()) {
     yield `${n ? ',' : ''}${JSON.stringify(category)}:[`;
-    for await (const json of categoryJson(category, selection[category] ?? new Set())) {
+    for await (const json of categoryJson(category, selection[category] ?? new Set(), unread)) {
       empty = false;
       yield json;
     }
@@ -112,7 +120,7 @@ async function* bundleJson(selection: BackupSelection, exportedAt: string, refus
  * backup is complete and aborts it on a failure.
  */
 export const writeBackup = (selection: BackupSelection, exportedAt: string, sink: WritableStream<Uint8Array>): Promise<void> =>
-  gzipInto(bundleJson(selection, exportedAt), sink);
+  gzipInto(bundleJson(selection, exportedAt, { count: 0 }), sink);
 
 /** Every stored record by id, except bundled worlds the player has not changed: they load again on their own. */
 async function autoBackupSelection(): Promise<BackupSelection> {
@@ -142,16 +150,38 @@ async function autoBackupSelection(): Promise<BackupSelection> {
 const storedIds = async (db: IDBDatabase, store: string): Promise<Set<string>> =>
   new Set((await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[]);
 
+/** What an auto backup did: whether it wrote a file, and how many rows it could not read. */
+export interface AutoBackupResult {
+  wrote: boolean;
+  skipped: number;
+}
+
 /**
- * Write everything an auto backup holds to `sink`, as {@link writeBackup} does. Resolves with false, and aborts
- * the sink, when there is nothing to back up.
+ * Write everything an auto backup holds to `sink`, as {@link writeBackup} does. Aborts the sink and reports
+ * `wrote: false` when there is nothing to back up. A store that fails rejects, and never reads as empty.
  */
-export async function writeAutoBackup(exportedAt: string, sink: WritableStream<Uint8Array>): Promise<boolean> {
+export async function writeAutoBackup(exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> {
+  const unread: Unread = { count: 0 };
   try {
-    await gzipInto(bundleJson(await autoBackupSelection(), exportedAt, true), sink);
-    return true;
+    await gzipInto(bundleJson(await autoBackupSelection(), exportedAt, unread, true), sink);
+    return { wrote: true, skipped: unread.count };
   } catch (error) {
-    if (error instanceof EmptyBundle) return false;
+    if (error instanceof EmptyBundle) return { wrote: false, skipped: unread.count };
     throw error;
   }
+}
+
+/**
+ * Whether {@link writeAutoBackup} would write a record, and how many unreadable rows it passed to find out.
+ * Stops at the first record, and rejects when a store fails.
+ */
+export async function probeAutoBackup(): Promise<{ hasContent: boolean; skipped: number }> {
+  const selection = await autoBackupSelection();
+  const unread: Unread = { count: 0 };
+  for (const category of BACKUP_CATEGORIES) {
+    for await (const piece of categoryJson(category, selection[category] ?? new Set(), unread)) {
+      if (piece) return { hasContent: true, skipped: unread.count };
+    }
+  }
+  return { hasContent: false, skipped: unread.count };
 }

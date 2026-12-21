@@ -196,6 +196,25 @@ describe('the Android backup target', () => {
     ]);
   });
 
+  it('keeps the marks in a file named for this install beside the backups, out of the listing and the temp sweep', async () => {
+    expect(await target.marks()).toEqual({ held: null, partial: null });
+    await target.write(NAME, feed(randomBytes(10)));
+    await target.setMarks({ held: NAME, partial: NEWER });
+    const { installId } = await target.info();
+    expect(keys()).toContain(`DOCUMENTS/Formamorph/Backups/backup-marks-${installId}.json`);
+
+    expect(await androidTarget().marks()).toEqual({ held: NAME, partial: NEWER });
+    await target.clearTemps();
+    expect(await target.marks()).toEqual({ held: NAME, partial: NEWER });
+    expect((await target.list()).map((file) => file.name)).toEqual([NAME]);
+  });
+
+  it('reads damaged marks as none', async () => {
+    const { installId } = await target.info();
+    phone.state.files.set(`DOCUMENTS/Formamorph/Backups/backup-marks-${installId}.json`, Buffer.from('{"held":').toString('base64'));
+    expect(await target.marks()).toEqual({ held: null, partial: null });
+  });
+
   it('lists nothing before the folder exists', async () => {
     expect(await target.list()).toEqual([]);
   });

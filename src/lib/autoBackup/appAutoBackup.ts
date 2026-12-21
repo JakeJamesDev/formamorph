@@ -4,9 +4,9 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
-import { writeAutoBackupInWorker } from '@/lib/jsonFileWorkerUtils';
+import { probeAutoBackupInWorker, writeAutoBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toastError } from '@/lib/linkToast';
-import { DeleteFailure, createAutoBackup, type AutoBackup, type AutoBackupState, type BackupFailure } from './autoBackup';
+import { DeleteFailure, SkippedRows, createAutoBackup, type AutoBackup, type AutoBackupState, type BackupFailure } from './autoBackup';
 import type { BackupBridge } from '@/lib/imageGen/desktop';
 import { androidTarget } from './androidTarget';
 import { desktopTarget } from './desktopTarget';
@@ -18,7 +18,12 @@ function readFailure(): BackupFailure | null {
   try {
     const stored = JSON.parse(localStorage.getItem(FAILURE_KEY) ?? 'null') as Partial<BackupFailure> | null;
     return typeof stored?.at === 'number' && typeof stored.message === 'string' 
-      ? { at: stored.at, message: stored.message, ...(stored.deleting === true && { deleting: true }) }
+      ? {
+        at: stored.at,
+        message: stored.message,
+        ...(stored.deleting === true && { deleting: true }),
+        ...(typeof stored.skipped === 'number' && { skipped: stored.skipped }),
+      }
       : null;
   } catch {
     return null;
@@ -47,6 +52,7 @@ export function backupFailureKind(message: string): BackupFailureKind {
 
 function failureHeadline(error: unknown): string {
   if (error instanceof DeleteFailure) return i18n.t(($) => $.game.autoBackup.failedDelete);
+  if (error instanceof SkippedRows) return i18n.t(($) => $.game.autoBackup.failedSkipped, { count: error.count });
   switch (backupFailureKind(error instanceof Error ? error.message : String(error))) {
     case 'diskFull': return i18n.t(($) => $.game.autoBackup.failedDiskFull);
     case 'noAccess': return i18n.t(($) => $.game.autoBackup.failedNoAccess);
@@ -73,6 +79,7 @@ export function getAutoBackup(): AutoBackup | null {
       autoBackup: createAutoBackup({
         target: platform.make(),
         build: writeAutoBackupInWorker,
+        probe: probeAutoBackupInWorker,
         now: Date.now,
         failures: { read: readFailure, write: writeFailure },
         onFirstFailure: (error) => toastError(error, { headline: failureHeadline(error) }),

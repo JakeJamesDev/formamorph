@@ -185,6 +185,36 @@ describe('the folder', () => {
     await expect(bridge.write(open, bytesOf(1, 1))).rejects.toThrow('no longer being written');
   });
 
+  it('keeps the marks beside the backups, one file for each install, out of the listing and the temp sweep', async () => {
+    const { target } = launch();
+    const id = (await target.info()).installId;
+    const name = backupName(id, TIME);
+    const otherMarks = `backup-marks-${OTHER}.json`;
+    put(name);
+    put(otherMarks, JSON.stringify({ held: backupName(OTHER, TIME), partial: null }));
+
+    expect(await target.marks()).toEqual({ held: null, partial: null });
+    await target.setMarks({ held: name, partial: name });
+    expect(await target.marks()).toEqual({ held: name, partial: name });
+
+    // A second launch reads what the first stored, and the other install's file is untouched.
+    expect(await launch().target.marks()).toEqual({ held: name, partial: name });
+    await target.clearTemps();
+    expect(JSON.parse(fs.readFileSync(path.join(folder, otherMarks), 'utf8'))).toEqual({ held: backupName(OTHER, TIME), partial: null });
+    expect((await target.list()).map((file) => file.name)).toEqual([name]);
+    expect(inFolder()).toEqual([name, `backup-marks-${id}.json`, otherMarks].sort());
+  });
+
+  it('reads damaged marks as none, and sweeps a marks temp a crash left', async () => {
+    const { target } = launch();
+    const id = (await target.info()).installId;
+    put(`backup-marks-${id}.json`, '{"held":');
+    put(`backup-marks-${id}.json${TEMP_SUFFIX}`, '{');
+    expect(await target.marks()).toEqual({ held: null, partial: null });
+    await target.clearTemps();
+    expect(inFolder()).toEqual([`backup-marks-${id}.json`]);
+  });
+
   it('refuses to delete another install’s backup or any path', async () => {
     const { bridge, target } = launch();
     const own = backupName((await target.info()).installId, TIME);

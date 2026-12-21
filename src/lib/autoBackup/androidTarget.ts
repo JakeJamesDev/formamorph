@@ -105,13 +105,42 @@ export function androidTarget(): BackupTarget {
     },
   };
 
+  const ownId = (): Promise<string> => {
+    installId ??= readInstallId();
+    installId.catch(() => { installId = null; });
+    return installId;
+  };
+  /** This install's marks file, named by its id so installs sharing the folder never touch each other's. */
+  const marksPath = async () => {
+    const { directory, folder } = await place();
+    return { directory, path: `${folder}/backup-marks-${await ownId()}.json` };
+  };
+  const nameOrNull = (value: unknown) => (typeof value === 'string' && parseBackupName(value) ? value : null);
+
   return {
     info: async () => {
       const { directory, folder, kind } = await place();
-      installId ??= readInstallId();
-      installId.catch(() => { installId = null; });
       const shown = kind === 'shared' ? `Documents/${folder}` : (await Filesystem.getUri({ path: folder, directory })).uri.replace(/^file:\/\//, '');
-      return { folder: shown, installId: await installId, kind };
+      return { folder: shown, installId: await ownId(), kind };
+    },
+    marks: async () => {
+      const { directory, path } = await marksPath();
+      if (!await exists(path, directory)) return { held: null, partial: null };
+      const { data } = await Filesystem.readFile({ path, directory, encoding: Encoding.UTF8 });
+      const saved = ((): { held?: unknown; partial?: unknown } | null => {
+        try {
+          return typeof data === 'string' ? JSON.parse(data) as { held?: unknown; partial?: unknown } : null;
+        } catch {
+          // A damaged file is no marks.
+          return null;
+        }
+      })();
+      return { held: nameOrNull(saved?.held), partial: nameOrNull(saved?.partial) };
+    },
+    setMarks: async (marks) => {
+      const { directory, path } = await marksPath();
+      const data = JSON.stringify({ held: nameOrNull(marks.held), partial: nameOrNull(marks.partial) });
+      await Filesystem.writeFile({ path, directory, data, encoding: Encoding.UTF8, recursive: true });
     },
     list: async () => {
       const { directory, folder } = await place();

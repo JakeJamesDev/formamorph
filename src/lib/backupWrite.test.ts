@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const catalog = vi.hoisted(() => ({ t: vi.fn(() => '') }));
 vi.mock('@/i18n/instance', () => ({ i18n: catalog }));
 
-import { writeAutoBackup, writeBackup } from './backupWrite';
+import { probeAutoBackup, writeAutoBackup, writeBackup } from './backupWrite';
 import { backupFileProblem, indexBackup, readBackupRecord } from './backupIndex';
 import { STORE_TARGETS } from './backupRestore';
 import { BUNDLED_AVATARS } from './defaultAvatar';
@@ -288,7 +288,7 @@ describe('writeAutoBackup', () => {
     await copySaveRecord({ id: 's1', name: 'Turn 8' } as unknown as SaveRecord);
     const { sink, end, text } = collector();
 
-    expect(await writeAutoBackup(EXPORTED_AT, sink)).toBe(true);
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 0 });
 
     expect(end.closed).toBe(true);
     expect(idsIn(text())).toMatchObject({ worlds: ['edited', 'own'], saves: ['s1'], entities: ['e1'], avatars: ['a1'] });
@@ -299,9 +299,53 @@ describe('writeAutoBackup', () => {
     await seedWorlds([bundled, { id: 'supporter', name: 'Supporter', data: {}, supporterCopy }]);
     await seedStore('avatars', [avatar(BUNDLED_AVATARS[0].id)]);
     const { sink, end } = collector();
-    expect(await writeAutoBackup(EXPORTED_AT, sink)).toBe(false);
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: false, skipped: 0 });
     expect(end.closed).toBe(false);
     expect(end.aborted).toBeDefined();
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0 });
+  });
+
+  it('counts the rows it could not read, in every category, and still writes the rest', async () => {
+    await seedEntities([{ id: 'e1' }, { id: 'lost' }]);
+    await seedStore('avatars', [avatar('a1'), { ...avatar('cut'), data: { type: 'model/vrm', blob: new Blob([new Uint8Array(9)]) } }]);
+    const restore = refuseReads({ entities: ['lost'] });
+    const slice = Blob.prototype.slice;
+    vi.spyOn(Blob.prototype, 'slice').mockImplementation(function (this: Blob, start = 0, end) {
+      const part = slice.call(this, start, end);
+      if (this.size === 9) part.arrayBuffer = () => Promise.reject(new DOMException('The file could not be read', 'NotReadableError'));
+      return part;
+    });
+    const { sink, text } = collector();
+
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 2 });
+    vi.restoreAllMocks();
+    restore();
+
+    expect(idsIn(text())).toMatchObject({ entities: ['e1'], avatars: ['a1'] });
+  });
+
+  it('counts neither a bundled row nor a Supporter Copy as unread', async () => {
+    const supporterCopy = { listingId: 'listing-1', accountId: 'account-1', revision: 1 };
+    await seedWorlds([bundled, { id: 'supporter', name: 'Supporter', data: {}, supporterCopy }, { id: 'own', name: 'Own', data: {} }]);
+    expect(await writeAutoBackup(EXPORTED_AT, collector().sink)).toEqual({ wrote: true, skipped: 0 });
+  });
+
+  it('reads a library of only unreadable rows as nothing to write, never as a backup', async () => {
+    await seedEntities([{ id: 'lost' }]);
+    const restore = refuseReads({ entities: ['lost'] });
+    expect(await writeAutoBackup(EXPORTED_AT, collector().sink)).toEqual({ wrote: false, skipped: 1 });
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1 });
+    restore();
+  });
+
+  it('probes for content by the same rules, and rejects when a store fails', async () => {
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 0 });
+    await seedEntities([{ id: 'e1' }]);
+    expect(await probeAutoBackup()).toMatchObject({ hasContent: true });
+    const lost = new Error('Connection lost');
+    const open = vi.spyOn(STORE_TARGETS.entities, 'open').mockRejectedValue(lost);
+    await expect(probeAutoBackup()).rejects.toBe(lost);
+    open.mockRestore();
   });
 
   it('rejects when a store can’t be opened, and never reads it as empty', async () => {

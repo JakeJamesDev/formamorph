@@ -92,6 +92,8 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
     commit: (id) => ipcRenderer.invoke('backup-commit', id),
     discard: (id) => ipcRenderer.invoke('backup-discard', id),
     clearTemps: () => ipcRenderer.invoke('backup-clear-temps'),
+    marks: () => ipcRenderer.invoke('backup-marks'),
+    setMarks: (marks) => ipcRenderer.invoke('backup-set-marks', marks),
     read: (name, offset) => ipcRenderer.invoke('backup-read', name, offset),
     remove: (name) => ipcRenderer.invoke('backup-remove', name),
   },

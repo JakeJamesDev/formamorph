@@ -3,7 +3,7 @@
  * {@link BackupTarget} and builds the file through the `build` it is given.
  */
 import { backupName } from '../../../electron/backupName.cjs';
-import { ownBackups, type BackupFile, type BackupTarget } from './target';
+import { ownBackups, type BackupFile, type BackupMarks, type BackupTarget } from './target';
 
 /** A backup is due once the newest is older than this. */
 const BACKUP_AGE_MS = 24 * 60 * 60 * 1000;
@@ -19,12 +19,22 @@ export interface BackupFailure {
   message: string;
   /** What failed is the deletion of an old backup. The new one is complete. */
   deleting?: boolean;
+  /** The backup is written but left out this many rows the browser could not read. */
+  skipped?: number;
 }
 
 /** An old backup that could not be deleted. */
 export class DeleteFailure extends Error {
   constructor(cause: unknown) {
     super(textOf(cause), { cause });
+  }
+}
+
+/** A backup that is written and holds all but `count` unreadable rows. */
+export class SkippedRows extends Error {
+  constructor(readonly count: number) {
+    // eslint-disable-next-line i18next/no-literal-string -- the status line and toast show their own copy
+    super(`${count} rows could not be read`);
   }
 }
 const textOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -34,14 +44,18 @@ export interface AutoBackupState {
   folder: string | null;
   /** This install's backups, oldest first. Null until the folder has been read. */
   backups: readonly BackupFile[] | null;
+  /** The held backup's name, which rotation never deletes. Null when none is held or the folder is not read yet. */
+  held: string | null;
   /** The last failure, null once a backup succeeds. */
   failure: BackupFailure | null;
 }
 
 export interface AutoBackupPorts {
   target: BackupTarget;
-  /** Write the library to `sink`, stamped with `exportedAt`. False when there is nothing to back up. */
-  build: (exportedAt: string, sink: WritableStream<Uint8Array>) => Promise<boolean>;
+  /** Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up. */
+  build: (exportedAt: string, sink: WritableStream<Uint8Array>) => Promise<{ wrote: boolean; skipped: number }>;
+  /** Whether a backup would hold a record, and how many unreadable rows the check passed. Rejects when a store fails, which is never "empty". */
+  probe: () => Promise<{ hasContent: boolean; skipped: number }>;
   now: () => number;
   /** Keeps the last failure across launches, so a restart does not start a new streak. */
   failures: { read: () => BackupFailure | null; write: (failure: BackupFailure | null) => void };
@@ -60,17 +74,33 @@ interface Unsaved {
 /**
  * The backups to delete so `keep` stay, oldest first. A `keep` of 0 is Off, which deletes nothing.
  * `justWritten` always stays: after the clock moves back, it is not the newest by name.
+ * `held` never goes, and it is not one of the `keep`.
  */
-export function backupsToDelete(own: readonly BackupFile[], keep: number, justWritten?: string): BackupFile[] {
+export function backupsToDelete(own: readonly BackupFile[], keep: number, justWritten?: string, held?: string | null): BackupFile[] {
   if (keep <= 0) return [];
-  return own.filter((file) => file.name !== justWritten).slice(0, Math.max(0, own.length - keep));
+  const rotating = own.filter((file) => file.name !== held);
+  return rotating.filter((file) => file.name !== justWritten).slice(0, Math.max(0, rotating.length - keep));
+}
+
+/** The held name when it is still one of `own`. */
+const heldIn = (marks: BackupMarks, own: readonly BackupFile[]): string | null =>
+  own.some((file) => file.name === marks.held) ? marks.held : null;
+
+/**
+ * What to hold once `candidate` is the backup worth keeping. A partial backup never takes the hold from another
+ * backup, or the last full backup would rotate out behind a run of partial ones.
+ */
+function nextHold(candidate: BackupFile | undefined, marks: BackupMarks, own: readonly BackupFile[]): string | null {
+  const held = heldIn(marks, own);
+  if (!candidate || (held && candidate.name === marks.partial)) return held;
+  return candidate.name;
 }
 
 export type AutoBackup = ReturnType<typeof createAutoBackup>;
 
-export function createAutoBackup({ target, build, now, failures, onFirstFailure, timers }: AutoBackupPorts) {
+export function createAutoBackup({ target, build, probe, now, failures, onFirstFailure, timers }: AutoBackupPorts) {
   const timer = timers ?? { set: (run: () => void, ms: number) => setTimeout(run, ms), clear: (handle: unknown) => { clearTimeout(handle as ReturnType<typeof setTimeout>); } };
-  let state: AutoBackupState = { folder: null, backups: null, failure: failures.read() };
+  let state: AutoBackupState = { folder: null, backups: null, held: null, failure: failures.read() };
   const listeners = new Set<() => void>();
   const set = (patch: Partial<AutoBackupState>) => {
     state = { ...state, ...patch };
@@ -89,17 +119,23 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
   };
   const reported = (pass: () => Promise<void>) => inTurn(pass, (error) => {
     const firstOfStreak = state.failure === null;
-    setFailure({ at: now(), message: textOf(error), ...(error instanceof DeleteFailure && { deleting: true }) });
+    setFailure({
+      at: now(),
+      message: textOf(error),
+      ...(error instanceof DeleteFailure && { deleting: true }),
+      ...(error instanceof SkippedRows && { skipped: error.count }),
+    });
     if (firstOfStreak) onFirstFailure(error);
   });
 
-  /** Read this install's backups, oldest first. */
+  /** Read this install's backups, oldest first, and its marks. */
   const readOwn = async () => {
     const { folder, installId } = await target.info();
     set({ folder });
     const backups = ownBackups(await target.list(), installId);
-    set({ backups });
-    return { installId, backups };
+    const marks = await target.marks();
+    set({ backups, held: heldIn(marks, backups) });
+    return { installId, backups, marks };
   };
 
   const removeAll = async (files: readonly BackupFile[]) => {
@@ -145,6 +181,27 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
     }
   };
 
+  /** Store the marks. Nothing may be deleted until this resolves. */
+  const keepMarks = async (marks: BackupMarks, held: string | null, partial: string | null) => {
+    if (held === marks.held && partial === marks.partial) return;
+    await target.setMarks({ held, partial });
+    set({ held });
+  };
+
+  /** A library with nothing to write holds the newest backup, so the backups left cannot rotate out. */
+  const holdNewest = async () => {
+    const { backups, marks } = await readOwn();
+    await keepMarks(marks, nextHold(backups.at(-1), marks, backups), marks.partial);
+  };
+  const holdNewestIfEmpty = async () => {
+    const { hasContent, skipped } = await probe();
+    if (hasContent) return false;
+    await holdNewest();
+    // A library of only unreadable rows is damaged, not empty.
+    if (skipped > 0) throw new SkippedRows(skipped);
+    return true;
+  };
+
   const backUp = async (installId: string, keep: number) => {
     const at = now();
     const name = backupName(installId, at);
@@ -152,15 +209,36 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
     // Only changes raised before the build starts are covered; a later write keeps its own first-write time.
     const covered = unsaved;
     unsaved = null;
+    let skipped = 0;
+    let wrote: boolean;
     try {
-      if (!await target.write(name, (sink) => build(new Date(at).toISOString(), sink))) return;
+      wrote = await target.write(name, async (sink) => {
+        const result = await build(new Date(at).toISOString(), sink);
+        skipped = result.skipped;
+        return result.wrote;
+      });
     } catch (error) {
       if (covered) unsaved = { first: covered.first, last: Math.max(covered.last, writtenSince()?.last ?? covered.last) };
       throw error;
     }
-    const { backups } = await readOwn();
+    if (!wrote) {
+      await holdNewest();
+      if (skipped > 0) throw new SkippedRows(skipped);
+      return;
+    }
+    const { backups, marks } = await readOwn();
+    let held = heldIn(marks, backups);
+    if (skipped > 0) {
+      // The newest earlier backup is the last one that may hold what this one left out.
+      held = nextHold(backups.filter((file) => file.name !== name).at(-1), marks, backups);
+      await keepMarks(marks, held, name);
+    }
     // At most one: a wipe puts the count back to its default, which must not cost a week of backups at once.
-    await removeAll(backupsToDelete(backups, keep, name).slice(0, 1));
+    // The skipped count outranks a failed delete: it is the one the player must act on.
+    await removeAll(backupsToDelete(backups, keep, name, held).slice(0, 1)).catch((error: unknown) => {
+      if (!skipped) throw error;
+    });
+    if (skipped > 0) throw new SkippedRows(skipped);
     if (state.failure) setFailure(null);
   };
 
@@ -180,12 +258,15 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
       return started ??= (keep > 0
         ? reported(async () => {
           await target.clearTemps();
-          await backUpIfDue(keep);
+          // Read first, so Settings shows the folder even when the probe fails.
+          await readOwn();
+          if (!await holdNewestIfEmpty()) await backUpIfDue(keep);
         })
-        // Off reports no failure. The pass still reads the folder, which Settings shows.
+        // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
         : inTurn(async () => {
           await target.clearTemps();
           await readOwn();
+          await holdNewestIfEmpty();
         }, () => {})
       ).then(() => {
         startSettled = true;
@@ -206,6 +287,12 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
       schedule();
     },
 
+    /** A restore has completed, from any backup: the hold is released. */
+    restored: (): Promise<void> => reported(async () => {
+      const { marks } = await readOwn();
+      await keepMarks(marks, null, marks.partial);
+    }),
+
     /**
      * Apply the count the player left in Settings. `opened` is the count when Settings opened: only a lowered
      * one deletes, since a wipe puts the count back to its default with more backups in the folder.
@@ -217,7 +304,12 @@ export function createAutoBackup({ target, build, now, failures, onFirstFailure,
       if (keep <= 0) return;
       if (opened <= 0) {
         if (started) await reported(() => backUpIfDue(keep));
-      } else if (keep < opened) await reported(async () => removeAll(backupsToDelete((await readOwn()).backups, keep)));
+      } else if (keep < opened) {
+        await reported(async () => {
+          const { backups, marks } = await readOwn();
+          await removeAll(backupsToDelete(backups, keep, undefined, heldIn(marks, backups)));
+        });
+      }
     },
 
     getState: () => state,

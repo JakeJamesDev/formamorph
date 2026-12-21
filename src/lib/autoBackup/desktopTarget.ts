@@ -114,4 +114,6 @@ export const desktopTarget = (bridge: BackupBridge): BackupTarget => ({
   read: (name) => readFile(bridge, name),
   remove: (name) => bridge.remove(name),
   clearTemps: () => bridge.clearTemps(),
+  marks: () => bridge.marks(),
+  setMarks: (marks) => bridge.setMarks(marks),
 });

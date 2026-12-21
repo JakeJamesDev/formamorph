@@ -13,7 +13,7 @@ const OLD = backupName(OWN, NOW - 12 * HOUR);
 const flush = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
 /** One launch over a folder in memory, a clock the test moves, and timers that fire with it. */
-function launch(names: string[] = [OLD], failedAt: number | null = null) {
+function launch(names: string[] = [OLD], failedAt: number | null = null, skipped = 0) {
   const files = new Set(names);
   const before = new Set(names);
   const clock = { now: NOW };
@@ -34,14 +34,17 @@ function launch(names: string[] = [OLD], failedAt: number | null = null) {
     read: async () => new Blob(),
     remove: async (name) => { files.delete(name); },
     clearTemps: async () => {},
+    marks: async () => ({ held: null, partial: null }),
+    setMarks: async () => {},
   };
   const autoBackup = createAutoBackup({
     target,
     build: async () => {
       builds.push(clock.now);
       await hold.gate;
-      return true;
+      return { wrote: true, skipped };
     },
+    probe: async () => ({ hasContent: true, skipped: 0 }),
     now: () => clock.now,
     failures: { read: () => (failedAt === null ? null : { at: failedAt, message: 'ENOSPC' }), write: () => {} },
     onFirstFailure: () => {},
@@ -124,6 +127,16 @@ describe('a backup after library changes', () => {
     expect(newMinutes()).toEqual([10]);
     await advance(MIN);
     expect(newMinutes()).toEqual([10, 70]);
+  });
+
+  it('counts a backup that skipped unreadable rows as saved, so the same changes do not back up again', async () => {
+    const { autoBackup, advance, newMinutes } = launch([OLD], null, 2);
+    await autoBackup.start(7);
+    autoBackup.libraryWritten(7);
+    await advance(10 * MIN);
+    expect(newMinutes()).toEqual([10]);
+    await advance(3 * HOUR);
+    expect(newMinutes()).toEqual([10]);
   });
 
   it('counts a backup written by the startup pass toward the hour', async () => {

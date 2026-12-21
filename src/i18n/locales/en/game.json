@@ -3490,7 +3490,9 @@
     "failed": "The auto backup of your data failed.",
     "failedDiskFull": "The auto backup of your data failed because the disk is full.",
     "failedNoAccess": "The auto backup of your data failed because the app can't save to the backup folder.",
-    "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe."
+    "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe.",
+    "failedSkipped_one": "The auto backup couldn't read {{count, number}} item and left it out.",
+    "failedSkipped_other": "The auto backup couldn't read {{count, number}} items and left them out."
   },
   "backup": {
     "notJson": "Not a valid JSON file.",

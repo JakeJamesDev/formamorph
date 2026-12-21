@@ -11,6 +11,15 @@ export interface BackupFile {
   size: number;
 }
 
+/**
+ * What the module keeps beside the backups. `held` is the backup rotation never deletes. `partial` is the latest
+ * backup that skipped unreadable rows, so a later partial backup does not take the hold from the last full one.
+ */
+export interface BackupMarks {
+  held: string | null;
+  partial: string | null;
+}
+
 export interface BackupTarget {
   /**
    * The folder backups go to, and the id this install's file names carry. `kind` says whether the folder
@@ -29,6 +38,10 @@ export interface BackupTarget {
   remove(name: string): Promise<void>;
   /** Delete what this install's unfinished writes left. */
   clearTemps(): Promise<void>;
+  /** This install's marks. A missing or unreadable record is no marks. Other installs' marks are never read. */
+  marks(): Promise<BackupMarks>;
+  /** Replace this install's marks. Resolves once they are stored, and rejects when they could not be. */
+  setMarks(marks: BackupMarks): Promise<void>;
 }
 
 /** The backups `installId` wrote, oldest first. */

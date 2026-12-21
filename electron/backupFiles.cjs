@@ -6,6 +6,7 @@ const { TEMP_SUFFIX, parseBackupName } = require('./backupName.cjs');
 
 const INSTALL_ID_FILE = 'backup-install-id';
 const INSTALL_ID = /^[0-9a-f]{12}$/;
+const MARKS_PREFIX = 'backup-marks-';
 /** Bytes per read, so a large backup never crosses the bridge whole. */
 const READ_CHUNK = 4 * 2 ** 20;
 
@@ -50,6 +51,9 @@ function createBackupFiles({ documentsDir, userDataDir, fsApi }) {
     if (parseBackupName(name).installId !== await installId()) throw new Error(`Another install's backup: ${name}`);
     return file;
   }
+  /** This install's marks file. The id in its name keeps installs that share the folder from touching each other's. */
+  const marksFile = async () => path.join(folder(), `${MARKS_PREFIX}${await installId()}.json`);
+  const nameOrNull = (value) => (typeof value === 'string' && parseBackupName(value) ? value : null);
   const names = () => fsApi.readdir(folder()).catch(ifMissing([]));
   const drop = (file) => fsApi.unlink(file).catch(ifMissing(undefined));
 
@@ -105,8 +109,31 @@ function createBackupFiles({ documentsDir, userDataDir, fsApi }) {
     clearTemps: async () => {
       for (const id of [...writes.keys()]) await discard(id);
       const own = await installId();
-      const isOwnTemp = (name) => name.endsWith(TEMP_SUFFIX) && parseBackupName(name.slice(0, -TEMP_SUFFIX.length))?.installId === own;
+      const ownMarksTemp = `${MARKS_PREFIX}${own}.json${TEMP_SUFFIX}`;
+      const isOwnTemp = (name) => name === ownMarksTemp
+        || (name.endsWith(TEMP_SUFFIX) && parseBackupName(name.slice(0, -TEMP_SUFFIX.length))?.installId === own);
       for (const name of (await names()).filter(isOwnTemp)) await drop(path.join(folder(), name));
+    },
+
+    /** This install's marks; none when the file is missing or damaged. */
+    marks: async () => {
+      // eslint-disable-next-line i18next/no-literal-string -- a text encoding
+      const text = await fsApi.readFile(await marksFile(), 'utf8').catch(ifMissing(''));
+      let saved = null;
+      try {
+        saved = text ? JSON.parse(text) : null;
+      } catch {
+        // A damaged file is no marks.
+      }
+      return { held: nameOrNull(saved?.held), partial: nameOrNull(saved?.partial) };
+    },
+    /** Replaces the marks whole: a temp file is renamed over the old one, so a crash leaves one or the other. */
+    setMarks: async (marks) => {
+      const file = await marksFile();
+      const temp = file + TEMP_SUFFIX;
+      await fsApi.mkdir(folder(), { recursive: true });
+      await fsApi.writeFile(temp, JSON.stringify({ held: nameOrNull(marks.held), partial: nameOrNull(marks.partial) }));
+      await fsApi.rename(temp, file);
     },
 
     /** The bytes of a backup from `offset`, empty at its end. */
@@ -136,6 +163,8 @@ function registerBackupFiles(ipcMain, files) {
   ipcMain.handle('backup-commit', (_event, id) => files.commit(id));
   ipcMain.handle('backup-discard', (_event, id) => files.discard(id));
   ipcMain.handle('backup-clear-temps', () => files.clearTemps());
+  ipcMain.handle('backup-marks', () => files.marks());
+  ipcMain.handle('backup-set-marks', (_event, marks) => files.setMarks(marks));
   ipcMain.handle('backup-read', (_event, name, offset) => files.read(name, offset));
   ipcMain.handle('backup-remove', (_event, name) => files.remove(name));
 }

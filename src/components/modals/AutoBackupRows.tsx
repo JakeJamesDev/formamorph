@@ -14,6 +14,7 @@ const formatTime = (time: number) => formatDate(time, { dateStyle: 'medium', tim
 function failureLine(t: TFunction<'settings'>, failure: BackupFailure): string {
   const date = formatTime(failure.at);
   if (failure.deleting) return t(($) => $.settings.autoBackup.failedDelete, { date });
+  if (failure.skipped) return t(($) => $.settings.autoBackup.failedSkipped, { date, count: failure.skipped });
   switch (backupFailureKind(failure.message)) {
     case 'diskFull': return t(($) => $.settings.autoBackup.failedDiskFull, { date });
     case 'noAccess': return t(($) => $.settings.autoBackup.failedNoAccess, { date });
@@ -52,7 +53,7 @@ export function AutoBackupRows({ kept, keptAtOpen, onChange }: { kept: number; k
   const { t } = useTranslation('settings');
   const state = useAutoBackupState();
   if (!state) return null;
-  const deleted = kept < keptAtOpen ? backupsToDelete(state.backups ?? [], kept).length : 0;
+  const deleted = kept < keptAtOpen ? backupsToDelete(state.backups ?? [], kept, undefined, state.held).length : 0;
   return (
     <>
       <Row htmlFor={SLIDER_ID} {...rowCopy('autoBackupsKept')}>

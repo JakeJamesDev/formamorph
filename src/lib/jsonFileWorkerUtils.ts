@@ -4,7 +4,7 @@
 import { createWorkerClient } from './createWorkerClient';
 import type { BackupIndex } from './backupIndex';
 import type { RestoreCounts, RestoreRequest } from './backupRestore';
-import type { BackupSelection } from './backupWrite';
+import type { AutoBackupResult, BackupSelection } from './backupWrite';
 import type { PublishBody } from './publishBody';
 import type { PublishPayload } from './publishPayload';
 import type { World } from '@/types';
@@ -27,9 +27,13 @@ export const serializeJsonBlob = (
 export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string): Promise<Blob> =>
   client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<Blob>;
 
-/** Write an auto backup to `sink` off the main thread. False when there is nothing to back up. */
-export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<boolean> =>
-  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink }, undefined, [sink]) as Promise<boolean>;
+/** Write an auto backup to `sink` off the main thread. `wrote` is false when there is nothing to back up. */
+export const writeAutoBackupInWorker = (exportedAt: string, sink: WritableStream<Uint8Array>): Promise<AutoBackupResult> =>
+  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink }, undefined, [sink]) as Promise<AutoBackupResult>;
+
+/** Whether an auto backup would hold a record, and how many unreadable rows the check passed. Rejects when a store fails. */
+export const probeAutoBackupInWorker = (): Promise<{ hasContent: boolean; skipped: number }> =>
+  autoBackupClient.run({ op: 'probeAutoBackup' }) as Promise<{ hasContent: boolean; skipped: number }>;
 
 /** Index a backup file for restore off the main thread. Rejects on a file that is not a backup. */
 export const indexBackupInWorker = (file: Blob): Promise<BackupIndex> =>

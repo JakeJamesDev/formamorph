@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useResetOnOpen } from '@/lib/useResetOnOpen';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { getAutoBackup } from '@/lib/autoBackup/appAutoBackup';
 import { filesFrom } from '@/lib/importFiles';
 import { toastError } from '@/lib/linkToast';
 import { Archive } from 'lucide-react';
@@ -341,6 +342,8 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
       const request = { index, plans: ticked, overwrite, modes, webpSupported: supportsWebp() };
       if (totalImages) await withOptimizeProgress(totalImages, (tick) => restoreBackup(request, tick));
       else await restoreBackup(request);
+      // A restore from any backup releases the held auto backup. Awaited, since the page reloads soon after.
+      await getAutoBackup()?.restored();
       if (mounted.current) setStep('restore-done');
       setTimeout(() => window.location.reload(), 900);
     } catch (err) {

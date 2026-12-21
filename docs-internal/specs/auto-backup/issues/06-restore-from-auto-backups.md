@@ -26,3 +26,8 @@ For you: read the offer and the list copy in both themes.
 ## From Ticket 07 (6ef47e8da6)
 
 - Not verified on a device: whether a reinstalled Android app can list the old files in `Documents/Formamorph/Backups`. The file picker must stay the fallback.
+
+## From Ticket 04 (b10a98b683)
+
+- A restore raises the library-write signal once, when it ends. The signal does not wait for a running restore, so hold every pass here, the scheduled one included.
+- In `scheduledPass`, a folder read that fails arms a second try at once, because `finally` runs before the failure time is stored. Count that failure toward the hourly cap, with a test.

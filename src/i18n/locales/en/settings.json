@@ -605,7 +605,9 @@
     "failed": "Auto backup failed on {{date}}: {{reason}}",
     "failedDiskFull": "Auto backup failed on {{date}}: the disk is full",
     "failedNoAccess": "Auto backup failed on {{date}}: the app can't save to this folder",
-    "failedDelete": "An old auto backup couldn't be deleted on {{date}}"
+    "failedDelete": "An old auto backup couldn't be deleted on {{date}}",
+    "failedSkipped_one": "Auto backup on {{date}} left out {{count, number}} item it couldn't read",
+    "failedSkipped_other": "Auto backup on {{date}} left out {{count, number}} items it couldn't read"
   },
   "buttons": {
     "resetSizeSpacing": "Reset Size & Spacing",
