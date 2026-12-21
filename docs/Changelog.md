@@ -29,6 +29,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Library:**
     - **Importing one entity or dictionary file asks before it replaces a library copy that has changes.** The update review also says so when worlds use the copy.
   - **Importing one card over a library entity now keeps its Routines and relationships.** A file with only a changed Placeholder value now counts as different, not the same.
+  - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
 
 ---
 

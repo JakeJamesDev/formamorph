@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { useId, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, Clock, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { entryLine, listCounts, neverTold, type ListedAction, type ListedActionKind, type SentActionList } from '@/lib/actionList';
 import { ItemIcon, LocationIcon, PersonaIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
@@ -80,6 +81,37 @@ export function SentActionsFold({ sent, open, onToggle }: {
   );
 }
 
+/**
+ * Keeps the newest row at the bottom edge of the rows' scroll area: when that row is new, repeats or changes, and when the area
+ * changes size while it already sits at the bottom. Returns the props of the element that scrolls.
+ */
+function useNewestInView(newest: ListedAction<unknown> | undefined) {
+  const viewport = useRef<HTMLDivElement | null>(null);
+  const atBottom = useRef(true);
+  const pin = () => {
+    const el = viewport.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+  // A change can leave the line's text as it was, so the facts themselves are watched. A hide toggle keeps them.
+  useLayoutEffect(() => {
+    atBottom.current = true;
+    pin();
+  }, [newest?.id, newest?.count, newest?.facts]);
+  // The area shrinks with the on-screen keyboard, which moves no scroll position by itself.
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    viewport.current = el;
+    if (!el) return;
+    const observer = new ResizeObserver(() => { if (atBottom.current) pin(); });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const onScroll = () => {
+    const el = viewport.current;
+    if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 1;
+  };
+  return { ref, onScroll };
+}
+
 /** The Action List above the action box: a header that counts and folds, then one row per entry. */
 export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
   entries: readonly ListedAction<unknown>[];
@@ -91,6 +123,7 @@ export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
   const { t } = useTranslation('play');
   const [open, setOpen] = useState(true);
   const bodyId = useId();
+  const rows = useNewestInView(entries.at(-1));
   if (entries.length === 0) return null;
   const { shown, hidden } = listCounts(entries);
   return (
@@ -122,30 +155,35 @@ export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
         style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
       >
         <div className="min-h-0 overflow-hidden">
-          <ul className="border-t px-1.5 py-1">
-            {entries.map((entry, i) => {
-              const Icon = SOURCE_ICON[entry.facts.kind];
-              const newest = i === entries.length - 1;
-              const onlyYou = entry.hidden || neverTold(entry.facts.kind);
-              return (
-                <li key={entry.id} className={cn('flex min-h-8 items-center gap-2 rounded-sm px-1.5 text-label', onlyYou && 'text-muted-foreground')}>
-                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden data-testid="action-list-icon" />
-                  <span className="min-w-0 flex-1 truncate">{entryLine(entry)}</span>
-                  {onlyYou && <Meta className="shrink-0">{t(($) => $.play.actionList.onlyYou)}</Meta>}
-                  {/* A never-told entry has no switch. */}
-                  {neverTold(entry.facts.kind) ? <span className="w-7 shrink-0" aria-hidden /> : (
-                    <RowButton
-                      tip={entry.hidden ? t(($) => $.play.actionList.tell) : t(($) => $.play.actionList.hide)} icon={entry.hidden ? EyeOff : Eye}
-                      disabled={disabled} onClick={() => onToggleHidden(entry.id)}
-                    />
-                  )}
-                  {newest
-                    ? <RowButton tip={entry.count > 1 ? t(($) => $.play.actionList.undoOne) : t(($) => $.play.actionList.undo)} icon={Undo2} disabled={disabled} onClick={onUndo} />
-                    : <span className="w-7 shrink-0" aria-hidden />}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="border-t py-1 pl-1.5">
+            {/* Five rows, or a third of the app's height, which the on-screen keyboard shrinks. */}
+            <ScrollArea className="max-h-[min(10rem,calc(var(--app-h,100dvh)/3))]" viewportRef={rows.ref} viewportProps={{ onScroll: rows.onScroll }}>
+              <ul>
+                {entries.map((entry, i) => {
+                  const Icon = SOURCE_ICON[entry.facts.kind];
+                  const isNewest = i === entries.length - 1;
+                  const onlyYou = entry.hidden || neverTold(entry.facts.kind);
+                  return (
+                    <li key={entry.id} className={cn('flex min-h-8 items-center gap-2 rounded-sm px-1.5 text-label', onlyYou && 'text-muted-foreground')}>
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden data-testid="action-list-icon" />
+                      <span className="min-w-0 flex-1 truncate">{entryLine(entry)}</span>
+                      {onlyYou && <Meta className="shrink-0">{t(($) => $.play.actionList.onlyYou)}</Meta>}
+                      {/* A never-told entry has no switch. */}
+                      {neverTold(entry.facts.kind) ? <span className="w-7 shrink-0" aria-hidden /> : (
+                        <RowButton
+                          tip={entry.hidden ? t(($) => $.play.actionList.tell) : t(($) => $.play.actionList.hide)} icon={entry.hidden ? EyeOff : Eye}
+                          disabled={disabled} onClick={() => onToggleHidden(entry.id)}
+                        />
+                      )}
+                      {isNewest
+                        ? <RowButton tip={entry.count > 1 ? t(($) => $.play.actionList.undoOne) : t(($) => $.play.actionList.undo)} icon={Undo2} disabled={disabled} onClick={onUndo} />
+                        : <span className="w-7 shrink-0" aria-hidden />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
+          </div>
         </div>
       </div>
     </section>
