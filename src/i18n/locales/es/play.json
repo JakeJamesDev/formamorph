@@ -20,6 +20,9 @@
   },
   "turn": "Turno {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} acción",
+    "count_many": "{{count, number}} acciones",
+    "count_other": "{{count, number}} acciones",
     "title": "Desde el último turno",
     "onlyYou": "Solo tú",
     "forTheAi_one": "{{count, number}} para la IA",

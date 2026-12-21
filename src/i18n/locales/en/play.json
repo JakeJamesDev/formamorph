@@ -19,6 +19,8 @@
   },
   "turn": "Turn {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} action",
+    "count_other": "{{count, number}} actions",
     "title": "Since Last Turn",
     "onlyYou": "Only You",
     "forTheAi_one": "{{count, number}} for the AI",

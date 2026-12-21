@@ -25,11 +25,11 @@ function RowButton({ tip, icon: Icon, disabled, onClick }: { tip: string; icon: 
 }
 
 /** A sent page's list under its action line, read-only. A row the AI never heard reads as player-only (Q4, Q31). */
-export function SentActions({ sent }: { sent: SentActionList<unknown> | undefined }) {
+export function SentActions({ sent, className }: { sent: SentActionList<unknown> | undefined; className?: string }) {
   const { t } = useTranslation('play');
   if (!sent?.entries.length) return null;
   return (
-    <ul className="mt-1.5 space-y-0.5" aria-label={t(($) => $.play.actionList.title)} data-testid="sent-action-list">
+    <ul className={cn('mt-1.5 space-y-0.5', className)} aria-label={t(($) => $.play.actionList.title)} data-testid="sent-action-list">
       {sent.entries.map((entry) => {
         const Icon = SOURCE_ICON[entry.facts.kind];
         const onlyYou = entry.hidden || !sent.told || neverTold(entry.facts.kind);
@@ -42,6 +42,41 @@ export function SentActions({ sent }: { sent: SentActionList<unknown> | undefine
         );
       })}
     </ul>
+  );
+}
+
+/** A sent Chat turn's list, folded to one line with its row count. The caller keeps the open state. */
+export function SentActionsFold({ sent, open, onToggle }: {
+  sent: SentActionList<unknown>;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation('play');
+  const bodyId = useId();
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={onToggle}
+        className="ml-auto flex items-center gap-2 rounded-sm px-1 py-0.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <ListChecks className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        {t(($) => $.play.actionList.count, { count: sent.entries.length })}
+        <ChevronRight aria-hidden className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-90')} />
+      </button>
+      <div
+        id={bodyId}
+        inert={!open}
+        className="grid transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <SentActions sent={sent} className="mt-0 px-1 pt-1 [&>li]:justify-end" />
+        </div>
+      </div>
+    </>
   );
 }
 

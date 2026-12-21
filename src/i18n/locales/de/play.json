@@ -19,6 +19,8 @@
   },
   "turn": "Zug {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} Aktion",
+    "count_other": "{{count, number}} Aktionen",
     "title": "Seit dem letzten Zug",
     "onlyYou": "Nur du",
     "forTheAi_one": "{{count, number}} für die KI",

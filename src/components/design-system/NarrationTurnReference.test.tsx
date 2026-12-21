@@ -68,7 +68,7 @@ describe('narration turn reference', () => {
 
     fireEvent.contextMenu(line, { button: 2, clientX: 10, clientY: 10 });
     const labels = within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent);
-    const playerLabels = playerBubbleActions({ live: false, busy: false }, { edit: () => {}, copy: () => {} }).map((a) => a.label);
+    const playerLabels = playerBubbleActions({ live: false, busy: false, empty: false }, { edit: () => {}, copy: () => {} }).map((a) => a.label);
     expect(labels).toEqual(playerLabels);
     expect(labels).not.toContain('Regenerate Narration');
 

@@ -125,6 +125,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   debugTurns: { leftOut: RUNTIME },
   aiContextView: { leftOut: RUNTIME },
   rightDots: { leftOut: RUNTIME },
+  openSentLists: { leftOut: RUNTIME },
   shownRightTab: { leftOut: RUNTIME },
   dotsWatching: { leftOut: RUNTIME },
   committedTurns: { leftOut: RUNTIME },

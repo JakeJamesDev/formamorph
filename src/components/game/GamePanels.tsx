@@ -859,7 +859,7 @@ export const MiddlePanelBody = ({
     setEditTarget({ kind: 'action', page, text, turnId: pageTurnId(fullMessageHistory, page) });
     setIsEditMode(true);
   };
-  const playerActionsFor = (turn: ChatPlayerTurn) => playerBubbleActions({ live: turn.live, busy: isWaitingForAI }, {
+  const playerActionsFor = (turn: ChatPlayerTurn) => playerBubbleActions({ live: turn.live, busy: isWaitingForAI, empty: !turn.text.trim() }, {
     edit: () => { editAction(turn.index + 1, turn.text); },
     copy: () => copyWithToast(turn.text),
   });

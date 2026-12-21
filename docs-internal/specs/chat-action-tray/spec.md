@@ -103,8 +103,8 @@ After a reopen, the Chat list ends on the turn before. The view shows that end, 
 **Folded line (Q2, Q5, Q7–Q11).** From the prototype: right-aligned under the bubble and its images, in the muted foreground at the label size, no wider than the bubble's limit. It is the Action List icon, the count and a chevron that points right when closed and down when open. The rows open below it with the tray's animation, so the line itself does not move. The rows are the same read-only rows the Pages action line shows.
 
 - The line and the player's images read by turn id. A turn with no narration yet uses the live turn's id, as its script images do. So both appear together with the sent turn, and nothing moves when the narration arrives (Q9).
-- A turn with an empty action and a sent list draws no bubble, whichever layout sent it. The line takes the bubble's place and its menu (Q10). Empty means no text after trimming.
-- A turn with an empty action and no sent list keeps its bubble, so the player can edit the text back.
+- A turn with an empty action and a sent list draws no bubble, whichever layout sent it. The line takes the bubble's place and its menu (Q10). Empty means no text after trimming. If the turn has images, the line stays under them, as on every other turn.
+- A turn with an empty action and no sent list keeps its bubble, so the player can edit the text back. A sent record with no entries counts as no sent list.
 - Copy is off on an empty action, in both layouts.
 - The opening turn shows no folded line, as in Pages.
 - The open state lives above the virtualized rows, so scrolling a turn out of view and back keeps it for the session.

@@ -1666,16 +1666,19 @@ The live reference draws both layouts over one sample history, with buttons to a
 
 ### Composition
 
-The three parts, in reading order for Pages:
+The parts, in reading order:
 
 | Part | Holds | Notes |
 | --- | --- | --- |
+| **Sent actions line** | A Chat turn's sent list, folded to a count such as "2 actions" | Chat only: under the player's bubble and images, above the card. |
 | **Turn Card** | The plate, the action line, the reasoning block, the narration, then the action row | The caller supplies the body. Chat puts the plate under the narration and keeps the action bubble outside the card. |
 | **Scene Plate** | One turn's images, newest in view | A click zooms. Hover or focus within shows previous, the count, next, and delete. One image shows delete only. |
 | **Choice rows** | Unnumbered choices, then a Continue action; an inset muted line with centered, muted “or” separates them | Continue and **Regenerate Choices** share a segmented row with a muted vertical divider and no separate icon-button border. Regenerate sits below the choices when Continue is hidden. No rule appears when Continue is the only choice. |
 
 - The action row starts with the turn number, then the icon actions, then **More** for the menu-only actions.
 - The action line in Pages is the player's text with a left rule in the primary color and the muted foreground. It is upright, so the player's italics and quote color show. It has its own right-click menu, and that event does not reach the card's menu.
+- The sent actions line in Chat is the Action List icon, the row count and a chevron, in the muted foreground at the label size. It is no wider than the bubble's limit. A click opens the read-only rows below it, so the line does not move.
+- A turn sent without text draws no bubble. The line replaces it and opens the same menu, with **Copy Text** off.
 - A right-click on selected text keeps the browser menu.
 - The plate takes its box size from the image header, so the text below does not move when the image decodes.
 
@@ -1690,6 +1693,7 @@ The three parts, in reading order for Pages:
 | Choice rows | `ChoiceRows` in [`ChoiceRows.tsx`](../src/components/game/ChoiceRows.tsx) |
 | Chat's bubble choices and the shared choice text | `ChatChoices` and `ChoiceText` in [`ChatChoices.tsx`](../src/components/game/ChatChoices.tsx) |
 | Pages action line with its own menu | `ActionLine` in [`ActionLine.tsx`](../src/components/game/ActionLine.tsx) |
+| Chat's sent actions line | `SentActionsFold` in [`ActionListTray.tsx`](../src/components/game/ActionListTray.tsx) |
 | Stats panel's **Edit Stats** and **Regenerate Stats** pair | `StatsActions` in [`StatsActions.tsx`](../src/components/game/StatsActions.tsx) |
 | Pages host | [`GamePanels.tsx`](../src/components/game/GamePanels.tsx) |
 | Chat host | [`ChatNarration.tsx`](../src/components/game/ChatNarration.tsx) |
@@ -1716,7 +1720,7 @@ On a touch screen, a long press opens the card's menu, and a long press on a cho
 | Empty | No image: no plate. No actions: no row. No choices and no choices action: no block. |
 | Destructive | **Rewind to Here** is the last menu section and opens the existing confirm. |
 
-The live reference renders the production card, plate, action line, rows, and Stats panel pair with the production action lists. The latest page shows the action line above the narration, with its own menu. The pair appears on both pages: both actions work on the latest turn, and both are disabled on the past turn. Its handlers write to a local status line. It never calls an endpoint, draws an image, or reads or writes a save.
+The live reference renders the production card, plate, action line, rows, and Stats panel pair with the production action lists. The latest page shows the action line above the narration, with its own menu. A Chat sample shows the sent actions line under a bubble. The pair appears on both pages: both actions work on the latest turn, and both are disabled on the past turn. Its handlers write to a local status line. It never calls an endpoint, draws an image, or reads or writes a save.
 
 ### Writing review
 
@@ -1724,6 +1728,7 @@ The live reference renders the production card, plate, action line, rows, and St
 - **Unverified:** the headings "Latest Page" and "Past Page", their two `Meta` lines, the status line, and **Restore Images** have terminology review only; vocabulary and grammar evidence is not recorded.
 - The pair's labels and tooltips come from `StatsActions`, and the action line's menu from `playerBubbleActions`, so the reference and the game cannot drift.
 - **Unverified:** the description's "Right-click a card or the action line for its menu", the past page's "The Stats panel actions are disabled", and the "Stats Panel" label have terminology review only; vocabulary and grammar evidence is not recorded. The sample action text is creative prose and exempt.
+- **Unverified:** the heading "Chat Sent Actions" and its `Meta` line have terminology review only; vocabulary and grammar evidence is not recorded.
 
 ## Pattern: Speaker Quote Colors
 

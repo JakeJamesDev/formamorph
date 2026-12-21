@@ -86,13 +86,13 @@ export function bubbleActions(state: BubbleState, h: BubbleActionHandlers): Bubb
 
 /** The actions of the player's action bubble. It has no icon row, so every action is menu-only. */
 export function playerBubbleActions(
-  state: { live: boolean; busy: boolean },
+  state: { live: boolean; busy: boolean; empty: boolean },
   h: { edit: () => void; copy: () => void },
 ): BubbleAction[] {
   if (state.live) return [];
   return [
     { key: 'edit', label: i18n.t(($) => $.game.bubbleActions.edit), icon: Pencil, section: 'content', disabled: state.busy, menuOnly: true, run: h.edit },
-    { key: 'copy', label: i18n.t(($) => $.game.bubbleActions.copyText), icon: Copy, section: 'content', menuOnly: true, run: h.copy },
+    { key: 'copy', label: i18n.t(($) => $.game.bubbleActions.copyText), icon: Copy, section: 'content', disabled: state.empty, menuOnly: true, run: h.copy },
   ];
 }
 

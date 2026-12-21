@@ -21,6 +21,10 @@
   },
   "turn": "Ход {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} действие",
+    "count_few": "{{count, number}} действия",
+    "count_many": "{{count, number}} действий",
+    "count_other": "{{count, number}} действия",
     "title": "С прошлого хода",
     "onlyYou": "Только для вас",
     "forTheAi_one": "{{count, number}} для ИИ",

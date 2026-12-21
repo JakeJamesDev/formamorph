@@ -133,6 +133,8 @@ export interface GameViewState {
   aiContextView: AiContextViewState;
   /** The right rail's tabs whose view changed while out of sight. */
   rightDots: ReadonlySet<string>;
+  /** The turns whose sent actions line is open in Chat. It outlives the narration list's remounts. */
+  openSentLists: ReadonlySet<string>;
   /** The tab the open right panel or drawer shows. */
   shownRightTab: string | null;
   /** Whether the right rail takes dots: the side is collapsed on a desktop layout. */
@@ -223,6 +225,7 @@ export const emptyGameView = (): GameViewState => ({
   statCallouts: new Map(),
   bodyPicks: {},
   mentionPickBase: new Set(),
+  openSentLists: new Set(),
   debugTurns: [],
   aiContextView: {
     search: '', page: 1, pagedTo: '', collapsed: {}, highlightMode: 'dictionary',
