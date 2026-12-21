@@ -63,9 +63,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **When a turn changes stats, Stat Updates now asks only about the stats Stat Pick named.** The request leaves out every other stat, so it costs less on Formamorph AI. Regenerate Stats works the same way.
   - **Local Map:**
     - **The Location tab shows a small map of where you are.** It draws your place and the places it connects to, in the author's layout, and follows you when you move.
-    - **Select a place on the Location tab's map or its list to travel there.** The map and the list stay put until the narrator answers your next action. **Recenter Map** moves them to your place sooner.
-    - **Drag the Location tab's map to see places outside it.** Use the mouse, or two fingers on a touch screen. One finger still scrolls the tab. **Recenter Map** brings the map back.
-    - **Selecting a place in the Location tab's list now moves its map there.** The list keeps its rows until the narrator answers. **Recenter Map** brings the list along. Any mouse button now drags the map, and no menu opens over it.
+    - **Select a place on the Location tab's map or its list to travel there.** A list choice moves the map to your new place. Otherwise the map and the list stay put until the narrator answers your next action. **Recenter Map** moves both sooner.
+    - **Drag the Location tab's map with any mouse button to see places outside it.** On a touch screen, use two fingers. One finger still scrolls the tab. **Recenter Map** brings the map back.
   - **In the World Editor, Quote Color now opens a grid of color dots, so authors compare all 32 at once.** A sample quote takes the color you point at. Arrow keys move through the grid.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
@@ -152,8 +151,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **On desktop, the collapsed Stats, Traits and Inventory icons show no dot right after you load a save.** Before, a save that plays as a character from your library could show dots for changes the load made itself.
   - **Avatars:**
     - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
-  - **Local Map:**
-    - **A right drag on the Local Map no longer opens a context menu when you let go over the panel.** The back and forward mouse buttons and a pen's barrel no longer pan it.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

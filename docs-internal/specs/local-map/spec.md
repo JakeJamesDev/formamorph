@@ -1,7 +1,7 @@
 # Spec: Local Map and Background Crossfade
 
-Status: ready-for-agent
-Status note: 2026-12-20, tickets 01–05 closed at ad376276e; reopened the same day for Q25–Q29 (list travel moves the map, right and middle drag). Earlier close: Review: 1 blocking gap fixed in ticket 05, spec text corrected. 2 gaps deferred to the backlog. Closed red: selectionReplay.test.mjs and statCodeExecutor.preludeCost.test.ts failed under load and pass alone.
+Status: done
+Status note: 2026-12-20, tickets 01–07, last landing ce776b826. Review: 2 blocking gaps fixed in tickets 05 and 07, spec text corrected. 3 gaps deferred to the backlog. Gates green on 2026-12-20.
 Spec session: local-map — spec
 
 ## Problem Statement

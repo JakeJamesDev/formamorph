@@ -1,6 +1,6 @@
 # 06: List Travel Moves the Map, and Every Button Pans
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
