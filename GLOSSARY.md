@@ -447,6 +447,10 @@ _Avoid_: fan, voter
 A world the server picks for its **likes** in the last 60 days, set against few downloads in that window. Up to three at a time, rotated every 12 hours. The app shows them in slots 3, 6 and 9 of page 1 on the Worlds tab, in the plain browse view only.
 _Avoid_: featured, spotlight, trending
 
+**Library Arrival**:
+An **entity** or dictionary from outside that reaches the player's library: a download, an imported file, or an item a downloaded world requires. One set of rules matches it to the item the library already holds and decides whether it is new, the same, a replacement, or in conflict with the player's own changes. An **Avatar**, a preset and a Mascot do not arrive this way.
+_Avoid_: import (files only), download (listings only), install (an **Install** is a copy of the app's storage)
+
 **Listing Changelog**:
 The author-maintained update history on a published listing (any kind) — a date-sorted list of **Changelog Entries**, newest first. Listing metadata, not world content: it never travels with downloads or exports, and editing it never marks the listing as updated.
 _Avoid_: changelog (unqualified — that's the app's own changelog), version history
