@@ -66,7 +66,7 @@ describe('importing saves', () => {
   };
 
   it('points a backup to Restore', async () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
     await importSave(new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));

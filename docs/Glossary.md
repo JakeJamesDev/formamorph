@@ -83,7 +83,7 @@ The words Formamorph uses, and what each one means. Each term links the page tha
 | [Entity Card](Library#how-to-export-an-entity-or-a-dictionary) | An exported entity: a `.webp` image of its portrait with the entity's data inside |
 | [Save](Saves-and-Backup) | One game's progress, with every turn, your notes and your memories |
 | [Autosave](Saves-and-Backup#autosave) | The saves each world keeps, written after every turn: one by default, more with **Autosaves Kept** |
-| [Backup](Saves-and-Backup#the-backup--restore-dialog) | One file with your worlds, saves, library entities and library dictionaries |
+| [Backup](Saves-and-Backup#the-backup--restore-dialog) | One file with your worlds, saves, library entities, library dictionaries and Avatars |
 | [Avatar](Avatars) | A 3D model from a VRM file, chosen for an entity |
 | [User's Default](Avatars#how-to-set-your-default-avatar) | The Avatar you mark as your default. An entity set to it shows your default. With no default, it shows another Avatar in your library. With an empty library, it shows none. |
 | [Permissive License](Avatars#the-permissive-license) | A VRM license that allows every use the community needs. An Avatar needs it to publish. |

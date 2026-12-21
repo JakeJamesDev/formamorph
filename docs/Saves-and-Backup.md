@@ -1,7 +1,7 @@
 # 💾 Saves and Backup
 <!-- keywords: cloud sync, stored locally, uploaded to server, data safety, persistence, keep my stuff -->
 
-A save keeps one game's progress. A backup keeps your worlds, saves, library entities and library dictionaries in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
+A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries and Avatars in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
 
 > To start a new game instead, see [Starting a Game](Starting-a-Game).
 
@@ -180,7 +180,7 @@ A stored world can get damaged on disk. Formamorph hides it, and your other worl
 
 The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open it on the main menu. It opens over **Settings**. **Cancel** closes it.
 
-**Back Up** lists what you have in up to four groups: **Worlds**, **Saves**, **Entities** and **Dictionaries**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
+**Back Up** lists what you have in up to five groups: **Worlds**, **Saves**, **Entities**, **Dictionaries** and **Avatars**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
 
 **Restore** asks for a backup file first, then shows the groups that the file holds.
 
@@ -200,12 +200,12 @@ A backup is one `.json.gz` file: JSON text, compressed with gzip. Formamorph rea
 | In the backup | Not in the backup |
 |---|---|
 | Worlds, with their images | Settings, prompt presets and Tools |
-| Saves | Avatars |
+| Saves | Avatars that come with the app |
 | Library entities | Downloaded AI models |
 | Library dictionaries | Copies of linked images, and other caches |
-| | The order of the **Load Game** list |
+| Avatars you added, with their files | The order of the **Load Game** list |
 
-To move an avatar, open it on the library's **Avatars** tab and select the **Export** button.
+A backup is larger with Avatars in it, because each one adds its whole file. To move one Avatar alone, see [How to Export an Avatar](Avatars#how-to-export-an-avatar).
 
 ## Where Your Data Lives
 <!-- keywords: file location, save folder, appdata, indexeddb, cleared cookies, incognito, uninstall, path, directory, portable -->

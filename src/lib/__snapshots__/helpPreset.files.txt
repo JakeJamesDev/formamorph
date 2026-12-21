@@ -58,6 +58,7 @@ src/lib/backupRestore.ts
 src/lib/backupScan.ts
 src/lib/backupWrite.ts
 src/lib/blankWorld.ts
+src/lib/blobBase64.ts
 src/lib/blobHash.ts
 src/lib/blueprintChips.ts
 src/lib/blueprintCopies.ts
@@ -180,6 +181,7 @@ src/lib/featureFlags.ts
 src/lib/feedbackLists.ts
 src/lib/fetchTarget.ts
 src/lib/fixedEnglish.ts
+src/lib/flatAvatar.ts
 src/lib/followerBook.ts
 src/lib/fontTuning.ts
 src/lib/formaquestion/blockFields.ts

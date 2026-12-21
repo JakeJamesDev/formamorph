@@ -51,7 +51,7 @@ import { MERGE_KEYS } from '@/lib/profileMerge/keys';
 import type { ProfileMergeBridge } from '@/lib/profileMerge/bridge';
 import type { Dictionary, Entity, SaveRecord } from '@/types';
 
-const ALL = { worlds: true, saves: true, entities: true, dictionaries: true };
+const ALL = { worlds: true, saves: true, entities: true, dictionaries: true, avatars: true };
 
 const worldData = () => ({ worldOverview: { name: 'Sedge Landing' }, stats: [], locations: [], entities: [], traits: [], statUpdates: [] });
 const saveRecord = (id: string) => ({

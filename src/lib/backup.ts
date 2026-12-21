@@ -1,6 +1,6 @@
 /**
- * Full-library backup bundle: export every world, save, library entity, and library
- * dictionary into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
+ * Full-library backup bundle: export every world, save, library entity, library dictionary, and the player's
+ * own Avatars into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
  * in these records, so the bundle is offline-safe and portable across origins — the fix for itch/web
  * users whose origin-scoped IndexedDB is orphaned when a hosted build updates.
  *
@@ -27,7 +27,7 @@ import {
 import {
   STORE_TARGETS, applyBackup, optimizes, type CategoryPlan, type RestoreCounts, type RestoreRequest, type StoreTarget,
 } from '@/lib/backupRestore';
-import { backupAction, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
+import { backupAction, isLeftOut, type BackupBundle, type BackupSelection } from '@/lib/backupWrite';
 
 // Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`,
 // `backupRestore` and `backupWrite`.
@@ -41,6 +41,7 @@ export function categoryLabel(category: BackupCategory): string {
     case 'saves': return i18n.t(($) => $.game.backup.categories.saves);
     case 'entities': return i18n.t(($) => $.game.backup.categories.entities);
     case 'dictionaries': return i18n.t(($) => $.game.backup.categories.dictionaries);
+    case 'avatars': return i18n.t(($) => $.game.backup.categories.avatars);
   }
 }
 
@@ -80,12 +81,13 @@ export interface BackupItem {
 const backupBlock = (category: BackupCategory, record: IdRecord): string | null =>
   supporterCopyBlock(record as SupporterCopyTarget, backupAction(category));
 
-/** List every store's items (id + display label) so the UI can offer per-item selection, grouped by category. */
+/** List every item a backup can hold (id + display label), grouped by category, plus the blocked ones. */
 export async function listBackupItems(): Promise<Record<BackupCategory, BackupItem[]>> {
-  const out = { worlds: [], saves: [], entities: [], dictionaries: [] } as Record<BackupCategory, BackupItem[]>;
+  const out = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } as Record<BackupCategory, BackupItem[]>;
   await Promise.all(
     BACKUP_CATEGORIES.map(async (category) => {
-      out[category] = (await listCategory(category)).map((r) => {
+      const listed = (await listCategory(category)).filter((r) => !isLeftOut(category, r.id));
+      out[category] = listed.map((r) => {
         const blocked = backupBlock(category, r);
         return { id: r.id, label: itemLabel(r), breadcrumb: itemBreadcrumb(category, r), ...(blocked ? { blocked } : {}) };
       });

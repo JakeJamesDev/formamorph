@@ -17,7 +17,7 @@ describe('backing up with a Supporter Copy in the library', () => {
   it('lists it disabled with the reason, leaves it unselected, and selects every other world', async () => {
     backup.listBackupItems.mockResolvedValue({
       worlds: [{ id: 'plain', label: 'Plain Fen' }, { id: 'copy', label: 'Supporter Fen', blocked: REASON }],
-      saves: [], entities: [], dictionaries: [],
+      saves: [], entities: [], dictionaries: [], avatars: [],
     });
     render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 

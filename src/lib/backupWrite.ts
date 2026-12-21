@@ -3,8 +3,14 @@
  * so the JSON file worker runs it.
  */
 import { STORE_NAME, initDB } from '@/components/modals/dbUtils';
+import type { StoredModelRecord } from '@/services/ModelStorageService';
+import type { VrmData } from '@/types';
 import { BACKUP_CATEGORIES, type BackupCategory, type IdRecord } from './backupIndex';
 import { STORE_TARGETS } from './backupRestore';
+import { FILE_KEY } from './backupScan';
+import { base64Chunks } from './blobBase64';
+import { isBundledAvatar } from './defaultAvatar';
+import { wrappedAvatar, type FlatAvatar } from './flatAvatar';
 import { gzipInto } from './gzip';
 import { getReadable, isReadable, withLiveConnection } from './idb';
 import { supporterCopyAllows, type SupporterCopyAction, type SupporterCopyTarget } from './supporterCopy';
@@ -27,8 +33,32 @@ export type BackupSelection = Partial<Record<BackupCategory, Set<string>>>;
 /** The Supporter Copy action a category's records must allow. A stamped save holds a Supporter world's books. */
 export const backupAction = (category: BackupCategory): SupporterCopyAction => (category === 'saves' ? 'exportSave' : 'backup');
 
-/** The JSON of a category's selected records, each read when the one before it has been taken. Skips a record
- *  that is gone, unreadable, or barred from backups. */
+/** Whether a backup never holds the record, because it is an Avatar this build bundles. */
+export const isLeftOut = (category: BackupCategory, id: string): boolean => category === 'avatars' && isBundledAvatar(id);
+
+/**
+ * An Avatar's JSON in pieces, its file as base64 in the last member. Yields nothing when the file can't be read
+ * from the start. A read that fails later throws, because part of the record is already written.
+ */
+async function* avatarJson(stored: StoredModelRecord | FlatAvatar): AsyncGenerator<string> {
+  const record = wrappedAvatar(stored);
+  const { blob, ...data }: Partial<VrmData> = record.data ?? {};
+  if (!blob) return;
+  const chunks = base64Chunks(blob);
+  let first;
+  try {
+    first = await chunks.next();
+  } catch {
+    return;
+  }
+  yield JSON.stringify({ ...record, data, [FILE_KEY]: '' }).slice(0, -2);
+  if (!first.done) yield first.value;
+  yield* chunks;
+  yield '"}';
+}
+
+/** The JSON of a category's selected records in pieces, comma-separated. Each record is read when the one before
+ *  it has been taken. Skips a record that is gone, unreadable, or barred from backups. */
 async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncGenerator<string> {
   const store = category === 'saves' ? STORE_NAME : STORE_TARGETS[category].store;
   const own = category === 'saves' ? null : await STORE_TARGETS[category].open();
@@ -36,12 +66,19 @@ async function* categoryJson(category: BackupCategory, ids: Set<string>): AsyncG
   const read = (id: string) => (own
     ? getReadable(own, store, id)
     : withLiveConnection(initDB, (db) => getReadable(db, store, id)));
+  let separator = '';
   try {
     for (const id of ids) {
-      const record = await read(id);
-      if (isReadable(record) && supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) {
-        yield JSON.stringify(record);
+      const record = isLeftOut(category, id) ? null : await read(id);
+      if (!isReadable(record) || !supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) continue;
+      const pieces = category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar) : [JSON.stringify(record)];
+      let started = false;
+      for await (const piece of pieces) {
+        if (!started) yield separator;
+        started = true;
+        yield piece;
       }
+      if (started) separator = ',';
     }
   } finally {
     own?.close();
@@ -55,12 +92,7 @@ async function* bundleJson(selection: BackupSelection, exportedAt: string): Asyn
   yield `${JSON.stringify(header).slice(0, -1)},"data":{`;
   for (const [n, category] of BACKUP_CATEGORIES.entries()) {
     yield `${n ? ',' : ''}${JSON.stringify(category)}:[`;
-    let first = true;
-    for await (const json of categoryJson(category, selection[category] ?? new Set())) {
-      if (!first) yield ',';
-      first = false;
-      yield json;
-    }
+    yield* categoryJson(category, selection[category] ?? new Set());
     yield ']';
   }
   yield '}}';

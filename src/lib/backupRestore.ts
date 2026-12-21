@@ -45,6 +45,7 @@ export const STORE_TARGETS: Record<Exclude<BackupCategory, 'saves'>, StoreTarget
   worlds: { db: WORLD_LIBRARY_DB, store: WORLD_STORE, open: () => openWorldLibrary(), write: putWorldRecords },
   entities: plainTarget('entitiesDB', 'entities'),
   dictionaries: plainTarget('dictionariesDB', 'dictionaries'),
+  avatars: plainTarget('FORMAMORPH_MODELS_DB', 'models'),
 };
 /* eslint-enable no-restricted-syntax */
 

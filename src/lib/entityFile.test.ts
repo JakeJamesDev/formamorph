@@ -24,7 +24,7 @@ const entity: Entity = {
 
 describe('importing a JSON entity file', () => {
   it('points a backup to Restore', async () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
     const file = new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' });
     await expect(importCharacterFile(file)).rejects.toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
   });

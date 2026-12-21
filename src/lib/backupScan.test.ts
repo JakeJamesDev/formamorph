@@ -39,6 +39,16 @@ describe('scanBackupSpans', () => {
     }
   });
 
+  it('finds the text of a record’s own file, never a nested one or a value that is not text', async () => {
+    const saves = [{ id: 's1', file: 'QUJD', name: 'after' }, { id: 's2', data: { file: 'nested' } }, { id: 's3', file: 5 }, { file: '' }];
+    const blob = new Blob([JSON.stringify({ data: { saves } })]);
+    for (const chunkSize of [1, 7, 4096]) {
+      const { records } = await scanBackupSpans(blob, CATEGORIES, chunkSize);
+      expect(await Promise.all(records.map(({ file }) => file && blob.slice(file.start, file.end).text())))
+        .toEqual(['QUJD', undefined, undefined, '']);
+    }
+  });
+
   it('reports no data when the top level has none', async () => {
     const spans = await scanBackupSpans(new Blob([JSON.stringify({ formamorphBackup: 1 })]), CATEGORIES);
     expect(spans.hasData).toBe(false);

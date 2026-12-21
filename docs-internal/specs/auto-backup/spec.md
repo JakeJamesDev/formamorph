@@ -98,7 +98,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 
 ### Backup bundle
 
-- The bundle gains an **avatars** category: the player's library Avatars from the Model Library, with their files embedded. Bundled Avatars and Supporter copies are left out, as Supporter copies already are for other categories.
+- The bundle gains an **avatars** category: the player's library Avatars from the Model Library, with their files embedded. Bundled Avatars and Supporter copies are left out, as Supporter copies already are for other categories. "Bundled" means the ids the running build ships, so a seeded Avatar this build cannot seed again is backed up. Backup & Restore does not list a bundled Avatar.
 - Auto backups also leave out bundled worlds the player has not changed (the existing unedited-default test in the world storage service). Manual backups keep them.
 - Every backup, manual and auto, is written gzip-compressed with a `.json.gz` name. Restore detects gzip by its magic bytes (1F 8B), not by name, and reads both gzip and plain `.json`. Plain `.json` backups are in released builds, so this read path is required, not compat for an unreleased form.
 - Restore decompresses a gzip backup to a Blob first, then indexes it with the existing byte-span index.
@@ -119,16 +119,18 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 - One module owns when to back up, what to keep, and what to report. It talks to storage only through a **backup target** port: list backups (name, time, size), write one as a stream, read one as a materialized Blob, delete one.
 - **File names** carry the backup time and an **install id**: `formamorph-auto-<install id>-<UTC timestamp>.json.gz`. The time for "newest" comes from the name, never from mtime, which copies and sync change.
 - **Install id:** random, created once per install, kept outside browser storage (on desktop, a file in the profile's userData). The listing shows every backup in the folder; rotation and the hold touch only files with this install's id.
-- The newest backup's time comes from the target's own listing, never from browser storage, so a wipe of browser storage cannot reset it.
+- The newest backup's time comes from the target's own listing, never from browser storage, so a wipe of browser storage cannot reset it. The 24-hour trigger and the "last backup" time read only this install's files; the restore list and the empty-library offer read every install's.
 - Triggers:
   - At startup, after the bundled worlds have loaded, when the newest listed backup is over 24 hours old or none exists.
   - After a library write: a backup runs once 10 minutes pass with no further write, or once the oldest unsaved change is 60 minutes old, whichever comes first. At most one backup runs per hour.
 - **Library-write signal:** the write chokepoints raise it: the save record helpers, the world library writes, the library store, profile merge, and the restore. The restore runs in a worker, so the signal travels over a `BroadcastChannel`.
-- **Rotation:** write the new backup under a temporary name, rename it when complete, then delete the oldest of this install's backups beyond the setting. One pass deletes at most one file, so a reset count trims slowly. Lowering the slider trims to the new count at once. A failed write deletes nothing.
+- **Rotation:** write the new backup under a temporary name, rename it when complete, then delete the oldest of this install's backups beyond the setting. The pass after a write deletes at most one file, so a count reset by a wipe never deletes a run of backups. A failed write deletes nothing.
+- **Lowering the count:** the excess is deleted when Settings closes, and only when the player lowered the count during that visit. Until then a warning beside the slider says what will go, as Autosaves Kept does. Closing Settings with an untouched count deletes nothing. Off stops new backups and deletes nothing.
+- **Raising from Off:** the 24-hour check runs when Settings closes.
 - **Hold:** one held backup at most. When the app starts with nothing to write and this install has backups, the newest is held. When a backup skips unreadable rows, the newest earlier backup is held. A held file is never rotated out. It is released when the player restores from any backup, and replaced by the next hold. The hold's file name is kept beside the backups, not in browser storage.
 - No backup starts while Backup & Restore is restoring, and rotation never deletes the file a restore is reading.
 - Stale temp files of this install are deleted at startup. The listing ignores temp names.
-- **Failure:** the module records the last success and the last error. It shows one toast at the first failure of any streak, including before any success, and no more until a backup succeeds. A missing or denied Documents folder is an ordinary failure.
+- **Failure:** the module records the last success and the last error. It shows one toast at the first failure of any streak, including before any success, and no more until a backup succeeds. The last error is kept in browser storage, so a restart does not toast again. A missing or denied Documents folder is an ordinary failure.
 
 ### Targets
 
@@ -146,7 +148,7 @@ Settled in the grill on 2026-12-20. Q5, Q7, Q14 and Q18 reopened the same day on
 ### Settings > Data
 
 - One setting: the number of auto backups to keep, Off or 1 to 7, default 2. Its default lives in the settings defaults. It is device-local and never exported.
-- The Backup section of the Data tab gets the slider and a status line: the resolved backup folder path, the last backup time and, after a failure, the last error.
+- The Backup section of the Data tab gets the slider and a status line: the resolved backup folder path, the last backup time and, after a failure, the last error. Both show in play too; only the Backup & Restore buttons stay on the main menu. Each platform shows them once its ticket gives them something to drive.
 - On web and on Android 10 and older, the same setting drives the reminder: Off turns it off, any count turns it on.
 
 ### Download reminder (web, Android 10 and older)

@@ -80,12 +80,13 @@ interface Group {
 }
 
 type SelState = Record<BackupCategory, Set<string>>;
-const emptySel = (): SelState => ({ worlds: new Set(), saves: new Set(), entities: new Set(), dictionaries: new Set() });
+const emptySel = (): SelState => ({ worlds: new Set(), saves: new Set(), entities: new Set(), dictionaries: new Set(), avatars: new Set() });
 const emptyFlags = (): Record<BackupCategory, boolean> => ({
   worlds: false,
   saves: false,
   entities: false,
   dictionaries: false,
+  avatars: false,
 });
 
 /** Grouped checklist: each category is a header with a (tri-state) select-all toggle over its child items;
@@ -190,7 +191,7 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 }
 
 /**
- * Backup & Restore. Backup picks the worlds, saves, entities and dictionaries to save to a file. Restore
+ * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries and Avatars to save to a file. Restore
  * reads the file `start` carries, then picks what to bring back; each group's Overwrite existing governs
  * its stored items.
  */
@@ -241,7 +242,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
         for (const c of BACKUP_CATEGORIES) sel[c] = new Set(list[c].filter((i) => !i.blocked).map((i) => i.id));
         setExportSel(sel);
       })
-      .catch(() => live && setItems({ worlds: [], saves: [], entities: [], dictionaries: [] }));
+      .catch(() => live && setItems({ worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] }));
     return () => {
       live = false;
     };

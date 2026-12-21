@@ -57,7 +57,7 @@ describe('parseWorld', () => {
   });
 
   it('refuses a backup by name, which the import words as a pointer to Restore', async () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
     const error: unknown = await Promise.resolve(runJsonFileOp({ op: 'parseWorld', file: fileOf(JSON.stringify(backup)) })).catch((e: unknown) => e);
     expect((error as Error).name).toBe(BACKUP_FILE_ERROR);
     // A worker's reply keeps only the name, so the cause reads it from a plain Error.

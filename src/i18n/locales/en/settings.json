@@ -577,7 +577,7 @@
     "backupRestore": {
       "label": "Backup & Restore",
       "description": "Saves your data to a file, or restores it from one",
-      "info": "A backup holds your worlds, saves, library entities and library dictionaries. Make one before you update the app or move to a new device."
+      "info": "A backup holds your worlds, saves, library entities, library dictionaries and Avatars. Make one before you update the app or move to a new device."
     },
     "authoringTour": {
       "label": "Authoring Tour",

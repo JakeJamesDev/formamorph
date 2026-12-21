@@ -1,7 +1,8 @@
 // Must load before importing anything that opens IndexedDB.
 import 'fake-indexeddb/auto';
+import { randomBytes } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Stands in for the catalog, which the worker never starts and the build must never read. */
 const catalog = vi.hoisted(() => ({ t: vi.fn(() => '') }));
@@ -17,8 +18,8 @@ import type { SaveRecord } from '@/types';
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 
-async function seedEntities(records: { id: string; [key: string]: unknown }[]) {
-  const target = STORE_TARGETS.entities;
+async function seedStore(category: 'entities' | 'avatars', records: { id: string; [key: string]: unknown }[]) {
+  const target = STORE_TARGETS[category];
   const db = await target.open();
   const clear = db.transaction([target.store], 'readwrite');
   clear.objectStore(target.store).clear();
@@ -26,6 +27,8 @@ async function seedEntities(records: { id: string; [key: string]: unknown }[]) {
   await target.write(db, records);
   db.close();
 }
+
+const seedEntities = (records: { id: string; [key: string]: unknown }[]) => seedStore('entities', records);
 
 /** A sink that keeps its bytes and records how it ended. */
 function collector(onWrite: () => unknown = () => {}) {
@@ -64,7 +67,7 @@ describe('writeBackup', () => {
     expect(end).toEqual({ closed: true, aborted: undefined });
     expect(text()).toBe(JSON.stringify({
       formamorphBackup: 1, appVersion: __APP_VERSION__, exportedAt: EXPORTED_AT,
-      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [] },
+      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [] },
     }));
   });
 
@@ -184,6 +187,70 @@ describe('writeBackup', () => {
     open.mockRestore();
 
     expect(end).toEqual({ closed: false, aborted: lost });
+  });
+});
+
+describe('an Avatar in the backup', () => {
+  const MB = 2 ** 20;
+  const avatar = (id: string, size: number) => ({ id, name: id, data: { type: 'model/vrm', blob: new Blob([new Uint8Array(size)]) } });
+  const idsIn = (text: string) => (JSON.parse(text) as { data: { avatars: { id: string }[] } }).data.avatars.map((r) => r.id);
+
+  /** Lose the bytes of the stored file that is `size` long, from `from` on, as a file cut or gone from disk does. */
+  const lose = (size: number, from: number) => {
+    const slice = Blob.prototype.slice;
+    return vi.spyOn(Blob.prototype, 'slice').mockImplementation(function (this: Blob, start = 0, end) {
+      const part = slice.call(this, start, end);
+      if (this.size === size && start >= from) {
+        part.arrayBuffer = () => Promise.reject(new DOMException('The file could not be read', 'NotReadableError'));
+      }
+      return part;
+    });
+  };
+
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is skipped when its file can’t be read at all, and the others stay', async () => {
+    await seedStore('avatars', [avatar('a1', 10), avatar('lost', 11), avatar('a2', 12)]);
+    lose(11, 0);
+    const { sink, end, text } = collector();
+
+    await writeBackup({ avatars: new Set(['lost', 'a1', 'a2']) }, EXPORTED_AT, sink);
+
+    expect(end.closed).toBe(true);
+    expect(idsIn(text())).toEqual(['a1', 'a2']);
+  });
+
+  it('fails the backup when its file stops reading partway', async () => {
+    await seedStore('avatars', [avatar('a1', 10), avatar('cut', 3 * MB)]);
+    lose(3 * MB, 1);
+    const { sink, end } = collector();
+
+    await expect(writeBackup({ avatars: new Set(['a1', 'cut']) }, EXPORTED_AT, sink)).rejects.toThrow('The file could not be read');
+
+    expect(end).toEqual({ closed: false, aborted: expect.objectContaining({ name: 'NotReadableError' }) });
+  });
+
+  it('is read no further while the sink is still busy', async () => {
+    // Random, so gzip can't shrink it and its bytes reach the sink while the file is read.
+    const bytes = randomBytes(24 * MB);
+    await seedStore('avatars', [{ id: 'large', data: { type: 'model/vrm', blob: new Blob([bytes]) } }]);
+    const slice = vi.spyOn(Blob.prototype, 'slice');
+    const full = new DOMException('Disk full', 'QuotaExceededError');
+    let fail: () => void = () => {};
+    const busy = new Promise<void>((_, reject) => { fail = () => reject(full); });
+    let reached: () => void = () => {};
+    const firstWrite = new Promise<void>((resolve) => { reached = resolve; });
+    const { sink } = collector(() => { reached(); return busy; });
+
+    const done = writeBackup({ avatars: new Set(['large']) }, EXPORTED_AT, sink);
+    await firstWrite;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const read = slice.mock.results.reduce((sum, { value }) => sum + (value as Blob).size, 0);
+    fail();
+    await expect(done).rejects.toBe(full);
+
+    expect(read).toBeGreaterThan(0);
+    expect(read).toBeLessThan(bytes.length / 4);
   });
 });
 

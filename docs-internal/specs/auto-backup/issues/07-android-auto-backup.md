@@ -14,5 +14,10 @@ Model rationale: Default rule: a second backup target behind the port ticket 03 
 - [ ] Android 10 and older (API 29 and below) use app storage as the final folder.
 - [ ] The target reports which kind of folder it uses, so ticket 08 can show the reminder on Android 10 and older.
 - [ ] Mocked-plugin tests: chunking, cache-then-copy, and the API 29 fallback.
+- [ ] Settings > Data shows the slider and status line on Android; ticket 03 shows them on desktop only.
 
 For you: on an Android 11+ device, write a backup, uninstall, reinstall, and restore it through the picker. On an Android 10 device, check the backup lands in app storage.
+
+## From Ticket 01 (954690d94a)
+
+- `stageFile` in the shared download module writes a Blob to the cache in 3 MB chunks. It is private to that module and needs the whole Blob; this target receives stream chunks. Share the append step instead of copying it.

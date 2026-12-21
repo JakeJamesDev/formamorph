@@ -47,6 +47,10 @@ export const bundledAvatarsFor = (avatarSet: string): readonly BundledAvatar[] =
 
 export let BUNDLED_AVATARS = bundledAvatarsFor(__AVATAR_SET__);
 
+/** Whether `id` is the seeded copy of an Avatar this build holds, under its current id or its old one. */
+export const isBundledAvatar = (id: string): boolean =>
+  BUNDLED_AVATARS.some((avatar) => avatar.id === (id === LEGACY_DEFAULT_AVATAR_ID ? DEFAULT_AVATAR_ID : id));
+
 /** DEV only: the dev router's `avatars=…` routes switch a dev build to another Avatar set. A production build
  *  strips the body, so the set stays the one the build was made with. */
 export function setDevAvatarSet(avatarSet: string): void {

@@ -157,7 +157,7 @@ describe('parseDictionaryImport', () => {
   });
 
   it('points a backup to Restore', () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
     expect(() => parseDictionaryImport(backup)).toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
   });
 

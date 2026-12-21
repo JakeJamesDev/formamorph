@@ -15,5 +15,6 @@ Model rationale: Judgment: the download reminder is new player-facing copy.
 - [ ] The reminder has a button that opens Backup & Restore and a dismiss that snoozes it 7 days.
 - [ ] RTL tests with a fake clock: first-launch anchor, snooze, Off, empty library.
 - [ ] A dev-route entry opens the reminder.
+- [ ] Settings > Data shows the slider on web, where it drives only the reminder; its hint there says so.
 
 For you: read the reminder copy in both themes.

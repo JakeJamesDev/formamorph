@@ -14,3 +14,7 @@ Model rationale: Default rule: rotation exception and a row count with every rul
 - [ ] Hold: when the app starts with nothing to write and this install has backups, the newest is held. When a backup skips rows, the newest earlier backup is held.
 - [ ] A held file is never rotated out. It is released when the player restores from any backup and replaced by the next hold. The hold's file name is kept beside the backups, not in browser storage.
 - [ ] Module tests with a fake target: both hold cases, release on restore, replacement, and a skipped-row backup reported as a failure.
+
+## From Ticket 01 (954690d94a)
+
+- `getReadable` returns null for an unreadable row, undefined for a missing one, and rejects when the store itself fails. Count the nulls in `categoryJson`.

@@ -67,6 +67,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Drag the Location tab's map with any mouse button to see places outside it.** On a touch screen, use two fingers. One finger still scrolls the tab. **Recenter Map** brings the map back.
   - **Backups:**
     - **Backups now save as a smaller `.json.gz` file, and backing up a large library uses far less memory.** Restore still reads your older `.json` backups. Older versions of Formamorph can't read the new file.
+    - **Backups now hold the Avatars you added, and a restore gives your entities their Avatars back.** Avatars that come with the app stay out. A backup with Avatars in it is larger.
   - **In the World Editor, Quote Color now opens a grid of color dots, so authors compare all 32 at once.** A sample quote takes the color you point at. Arrow keys move through the grid.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
