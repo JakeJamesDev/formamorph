@@ -108,6 +108,16 @@ export function embedEntityCard(webpBytes: Uint8Array, json: string, dims: { w: 
   return buildWebp([{ fourCC: 'VP8X', data: makeVp8x(flags, dims.w, dims.h) }, ...kept, xmpChunk]);
 }
 
+/** A comparison key from the WebP's picture chunks alone, ignoring any embedded card; null for non-WebP. */
+export function webpPictureKey(webpBytes: Uint8Array): string | null {
+  const chunks = parseChunks(webpBytes);
+  if (!chunks) return null;
+  return chunks
+    .filter((c) => c.fourCC !== 'VP8X' && c.fourCC !== XMP_FOURCC)
+    .map((c) => `${c.fourCC}:${Array.from(c.data).join(',')}`)
+    .join(';');
+}
+
 /** The JSON string embedded by `embedEntityCard`, or null when the file is not a WebP card / carries no chunk. */
 export function readEntityCard(bytes: Uint8Array): string | null {
   const chunks = parseChunks(bytes);

@@ -105,7 +105,10 @@ Derived while writing and reviewing this spec. The user saw these and approved t
 - A file is compared with the held item in the form that item would export. Placeholders, shared placeholders and blueprints count, although the comparison for world copies leaves them out.
 - For entities, opening ids do not count. A picture is compared without the card's embedded data. A portrait the export generated counts as no portrait. An Avatar is compared by its file hash.
 - Fields a card cannot carry are left out. The comparison and the replacement (D6) read one shared list of them.
-- A replacement from a card keeps the held id of each matching opening, because Routine Conditions can name it.
+- A replacement from a card keeps the held id of each matching opening, because Routine Conditions can name it. An opening matches by the id the card carries. An opening still unmatched then matches by identical content. Each held opening matches once. (Ruling from ticket 01.)
+- A replacement follows the same portrait rule as the comparison: when the file's portrait is generated art, the replaced item has no portrait. The app detects that art from the file's own source ids, name and placeholders. When it is not sure, the picture is a real portrait. A new import keeps the art, as today. (Ruling from ticket 01.)
+- Ticket 01 compares an Avatar as it is stored, so a listing with a carried Avatar reads as "different" until ticket 02. Ticket 02 builds the comparison by file hash for listings, and ticket 03 uses it for cards.
+- Ticket 01 fixes the single-file path only. A batch still loses fields until ticket 04. The module's commit calls the ticket 01 merge for every card.
 
 **"From a file, not edited since" (Q12).** No new field is needed. The copy has the edited mark, and its edit stamp equals its download stamp. A later editor save moves only the edit stamp. A listing download can write equal stamps too, so the edited mark must be checked as well.
 

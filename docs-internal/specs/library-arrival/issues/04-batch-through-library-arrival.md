@@ -11,7 +11,7 @@ Model rationale: No named risk, and the player text below is approved. The exist
 - [ ] The failing test comes first for spec problems 1 (a kept file counts as imported) and 4 (an own unpublished item is duplicated).
 - [ ] The imported count holds only files that were stored. Files with the same content have their own count and are not a warning.
 - [ ] A copy with changes, and the player's own item, stay. The summary names the file and gives the reason.
-- [ ] An unedited copy is replaced, and Check for Updates offers the change to linked worlds.
+- [ ] An unedited copy is replaced and keeps the fields a card cannot carry, and Check for Updates offers the change to linked worlds.
 - [ ] Version 2 of a file pack replaces version 1 when nothing was edited in between. After an editor save, that copy is kept.
 - [ ] Two files for one listing in one batch: the first is stored, the second is kept back and named. When their content is the same, the second counts as already in the library.
 - [ ] A credits-only difference updates an unedited copy's credits. It leaves an edited copy alone and counts the file as already in the library.

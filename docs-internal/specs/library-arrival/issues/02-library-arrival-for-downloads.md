@@ -16,7 +16,7 @@ Model rationale: Named risk: concurrency. The held item can change between the v
 - [ ] Every content replacement gives the item a new revision, so Check for Updates offers it to linked worlds. A download of the same content renews the listing stamps and keeps the revision.
 - [ ] A listing download replaces an unedited copy this app cannot read, and the copy opens. An edited one is refused.
 - [ ] A required item or an add-on whose copy is edited follows that copy and asks nothing.
-- [ ] The Avatar is adopted only in commit.
+- [ ] The Avatar is adopted only in commit. Before that, a carried Avatar compares with the held one by its file hash, so a repeat download of an entity with an Avatar is "same". This ticket owns that hash comparison, and 03 reuses it for cards.
 - [ ] One table of tests crosses the listing origin with every held state, for both kinds, on the real storage services. The current tests of the old store function move there.
 - [ ] Avatars, presets and Mascots download as before. Their tests pass unchanged.
 - [ ] The direct download hook keeps no store rules of its own for entities and dictionaries. The old store function stays only for file imports, until 04.

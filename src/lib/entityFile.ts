@@ -192,6 +192,11 @@ export const adoptCardVrm = (entity: Entity, fields: CardVrmFields): Promise<Ent
  * the gallery holds only the carried extras. Rejects world/save/dictionary payloads with a targeted message.
  */
 export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
+  return parseEntityCard(raw, pixels).entity;
+}
+
+/** {@link parseEntityCardData}, with the fresh id each of the card's opening ids became. */
+function parseEntityCard(raw: unknown, pixels?: Base64Data): { entity: Entity; openingIds: ReadonlyMap<string, string> } {
   if (!raw || typeof raw !== 'object') throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notEntityCard));
   const kind = (raw as Record<string, unknown>).formamorphKind;
   if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.worldFile));
@@ -223,7 +228,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
       .filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])))
     : undefined;
   const { carried, ids: openingIds } = remintOpeningIds({ openings, openingWeights: weights });
-  return withSelfOpeningIds({
+  const entity = withSelfOpeningIds({
     id: randomUUID(),
     name: typeof obj.name === 'string' && obj.name ? obj.name : i18n.t(($) => $.game.entityFile.importedCharacter),
     ...(aliases.length ? { aliases } : {}),
@@ -249,6 +254,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     ...cardOwnedTraits(obj),
     ...cardOwnedStats(obj),
   }, openingIds);
+  return { entity, openingIds };
 }
 
 /** The entity with each Opening Condition on its own Openings following their fresh ids. */
@@ -536,6 +542,18 @@ function cardOpening(raw: unknown): Opening[] {
   }];
 }
 
+/** A portrait as the pixels a card carries: downloaded, and in WebP. */
+export async function asCardPixels(picture: string): Promise<string> {
+  // A card is its pixels, so a linked portrait has to be downloaded here. Deliberately not falling back to
+  // the generated placeholder: shipping a card with the wrong face is worse than a failure the author can act on.
+  let imageUrl = isRemoteImage(picture) ? await fetchAsDataUrl(picture, IMAGE_CAPS.entity) : picture;
+  // Force WebP even if it comes out larger than the source: the card embeds its metadata in a WebP chunk, so
+  // a PNG/JPEG portrait (which the size-optimizing path would keep for an already-small image) is unusable.
+  if (dataUrlMime(imageUrl) !== 'image/webp') imageUrl = await optimizeToWebpDataUrl(imageUrl, IMAGE_CAPS.entity);
+  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error(i18n.t(($) => $.shared.entityFile.portraitNotWebp));
+  return imageUrl;
+}
+
 /**
  * Encode an entity as a shareable WebP character card: its portrait carrying the text fields in a metadata chunk.
  * Entities without a portrait get Morph art so export always yields a valid image. The card carries the picked
@@ -552,13 +570,7 @@ export async function exportEntityCard(
     entity.name,
     available ?? carriedPlaceholders(entity),
   );
-  // A card is its pixels, so a linked portrait has to be downloaded here. Deliberately not falling back to
-  // the generated placeholder: shipping a card with the wrong face is worse than a failure the author can act on.
-  if (isRemoteImage(imageUrl)) imageUrl = await fetchAsDataUrl(imageUrl, IMAGE_CAPS.entity);
-  // Force WebP even if it comes out larger than the source: the card embeds its metadata in a WebP chunk, so
-  // a PNG/JPEG portrait (which the size-optimizing path would keep for an already-small image) is unusable.
-  if (dataUrlMime(imageUrl) !== 'image/webp') imageUrl = await optimizeToWebpDataUrl(imageUrl, IMAGE_CAPS.entity);
-  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error(i18n.t(($) => $.shared.entityFile.portraitNotWebp));
+  imageUrl = await asCardPixels(imageUrl);
   const { w, h } = await measureDataUrl(imageUrl);
   const bytes = new Uint8Array(await (await fetch(imageUrl)).arrayBuffer());
   const card = embedEntityCard(bytes, JSON.stringify(buildEntityCardData(await withCarriedVrm(entity, vrmStore), available, links, libraryDetails, world, media)), { w, h });
@@ -596,6 +608,8 @@ export async function importCharacterFile(
   entity: Entity; book: Dictionary | null; links: ComponentFileLinks; libraryDetails?: LibraryDetails; vrm?: CardVrmFields;
   /** What the card lost; `bookReport` is what its book lost. */
   report: ImportReport; bookReport: ImportReport;
+  /** A Formamorph card's opening ids, each mapped to the fresh id the entity holds. */
+  openingIds?: ReadonlyMap<string, string>;
 }> {
   if (file.type === 'application/json' || /\.json$/i.test(file.name)) {
     const text = await file.text();
@@ -613,10 +627,10 @@ export async function importCharacterFile(
     } catch {
       throw new WrittenImportError(i18n.t(($) => $.game.entityFile.cardCorrupted));
     }
-    const parsed = parseEntityCardData(raw, bytesToDataUrl(bytes, 'image/webp'));
+    const { entity: parsed, openingIds } = parseEntityCard(raw, bytesToDataUrl(bytes, 'image/webp'));
     const read = {
       book: null, links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw),
-      report: emptyImportReport(), bookReport: emptyImportReport(),
+      report: emptyImportReport(), bookReport: emptyImportReport(), openingIds,
     };
     return deferVrm
       ? { entity: parsed, vrm: cardVrmFields(raw), ...read }

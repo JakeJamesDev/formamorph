@@ -7,6 +7,7 @@ import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import { ImportComponentModal } from '@/components/modals/ImportComponentModal';
 import { addCopyToStoredWorld, storedWorldReferences } from '@/lib/addToStoredWorld';
 import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
+import type { CardArrival } from '@/lib/arrivalContent';
 import { associationRows, heldLibraryItem, type AssociationRow } from '@/lib/componentImport';
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
@@ -118,12 +119,13 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
   /** Review one component file. */
   const reviewFile = useCallback(async (
     kind: LibraryKind, content: LinkableContent, links: ComponentFileLinks, libraryDetails?: LibraryDetails,
+    card?: Omit<CardArrival, 'links'>,
   ) => {
     const library = await libraryItems(kind).catch(() => []);
     const item = heldLibraryItem(links.source, library);
     if (item) {
       // Not a new component: the player already holds its source, so this is a revision of it.
-      await reviewImportedFile(kind, item.id, content, libraryDetails);
+      await reviewImportedFile(kind, item.id, content, { links, ...card }, libraryDetails);
       onImported(kind);
       return;
     }

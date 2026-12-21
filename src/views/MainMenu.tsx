@@ -91,6 +91,7 @@ import { WhatsNewVersionButton } from '@/components/whatsNew/WhatsNewVersionButt
 import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
 import { importCharacterFile } from '@/lib/entityFile';
+import { hasGeneratedArt } from '@/lib/arrivalContent';
 import { withCarriedVrm } from '@/lib/entityVrmCarry';
 import { importedDefaultPersona, isJsonFile, isStPersonaBackupFile, readStPersonaFiles, stPersonaReport } from '@/lib/stPersonaImport';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
@@ -873,9 +874,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     // A lone card that carries relationships is reviewed. Its portrait still goes through the downscale
     // offer first, so the review stores the same picture an ordinary import would.
     if (parsed.length === 1 && !skipped.length && hasComponentLinks(parsed[0].links)) {
+      // Read before a downscale, which changes the pixels the art is matched by.
+      const artPortrait = await hasGeneratedArt(parsed[0].entity, parsed[0].links);
       const mode = await promptImagesBatch(embeddedImageFiles(parsed[0].entity), IMAGE_CAPS.entity);
       const record = await applyEntityImagesOptimize(parsed[0].entity, mode, () => {});
-      await reviewComponentFile('entity', record, parsed[0].links, parsed[0].libraryDetails);
+      await reviewComponentFile('entity', record, parsed[0].links, parsed[0].libraryDetails, { openingIds: parsed[0].openingIds, artPortrait });
       return;
     }
 

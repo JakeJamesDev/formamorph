@@ -133,7 +133,7 @@ export function dropLibraryLink<T extends LinkableContent>(item: T): T {
 }
 
 /** Sort an object's keys so two equal payloads serialize identically whatever order they were built in. */
-const stable = (value: unknown): unknown => {
+export const stable = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(stable);
   if (value === null || typeof value !== 'object') return value;
   const entries = Object.entries(value as Record<string, unknown>)

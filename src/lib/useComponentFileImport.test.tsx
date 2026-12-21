@@ -185,6 +185,70 @@ describe('useComponentFileImport', () => {
     expect(await libraryItems('entity')).toHaveLength(1);
   });
 
+  const routines = [{ id: 'r1', name: 'Routine 1', starts: [{ id: 's1', place: 'loc-1', weight: 1, schedule: [] }] }];
+  const holdWren = (over: Partial<Entity>) => EntityStorageService.storeEntity({
+    id: 'lib-1',
+    name: 'Wren',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    data: { id: 'lib-1', name: 'Wren', aiDescription: 'What the library holds.', ...over },
+    sourceId: 'listing-e',
+  });
+
+  it('keeps the fields a card cannot carry, in the library and in the linked copy', async () => {
+    await holdWren({ kind: 'unique', routines, strangerName: 'A woman', locationRefs: [{ id: 'loc-1', name: 'Dock' }] });
+    await storeWorld('w-1', 'Sedge Landing');
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({
+      ...data,
+      locations: [{ id: 'loc-1', name: 'Dock' }],
+      entities: [{ id: 'copy', name: 'Wren', kind: 'unique', link: { libraryId: 'lib-1', sourceRevision: 'old', connections: { 'loc-1': 'loc-1' } } }],
+    }));
+    await open({ source: { sourceId: 'listing-e', sourceName: 'Wren' } });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply Updates' }));
+
+    await waitFor(async () => expect(await EntityStorageService.getEntityData('lib-1'))
+      .toMatchObject({ aiDescription: 'From the file.' }));
+    expect(await EntityStorageService.getEntityData('lib-1')).toMatchObject({ kind: 'unique', routines, strangerName: 'A woman' });
+    await waitFor(async () => {
+      const stored = await WorldStorageService.getWorldData('w-1') as { entities: Entity[] };
+      expect(stored.entities[0].aiDescription).toBe('From the file.');
+      expect(stored.entities[0].routines?.[0].starts).toMatchObject([{ place: 'loc-1' }]);
+    });
+  });
+
+  it('writes a credits change without dropping what the card cannot carry', async () => {
+    await holdWren({ aiDescription: 'From the file.', strangerName: 'A woman' });
+    const { result } = renderHook(() => useComponentFileImport({ onFindWorld: vi.fn(), onImported: vi.fn() }));
+
+    await act(async () => { await result.current.reviewFile('entity', card, { source: { sourceId: 'listing-e' } }, { author: 'Fen Writer' }); });
+
+    expect((await EntityStorageService.getEntityMetadata()).find((row) => row.id === 'lib-1')?.author).toBe('Fen Writer');
+    expect(await EntityStorageService.getEntityData('lib-1')).toMatchObject({ strangerName: 'A woman' });
+  });
+
+  it('refuses to replace an item it cannot read', async () => {
+    await holdWren({ strangerName: 'A woman' });
+    vi.spyOn(EntityStorageService, 'getEntityData').mockRejectedValueOnce(new Error('blocked'));
+    const { result } = renderHook(() => useComponentFileImport({ onFindWorld: vi.fn(), onImported: vi.fn() }));
+
+    await expect(result.current.reviewFile('entity', card, { source: { sourceId: 'listing-e' } })).rejects.toThrow();
+
+    expect(await EntityStorageService.getEntityData('lib-1')).toMatchObject({ strangerName: 'A woman' });
+  });
+
+  it('reads a placeholder value change as different content', async () => {
+    const placeholders = (text: string) => [{ id: 'p1', name: 'mood', values: [{ id: 'v1', text }] }];
+    await holdWren({ aiDescription: '{{ph:p1:world:x1}}', placeholders: placeholders('calm') });
+    await storeWorld('w-1', 'Sedge Landing');
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({
+      ...data, entities: [{ id: 'copy', name: 'Wren', link: { libraryId: 'lib-1', sourceRevision: 'old' } }],
+    }));
+
+    await open({ source: { sourceId: 'listing-e' } }, { ...card, aiDescription: '{{ph:p1:world:x1}}', placeholders: placeholders('furious') });
+
+    expect(await screen.findByText('Update Available')).toBeInTheDocument();
+  });
+
   it('applies an imported revision to the library item and to the world that answered Update', async () => {
     await EntityStorageService.storeEntity({
       id: 'lib-1',

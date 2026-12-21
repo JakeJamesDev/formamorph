@@ -17,7 +17,7 @@ Model rationale: No named risk: 02 settles the concurrency, and the player text 
 - [ ] With worlds using the copy, only the update review opens, and it shows the extra line when the copy is edited. Its Retry after a partial failure succeeds and writes one revision.
 - [ ] A credits-only difference updates the credits. The edited mark and the revision do not change.
 - [ ] A file never replaces a copy this app cannot read. The app refuses it.
-- [ ] A card's Avatar compares by its file hash, and an exported entity with an Avatar comes back as "same". Cancel leaves no Avatar in the library.
+- [ ] A card's Avatar compares by its file hash, through the comparison from 02, and an exported entity with an Avatar comes back as "same". Cancel leaves no Avatar in the library.
 - [ ] The test table from 02 gains the file origin for both kinds.
 - [ ] Frames of the question and of the review with the extra line: `.scratch/frames/replace-question.png` and `.scratch/frames/review-edited.png`, dark theme, 1280 wide.
 - [ ] A changelog fragment covers the new question.

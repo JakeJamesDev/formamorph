@@ -8,10 +8,10 @@ import type { UpdateRow } from '@/lib/componentUpdates';
 import {
   libraryItemData, libraryItems, replaceLibraryItemContent, type LibraryKind,
 } from '@/lib/librarySources';
-import { contentMatchesSource, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
+import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import type { LibraryDetails } from '@/types';
 import { libraryItemDetails } from '@/lib/librarySources';
-import { loadMediaLookup } from '@/lib/libraryMedia';
+import { mergeCardIntoHeld, sameArrivingContent, type CardArrival } from '@/lib/arrivalContent';
 
 /** One review in progress: the item checked, its content, and the worlds behind it. */
 interface Review {
@@ -61,26 +61,27 @@ export function useComponentUpdates(live?: LiveWorld[]) {
    *
    * The file is the incoming revision: nothing is written until Apply Updates, which saves it to the
    * library item and then runs each world's answer. A file that matches the item changes nothing, and a
-   * file no world holds a copy of is simply saved.
+   * file no world holds a copy of is simply saved. An entity keeps the held values of the fields a card
+   * cannot carry.
    *
    * @param kind - Which library the item is in
    * @param libraryId - The library item the file's source names here
    * @param content - The file's content
+   * @param arrival - What the file says about where it came from
    */
   const reviewImportedFile = useCallback(async (
-    kind: LibraryKind, libraryId: string, content: LinkableContent, libraryDetails?: LibraryDetails,
+    kind: LibraryKind, libraryId: string, content: LinkableContent, arrival: CardArrival, libraryDetails?: LibraryDetails,
   ) => {
     const item = (await libraryItems(kind)).find((row) => row.id === libraryId);
-    if (!item) throw new Error(i18n.t(($) => $.game.useComponentUpdates.fileSourceDeleted));
+    // Without the held content the file would replace fields it cannot carry.
+    const held = item && await libraryItemData(kind, libraryId);
+    if (!item || !held) throw new Error(i18n.t(($) => $.game.useComponentUpdates.fileSourceDeleted));
 
-    const held = await libraryItemData(kind, libraryId);
     const existingDetails = libraryDetails ? await libraryItemDetails(kind, libraryId) : undefined;
     const details = libraryDetails ? { ...existingDetails, ...libraryDetails } : undefined;
-    // Images compare by file and rule, never by name (Q30).
-    const media = held && await loadMediaLookup([content, held].flatMap((side) => ('entries' in side ? [] : [side])), undefined);
-    if (held && contentMatchesSource(content, held, undefined, undefined, undefined, media || undefined)) {
+    if (await sameArrivingContent(content, held, { kind: 'file', ...arrival })) {
       if (details && JSON.stringify(details) !== JSON.stringify(existingDetails)) {
-        await replaceLibraryItemContent(kind, libraryId, content, new Date().toISOString(), details);
+        await replaceLibraryItemContent(kind, libraryId, held, new Date().toISOString(), details);
         toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: item.name }));
         return;
       }
@@ -88,9 +89,13 @@ export function useComponentUpdates(live?: LiveWorld[]) {
       return;
     }
 
+    // The worlds get this too, so their copies keep what the card cannot carry.
+    const replacement = !('entries' in held) && !('entries' in content)
+      ? await mergeCardIntoHeld(content, held, arrival)
+      : content;
     // One marker for the whole review, so a retry writes the same revision rather than a second one.
     const revision = new Date().toISOString();
-    const commit = () => replaceLibraryItemContent(kind, libraryId, content, revision, details);
+    const commit = () => replaceLibraryItemContent(kind, libraryId, replacement, revision, details);
     const source: LibrarySource = { ...item, revision };
     const rows = await affectedCopies(source, liveRef.current);
     if (!rows.length) {
@@ -101,7 +106,7 @@ export function useComponentUpdates(live?: LiveWorld[]) {
 
     setReview({
       source,
-      sourceData: content,
+      sourceData: replacement,
       rows,
       incoming: {
         label: i18n.t(($) => $.game.useComponentUpdates.incomingLabel),
