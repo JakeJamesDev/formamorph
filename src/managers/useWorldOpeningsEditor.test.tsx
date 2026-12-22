@@ -361,7 +361,7 @@ describe("a location's or entity's openings", () => {
   it('says in words, not color alone, that an entity is at no starting location', async () => {
     const user = open();
     await select(user, 'Hermit');
-    expect(detail().getByText("Isn't at any starting location, so its openings never come up")).toBeInTheDocument();
+    expect(detail().getByText("Isn't at any starting location when its openings start, so they never come up")).toBeInTheDocument();
     await select(user, 'Guide');
     expect(detail().queryByText(/never come up/)).not.toBeInTheDocument();
   });

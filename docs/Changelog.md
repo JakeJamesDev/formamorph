@@ -49,6 +49,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
   - **Openings:**
     - **A new game now places entities by the hour the story starts at, not 8 AM.** A page-one regenerate places them again. In worlds that start at another hour, some openings will start to draw and others will stop.
+    - **The No Starting Location badge and opening chances now follow entity schedules at each opening's start time.** An entity that only visits a starting location at night counts for Night openings, not Morning ones.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.

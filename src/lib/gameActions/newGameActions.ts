@@ -5,7 +5,6 @@ import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey } from '@/lib/draw
 import { NO_ENTITY_OFFER } from '@/lib/entityFollowing';
 import { positionsIn } from '@/lib/entityPlaces';
 import { positionedCast } from '@/lib/entityPresence';
-import { storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
@@ -14,7 +13,7 @@ import { drawNewGameOpening, newGamePool, readsDrawnOpening, rowPasses, startsBy
 import type { NewGamePicks } from '@/lib/newGamePicks';
 import { heldDefaults, playerSwitches, type PlayerSwitch } from '@/lib/openingSwitches';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
-import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
+import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startMinute, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
 import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
 import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
@@ -195,8 +194,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     return startsByRead(overview, conditioned, (row, isDefault) => {
       const fold = isDefault ? first : foldOf(picks, ids.replay(), row, switches);
       const off = switchedOff(source, personaRef, fold.gate);
-      const { startHour } = startValues(row?.opening, overview);
-      const now = storyMinute(0, startHour === null ? undefined : { startHour });
+      const now = startMinute(row?.opening, overview);
       /** The cast's places with the player at `playerAt`. Every authored entity is placed; Routine gates read the fold. */
       const placedFor = (playerAt: string | undefined) => startPlacement({
         seed, entities: playEntities, locations: gameData.locations, connections: gameData.connections, personaRef,

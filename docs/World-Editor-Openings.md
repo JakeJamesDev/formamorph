@@ -187,13 +187,21 @@ A chance is the share of the whole draw at one starting location. A world with s
 
 A world with one starting location shows chances as at that start. World, location and entity rows add up to 100% together.
 
+An entity's Others opening counts only if the entity can be at the starting location at that opening's [start time](#start-time). The editor checks each [Routine](World-Editor-Entities#routines) and each of its starts that a game can pick:
+
+- A **Wander** row whose list holds the start's location keeps the entity there. Any other **Wander** row counts each location it can pick.
+- A **Patrol** row counts its first stop. An **Away** row counts no location.
+- A start with weight 0 doesn't count while another start in its Routine has weight. A **Generic** entity counts every start.
+- A start with **Follows the Player** counts as at the starting location.
+- **Enabled** and **Requires** don't change anything on this tab.
+
 | The chance shows | Means |
 |---|---|
 | **A percentage** | The row can come up at the start |
 | **0%** | The row has weight 0, or no text |
-| **A dash** | The world has several starts, or the row can't come up at the start |
+| **A dash** | The world has several starts, or the row can't come up there, such as when the entity is elsewhere at the opening's start time |
 
-An entity at no starting location shows a **No Starting Location** badge. A location that isn't a starting location shows it too. Their openings never come up. The **Custom Persona** entity and a **Persona-Only** entity never show this badge. Their Others openings show a **Never Draws** badge: see [Self Openings](#self-openings).
+An entity shows a **No Starting Location** badge when none of its Others openings starts while it can be at a starting location. A location that isn't a starting location shows it too. Their openings never come up. The **Custom Persona** entity and a **Persona-Only** entity never show this badge. Their Others openings show a **Never Draws** badge: see [Self Openings](#self-openings).
 
 With no location marked **Starting Location**, every location counts as one. In a world with no locations, only the world's own openings draw. Other entity groups with Others openings show the **No Starting Location** badge, unless those openings show **Never Draws**.
 

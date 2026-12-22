@@ -10,7 +10,7 @@ import type {
 } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import {
-  idsAt, idsAtAny, namedPlacesOf, positionAmong, positionsIn, presenceIn, samplePlacement, startPlacesOf, type PlacesOf, type PlacesWorld,
+  canStartAt, idsAt, idsAtAny, namedPlacesOf, positionAmong, positionsIn, presenceIn, samplePlacement, startPlacesOf, type PlacesOf, type PlacesWorld,
 } from '@/lib/entityPlaces';
 import { pickMarks, type PickMark } from '@/lib/entityPicking';
 import { presenceLines } from '@/lib/locationPresenceReasons';
@@ -36,7 +36,7 @@ import { sampleStart } from '@/lib/startingLocation';
 import { buildAiContext } from '@/lib/testBench/aiContext';
 import { buildLens, EMPTY_LENS, lensWithPersona } from '@/lib/testBench/lens';
 import { buildOpening, primeOpeningRolls } from '@/lib/testBench/opening';
-import { openingPool, openingsEditorView, type PoolEntry } from '@/lib/openings';
+import { openingPool, openingsEditorView, startMinute, type PoolEntry } from '@/lib/openings';
 import { standaloneStateOf } from '@/lib/openingState';
 import { newGamePool } from '@/lib/newGameOpening';
 import { selectVisitorAdditions } from '@/lib/turnPipeline/narrationReading';
@@ -249,8 +249,11 @@ const READERS: Reader[] = [
   },
   {
     name: 'the Openings tab, with the place as the one start',
-    answer: (place) => ({ cast: CAST, placesOf: (entity) => startPlacesOf(entity, { locations: onlyStart(place) }) }),
-    read: (place) => openingsEditorView({ overview: authoredWorld.worldOverview, entities: withOpenings, locations: onlyStart(place) })
+    answer: (place) => ({
+      cast: CAST,
+      placesOf: (entity) => (canStartAt(entity, { locations: onlyStart(place), connections: CONNECTIONS }, place.id, startMinute(null, authoredWorld.worldOverview)) ? [place.id] : []),
+    }),
+    read: (place) => openingsEditorView({ overview: authoredWorld.worldOverview, entities: withOpenings, locations: onlyStart(place), connections: CONNECTIONS })
       .groups.filter((group) => group.entity && !group.atNoStart).map((group) => group.entity!.id),
   },
   {

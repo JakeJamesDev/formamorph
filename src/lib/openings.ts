@@ -1,14 +1,14 @@
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
-import { daypartAt, daypartStartHour } from '@/lib/gameClock';
+import { daypartAt, daypartStartHour, storyMinute } from '@/lib/gameClock';
 import { authoredStartWeather, fallbackWeather, type ResolvedStart } from '@/lib/weather';
-import { idsAt, idsAtAny, startPlacesOf, type PlacesOf } from '@/lib/entityPlaces';
+import { canStartAt, idsAt, type PlacesOf } from '@/lib/entityPlaces';
 import { playsOnlyWhenPicked } from '@/lib/entityRelationships';
 import { locationRows } from '@/lib/locationTree';
 import { startCandidates } from '@/lib/startingLocation';
 import { randomUUID } from '@/lib/uuid';
 import type { ResolvedPersona } from '@/lib/persona';
-import type { Daypart, WeatherKind, Entity, GameLocation, Opening, OpeningKind, WorldOverview } from '@/types';
+import type { Connection, Daypart, WeatherKind, Entity, GameLocation, Opening, OpeningKind, WorldOverview } from '@/types';
 
 /**
  * Openings: the weighted list a playthrough starts from. Every rule lives here — which rows can be drawn,
@@ -46,6 +46,12 @@ export function startValues(
 ): { startHour: number | null; weather: WeatherKind; startWeatherSet: boolean } {
   const { startHour, weather } = resolveStart(opening, overview);
   return { startHour, weather: weather ?? fallbackWeather(overview?.weather), startWeatherSet: weather !== null };
+}
+
+/** The story minute a game drawn from `opening` starts at. */
+export function startMinute(opening: Opening | null | undefined, overview: Overview): number {
+  const { startHour } = startValues(opening, overview);
+  return storyMinute(0, startHour === null ? undefined : { startHour });
 }
 
 /** Writes the start of `opening` into the game. */
@@ -302,7 +308,8 @@ export interface EditorOpeningGroup {
   rows: EditorOpeningRow[];
   /** The rows include Self rows, and each card sets Others or Self. */
   showSelf: boolean;
-  /** Shows Others rows but stands at, or is, none of the world's starting locations, so they never come up. */
+  /** Shows Others rows that never come up: an entity at no starting location at any such row's start hour, or a
+   *  location that is no starting location. */
   atNoStart: boolean;
 }
 
@@ -324,6 +331,7 @@ export interface OpeningsEditorSources {
   overview: Overview;
   entities: readonly Entity[];
   locations: readonly GameLocation[];
+  connections: readonly Connection[];
 }
 
 /** The owner's shown rows (Self rows only with `showSelf`), each numbered by its place among every row. */
@@ -354,43 +362,48 @@ export function ownerOpeningRows(owner: OpeningOwner, showSelf = canOwnSelfOpeni
  * the location tree's order, then each authored entity that has openings to show, in cast order.
  *
  * Every group shows, with the badge on rows no start reaches. With several starts an Others row has no chance,
- * since no one pool describes it. With a lone start it is the row's share of that start's pool. A Self row's
+ * since no one pool describes it. With a lone start it is the row's share of that start's pool. An entity's Others
+ * row is in a start's pool only where the schedules can put the entity at the row's hour. A Self row's
  * chance is its share of its owner's Self rows either way.
  */
-export function openingsEditorView({ overview, entities, locations }: OpeningsEditorSources): OpeningsEditorView {
+export function openingsEditorView({ overview, entities, locations, connections }: OpeningsEditorSources): OpeningsEditorView {
   const starts = startCandidates(locations);
   const allLocations = starts.length > 1;
   const startId = allLocations ? null : starts[0]?.id ?? null;
   // The cast as play resolves it: never an entity that plays only when picked.
   const cast = entities.filter((e) => !othersNeverDraw(e));
-  // An entity is at a start only where it can begin (Q9).
-  const beginsAt: PlacesOf = (e) => startPlacesOf(e, { locations });
+  const byId = new Map(cast.map((e) => [e.id, e]));
+  const drawsAt = (e: Entity, opening: Opening, place: string | null) =>
+    place !== null && canStartAt(e, { locations, connections }, place, startMinute(opening, overview));
   const poolAt = (startingLocationId: string | null) => openingPool({
     overview,
     entities: cast,
     locations,
     startingLocationId,
-    placesOf: beginsAt,
+    passes: ({ ownerId, opening }) => {
+      const owner = ownerId === null ? null : byId.get(ownerId);
+      return !owner || drawsAt(owner, opening, startingLocationId);
+    },
   });
   const pool = poolAt(startId);
   const chances = poolChances(pool);
   const shares = new Map(pool.map((e, i) => [poolKey(e), chances[i]]));
   const othersChance = (key: string, drawsHere: boolean) => (allLocations || !drawsHere ? null : shares.get(key) ?? 0);
-  const here = new Set(idsAt(startId, entities, beginsAt));
-  const atAnyStart = new Set(idsAtAny(starts.map((l) => l.id), entities, beginsAt));
 
   const entityGroup = (e: Entity): EditorOpeningGroup => {
     const showSelf = canOwnSelfOpenings(e);
     const own = openingChances(e);
     const rows = editorRows(
-      e, (o) => (o.self ? own[o.id] ?? 0 : othersChance(openingKey(e.id, o.id), here.has(e.id))), showSelf,
+      e, (o) => (o.self ? own[o.id] ?? 0 : othersChance(openingKey(e.id, o.id), drawsAt(e, o, startId))), showSelf,
     );
+    const others = rows.filter((r) => !r.opening.self);
     return {
       entity: e,
       name: e.name,
       rows,
       showSelf,
-      atNoStart: !othersNeverDraw(e) && rows.some((r) => !r.opening.self) && !atAnyStart.has(e.id),
+      atNoStart: !othersNeverDraw(e) && others.length > 0
+        && !others.some((r) => starts.some((l) => drawsAt(e, r.opening, l.id))),
     };
   };
 

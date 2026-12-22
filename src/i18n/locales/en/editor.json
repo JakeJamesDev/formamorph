@@ -2565,7 +2565,7 @@
   },
   "useWorldOpeningsEditor": {
     "noStartLocation": "Isn't a starting location, so its openings never come up",
-    "noStartEntity": "Isn't at any starting location, so its openings never come up",
+    "noStartEntity": "Isn't at any starting location when its openings start, so they never come up",
     "thisWorld": "This World",
     "unnamedLocation": "Unnamed Location",
     "unnamedEntity": "Unnamed Entity",

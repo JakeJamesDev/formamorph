@@ -3,17 +3,16 @@ import { hashUnit } from '@/lib/contentHash';
 import { castCourses, withoutRoutinePlace, type RoutinePick } from '@/lib/entityKind';
 import { positionedCast } from '@/lib/entityPresence';
 import { PLAYER_START } from '@/lib/playerStart';
-import { EMPTY_BOOK, type Course, type PositionBook } from '@/lib/positionEngine';
+import { EMPTY_BOOK, rollable, type Course, type PositionBook } from '@/lib/positionEngine';
 import { placeAll, positionWorld } from '@/lib/positionPlay';
 import type { Connection, Entity, EntityStart, GameLocation, PersonaRef } from '@/types';
 
 /** The seed's Start for this Routine, by weight. Without the winner the next best one wins, so no other result moves. */
 function seededStart(starts: readonly EntityStart[], seed: string, entityId: string, routineId: string): EntityStart {
-  const anyWeight = starts.some((s) => s.weight > 0);
-  const scored = starts.map((start) => {
+  const scored = rollable(starts).map((start) => {
     const unit = hashUnit([seed, entityId, routineId, start.id]);
     // The lowest of exponential draws at rate `weight`; with no weight anywhere, every Start counts the same.
-    const score = !anyWeight ? unit : start.weight > 0 ? -Math.log(1 - unit) / start.weight : Infinity;
+    const score = start.weight > 0 ? -Math.log(1 - unit) / start.weight : unit;
     return { start, score };
   });
   return scored.reduce((best, next) => (next.score < best.score ? next : best)).start;

@@ -2518,7 +2518,7 @@
   },
   "useWorldOpeningsEditor": {
     "noStartLocation": "No es un lugar de inicio, así que sus comienzos nunca aparecen",
-    "noStartEntity": "No está en ningún lugar de inicio, así que sus comienzos nunca aparecen",
+    "noStartEntity": "No está en ningún lugar de inicio cuando empiezan sus comienzos, así que nunca aparecen",
     "thisWorld": "Este mundo",
     "unnamedLocation": "Lugar sin nombre",
     "unnamedEntity": "Entidad sin nombre",

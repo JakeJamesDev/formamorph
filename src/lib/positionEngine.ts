@@ -204,6 +204,27 @@ function weighted<T>(items: readonly T[], weight: (item: T) => number, random: (
   return items[last]; // float rounding past the total
 }
 
+/** The items a weighted roll can give: those with weight, or every one when none has any. */
+export function rollable<T extends { weight: number }>(items: readonly T[]): readonly T[] {
+  const weighed = items.filter((item) => item.weight > 0);
+  return weighed.length ? weighed : items;
+}
+
+/** Every place a body on `start` can stand at `now` in a new game that begins at `playerStart`, over every Wander pick.
+ *  A follower stands with the player, so pass a Generic entity's Start without Begins Following. Empty while Away. */
+export function placesAtStart(start: EntityStart, now: number, playerStart: string, graph: PlaceGraph): string[] {
+  if (start.place === PLAYER_START && start.beginsFollowing) return [playerStart];
+  const from = start.place === PLAYER_START ? { ...start, place: playerStart } : start;
+  const row = rowAt(from, now);
+  // Only a row reads the connected places, and the walk that finds them is the costly part.
+  const { action } = liveRow(from, row, row ? connectedPlaces(from.place, graph) : new Set());
+  if (action.kind === "patrol") return [action.stops[0].place];
+  if (action.kind !== "wander") return placesOf(action);
+  // A body whose Start's place is on the list stays there.
+  if (placesOf(action).includes(from.place)) return [from.place];
+  return rollable(action.places).map((p) => p.place);
+}
+
 /** A weighted Wander pick, other than `current` when there is a choice. */
 function pickWander(places: readonly WanderPlace[], current: string | undefined, random: () => number): string {
   const others = places.filter((p) => p.place !== current);

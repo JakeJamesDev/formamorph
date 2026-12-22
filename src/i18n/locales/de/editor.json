@@ -2453,7 +2453,7 @@
   },
   "useWorldOpeningsEditor": {
     "noStartLocation": "Ist kein Startort, daher kommen seine Einstiege nie vor",
-    "noStartEntity": "Ist an keinem Startort, daher kommen ihre Einstiege nie vor",
+    "noStartEntity": "Ist an keinem Startort, wenn ihre Einstiege beginnen, daher kommen sie nie vor",
     "thisWorld": "Diese Welt",
     "unnamedLocation": "Unbenannter Ort",
     "unnamedEntity": "Unbenannte Entität",

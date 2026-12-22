@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { canStartAt } from '@/lib/entityPlaces';
 import { ungatedPick } from '@/lib/entityKind';
 import { PLAYER_START } from '@/lib/playerStart';
 import { startPlacement, type StartPlacementInput } from '@/lib/startPlacement';
@@ -100,4 +101,29 @@ describe('a Wander row at the start of a game', () => {
     expect(new Set(seeds.slice(0, 50).map((seed) => placesIn(seed).join())).size).toBeGreaterThan(1);
     expect(seeds.slice(0, 50).some((seed) => placesIn(seed, 480).join() !== placesIn(seed, 1200).join())).toBe(true);
   });
+});
+
+describe('the hourly start places the Openings tab reads', () => {
+  const night = (action: ScheduleRow['action']): ScheduleRow[] => [{ id: 'r', time: { start: 1200, end: 240 }, action }];
+  const places = (...ids: string[]) => ids.map((place) => ({ place, weight: 1 }));
+  const rows: [string, ScheduleRow[], Partial<EntityStart>?][] = [
+    ['a Stay', night({ kind: 'stay', place: 'harbor' })],
+    ['a Wander that lists the Start', night({ kind: 'wander', idle: 30, places: places('loft', 'harbor') })],
+    ['a Wander that does not', night({ kind: 'wander', idle: 30, places: places('dock', 'harbor') })],
+    ['a Patrol from the harbor', night({ kind: 'patrol', stops: ['harbor', 'dock'].map((place) => ({ place, idle: 30 })) })],
+    ['a Patrol to the harbor', night({ kind: 'patrol', stops: ['dock', 'harbor'].map((place) => ({ place, idle: 30 })) })],
+    ['an Away', night({ kind: 'away' })],
+    ['a follower who is Away', night({ kind: 'away' }), { place: PLAYER_START, beginsFollowing: true }],
+  ];
+
+  it.each((['unique', 'generic'] as const).flatMap((kind) => rows.map(([name, schedule, over]) => ({ kind, name, schedule, over }))))(
+    'agrees with the game for a $kind entity on $name', ({ kind, schedule, over }) => {
+      const entity: Entity = { id: 'e', name: 'E', kind, routines: oneRoutine([at('loft', 1, { schedule, ...over })]) };
+      const inGame = seeds.slice(0, 100).some((seed) => {
+        const book = bookOf(seed, [entity], { now: 1200 });
+        return [book.positions.e, ...Object.values(book.generics.e ?? {}).map((g) => g.position)].includes('harbor');
+      });
+      expect(canStartAt(entity, { locations, connections }, 'harbor', 1200)).toBe(inGame);
+    },
+  );
 });
