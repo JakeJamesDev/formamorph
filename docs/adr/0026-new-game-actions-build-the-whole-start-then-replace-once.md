@@ -10,6 +10,7 @@ ADR-0023 gave each playthrough one store with a `replace`, and ADR-0025 made the
 - **Order carried meaning.** The start folds the setup twice: once under the world's default weather and time, to place the cast and draw the Opening, and once under the drawn row. Nothing in the code said which writes came from which fold.
 - **A new slice could be missed.** The start reset slices by hand, so a slice it did not name kept its old value.
 - **A test needed a mounted view.** The start ran only inside an effect.
+- **The redraw repeated part of the start.** A page-one regenerate draws an Opening, sets its time and weather, and settles the start again. That code was also in the view, with its own Opening pool.
 - **The two ways in shared one write.** The Avatar effect also ran before a cold load. The app keeps the last game's setup picks, so a load that failed left an empty game wearing the earlier game's Avatar.
 
 ## Decision
@@ -21,14 +22,17 @@ ADR-0023 gave each playthrough one store with a `replace`, and ADR-0025 made the
 - **Name the fold.** The starting location, the opening pins, the cast's places and the log lines come from the first fold. The slices of `openingSlices` come from the second, which replays the first one's ids.
 - **Replace once, in one task with the rest.** Once the state is whole, the start rebases the change dots and ends the background pass session, so the started state is the dots' baseline. It then replaces the store, draws the library rolls, sets the run-control handles and calls the rest of the port. Nothing waits in between. The library rolls come after the replace because the placeholder session is outside the store and a throw must not touch it.
 - **One handle keeps what the game started from.** Run control holds the setup picks with the first fold's ids. A settle under another drawn row reads both, and a load clears both.
+- **The redraw is two steps.** It draws from the game as it stands and writes nothing. The turn actions then restore the pre-game state, and the redraw's second step applies the row. That step writes the slices of `openingSlices`, the hour, the weather and the Drawn Opening. It never replaces the store, because the restored state is the game. On a loaded save it settles nothing again, so the save keeps its traits, items and Bodies.
+- **Two Opening pools, one set of rules.** The start draws from the world as it stands before the setup is written. The redraw reads the game with its setup, the stored opening placement and the picked characters. Without Enabled rows or locks the two are the same. The family also draws the Opening Action that the stand-in in the history stands for, from the redraw's pool.
 - **The port holds effects only:** the start-weather mark, the Weather Change clear, the change-dots rebase, the end of the background pass session, and the send of an Opening Narration after the render with the new rolls.
-- **The random source is a dependency.** It draws the Opening, the cast's places and the starting location. Wildcard rolls belong to the placeholder session and keep their own source.
+- **The random source is a dependency.** It draws the Opening, the redraw, the cast's places and the starting location. Wildcard rolls belong to the placeholder session and keep their own source.
 
 ## Consequences
 
 - A subscriber sees the empty playthrough or the whole start, never a part of one.
 - A new slice needs no line in the start unless a new game gives it a value.
-- A test starts a game without mounting the view, over real stores and a recording port.
+- A test starts a game or redraws page one without mounting the view, over real stores and a recording port.
+- ADR-0023 says that the send's port hands over "the opening redraw from the view". That no longer holds: the view points that port member at this family.
 - A failed cold load leaves the Avatar on its default look.
 - The start places the cast once. The move to the starting location placed it a first time, and the start then wrote over that.
 

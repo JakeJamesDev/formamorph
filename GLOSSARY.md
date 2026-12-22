@@ -612,7 +612,7 @@ The **Game Actions** family that loads a save, saves from the menu and autosaves
 _Avoid_: load handler, save manager
 
 **New Game Actions**:
-The **Game Actions** family that opens a playthrough. A start takes the player's setup picks, builds the whole state with the drawn Opening settled in, then replaces the playthrough once. A start that throws while it builds changes nothing. It fills the input box with an Opening Action, or sends an Opening Narration as page one. See ADR-0026.
+The **Game Actions** family that opens a playthrough. A start takes the player's setup picks, builds the whole state with the drawn Opening settled in, then replaces the playthrough once. A start that throws while it builds changes nothing. It fills the input box with an Opening Action, or sends an Opening Narration as page one. The family also redraws page one's Opening, in a new game and on a loaded save. See ADR-0026.
 _Avoid_: start handler, game init
 
 **Save Codec**:

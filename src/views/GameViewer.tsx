@@ -1,15 +1,12 @@
 import { useAmbientSoundFollow, useViewedLookFollow } from '@/lib/useViewedFollows';
 import { randomUUID } from "@/lib/uuid";
-import { startRoutinePick } from '@/lib/inPlayWorld';
-import { createPlayReads, type PlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
+import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import * as followerBook from '@/lib/followerBook';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
-import { scoped } from '@/lib/scope';
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
 import { preloadEnginesFor } from '@/lib/sandboxPreload';
-import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { personaKey } from '@/lib/personaPick';
 import {
   hasStrangerFace, strangersInPlay, 
@@ -93,9 +90,6 @@ import type { TTSModalHandle } from "../components/game/TTSModal";
 // Loaded on first TTS open: the Kokoro client and its phoneme step stay out of the startup chunk.
 const TTSModal = lazy(() => import("../components/game/TTSModal"));
 import { useReadmeVisibility } from "@/lib/useReadmeVisibility";
-import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, openingPool, type DrawnOpening } from "@/lib/openings";
-import { drawnOpeningKey, sameOpeningKey } from "@/lib/drawnOpening";
-import { customPersonaEntity } from "@/lib/blueprints";
 import type { NewGamePicks } from "@/lib/newGamePicks";
 import { useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
@@ -116,9 +110,8 @@ import type { GameLocation, Entity, SaveRecord, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { storyText } from "../lib/aiResponse";
-import { findEntityByCharacterName, materializeDiscoveredEntity, cleanDiscoveredDescription, pickedAtStart } from "../lib/runtimeCharacters";
+import { findEntityByCharacterName, materializeDiscoveredEntity, cleanDiscoveredDescription } from "../lib/runtimeCharacters";
 import type { PositionWorld } from "../lib/positionPlay";
-import { openingPlacesOf } from "../lib/openingPlacement";
 import { selectRegenFallback, buildRegenContext, collectAppearances } from "../lib/discoveredRegen";
 import { isCantFit } from "../lib/aiRequest/aiStream";
 import { useAiSettingsSnapshot } from "../lib/aiRequest/useAiSettingsSnapshot";
@@ -129,7 +122,7 @@ import { toastAiRequestFailure } from "../lib/aiRequest/aiRequestFailureToast";
 import { toolsSupported } from "../lib/reasoningEffort";
 import { type NarrationListener } from "../lib/aiRequest/narrationStream";
 import {
-  pageOneLocationId, parseTurnContent, collectCharacterDiary, turnDiaries,
+  parseTurnContent, collectCharacterDiary, turnDiaries,
 } from "../lib/turnDigest";
 
 import { recallOnOffer } from "../lib/tools/toolOffer";
@@ -145,7 +138,6 @@ import {
   diaryPass,
   discoverEntityPass,
   summaryPass,
-  OPENING_STAND_IN,
 } from "../lib/turnPipeline/turnPasses";
 import {
   createBackgroundPassQueue,
@@ -256,7 +248,6 @@ export const GameViewerView = ({
     abortController: abortControllerRef, playController: playControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef,
     tellTurn: tellTurnRef,
-    openingAction: openingActionRef, openingSession: openingSessionRef,
   } = runControl;
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, [playControllerRef]);
@@ -385,8 +376,8 @@ export const GameViewerView = ({
   // The view reads the stores when a handler, a watch or a snapshot runs, never in its render.
   const playStore = usePlaythroughStore();
   const {
-    runtimeItems: setRuntimeItems, startHour: setStartHour, weather: setWeather, fullMessageHistory: setFullMessageHistory,
-    discoveredEntities: setDiscoveredEntities, actionAttachments: setActionAttachments, drawnOpening: setDrawnOpening,
+    runtimeItems: setRuntimeItems, weather: setWeather, fullMessageHistory: setFullMessageHistory,
+    discoveredEntities: setDiscoveredEntities, actionAttachments: setActionAttachments,
   } = playStore.setters;
   const statDeltas = useStatDeltaCalls();
   const { libraryPersona, personaPending } = useLibraryPersona();
@@ -970,46 +961,6 @@ export const GameViewerView = ({
   // A seeded new game's drawn Opening Narration, or a regenerate whose restore changed the persona, waits here
   // for its state to commit; `pendingTurnNonce` below sends it.
   const pendingTurnRef = useRef<PendingTurn | null>(null);
-  /** The rows this playthrough draws from, under `at`. The picked entities come off the initial-turn seed, so a loaded
-   *  save rebuilds the same pool. */
-  const sessionPool = (at: PlayReads = readsNow()) => {
-    const state = playStore.getSnapshot();
-    const { entities, persona, traitEntities, codeEntities } = at.cast();
-    const { locations, connections } = at.places();
-    const discoveredInPlay = at.discovered();
-    const { personaRef, openingPlacement } = state;
-    const startingLocationId = openingSessionRef.current.startLocationId ?? pageOneLocationId(state.fullMessageHistory);
-    return openingPool({
-      overview: worldOverview,
-      entities,
-      locations,
-      startingLocationId,
-      placesOf: openingPlacesOf(openingPlacement, entities, { locations, connections }, startingLocationId, startRoutinePick(
-        { entities: authoredEntities, locations: authoredLocations, connections: authoredConnections, traits: authoredTraits, traitGroups: worldTraitGroups, stats: worldStats, statGroups: authoredStatGroups, options: worldOptions, worldOverview },
-        personaRef?.source === "world" || personaRef?.source === "library" ? personaRef.entityId : null, state.worldOptionValues,
-        scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(state.ownedTraits)),
-        codeEntities.library,
-      )),
-      picked: pickedAtStart(discoveredInPlay),
-      persona,
-      // The Custom Persona entity carrying the player's entry, so a Self row it owns names the player.
-      customPersona: customPersonaEntity(traitEntities),
-    });
-  };
-  // An Opening Narration is page one, never a directive to the narrator, so a session that drew one reads
-  // an action row here.
-  const openingCue = (): DrawnOpening => {
-    const session = openingSessionRef.current;
-    if (session.drawn?.opening.kind === "action") return session.drawn;
-    return (session.cue ??= drawPoolEntry(sessionPool().filter((row) => row.opening.kind === "action"), Math.random));
-  };
-  /** A drawn row's text under `at`, with its owning entity as the Entity Name. */
-  const resolveDrawn = (drawn: DrawnOpening, at: PlayReads = readsNow()): string => {
-    const { entities, persona, traitEntities } = at.cast();
-    return at.resolvers().resolveOpening(drawn.opening.text, {
-      owner: openingOwner(drawn.ownerId, [...entities, ...pickedAtStart(at.discovered())], persona, customPersonaEntity(traitEntities)),
-    });
-  };
   /** Autosaves the turn whose snapshot just landed, under the settings and world as they stand. Silent on success;
    *  toasts once on failure (see the save writer). */
   const autosaveTurn = () => { void saveActions.autosave(); };
@@ -1192,35 +1143,12 @@ export const GameViewerView = ({
       mounted: () => mounted.current,
       restoreState: (state) => loadGameState(state, readsNow().places().locations, { keepLiveHistory: true }),
       cancelSceneImage: () => sceneImage.actions.onCancelSceneImage(),
-      redrawOpening: () => {
-        const session = openingSessionRef.current;
-        const redraw = drawUnseenOpening(sessionPool(), session.shown, Math.random);
-        if (!redraw) return null;
-        const text = resolveDrawn(redraw);
-        return {
-          narration: redraw.opening.kind === "narration",
-          text,
-          start: (action) => {
-            const priorOpening = session.drawn;
-            openingSessionRef.current = { ...session, drawn: { opening: redraw.opening, ownerId: redraw.ownerId }, shown: redraw.shown };
-            const redrawnKey = drawnOpeningKey(redraw);
-            setDrawnOpening((prior) => (sameOpeningKey(prior, redrawnKey) ? prior : redrawnKey));
-            // The new row's time and weather, or none: the restore may hold what the pass read for the old page one.
-            applyResolvedStart(redraw.opening, worldOverview, { setStartHour, setWeather, setStartWeatherSet });
-            clearWeatherChange();
-            newGame.settleStart(redraw);
-            // History holds the "START GAME" proxy, so the player's own edit of this same opening comes back from the
-            // ref. A save from before the proxy kept the real text in history, and its first redraw keeps it.
-            const sameRow = priorOpening?.opening === redraw.opening;
-            return priorOpening === null && action !== OPENING_STAND_IN ? action : (sameRow && openingActionRef.current) || text;
-          },
-        };
-      },
+      redrawOpening: newGame.redraw,
       sendAfterRender,
     };
   });
 
-  // The start's effects, as this render committed them.
+  // The start's and the redraw's effects, as this render committed them.
   useLayoutEffect(() => {
     newGamePortRef.current = {
       setStartWeatherSet,
@@ -1756,7 +1684,7 @@ export const GameViewerView = ({
   useLayoutEffect(() => {
     turnPortRef.current = {
       settings: () => ({ settings, aiSnapshot, declinedWorldPrompts, imageAttachments }),
-      openingCue: () => resolveDrawn(openingCue()),
+      openingCue: newGame.cue,
     };
   });
 

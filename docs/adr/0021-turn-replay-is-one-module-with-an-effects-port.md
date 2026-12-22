@@ -5,6 +5,8 @@
 
 **Amended 2026-12-16:** The stat re-roll will hold one draft of the Playthrough Store, and a Stop will drop it in place of the put-back. The port will hold only effects outside the playthrough. This takes up the pure replay rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
+**Amended 2026-12-22:** The page-one Opening redraw left the view for the New Game Actions family, so **Edges stay in the view** no longer covers it. The turn actions still own the restore before it and the resend after it. See [ADR-0026](0026-new-game-actions-build-the-whole-start-then-replace-once.md).
+
 ## Context
 
 ADR-0019 and ADR-0020 moved the turn's landing order and each script run out of the view. The order a re-roll re-makes those runs stayed behind: the start scripts on a fresh game's first page, the before box, then each On Call write. The choices rerun also re-makes the During AI Output writes. In a stat re-roll the Turn Landing lands them (ADR-0019).

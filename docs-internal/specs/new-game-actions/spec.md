@@ -69,7 +69,7 @@ Players see no change.
 **The family.** New Game Actions is built like the save actions: a builder over the Playthrough Store, the Game View Store, run control, the play context and an effects port. It is built once for the mounted game. The Game Actions object and the family shape list gain it. It has three members:
 
 - **Start** takes the setup value and starts the game.
-- **Redraw** draws an unseen Opening for page one. It returns nothing to draw, or the drawn row's kind and text with the step that applies it. The turn actions call it before they restore the pre-game state and apply it after, as today.
+- **Redraw** draws an unseen Opening for page one. It always returns the drawn row's kind and text with the step that applies it. An empty pool gives the default Opening, as today. The turn actions call it before they restore the pre-game state and apply it after, as today.
 - **Cue** answers the Opening Action text that the stand-in in the history stands for.
 
 The turn actions and the turn reads keep their port members for the redraw and the cue. The game view points those members at the family.

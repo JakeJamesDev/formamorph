@@ -20,13 +20,17 @@ interface HostOptions {
   rolls?: PlaceholderRolls;
   /** Attaches the follower book, as the provider does. */
   followerBook?: boolean;
+  /** The library content the placeholder session holds before the start, as a load leaves it. */
+  library?: SessionLibrary;
 }
 
+/** The library persona, and the added characters with the library books. */
+interface SessionLibrary { persona: Entity | null; additions: LibraryCarrier[] }
+
 /** The placeholder session as the provider keeps it: a setter returns the rolls at once, and the session the play
- *  context reads shows them only after a render, which never comes here. */
-function placeholderSessionOver(world: PlayInputs['playWorld'], before: PlaceholderRolls, effects: string[]) {
-  let persona: Entity | null = null;
-  let additions: LibraryCarrier[] = [];
+ *  context reads shows them only after a render, which the host's `rendered` stands in for. */
+function placeholderSessionOver(world: PlayInputs['playWorld'], before: PlaceholderRolls, library: SessionLibrary, effects: string[]) {
+  let { persona, additions } = library;
   let rolls = before;
   const draw = (items: LibraryCarrier[]) => {
     rolls = primeLibraryRolls(libraryPlaceholderSet(world.placeholders, [persona, ...additions]), items, rolls);
@@ -34,6 +38,8 @@ function placeholderSessionOver(world: PlayInputs['playWorld'], before: Placehol
   };
   return {
     drawn: () => rolls,
+    library: (): SessionLibrary => ({ persona, additions }),
+    drawnSet: () => libraryPlaceholderSet(world.placeholders, [persona, ...additions]),
     placeholders: world.placeholders,
     rolls: before,
     setPersona: (next: Entity | null) => {
@@ -50,7 +56,7 @@ function placeholderSessionOver(world: PlayInputs['playWorld'], before: Placehol
 }
 
 /** One unmounted game on `raw`. `effects` lists every write outside the stores, in order. */
-export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlaythrough(), rolls = {}, followerBook = false }: HostOptions = {}) {
+export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlaythrough(), rolls = {}, followerBook = false, library = { persona: null, additions: [] } }: HostOptions = {}) {
   const world = migrateWorld(structuredClone(raw));
   const playWorld = playWorldOfStored(world);
   const playStore = createPlaythroughStore(held);
@@ -60,14 +66,15 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
   const { play, set } = createPlayContext();
   const effects: string[] = [];
   const reads = { world: () => world };
-  const placeholderSession = placeholderSessionOver(playWorld, rolls, effects);
+  const placeholderSession = placeholderSessionOver(playWorld, rolls, library, effects);
   // The start reads the authored lists, which the play world holds under the same names.
-  set({
+  const rendered = () => set({
     gameData: { ...playWorld, worldOverview: world.worldOverview, getWorldData: () => reads.world() },
-    libraryPersona: { libraryPersona: null, personaPending: false },
-    placeholderSession, playWorld, playSession: { placeholders: playWorld.placeholders, rolls },
+    libraryPersona: { libraryPersona: placeholderSession.library().persona, personaPending: false },
+    placeholderSession, playWorld, playSession: { placeholders: placeholderSession.drawnSet(), rolls: placeholderSession.drawn() },
     narrationVerbatimTurns: 1, characterMentions: false, sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
   } as unknown as PlayInputs);
+  rendered();
   let send: NewGameRecording['send'] = null;
   const newGame = newGameActionsOver({
     playStore, viewStore, play, run, random,
@@ -83,9 +90,13 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
     },
   });
   return {
-    playStore, viewStore, run, newGame, effects, reads,
+    world, playStore, viewStore, run, newGame, effects, reads,
+    library: placeholderSession.library,
     /** The rolls the placeholder session holds. */
     sessionRolls: placeholderSession.drawn,
+    /** Shows the play context the library persona, the placeholder set and the rolls the session holds, as the render after a
+     *  start does. */
+    rendered,
     /** What the start left, as the mounted recorder writes it. */
     recording: (): NewGameRecording => ({ store: playStore.snapshot(), view: viewValuesOf(viewStore.snapshot()), send }),
   };

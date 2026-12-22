@@ -139,7 +139,7 @@ export interface TurnActionsPort {
   restoreState: (state: GameState) => boolean;
   /** Stops a scene render aimed at a turn about to go. */
   cancelSceneImage: () => void;
-  /** Page one's next unseen Opening; null when the pool has none. */
+  /** Page one's next unseen Opening. Null re-sends page one as it was. */
   redrawOpening: () => OpeningRedraw | null;
   /** Sends once the next render committed, for a restore or redraw that changed what the play context reads. */
   sendAfterRender: (action: string, options: SendOptions) => void;

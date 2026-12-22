@@ -54,9 +54,9 @@ describe('entity readers in play', () => {
     // The seed resolves the pick itself, so it reads every world entity: a picked persona-only one is in no cast yet.
     // It reads them where the new game placed them.
     { reader: 'opening pool, new game', source: newGameActions, pattern: /drawNewGameOpening\(\{\s*pick: personaPick, worldEntities: traitEntities, placesOf: positionsIn\(startBook\),/ },
-    { reader: 'opening pool, regenerate and load', source: viewer, pattern: /const sessionPool = \(at: PlayReads = readsNow\(\)\) => \{[\s\S]*?const \{ entities, persona, traitEntities, codeEntities \} = at\.cast\(\);[\s\S]*?openingPool\(\{\s*overview: worldOverview,\s*entities,/ },
+    { reader: 'opening pool, regenerate and load', source: newGameActions, pattern: /const sessionPool = \(at: PlayReads\) => \{[\s\S]*?const \{ entities, persona, traitEntities, codeEntities \} = at\.cast\(\);[\s\S]*?openingPool\(\{\s*overview: worldOverview,\s*entities,/ },
     // The redraw reads where the cast stood when the game opened, never where it stands now (Q24).
-    { reader: 'opening pool, the placement it reads', source: viewer, pattern: /placesOf: openingPlacesOf\(openingPlacement, entities,/ },
+    { reader: 'opening pool, the placement it reads', source: newGameActions, pattern: /placesOf: openingPlacesOf\(openingPlacement, entities,/ },
     { reader: 'panels, scene list', source: panels, pattern: /const \{ entities: authoredEntities(?:, \w+)* \} = useResolvedWorld\(\)/ },
     { reader: 'narration edit rescan', source: read('src/lib/gameActions/narrationToolActions.ts'), pattern: /\{ entities: reads\.allEntities\(\), exclusions:/ },
     // The agreement test calls each of these; the scan pins the game view to the call.
@@ -77,7 +77,7 @@ describe('entity readers in play', () => {
     { reader: 'pins', source: read('src/lib/playPins.ts'), pattern: /world: \{ traits: world\.traits, traitGroups: world\.traitGroups, entities: inPlay\.runningEntities \}/ },
     { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /heldPinSet\(\s*\{[^}]*\},\s*inPlay,/ },
     { reader: 'following, runtime characters', source: turnActions, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
-    { reader: 'opening pool, picked characters', source: viewer, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
+    { reader: 'opening pool, picked characters', source: newGameActions, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
     { reader: 'stranger labels over the store, runtime characters', source: playReads, pattern: /const discovered = \(on: InPlayWorld = inPlay\(\)\) => on\.discoveredOn\(state\.discoveredEntities\);[\s\S]*?strangerLabelsIn\([^,]+, discovered\(on\), / },
     { reader: 'Test Bench AI context', source: testBench, pattern: /buildAiContext\(benchPlay,/ },
     { reader: 'Test Bench gated world', source: testBench, pattern: /inPlayWorldOf\(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks\(lensWorld, benchLens\.lens\)\)/ },

@@ -61,20 +61,22 @@ const loadWorld = async (live: () => Live, entities: Entity[] = [mira, vos]) => 
   await act(async () => { live().gameData.loadWorldData(worldFixture({ entities })); });
 };
 
-// A source scan, since the game view is too large to mount: the start and the view's two sites reach the helper below.
+// A source scan, since the game view is too large to mount: the start, the redraw and the cue reach the helper below.
 describe('play renders every opening through resolveOpening', () => {
   const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
-  const start = readFileSync(join(process.cwd(), 'src/lib/gameActions/newGameActions.ts'), 'utf8');
+  const newGame = readFileSync(join(process.cwd(), 'src/lib/gameActions/newGameActions.ts'), 'utf8');
 
   it('passes the first draw its persona, added items and owner, and renders no opening any other way', () => {
-    expect(start).toMatch(
+    expect(newGame).toMatch(
       /resolveOpening\(drawn\.opening\.text, \{\s*extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: \[\.\.\.picked, \.\.\.libraryBooks\], owner: drawnOwner,\s*\}\)/,
     );
-    expect(viewer).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
-    expect(viewer).toMatch(/const text = resolveDrawn\(redraw\)/);
-    expect(viewer).toMatch(/openingCue: \(\) => resolveDrawn\(openingCue\(\)\)/);
-    for (const source of [viewer, start]) {
-      expect(source).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\(\))/);
+    expect(newGame).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
+    expect(newGame).toMatch(/const text = resolveDrawn\(drawn, at\)/);
+    expect(viewer).toMatch(/redrawOpening: newGame\.redraw,/);
+    expect(newGame).toMatch(/return resolveDrawn\(openingCue\(at\), at\);/);
+    expect(viewer).toMatch(/openingCue: newGame\.cue,/);
+    for (const source of [viewer, newGame]) {
+      expect(source).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\([^)]*\))/);
     }
   });
 });

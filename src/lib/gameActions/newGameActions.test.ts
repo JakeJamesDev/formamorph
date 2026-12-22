@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import type { NewGamePicks } from '@/lib/newGamePicks';
+import { DEFAULT_OPENING } from '@/lib/openings';
+import { OPENING_SLICES } from '@/lib/openingState';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { harborWorld } from '@/test/harborWorld';
@@ -245,30 +248,304 @@ describe('the start', () => {
   });
 });
 
-describe('the settle under another drawn row', () => {
-  const rows = { rain: { opening: action('w1', { weather: 'rain' }), ownerId: null }, plain: { opening: action('k2'), ownerId: null } };
+/** A game started on `picks` and rendered, so the play context holds what the session drew. */
+const startedGame = (world: World, picks: NewGamePicks = {}, options: Parameters<typeof newGameHost>[1] = {}) => {
+  const host = newGameHost(world, options);
+  host.newGame.start(picks);
+  host.rendered();
+  return host;
+};
+type Host = ReturnType<typeof newGameHost>;
 
-  it('folds the same picks again under the row, with the ids the start minted, and leaves the log', () => {
+/** `host`'s game as a save of its page one holds it, loaded: the run handles are new. Its page one took place at `locationId`. */
+const loadedFrom = (
+  host: Host, over: Partial<PlaythroughState> = {}, locationId = host.playStore.get('currentLocation')?.id, random: () => number = () => 0.5,
+) => newGameHost(host.world, {
+  random, rolls: host.sessionRolls(), library: host.library(),
+  held: {
+    ...host.playStore.snapshot(), isGameStarted: true, openingAction: 'I look around.',
+    fullMessageHistory: [
+      { role: 'user', content: OPENING_STAND_IN },
+      { role: 'assistant', content: JSON.stringify({ narration: 'The harbor wakes.', choices: [], stat_changes: [], turnId: 't0', locationId }) },
+    ],
+    ...over,
+  },
+});
+
+const drawnIn = (host: Host) => host.playStore.get('drawnOpening')?.openingId ?? null;
+/** Redraws page one and applies it; answers the action box text. */
+const redrawn = (host: Host, sent: string = OPENING_STAND_IN) => host.newGame.redraw().start(sent);
+/** The slices whose value differs from `before`. */
+const changedSince = (host: Host, before: Readonly<PlaythroughState>) => {
+  const now = host.playStore.snapshot();
+  return (Object.keys(now) as (keyof PlaythroughState)[]).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]));
+};
+
+describe('the page-one redraw', () => {
+  /** A game with items, a Body and an effect, whose rainy Opening turns a trait on. The first draw is the plain row. */
+  const rainyGame = () => {
     const { world, picks } = setupNamed('itemsWithEffectsAndBody');
-    const host = newGameHost(withWeather({
+    const rainy = withWeather({
       ...world, traits: [{ id: 'soaked', name: 'soaked', mode: 'alwaysOn', modifiers: [], requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] }],
-    }));
-    host.newGame.start(picks);
-    const started = host.playStore.snapshot();
-    expect(started.itemInstances.length).toBeGreaterThan(0);
-    host.newGame.settleStart(rows.rain);
-    const settled = host.playStore.snapshot();
-    expect(settled.globalTraits.map((t) => t.id)).toEqual(['soaked']);
-    expect(settled.itemInstances.map((i) => i.id)).toEqual(started.itemInstances.map((i) => i.id));
-    expect(settled.logEntries).toBe(started.logEntries);
-    host.newGame.settleStart(rows.plain);
-    expect(host.playStore.get('globalTraits')).toEqual([]);
+      worldOverview: { ...world.worldOverview, openings: [action('plain'), action('rainy', { weather: 'rain', time: 'night' })] },
+    });
+    return startedGame(rainy, picks, { random: () => 0 });
+  };
+
+  it('writes nothing until its start runs', () => {
+    const host = rainyGame();
+    const before = [host.playStore.getSnapshot(), host.viewStore.getSnapshot(), host.run.openingSession.current];
+    const effects = [...host.effects];
+    expect(host.newGame.redraw()).toMatchObject({ narration: false, text: 'Opening rainy.' });
+    expect([host.playStore.getSnapshot(), host.viewStore.getSnapshot(), host.run.openingSession.current].map((held, i) => held === before[i])).toEqual([true, true, true]);
+    expect(host.effects).toEqual(effects);
   });
 
-  it('writes nothing for a loaded save', () => {
-    const host = newGameHost(harborWorld());
-    const before = host.playStore.getSnapshot();
-    host.newGame.settleStart(rows.rain);
-    expect(host.playStore.getSnapshot()).toBe(before);
+  it('settles the picks again under the row, with the ids the start minted', () => {
+    const host = rainyGame();
+    const started = host.playStore.snapshot();
+    expect(started.itemInstances.length).toBeGreaterThan(0);
+    redrawn(host);
+    expect(host.playStore.get('globalTraits').map((t) => t.id)).toEqual(['soaked']);
+    // Each settled slice holds what play left, so none passes by being as the start left it.
+    const left: PlaythroughState = {
+      ...emptyPlaythrough(), globalTraits: [{ id: 'gone', name: 'gone', modifiers: [] }], disabledTraitIds: ['gone'],
+      appliedTraitValues: { gone: { mood: 1 } }, cascadeOffTraitIds: { global: ['gone'] }, ownedTraits: { gone: { chosen: ['gone'] } },
+    };
+    const settle = <K extends keyof PlaythroughState>(key: K) => host.playStore.set(key, left[key]);
+    for (const key of OPENING_SLICES) {
+      settle(key);
+      expect(host.playStore.get(key), key).not.toEqual(started[key]);
+    }
+    // The first row again, so the settle gives what the start gave.
+    redrawn(host);
+    expect(drawnIn(host)).toBe('plain');
+    for (const key of OPENING_SLICES) expect(host.playStore.get(key), key).toEqual(started[key]);
+  });
+
+  it('writes only what the settle gives, the hour, the weather and the Drawn Opening', () => {
+    const host = rainyGame();
+    // What the play left since the start: a settled slice goes back to its start, and every other one stays.
+    host.playStore.set('globalTraits', [{ id: 'left-over', name: 'left-over', modifiers: [] }]);
+    host.playStore.set('gameTime', 30);
+    host.playStore.set('playerNotes', 'Ask about the bell.');
+    const before = host.playStore.snapshot();
+    const draft = host.playStore.draft();
+    redrawn(host);
+    expect(changedSince(host, before).sort()).toEqual(['appliedTraitValues', 'drawnOpening', 'globalTraits', 'startHour', 'weather']);
+    expect(host.playStore.get('weather')).toBe('rain');
+    expect(host.playStore.get('startHour')).not.toBeNull();
+    // A replace drops an open draft.
+    expect(draft.isOpen()).toBe(true);
+    draft.drop();
+  });
+
+  it('marks whether the row authored the weather, and clears the Weather Change', () => {
+    const host = rainyGame();
+    const since = host.effects.length;
+    redrawn(host);
+    redrawn(host);
+    expect(host.effects.slice(since)).toEqual(['startWeatherSet true', 'clearWeatherChange', 'startWeatherSet false', 'clearWeatherChange']);
+    expect(host.playStore.snapshot()).toMatchObject({ startHour: null, weather: 'clear' });
+  });
+
+  it('works on a loaded save, and changes no trait, item or Body', () => {
+    const host = loadedFrom(rainyGame());
+    const before = host.playStore.snapshot();
+    expect(before.itemInstances.length).toBeGreaterThan(0);
+    redrawn(host);
+    expect(drawnIn(host)).toBe('rainy');
+    expect(changedSince(host, before).sort()).toEqual(['drawnOpening', 'startHour', 'weather']);
+  });
+
+  it('draws every row before it draws one again', () => {
+    const host = startedGame(withOpenings([action('a'), action('b'), action('c')]), {}, { random: () => 0 });
+    const seen = [drawnIn(host)];
+    for (let i = 0; i < 2; i++) { redrawn(host); seen.push(drawnIn(host)); }
+    expect(seen).toEqual(['a', 'b', 'c']);
+    redrawn(host);
+    expect(drawnIn(host)).not.toBe('c');
+  });
+
+  it('opens on the default Opening when the pool is empty, and leaves the shown list as it was', () => {
+    const host = startedGame(harborWorld());
+    host.run.openingSession.current = { ...host.run.openingSession.current, drawn: null, shown: ['gone'] };
+    const redraw = host.newGame.redraw();
+    expect(redraw).toMatchObject({ narration: false, text: OPENING_SCENE_CUE });
+    // A key an earlier draw left, which the default Opening has none of.
+    host.playStore.set('drawnOpening', { ownerId: null, openingId: 'gone' });
+    expect(redraw.start(OPENING_STAND_IN)).toBe(OPENING_SCENE_CUE);
+    expect(host.run.openingSession.current).toMatchObject({ drawn: { opening: DEFAULT_OPENING, ownerId: null }, shown: ['gone'] });
+    expect(host.playStore.get('drawnOpening')).toBeNull();
+  });
+
+  it('answers an Opening Narration with its text resolved, its owner as the Entity Name', () => {
+    const { world } = setupNamed('openingNarration');
+    const bram = { id: 'bram', name: 'Bram', locations: ['harbor'], openings: [{ ...action('b1'), kind: 'narration', text: '{{char}} feeds a {{ph:gull:world:b1}} gull.' }] } as Entity;
+    const host = startedGame({ ...withOpenings([action('a')], { entities: [bram] }), placeholders: world.placeholders }, {}, { random: () => 0, rolls: { world: { gull: 'speckled' }, unique: {} } });
+    expect(host.newGame.redraw()).toMatchObject({ narration: true, text: 'Bram feeds a speckled gull.' });
+  });
+
+  describe('the action box text', () => {
+    it("gives back the player's own edit when the same row is drawn, and the new row's text when it is not", () => {
+      const only = startedGame(withOpenings([action('a')]));
+      only.run.openingAction.current = 'I knock twice.';
+      expect(redrawn(only)).toBe('I knock twice.');
+
+      const two = startedGame(withOpenings([action('a'), action('b')]), {}, { random: () => 0 });
+      two.run.openingAction.current = 'I knock twice.';
+      expect(redrawn(two)).toBe('Opening b.');
+    });
+
+    it('keeps the real text of a save from before the stand-in, on its first redraw only', () => {
+      const host = loadedFrom(startedGame(withOpenings([action('a'), action('b')]), {}, { random: () => 0 }));
+      expect(redrawn(host, 'I step ashore.')).toBe('I step ashore.');
+      expect(drawnIn(host)).toBe('b');
+      expect(redrawn(host, 'I step ashore.')).toBe('Opening a.');
+    });
+
+    it("takes the drawn row's text on a loaded save whose history holds the stand-in", () => {
+      const host = loadedFrom(startedGame(withOpenings([action('a')])));
+      expect(redrawn(host)).toBe('Opening a.');
+    });
+  });
+});
+
+describe('the Opening pool', () => {
+  const GRID = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
+  const keyIn = (host: Host) => {
+    const { ownerId = null, openingId = 'default', locationId = null } = host.playStore.get('drawnOpening') ?? {};
+    return `${locationId ?? ownerId ?? 'world'}/${openingId}`;
+  };
+  /** Forgets what the session showed, so the next draw is over the whole pool, and the recorded row, so a redraw writes its own. */
+  const unshown = (host: Host) => {
+    host.run.openingSession.current = { ...host.run.openingSession.current, shown: [], drawn: null };
+    host.playStore.set('drawnOpening', { ownerId: null, openingId: 'unwritten' });
+  };
+  /** Every setup's row by draw: a start's, a redraw's over the same game, and a redraw's over its loaded save. The same
+   *  rows in the same shares are one pool. */
+  const poolsOf = (world: World, picks: NewGamePicks = {}, over: Partial<PlaythroughState> = {}) => {
+    const pools = { start: [] as string[], redraw: [] as string[], loaded: [] as string[] };
+    for (const draw of GRID) {
+      const random = () => draw;
+      const live = startedGame(world, picks, { random });
+      const save = loadedFrom(live, over, undefined, random);
+      pools.start.push(keyIn(live));
+      unshown(save);
+      unshown(live);
+      redrawn(live);
+      pools.redraw.push(keyIn(live));
+      redrawn(save);
+      pools.loaded.push(keyIn(save));
+    }
+    return pools;
+  };
+  const rowsOf = (keys: string[]) => [...new Set(keys)];
+
+  // Each of these has an owner that the setup turns on or off, so the two pools differ.
+  const GATED: Record<string, { start: string[]; redraw: string[] }> = {
+    openingOwnerEnabledRows: { start: ['sleeper/s1', 'bram/b1'], redraw: ['ringer/r1', 'warden/h1', 'bram/b1'] },
+    chosenLocationOwnOpening: { start: ['world/default'], redraw: ['loft/l1'] },
+    personaSelfOpening: { start: ['bram/b1'], redraw: ['actor/s1'] },
+  };
+
+  it.each(NEW_GAME_SETUPS.filter(({ name }) => !(name in GATED)))('is one pool for a start, a redraw and a loaded save: $name', ({ world, picks }) => {
+    const { start, redraw, loaded } = poolsOf(world, picks);
+    expect(redraw).toEqual(start);
+    expect(loaded).toEqual(start);
+  });
+
+  it('is one pool with weights and every kind of owner', () => {
+    const at = (id: string, over: Partial<Entity>): Entity =>
+      ({ id, name: id, locations: ['harbor'], knownIn: ['harbor'], ...over }) as Entity;
+    const world = withOpenings([action('w1'), action('w2')], {
+      locations: [start('harbor', { openings: [action('h1')] }), { id: 'loft', name: 'loft', openings: [action('l1')] }],
+      entities: [at('bram', { openings: [action('b1')], openingWeights: { b1: 3 } }), at('away', { locations: ['loft'], openings: [action('x1')] })],
+    });
+    const { start: started, redraw, loaded } = poolsOf(world);
+    expect(rowsOf(started)).toEqual(['world/w1', 'world/w2', 'harbor/h1', 'bram/b1']);
+    expect(started.filter((key) => key === 'bram/b1')).toHaveLength(10);
+    expect(redraw).toEqual(started);
+    expect(loaded).toEqual(started);
+  });
+
+  it.each(Object.entries(GATED))('reads the setup on a redraw, and the world before it on a start: %s', (name, rows) => {
+    const { world, picks } = setupNamed(name);
+    const { start, redraw, loaded } = poolsOf(world, picks);
+    expect(rowsOf(start)).toEqual(rows.start);
+    expect(rowsOf(redraw)).toEqual(rows.redraw);
+    expect(loaded).toEqual(redraw);
+  });
+
+  it('reads the places page one was drawn in, on a save the player moved on from', () => {
+    const { world, picks } = setupNamed('startingLocationOwnOpening');
+    const moved = { currentLocation: { id: 'loft', name: 'Loft' }, playerStartLocationId: 'loft' };
+    expect(rowsOf(poolsOf({ ...world, locations: [...world.locations, { id: 'loft', name: 'Loft' }] }, picks, moved).loaded)).toEqual(['harbor/h1']);
+  });
+
+  it("holds the Custom Persona entity's Self Opening under a library persona with none", () => {
+    const self = { id: 'self', name: 'Self', customPersona: true, openings: [action('c1', { self: true })] } as Entity;
+    const mira: Entity = { id: 'mira', name: 'Mira', persona: true };
+    const { redraw, loaded } = poolsOf(
+      withOpenings([action('w1')], { entities: [self] }), { persona: { ref: { source: 'library', entityId: 'mira' }, libraryEntity: mira } },
+    );
+    expect(rowsOf(redraw)).toEqual(['self/c1']);
+    expect(loaded).toEqual(redraw);
+  });
+
+  describe('on a save that stored no opening placement', () => {
+    type Gate = NonNullable<NonNullable<Entity['routines']>[number]['requires']>[number]['all'][number];
+    const bell = { id: 'bell', name: 'bell', modifiers: [] };
+    const porter: Entity = { id: 'porter', name: 'Porter', persona: true, traits: [bell] };
+    const guest: Entity = { id: 'odette', name: 'Odette', traits: [bell] };
+    const hard = { id: 'hard', name: 'Hard', type: 'boolean' as const, default: false, shownToPlayer: true, midGame: false };
+    const gates: { by: string; gate: Gate; picks: NewGamePicks }[] = [
+      { by: 'a picked trait', gate: { kind: 'trait', id: 'bell' }, picks: { traits: ['bell'] } },
+      { by: "a world character's picked trait", gate: { kind: 'trait', id: 'bell', owner: { kind: 'entity', id: 'porter' } }, picks: { ownedTraits: { porter: ['bell'] } } },
+      { by: "a library character's picked trait", gate: { kind: 'trait', id: 'bell', owner: { kind: 'entity', id: 'odette' } }, picks: { characters: [guest], ownedTraits: { odette: ['bell'] } } },
+      { by: 'a World Option', gate: { kind: 'option', id: 'hard' }, picks: { options: { hard: true } } },
+      { by: 'the persona', gate: { kind: 'playingAs', id: 'porter' }, picks: { persona: { ref: { source: 'world', entityId: 'porter' } } } },
+    ];
+
+    it.each(gates)('places the cast by $by', ({ gate, picks }) => {
+      const at = (id: string, place: string, over: object = {}) => ({ ...oneRoutine([{ id: `${id}-start`, place, weight: 1, schedule: [] }])[0], id, ...over });
+      const ringer = {
+        id: 'ringer', name: 'Ringer', kind: 'unique', knownIn: ['harbor'], openings: [action('r1')],
+        routines: [at('away', 'loft', { requires: [{ all: [{ ...gate, not: true }] }] }), at('home', 'harbor')],
+      } as unknown as Entity;
+      const world = { ...harborWorld(), locations: [start('harbor'), { id: 'loft', name: 'Loft' }], entities: [ringer, porter], traits: [bell], options: [hard] };
+      const loaded = (from: NewGamePicks) => rowsOf(poolsOf(world, from, { openingPlacement: undefined }).loaded);
+      expect(loaded(picks)).toEqual(['ringer/r1']);
+      expect(loaded({ ...picks, traits: [], ownedTraits: {}, options: {}, persona: undefined })).toEqual(['world/default']);
+    });
+  });
+});
+
+describe('the cue', () => {
+  const narrated = (id: string) => action(id, { kind: 'narration' });
+
+  it('is the drawn Opening Action', () => {
+    expect(startedGame(withOpenings([action('a'), action('b')]), {}, { random: () => 0.99 }).newGame.cue()).toBe('Opening b.');
+  });
+
+  it('is one action row of the pool, kept for the session, after an Opening Narration', () => {
+    // The global source answers the other way, so a cue that reads it lands on the other row.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const draws = [0, 0.99, 0, 0];
+    const host = startedGame(withOpenings([narrated('n'), action('a'), action('b')]), { locationId: 'harbor' }, { random: () => draws.shift() ?? 0 });
+    expect(drawnIn(host)).toBe('n');
+    const { drawn, shown } = host.run.openingSession.current;
+    expect([host.newGame.cue(), host.newGame.cue()]).toEqual(['Opening b.', 'Opening b.']);
+    // It is no draw of page one: the row on screen and the shown list stay.
+    expect(host.run.openingSession.current).toMatchObject({ drawn, shown });
+    expect(drawnIn(host)).toBe('n');
+  });
+
+  it('is the default Opening when the pool has no action row', () => {
+    expect(startedGame(withOpenings([narrated('n')])).newGame.cue()).toBe(OPENING_SCENE_CUE);
+  });
+
+  it('comes from the pool on a loaded save', () => {
+    expect(loadedFrom(startedGame(withOpenings([narrated('n'), action('a')]), {}, { random: () => 0 })).newGame.cue()).toBe('Opening a.');
   });
 });
