@@ -2,6 +2,9 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteSaveRecord, getAllSaveRecords, getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { createActionListRunner } from '@/lib/actionListRunner';
+import { personaKey } from '@/lib/personaPick';
+import { BOOLEAN_OFF, BOOLEAN_ON } from '@/lib/worldOptions';
 import type { NewGamePicks } from '@/lib/newGamePicks';
 import type { SaveActionsPort } from '@/lib/gameActions/saveActions';
 import { saveActionsOver } from '@/lib/gameActions/saveActions';
@@ -91,8 +94,31 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
     expect(playStore.get('isWaitingForAI')).toBe(false);
     expect(run.abortController.current).toBeNull();
   });
+  const runner = createActionListRunner(() => t.landing.listLanding.port);
+  /** Waits out an action's runs: the list takes no other action while it is busy. */
+  const listIdle = () => vi.waitFor(() => expect(runner.busy()).toBeFalsy());
   const game = {
     ...t, host, render,
+    /** Flips a trait as the trait panel does; `owner` is null for a global trait. */
+    toggle: async (id: string, enabled: boolean, owner: string | null = null) => {
+      await runner.act({ kind: 'trait', trait: { id, name: id }, owner: owner ? { id: owner, name: owner } : null, enabled });
+      await listIdle();
+    },
+    /** Sets the story clock to `to` elapsed hours. */
+    /** Switches persona as the sidebar does, which hands over the new one's default traits. */
+    playAs: async (ref: PersonaRef) => {
+      const fact = (of: PersonaRef) => ({ id: personaKey(of), name: of.source === 'none' ? null : of.entityId });
+      await runner.act({ kind: 'persona', from: fact(playStore.get('personaRef')!), to: fact(ref), ref });
+      await render();
+      // A library persona settles once it has loaded, as the game view reports it.
+      runner.personaLoaded(personaKey(ref));
+      await listIdle();
+    },
+    setClock: async (to: number) => { await runner.act({ kind: 'clock', from: playStore.get('gameTime') / 60, to }); await listIdle(); },
+    setOption: async (id: string, from: string, to: string) => {
+      await runner.act({ kind: 'option', option: { id, name: id }, from: { id: from, name: from }, to: { id: to, name: to } });
+      await listIdle();
+    },
     start: (picks: NewGamePicks) => { host.newGame.start(picks); host.rendered(); },
     /** Sends what the action box holds, as the Send button does. */
     send: async (text = viewStore.get('playerInput')) => {
@@ -728,5 +754,267 @@ describe('a rollback to page one, then a regenerate', () => {
       return { globalTraits, ownedTraits, globalStats, logEntries, drawnOpening, gameTime, personaRef, box: game.viewStore.get('playerInput') };
     };
     expect(state(rolled)).toEqual(state(straight));
+  });
+});
+
+/** The gated pier with traits the player can toggle: `steady` holds the ringer on, `keen` the lookout. */
+const togglingWorld = (): World => {
+  const world = gatedWorld();
+  return {
+    ...world,
+    traits: [
+      { id: 'steady', name: 'Steady', playerToggle: true, modifiers: moves('vigor', 5) },
+      { id: 'keen', name: 'Keen', playerToggle: true, modifiers: moves('vigor', 2) },
+      { id: 'tide', name: 'Tide', playerToggle: true, modifiers: [], requires: [{ all: [{ kind: 'time', dayparts: ['morning'] }] }] },
+    ],
+    entities: [
+      ...world.entities!.map((e) => (e.id === 'mira' ? { ...e, traits: [{ id: 'bold', name: 'Bold', playerToggle: true, modifiers: moves('nerve', 5) }] } : e)),
+      { id: 'lookout', name: 'lookout', locations: ['harbor'], knownIn: ['harbor'], enabledWhen: [{ all: [{ kind: 'trait', id: 'keen' }] }], openings: [{ id: 'spy', text: 'spy.', kind: 'action' }] } as Entity,
+    ],
+  };
+};
+
+/** A game on the toggling world, with `change` made before page one is sent. */
+const changedBeforeSend = async (change: (game: Game) => Promise<unknown>, world = togglingWorld(), picks: NewGamePicks = {}) => {
+  const game = gameOn(world);
+  game.start({ persona: { ref: asMira }, traits: ['steady'], ownedTraits: { mira: ['bold'] }, ...picks });
+  await game.render();
+  await change(game);
+  await game.send();
+  return game;
+};
+const afterRegenerate = async (game: Game, load: boolean, world = togglingWorld()) => {
+  // A name of its own, so a second save in one case is not mistaken for the first.
+  const played = load ? await reloaded(await game.save(`Slot ${(await getAllSaveRecords()).length}`), world) : game;
+  played.actions.handleRegenerate(1);
+  await vi.waitFor(() => expect(played.playStore.get('fullMessageHistory')).toEqual([]));
+  return played;
+};
+const bold = (game: Game) => game.playStore.get('ownedTraits').mira;
+const HOWS = [['live', false], ['loaded', true]] as const;
+/** A persona with no Self Opening, so the list holds every other owner. */
+const sentAsOdile: NewGamePicks = { persona: { ref: asOdile }, ownedTraits: {} };
+
+describe('a change before the first send, on a page-one regenerate', () => {
+  it.each(HOWS)('keeps a trait switched off, and takes its gated owner off the list, %s', async (_case, load) => {
+    const before = await changedBeforeSend((game) => game.toggle('steady', false), togglingWorld(), sentAsOdile);
+    const game = await afterRegenerate(before, load);
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['steady']);
+    expect(game.vigor()).toBe(50);
+    expect(game.playStore.get('logEntries').map((e) => e.text)).not.toContain('Applied trait: Steady');
+    await game.send();
+    expect(await listedBy(game, 8)).not.toContain('bell');
+  });
+
+  it.each(HOWS)('keeps a trait switched on, and lists its gated owner, %s', async (_case, load) => {
+    const before = await changedBeforeSend((game) => game.toggle('keen', true), togglingWorld(), sentAsOdile);
+    const game = await afterRegenerate(before, load);
+    expect(game.traits()).toContain('keen');
+    expect(game.vigor()).toBe(57);
+    await game.send();
+    expect(await listedBy(game, 8)).toContain('spy');
+  });
+
+  it.each(HOWS)('keeps an owned trait switched off, %s', async (_case, load) => {
+    const before = await changedBeforeSend((game) => game.toggle('bold', false, 'mira'));
+    const game = await afterRegenerate(before, load);
+    expect(bold(game)?.disabled).toEqual(['bold']);
+    expect(game.nerve('mira')).toBe(40);
+  });
+
+  it.each(HOWS)('keeps an owned trait switched on, %s', async (_case, load) => {
+    const before = await changedBeforeSend((game) => game.toggle('bold', true, 'mira'), togglingWorld(), { ownedTraits: {} });
+    const game = await afterRegenerate(before, load);
+    expect(bold(game)?.chosen).toEqual(['bold']);
+    expect(game.nerve('mira')).toBe(45);
+  });
+
+  it.each(HOWS)('leaves a trait a gate turned off to the gates, %s', async (_case, load) => {
+    const before = await changedBeforeSend((game) => game.setClock(14), togglingWorld(), { traits: ['steady', 'tide'] });
+    expect(before.playStore.get('disabledTraitIds')).toEqual(['tide']);
+    const game = await afterRegenerate(before, load);
+    expect(game.traits()).toContain('tide');
+    expect(game.playStore.get('disabledTraitIds')).toEqual([]);
+  });
+
+  it.each(HOWS)('keeps a World Option and the location, and lists by the starting location, %s', async (_case, load) => {
+    const before = await changedBeforeSend(async (game) => {
+      await game.setOption('calm', BOOLEAN_ON, BOOLEAN_OFF);
+      game.playStore.set('currentLocation', { id: 'loft', name: 'Loft' });
+    }, togglingWorld(), sentAsOdile);
+    const game = await afterRegenerate(before, load);
+    expect(game.playStore.get('worldOptionValues')).toEqual({ calm: false });
+    expect(game.playStore.get('currentLocation')?.id).toBe('loft');
+    await game.send();
+    const listed = await listedBy(game, 8);
+    expect(listed).not.toContain('net');
+    expect(listed).toContain('dock');
+  });
+
+  it.each(HOWS)('keeps a persona switched before the send, with its own Self Openings, %s', async (_case, load) => {
+    const before = await changedBeforeSend(async (game) => { await game.switchTo(asOdile); }, togglingWorld(), { ownedTraits: {} });
+    const game = await afterRegenerate(before, load);
+    expect(game.playStore.get('personaRef')).toEqual(asOdile);
+    expect(game.nerve('odile')).toBe(60);
+    await game.send();
+    expect(await listedBy(game, 8)).not.toContain('mira-a');
+  });
+
+  it.each(HOWS)('keeps a switch made after a regenerate, and the log line between, %s', async (_case, load) => {
+    let game = await changedBeforeSend(async () => {});
+    game = await afterRegenerate(game, load);
+    await game.toggle('steady', false);
+    game.playStore.set('logEntries', (prior) => [...prior, { text: 'I tie the boat.', gameTime: 0, repeat: 0, kind: 'world' }]);
+    await game.send();
+    game = await afterRegenerate(game, load);
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['steady']);
+    expect(game.playStore.get('logEntries').map((e) => e.text)).toContain('I tie the boat.');
+  });
+
+  it.each(HOWS)('keeps a switch that waits on another the player made, %s', async (_case, load) => {
+    const world = togglingWorld();
+    world.traits = world.traits!.map((t) => (t.id === 'keen' ? { ...t, requires: [{ all: [{ kind: 'trait', id: 'bold', owner: { kind: 'entity', id: 'mira' } }] }] } : t));
+    const before = await changedBeforeSend(async (game) => {
+      await game.toggle('bold', true, 'mira');
+      await game.toggle('keen', true);
+    }, world, { ownedTraits: {} });
+    const game = await afterRegenerate(before, load, world);
+    expect(game.traits()).toContain('keen');
+  });
+
+  /** Two rows the start draws in turn, by morning and by night. */
+  const dayAndNight = (): World => {
+    const world = togglingWorld();
+    const rows: Opening[] = [{ id: 'dawn', text: 'dawn.', kind: 'action' }, { id: 'dusk', text: 'dusk.', kind: 'action', time: 'night' }];
+    world.worldOverview = { ...world.worldOverview, openings: rows };
+    world.locations = world.locations!.map((l) => ({ ...l, openings: [] }));
+    world.entities = world.entities!.map((e) => ({ ...e, openings: [] }));
+    return world;
+  };
+  const onDawn = async (picks: NewGamePicks, change: (game: Game) => Promise<unknown>) => {
+    const game = gameOn(dayAndNight(), { random: () => 0 });
+    game.start(picks);
+    await game.render();
+    await change(game);
+    await game.send();
+    return game;
+  };
+  const loadedIf = async (game: Game, load: boolean) => (load ? reloaded(await game.save(), dayAndNight()) : game);
+  const redrawn = async (game: Game, row: string) => {
+    game.actions.handleRegenerate(1);
+    expect(rowId(game)).toBe(row);
+    await game.send();
+  };
+  const logged = (game: Game, line: string) => game.playStore.get('logEntries').filter((e) => e.text.includes(line)).map((e) => e.text);
+
+  it.each(HOWS)('keeps a switch-on whose gate the new row holds closed, and names it once in the log, %s', async (_case, load) => {
+    const game = await loadedIf(await onDawn({}, (g) => g.toggle('tide', true)), load);
+    await redrawn(game, 'dusk');
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['tide']);
+    await redrawn(game, 'dawn');
+    expect(game.traits()).toContain('tide');
+    expect(game.playStore.get('disabledTraitIds')).toEqual([]);
+    expect(logged(game, 'Tide').filter((l) => /(Acquired|Applied) trait/.test(l))).toHaveLength(1);
+  });
+
+  it.each(HOWS)('keeps a switch-on a gate turned off again before the send, %s', async (_case, load) => {
+    const game = await loadedIf(await onDawn({}, async (g) => {
+      await g.toggle('tide', true);
+      await g.setClock(14);
+    }), load);
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['tide']);
+    await redrawn(game, 'dusk');
+    // Read before page one goes out again: its send settles under whatever hour it carries.
+    game.actions.handleRegenerate(1);
+    expect(rowId(game)).toBe('dawn');
+    expect(game.traits()).toContain('tide');
+    expect(game.playStore.get('disabledTraitIds')).toEqual([]);
+  });
+
+  it.each(HOWS)('keeps a trait switched off whose gate the new row holds closed, %s', async (_case, load) => {
+    const game = await loadedIf(await onDawn({ traits: ['tide'] }, (g) => g.toggle('tide', false)), load);
+    await redrawn(game, 'dusk');
+    // Twelve hours past a night start: the gate opens again.
+    await game.setClock(12);
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['tide']);
+  });
+
+  /** Two default traits, one the player cannot toggle. */
+  const DEFAULTS: Trait[] = [
+    { id: 'bold', name: 'Bold', isDefault: true, playerToggle: true, modifiers: moves('nerve', 5) },
+    { id: 'born', name: 'Born', isDefault: true, modifiers: moves('nerve', 1) },
+  ];
+  /** The toggling world, with those traits on Mira and on the library's Wren, whom no setup picks for. */
+  const defaultsWorld = async (): Promise<World> => {
+    await EntityStorageService.storeEntity({ id: WREN.id, name: WREN.name, data: { ...WREN, traits: DEFAULTS } });
+    const world = togglingWorld();
+    world.entities = world.entities!.map((e) => (e.id === 'mira' ? { ...e, traits: DEFAULTS } : e));
+    return world;
+  };
+  const wren = (game: Game) => game.playStore.get('ownedTraits').wren;
+
+  it.each(HOWS)('gives a persona switched to before the send its default traits, %s', async (_case, load) => {
+    const world = await defaultsWorld();
+    const before = await changedBeforeSend((game) => game.playAs(asWren), world, sentAsOdile);
+    const game = await afterRegenerate(before, load, world);
+    expect(wren(game)?.chosen).toEqual(['bold', 'born']);
+    expect(game.nerve('wren')).toBe(86);
+  });
+
+  it.each(HOWS)('keeps a default off that the player switched off after that persona switch, %s', async (_case, load) => {
+    const world = await defaultsWorld();
+    const before = await changedBeforeSend(async (game) => {
+      await game.playAs(asWren);
+      await game.toggle('bold', false, 'wren');
+    }, world, sentAsOdile);
+    const game = await afterRegenerate(before, load, world);
+    expect(wren(game)?.disabled).toEqual(['bold']);
+    expect(game.nerve('wren')).toBe(81);
+  });
+
+  it.each(HOWS)('does not bring back a default the player removed at setup, %s', async (_case, load) => {
+    const world = await defaultsWorld();
+    const before = await changedBeforeSend(async () => {}, world, { ownedTraits: {} });
+    const game = await afterRegenerate(before, load, world);
+    expect(bold(game)?.chosen ?? []).toEqual([]);
+    expect(game.nerve('mira')).toBe(40);
+  });
+
+  it('uses the start with no Opening when the drawn one left the world', async () => {
+    const before = await changedBeforeSend((game) => game.toggle('steady', false));
+    const drawn = before.playStore.get('drawnOpening')!.openingId;
+    const world = togglingWorld();
+    const without = (openings?: Opening[]) => openings?.filter((o) => o.id !== drawn);
+    const edited: World = {
+      ...world,
+      worldOverview: { ...world.worldOverview, openings: without(world.worldOverview.openings) },
+      locations: world.locations!.map((l) => ({ ...l, openings: without(l.openings) })),
+      entities: world.entities!.map((e) => ({ ...e, openings: without(e.openings) })),
+    };
+    const game = await reloaded(await before.save(), edited);
+    game.actions.handleRegenerate(1);
+    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    expect(game.playStore.get('disabledTraitIds')).toEqual(['steady']);
+  });
+
+  it.each(HOWS)('settles a stat a switch script wrote, and decides again a trait it switched without Player Can Toggle, %s', async (_case, load) => {
+    const world = togglingWorld();
+    world.traits = [...world.traits, { id: 'soaked', name: 'Soaked', modifiers: [] }, { id: 'salted', name: 'Salted', modifiers: [] }];
+    world.scripts = [{
+      id: 'onSwitch', timing: 'switch', code: 'stats.Vigor.value = 3; traits.Soaked.enabled = true; traits.Salted.enabled = false;',
+    }];
+    const before = await changedBeforeSend(async (game) => {
+      await game.toggle('keen', true);
+      // The switch run is a script of its own, so page one must not go out before it lands.
+      await vi.waitFor(() => expect(game.vigor()).toBe(3));
+    }, world, { traits: ['steady', 'salted'] });
+    expect(before.vigor()).toBe(3);
+    expect(before.traits()).toContain('soaked');
+    expect(before.playStore.get('disabledTraitIds')).toEqual(['salted']);
+    const game = await afterRegenerate(before, load, world);
+    expect(game.vigor()).toBe(57);
+    expect(game.traits()).toContain('keen');
+    expect(game.traits()).not.toContain('soaked');
+    expect(game.playStore.get('disabledTraitIds')).toEqual([]);
   });
 });

@@ -934,9 +934,9 @@ const isLocked = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId,
 
 /** Whether the gate module refuses the player's switch-on: the trait is locked, its group is full, or the
  *  mode refuses it. */
-const refusesOn = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId, traitId: string): boolean => {
+const refusesOn = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId, traitId: string, lockedToo = false): boolean => {
   const input = traitGateInput(state, world);
-  return gateOf(gateStates(input), ownerId, traitId)?.unlocked === false || overfills(input, ownerId, traitId)
+  return (!lockedToo && gateOf(gateStates(input), ownerId, traitId)?.unlocked === false) || overfills(input, ownerId, traitId)
     || modeRefuses(input, ownerId, traitId);
 };
 
@@ -977,7 +977,7 @@ function sameCascadeOff(a: CascadeOffTraitIds, b: CascadeOffTraitIds): boolean {
 
 /** `state` with `traitId` off its cascade-off lists, so it never returns; the same state when it was not
  *  listed. With `ownerId`, only that scope's list. */
-function withoutCascadeOff(state: TraitRuntimeState, traitId: string, ownerId?: OwnerId): TraitRuntimeState {
+export function withoutCascadeOff(state: TraitRuntimeState, traitId: string, ownerId?: OwnerId): TraitRuntimeState {
   const lists = cascadeOffInput(state.cascadeOffTraitIds);
   const inScope = (owner: OwnerId) => ownerId === undefined || owner === ownerId;
   if (!scopedEntries(lists).some(([owner, ids]) => inScope(owner) && ids.includes(traitId))) return state;
@@ -991,7 +991,7 @@ export const settledCascadeOff = (previous: CascadeOffTraitIds | undefined, sett
   ({ global: settled.global, owners: { ...previous?.owners, ...settled.owners } });
 
 /** An owner's trait: the owner and the trait itself. Without `ownerId`, the first owner that holds it. */
-function ownedTrait(world: TraitWorld, traitId: string, ownerId?: string): { owner: GateOwner; trait: Trait } | null {
+export function ownedTrait(world: TraitWorld, traitId: string, ownerId?: string): { owner: GateOwner; trait: Trait } | null {
   for (const owner of entityOwners(world)) {
     if (ownerId !== undefined && owner.id !== ownerId) continue;
     const trait = owner.traits.find((t) => t.id === traitId);
@@ -1226,11 +1226,12 @@ function switchOwned(
   enabled: boolean,
   world: TraitWorld,
   nameOf: (trait: Trait) => string,
+  lockedToo = false,
 ): GatedTraitResult | null {
   const chosen = !!state.ownedTraits?.[owner.id]?.chosen.includes(trait.id);
   // A grant holds the trait on until it leaves (Q120).
   if (inForceOwned(state, owner.id, trait.id) === enabled || (!enabled && isGranted(state, owner.id, trait.id))) return null;
-  if (enabled && (refusesOn(state, world, owner.id, trait.id) || (!chosen && !trait.playerToggle))) return null;
+  if (enabled && (refusesOn(state, world, owner.id, trait.id, lockedToo) || (!chosen && !trait.playerToggle))) return null;
   if (!enabled && refusesOff(state, world, owner.id, trait.id)) return null;
   const retired = enabled
     ? exclusiveSiblings(trait, owner.traits, owner.groups)
@@ -1263,16 +1264,18 @@ export function switchPlayerTrait(
   world: TraitWorld,
   nameOf: (trait: Trait) => string = (trait) => trait.name,
   ownerId?: OwnerId,
+  /** Switches a locked trait on as a new game holds a pick: the settle turns it off until its gate opens. */
+  lockedToo = false,
 ): GatedTraitResult | null {
   const acquired = state.traits.find((t) => t.id === traitId);
   const owned = ownerId !== undefined
     ? (ownerId === null ? null : ownedTrait(world, traitId, ownerId))
     : acquired || globalHolds(world, traitId) ? null : ownedTrait(world, traitId);
-  if (owned) return switchOwned(state, owned, enabled, world, nameOf);
+  if (owned) return switchOwned(state, owned, enabled, world, nameOf, lockedToo);
   if (ownerId != null) return null;
   const trait = acquired ?? world.traits.find((t) => t.id === traitId);
   if (!trait || (!!acquired && !state.disabledTraitIds.includes(traitId)) === enabled) return null;
-  if (enabled && (refusesOn(state, world, null, traitId) || (!acquired && !trait.playerToggle))) return null;
+  if (enabled && (refusesOn(state, world, null, traitId, lockedToo) || (!acquired && !trait.playerToggle))) return null;
   if (!enabled && refusesOff(state, world, null, traitId)) return null;
   const switched = acquired ? setTraitEnabled(state, traitId, enabled, world) : acquireTrait(state, trait, world);
   const kind: TraitSwitchKind = !acquired ? 'acquired' : enabled ? 'on' : 'off';

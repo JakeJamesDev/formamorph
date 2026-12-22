@@ -26,7 +26,7 @@ export const playedEntityId = (ref: PersonaRef | undefined): string | null =>
   (ref && ref.source !== 'none' ? ref.entityId : null);
 
 /** One owner's picks in force: the chosen ids less those switched off. */
-const pickedOn = (s: OwnedTraitState): string[] => {
+export const pickedOn = (s: OwnedTraitState): string[] => {
   const off = new Set(s.disabled ?? []);
   return s.chosen.filter((t) => !off.has(t));
 };

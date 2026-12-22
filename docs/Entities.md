@@ -188,7 +188,14 @@ Loading a save draws nothing.
 
 **Regenerate Narration** on page one draws another opening. It doesn't repeat an opening you already saw this session until every opening has come up.
 
-It draws from the same openings as when you started, even if page one changed your traits, stats or the time. The new opening's traits, stats, items and log lines replace the old ones. A save from an older version keeps its traits, items, places and log.
+It draws from the openings you could get when you started, even if page one changed your traits, stats or the time. The new opening's traits, stats, items and log lines replace the old ones. A save from an older version keeps its traits, items, places and log.
+
+What you changed before your first action stays:
+
+- Traits you switched on or off.
+- Your persona, your world's options and your location.
+
+The openings in the draw follow your traits, persona and options. They still come from your starting location. A trait that a requirement turned on or off is checked again for the new opening.
 
 | The new draw is | Result |
 |---|---|

@@ -56,6 +56,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
   - **Regenerating page one restores the persona you started it with, and a loaded save runs At Game Start scripts again.** Script changes from the first try no longer stay. Page one also waits for a library persona to load. Saves from older versions keep the start they had.
   - **Regenerating page one now draws from the same openings as when you started.** Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
+  - **Regenerating page one keeps the traits you switched on or off before your first action.** The openings it draws from follow those switches too.
 
 ---
 

@@ -5,6 +5,7 @@
 import { entityStatOwners, statOwnerEntities } from './entityStats';
 import { seedEntityStats } from './entityStatSeed';
 import { activeOwnedTraitIds, inPlayLibrary, inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
+import { applyPlayerSwitches, type PlayerSwitch } from './openingSwitches';
 import { recordOwnedModifiers, withOwnedRecorded } from './ownedTraitState';
 import { allPlaceholders, placeholderOwners } from './placeholderHomes';
 import { startsMet } from './presence';
@@ -119,10 +120,11 @@ export function idLog(mint: NewId = randomUUID): { newId: NewId; replay: () => N
 
 /** The state a new game opens with. Pure: the same inputs give the same state, its unrolled chips and its
  *  Item Instance ids aside. `drawn` is the Opening page one drew; absent, the world's defaults are the start.
- *  `drawnKey` is its key, which an Opening Condition reads; absent, no Opening was drawn. */
+ *  `drawnKey` is its key, which an Opening Condition reads; absent, no Opening was drawn. `switches` are the traits
+ *  the player switched before the first send. */
 export function openingFold(
   world: OpeningFoldWorld, picks: OpeningPicks = NO_OPENING_PICKS, persona?: OpeningPersona, newId: NewId = randomUUID,
-  drawn?: Opening | null, drawnKey?: OpeningKey | null,
+  drawn?: Opening | null, drawnKey?: OpeningKey | null, switches: readonly PlayerSwitch[] = [],
 ): OpeningFold {
   const ref = persona?.ref ?? { source: 'none' as const };
   const { daypart, weather } = startRead(drawn, world.worldOverview);
@@ -151,15 +153,16 @@ export function openingFold(
   // A starting equip that fails its requirement stays carried; none logs, and no script fires (Q37, Q50).
   const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true, quietGateSwitches: true };
   const itemInstances = startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld));
+  const itemWorld = { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } };
   // Seeded Item Instances apply their effects, On First Obtain included (Q59).
-  const items = settleInventory(
-    { instances: itemInstances, runtimeItems: [], traits: traitState, ledger: undefined },
-    { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } },
-  );
+  const items = settleInventory({ instances: itemInstances, runtimeItems: [], traits: traitState, ledger: undefined }, itemWorld);
+  // The player's switches apply to the settled start, and the items settle again under them, as after a panel switch.
+  const redone = switches.length ? applyPlayerSwitches(items.traits, switches, { ...traitWorld, itemInstances: [...items.instances] }) : null;
+  const switched = redone ? settleInventory({ ...items, traits: redone.state, runtimeItems: [] }, itemWorld) : items;
   // Each pick keeps the rows it starts with, whatever the author edits later (Q7).
   const trees = allOwnerTrees(ownerWorld, library);
-  traitState = withOwnedRecorded(items.traits, (owned) => recordOwnedModifiers(owned, trees));
-  const playWorld: TraitWorld = { ...traitWorld, itemInstances: [...items.instances] };
+  traitState = withOwnedRecorded(switched.traits, (owned) => recordOwnedModifiers(owned, trees));
+  const playWorld: TraitWorld = { ...traitWorld, itemInstances: [...switched.instances] };
   const entityStats = traitState.entityStats ?? {};
   const ownedTraits = traitState.ownedTraits ?? {};
 
@@ -177,7 +180,7 @@ export function openingFold(
       .map(({ id, stats, enabled }) => ({ id, stats, enabled })),
     gateStats: gateStatsOf(traitState, playWorld),
     ownerTraits: {
-      acquired: traitState.traits, disabledTraitIds: [], appliedValues: traitState.appliedValues, ownedTraits,
+      acquired: traitState.traits, disabledTraitIds: traitState.disabledTraitIds, appliedValues: traitState.appliedValues, ownedTraits,
       world: playWorld, entities, library, metIds,
     },
     placeholders: {
@@ -192,7 +195,7 @@ export function openingFold(
     slots: world.slots ?? [],
     ...(world.currencies?.length ? { money: { currencies: world.currencies, placements: world.placements ?? [] } } : {}),
     // A new game holds only the Effect Copies its starting items hold.
-    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: items.modifiers, now: 0 } } : {}),
+    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: switched.modifiers, now: 0 } } : {}),
     media: sandboxMediaOf({
       list: world.worldOverview?.mediaList, overrides: {}, entities, personaId: played?.id, locations, items: world.items ?? [],
       itemInstances: playWorld.itemInstances ?? [], music: world.worldOverview?.bgm, gate: () => gate,
@@ -205,13 +208,16 @@ export function openingFold(
     (ownerId === null ? on.some((t) => t.id === traitId) : !!ownedOn[ownerId]?.includes(traitId));
   const stale = new Set(items.grantLines.filter((l) => endsOn(l.ownerId, l.traitId) !== l.on).map((l) => l.at));
   const itemLog = items.log.filter((_, at) => !stale.has(at));
-  const named = new Set(items.grantLines.filter((l) => l.on && !stale.has(l.at)).map((l) => JSON.stringify([l.ownerId, l.traitId])));
+  // A trait an item line names, or one the player switched on, gets no line of its own: the log already says it.
+  const named = new Set([
+    ...items.grantLines.filter((l) => l.on && !stale.has(l.at)), ...(redone?.applied.filter((s) => s.enabled) ?? []),
+  ].map((l) => JSON.stringify([l.ownerId, l.traitId])));
   const startingTraits = [
     ...inAuthoredOrder(on, traitOrderIndex(traits, traitGroups)).map((trait) => ({ trait, ownerId: null })),
     ...playedRowTraits(traitState, playWorld),
   ].filter(({ trait, ownerId }) => !named.has(JSON.stringify([ownerId, trait.id])));
   const gate = traitGateInput(traitState, playWorld);
-  return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: itemLog }, bodies: items.bodies, gate };
+  return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: switched.ledger, modifiers: switched.modifiers, log: itemLog }, bodies: switched.bodies, gate };
 }
 
 /** The slice each trait state field fills, so a new field fails typecheck until it has one. */

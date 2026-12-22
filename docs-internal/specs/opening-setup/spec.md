@@ -191,7 +191,7 @@ One pool serves the start, the regenerate, the cue and the Test Bench. The two p
 - A follower stands where the player stands.
 - Play after the start keeps its own random source and its kept rolls, as today. So does the step that places the cast again after the AI sets the hour.
 - The Sample Placement takes the start hour and the locations that are off (D4). It leaves those locations out, as play does. The Test Bench gives it the row's hour. Every other reader gives it the Default Time, with one exception: the fallback for a save with no stored opening placement stays at 8 AM, because that game opened at 8 AM.
-- Test Code's clock on turn one starts at the Default Time (Q15).
+- Test Code's clock on turn one starts at the Default Time (Q15). So does every other authored run that places with the Sample Placement. A run over a live playthrough keeps the live clock. (Ticket 06 question.)
 
 ### The regenerate
 
@@ -203,8 +203,10 @@ A regenerate of page one has three steps. A live game and a loaded one run the s
 
 - **It writes** the settled slices, the hour, the Weather and the Drawn Opening, as today. It now also writes the positions, the Unique and Generic states, the opening placement and the starting log lines. The player's Hides stay as `before` has them.
 - **The setup it reads** is `setup` with every change the player made before the send: traits, persona and World Options (Q7, D3). The persona and the World Options come from `before`.
-- **The player's trait switches** are the difference between `before` and the start under the row that was drawn then, which the save's Drawn Opening names. When that Opening is gone from the world, the start under no Opening stands in. A trait the player disabled is switched off. A held trait that the start did not give is switched on. Owned traits work the same way. A trait that a gate turned off is not a player's switch. The gates decide it again under the new row.
-- The switches apply to the new fold by the same rule as the trait panel, but run no scripts. So a trait without Player Can Toggle that a script switched before the send is not kept, like a stat that such a script wrote. (Ticket 05 question.)
+- **The player's trait switches** are the difference between `before` and the start under the row that was drawn then, which the save's Drawn Opening names. When that Opening is gone from the world, the start under no Opening stands in. A trait the player disabled is switched off. A held trait that the start did not give is switched on. Owned traits work the same way. A trait that a gate turned off is not a player's switch when the start holds it too. The gates decide it again under the new row. When the start does not hold it at all, the player switched it on and a gate then turned it off, so it is a switch-on. (Ticket 05 question.)
+- **How the switches apply.** They run no scripts and write no log lines. The line that the switch wrote in play stays, so a switched-on trait gets no starting line. A switch-on joins the new start as a held trait and retires its exclusive siblings. The settle then decides it, as for a setup pick: a closed gate leaves it held and off, and it returns when the gate opens. A switch-off stays off, also when a gate opens later. (Ticket 05 question.)
+- A trait without Player Can Toggle that a script switched before the send is not kept, like a stat that such a script wrote. (Ticket 05 question.)
+- **The default traits of a switched persona** are part of the start. In play, the switch gave them to a persona played for the first time, and `setup` has no picks for that owner. The start takes the authored defaults that `before` holds, with or without Player Can Toggle. It does not pick the defaults again, because that could bring back one that the player removed at setup. (Ticket 05 question.)
 - **The log.** The start's own lines are replaced. Lines that came after them, before the send, stay. The record's line count follows each redraw.
 - **The list** is judged at the starting location the game began in, also when the player moved before the send.
 - **The persona.** A library persona may need a read from the library first, and the regenerate waits for it. When the library no longer has that persona, the current persona stays. A world persona that left the world follows the same rule. The list, the text and the log lines read the persona that the regenerate ends with, never the live one.
@@ -247,12 +249,12 @@ Rules for the record:
 - The Opening Pool uses the family's pool and its per-row judgment, under the bench's persona and World Option values.
 - Each row's text reads the state that row leaves (Q3).
 - It places the cast with the Sample Placement at the row's hour, without the locations that are off.
-- It keeps the first Start and the first Wander place (Q14). Its help and the wiki say that the chances can differ from the game's for an entity with several Starts or a wandering start.
+- It keeps the first Start and the first Wander place (Q14). Its help and the wiki say that the chances can differ from the game's for an entity with several Starts or a wandering start. The help shows only when the game can place an entity with an Others Opening where the bench does not. That is a Unique entity that can roll a later Start, or a Wander pick between several places at the hour of one of its own Openings. (Ticket 06 question.)
 
 ### The Openings tab
 
-- For each Others Opening of an entity, the tab asks whether the entity can be at a start at that row's hour. It looks at every Routine and every Start, because gates and rolls depend on the game.
-- **No Starting Location** shows on an entity when none of its Others Openings can pass.
+- For each Others Opening of an entity, the tab asks whether the entity can be at a start at that row's hour. It looks at every Routine and every Start, because gates and rolls depend on the game. For a Unique entity, a Start with weight 0 does not count when another Start in its Routine has weight, because the game never rolls it. (Ticket 07 question.)
+- **No Starting Location** shows on an entity when none of its Others Openings can pass. The badge keeps its name. Its hint on an entity now names the start of the openings, because the entity can be at a starting location at another hour. (Ticket 07 question.)
 - With one starting location, a row that cannot pass shows a dash and leaves the pool. The other chances add up to 100%.
 - With several starting locations, every Others row already shows a dash, and that stays. No badge per row is added.
 - The note that a start plays the default Opening uses the same pool, judged at each row's hour.

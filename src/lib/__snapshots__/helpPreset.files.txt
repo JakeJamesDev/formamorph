@@ -401,6 +401,7 @@ src/lib/openingCondition.ts
 src/lib/openingNameCode.ts
 src/lib/openingRecord.ts
 src/lib/openingState.ts
+src/lib/openingSwitches.ts
 src/lib/openings.ts
 src/lib/optionRowMigration.ts
 src/lib/outputLength.ts

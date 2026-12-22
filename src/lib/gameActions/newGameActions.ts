@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
-import { drawnOpeningKey, sameOpeningKey } from '@/lib/drawnOpening';
+import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey } from '@/lib/drawnOpening';
 import { NO_ENTITY_OFFER } from '@/lib/entityFollowing';
 import { positionsIn } from '@/lib/entityPlaces';
 import { positionedCast } from '@/lib/entityPresence';
@@ -12,6 +12,7 @@ import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/
 import { libraryPlaceholderSet } from '@/lib/libraryPlaceholders';
 import { drawNewGameOpening, newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
 import type { NewGamePicks } from '@/lib/newGamePicks';
+import { heldDefaults, playerSwitches, type PlayerSwitch } from '@/lib/openingSwitches';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
 import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
@@ -110,11 +111,14 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
   /** The play reads over the store as it stands. */
   const readsNow = () => playReadsFrom(playStore.getSnapshot(), play, run);
 
-  const foldOf = (picks: StartPicks, newId: () => string, drawn?: DrawnOpening): OpeningFold => openingFold(
+  const foldOf = (
+    picks: StartPicks, newId: () => string, drawn?: Pick<DrawnOpening, 'opening' | 'ownerId' | 'locationId'>,
+    switches?: readonly PlayerSwitch[],
+  ): OpeningFold => openingFold(
     play.read().gameData.getWorldData(),
     { traits: picks.traits, owned: picks.ownedTraits, options: picks.options },
     { ...(picks.persona ?? noPersona), characters: picks.characters },
-    newId, drawn?.opening, drawn && drawnOpeningKey(drawn),
+    newId, drawn?.opening, drawn && drawnOpeningKey(drawn), switches,
   );
 
   /** `authored` as the location play stands in, its names resolved under `at`. */
@@ -177,6 +181,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
    */
   const startsUnder = (
     picks: StartPicks, at: PlayReads, ids: ReturnType<typeof idLog>, first: OpeningFold, place: StartPlace | null, seed: string,
+    switches?: readonly PlayerSwitch[],
   ) => {
     const { gameData } = play.read();
     const { playEntities, worldOverview: overview } = gameData;
@@ -188,7 +193,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const { resolveOpening } = at.resolvers();
 
     return startsByRead(overview, conditioned, (row, isDefault) => {
-      const fold = isDefault ? first : foldOf(picks, ids.replay(), row);
+      const fold = isDefault ? first : foldOf(picks, ids.replay(), row, switches);
       const off = switchedOff(source, personaRef, fold.gate);
       const { startHour } = startValues(row?.opening, overview);
       const now = storyMinute(0, startHour === null ? undefined : { startHour });
@@ -334,23 +339,45 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     });
   };
 
+  /** What the player switched before the first send: `before` against the start under the Opening drawn then, or under
+   *  none when that Opening is gone. `picks` must hold the defaults a switched-to persona started with. */
+  const switchesBefore = (picks: StartPicks, ids: ReturnType<typeof idLog>, before: Readonly<PlaythroughState>): PlayerSwitch[] => {
+    const { gameData } = play.read();
+    const resolved = resolveDrawnOpening(before.drawnOpening, {
+      overview: gameData.worldOverview, locations: gameData.locations,
+      entities: [...gameData.playEntities, ...picks.characters, ...(picks.persona?.libraryEntity ? [picks.persona.libraryEntity] : [])],
+    });
+    const drawn = resolved ? { opening: resolved.opening, ownerId: resolved.key.ownerId, locationId: resolved.key.locationId } : undefined;
+    return playerSwitches(
+      { ...before, traits: before.globalTraits },
+      foldOf(picks, ids.replay(), drawn).traitState,
+    );
+  };
+
   /** The pool of a start that recorded its `setup`: each row judged by the start under it, played as `persona` over
-   *  `source`, the state before page one. */
-  const setupPool = (setup: OpeningSetup, persona: PersonaPick, source: Readonly<PlaythroughState>): JudgedPool => {
+   *  `source`. `before` is that state from before page one, null until a send has recorded it. */
+  const setupPool = (
+    setup: OpeningSetup, persona: PersonaPick, source: Readonly<PlaythroughState>, before: Readonly<PlaythroughState> | null,
+  ): JudgedPool => {
     const { gameData } = play.read();
     const { locations } = gameData;
-    const picks = filledPicks({
+    const setupPicks = filledPicks({
       traits: setup.traits, ownedTraits: setup.ownedTraits, options: source.worldOptionValues,
       characters: pickedAtStart(source.discoveredEntities), persona,
     });
-    const at = readsAsStarted(persona.libraryEntity ?? null, picks.characters);
+    const at = readsAsStarted(persona.libraryEntity ?? null, setupPicks.characters);
     const ids = idLog(replayIds(setup.mintedIds));
-    const first = foldOf(picks, ids.newId);
+    let first = foldOf(setupPicks, ids.newId);
+    const defaults = before ? heldDefaults(before, setup.ownedTraits, first.state.ownerTraits.world) : {};
+    const picks = { ...setupPicks, ownedTraits: { ...setup.ownedTraits, ...defaults } };
+    if (Object.keys(defaults).length) first = foldOf(picks, ids.replay());
+    const switches = before ? switchesBefore(picks, ids, before) : [];
+    if (switches.length) first = foldOf(picks, ids.replay(), undefined, switches);
     const startId = source.playerStartLocationId;
     const authored = locations.find((l) => l.id === startId);
     const place = authored ? placeOf(authored, at) : null;
     const picked = place ? picks.characters : [];
-    const startUnder = startsUnder(picks, at, ids, first, place, playStore.get('playthroughSeed') ?? '');
+    const startUnder = startsUnder(picks, at, ids, first, place, playStore.get('playthroughSeed') ?? '', switches);
     const { persona: resolved, cast, customPersona, pool } = poolOf(persona, startId, picked, startUnder);
     const drawing = (drawn: DrawnOpening) => {
       const { fold, placedFor, written } = startUnder(drawn);
@@ -415,7 +442,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const { setup, before } = live.openingRecord;
     const beforeState = setup ? stateBeforePageOne(live) : null;
     const source = beforeState ? { ...live, ...stateSlicesOf(beforeState, play.read().gameData.locations) } : live;
-    if (setup && persona) return setupPool(setup, persona, source);
+    if (setup && persona) return setupPool(setup, persona, source, beforeState ? source : null);
     const ref = (beforeState ? before?.persona : live.personaRef) ?? noPersona.ref;
     return statePool(persona, persona?.ref ?? ref, source);
   };
