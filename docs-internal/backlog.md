@@ -885,3 +885,13 @@ One line per gap, newest last:
 - 2026-12-21 · auto-backup · src/lib/supporterCopy.ts:43,44,45,49,127,128 · 6 mutants survive the backup and restore rows.
 - 2026-12-21 · auto-backup · src/contexts/useStartupSequence.ts:61,65,73,101,122,125 · 45 mutants survive the hook's own tests, which leave the startup order's combined holds to the App-shell tests.
 - 2026-12-21 · auto-backup · src/lib/autoBackup/androidTarget.ts · Not mutated: the mutant tool counts its test file as a scanner and leaves it out.
+- 2026-12-21 · library-arrival · src/services/LibraryStore.ts:188,199,211,217,218,219,224,232,233,235,236,237 · 23 mutants survive (9 LogicalOperator, 7 ConditionalExpression, 5 OptionalChaining, 2 CallExpression).
+- 2026-12-21 · library-arrival · src/lib/arrivalContent.ts:40,41,42,48,50,58,63,71,94,95,103,106,114,120,126,140,144,162,167,175,177,179,180,181,182,183,184,185,186,187 · 42 mutants survive (10 ConditionalExpression, 7 ArrayDeclaration, 6 StringLiteral, 6 ArrowFunction, 5 MethodExpression, 3 BooleanLiteral, 3 LogicalOperator, 1 ObjectLiteral, 1 CallExpression).
+- 2026-12-21 · library-arrival · src/lib/batchArrival.ts:30,32,34,50,64,69 · 17 mutants survive (4 ArrayDeclaration, 4 MethodExpression, 4 ConditionalExpression, 3 StringLiteral, 1 LogicalOperator, 1 ArrowFunction).
+- 2026-12-21 · library-arrival · src/lib/entityFile.ts:554,555,632 · 4 mutants survive (2 StringLiteral, 2 ConditionalExpression).
+- 2026-12-21 · library-arrival · src/lib/importFiles.ts:83,85,144,158 · 6 mutants survive (3 ConditionalExpression, 1 BlockStatement, 1 ArrowFunction, 1 StringLiteral).
+- 2026-12-21 · library-arrival · src/lib/libraryArrival.ts:82,83,101,102,103,125,126,128,129,130,144,146,153,161,167,168,169,176,190,224,227,230,236,242,251,255,260,274,275,279,284,287,288,312,315 · 80 mutants survive (37 ConditionalExpression, 12 StringLiteral, 8 LogicalOperator, 6 EqualityOperator, 4 BlockStatement, 3 ObjectLiteral, 3 OptionalChaining, 2 BooleanLiteral, 2 ArrayDeclaration, 1 MethodExpression, 1 ArithmeticOperator, 1 ArrowFunction).
+- 2026-12-21 · library-arrival · src/lib/librarySources.ts:122,129 · 2 mutants survive (2 ArrowFunction).
+- 2026-12-21 · library-arrival · src/lib/useLibraryDownload.ts:125,127,131,136,185,211,222 · 8 mutants survive (4 ConditionalExpression, 1 ArrowFunction, 1 CallExpression, 1 BooleanLiteral, 1 StringLiteral).
+- 2026-12-21 · library-arrival · src/lib/worldDependencies.ts:61 · 1 mutant survives (1 ArrowFunction).
+- 2026-12-21 · library-arrival · src/lib/useDownloadCoordinator.ts, src/services/EntityStorageService.ts, src/services/DictionaryStorageService.ts · Not mutated: the first passed the 5-minute cap, and the step's 20 minutes ran out before the other two.

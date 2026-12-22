@@ -1,6 +1,6 @@
 # 04: Batch Through Library Arrival
 
-Status: ready-for-human
+Status: done
 Blocked by: 03
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -18,7 +18,7 @@ Model rationale: No named risk, and the player text below is approved. The exist
 - [x] The batch reads whether a portrait is generated art before it resizes any picture, as the single-file path does since 01. A test covers a card without a portrait that is imported again with a smaller picture size. *Test `reads a card without a portrait as the same`; it fails when the art is read after the resize.*
 - [x] One file that fails does not stop the others. A kept or skipped file leaves no Avatar behind. *Preview: one bad file among two cards. Test `adds no Avatar for a copy it keeps`.*
 - [x] A SillyTavern card and its lorebook import as before. *Preview: two cards imported with their two lorebooks.*
-- [ ] The old store function is gone, and nothing outside the module stores an arriving entity or dictionary that names a listing.
+- [x] The old store function is gone, and nothing outside the module stores an arriving entity or dictionary that names a listing. *Checked on main after 05 landed: the other library writes are editor saves, copies, SillyTavern personas and content embedded in a world. None names a listing.*
 - [x] A changelog fragment covers the summary and the pack update. *`library-arrival-04.md`.*
 
 **Approved text** (use it exactly, in the shared import strings):
@@ -41,7 +41,7 @@ Model rationale: No named risk, and the player text below is approved. The exist
 
 **Not verified**
 
-- Nothing outside the module stores an arriving item that names a listing: the World Editor import still calls `saveCopyToLibrary`. Ticket 05 moves it.
+- Nothing.
 
 **For you**
 
