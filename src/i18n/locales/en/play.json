@@ -17,6 +17,20 @@
     "yourLabel": "Your effects",
     "ownerLabel": "{{name}} effects"
   },
+  "skills": {
+    "empty": "No skills to show.",
+    "label": "Skills",
+    "yourLabel": "Your skills",
+    "ownerLabel": "{{name}} skills",
+    "unnamed": "Unnamed",
+    "costs": "Costs {{amount}} {{stat}}",
+    "combatOnly": "Only in combat",
+    "noTarget": "No target here",
+    "requirementsNotMet": "Requirements not met",
+    "onCooldown": "On cooldown",
+    "notEnough": "Not enough {{stat}}",
+    "cannotPay": "Can't pay"
+  },
   "turn": "Turn {{number}}",
   "actionList": {
     "count_one": "{{count, number}} action",
@@ -359,6 +373,7 @@
     "stats": "Stats",
     "traits": "Traits",
     "effects": "Effects",
+    "skills": "Skills",
     "inventory": "Inventory",
     "location": "Location",
     "options": "World Options"

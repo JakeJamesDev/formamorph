@@ -207,6 +207,10 @@ export interface TurnFixture {
   ownedTraits?: GameState['ownedTraits'];
   /** The Item Instances in play when this turn ended. */
   itemInstances?: ItemInstance[];
+  /** The story time when this turn ended; 0 by default. */
+  gameTime?: number;
+  /** The running Skill cooldowns when this turn ended. */
+  skillCooldowns?: GameState['skillCooldowns'];
 }
 
 export interface PanelHarnessOptions {
@@ -289,13 +293,14 @@ function snapshotFixture(turn: TurnFixture, stats: PlayerStat[]): GameState {
     globalTraits: turn.traits ?? [],
     ...(turn.ownedTraits ? { ownedTraits: turn.ownedTraits } : {}),
     ...(turn.entityStats ? { entityStats: turn.entityStats } : {}),
+    ...(turn.skillCooldowns ? { skillCooldowns: turn.skillCooldowns } : {}),
     ...(turn.itemInstances ? { itemInstances: turn.itemInstances } : {}),
     ...(turn.entityStatChanges ? { entityStatChanges: turn.entityStatChanges } : {}),
     visibleEntities: turn.scene ?? [],
     ...(turn.locationId ? { locationId: turn.locationId } : {}),
     logEntries: [],
     gameplayText: turn.narration,
-    gameTime: 0,
+    gameTime: turn.gameTime ?? 0,
     fullMessageHistory: [],
     characterData: null,
     choices: turn.choices ?? [],

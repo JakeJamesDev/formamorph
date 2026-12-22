@@ -4,7 +4,7 @@ import { useGameView } from '@/contexts/useGameViewSlice';
 import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaythroughSelector, usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { calendarOf } from '@/lib/playReads';
-import { NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES, NO_SKILL_COOLDOWNS, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { correctedMentionReadings } from '@/lib/coref/mentionCorrections';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '@/lib/choices';
 import { pageStatDeltas } from '@/lib/statChanges';
@@ -58,6 +58,7 @@ const VIEWED = {
   mediaOverrides: (snap: GameState) => snap.mediaOverrides ?? NO_MEDIA_OVERRIDES,
   genericStates: (snap: GameState) => snap.genericStates ?? NO_GENERIC_STATES,
   characterData: (snap: GameState) => snap.characterData,
+  skillCooldowns: (snap: GameState) => snap.skillCooldowns ?? NO_SKILL_COOLDOWNS,
   gameTime: (snap: GameState) => snap.gameTime,
   // A snapshot omits the starting weather.
   weather: (snap: GameState): WeatherKind => snap.weather ?? START_WEATHER,

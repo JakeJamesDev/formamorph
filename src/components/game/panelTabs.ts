@@ -10,7 +10,7 @@ export const GAME_LEFT_PANEL_TABS = ['entities', 'notes', 'memory', 'logs'] as c
 
 /** The right (status) panel's tab values, for the same guard. */
 // eslint-disable-next-line no-restricted-syntax -- tab ids
-export const GAME_RIGHT_PANEL_TABS = ['stats', 'traits', 'effects', 'inventory', 'location', 'options'] as const;
+export const GAME_RIGHT_PANEL_TABS = ['stats', 'traits', 'effects', 'skills', 'inventory', 'location', 'options'] as const;
 
 /** The left panel's tabs in landscape, shared with its rail. Each label reads the catalog when read. */
 export const LEFT_PANEL_TABS: readonly RailTab[] = [

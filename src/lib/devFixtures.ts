@@ -21,7 +21,7 @@ const BUNDLED_PREFIX = 'bundled-';
 export const DEV_FIXTURES = [
   'whiteRoom', 'thousandTurns', 'writtenOpening', 'pickedOpening', 'entityStats', 'entityMorphs', 'entityAvatars', 'avatarIcon',
   'entityPresence', 'entityFollowers', 'mapStrangers', 'mapBackground', 'items', 'options', 'lockedPlaces', 'speakerQuotes', 'scriptImages',
-  'enterOptions', 'diaries', 'entityEffects', 'layeredImages', 'layeredPerf', 'scriptLandingMany', 'scriptLandingBig', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
+  'enterOptions', 'diaries', 'entityEffects', 'entitySkills', 'layeredImages', 'layeredPerf', 'scriptLandingMany', 'scriptLandingBig', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
 ];
 
 // Real-sized images for the long save, fetched from the dev server.
@@ -934,6 +934,36 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
           },
         },
         saveName: 'DEV: Entity Effects',
+      };
+    }
+    case 'entitySkills': {
+      // `entityEffects` with Skills: the player and the Courier hold one ready, one cooling down and some unusable.
+      const base = (await loadDevFixture('entityEffects'))!;
+      const skills: Skill[] = [
+        ...DEV_SKILLS,
+        { id: 'dev-skill-rest', name: 'Second Wind', description: 'Draws on the last of your strength.', target: 'self', rows: [], cooldown: 3 },
+        { id: 'dev-skill-ward', name: 'Ward', description: 'A shield of will.', target: 'self', rows: [], requires: [{ all: [{ kind: 'stat', id: 'dev-vigor', name: 'Vigor', operator: '>=', value: 50, unit: 'raw' }] }] },
+      ];
+      const ids = skills.map((skill) => skill.id);
+      const save = base.save!;
+      const now = save.currentState.gameTime ?? 0;
+      const entities = base.world.entities ?? [];
+      return {
+        world: {
+          ...base.world, skills,
+          // The Courier leads, so `modal=entity` opens a Skill holder.
+          entities: [...entities.filter((e) => e.id === 'dev-courier'), ...entities.filter((e) => e.id !== 'dev-courier')]
+            .map((e) => (e.id === 'dev-courier' || e.id === 'dev-you' ? { ...e, skills: ids } : e)),
+        },
+        save: {
+          ...save,
+          currentState: {
+            ...save.currentState,
+            entityStats: { ...save.currentState.entityStats, 'dev-you': [devStat('Vigor', 10)] as unknown as PlayerStat[] },
+            skillCooldowns: { 'dev-you': { 'dev-skill-rest': now + 2.5 }, 'dev-courier': { 'dev-skill-rest': now + 1 } },
+          },
+        },
+        saveName: 'DEV: Entity Skills',
       };
     }
     case 'entityFollowers': {

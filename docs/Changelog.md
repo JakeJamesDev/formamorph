@@ -29,6 +29,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Chat Layout:**
     - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
     - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
+  - **Skills:**
+    - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same. Skills still do nothing in play.

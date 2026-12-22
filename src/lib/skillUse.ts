@@ -16,7 +16,7 @@ import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
 import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
-import { requirementOwnerOf, ruleStates, withRequirementOwner, type GateInput } from '@/lib/traitGates';
+import { requirementOwnerOf, ruleStates, withRequirementOwner, type GateInput, type RowState } from '@/lib/traitGates';
 import { entityStatTraitsInForce } from '@/lib/traitRuntime';
 import type { EntityStatValues, PersonaRef, Skill, SkillCooldowns, SkillRow } from '@/types';
 
@@ -95,9 +95,9 @@ const sameOwner = (a: SlotOwner, b: SlotOwner): boolean =>
 const statWorld = (play: SkillPlay): ItemEffectWorld => ({ persona: play.persona, entities: play.entities });
 
 /** The id `owner` goes by in the Modifier ledger. */
-const holderIdOf = (owner: SlotOwner, play: SkillPlay): string =>
+export const holderIdOf = (owner: SlotOwner, play: SkillPlay): string =>
   // Only a location has no holder, and no slot owner is one.
-  statOwnerOf(owner, statWorld(play), play.entityStats)!;
+  statOwnerOf(ownerIn(owner, play), statWorld(play), play.entityStats)!;
 
 /** The Skills `user` holds, each once: its own list, then those its traits, items and Effects grant. The player holds
  *  every played entity's. An unknown id is skipped. */
@@ -134,14 +134,28 @@ function targetsOf(user: SlotOwner, skill: Skill, chosen: readonly SlotOwner[], 
   }
 }
 
-/** Whether `skill`'s Condition holds for `user`. A Condition that names no owner reads the user. */
-function conditionHolds(user: SlotOwner, skill: Skill, play: SkillPlay): boolean {
-  if (!skill.requires?.length) return true;
+/** Each Condition row of `skill` as `user` reads it. A Condition that names no owner reads the user. */
+export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillPlay): RowState[] {
+  if (!skill.requires?.length) return [];
+  const owner = ownerIn(user, play);
   // The player's own Conditions read every played entity, as You does.
-  const rows = user.kind === 'you'
+  const rows = owner.kind === 'you'
     ? mapConditions(skill.requires, (req) => (requirementOwnerOf(req) ? req : withRequirementOwner(req, YOU)))
     : skill.requires;
-  return ruleStates(play.gates, holderIdOf(user, play), rows).some((row) => row.holds);
+  return ruleStates(play.gates, holderIdOf(owner, play), rows, undefined, 'ui');
+}
+
+const conditionHolds = (user: SlotOwner, skill: Skill, play: SkillPlay): boolean =>
+  !skill.requires?.length || skillConditionStates(user, skill, play).some((row) => row.holds);
+
+/** The stat `user` pays `statId` from: the player's is a played entity's. `off` for a stat that is switched off. */
+export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) {
+  const holderId = statRowOwnerOf(ownerIn(user, play), statId, statWorld(play), play.entityStats)!;
+  return {
+    holderId,
+    stat: play.entityStats[holderId]?.find((one) => one.id === statId),
+    off: !!play.gates.stats?.owners[holderId]?.[statId]?.inert,
+  };
 }
 
 /** What float steps can add to a sum that should come out exact. */
@@ -150,11 +164,10 @@ const ROUNDING = 1e-9;
 function costRefusal(user: SlotOwner, skill: Skill, play: SkillPlay): SkillRefusal | null {
   if (!skill.cost) return null;
   const { statId, amount } = skill.cost;
-  const holderId = statRowOwnerOf(user, statId, statWorld(play), play.entityStats)!;
-  const stat = play.entityStats[holderId]?.find((one) => one.id === statId);
+  const { holderId, stat, off } = skillCostStat(user, statId, play);
   const refused: Extract<SkillRefusal, { reason: 'cost' }> = { reason: 'cost', statId };
   if (!stat) return { ...refused, diagnostic: skillNoStatLine(skill.name, holderId, statId) };
-  if (play.gates.stats?.owners[holderId]?.[statId]?.inert) {
+  if (off) {
     return { ...refused, diagnostic: i18n.t(($) => $.game.modifierSettle.skillStatOff, { skill: skill.name, holder: holderId, stat: statId }) };
   }
   return stat.value - amount >= stat.min - ROUNDING ? null : refused;

@@ -63,7 +63,7 @@ import { Send, RefreshCw, Loader2, Headphones, Square, ChevronUp, X, MoreHorizon
 import { WorldOptionsTab } from '@/components/game/WorldOptionsTab';
 import { midGameOptions } from '@/lib/worldOptions';
 import type { StoryWidth } from "@/lib/gamePanelPrefs";
-import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
+import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, SkillIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { balanceRows } from '@/lib/currency';
 import { InventoryTab } from './InventoryTab';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
@@ -131,6 +131,8 @@ import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
 import { EffectsTab } from './modifiers/EffectsTab';
+import { SkillsTab } from './skills/SkillsTab';
+import { useSkillRows } from './useSkillRows';
 import { visibleWorn } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
 import { StatRow } from './StatRow';
@@ -1580,6 +1582,14 @@ export const RightPanelBody = ({
     () => (effectsEntity ? effectRowsOf([effectsEntity.id], (text) => resolveEntityText(effectsEntity, text)) : []),
     [effectsEntity, effectRowsOf, resolveEntityText],
   );
+  const { rowsOf: skillRowsOf, holdsSkills } = useSkillRows();
+  const playerSkills = skillRowsOf(null);
+  const entitiesShowSkills = otherOptions.some((option) => holdsSkills(option.id));
+  // Only listed entities follow the pick, as the Effects card does.
+  const skillsEntity = entitiesShowSkills ? entitySection?.entity : undefined;
+  const shownEntitySkills = skillsEntity
+    ? skillRowsOf(skillsEntity.id, (text) => resolveEntityText(skillsEntity, text))
+    : [];
   const hiddenTraitOwners = new Set(otherOptions.filter((option) => option.id !== shownEntity?.id).map((option) => option.id));
   const entityPicker = (
     <div className="flex-shrink-0 px-2 pb-2">
@@ -1627,7 +1637,9 @@ export const RightPanelBody = ({
     () => ({ world: { stats: gameData?.stats ?? NO_AUTHORED_STATS, statGroups: gameData?.statGroups ?? NO_STAT_GROUPS, entities: cast } }),
     [gameData?.stats, gameData?.statGroups, cast],
   );
-  const shownTab = (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
+  // A world that authors Skills shows the tab, empty or not.
+  const hasSkills = (gameData?.skills?.length ?? 0) > 0;
+  const shownTab = (!hasSkills && activeTab === 'skills') || (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
     || (!hasOptions && activeTab === 'options')
     // eslint-disable-next-line i18next/no-literal-string -- a tab id
     ? 'traits' : activeTab;
@@ -1636,6 +1648,7 @@ export const RightPanelBody = ({
     ...(hasShownStats ? [{ value: 'stats', icon: StatIcon, label: t(($) => $.play.statusTabs.stats) }] : []),
     { value: 'traits', icon: TraitIcon, label: t(($) => $.play.statusTabs.traits) },
     ...(hasEffects ? [{ value: 'effects', icon: EffectIcon, label: t(($) => $.play.statusTabs.effects) }] : []),
+    ...(hasSkills ? [{ value: 'skills', icon: SkillIcon, label: t(($) => $.play.statusTabs.skills) }] : []),
     ...(hasInventory ? [{ value: 'inventory', icon: ItemIcon, label: t(($) => $.play.statusTabs.inventory) }] : []),
     { value: 'location', icon: LocationIcon, label: t(($) => $.play.statusTabs.location) },
     ...(hasOptions ? [{ value: 'options', icon: SlidersHorizontal, label: t(($) => $.play.statusTabs.options) }] : []),
@@ -1856,6 +1869,20 @@ export const RightPanelBody = ({
                   { key: 'you', ownerName: null, rows: playerEffects },
                   ...(entitiesShowEffects && shownEntity && entitySection
                     ? [{ key: shownEntity.id, ownerName: shownEntity.label, rows: shownEntityEffects }] : []),
+                ]}
+              />
+            </div>
+          </TabsContent>
+        )}
+        {hasSkills && (
+          <TabsContent value="skills" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
+            {entitiesShowSkills && entityPicker}
+            <div className="min-h-0 flex-grow">
+              <SkillsTab
+                owners={[
+                  { key: 'you', ownerName: null, rows: playerSkills },
+                  ...(entitiesShowSkills && shownEntity && entitySection
+                    ? [{ key: shownEntity.id, ownerName: shownEntity.label, rows: shownEntitySkills }] : []),
                 ]}
               />
             </div>

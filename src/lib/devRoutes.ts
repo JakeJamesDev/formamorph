@@ -336,9 +336,9 @@ export const DEV_MODAL_TABS = {
   settingsPromptPreset: ['overview'],
   // GameViewer's side panels: Entities/Notes/Memory/Logs on the left, Stats/Traits/Effects/Inventory/Location
   // on the right. Also not a modal: `#dev?view=gameViewer&tab=memory`. Effects shows with
-  // `fixture=entityEffects`, Inventory with `fixture=items`; World
+  // `fixture=entityEffects`, Skills with `fixture=entitySkills` (`modal=entity` opens its Skill holder), Inventory with `fixture=items`; World
   // Options shows with `fixture=options` (`tab=options`). The mobile-only `model` tab is deliberately not routable.
-  gameViewer: ['entities', 'notes', 'memory', 'logs', 'stats', 'traits', 'effects', 'inventory', 'location', 'options'],
+  gameViewer: ['entities', 'notes', 'memory', 'logs', 'stats', 'traits', 'effects', 'skills', 'inventory', 'location', 'options'],
   // The narration panel's layout, reached with `mode=…` on the game view (`#dev?view=gameViewer&mode=chat`).
   // It overrides the Narration Layout setting without saving it.
   gameViewerLayout: ['pages', 'chat'],

@@ -190,6 +190,7 @@ const ENTRIES: [string, string][] = [
   ['gameViewer.stats', 'Stats'],
   ['gameViewer.traits', 'Traits'],
   ['gameViewer.effects', 'Effects'],
+  ['gameViewer.skills', 'Skills'],
   ['gameViewer.inventory', 'Inventory'],
   ['gameViewer.location', 'Location'],
   ['gameViewer.options', 'World Options'],
