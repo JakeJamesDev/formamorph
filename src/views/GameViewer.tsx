@@ -107,6 +107,7 @@ import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, ope
 import { drawNewGameOpening } from "@/lib/newGameOpening";
 import { drawnOpeningKey, sameOpeningKey } from "@/lib/drawnOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
+import type { NewGamePicks } from "@/lib/newGamePicks";
 import { type PersonaPick } from "@/lib/persona";
 import { useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
@@ -123,7 +124,7 @@ import type { FlattenSave } from "@/lib/saveCodec";
 import { loadToasts } from "@/lib/saveRead";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, GameLocation, Dictionary, Entity, EntityStatValues, SaveRecord, OwnedTraitPicks, WorldOptionValues, WeatherKind } from "@/types";
+import type { GameLocation, Dictionary, Entity, EntityStatValues, SaveRecord, OwnedTraitPicks, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { storyText } from "../lib/aiResponse";
@@ -236,21 +237,8 @@ import { i18n } from '@/i18n/instance';
 import { Trans, useTranslation } from 'react-i18next';
 
 interface GameViewerProps {
-  initialTraits?: string[];
-  /** Entity id → the owned traits picked at the entry step. */
-  initialOwnedTraits?: OwnedTraitPicks;
-  /** Option id → the value picked at the entry step. A missing id starts on its default. */
-  initialOptionValues?: WorldOptionValues;
-  initialCharacterData: CharacterData | null;
-  initialLocationId?: string | null;
-  /** Per-playthrough dictionary set chosen at the entry step; null when the step was skipped (falls back
-   *  to the world's authored books). */
-  initialDictionaries?: Dictionary[] | null;
-  /** Library characters chosen at the entry step to place in the starting location this playthrough (runtime
-   *  only — seeded as `discoveredEntities`, never written to the authored world). */
-  initialCharacters?: Entity[] | null;
-  /** The persona chosen at the entry step. Absent means None. */
-  initialPersona?: PersonaPick | null;
+  /** The setup picks a new game starts on. */
+  picks?: NewGamePicks;
   /** Cold-load: a save id to restore on mount (main-menu Load Game) instead of starting a fresh game. The
    *  world it belongs to is loaded into GameData before this mounts. */
   initialSaveId?: string | null;
@@ -276,22 +264,27 @@ type MobilePanel = (typeof MOBILE_PANEL_TABS)[number]["value"];
 // Past the 300 ms quote recolor fade, so dropping a turn's early quotes changes nothing on screen.
 const RECOLOR_SETTLE_MS = 400;
 
+const NO_PICKS: NewGamePicks = {};
+const NO_TRAITS: string[] = [];
 const NO_OWNED_TRAITS: OwnedTraitPicks = {};
 const NO_PASSES: ReadonlySet<BackgroundPassKind> = new Set();
 
 /** The game view without its Game Actions provider; a host that mounts the provider itself renders this. */
 export const GameViewerView = ({
-  initialTraits = [],
-  initialOwnedTraits = NO_OWNED_TRAITS,
-  initialOptionValues = NO_WORLD_OPTION_VALUES,
-  initialCharacterData,
-  initialLocationId = null,
-  initialDictionaries = null,
-  initialCharacters = null,
-  initialPersona = null,
+  picks = NO_PICKS,
   initialSaveId = null,
   onExitToMenu,
 }: GameViewerProps) => {
+  const {
+    traits: initialTraits = NO_TRAITS,
+    ownedTraits: initialOwnedTraits = NO_OWNED_TRAITS,
+    options: initialOptionValues = NO_WORLD_OPTION_VALUES,
+    avatar: initialCharacterData = null,
+    locationId: initialLocationId = null,
+    dictionaries: initialDictionaries = null,
+    characters: initialCharacters = null,
+    persona: initialPersona = null,
+  } = picks;
   // The mutable run handles belong to Game Actions: abort controllers, the running turn, the re-rolls, held choices.
   const runControl = useRunControl();
   const play = usePlayContext();

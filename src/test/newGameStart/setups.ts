@@ -2,22 +2,13 @@
 // Nothing here mounts anything, so the unmounted family can run the same table.
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld } from '@/test/harborWorld';
-import type { PersonaPick } from '@/lib/persona';
+import type { NewGamePicks as Picks } from '@/lib/newGamePicks';
 import type {
-  CharacterData, Dictionary, Entity, GameLocation, Opening, OwnedTraitPicks, PlayerStat, Trait, TraitRequirementRow, World, WorldOptionValues,
+  Dictionary, Entity, GameLocation, Opening, PlayerStat, Trait, TraitRequirementRow, World,
 } from '@/types';
 
-/** What Enter World hands a new game. An absent field is an absent argument. */
-export interface NewGamePicks {
-  traits?: string[];
-  ownedTraits?: OwnedTraitPicks;
-  options?: WorldOptionValues;
-  locationId?: string;
-  dictionaries?: Dictionary[];
-  characters?: Entity[];
-  persona?: PersonaPick;
-  avatar?: CharacterData;
-}
+/** What Enter World hands a new game. An absent field is an absent argument, so the table writes no null. */
+export type NewGamePicks = { [K in keyof Picks]: NonNullable<Picks[K]> };
 
 export interface NewGameSetup {
   /** Names the stored recording file. */

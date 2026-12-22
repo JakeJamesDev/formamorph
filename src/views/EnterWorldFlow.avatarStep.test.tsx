@@ -79,7 +79,7 @@ async function enterAs(name: string) {
   return onStartGame;
 }
 
-const startedWith = (onStartGame: ReturnType<typeof vi.fn>): CharacterData | null => onStartGame.mock.calls[0][1];
+const startedWith = (onStartGame: ReturnType<typeof vi.fn>): CharacterData | null => onStartGame.mock.calls[0][0].avatar;
 
 describe('the avatar step follows the persona pick', () => {
   it('relabels the continue button as the persona changes', async () => {

@@ -112,11 +112,11 @@ describe('the retained entry draft', () => {
     await enter();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][4]).toEqual([
+    expect(onStartGame.mock.calls[0][0].dictionaries).toEqual([
       expect.objectContaining({ name: 'Library book', id: expect.not.stringMatching(/^shared$/) }),
       expect.objectContaining({ name: 'World book', id: 'shared' }),
     ]);
-    expect(onStartGame.mock.calls[0][5]).toEqual([expect.objectContaining({ name: 'Companion', id: expect.not.stringMatching(/^companion$/) })]);
+    expect(onStartGame.mock.calls[0][0].characters).toEqual([expect.objectContaining({ name: 'Companion', id: expect.not.stringMatching(/^companion$/) })]);
     expect((await DictionaryStorageService.getDictionaryData('shared')).entries[0].id).toBe('library-entry');
     expect(await WorldStorageService.getWorldData('entry-world')).toEqual(original);
   });
@@ -135,10 +135,10 @@ describe('the retained entry draft', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable Library book from Library' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][0]).toEqual([]);
-    expect(onStartGame.mock.calls[0][3]).toBe('hill');
-    expect(onStartGame.mock.calls[0][4]).toEqual([expect.objectContaining({ name: 'Library book' })]);
-    expect(onStartGame.mock.calls[0][5]).toEqual([expect.objectContaining({ name: 'Companion' })]);
+    expect(onStartGame.mock.calls[0][0].traits).toEqual([]);
+    expect(onStartGame.mock.calls[0][0].locationId).toBe('hill');
+    expect(onStartGame.mock.calls[0][0].dictionaries).toEqual([expect.objectContaining({ name: 'Library book' })]);
+    expect(onStartGame.mock.calls[0][0].characters).toEqual([expect.objectContaining({ name: 'Companion' })]);
     cleanup();
     onStartGame.mockClear();
     renderEnterWorld({ onStartGame });
@@ -151,13 +151,17 @@ describe('the retained entry draft', () => {
     expect(screen.getByRole('checkbox', { name: 'Enable Library book from Library' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Enable World book from World' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, null, [], [], NO_PERSONA, {}, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null, dictionaries: [], characters: [], persona: NO_PERSONA, ownedTraits: {}, options: {},
+    }));
     cleanup();
     onStartGame.mockClear();
     renderEnterWorld({ onStartGame });
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, null, null, null, NO_PERSONA, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null, persona: NO_PERSONA, ownedTraits: {},
+    }));
   });
 
   it('keeps defaults independent for two local worlds', async () => {
@@ -188,7 +192,9 @@ describe('the retained entry draft', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Library Additions' }));
     expect(screen.getByRole('checkbox', { name: 'Enable World book from World' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, null, [], [], NO_PERSONA, {}, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null, dictionaries: [], characters: [], persona: NO_PERSONA, ownedTraits: {}, options: {},
+    }));
   });
 
   it('keeps a remembered lone world dictionary editable after the library is removed', async () => {
@@ -213,7 +219,7 @@ describe('the retained entry draft', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable World book from World' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remember Additions' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
-    await waitFor(() => expect(onStartGame.mock.calls[0][4]).toEqual([expect.objectContaining({ id: 'shared' })]));
+    await waitFor(() => expect(onStartGame.mock.calls[0][0].dictionaries).toEqual([expect.objectContaining({ id: 'shared' })]));
   });
 
   it('reports a failed save without false success, retains the draft, and saves on retry', async () => {
@@ -260,7 +266,7 @@ describe('the retained entry draft', () => {
     fireEvent.click(within(intro).getByRole('button', { name: 'Close' }));
     if (avatar) await finalize();
     await waitFor(() => expect(onStartGame).toHaveBeenCalledTimes(1));
-    expect(onStartGame.mock.calls[0][4]).toEqual([expect.objectContaining({ id: 'shared', name: 'World book' })]);
+    expect(onStartGame.mock.calls[0][0].dictionaries).toEqual([expect.objectContaining({ id: 'shared', name: 'World book' })]);
   });
 
   it('starts Quick Start with a group short of its minimum, which disables Start Game in setup', async () => {
@@ -275,7 +281,9 @@ describe('the retained entry draft', () => {
     renderEnterWorld({ onStartGame });
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, null, null, null, NO_PERSONA, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null, persona: NO_PERSONA, ownedTraits: {},
+    }));
   });
 
   it('starts from the workspace when no library or Avatar continuation remains', async () => {
@@ -295,17 +303,16 @@ describe('the retained entry draft', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
 
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame).toHaveBeenCalledWith(
-      ['default', 'extra'],
-      null,
-      true,
-      'hill',
-      [expect.objectContaining({ name: 'Default', enabled: true })],
-      [],
-      NO_PERSONA,
-      {},
-      {},
-    );
+    expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default', 'extra'],
+      avatar: null,
+      locationId: 'hill',
+      dictionaries: [expect.objectContaining({ name: 'Default', enabled: true })],
+      characters: [],
+      persona: NO_PERSONA,
+      ownedTraits: {},
+      options: {},
+    });
   });
 
   it("puts an added library character's owned traits in the tree and starts the game with them on its copy", async () => {
@@ -330,11 +337,11 @@ describe('the retained entry draft', () => {
     expect(screen.getByRole('checkbox', { name: /Oath/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    const copy = (onStartGame.mock.calls[0][5] as { id: string; name: string; traits: { requires?: { id: string }[] }[] }[])
+    const copy = (onStartGame.mock.calls[0][0].characters as { id: string; name: string; traits: { requires?: { id: string }[] }[] }[])
       .find((e) => e.name === 'Wolf')!;
     expect(copy.id).not.toBe('wolf');
     expect(copy.traits[1].requires).toEqual([{ all: [{ kind: 'trait', id: 'extra', name: 'Extra trait' }] }]);
-    expect(onStartGame.mock.calls[0][7]).toEqual({ [copy.id]: ['loyal'] });
+    expect(onStartGame.mock.calls[0][0].ownedTraits).toEqual({ [copy.id]: ['loyal'] });
   });
 
   it('retains workspace and library choices through navigation and starts from those choices', async () => {
@@ -365,15 +372,19 @@ describe('the retained entry draft', () => {
     expect(screen.queryByText('Library book')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledTimes(1));
-    expect(onStartGame).toHaveBeenCalledWith(['extra'], null, true, 'hill', [
-      expect.objectContaining({
-        name: 'Library book',
-        id: expect.not.stringMatching(/^shared$/),
-        entries: [expect.objectContaining({ id: expect.not.stringMatching(/^library-entry$/) })],
-      }),
-      expect.objectContaining({ name: 'World book', id: 'shared' }),
-    ],
-      [expect.objectContaining({ name: 'Companion', id: expect.not.stringMatching(/^companion$/) })], NO_PERSONA, {}, {});
+    expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['extra'], avatar: null, locationId: 'hill',
+      dictionaries: [
+        expect.objectContaining({
+          name: 'Library book',
+          id: expect.not.stringMatching(/^shared$/),
+          entries: [expect.objectContaining({ id: expect.not.stringMatching(/^library-entry$/) })],
+        }),
+        expect.objectContaining({ name: 'World book', id: 'shared' }),
+      ],
+      characters: [expect.objectContaining({ name: 'Companion', id: expect.not.stringMatching(/^companion$/) })],
+      persona: NO_PERSONA, ownedTraits: {}, options: {},
+    });
     expect((await EntityStorageService.getEntityData('companion')).id).toBe('companion');
     expect(await DictionaryStorageService.getDictionaryData('shared')).toMatchObject({
       id: 'shared', entries: [{ id: 'library-entry' }],
@@ -477,14 +488,12 @@ describe('the retained entry draft', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame).toHaveBeenCalledWith(
-      ['default'], null, true, null,
-      [expect.objectContaining({ id: 'shared', name: 'World book' })],
-      [],
-      NO_PERSONA,
-      {},
-      {},
-    );
+    expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null,
+      dictionaries: [expect.objectContaining({ id: 'shared', name: 'World book' })],
+      characters: [],
+      persona: NO_PERSONA, ownedTraits: {}, options: {},
+    });
   });
 
   it.each(['entity', 'dictionary'] as const)(
@@ -539,7 +548,7 @@ describe('the persona at world entry', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'None' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual(NO_PERSONA);
+    expect(onStartGame.mock.calls[0][0].persona).toEqual(NO_PERSONA);
     expect(readWorldPersona('entry-world')).toEqual({ source: 'none' });
   });
 
@@ -554,8 +563,8 @@ describe('the persona at world entry', () => {
     expect(screen.queryByRole('checkbox', { name: 'Include Self' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][5]).toEqual([expect.objectContaining({ name: 'Companion' })]);
-    expect(onStartGame.mock.calls[0][6].ref).toEqual(libraryRef('self'));
+    expect(onStartGame.mock.calls[0][0].characters).toEqual([expect.objectContaining({ name: 'Companion' })]);
+    expect(onStartGame.mock.calls[0][0].persona.ref).toEqual(libraryRef('self'));
   });
 
   it('lists the Custom Persona entity in None’s place and starts the game with the entered name and description', async () => {
@@ -579,7 +588,7 @@ describe('the persona at world entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
     const ref: PersonaRef = { source: 'none', name: 'Ash', description: 'Quiet.' };
-    expect(onStartGame.mock.calls[0][6]).toEqual({ ref });
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({ ref });
     expect(readWorldPersona('entry-world')).toEqual(ref);
   });
 
@@ -590,7 +599,7 @@ describe('the persona at world entry', () => {
     expect(screen.queryByRole('button', { name: 'Persona' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual(NO_PERSONA);
+    expect(onStartGame.mock.calls[0][0].persona).toEqual(NO_PERSONA);
     expect(readWorldPersona('entry-world')).toBeUndefined();
   });
 
@@ -615,7 +624,7 @@ describe('the persona at world entry', () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual({
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({
       ref: libraryRef('other'), libraryEntity: expect.objectContaining({ name: 'Other' }),
     });
     cleanup();
@@ -625,7 +634,7 @@ describe('the persona at world entry', () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6].ref).toEqual(libraryRef('self'));
+    expect(onStartGame.mock.calls[0][0].persona.ref).toEqual(libraryRef('self'));
     expect(readWorldPersona('entry-world')).toBeUndefined();
   });
 });
@@ -665,7 +674,7 @@ describe('a world with nothing else to choose at world entry', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Ash' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual({ ref: { source: 'none', name: 'Ash' } });
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({ ref: { source: 'none', name: 'Ash' } });
   });
 
   it('skips the dialog with no Custom Persona', async () => {
@@ -678,7 +687,7 @@ describe('a world with nothing else to choose at world entry', () => {
     await selectEnterWorld();
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog', { name: 'Enter Entry World' })).not.toBeInTheDocument();
-    expect(onStartGame.mock.calls[0][6]).toEqual(NO_PERSONA);
+    expect(onStartGame.mock.calls[0][0].persona).toEqual(NO_PERSONA);
   });
 });
 
@@ -709,8 +718,8 @@ describe('a world persona at world entry', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Harbor Keeper' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][3]).toBe('hill');
-    expect(onStartGame.mock.calls[0][6]).toEqual({ ref: keeperRef });
+    expect(onStartGame.mock.calls[0][0].locationId).toBe('hill');
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({ ref: keeperRef });
     expect(readWorldPersona('entry-world')).toEqual(keeperRef);
   });
 
@@ -728,7 +737,7 @@ describe('a world persona at world entry', () => {
     expect(screen.queryByRole('radio', { name: 'Hill' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][3]).not.toBe('hill');
+    expect(onStartGame.mock.calls[0][0].locationId).not.toBe('hill');
   });
 
   it('offers a starting location that is on only at the time the world starts', async () => {
@@ -756,7 +765,7 @@ describe('a world persona at world entry', () => {
     expect(screen.getByRole('radio', { name: 'Harbor Keeper' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][3]).toBe('hill');
+    expect(onStartGame.mock.calls[0][0].locationId).toBe('hill');
   });
 
   it('starts Quick Start at the remembered world persona\'s location', async () => {
@@ -765,7 +774,9 @@ describe('a world persona at world entry', () => {
     renderEnterWorld({ onStartGame });
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, 'hill', null, null, { ref: keeperRef }, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: 'hill', persona: { ref: keeperRef }, ownedTraits: {},
+    }));
   });
 });
 
@@ -814,7 +825,7 @@ describe("the world's Starting Persona at world entry", () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual({ ref: keeperRef });
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({ ref: keeperRef });
   });
 
   it('starts Quick Start on None when told to, over the global default', async () => {
@@ -824,7 +835,7 @@ describe("the world's Starting Persona at world entry", () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual(NO_PERSONA);
+    expect(onStartGame.mock.calls[0][0].persona).toEqual(NO_PERSONA);
   });
 });
 
@@ -852,8 +863,8 @@ describe("an entity's owned traits at world entry", () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Wild' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][0]).toEqual(['default']);
-    expect(onStartGame.mock.calls[0][7]).toEqual({ wolf: ['wild'] });
+    expect(onStartGame.mock.calls[0][0].traits).toEqual(['default']);
+    expect(onStartGame.mock.calls[0][0].ownedTraits).toEqual({ wolf: ['wild'] });
   });
 
   it("starts Quick Start with the entity's defaults", async () => {
@@ -862,7 +873,7 @@ describe("an entity's owned traits at world entry", () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][7]).toEqual({ wolf: ['tamed'] });
+    expect(onStartGame.mock.calls[0][0].ownedTraits).toEqual({ wolf: ['tamed'] });
   });
 
   it('names a pick whose stat gate a removed pick held up (Q26e)', async () => {
@@ -911,7 +922,7 @@ describe("an entity's owned traits at world entry", () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Ash' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][7]).toEqual({ ash: ['guard'] });
+    expect(onStartGame.mock.calls[0][0].ownedTraits).toEqual({ ash: ['guard'] });
   });
 });
 
@@ -968,7 +979,7 @@ describe('a Preset Option at world entry', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][8]).toEqual({ lit: true, heat: 9 });
+    expect(onStartGame.mock.calls[0][0].options).toEqual({ lit: true, heat: 9 });
   });
 });
 
@@ -999,7 +1010,7 @@ describe('a default trait gated on a World Option', () => {
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][0]).toEqual(['default', 'torch']);
+    expect(onStartGame.mock.calls[0][0].traits).toEqual(['default', 'torch']);
   });
 });
 
@@ -1185,8 +1196,8 @@ describe('a Preset with persona and location rows at world entry', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][3]).toBe('harbor');
-    expect(onStartGame.mock.calls[0][6]).toEqual({ ref: { source: 'world', entityId: 'keeper' } });
+    expect(onStartGame.mock.calls[0][0].locationId).toBe('harbor');
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({ ref: { source: 'world', entityId: 'keeper' } });
   });
 
   it('names the new persona’s own traits without an owner, since that persona is now played', async () => {

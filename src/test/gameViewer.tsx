@@ -25,6 +25,7 @@ import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
 import { ScreensProvider } from '@/contexts/ScreensContext';
 import { GameViewerView } from '@/views/GameViewer';
 import { GameActionsProvider } from '@/contexts/GameActionsContext';
+import type { NewGamePicks } from '@/lib/newGamePicks';
 import type { PersonaPick } from '@/lib/persona';
 export { harborWorld } from '@/test/harborWorld';
 import type { CharacterData, Dictionary, Entity, World, WorldOptionValues } from '@/types';
@@ -103,6 +104,10 @@ export function renderGameViewer(
     vi.unstubAllGlobals();
     setTurnEndTiming(true);
   });
+  const picks: NewGamePicks = {
+    traits: initialTraits, ownedTraits: initialOwnedTraits, options: initialOptionValues, locationId: initialLocationId,
+    dictionaries: initialDictionaries, characters: initialCharacters, persona: initialPersona, avatar: initialCharacterData,
+  };
   const gate = { hide: () => {} };
   const rendered = render(
     <ThemeProvider>
@@ -128,7 +133,7 @@ export function renderGameViewer(
                               {/* One provider around the view and the probe, so the probe reads the game's own families. */}
                               <GameActionsProvider>
                                 <ViewGate gate={gate}>
-                                  <GameViewerView initialCharacterData={initialCharacterData ?? null} initialOptionValues={initialOptionValues} initialLocationId={initialLocationId} initialCharacters={initialCharacters} onExitToMenu={onExitToMenu} initialSaveId={initialSaveId} initialTraits={initialTraits} initialPersona={initialPersona} initialOwnedTraits={initialOwnedTraits} initialDictionaries={initialDictionaries} />
+                                  <GameViewerView picks={picks} initialSaveId={initialSaveId} onExitToMenu={onExitToMenu} />
                                 </ViewGate>
                                 {inGameplay}
                               </GameActionsProvider>

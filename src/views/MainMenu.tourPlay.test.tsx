@@ -81,7 +81,7 @@ describe('Authoring Tour Play', () => {
     expect(within(setup).getByRole('checkbox', { name: 'Tide-Touched' })).toBeChecked();
     fireEvent.click(within(setup).getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][0]).toEqual(['touched']);
+    expect(onStartGame.mock.calls[0][0].traits).toEqual(['touched']);
   });
 
   it('stops at the same source gate Enter World stops at', async () => {

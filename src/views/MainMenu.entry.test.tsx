@@ -111,7 +111,9 @@ describe('the retained entry draft', () => {
     renderMainMenu({ onStartGame });
     fireEvent.click(await screen.findByText('Entry World'));
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
-    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith(['default'], null, true, null, null, null, NO_PERSONA, {}));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: null, locationId: null, persona: NO_PERSONA, ownedTraits: {},
+    }));
     expect(screen.queryByRole('dialog', { name: 'Enter Entry World' })).not.toBeInTheDocument();
   });
 
@@ -229,8 +231,10 @@ describe('the retained entry draft', () => {
     expect(screen.getByRole('checkbox', { name: 'Enable Disabled book from World' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to Avatar' }));
     await finalize();
-    expect(onStartGame).toHaveBeenCalledWith(['default'], expect.any(Object), true, 'hill', [],
-      [expect.objectContaining({ name: 'Companion' })], NO_PERSONA, {}, {});
+    expect(onStartGame).toHaveBeenCalledWith({
+      traits: ['default'], avatar: expect.any(Object), locationId: 'hill', dictionaries: [],
+      characters: [expect.objectContaining({ name: 'Companion' })], persona: NO_PERSONA, ownedTraits: {}, options: {},
+    });
   });
 });
 
@@ -255,7 +259,7 @@ describe('the persona at world entry', () => {
     expect(screen.getByRole('radio', { name: 'Self' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
-    expect(onStartGame.mock.calls[0][6]).toEqual({
+    expect(onStartGame.mock.calls[0][0].persona).toEqual({
       ref: libraryRef('self'), libraryEntity: expect.objectContaining({ id: 'self', name: 'Self' }),
     });
     expect(readWorldPersona('entry-world')).toEqual(libraryRef('self'));

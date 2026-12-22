@@ -45,6 +45,7 @@ import {
   rememberWorldPersona, withoutPersona, worldStartPersona, type PersonaPickContext,
 } from '@/lib/personaPick';
 import { personaOption, withPersonaEntry } from '@/lib/persona';
+import type { NewGamePicks } from '@/lib/newGamePicks';
 import type { PersonaPick } from '@/lib/persona';
 import { customPersonaEntity } from '@/lib/blueprints';
 import type { PersonaOption } from '@/components/game/PersonaPicker';
@@ -61,14 +62,10 @@ import {
   buildEnterFlow, entryAvatarInUse, entryVrmPick, navigableSteps, type EntryVrmInput, type EnterMode, type EnterStep, type NavigableStep,
 } from '@/lib/enterFlow';
 import type {
-  CharacterData, Dictionary, DictionaryMetadata, Entity, EntityMetadata, OwnedTraitPicks, PersonaRef, PresetWorldOption, VrmPick, WorldOptionValueOf, WorldOptionValues,
+  Dictionary, DictionaryMetadata, Entity, EntityMetadata, OwnedTraitPicks, PersonaRef, PresetWorldOption, VrmPick, WorldOptionValueOf,
 } from '@/types';
 
-export type StartGame = (
-  traits: string[], characterData: CharacterData | null, isNewGame?: boolean, startingLocationId?: string | null,
-  dictionaries?: Dictionary[] | null, characters?: Entity[] | null, persona?: PersonaPick, ownedTraits?: OwnedTraitPicks,
-  optionValues?: WorldOptionValues,
-) => void;
+export type StartGame = (picks: NewGamePicks) => void;
 
 /**
  * Where Character Customization shows. While `showing` is false the frame may keep it mounted to animate out.
@@ -534,7 +531,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
         showEnterStep('avatar');
       } else {
         entryStarted.current = true;
-        onStartGame(draft.traitIds, null, true, draft.locationId, dicts, chars, persona, castPicks, draft.optionValues);
+        onStartGame({
+          traits: draft.traitIds, avatar: null, locationId: draft.locationId, dictionaries: dicts, characters: chars,
+          persona, ownedTraits: castPicks, options: draft.optionValues,
+        });
       }
     } catch (error) {
       if (entryRequest.current === request) {
@@ -654,10 +654,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
         };
         const characterData = seededCharacterData(null, !!entryVrm(pick.ref, pick.libraryEntity, await readLibraryIds()));
         if (!isMountedRef.current) return;
-        onStartGame(
-          draft.traitIds, characterData, true, draft.locationId, null, null, pick,
-          castOwnedTraits(withLibraryDefaults(draft, cast), cast),
-        );
+        onStartGame({
+          traits: draft.traitIds, avatar: characterData, locationId: draft.locationId, persona: pick,
+          ownedTraits: castOwnedTraits(withLibraryDefaults(draft, cast), cast),
+        });
       },
       (error: unknown) => {
         entryStarted.current = false;
@@ -694,10 +694,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
         if (entryStarted.current) return;
         entryStarted.current = true;
         setShowCharacterCustomization(false);
-        onStartGame(
-          selectedTraits, customizedData, true, selectedLocationId, selectedDictionaries, selectedCharacters, selectedPersona,
-          selectedCastPicks, entryDraft.optionValues,
-        );
+        onStartGame({
+          traits: selectedTraits, avatar: customizedData, locationId: selectedLocationId, dictionaries: selectedDictionaries,
+          characters: selectedCharacters, persona: selectedPersona, ownedTraits: selectedCastPicks, options: entryDraft.optionValues,
+        });
       }}
       onBack={entryAvatarBack}
       onAbort={abortAvatarStep}

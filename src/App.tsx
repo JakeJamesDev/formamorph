@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ThemeProvider } from "./components/theme-provider";
 import { AndroidBackHandler } from './components/AndroidBackHandler';
@@ -53,8 +53,8 @@ import { WorldEntryFlow, WorldEntryProvider } from './contexts/WorldEntryContext
 import { CommunityEntryProvider } from './contexts/CommunityEntryContext';
 import { ScreensProvider } from './contexts/ScreensContext';
 import { MenuScreens } from './views/MenuScreens';
-import type { CharacterData, Dictionary, Entity, OwnedTraitPicks, WorldOptionValues } from '@/types';
-import type { PersonaPick } from '@/lib/persona';
+import type { Entity } from '@/types';
+import type { NewGamePicks } from '@/lib/newGamePicks';
 
 // eslint-disable-next-line no-restricted-syntax -- namespace ids
 const HELP_NAMESPACES: readonly LazyNamespace[] = ['help', 'settings'];
@@ -157,35 +157,14 @@ function AppViews() {
   // DEV: `window.__fmDev.surface()` reads what the surface registry holds.
   // eslint-disable-next-line i18next/no-literal-string -- a dev hook name
   useEffect(() => registerDevHook('surface', surfaceRegistry.get), []);
-  const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
-  const [initialOwnedTraits, setInitialOwnedTraits] = useState<OwnedTraitPicks>({});
-  const [initialOptionValues, setInitialOptionValues] = useState<WorldOptionValues>({});
-  const [initialCharacterData, setInitialCharacterData] = useState<CharacterData | null>(null);
-  const [initialLocationId, setInitialLocationId] = useState<string | null>(null);
-  const [initialDictionaries, setInitialDictionaries] = useState<Dictionary[] | null>(null);
-  const [initialCharacters, setInitialCharacters] = useState<Entity[] | null>(null);
-  const [initialPersona, setInitialPersona] = useState<PersonaPick | null>(null);
+  const [newGamePicks, setNewGamePicks] = useState<NewGamePicks>({});
+  const setDevFixtureCharacters = useCallback(
+    (characters: Entity[] | null) => setNewGamePicks((picks) => ({ ...picks, characters })), [],
+  );
   const [initialSaveId, setInitialSaveId] = useState<string | null>(null);
 
-  const handleStartGame = (
-    traits: string[],
-    customCharacterData: CharacterData | null,
-    _isNewGame?: boolean,
-    startingLocationId?: string | null,
-    dictionaries?: Dictionary[] | null,
-    characters?: Entity[] | null,
-    persona?: PersonaPick | null,
-    ownedTraits?: OwnedTraitPicks,
-    optionValues?: WorldOptionValues,
-  ) => {
-    setSelectedTraits(traits);
-    setInitialOwnedTraits(ownedTraits ?? {});
-    setInitialOptionValues(optionValues ?? {});
-    setInitialCharacterData(customCharacterData);
-    setInitialLocationId(startingLocationId ?? null);
-    setInitialDictionaries(dictionaries ?? null);
-    setInitialCharacters(characters ?? null);
-    setInitialPersona(persona ?? null);
+  const handleStartGame = (picks: NewGamePicks) => {
+    setNewGamePicks(picks);
     setInitialSaveId(null); // a fresh game, not a cold-loaded save
     // Quick Start reaches here without passing through the enter-world flow, so it opens the session itself.
     // Already-open is a no-op that keeps the flow's rolls, which is what makes the normal path idempotent.
@@ -232,7 +211,7 @@ function AppViews() {
         introActive={introPace !== null}
         introSeenAtLaunch={introSeenAtLaunch}
       >
-      <DevFixtureLoader onPicked={setInitialCharacters} />
+      <DevFixtureLoader onPicked={setDevFixtureCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
       <AutoBackupStarter />
       {/* Correct Text on a right-clicked or held catalog text, on every view. */}
@@ -281,14 +260,7 @@ function AppViews() {
           <GameplayProvider>
             <LazyNamespaceGate namespaces={['play']}>
               <GameViewer
-                initialTraits={selectedTraits}
-                initialOwnedTraits={initialOwnedTraits}
-                initialOptionValues={initialOptionValues}
-                initialCharacterData={initialCharacterData}
-                initialLocationId={initialLocationId}
-                initialDictionaries={initialDictionaries}
-                initialCharacters={initialCharacters}
-                initialPersona={initialPersona}
+                picks={newGamePicks}
                 initialSaveId={initialSaveId}
                 onExitToMenu={handleExitToMenu}
               />
