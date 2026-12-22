@@ -1,14 +1,12 @@
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
-import type { NewGamePicks } from '@/lib/newGamePicks';
-import type { idLog } from '@/lib/openingState';
 import type { DrawnOpening } from '@/lib/openings';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
 import type { DraftLanding } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
 import type { StatRerollHandle } from '@/lib/turnPipeline/turnReplay';
-import type { EntityHides, GameState, ImageAttachment } from '@/types';
+import type { EntityHides, ImageAttachment } from '@/types';
 import { createOutsideActions, type OutsideActions } from './outsideActions';
 
 /** A queued scene image click: the turn to draw and how. */
@@ -103,17 +101,10 @@ export interface RunControl {
   tellTurn: Handle<string | null>;
   /** The running turn's user message is in the history. */
   userTurnAdded: Handle<boolean>;
-  /** The state before the opening turn, which a regenerate of page one restores. Null once a save of another page one loads. */
-  initialState: Handle<GameState | null>;
-  /** The opening turn still runs the At Game Start scripts: this game was seeded here and no save has loaded since. */
-  newPlaythrough: Handle<boolean>;
   /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
   openingAction: Handle<string>;
   /** The playthrough's openings: a new game draws at seed, a loaded save on first need. */
   openingSession: Handle<OpeningSession>;
-  /** What this new game started from: the setup picks, and the ids its first fold minted, which a later settle replays.
-   *  Null on a loaded save. */
-  newGameStart: Handle<{ picks: NewGamePicks; ids: ReturnType<typeof idLog> } | null>;
   /** The panel actions that wait while a Script Landing runs (Q6). */
   outsideActions: OutsideActions;
 }
@@ -147,10 +138,7 @@ export const createRunControl = (): RunControl => ({
   itemRunGeneration: { current: 0 },
   tellTurn: { current: null },
   userTurnAdded: { current: false },
-  initialState: { current: null },
-  newPlaythrough: { current: false },
   openingAction: { current: '' },
   openingSession: { current: newOpeningSession() },
-  newGameStart: { current: null },
   outsideActions: createOutsideActions(),
 });

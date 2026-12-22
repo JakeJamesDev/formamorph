@@ -143,7 +143,7 @@ On a Mac, **Download** opens the new `.dmg` file in your browser. Once the brows
 | A save in the list | Puts its name in the name box. **Save** then asks whether to overwrite it. |
 | Scene images checkbox | Shows when the game has scene images. Select it to keep them in the save. The checkbox shows how much the images add. |
 
-A save holds the full story and a copy of each turn, so **Rewind to Here** still works after you load it. It also holds your notes, memories, persona, the game's dictionaries and the images you attached to actions.
+A save holds the full story and a copy of each turn, so **Rewind to Here** still works after you load it. It also holds your notes, memories, persona, the picks you started the game with, the game's dictionaries and the images you attached to actions.
 
 Autosaves are not in this list. You cannot save over them.
 

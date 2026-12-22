@@ -34,5 +34,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: 'c298f78b85dbef9b', decision: 'format', format: 16, note: 'Skills: an entity a save holds gains the optional `skills` id list, which an older reader would drop.' },
   { hash: 'c0eb12165a2525a6', decision: 'format', format: 16, note: 'Skill Uses: a state gains `skillCooldowns`, which an older reader would drop, and a save gains `playthroughSeed`. The seed alone is no format signal; absent, a load makes one.' },
   { hash: '9f2e1a9706956195', decision: 'format', format: 16, note: 'Grant Skill: an entity a save embeds may have a trait with a row of kind `skill`. The world signals cover it. The global traits and the applied trait rows a save copies leave it out.' },
+  { hash: 'd6118128429801ad', decision: 'additive', note: 'Opening record: a save gains the optional `openingRecord`, the setup a new game opened with and the state and persona from before page one was sent. An older reader ignores it; absent reads as neither part.' },
 ];
 /* eslint-enable no-restricted-syntax */

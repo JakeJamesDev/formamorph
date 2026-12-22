@@ -126,6 +126,19 @@
       "genericPlaces": {},
       "positions": {}
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {
+          "keeper": [
+            "wary"
+          ]
+        },
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
     "ownedTraits": {
       "keeper": {
         "chosen": [

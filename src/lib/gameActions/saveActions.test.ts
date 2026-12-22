@@ -5,7 +5,7 @@ import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
-import type { FlattenSave } from '@/lib/saveCodec';
+import { openingBeforeOf, type FlattenSave } from '@/lib/saveCodec';
 import type { LoadToasts } from '@/lib/saveRead';
 import { storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import type { RunningTurn } from '@/lib/turnPipeline/runningTurn';
@@ -187,8 +187,6 @@ const busy = (run: RunControl) => {
   run.runningTurn.current = { id: 'running' } as unknown as RunningTurn;
   run.unlandedList.current = { turnId: 't', list: [], sent: {}, box: null };
   run.openingSession.current = { ...newOpeningSession(), shown: ['seen'] };
-  run.newGameStart.current = { picks: {}, ids: { newId: () => 'x', replay: () => () => 'x' } };
-  run.initialState.current = { gameTime: 1 } as GameState;
   run.tellTurn.current = 't';
   run.pendingSceneImage.current = { turnId: 't' };
   const heldAction = run.outsideActions.hold();
@@ -199,7 +197,7 @@ const busy = (run: RunControl) => {
 const handlesOf = (run: RunControl) => ({
   playController: run.playController.current, abortController: run.abortController.current, landingController: run.landingController.current,
   runningTurn: run.runningTurn.current, unlandedList: run.unlandedList.current, openingSession: run.openingSession.current,
-  newGameStart: run.newGameStart.current, initialState: run.initialState.current, tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
+  tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
 });
 
 const logOf = (state: PlaythroughState) => state.logEntries.map((entry) => entry.text);
@@ -397,24 +395,23 @@ describe('the load', () => {
     expect(calls).toEqual(['abandon']);
   });
 
-  it("keeps the state before the opening turn only for a save of the same page one", async () => {
-    const told = (turnId: string): ChatMessage[] => [
-      { role: 'user', content: 'START GAME' }, { role: 'assistant', content: JSON.stringify({ narration: turnId, turnId }) },
-    ];
+  it("takes the save's opening record, and none from a save that holds none", async () => {
+    const picked = { traits: ['keen'], ownedTraits: {}, options: {}, mintedIds: ['i1'], startLogLines: 2 };
     const s = setup();
-    s.playStore.set('fullMessageHistory', told('ours'));
-    await s.actions.save('Slot A');
-    const [{ id }] = await getAllSaveRecords();
-    const preGame = { gameTime: 1 } as GameState;
-    s.run.initialState.current = preGame;
+    s.playStore.set('openingRecord', { setup: picked, before: openingBeforeOf({ ...s.playStore.snapshot(), gameTime: 1 } as unknown as GameState, null) });
+    const id = await savedThenMoved(s);
+    const { openingRecord: _record, ...older } = (await getAllSaveRecords()).find((record) => record.id === id)!;
+    await putSaveRecord({ ...older, id: 'older' });
 
-    s.playStore.set('fullMessageHistory', [...told('ours'), ...turns(1, 'later')]);
+    // The game under the load is of the same page one, and later in its play.
+    s.playStore.set('openingRecord', { setup: { ...picked, traits: ['later'] } });
     expect(await s.actions.load(id)).toBe(true);
-    expect(s.run.initialState.current).toBe(preGame);
+    const { setup: loaded, before } = s.playStore.get('openingRecord');
+    expect(loaded).toEqual(picked);
+    expect(before?.state.gameTime).toBe(1);
 
-    s.playStore.set('fullMessageHistory', told('another game'));
-    expect(await s.actions.load(id)).toBe(true);
-    expect(s.run.initialState.current).toBeNull();
+    expect(await s.actions.load('older')).toBe(true);
+    expect(s.playStore.get('openingRecord')).toEqual({});
   });
 
   it('ends the same handles on all four paths', async () => {
@@ -439,7 +436,7 @@ describe('the load', () => {
     const [first, ...rest] = outcomes;
     expect(first.handles).toEqual({
       playController: null, abortController: null, landingController: null, runningTurn: null, unlandedList: null,
-      openingSession: newOpeningSession(), newGameStart: null, initialState: null, tellTurn: null, pendingSceneImage: null,
+      openingSession: newOpeningSession(), tellTurn: null, pendingSceneImage: null,
     });
     for (const outcome of rest) {
       expect(outcome.handles).toEqual(first.handles);

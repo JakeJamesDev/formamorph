@@ -72,6 +72,15 @@
       "genericPlaces": {},
       "positions": {}
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 0,
+        "traits": []
+      }
+    },
     "ownedTraits": {},
     "personaRef": {
       "source": "none"

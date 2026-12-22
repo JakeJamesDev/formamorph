@@ -11,6 +11,7 @@ import { LEGACY_DEFAULT_AVATAR_VALUES, migrateLegacyPlayerAvatar, type LegacyCha
 import { autoBindLegacyBodyStats, migrateMorphBindingList, migrateStatListMorphBindings } from './bodyMorphs';
 import { appendCurrentToHistory } from './turnHistory';
 import { migrateGlobalFields } from './globalSaveFields';
+import { readOpeningRecord } from './openingRecord';
 import { DEFAULT_AVATAR_ID } from './defaultAvatar';
 import { migrateEntityImages } from './entityImages';
 import { migrateLocationImages } from './locationImages';
@@ -1290,6 +1291,7 @@ export function migrateSave(input: SaveObject): SaveObject {
   const dictionaries = mapList(bookInSaveShape)(save.dictionaries) as SaveObject['dictionaries'];
   const actionList = migrateActionListKeys(save.actionList);
   const sentActions = migrateSentActionKeys(save.sentActions);
+  const { before, ...opening } = readOpeningRecord(save.openingRecord);
   return {
     ...save,
     currentState,
@@ -1297,6 +1299,7 @@ export function migrateSave(input: SaveObject): SaveObject {
     messageHistory,
     ...(actionList ? { actionList } : {}),
     ...(sentActions ? { sentActions } : {}),
+    ...(before ? { openingRecord: { ...opening, before: { ...before, state: normalizeSnapshot(before.state as GameState) } } } : {}),
     ...(dictionaries ? { dictionaries } : {}),
     version: isLegacy ? APP_VERSION : save.version,
   };

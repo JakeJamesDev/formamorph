@@ -11,9 +11,10 @@ import type { AppliedTraitValues } from '@/lib/traitRuntime';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityHides, EntityPositions,
   EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
-  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
+  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OpeningRecord, OpeningSetup, OwnedTraitStates, PersonaRef, PlaceholderRolls,
   PlayerStat, RuntimeItem, SceneEntity, SkillCooldowns, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
+import { openingBeforeOf } from '@/lib/saveCodec';
 import { numberStat, PIER, RESTLESS, STEADY } from './worlds';
 
 /** The live values a playthrough sets, by the provider's names. The turn's entity stat changes run from `entityStatBaseline` to `entityStats`. */
@@ -79,6 +80,8 @@ export interface Playthrough {
   openingAction?: string;
   drawnOpening?: OpeningKey;
   playthroughSeed?: string;
+  /** The setup of its opening record, whose `before` is a snapshot of the playthrough. */
+  openingSetup?: OpeningSetup;
   /** Runtime only, never written: set so a later load shows that it resets them. */
   entityImageIndex?: Record<string, number>;
   locationImageIndex?: Record<string, number>;
@@ -164,6 +167,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   openingAction: 'I walk the pier.',
   drawnOpening: { ownerId: null, openingId: 'dawn', locationId: 'pier' },
   playthroughSeed: 'full-seed',
+  openingSetup: { traits: ['steady'], ownedTraits: { wren: ['restless'] }, options: { hard: true }, mintedIds: ['minted-1'], startLogLines: 1 },
   entityImageIndex: { wren: 1 },
   locationImageIndex: { pier: 1 },
   selectedEntityId: 'wren',
@@ -184,16 +188,18 @@ export const actionListOf = (snapshot: ActionSnapshot): ListedAction<ActionSnaps
   { id: 'use-lamp', facts: { kind: 'use', item: { key: 'lamp', name: 'Lamp' }, instanceId: 'lamp-1' }, count: 1, hidden: false, snapshots: [snapshot] },
 ];
 
-/** The rollback states, the Action List and the sent list `p` holds, each from one `snapshot` of it. */
+/** The rollback states, the Action List, the sent list and the opening record `p` holds, each from one `snapshot` of it. */
 export function playedStates(p: Playthrough, snapshot: GameState): {
   rollbackStates: GameState[];
   actionList: ListedAction<ActionSnapshot>[];
   sentActions: SentActionMap<ActionSnapshot>;
+  openingRecord: OpeningRecord;
 } {
   const listed: ActionSnapshot = { state: snapshot, persona: p.personaRef ?? null };
   return {
     rollbackStates: Array.from({ length: p.rollbackStates ?? 0 }, () => snapshot),
     actionList: p.actionListed ? actionListOf(listed) : [],
     sentActions: p.actionListed ? { 'turn-2': { told: true, entries: actionListOf(listed), after: listed } } : {},
+    openingRecord: p.openingSetup ? { setup: p.openingSetup, before: openingBeforeOf(snapshot, listed.persona) } : {},
   };
 }

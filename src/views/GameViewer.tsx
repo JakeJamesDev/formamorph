@@ -214,7 +214,12 @@ interface GameViewerProps {
 }
 
 /** A turn waiting for restored or seeded state to commit before it is sent. */
-type PendingTurn = SendOptions & { action: string };
+interface PendingTurn {
+  action: string;
+  options: SendOptions;
+  /** Aborts when a loaded save replaces the play the turn waits in. */
+  signal: AbortSignal;
+}
 
 
 
@@ -967,7 +972,7 @@ export const GameViewerView = ({
 
   const [pendingTurnNonce, setPendingTurnNonce] = useState(0);
   const sendAfterRender = (action: string, options: SendOptions) => {
-    pendingTurnRef.current = { action, ...options };
+    pendingTurnRef.current = { action, options, signal: playSignal() };
     setPendingTurnNonce((n) => n + 1);
   };
 
@@ -1069,15 +1074,16 @@ export const GameViewerView = ({
   buildDiaryRequestRef.current = buildDiaryRequest;
 
   // Sends a waiting turn once its state has committed: a new game's drawn Opening Narration, whose placeholder
-  // session the play context reads only after this render, or a regenerate whose restore changed the persona.
+  // session the play context reads only after this render, or a regenerate whose restore changed the persona. A library
+  // persona still loading holds the send, so the turn reads its stats and scripts.
   useEffect(() => {
-    if (pendingTurnNonce === 0) return;
+    if (pendingTurnNonce === 0 || personaPending) return;
     const pending = pendingTurnRef.current;
     pendingTurnRef.current = null;
-    if (pending === null) return;
-    const { action, ...options } = pending;
-    void sendGameAction(action, options);
-  }, [pendingTurnNonce, sendGameAction]);
+    // A loaded save, or a turn the player sent while this one waited, took its place.
+    if (pending === null || pending.signal.aborted || playStore.get('isWaitingForAI')) return;
+    void sendGameAction(pending.action, pending.options);
+  }, [pendingTurnNonce, personaPending, playStore, sendGameAction]);
 
   // The writes of runs that ended while a turn ran land once it ends: its stream and commit rewrite its message.
   useStoreWatch(() => [playStore.get('isWaitingForAI'), playStore.get('fullMessageHistory')], () => {

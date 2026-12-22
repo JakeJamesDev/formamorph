@@ -8,6 +8,7 @@ import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { closedTurns } from '@/lib/memoryView';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
+import { traitRows } from '@/test/traitRows';
 import type { ChatMessage, PlayerStat, SaveRecord, Script, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
@@ -75,8 +76,8 @@ beforeEach(async () => {
 const box = () => screen.getByPlaceholderText(/Type your action/);
 const turnDone = () => waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
 
-async function enter(world: World) {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+async function enter(world: World, initialTraits?: string[]) {
+  renderGameViewer(world, { inGameplay: <Probe />, initialTraits });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint();
 }
@@ -194,16 +195,21 @@ describe('a page-one re-roll reads the saved cue', () => {
 describe('a page-one re-roll after a load from inside another game', () => {
   const MOOD = 'mood';
   const mood = () => live().globalStats.find((s) => s.id === MOOD)?.value;
-  const moodWorld = (value: number): World =>
-    harborWorld({ stats: [{ id: MOOD, name: 'Mood', type: 'number', description: '', min: 0, max: 100, value, starting: value, regen: 0, descriptors: [] } as PlayerStat] });
+  const moodTrait = (id: string, value: number) => ({ id, name: id, modifiers: traitRows([{ statId: MOOD, value, type: 'starting' }]) });
+  const moodWorld = (): World => ({
+    ...harborWorld({ stats: [{ id: MOOD, name: 'Mood', type: 'number', description: '', min: 0, max: 100, value: 50, starting: 50, regen: 0, descriptors: [] } as PlayerStat] }),
+    traits: [moodTrait('gloomy', -20), moodTrait('merry', 20)],
+  });
 
-  /** Saves a game that opened with Mood 30, then opens another with Mood 70, plays its page one and loads the first. */
+  /** Saves a game that opened with Mood 30, then opens another of the same world with Mood 70, plays its page one and loads
+   *  the first. */
   async function loadOverAnotherGame() {
-    await enter(moodWorld(30));
+    await enter(moodWorld(), ['gloomy']);
+    expect(mood()).toBe(30);
     await send(OPENING);
     await saved('calm');
     cleanup();
-    await enter(moodWorld(70));
+    await enter(moodWorld(), ['merry']);
     await send(WADE);
     expect(mood()).toBe(70);
     await reload('calm');

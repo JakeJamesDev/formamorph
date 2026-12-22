@@ -476,6 +476,7 @@
     "openingAction": null,
     "drawnOpening": null,
     "playthroughSeed": null,
+    "openingRecord": {},
     "pendingAttachments": [],
     "actionList": [],
     "sentActions": {},

@@ -118,6 +118,17 @@
       "genericPlaces": {},
       "positions": {}
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 2,
+        "traits": [
+          "climber"
+        ]
+      }
+    },
     "ownedTraits": {},
     "personaRef": {
       "source": "none"

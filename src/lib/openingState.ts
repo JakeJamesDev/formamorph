@@ -100,13 +100,20 @@ function turnOneText(placeholders: Placeholder[]): ResolveText {
   return (text, owner) => resolveEntityText(owner, text, { placeholders, rolls, setRoll });
 }
 
+/** An id source that gives `ids` in order, then mints. */
+export function replayIds(ids: readonly string[], mint: NewId = randomUUID): NewId {
+  let n = 0;
+  return () => ids[n++] ?? mint();
+}
+
 /** An id source that remembers what it minted, so a second fold of the same start mints the same ids: the
  *  second settle re-reads the Conditions and draws nothing again. */
-export function idLog(mint: NewId = randomUUID): { newId: NewId; replay: () => NewId } {
+export function idLog(mint: NewId = randomUUID): { newId: NewId; replay: () => NewId; minted: () => string[] } {
   const minted: string[] = [];
   return {
     newId: () => { const id = mint(); minted.push(id); return id; },
-    replay: () => { let n = 0; return () => minted[n++] ?? mint(); },
+    replay: () => replayIds(minted, mint),
+    minted: () => [...minted],
   };
 }
 

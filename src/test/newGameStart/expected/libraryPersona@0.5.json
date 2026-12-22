@@ -130,6 +130,19 @@
         "bram": "harbor"
       }
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {
+          "mira-lib": [
+            "keen"
+          ]
+        },
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
     "ownedTraits": {
       "mira-lib": {
         "chosen": [

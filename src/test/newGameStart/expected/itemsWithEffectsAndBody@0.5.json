@@ -241,6 +241,22 @@
       "genericPlaces": {},
       "positions": {}
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [
+          "id-4",
+          "id-5",
+          "id-6",
+          "id-1",
+          "id-2",
+          "id-3"
+        ],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 5,
+        "traits": []
+      }
+    },
     "ownedTraits": {
       "porter": {
         "chosen": [],
@@ -259,14 +275,14 @@
     "playedLibraryPersonaIds": [],
     "playerNotes": "",
     "playerStartLocationId": "harbor",
-    "playthroughSeed": "id-4",
+    "playthroughSeed": "id-7",
     "rehydratedMemoryIds": [],
     "runtimeCharacterIds": [],
     "runtimeDictionaries": [
       {
         "enabled": true,
         "entries": [],
-        "id": "id-5",
+        "id": "id-8",
         "name": "Default"
       }
     ],

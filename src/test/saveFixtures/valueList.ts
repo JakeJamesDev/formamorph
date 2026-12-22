@@ -77,6 +77,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   openingAction: 'perSave',
   drawnOpening: 'perSave',
   playthroughSeed: 'perSave',
+  openingRecord: 'perSave',
   pendingAttachments: 'perSave',
   actionList: 'perSave',
   itemRedos: { leftOut: 'undone edits the popup can redo, for this session only' },
@@ -192,6 +193,7 @@ export const SAVE_RECORD_FIELDS: Record<keyof SaveRecord, ProviderValue | { none
   openingAction: 'openingAction',
   drawnOpening: 'drawnOpening',
   playthroughSeed: 'playthroughSeed',
+  openingRecord: 'openingRecord',
   memoryNotes: 'memoryNotes',
   persona: 'personaRef',
 };

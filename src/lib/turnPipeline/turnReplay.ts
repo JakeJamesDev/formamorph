@@ -97,8 +97,8 @@ export interface TurnReplayPort {
   cast: () => Entity[];
   currentLocation: () => GameLocation | null | undefined;
   choicesEnabled: () => boolean;
-  /** Fresh playthrough whose opening turn runs the At Game Start scripts. */
-  newPlaythrough: () => boolean;
+  /** The playthrough recorded its setup, so its opening turn runs the At Game Start scripts. */
+  hasOpeningSetup: () => boolean;
   rerolledAction: (action: string) => string;
   inSceneBeforeTurn: (locationId: string | undefined, book: ScriptBook['book']) => string[];
   strangerLabels: (cast: Entity[], met: readonly string[], aliases: NonNullable<GameState['strangerAliases']>) => Parameters<typeof namedHidden>[4];
@@ -413,7 +413,7 @@ const startRun = (over: TurnCodeState, stats: PlayerStat[], timing: RunTiming, c
 });
 
 /**
- * The quiet replay up to the After the AI batch: the start scripts on a fresh game's first page, the before box, each
+ * The quiet replay up to the After the AI batch: the start scripts on a page one with a recorded setup, the before box, each
  * On Call write, then the During AI Output writes. Every `player` call answers silent (Q20), the runs chain from
  * `items`, and `signal` stops it (null then). Each run reads `frame`, which moves on as the live turn moved its refs.
  */
@@ -475,7 +475,7 @@ async function replayQuietlyToAfter(
     port, over, { source: 'preTurn', replayView: replayViewOf(port, frame), items, pinsAt, gates: sentGates, optionValues: sentOptions },
     startRun(over, sentStats, timing, clock),
   );
-  const opening = page === 1 && port.newPlaythrough();
+  const opening = page === 1 && port.hasOpeningSetup();
   const started = opening ? await quietly(sentRun(preTurn, stats, 'start'), preTurn) : null;
   if (signal.aborted) return null;
   const boxStats = started?.globalStats ?? stats;
@@ -613,7 +613,7 @@ interface LandedReplay {
 }
 
 /**
- * The land replay up to the After the AI batch, for the stat re-roll: the start scripts on a fresh game's first page,
+ * The land replay up to the After the AI batch, for the stat re-roll: the start scripts on a page one with a recorded setup,
  * the before box, then the turn's On Call writes, each landed on the game. The During AI Output writes are the Turn
  * Landing's (ADR-0019). `signal` stops it (null then). Each run reads `frame`, which moves on as the live turn moved its refs.
  */
@@ -655,7 +655,7 @@ async function replayLandedToAfter(
     port, over, { source: 'preTurn', replayView: sentView, pinsAt, gates: sentGates, optionValues: sentOptions },
     startRun(over, sentStats, timing, clock),
   );
-  const opening = page === 1 && port.newPlaythrough();
+  const opening = page === 1 && port.hasOpeningSetup();
   const start = opening ? await landReplayRun(port, sentRun(preTurn, stats, 'start'), signal) : null;
   if (signal.aborted) return null;
   const started = start?.written ?? null;
@@ -743,7 +743,7 @@ export async function statReroll(
       frame.met = remade.met;
       setReplayFrame(frame, { memories: remade.memories }, marks);
     }
-    // Page one of a fresh game restores the pre-start state, so the start scripts run again first.
+    // Page one of a playthrough with a recorded setup restores the pre-start state, so the start scripts run again first.
     // A stat re-roll keeps the turn's location and cast, so only the memory of the replay's world writes lands.
     // The replay reads the turn's own page and the AI's own choices (Q18), and replays the turn's Tool
     // effects (Q39): its On Call writes land as saved, with no script run (Q41), its After calls fire again.

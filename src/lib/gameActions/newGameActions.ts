@@ -14,7 +14,7 @@ import { drawNewGameOpening, readsDrawnOpening, rowPasses, startsByRead, switche
 import type { NewGamePicks } from '@/lib/newGamePicks';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, openingPool, startValues, type DrawnOpening } from '@/lib/openings';
-import { idLog, openingFold, openingSlices, type OpeningFold } from '@/lib/openingState';
+import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
 import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import type { PersonaPick } from '@/lib/persona';
@@ -34,7 +34,7 @@ import { pageOneLocationId } from '@/lib/turnDigest';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { randomUUID } from '@/lib/uuid';
 import { NO_WORLD_OPTION_VALUES } from '@/lib/worldOptions';
-import type { Entity, GameLocation, LogEntry, PlaceholderRolls } from '@/types';
+import type { Entity, GameLocation, LogEntry, OpeningSetup, PlaceholderRolls } from '@/types';
 import type { FamilyShape } from './familyShape';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -258,18 +258,20 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
   };
 
   const start = (picks: NewGamePicks) => {
-    const { state, ids, drawn, startId, persona, picked, libraryBooks, startWeatherSet, openingText } = build(filledPicks(picks));
+    const filled = filledPicks(picks);
+    const { state, ids, drawn, startId, persona, picked, libraryBooks, startWeatherSet, openingText } = build(filled);
+    const setup: OpeningSetup = {
+      traits: filled.traits, ownedTraits: filled.ownedTraits, options: filled.options, mintedIds: ids.minted(), startLogLines: state.logEntries.length,
+    };
 
     // From here nothing awaits, so no reader sees part of a start. The dots rebase first: the started state is their baseline.
     port.rebaseDots();
     port.endPassSession();
-    playStore.replace(state);
+    playStore.replace({ ...state, openingRecord: { setup } });
     // Drawn now, so page one reads the Wildcard values every later turn reads.
     const { placeholderSession } = play.read();
     placeholderSession.setPersona(persona);
     const openingRolls = placeholderSession.setLibraryAdditions(picked, libraryBooks);
-    run.newGameStart.current = { picks, ids };
-    run.newPlaythrough.current = true;
     run.entityOffer.current = NO_ENTITY_OFFER;
     run.openingSession.current = {
       ...newOpeningSession(), drawn: { opening: drawn.opening, ownerId: drawn.ownerId }, shown: drawn.shown, startLocationId: startId ?? null,
@@ -332,10 +334,14 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     return resolveDrawn(openingCue(at), at);
   };
 
-  /** Settles the start again under `drawn`, with the ids the start minted. A loaded save keeps its own state. */
-  const settleAgain = (drawn: DrawnOpening) => {
-    const started = run.newGameStart.current;
-    if (started) writeOpeningSlices(playStore, openingSlices(foldOf(filledPicks(started.picks), started.ids.replay(), drawn)));
+  /** Settles the recorded setup again under `drawn`, played as `persona`, with the ids the start minted. A save that
+   *  recorded no setup keeps its own state, and so does one whose persona has left the library. */
+  const settleAgain = (drawn: DrawnOpening, persona: PersonaPick | null) => {
+    const { openingRecord: { setup }, discoveredEntities } = playStore.getSnapshot();
+    if (!setup || !persona) return;
+    // From the store, not the reads: a character whose gate is off now still started with its stats.
+    const picks = filledPicks({ traits: setup.traits, ownedTraits: setup.ownedTraits, options: setup.options, characters: pickedAtStart(discoveredEntities), persona });
+    writeOpeningSlices(playStore, openingSlices(foldOf(picks, replayIds(setup.mintedIds), drawn)));
   };
 
   const redraw = (): OpeningRedraw => {
@@ -346,7 +352,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     return {
       narration: drawn.opening.kind === 'narration',
       text,
-      start: (action) => {
+      start: (action, persona) => {
         run.openingSession.current = { ...session, drawn: { opening: drawn.opening, ownerId: drawn.ownerId }, shown: drawn.shown };
         const key = drawnOpeningKey(drawn);
         playStore.set('drawnOpening', (prior) => (sameOpeningKey(prior, key) ? prior : key));
@@ -355,7 +361,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
           setStartHour: playStore.setters.startHour, setWeather: playStore.setters.weather, setStartWeatherSet: port.setStartWeatherSet,
         });
         port.clearWeatherChange();
-        settleAgain(drawn);
+        settleAgain(drawn, persona);
         // History holds the stand-in, so the player's own edit of this same Opening comes back from run control. A save
         // from before the stand-in kept the real text in history, and its first redraw keeps it.
         const sameRow = session.drawn?.opening === drawn.opening;

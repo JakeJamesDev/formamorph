@@ -249,6 +249,25 @@
         "bram": "harbor"
       }
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {
+          "hard": true,
+          "pace": "fast"
+        },
+        "ownedTraits": {
+          "bram": [
+            "open"
+          ]
+        },
+        "startLogLines": 3,
+        "traits": [
+          "brave",
+          "steady"
+        ]
+      }
+    },
     "ownedTraits": {
       "bram": {
         "chosen": [

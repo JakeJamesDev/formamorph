@@ -51,6 +51,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
   - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
+  - **Regenerating page one restores the persona you started it with, and a loaded save runs At Game Start scripts again.** Script changes from the first try no longer stay. Page one also waits for a library persona to load. Saves from older versions keep the start they had.
 
 ---
 

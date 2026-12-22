@@ -669,6 +669,33 @@ export interface TraitsPanelView {
   expanded: ReadonlySet<string>;
 }
 
+/** What a new game was set up with. Ids only: the content is read live from the world, and an id it lacks is skipped. */
+export interface OpeningSetup {
+  /** The global traits picked. */
+  traits: string[];
+  /** The owned traits picked, by entity id. */
+  ownedTraits: OwnedTraitPicks;
+  options: WorldOptionValues;
+  /** The ids the start minted, in order, which a later settle of the same start gives again. */
+  mintedIds: string[];
+  /** How many log entries the start wrote. */
+  startLogLines: number;
+}
+
+/** The state from just before page one was sent, without what a turn restore leaves live. */
+export interface OpeningBefore {
+  state: Omit<GameState, 'discoveredEntities' | 'suppressedCharacterNames' | 'fullMessageHistory' | 'playerNotes' | 'characterData'>;
+  persona: PersonaRef | null;
+}
+
+/** How a playthrough opened, which a regenerate of page one reads. */
+export interface OpeningRecord {
+  /** Written by a new game's start alone. Absent ⇒ a save from before the record. */
+  setup?: OpeningSetup;
+  /** Written by every send from an empty history. Absent ⇒ no such send since the record exists. */
+  before?: OpeningBefore;
+}
+
 /** Versioned save-file envelope persisted to IndexedDB (version 2). */
 export interface SaveObject {
   currentState: GameState;
@@ -730,6 +757,8 @@ export interface SaveObject {
   drawnOpening?: OpeningKey;
   /** The Playthrough Seed, which every Skill Use's roll comes from. Absent ⇒ a load makes one. */
   playthroughSeed?: string;
+  /** The setup picks and the state from before page one. Absent ⇒ neither was recorded. */
+  openingRecord?: OpeningRecord;
   /** v2.x memory editing: memories the player wrote by hand. `anchorTurn` is the message-history length
    *  at creation, which places the note chronologically among the digests. Never judged by the selector —
    *  a player-written memory rides until deleted. Absent (or empty) on older saves ⇒ none. A named memory adds

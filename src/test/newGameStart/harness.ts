@@ -42,6 +42,8 @@ function placeholderSessionOver(world: PlayInputs['playWorld'], before: Placehol
     drawnSet: () => libraryPlaceholderSet(world.placeholders, [persona, ...additions]),
     placeholders: world.placeholders,
     rolls: before,
+    /** A load hands the save's own rolls over. */
+    setRolls: (next: PlaceholderRolls) => { rolls = next; },
     setPersona: (next: Entity | null) => {
       effects.push(`setPersona ${next?.id ?? 'none'}`);
       persona = next;
@@ -69,10 +71,13 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
   const placeholderSession = placeholderSessionOver(playWorld, rolls, library, effects);
   // The start reads the authored lists, which the play world holds under the same names.
   const rendered = () => set({
-    gameData: { ...playWorld, worldOverview: world.worldOverview, getWorldData: () => reads.world() },
+    gameData: {
+      ...playWorld, worldOverview: world.worldOverview, worldScripts: world.scripts ?? [], worldTools: [], entities: playWorld.playEntities,
+      effects: world.effects ?? [], worldId: world.id, supporterCopy: null, getWorldData: () => reads.world(),
+    },
     libraryPersona: { libraryPersona: placeholderSession.library().persona, personaPending: false },
     placeholderSession, playWorld, playSession: { placeholders: placeholderSession.drawnSet(), rolls: placeholderSession.drawn() },
-    narrationVerbatimTurns: 1, characterMentions: false, sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
+    listRunner: null, listLanding: {}, passQueue: null, narrationVerbatimTurns: 1, characterMentions: false, sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
   } as unknown as PlayInputs);
   rendered();
   let send: NewGameRecording['send'] = null;
@@ -90,14 +95,22 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
     },
   });
   return {
-    world, playStore, viewStore, run, newGame, effects, reads,
+    world, playStore, viewStore, play, run, newGame, effects, reads, placeholderSession,
     library: placeholderSession.library,
     /** The rolls the placeholder session holds. */
     sessionRolls: placeholderSession.drawn,
     /** Shows the play context the library persona, the placeholder set and the rolls the session holds, as the render after a
      *  start does. */
     rendered,
+    /** Holds `persona` as the library persona, as the render after its library read does. */
+    holdPersona: (persona: Entity | null) => {
+      placeholderSession.setPersona(persona);
+      rendered();
+    },
     /** What the start left, as the stored recordings hold it. */
     recording: (): NewGameRecording => ({ store: playStore.snapshot(), view: viewValuesOf(viewStore.snapshot()), send }),
   };
 }
+
+/** One unmounted game, as the suites over its stores take it. */
+export type NewGameHost = ReturnType<typeof newGameHost>;

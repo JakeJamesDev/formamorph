@@ -186,7 +186,7 @@ describe('what the save keeps', () => {
     buildStateSnapshot({ ...emptyPlaythrough(), ...state }, { timestamp: '2026-06-01T12:00:00.000Z', gameplayText: '', currentPage: 1 }), [],
     {
       runtimeDictionaries: [], placeholderRolls: {}, memoryPins: {}, entityVisualPreference: {}, personaRef: HERO, turnTextEdits: {}, memoryNotes: [], sceneImages: {},
-      actionAttachments: {}, scriptTells: {}, mentionReadings: {}, mentionCorrections: {}, sentActions: {}, actionList: [], openingAction: null, drawnOpening: null, playthroughSeed: null,
+      actionAttachments: {}, scriptTells: {}, mentionReadings: {}, mentionCorrections: {}, sentActions: {}, actionList: [], openingAction: null, drawnOpening: null, playthroughSeed: null, openingRecord: {},
     },
     { id: 's', name: 'S', worldName: 'W', worldId: 'w', isAutosave: false, includeSceneImages: false },
   );

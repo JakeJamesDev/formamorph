@@ -90,6 +90,15 @@
         "bram": "harbor"
       }
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
     "ownedTraits": {},
     "personaRef": {
       "entityId": "actor",

@@ -194,6 +194,8 @@ Loading a save draws nothing.
 | **Opening Action** | The game goes back to the start, with the action in your input box. |
 | The same single Opening Narration | Page one stays as it is. |
 
+If you changed your persona after page one, you go back to the persona you started page one with. If that persona is no longer in the world or your library, you keep the one you have. When page one stays as it is, your persona stays too.
+
 > [!NOTE]
 > The game remembers the openings you saw for this session only. After a reload, any opening can come up again.
 

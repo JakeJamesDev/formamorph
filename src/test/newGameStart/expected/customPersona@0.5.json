@@ -127,6 +127,19 @@
         "bram": "harbor"
       }
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {
+          "self": [
+            "quick"
+          ]
+        },
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
     "ownedTraits": {
       "self": {
         "chosen": [

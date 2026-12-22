@@ -400,11 +400,12 @@ The script runs once for each narration sentence, when the sentence completes. I
 
 #### At Game Start
 
-The script runs once for each new game, after setup and before the AI call of the opening turn. A loaded save never runs it.
+The script runs once for each new game, after setup and before the AI call of the opening turn. Loading a save doesn't run it.
 
 - It runs before the Before the AI scripts, on the current state. Its writes shape the opening prompt.
-- A regenerate of a new game's opening restores the state from before the start scripts. Then they run again.
-- A regenerate of a loaded save's opening skips the start scripts.
+- A regenerate of the opening restores the state from before the start scripts. Then they run again. Their changes apply once, in a loaded save too.
+- A game you save before its opening turn runs them when you load it and send the opening.
+- In a save from an older version of Formamorph, a regenerate of the opening skips the start scripts.
 - Starting traits and starting items are in place when it runs, and their effects apply. They run no **When a Trait Switches** script and no item timing. Code that reacts to how a game starts belongs here.
 
 #### When a Trait Switches

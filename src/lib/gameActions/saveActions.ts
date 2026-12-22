@@ -1,5 +1,4 @@
 import { i18n } from '@/i18n/instance';
-import { pageTurnId } from '@/lib/actionAttachments';
 import { storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { setGameplayText } from '@/lib/gameplayTextStore';
@@ -20,12 +19,12 @@ import { commitGatedTraits } from '@/lib/turnPipeline/storeSettle';
 import { seedAvatarOnLoad } from '@/lib/useLibraryAvatars';
 import { randomUUID } from '@/lib/uuid';
 import type { RunningTurn, RunningTurnEnd } from '@/lib/turnPipeline/runningTurn';
-import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { GatedTraitResult } from '@/lib/traitRuntime';
-import type { Entity, World } from '@/types';
+import type { World } from '@/types';
 import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored, savedLibraryPersonaId } from './crossWorldLoad';
 import type { FamilyShape } from './familyShape';
+import { storedLibraryEntity } from './libraryPersona';
 import { loadSettleOver } from './loadSettle';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -83,12 +82,6 @@ export interface SaveActionsDeps {
   scriptLanding: Omit<PlayLanding<PlayEffects>, 'context'>;
 }
 
-/** The save's library persona from the library; null when the library no longer holds it. */
-const storedLibraryEntity = (id: string): Promise<Entity | null> => EntityStorageService.getEntityData(id).catch((error: unknown) => {
-  console.warn('A cross-world load could not read its library persona:', error);
-  return null;
-});
-
 /** The family over both stores. The play context supplies the world and the placeholder rolls. */
 export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten, endTurn, scriptLanding }: SaveActionsDeps): SaveActions => {
   const writer = createSaveWriter({
@@ -123,9 +116,8 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     port.cancelSceneImage();
     port.abortPasses();
     run.unlandedList.current = null;
-    // The loaded save draws its own opening on first need and keeps its own traits.
+    // The loaded save draws its own opening on first need.
     run.openingSession.current = newOpeningSession();
-    run.newGameStart.current = null;
     run.playController.current?.abort();
     run.playController.current = null;
     run.outsideActions.clear();
@@ -208,11 +200,8 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
         return null;
       }
       // Replaced before the old play ends, so a re-roll's draft and queue drop with the old state (Q4).
-      const openTurn = pageTurnId(playStore.get('fullMessageHistory'), 1);
       playStore.replace(next);
       endOldPlay();
-      // The state before the opening turn belongs to its page one; only a save of that same page one keeps it.
-      if (!openTurn || openTurn !== pageTurnId(next.fullMessageHistory, 1)) run.initialState.current = null;
       if (storedWorld) port.swapWorld(storedWorld);
       // A loaded save is another playthrough: the old pick may name an entity this one never met.
       viewStore.set('selectedEntityId', undefined);
@@ -274,8 +263,6 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     // An unmount or a later load ends these steps.
     const current = () => port.mounted() && viewStore.get('saveLoads') === loads;
     if (!(await port.loadRendered(loads)) || !current()) return;
-    // The loaded save's page one already holds the At Game Start writes, so a regenerate must not run them again.
-    run.newPlaythrough.current = false;
     run.reroll.current?.abandon();
     run.choicesReroll.current?.abandon();
     await settleLoaded().catch((error: unknown) => console.error('The load settle failed to land:', error));

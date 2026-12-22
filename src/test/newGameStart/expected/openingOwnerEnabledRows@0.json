@@ -110,6 +110,19 @@
         "warden": "harbor"
       }
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {
+          "hard": true
+        },
+        "ownedTraits": {},
+        "startLogLines": 2,
+        "traits": [
+          "bell"
+        ]
+      }
+    },
     "ownedTraits": {},
     "personaRef": {
       "source": "none"

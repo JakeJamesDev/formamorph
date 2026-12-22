@@ -49,7 +49,7 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
   // The latest page is on show: two messages to a page.
   const currentPage = Math.max(1, Math.ceil(history.length / 2));
   const snapshot = buildStateSnapshot(liveValues(p), { timestamp: WRITTEN_AT, gameplayText: p.gameplayText ?? '', currentPage });
-  const { rollbackStates, actionList, sentActions } = playedStates(p, snapshot);
+  const { rollbackStates, actionList, sentActions, openingRecord } = playedStates(p, snapshot);
   const perSave: PerSaveValues = {
     runtimeDictionaries: p.runtimeDictionaries ?? [],
     placeholderRolls: p.placeholderRolls ?? {},
@@ -68,6 +68,7 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
     openingAction: p.openingAction ?? null,
     drawnOpening: p.drawnOpening ?? null,
     playthroughSeed: p.playthroughSeed ?? null,
+    openingRecord,
   };
   const record = buildSaveRecord(snapshot, rollbackStates, perSave, { ...write, worldName: 'Sedge Landing', worldId: 'fixture-world' });
   return { record, snapshot, rollbackStates, perSave };
@@ -399,6 +400,22 @@ describe('the Save Codec round-trips a playthrough', () => {
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
     expect({ carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, locationImageIndex: {}, pendingAttachments: [] });
+  });
+
+  it('loads each whole part of the opening record, and none that lost its shape', async () => {
+    const { record } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full' });
+    const { setup, before } = record.openingRecord!;
+    const partsFrom = async (openingRecord: unknown) => {
+      const { playthrough } = await decodeSave({ ...record, openingRecord } as SaveRecord, saveWorldOf(BASE_WORLD, true), noFlatten);
+      return Object.keys(playthrough!.perSave.openingRecord).sort();
+    };
+    expect(await partsFrom({ setup, before })).toEqual(['before', 'setup']);
+    expect(await partsFrom({ setup })).toEqual(['setup']);
+    expect(await partsFrom({ before })).toEqual(['before']);
+    expect(await partsFrom({ setup: { ...setup, traits: 'steady' }, before })).toEqual(['before']);
+    expect(await partsFrom({ setup: { ...setup, mintedIds: undefined }, before: { ...before, state: { globalStats: 4 } } })).toEqual([]);
+    expect(await partsFrom('setup')).toEqual([]);
+    expect(await partsFrom(undefined)).toEqual([]);
   });
 
   it('loads a save without its opening action as the stand-in once the game has started, and as none before', async () => {

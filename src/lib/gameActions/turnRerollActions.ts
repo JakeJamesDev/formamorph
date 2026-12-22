@@ -1,3 +1,4 @@
+import { heldPersonaPick, readPersonaPick } from './libraryPersona';
 import { playReadsFrom } from './playReadsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
@@ -10,6 +11,7 @@ import { offStatsOf } from '@/lib/inPlayGates';
 import { statEffectItems } from '@/lib/inventory';
 import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
 import { laterDiscovered } from '@/lib/ownedTraitsInPlay';
+import type { PersonaPick } from '@/lib/persona';
 import { samePersonaRef } from '@/lib/personaPick';
 import { logTo } from '@/lib/playthroughWrites';
 import { IN_SCENE_TURNS } from '@/lib/presence';
@@ -17,6 +19,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
+import { stateBeforeOpening } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -45,8 +48,9 @@ export interface OpeningRedraw {
   narration: boolean;
   /** The row's resolved text. */
   text: string;
-  /** Records the draw and lays its start time, weather and traits; answers the action box text for an Opening Action. */
-  start: (sentAction: string) => string;
+  /** Records the draw, lays its start time and weather, and settles the start as `persona`, null when the library lacks
+   *  it; answers the action box text for an Opening Action. */
+  start: (sentAction: string, persona: PersonaPick | null) => string;
 }
 
 /** The Answers of an On Call run's prompts during a replay: none, and nothing tells. */
@@ -84,10 +88,19 @@ export const turnRerollsOver = (
     const turnId = pageTurnId(state.fullMessageHistory, page);
     return turnId ? state.sentActions[turnId] : undefined;
   };
+  /** The recorded state from before page one was sent, with the characters page one did not discover. Null when none was
+   *  recorded. */
+  const beforeOpening = (state: PlayState): GameState | null => {
+    const { before } = state.openingRecord;
+    if (!before) return null;
+    const turnId = pageTurnId(state.fullMessageHistory, 1);
+    const discoveredEntities = state.discoveredEntities.filter((d) => !turnId || d.sourceTurnId !== turnId);
+    return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
+  };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
   const preTurnStateOf = (page: number) => {
     const state = playStore.snapshot();
-    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, run.initialState.current, page);
+    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, beforeOpening(state), page);
   };
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.
@@ -109,11 +122,16 @@ export const turnRerollsOver = (
     viewStore.set('debugTurns', (prev) => markRegeneratedTurn(prev));
   };
 
+  /** Plays as `persona`; answers whether that changed it. */
+  const restorePersona = (persona: PersonaRef | undefined): boolean => {
+    if (samePersona(persona, playStore.get('personaRef'))) return false;
+    playStore.set('personaRef', persona);
+    return true;
+  };
   /** Restores a turn's state at send, persona included, keeping the live narration and notes. */
   const restoreSendState = ({ state, persona }: ActionSnapshot): boolean => {
     if (!port.restoreState(state)) return false;
-    const now = playStore.get('personaRef');
-    if (!samePersona(persona ?? undefined, now)) playStore.set('personaRef', persona ?? undefined);
+    restorePersona(persona ?? undefined);
     return true;
   };
 
@@ -139,10 +157,11 @@ export const turnRerollsOver = (
     family.cleanupBetweenTurns();
   };
 
-  /** Sends now, or once the next render committed when the start weather the play context reads changed (Q25). */
-  const resend = (weatherBefore: boolean, action: string, options: SendOptions) => {
+  /** Sends now, or once the next render committed when what the play context reads changed: the start weather or the
+   *  persona (Q25). */
+  const resend = (weatherBefore: boolean, action: string, options: SendOptions, personaChanged = false) => {
     family.cleanupBetweenTurns();
-    if (weatherBefore === port.startWeatherSet()) void send(action, options);
+    if (weatherBefore === port.startWeatherSet() && !personaChanged) void send(action, options);
     else port.sendAfterRender(action, options);
   };
 
@@ -165,37 +184,77 @@ export const turnRerollsOver = (
     return true;
   };
 
+  /** Opens page one again as `persona`, whose pick is null when its entity is gone: the state from before it, the next
+   *  Opening drawn over it. */
+  const restartOpening = (action: string, persona: PersonaRef | undefined, pick: PersonaPick | null) => {
+    const state = playStore.snapshot();
+    const history = state.fullMessageHistory;
+    // A save that recorded no state before page one has the emptied live state stand in.
+    const previousState = beforeOpening(state) ?? { ...port.saveGameState(), fullMessageHistory: [] };
+    // Page one draws again before the restore. A pool of one Opening Narration has nothing else to show.
+    const redraw = port.redrawOpening();
+    if (redraw?.narration && redraw.text === pageOneNarration(history)) return;
+    const weatherBefore = port.startWeatherSet();
+    if (!port.restoreState(previousState)) return;
+    const personaChanged = restorePersona(persona);
+    playStore.set('actionList', []);
+    rewindForReroll(1);
+    if (!redraw) {
+      resend(weatherBefore, action, { resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true }, personaChanged);
+      return;
+    }
+    // Page one returns to the not-started state: a Narration starts the game again, an Action fills the box.
+    playStore.set('isGameStarted', false);
+    const box = redraw.start(action, pick);
+    if (redraw.narration) {
+      resend(weatherBefore, OPENING_STAND_IN, { writtenNarration: redraw.text }, personaChanged);
+      return;
+    }
+    viewStore.set('playerInput', box);
+    family.cleanupBetweenTurns();
+  };
+
+  /** Regenerates page one as the persona it was sent as, or as the current one when that persona is gone. */
+  const regenerateOpening = (action: string) => {
+    const { fullMessageHistory: history, openingRecord: { before }, personaRef: current } = playStore.snapshot();
+    const sentAs = before ? before.persona ?? undefined : current;
+    const held = heldPersonaPick(play, sentAs);
+    if (held) {
+      restartOpening(action, sentAs, held);
+      return;
+    }
+    const signal = playSignal();
+    const turnId = pageTurnId(history, 1);
+    void (async () => {
+      const read = await readPersonaPick(play, sentAs);
+      const pick = read ?? (samePersona(sentAs, current) ? null : await readPersonaPick(play, current));
+      // A load, an unmount, a send, a rollback or a persona switch took the place of this regenerate.
+      const now = playStore.snapshot();
+      if (signal.aborted || !port.mounted() || now.isWaitingForAI || !samePersona(now.personaRef, current)
+        || now.fullMessageHistory.length !== history.length || pageTurnId(now.fullMessageHistory, 1) !== turnId) return;
+      restartOpening(action, read ? sentAs : current, pick);
+    })();
+  };
+
   /** Regenerates the turn on `page`, which Chat passes as the latest page. */
   const handleRegenerate = (page = currentPage()) => {
     const state = playStore.snapshot();
     const history = state.fullMessageHistory;
     if (!canRegenerate(page, pageCount(history.length))) return;
     const action = lastTurnAction(history);
-    if (page >= 2 && action !== null && reopenRegenerate(state, page, action)) return;
-    // Page one restores the pre-game state; a loaded save of another page one has none, so the emptied live state stands in.
-    const previousState = regenerateState(state.gameStates, run.initialState.current, page)
-      ?? (page === 1 ? { ...port.saveGameState(), fullMessageHistory: [] } : null);
-    if (!previousState || action === null) return;
-    // Page one draws again before the restore. A pool of one Opening Narration has nothing else to show.
-    const redraw = page === 1 ? port.redrawOpening() : null;
-    if (redraw?.narration && redraw.text === pageOneNarration(history)) return;
+    if (action === null) return;
+    if (page === 1) {
+      regenerateOpening(action);
+      return;
+    }
+    if (reopenRegenerate(state, page, action)) return;
+    const previousState = regenerateState<GameState>(state.gameStates, null, page);
+    if (!previousState) return;
     const weatherBefore = port.startWeatherSet();
     if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
     rewindForReroll(page);
     // The notes scratchpad stays: on the latest page it is at least as fresh as the message's frozen notes.
-    if (redraw) {
-      // Page one returns to the not-started state: a Narration starts the game again, an Action fills the box.
-      playStore.set('isGameStarted', false);
-      const box = redraw.start(action);
-      if (redraw.narration) {
-        resend(weatherBefore, OPENING_STAND_IN, { writtenNarration: redraw.text });
-        return;
-      }
-      viewStore.set('playerInput', box);
-      family.cleanupBetweenTurns();
-      return;
-    }
     // The images are read before the rewind's cleanup drops them.
     resend(weatherBefore, action, {
       resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true,
@@ -307,7 +366,7 @@ export const turnRerollsOver = (
     cast: () => committedReads().allEntities(),
     currentLocation: () => committedReads().location(),
     choicesEnabled: () => settings().choicesEnabled,
-    newPlaythrough: () => run.newPlaythrough.current,
+    hasOpeningSetup: () => !!playStore.get('openingRecord').setup,
     rerolledAction: (action) =>
       action !== OPENING_STAND_IN ? action.trim() : playStore.get('openingAction') ?? OPENING_STAND_IN,
     inSceneBeforeTurn: (...args) => readsNow().inSceneBeforeTurn(...args),

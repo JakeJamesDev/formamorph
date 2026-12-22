@@ -94,6 +94,15 @@
       "genericPlaces": {},
       "positions": {}
     },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
     "ownedTraits": {},
     "personaRef": {
       "source": "none"

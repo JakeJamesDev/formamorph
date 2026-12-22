@@ -37,6 +37,7 @@ import { logTo } from '@/lib/playthroughWrites';
 import { placeAll } from '@/lib/positionPlay';
 import { IN_SCENE_TURNS, strangerAliasesFromCast, strangersInPlay } from '@/lib/presence';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
+import { openingBeforeOf } from '@/lib/saveCodec';
 import { type ScriptPromptHost, cancelOpenPrompts, scriptPrompts } from '@/lib/scriptPrompts';
 import { NO_SHOWS } from '@/lib/scriptTells';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -298,7 +299,10 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     // A state kept for a restore holds the Hides from before the action's names ended some.
     const stateAtSend = () => (hidesBefore ? withStateHides(port.saveGameState(), hidesBefore) : port.saveGameState());
     // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
-    if (fullMessageHistory.length === 0) run.initialState.current = stateAtSend();
+    if (fullMessageHistory.length === 0) {
+      const before = openingBeforeOf(stateAtSend(), personaRef ?? null);
+      playStore.set('openingRecord', (record) => ({ ...record, before }));
+    }
     // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
     const sentState: ActionSnapshot | undefined =
       actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined;
@@ -464,12 +468,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       // `codeView`, which React has not re-rendered for.
       playStore.set('beforeBoxShare', NO_BOX_SHARE);
       const ownRuns = landing.ownRuns(turn);
-      // The At Game Start scripts shape the opening: once per new playthrough, ahead of the before box.
+      // The At Game Start scripts shape the opening of a playthrough that recorded its setup, ahead of the before box.
       const turnRead = { action: scriptActionFor(planInput), number: closedTurns(fullMessageHistory) + 1, id: turnId, ...EMPTY_REPLY };
       Object.assign(turn.reads, { location: turnLocation, memories: readsLive().scriptMemories(), turn: turnRead });
       if (isOpeningTurn) playStore.set('openingAction', turnRead.action);
       const { written: beforeBox, world: beforeWorld } = await landing.runBeforeAI(
-        playStore.get('globalStats'), { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && run.newPlaythrough.current,
+        playStore.get('globalStats'), { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && !!sentStore.openingRecord.setup,
         { signal, landing: ownRuns },
       );
       // A loaded save took the turn's place, or the player stopped it.

@@ -128,6 +128,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
       g.setActionList(played.actionList);
       g.setSentActions(played.sentActions);
     }
+    if (p.openingSetup) g.setOpeningRecord(played.openingRecord);
   });
 }
 

@@ -10,6 +10,7 @@ import { lockedFormat } from './contentFormat';
 import { restoreMentionCorrections } from './coref/mentionCorrections';
 import { restoreMentionReadings } from './coref/mentionReadings';
 import { readOpeningKey } from './drawnOpening';
+import { readOpeningRecord } from './openingRecord';
 import { convertTimedRows } from './effectMigration';
 import { runtimePositions, withRuntimePositions } from './entityFollowing';
 import { castCourses, type RoutineEntity } from './entityKind';
@@ -24,7 +25,7 @@ import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
-import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, type PlaythroughState } from './playthroughState';
+import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
 import type { SliceAccess } from './sliceStore';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
@@ -39,8 +40,8 @@ import {
 } from './version';
 import { isWeatherKind, savedWeather } from './weather';
 import type {
-  Connection, Dictionary, Effect, Entity, GameLocation, GameState, ImageAttachment, Item, ModifierLedger, PersonaRef, PlaceholderRolls,
-  PlayerStat, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, WeatherKind, WorldVrmStore,
+  Connection, Dictionary, Effect, Entity, GameLocation, GameState, ImageAttachment, Item, ModifierLedger, OpeningBefore, OpeningRecord,
+  PersonaRef, PlaceholderRolls, PlayerStat, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, WeatherKind, WorldVrmStore,
 } from '@/types';
 
 /** What a snapshot takes from outside the store. */
@@ -57,7 +58,7 @@ export interface SnapshotMoment {
 const PER_SAVE_SLICES = [
   'runtimeDictionaries', 'memoryPins', 'entityVisualPreference', 'personaRef', 'turnTextEdits', 'memoryNotes',
   'sceneImages', 'actionAttachments', 'scriptTells', 'mentionReadings', 'mentionCorrections', 'sentActions', 'actionList', 'openingAction',
-  'drawnOpening', 'playthroughSeed',
+  'drawnOpening', 'playthroughSeed', 'openingRecord',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** The values a save holds beside its states: the store's per-save slices and the session's placeholder rolls. */
@@ -276,6 +277,16 @@ export const KEPT_ON_TURN_RESTORE = [
   'characterData',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
+/** `state` as the opening record keeps it, sent as `persona`: without what a turn restore leaves live. */
+export function openingBeforeOf(state: GameState, persona: PersonaRef | null): OpeningBefore {
+  const live: ReadonlySet<string> = new Set(KEPT_ON_TURN_RESTORE);
+  return { state: Object.fromEntries(Object.entries(state).filter(([key]) => !live.has(key))) as Omit<GameState, (typeof KEPT_ON_TURN_RESTORE)[number]>, persona };
+}
+
+/** The whole state from before page one, its left-out slices taken from `live`. */
+export const stateBeforeOpening = (before: OpeningBefore, live: Pick<GameState, (typeof KEPT_ON_TURN_RESTORE)[number]>): GameState =>
+  ({ ...pick(live, KEPT_ON_TURN_RESTORE), ...before.state });
+
 /** Writes each of `slices` into `at`, except the `kept` ones. */
 export function writeSlices(
   at: Pick<SliceAccess<PlaythroughState>, 'set'>, slices: Partial<PlaythroughState>, kept: readonly (keyof PlaythroughState)[] = [],
@@ -384,6 +395,7 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(p.openingAction !== null ? { openingAction: p.openingAction } : {}),
     ...(p.drawnOpening ? { drawnOpening: p.drawnOpening } : {}),
     ...(p.playthroughSeed ? { playthroughSeed: p.playthroughSeed } : {}),
+    ...(p.openingRecord.setup || p.openingRecord.before ? { openingRecord: p.openingRecord } : {}),
     ...(write.isAutosave ? { isAutosave: true } : {}),
   };
 }
@@ -597,6 +609,19 @@ const withHeld = (state: GameState, world: SaveWorld, persona: PersonaRef | unde
 const openingActionOf = (saved: unknown, state: GameState): string | null =>
   typeof saved === 'string' ? saved : (state.fullMessageHistory?.length ?? 0) > 0 ? OPENING_STAND_IN : null;
 
+/** The saved opening record, its `before` fitted over the slices the fitted current `state` holds. A part without its
+ *  shape reads as absent. */
+function loadedOpeningRecord(
+  saved: unknown, state: GameState, fit: (state: GameState, own: PersonaRef | undefined) => GameState,
+): OpeningRecord {
+  const { setup, before } = readOpeningRecord(saved);
+  if (!setup && !before) return NO_OPENING_RECORD;
+  return {
+    ...(setup && { setup }),
+    ...(before && { before: openingBeforeOf(fit(stateBeforeOpening(before, state), before.persona ?? undefined), before.persona) }),
+  };
+}
+
 /** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
 function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<string>): LoadedPlaythrough {
   const migrated = migrateSave(record);
@@ -630,6 +655,7 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       openingAction: openingActionOf(migrated.openingAction, state),
       drawnOpening: readOpeningKey(migrated.drawnOpening),
       playthroughSeed: typeof migrated.playthroughSeed === 'string' && migrated.playthroughSeed ? migrated.playthroughSeed : null,
+      openingRecord: loadedOpeningRecord(migrated.openingRecord, state, fit),
       pendingAttachments: [],
       actionList: mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot),
     },
@@ -670,6 +696,7 @@ function legacyPerSave(record: unknown, state: GameState): LoadedPerSave {
     openingAction: openingActionOf(undefined, state),
     drawnOpening: null,
     playthroughSeed: null,
+    openingRecord: NO_OPENING_RECORD,
     pendingAttachments: [],
     actionList: [],
   };

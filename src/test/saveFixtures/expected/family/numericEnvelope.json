@@ -533,6 +533,7 @@
     "openingAction": "START GAME",
     "drawnOpening": null,
     "playthroughSeed": "id-2",
+    "openingRecord": {},
     "pendingAttachments": [],
     "actionList": [],
     "sentActions": {},

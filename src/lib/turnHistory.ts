@@ -16,7 +16,7 @@ export function rollbackState<S>(gameStates: readonly S[], currentPage: number):
 
 /** Snapshot to restore when regenerating the current turn — the state from *before* it. Turn ≥ 2 uses
  *  the previous turn's snapshot (`gameStates[currentPage - 2]`); turn 1 (the opening) has no predecessor
- *  there, so it uses the captured pre-game `initialState`. */
+ *  there, so it uses `initialState`, the state from before page one was sent. */
 export function regenerateState<S>(
   gameStates: readonly S[],
   initialState: S | null,

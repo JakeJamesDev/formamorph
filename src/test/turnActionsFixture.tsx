@@ -18,6 +18,7 @@ import { scriptPrompts } from '@/lib/scriptPrompts';
 import { tellHost } from '@/lib/scriptTells';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
+import type { NewGameHost } from '@/test/newGameStart/harness';
 import type { ChatMessage, Entity, GameLocation, PlayerStat, Script, WorldOverview } from '@/types';
 
 export const harbor: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
@@ -107,20 +108,25 @@ export const setupTurnActions = (options: {
   entities?: Entity[];
   /** The Script Chains' yield port. */
   chainPace?: () => ChainPace;
+  /** The game to play in place of a seeded one: its stores and world, with its own redraw of page one. The history,
+   *  scripts, stats and entities are then its own. */
+  game?: NewGameHost;
 } = {}) => {
   localStorage.clear();
+  const { game } = options;
   const stats = options.stats ?? [];
-  const playStore = createPlaythroughStore({
+  const playStore = game?.playStore ?? createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, fullMessageHistory: options.history ?? committedTurn('t0'),
     choices: ['Wait'], globalStats: stats,
   });
   const pages = playStore.get('fullMessageHistory').length / 2;
   const moment = { timestamp: 'seeded', gameplayText: '', currentPage: 1 };
-  playStore.set('gameStates', Array.from({ length: pages }, () => buildStateSnapshot(playStore.snapshot(), moment)));
-  const viewStore = createGameViewStore();
-  const { play, set } = createPlayContext();
-  set(inputsOf(stats, options.scripts ?? [], options.entities ?? []));
-  const run = createRunControl();
+  if (!game) playStore.set('gameStates', Array.from({ length: pages }, () => buildStateSnapshot(playStore.snapshot(), moment)));
+  const viewStore = game?.viewStore ?? createGameViewStore();
+  const seeded = game ? null : createPlayContext();
+  seeded?.set(inputsOf(stats, options.scripts ?? [], options.entities ?? []));
+  const play = (game ?? seeded!).play;
+  const run = game?.run ?? createRunControl();
   const settings = appSettings();
   const reads: TurnReadSettings = { settings, aiSnapshot: textSnapshot(startEndpoint), declinedWorldPrompts: false, imageAttachments: false };
   const transportSettings = (endpoint = startEndpoint, streamNarrationAudio = false): TransportSettings => ({
@@ -134,6 +140,7 @@ export const setupTurnActions = (options: {
     redraw: null,
     startWeatherSet: false,
   };
+  const gate = { mounted: true };
   const sent: Sent[] = [];
   const effects: string[] = [];
   const deferred: DeferredSend[] = [];
@@ -199,21 +206,22 @@ export const setupTurnActions = (options: {
     },
     prompts: (timing) => tellHost(scriptPrompts, timing, () => {}, () => {}),
     reportWeather: () => {}, startWeatherSet: () => live.startWeatherSet, toolScriptSource: () => undefined, showHostedNotices: () => {},
-    mounted: () => true,
+    mounted: () => gate.mounted,
     // The Save Codec's own restore, as the game's loadGameState runs it.
     restoreState: (state) => {
-      writeSlices(playStore, stateSlicesOf(state, [harbor]), KEPT_ON_TURN_RESTORE);
+      writeSlices(playStore, stateSlicesOf(state, game?.world.locations ?? [harbor]), KEPT_ON_TURN_RESTORE);
       return true;
     },
     cancelSceneImage: () => effects.push('cancelSceneImage'),
-    redrawOpening: () => live.redraw,
+    redrawOpening: () => (game ? game.newGame.redraw() : live.redraw),
     sendAfterRender: (action, sendOptions) => deferred.push({ action, options: sendOptions }),
   };
   const actions = turnActionsOver({
     playStore, viewStore, play, run, target, book: readsDeps.book, reads: readsDeps, landing: landingDeps, family: landing, transport, port,
   });
   return {
-    playStore, viewStore, run, actions, live, sent, effects, deferred, drain, transportSettings,
+    playStore, viewStore, play, run, actions, landing, live, sent, effects, deferred, drain, transportSettings,
+    unmount: () => { gate.mounted = false; },
     on: (listener: (kind: string) => void) => { onSent = listener; },
   };
 };

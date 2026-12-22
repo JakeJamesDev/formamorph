@@ -22,7 +22,7 @@ import type { TraitCascade } from '@/lib/cascadeReason';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityHides,
   EntityPositions, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
-  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem,
+  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OpeningRecord, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem,
   SceneEntity, SkillCooldowns, SupporterCopyMarker, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
 
@@ -36,6 +36,8 @@ export const NO_BODIES: BodyRuntime = {};
 export const NO_RUNTIME_ITEMS: readonly RuntimeItem[] = [];
 /** The live Modifier ledger of a playthrough that holds none. */
 export const NO_MODIFIERS: ModifierLedger = {};
+/** The record of a playthrough that has none. */
+export const NO_OPENING_RECORD: OpeningRecord = {};
 /** No share of the runs before the AI on the bars. */
 export const NO_BOX_SHARE: Readonly<Record<string, number>> = {};
 
@@ -128,6 +130,8 @@ export interface PlaythroughState {
   drawnOpening: OpeningKey | null;
   /** What every Skill Use's roll comes from; null until a playthrough opens. */
   playthroughSeed: string | null;
+  /** The setup picks and the state from before page one; no restore of a turn touches it. */
+  openingRecord: OpeningRecord;
   // Unsaved runtime state.
   /** The memories the last real turn sent as its digest band. */
   contextMemoryIds: string[];
@@ -225,6 +229,7 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   openingAction: null,
   drawnOpening: null,
   playthroughSeed: null,
+  openingRecord: NO_OPENING_RECORD,
   contextMemoryIds: [],
   rehydratedMemoryIds: [],
   entityStatBaseline: {},

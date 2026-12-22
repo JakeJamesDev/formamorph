@@ -337,6 +337,10 @@ _Avoid_: cue, opening cue, greeting, first message (the SillyTavern term)
 The **Opening** a playthrough started from, recorded in the save by its owner and id. A page-one re-roll that draws another Opening replaces it. It reads against the current world, so a renamed Opening reads under its new name, and a deleted one, the shipped default opening, or a save without the record reads as none.
 _Avoid_: chosen opening, starting opening
 
+**Opening Record**:
+What a playthrough keeps about its own start, so a page-one re-roll gives the same result after a load. It has two parts. The setup holds the player's picks, the ids the start minted and the number of log lines it wrote; only a new game's start writes it. The before part holds the state and the persona from just before page one was sent; every send from an empty history writes it, ahead of the **At Game Start** scripts. A save from before the record has neither, and a load never makes a setup for it.
+_Avoid_: initial state, pre-game snapshot, start handle
+
 **Opening Action**:
 An **Opening** that fills the player's input box at Start Game. The player can edit it before they send it, and the AI writes page one from it.
 _Avoid_: player action (unqualified), prompt
@@ -592,7 +596,7 @@ The record of one turn in flight, from send until its **Turn Landing** ends or i
 _Avoid_: turn refs, current turn state
 
 **Turn Replay**:
-The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on a fresh game's first page, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, all in one draft that a Stop drops. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
+The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on page one when the **Opening Record** has a setup, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, all in one draft that a Stop drops. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
 _Avoid_: re-roll module, regen replay
 
 **Playthrough Store**:
@@ -786,7 +790,7 @@ The **Timing** that runs once for each completed narration sentence, never for e
 _Avoid_: stream hook, token hook, live edit
 
 **At Game Start**:
-The **Timing** that runs once for each new playthrough, on the opening turn, before the **Before the AI** scripts. A loaded save never runs it.
+The **Timing** that runs once for each new playthrough, on the opening turn, before the **Before the AI** scripts. A page-one re-roll restores the state from before it and runs it again, live or loaded. It never runs in a playthrough whose **Opening Record** has no setup.
 _Avoid_: on load, setup script, init
 
 **When a Trait Switches**:

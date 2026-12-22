@@ -21,9 +21,9 @@ describe('the scripted choices rerun', () => {
     expect(await rerun(port)).toEqual({ ran: true, changed: true, choices: ['Trace 123', 'Nerve 2', 'Mark 6'] });
   });
 
-  it('runs the start scripts on page one of a fresh game only', async () => {
+  it('runs the start scripts on page one of a playthrough with a recorded setup only', async () => {
     const later = await rerun(fakeReplayPort().port, turnWith(), new AbortController().signal, 2);
-    const loaded = await rerun(fakeReplayPort(WORLD, { newPlaythrough: () => false }).port);
+    const loaded = await rerun(fakeReplayPort(WORLD, { hasOpeningSetup: () => false }).port);
     expect(later).toMatchObject({ choices: ['Trace 13', 'Nerve 2', 'Mark 6'] });
     expect(loaded).toMatchObject({ choices: ['Trace 13', 'Nerve 2', 'Mark 6'] });
   });

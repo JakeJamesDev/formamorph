@@ -1894,5 +1894,294 @@
     "openingId": "dawn",
     "locationId": "pier"
   },
-  "playthroughSeed": "full-seed"
+  "playthroughSeed": "full-seed",
+  "openingRecord": {
+    "setup": {
+      "traits": [
+        "steady"
+      ],
+      "ownedTraits": {
+        "wren": [
+          "restless"
+        ]
+      },
+      "options": {
+        "hard": true
+      },
+      "mintedIds": [
+        "minted-1"
+      ],
+      "startLogLines": 1
+    },
+    "before": {
+      "state": {
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "value": 40,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0
+          }
+        ],
+        "globalTraits": [
+          {
+            "id": "steady",
+            "name": "Steady",
+            "modifiers": [
+              {
+                "id": "body",
+                "kind": "body",
+                "pick": {
+                  "kind": "none"
+                }
+              }
+            ]
+          },
+          {
+            "id": "restless",
+            "name": "Restless",
+            "modifiers": [],
+            "requires": [
+              {
+                "all": [
+                  {
+                    "kind": "trait",
+                    "id": "calm"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "disabledTraitIds": [
+          "restless"
+        ],
+        "cascadeOffTraitIds": {
+          "global": [
+            "restless"
+          ],
+          "owners": {
+            "wren": [
+              "brave"
+            ]
+          }
+        },
+        "ownedTraits": {
+          "wren": {
+            "chosen": [
+              "brave"
+            ],
+            "disabled": [
+              "brave"
+            ]
+          }
+        },
+        "entityStats": {
+          "wren": [
+            {
+              "id": "calm",
+              "name": "Calm",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 100,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 55
+            }
+          ]
+        },
+        "entityPositions": {
+          "wren": "pier",
+          "bram": "cellar",
+          "mara": "cellar"
+        },
+        "uniqueStates": {
+          "wren": {
+            "startId": "at-pier",
+            "lastRun": 420
+          },
+          "bram": {
+            "startId": "at-cellar",
+            "lastRun": 420
+          },
+          "mara": {
+            "startId": "at-pier",
+            "lastRun": 120
+          }
+        },
+        "genericStates": {
+          "crowd": {
+            "crowd-start": {
+              "position": "pier",
+              "lastRun": 420
+            }
+          }
+        },
+        "entityHides": {
+          "crowd": "pier"
+        },
+        "metEntities": [
+          "wren"
+        ],
+        "seededOwnerIds": [
+          "wren",
+          "bram"
+        ],
+        "playedLibraryPersonaIds": [
+          "library-heron"
+        ],
+        "strangerAliases": {
+          "bram": "the cook"
+        },
+        "entityStatChanges": {
+          "wren": {
+            "calm": 5
+          }
+        },
+        "codePins": {
+          "mood": "calm"
+        },
+        "loreToggles": {
+          "harbor": {
+            "enabled": true
+          }
+        },
+        "mediaOverrides": {
+          "music": "tide-song"
+        },
+        "worldOptionValues": {
+          "difficulty": "hard"
+        },
+        "itemInstances": [
+          {
+            "id": "lamp-1",
+            "item": {
+              "kind": "item",
+              "itemId": "lamp"
+            },
+            "where": {
+              "kind": "you"
+            },
+            "quantity": 1,
+            "visibility": "visible"
+          }
+        ],
+        "runtimeItems": [
+          {
+            "id": "pebble",
+            "name": "Pebble"
+          }
+        ],
+        "itemEffects": {
+          "firstObtained": {
+            "wren": [
+              "lamp"
+            ]
+          }
+        },
+        "modifiers": {
+          "wren": [
+            {
+              "copyId": "copy-1",
+              "origin": {
+                "kind": "row",
+                "itemId": "lamp",
+                "rowId": "glow"
+              },
+              "startedAt": 60,
+              "values": {
+                "calm": 1
+              }
+            }
+          ],
+          "": [
+            {
+              "copyId": "trait:steady",
+              "origin": {
+                "kind": "trait",
+                "ownerId": null,
+                "traitId": "steady"
+              },
+              "startedAt": 0,
+              "values": {
+                "grit": 5
+              }
+            }
+          ]
+        },
+        "skillCooldowns": {
+          "wren": {
+            "steady-hand": 96
+          }
+        },
+        "bodies": {
+          "sourcesOn": [
+            {
+              "kind": "trait",
+              "ownerId": null,
+              "traitId": "steady"
+            }
+          ]
+        },
+        "visibleEntities": [
+          {
+            "name": "Wren",
+            "revealed": true
+          },
+          {
+            "name": "Bram",
+            "alias": "the cook",
+            "revealed": false
+          }
+        ],
+        "logEntries": [
+          {
+            "text": "You arrive at the pier.",
+            "gameTime": 0,
+            "repeat": 0,
+            "kind": "world"
+          }
+        ],
+        "gameplayText": "Wren sets down a lamp.",
+        "locationId": "pier",
+        "gameTime": 90,
+        "startHour": 7,
+        "weather": "rain",
+        "playerStartLocationId": "pier",
+        "openingPlacement": {
+          "positions": {
+            "wren": "pier"
+          },
+          "genericPlaces": {
+            "crowd": [
+              "pier"
+            ]
+          }
+        },
+        "choices": [
+          "Wait.",
+          "Leave."
+        ],
+        "isGameStarted": true,
+        "timestamp": "2026-06-01T12:00:00.000Z",
+        "worldName": null,
+        "previousStateIndex": 0,
+        "stateVersion": 2
+      },
+      "persona": {
+        "source": "world",
+        "entityId": "wren"
+      }
+    }
+  }
 }

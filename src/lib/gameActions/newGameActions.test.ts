@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import type { NewGamePicks } from '@/lib/newGamePicks';
+import type { PersonaPick } from '@/lib/persona';
 import { DEFAULT_OPENING } from '@/lib/openings';
 import { OPENING_SLICES } from '@/lib/openingState';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
@@ -32,8 +33,7 @@ const withWeather = (world: World): World =>
   ({ ...world, worldOverview: { ...world.worldOverview, weather: { allowed: ['clear', 'rain'] } } });
 
 /** The run-control handles a start writes. */
-const handlesOf = ({ newGameStart, newPlaythrough, entityOffer, openingSession }: RunControl) =>
-  [newGameStart, newPlaythrough, entityOffer, openingSession].map((handle) => handle.current);
+const handlesOf = ({ entityOffer, openingSession }: RunControl) => [entityOffer, openingSession].map((handle) => handle.current);
 
 describe('the state a new game leaves, with no view mounted', () => {
   const cases = NEW_GAME_SETUPS.flatMap((setup) => setup.randoms.map((random) => ({ name: setup.name, random, setup })));
@@ -119,7 +119,7 @@ describe('the start', () => {
       fault(host, draws);
       expect(() => host.newGame.start(picks)).toThrow('fault');
       expect([host.playStore.getSnapshot(), host.viewStore.getSnapshot()].map((state, i) => state === before[i])).toEqual([true, true]);
-      expect(handlesOf(host.run).map((handle, i) => handle === handles[i])).toEqual([true, true, true, true]);
+      expect(handlesOf(host.run).map((handle, i) => handle === handles[i])).toEqual([true, true]);
       expect(host.effects).toEqual([]);
     });
   });
@@ -170,13 +170,24 @@ describe('the start', () => {
     host.run.entityOffer.current = { comeAlong: [{ id: 'wren' }] } as unknown as RunControl['entityOffer']['current'];
     host.run.openingSession.current = { drawn: null, shown: ['old'], cue: { opening: action('old'), ownerId: null }, startLocationId: 'pier' };
     host.newGame.start(picks);
-    const [started, newPlaythrough, offer, session] = handlesOf(host.run);
-    expect(started).toMatchObject({ picks });
-    expect(newPlaythrough).toBe(true);
+    const [offer, session] = handlesOf(host.run);
     expect(offer).toEqual({ comeAlong: [] });
     expect(session).toEqual({
       drawn: { opening: world.locations[0].openings![0], ownerId: null }, shown: [expect.stringContaining('h1')], cue: null, startLocationId: 'harbor',
     });
+  });
+
+  it('records the setup it opened with: the picks, the ids it minted and the log lines it wrote', () => {
+    const { world, picks } = setupNamed('itemsWithEffectsAndBody');
+    const host = newGameHost(world);
+    host.newGame.start({ ...picks, options: { hard: true } });
+    const { openingRecord: { setup, before }, itemInstances, logEntries } = host.playStore.snapshot();
+    expect(before).toBeUndefined();
+    expect(setup).toMatchObject({ traits: picks.traits ?? [], ownedTraits: picks.ownedTraits ?? {}, options: { hard: true } });
+    expect(itemInstances.length).toBeGreaterThan(0);
+    expect(setup?.mintedIds).toEqual(expect.arrayContaining(itemInstances.map((instance) => instance.id)));
+    expect(logEntries.length).toBeGreaterThan(0);
+    expect(setup?.startLogLines).toBe(logEntries.length);
   });
 
   it('starts in a location the gates turn off, by its resolved name, when no location is open', () => {
@@ -350,8 +361,13 @@ const loadedFrom = (
 });
 
 const drawnIn = (host: Host) => host.playStore.get('drawnOpening')?.openingId ?? null;
+/** Who `host` plays, as a regenerate hands the pick over. */
+const playedAs = (host: Host): PersonaPick => {
+  const libraryEntity = host.library().persona;
+  return { ref: host.playStore.get('personaRef') ?? { source: 'none' }, ...(libraryEntity && { libraryEntity }) };
+};
 /** Redraws page one and applies it; answers the action box text. */
-const redrawn = (host: Host, sent: string = OPENING_STAND_IN) => host.newGame.redraw().start(sent);
+const redrawn = (host: Host, sent: string = OPENING_STAND_IN) => host.newGame.redraw().start(sent, playedAs(host));
 /** The slices whose value differs from `before`. */
 const changedSince = (host: Host, before: Readonly<PlaythroughState>) => {
   const now = host.playStore.snapshot();
@@ -426,8 +442,24 @@ describe('the page-one redraw', () => {
     expect(host.playStore.snapshot()).toMatchObject({ startHour: null, weather: 'clear' });
   });
 
-  it('works on a loaded save, and changes no trait, item or Body', () => {
-    const host = loadedFrom(rainyGame());
+  it('settles a loaded save as it settles the live game', () => {
+    const live = rainyGame();
+    const loaded = loadedFrom(live);
+    redrawn(live);
+    redrawn(loaded);
+    expect(loaded.playStore.get('globalTraits').map((t) => t.id)).toEqual(['soaked']);
+    for (const key of OPENING_SLICES) expect(loaded.playStore.get(key), key).toEqual(live.playStore.get(key));
+  });
+
+  it('changes no trait, item or Body when the library no longer has the persona', () => {
+    const host = rainyGame();
+    const before = host.playStore.snapshot();
+    host.newGame.redraw().start(OPENING_STAND_IN, null);
+    expect(changedSince(host, before).sort()).toEqual(['drawnOpening', 'startHour', 'weather']);
+  });
+
+  it('works on a save that recorded no setup, and changes no trait, item or Body', () => {
+    const host = loadedFrom(rainyGame(), { openingRecord: {} });
     const before = host.playStore.snapshot();
     expect(before.itemInstances.length).toBeGreaterThan(0);
     redrawn(host);
@@ -451,7 +483,7 @@ describe('the page-one redraw', () => {
     expect(redraw).toMatchObject({ narration: false, text: OPENING_SCENE_CUE });
     // A key an earlier draw left, which the default Opening has none of.
     host.playStore.set('drawnOpening', { ownerId: null, openingId: 'gone' });
-    expect(redraw.start(OPENING_STAND_IN)).toBe(OPENING_SCENE_CUE);
+    expect(redraw.start(OPENING_STAND_IN, playedAs(host))).toBe(OPENING_SCENE_CUE);
     expect(host.run.openingSession.current).toMatchObject({ drawn: { opening: DEFAULT_OPENING, ownerId: null }, shown: ['gone'] });
     expect(host.playStore.get('drawnOpening')).toBeNull();
   });
