@@ -1,7 +1,7 @@
 {
   "send": {
     "action": "START GAME",
-    "writtenNarration": "The gold flag flies."
+    "writtenNarration": "The black flag flies."
   },
   "store": {
     "actionAttachments": {},
@@ -97,6 +97,12 @@
     "itemInstances": [],
     "itemRedos": {},
     "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Applied trait: nocturnal"
+      },
       {
         "gameTime": 0,
         "kind": "world",

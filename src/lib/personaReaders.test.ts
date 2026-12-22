@@ -53,7 +53,7 @@ describe('entity readers in play', () => {
     { reader: 'the cast the panel reads', source: read('src/lib/useAllEntities.ts'), pattern: /castWithDiscovered\(entities, inPlay\.discoveredOn\(discoveredEntities\)\)/ },
     // The seed resolves the pick itself, so it reads every world entity: a picked persona-only one is in no cast yet.
     // It reads them where the new game placed them.
-    { reader: 'opening pool, new game', source: newGameActions, pattern: /drawNewGameOpening\(\{\s*pick: personaPick, worldEntities: traitEntities, placesOf: positionsIn\(startBook\),/ },
+    { reader: 'opening pool, new game', source: newGameActions, pattern: /drawNewGameOpening\(\{\s*pick: personaPick, worldEntities: playEntities, / },
     { reader: 'opening pool, regenerate and load', source: newGameActions, pattern: /const sessionPool = \(at: PlayReads\) => \{[\s\S]*?const \{ entities, persona, traitEntities, codeEntities \} = at\.cast\(\);[\s\S]*?openingPool\(\{\s*overview: worldOverview,\s*entities,/ },
     // The redraw reads where the cast stood when the game opened, never where it stands now (Q24).
     { reader: 'opening pool, the placement it reads', source: newGameActions, pattern: /placesOf: openingPlacesOf\(openingPlacement, entities,/ },

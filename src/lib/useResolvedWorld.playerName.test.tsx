@@ -68,8 +68,9 @@ describe('play renders every opening through resolveOpening', () => {
 
   it('passes the first draw its persona, added items and owner, and renders no opening any other way', () => {
     expect(newGame).toMatch(
-      /resolveOpening\(drawn\.opening\.text, \{\s*extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: \[\.\.\.picked, \.\.\.libraryBooks\], owner: drawnOwner,\s*\}\)/,
+      /text\(drawn, \{ persona: drawnPersona, rolls: openingRolls, libraryAdditions: \[\.\.\.picked, \.\.\.libraryBooks\], owner: drawnOwner \}\)/,
     );
+    expect(newGame).toMatch(/resolveOpening\(drawn\.opening\.text, \{ \.\.\.over, extraPins: openingPins \}\)/);
     expect(newGame).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
     expect(newGame).toMatch(/const text = resolveDrawn\(drawn, at\)/);
     expect(viewer).toMatch(/redrawOpening: newGame\.redraw,/);

@@ -22,8 +22,8 @@
     "disabledTraitIds": [],
     "discoveredEntities": [],
     "drawnOpening": {
-      "openingId": "s1",
-      "ownerId": "sleeper"
+      "openingId": "r1",
+      "ownerId": "ringer"
     },
     "earlyGo": {
       "pending": false
@@ -187,7 +187,7 @@
   "view": {
     "entityImageIndex": {},
     "locationImageIndex": {},
-    "playerInput": "The sleeper snores.",
+    "playerInput": "The ringer pulls the rope.",
     "selectedEntityId": {
       "$undefined": true
     }

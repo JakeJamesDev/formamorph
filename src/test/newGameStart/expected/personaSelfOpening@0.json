@@ -20,8 +20,8 @@
     "disabledTraitIds": [],
     "discoveredEntities": [],
     "drawnOpening": {
-      "openingId": "b1",
-      "ownerId": "bram"
+      "openingId": "s1",
+      "ownerId": "actor"
     },
     "earlyGo": {
       "pending": false
@@ -152,7 +152,7 @@
   "view": {
     "entityImageIndex": {},
     "locationImageIndex": {},
-    "playerInput": "Bram waves you over.",
+    "playerInput": "I take the stage.",
     "selectedEntityId": {
       "$undefined": true
     }

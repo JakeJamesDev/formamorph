@@ -147,6 +147,8 @@ The New Game Actions family gets one internal builder: **the start under a row**
 - the starting location, and the location the player is at now
 - an Opening, or no Opening
 
+**The trait lines of the starting log** (Q4) list the traits that are on at the end of the fold, in authored order. First come the global traits: picked, Always On, or turned on by a gate. Then come the played entity's own traits that change a global stat. A Hidden trait gets no line. The played entity's other traits, and every trait of another entity, stay out, as today. When a starting item switched the trait on, the item's own line names it, and the trait gets no second line. An item's trait line stays only when it matches the state at the end of the fold. A gate's own switch lines stay out. (Ticket 02 questions.)
+
 The start then runs in this order:
 
 1. Make the Playthrough Seed. Today the start makes it last.
@@ -172,6 +174,7 @@ One pool serves the start, the regenerate, the cue and the Test Bench. The two p
 - The order of the pool does not change: Self Openings, then added characters, then the rest. Each step looks at the rows that passed.
 - "No authored Opening anywhere plays the default" reads the authored world, not the gates. A gate that turns every owner off must not change that rule.
 - An empty pool plays the default Opening, under the world's defaults and with no Drawn Opening.
+- **A starting location that is off** (the D1 fallback, or a gate under the row's hour) fails its own rows. The rule that keeps the player's location on in play does not count here. It does count for placement, because the player stands there. So the world's rows and the rows of an entity that stands there can still draw. (Ticket 02 question.)
 
 **Cost.** Rows with the same start hour, Weather and Drawn Opening reading share one fold. The Drawn Opening counts only in a world that has an Opening Condition. On the bundled worlds one fold takes 0.2 to 9 ms, and a whole start 3 to 29 ms, so no cache outlives the draw. In a world with an Opening Condition, each Opening needs its own fold. On Emberwatch, 40 folds take about 170 to 200 ms.
 

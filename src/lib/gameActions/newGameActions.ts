@@ -10,7 +10,7 @@ import { storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
-import { drawNewGameOpening } from '@/lib/newGameOpening';
+import { drawNewGameOpening, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
 import type { NewGamePicks } from '@/lib/newGamePicks';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, openingPool, startValues, type DrawnOpening } from '@/lib/openings';
@@ -21,7 +21,7 @@ import type { PersonaPick } from '@/lib/persona';
 import { openingSeededOwners } from '@/lib/personaHandOver';
 import { appendLogEntry } from '@/lib/playLog';
 import { pinBlueprintsFrom } from '@/lib/playPins';
-import type { PlayReads } from '@/lib/playReads';
+import { traitEntitiesOf, type PlayReads } from '@/lib/playReads';
 import { emptyPlaythrough, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
 import { writeOpeningSlices } from '@/lib/playthroughWrites';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
@@ -29,12 +29,12 @@ import { placeAll, positionWorld } from '@/lib/positionPlay';
 import { INITIAL_SOURCE_TURN_ID, pickedAtStart } from '@/lib/runtimeCharacters';
 import { scoped } from '@/lib/scope';
 import { startingLocationIn } from '@/lib/startingLocation';
-import { startingTraitLog } from '@/lib/traitRuntime';
+import { activeTraits, startingTraitLog } from '@/lib/traitRuntime';
 import { pageOneLocationId } from '@/lib/turnDigest';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { randomUUID } from '@/lib/uuid';
 import { NO_WORLD_OPTION_VALUES } from '@/lib/worldOptions';
-import type { GameLocation, LogEntry, PlaceholderRolls } from '@/types';
+import type { Entity, GameLocation, LogEntry, PlaceholderRolls } from '@/types';
 import type { FamilyShape } from './familyShape';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -122,15 +122,16 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     return { location: resolved ?? { ...authored, name: at.resolvers().resolvePH(authored.name) }, authored };
   };
 
-  /** The pins the game opens under: the traits of the first fold, the starting location and the stats' bands. */
-  const openingPinsOf = (picks: StartPicks, at: PlayReads, fold: OpeningFold, place: StartPlace | null) => {
+  /** The pins the game opens under: the traits `fold` leaves on, the starting location and the stats' bands. `cast` is
+   *  the world entities the fold leaves on. */
+  const openingPinsOf = (picks: StartPicks, at: PlayReads, fold: OpeningFold, place: StartPlace | null, cast: Entity[]) => {
     const { gameData, placeholderSession } = play.read();
     return ownerPins({
-      world: { traits: gameData.traits, traitGroups: at.names().traitGroups(gameData.traitGroups), entities: at.cast().traitEntities },
+      world: { traits: gameData.traits, traitGroups: at.names().traitGroups(gameData.traitGroups), entities: cast },
       persona: picks.persona?.ref,
       library: libraryOf(fold),
-      globalTraits: fold.state.ownerTraits.acquired,
-      owned: picks.ownedTraits,
+      globalTraits: activeTraits(fold.traitState.traits, fold.traitState.disabledTraitIds),
+      owned: activeOwnedTraitIds(fold.traitState.ownedTraits ?? {}),
       sharedPlaceholders: gameData.placeholders,
       entityStats: fold.entityStats,
       blueprints: pinBlueprintsFrom({
@@ -144,9 +145,9 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
   };
 
   /** The log of a start. A line is frozen when written, so each name resolves now, a trait's with its owner's pins. */
-  const startLogOf = (at: PlayReads, fold: OpeningFold, place: StartPlace | null, openingPins: Record<string, string>): LogEntry[] => {
+  const startLogOf = (at: PlayReads, fold: OpeningFold, place: StartPlace | null, openingPins: Record<string, string>, cast: Entity[]): LogEntry[] => {
     const { resolvePH, resolveTraitText, resolveWith } = at.resolvers();
-    const owners = [...at.cast().traitEntities, ...libraryOf(fold)];
+    const owners = [...cast, ...libraryOf(fold)];
     const ownerOf = (id: string | null) => owners.find((e) => e.id === id) ?? null;
     const lines = [
       ...fold.startingTraits.flatMap(({ trait, ownerId }) => startingTraitLog([trait], (t) => resolveTraitText(t, t.name, ownerOf(ownerId)))),
@@ -156,22 +157,58 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     return lines.reduce<LogEntry[]>((entries, line) => appendLogEntry(entries, line, 0, 'world'), []);
   };
 
+  /**
+   * The start under a row: the opening fold, the cast's places, the opening pins, the text and the log lines, all from
+   * that row's Time, Weather and Drawn Opening. Absent a row, the world's defaults. Rows that read the same start share
+   * one fold, and every fold replays the ids of `first`.
+   */
+  const startsUnder = (picks: StartPicks, at: PlayReads, ids: ReturnType<typeof idLog>, first: OpeningFold, place: StartPlace | null) => {
+    const { gameData } = play.read();
+    const { playEntities, worldOverview: overview } = gameData;
+    const startId = place?.location.id;
+    const { locations, connections } = at.places();
+    const personaRef = picks.persona?.ref ?? noPersona.ref;
+    const conditioned = readsDrawnOpening([gameData.getWorldData(), picks.characters, picks.persona?.libraryEntity]);
+    const source = { entities: playEntities, locations: gameData.locations, connections: gameData.connections, others: picks.characters };
+    // Taken before the replace: page one resolves over these reads, the opening pins laid on top.
+    const { resolveOpening } = at.resolvers();
+
+    return startsByRead(overview, conditioned, (row, isDefault) => {
+      const fold = isDefault ? first : foldOf(picks, ids.replay(), row);
+      const off = switchedOff(source, personaRef, fold.gate);
+      // Every authored entity rolls its Start; Routine gates read the fold (Q12).
+      const book = placeAll(EMPTY_BOOK, positionWorld(
+        castCourses(positionedCast(playEntities, personaRef), [], gatePick(fold.gate)), storyMinute(0), startId,
+        locations, connections, random, startId,
+      ));
+      /** What a row is written with, read only for the drawn one. */
+      const written = () => {
+        const cast = traitEntitiesOf(
+          playEntities.filter((e) => !off.offEntityIds.has(e.id)), personaRef, picks.persona?.libraryEntity?.name, at.names().ownedTraits,
+        );
+        const openingPins = openingPinsOf(picks, at, fold, place, cast);
+        return {
+          logEntries: startLogOf(at, fold, place, openingPins, cast),
+          /** `drawn`'s text under the session's `rolls`. */
+          text: (drawn: DrawnOpening, over: Omit<NonNullable<Parameters<typeof resolveOpening>[1]>, 'extraPins'>) =>
+            resolveOpening(drawn.opening.text, { ...over, extraPins: openingPins }),
+        };
+      };
+      return { fold, book, ...off, placesOf: positionsIn(book), written };
+    });
+  };
+
   /** The whole start over the stores as they stand, with nothing written. */
   const build = (picks: StartPicks) => {
     const at = readsNow();
     const { gameData } = play.read();
     const { worldOverview: overview, playEntities } = gameData;
-    const { traitEntities } = at.cast();
-    const { locations, connections } = at.places();
-    // Taken before the replace: page one resolves over these reads, the opening pins laid on top.
-    const { resolveOpening } = at.resolvers();
+    const { locations } = gameData;
 
     const ids = idLog();
     const first = foldOf(picks, ids.newId);
     const place = startPlaceOf(picks, at, first);
     const startId = place?.location.id;
-    const openingPins = openingPinsOf(picks, at, first, place);
-    const logEntries = startLogOf(at, first, place, openingPins);
 
     // A new game always holds a reference: absence means a save from before personas.
     const personaPick = picks.persona ?? noPersona;
@@ -180,23 +217,20 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const runtimeDictionaries = picks.dictionaries ?? gameData.dictionaries;
     const libraryBooks = libraryBooksInPlay(runtimeDictionaries, gameData.dictionaries);
 
-    // Every authored entity rolls its Start; Routine gates read the state after the setup picks (Q12).
-    const startBook = placeAll(EMPTY_BOOK, positionWorld(
-      castCourses(positionedCast(playEntities, personaPick.ref), [], gatePick(first.gate)), storyMinute(0), startId, locations, connections,
-      random, startId,
-    ));
+    const startUnder = startsUnder(picks, at, ids, first, place);
     // The whole world, since the cast in the reads has no persona yet.
     const { persona: drawnPersona, draw: drawn, owner: drawnOwner } = drawNewGameOpening({
-      pick: personaPick, worldEntities: traitEntities, placesOf: positionsIn(startBook), overview, locations, startingLocationId: startId,
-      picked, random,
+      pick: personaPick, worldEntities: playEntities, overview, locations, startingLocationId: startId, picked,
+      passes: rowPasses({ worldEntities: playEntities, picked, startingLocationId: startId }, startUnder),
+      random,
     });
-    // The placement and the draw read the world defaults; the traits settle again under the drawn row's own start.
-    const second = foldOf(picks, ids.replay(), drawn);
+    const { fold, book, written } = startUnder(drawn);
+    const { logEntries, text } = written();
     const { startHour, weather, startWeatherSet } = startValues(drawn.opening, overview);
 
     const state: PlaythroughState = {
       ...emptyPlaythrough(),
-      ...openingSlices(second),
+      ...openingSlices(fold),
       characterData: picks.avatar ?? null,
       logEntries,
       seededOwnerIds: openingSeededOwners([...playEntities, ...libraryOf(first)], personaPick.ref),
@@ -204,11 +238,11 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
       personaRef: personaPick.ref,
       currentLocation: place?.location ?? null,
       playerStartLocationId: startId,
-      entityPositions: startBook.positions,
-      uniqueStates: startBook.uniques,
-      genericStates: startBook.generics,
-      entityHides: startBook.hides,
-      openingPlacement: placementOf(startBook),
+      entityPositions: book.positions,
+      uniqueStates: book.uniques,
+      genericStates: book.generics,
+      entityHides: book.hides,
+      openingPlacement: placementOf(book),
       discoveredEntities: picked.map((entity) => ({ entity, locationId: startId, sourceTurnId: INITIAL_SOURCE_TURN_ID })),
       runtimeDictionaries,
       worldOptionValues: picks.options,
@@ -218,9 +252,8 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
       weather,
     };
     /** The opening's text under the session's `openingRolls`. */
-    const openingText = (openingRolls: PlaceholderRolls) => resolveOpening(drawn.opening.text, {
-      extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: [...picked, ...libraryBooks], owner: drawnOwner,
-    });
+    const openingText = (openingRolls: PlaceholderRolls) =>
+      text(drawn, { persona: drawnPersona, rolls: openingRolls, libraryAdditions: [...picked, ...libraryBooks], owner: drawnOwner });
     return { state, ids, drawn, startId, persona: personaPick.libraryEntity ?? null, picked, libraryBooks, startWeatherSet, openingText };
   };
 

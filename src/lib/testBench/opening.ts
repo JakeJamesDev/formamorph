@@ -17,7 +17,7 @@
 import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import { ownerPins, ownerPriming } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins, ownerPriming } from '@/lib/ownedTraitsInPlay';
 import { resolveOwners } from '@/lib/owners';
 import { setupStatsOf } from '@/lib/setupGateStats';
 import { seedEntityStats } from '@/lib/entityStatSeed';
@@ -29,9 +29,10 @@ import { DEFAULT_MAX_TOKENS } from '@/contexts/settingsDefaults';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { estimateTokens } from '@/lib/memoryUtils';
-import { newGamePool } from '@/lib/newGameOpening';
+import { newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
+import { drawnOpeningKey } from '@/lib/drawnOpening';
+import { gatePick } from '@/lib/inPlayGates';
 import { samplePlacement } from '@/lib/entityPlaces';
-import { startRoutinePick } from '@/lib/inPlayWorld';
 import { openingFold, openingPersonaOf, type OpeningPicks } from '@/lib/openingState';
 import type { SandboxState } from '@/lib/statCodeTurn';
 import {
@@ -44,7 +45,7 @@ import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { activeDescriptor } from '@/lib/statContext';
 import { allPinTexts, valuePinRollChips } from '@/lib/placeholderPins';
 import { enabledStats, type StatGatesOff } from '@/lib/traitEffects';
-import { seedNewGameStats } from '@/lib/traitRuntime';
+import { activeTraits, seedNewGameStats } from '@/lib/traitRuntime';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import type {
   Entity, GameLocation, Opening, PersonaRef, PlaceholderRolls, PlayerStat, Stat, StatDescriptor, ThresholdUnit, Trait, WorldOptionValues,
@@ -263,7 +264,7 @@ function openingPicks(world: PicksWorld, active: readonly Trait[], persona: Pers
 /** The pins the fresh game opens under, from every source — the active traits (a default trait's pin binds
  *  every playthrough) and the cast's owned defaults, the starting location, the band each settled stat is in,
  *  and the value pins those and `rolls` settle — through the same collector Enter World runs. */
-const openingPins = (world: OpeningWorld, start: OpeningStart, rolls: PlaceholderRolls): Record<string, string> => {
+const openingPins = (world: OpeningWorld, start: Omit<OpeningStart, 'pool'>, rolls: PlaceholderRolls): Record<string, string> => {
   return ownerPins({
     world: ownerWorldOf(world),
     persona: lensPersonaRef(start.personaId),
@@ -366,16 +367,43 @@ export interface OpeningChoice {
   openingKey?: string | null;
 }
 
+/** The start under each row of the pool, as a new game judges it: the fold's gates and the pins its text reads. */
+function benchRowStarts(world: OpeningWorld, lens: BenchLens, location: GameLocation | null, rolls: PlaceholderRolls) {
+  const personaRef = lensPersonaRef(lens.persona?.id ?? null);
+  const picks = lensOpeningPicks(world, lens);
+  const persona = openingPersonaOf(personaRef);
+  const entities = world.entities ?? [];
+  const locations = world.locations ?? [];
+  const connections = world.connections ?? [];
+  return startsByRead(world.worldOverview, readsDrawnOpening(world), (row) => {
+    const fold = openingFold(world, picks, persona, undefined, row?.opening, row && drawnOpeningKey(row));
+    const off = switchedOff({ entities, locations, connections }, personaRef, fold.gate);
+    const pins = openingPins({ ...world, entities: entities.filter((e) => !off.offEntityIds.has(e.id)) }, {
+      active: activeTraits(fold.traitState.traits, fold.traitState.disabledTraitIds),
+      owned: activeOwnedTraitIds(fold.traitState.ownedTraits ?? {}),
+      state: fold.state, statsOff: fold.statsOff, settled: [...fold.state.stats], location, personaId: lens.persona?.id ?? null,
+      ...(lens.state.optionValues && { optionValues: lens.state.optionValues }),
+    }, rolls);
+    return {
+      pins,
+      ...off,
+      placesOf: samplePlacement(entities, { locations, connections }, location?.id, gatePick(fold.gate)),
+    };
+  });
+}
+
 /**
  * Everything the Opening instrument shows for `lens` and the frozen `rolls`. Only the lens persona matters here —
  * a fresh game begins at a starting location, wherever the lens is standing. `choice` picks the start and
- * the opening; each falls back to the first.
+ * the opening; each falls back to the first. `authored` is the whole world the pool judges, since `world` has
+ * what the world's defaults switch off left out.
  */
 export function buildOpening(
   world: OpeningWorld,
   lens: BenchLens,
   rolls: PlaceholderRolls,
   choice: OpeningChoice = {},
+  authored: OpeningWorld = world,
 ): OpeningData {
   const placeholders = allPlaceholders(world);
   const worldEntities = world.entities ?? [];
@@ -494,29 +522,29 @@ export function buildOpening(
   });
   // The opening pool for this persona at this start, as new-game play reads it. The Bench has no library, so
   // the persona is a world entity or None; picked library entities are a player choice.
+  const startUnder = benchRowStarts(authored, lens, location, rolls);
+  const authoredEntities = authored.entities ?? [];
   const { persona, cast, customPersona, pool: entries } = newGamePool({
     pick: { ref: personaRef },
-    worldEntities, overview: world.worldOverview, locations: world.locations ?? [], startingLocationId: location?.id, picked: [],
-    placesOf: samplePlacement(
-      worldEntities, { locations: world.locations ?? [], connections: world.connections ?? [] }, location?.id,
-      startRoutinePick(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks),
-    ),
+    worldEntities: authoredEntities, overview: authored.worldOverview, locations: authored.locations ?? [], startingLocationId: location?.id,
+    picked: [],
+    passes: rowPasses({ worldEntities: authoredEntities, picked: [], startingLocationId: location?.id }, startUnder),
   });
   const chances = poolChances(entries);
   const entityName = new Map([...cast, persona?.entity, customPersona].flatMap((e) => (e ? [[e.id, e.name] as const] : [])));
-  const locationName = new Map((world.locations ?? []).map((l) => [l.id, l.name]));
+  const locationName = new Map((authored.locations ?? []).map((l) => [l.id, l.name]));
   // The Persona Name chip names the played entity: the persona, or the Custom Persona entity under None. A
   // world with neither reads "you".
   const player = { name: persona ? resolve(persona.entity.name) : undefined, kind: 'opening' as const };
-  const openingText = (text: string, owner: Entity | null = null) =>
-    resolveEntityText(owner, text, { placeholders, rolls, pins, player });
+  const openingText = (text: string, owner: Entity | null = null, textPins = pins) =>
+    resolveEntityText(owner, text, { placeholders, rolls, pins: textPins, player });
   const pool = entries.map((entry, i): OpeningPoolRow => ({
     key: poolKey(entry),
     ownerName: entry.ownerId == null ? null : resolve(entityName.get(entry.ownerId) ?? entry.ownerId),
     locationName: entry.locationId == null ? null : resolve(locationName.get(entry.locationId) ?? entry.locationId),
     self: !!entry.opening.self,
     kind: entry.opening.kind,
-    text: openingText(entry.opening.text, openingOwner(entry.ownerId, cast, persona, customPersona)),
+    text: openingText(entry.opening.text, openingOwner(entry.ownerId, cast, persona, customPersona), startUnder(entry).pins),
     chance: chances[i],
   }));
   const chosen = pool.find((row) => row.key === choice.openingKey) ?? pool[0] ?? null;

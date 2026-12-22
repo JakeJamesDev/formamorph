@@ -173,6 +173,8 @@ At **Start Game**, the game draws one opening. **Quick Start** draws the same wa
 | One or more entities with openings in **Library Additions** | Only the picked entities' Others openings, by weight. They replace the world's openings. |
 | Nothing above | The world's openings, the openings of your starting location, and those of entities at your starting location |
 
+An entity's opening draws only if your setup leaves the entity on at that opening's time and weather. An entity you turned off can't greet you. Your persona's Self openings always can. See [When openings draw](World-Editor-Openings#when-openings-draw).
+
 You start on the default opening in two cases:
 
 - No source has an opening for your start.

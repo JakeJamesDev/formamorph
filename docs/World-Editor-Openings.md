@@ -146,6 +146,20 @@ A world uses its openings whenever one has text. To stop an opening from drawing
 
 A world with no opening that can draw plays the default opening.
 
+The player's setup counts too. The game checks each opening with its own **Time** and **Weather**. It also uses the player's traits, persona and Options.
+
+| The opening belongs to | It can draw when |
+|---|---|
+| **This World** | Always |
+| The starting location | The location's **Enabled** requirements are met |
+| An entity (Others opening) | The entity's **Enabled** requirements are met, and it's at the starting location |
+| Your persona (Self opening) | Always |
+| A **Library Additions** entity | The entity's **Enabled** requirements are met |
+
+So an entity that's on only at night can start the game with a **Night** opening, even in a world that starts in the morning.
+
+The game picks the starting location first, with the world's **Default Time** and **Default Weather**. A location that's off then isn't picked, even if it has a **Night** opening. If every starting location is off, the game still starts at one of them, but that location's openings can't draw.
+
 > 💡 **A world saved with openings switched off now draws them.** Older versions had a switch. This version ignores it and removes it from the file when it loads the world.
 
 ## The default opening

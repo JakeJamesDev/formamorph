@@ -131,8 +131,10 @@ export interface PoolSources {
   entities?: readonly Entity[];
   locations?: readonly GameLocation[];
   startingLocationId?: string | null;
-  /** Where each of `entities` stands when the story opens. */
-  placesOf: PlacesOf;
+  /** Where each of `entities` stands when the story opens. Absent, `passes` alone judges who is there. */
+  placesOf?: PlacesOf;
+  /** Whether a row may draw. Each step of the order looks at the rows that pass. Absent, every row may. */
+  passes?: (row: PoolEntry) => boolean;
   /** The library entities the player picked at Enter World. */
   picked?: readonly Entity[];
   /** The entity the player plays, whose Self rows replace the pool. */
@@ -160,22 +162,22 @@ const selfOnly = (owner: Entity | null | undefined): OpeningOwner | null =>
  * persona's own, or as the Custom Persona entity's in its place.
  */
 export function openingPool({
-  overview, entities = [], locations = [], startingLocationId, placesOf, picked = [], persona, customPersona,
+  overview, entities = [], locations = [], startingLocationId, placesOf, passes = () => true, picked = [], persona, customPersona,
 }: PoolSources): PoolEntry[] {
   // A world with no authored opening anywhere plays the default, whatever a picked entity brings. The played
   // entity's Others rows never draw, so only its Self rows and the Custom Persona entity's count.
   const sources = [overview, ...entities, ...locations, selfOnly(persona?.entity), selfOnly(customPersona)];
   if (!sources.some(hasAuthoredOpenings)) return [];
-  const selfRows = personaSelfRows(persona, customPersona);
+  const selfRows = personaSelfRows(persona, customPersona).filter(passes);
   if (selfRows.length) return selfRows;
-  const pickedRows = picked.flatMap((e) => drawable(e, e.id));
+  const pickedRows = picked.flatMap((e) => drawable(e, e.id)).filter(passes);
   if (pickedRows.length) return pickedRows;
-  const present = new Set(idsAt(startingLocationId, entities, placesOf));
+  const present = placesOf && new Set(idsAt(startingLocationId, entities, placesOf));
   return [
     ...drawable(overview, null),
     ...locationEntries(locations.find((l) => l.id === startingLocationId)),
-    ...entities.filter((e) => present.has(e.id)).flatMap((e) => drawable(e, e.id)),
-  ];
+    ...entities.filter((e) => !present || present.has(e.id)).flatMap((e) => drawable(e, e.id)),
+  ].filter(passes);
 }
 
 const poolWeight = (pool: readonly PoolEntry[]) => pool.reduce((sum, e) => sum + e.weight, 0);

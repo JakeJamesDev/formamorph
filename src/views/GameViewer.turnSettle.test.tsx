@@ -99,8 +99,8 @@ describe('the per-turn settle in play', () => {
     await playTurn(endpoint);
     await waitFor(() => expect(seen).toEqual(turnHeld(['calm'], 45, 60)));
     // The re-roll applied new changes, so it logs its AI line and its trait line again, as any turn does.
-    expect(log.filter(({ text }) => text.startsWith('Trait switched') || text.startsWith('Narration:')).map(({ text }) => text)).toEqual([
-      'Trait switched on: Calm', 'Narration: Rage +5',
+    expect(log.filter(({ text }) => text.startsWith('Applied trait') || text.startsWith('Trait switched') || text.startsWith('Narration:')).map(({ text }) => text)).toEqual([
+      'Applied trait: Calm', 'Narration: Rage +5',
       'Narration: Rage +20', 'Trait switched off: Calm',
       'Narration: Rage +20', 'Trait switched off: Calm',
       'Narration: Rage -30', 'Trait switched on: Calm',

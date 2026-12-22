@@ -4,7 +4,7 @@
  */
 import { entityStatOwners, statOwnerEntities } from './entityStats';
 import { seedEntityStats } from './entityStatSeed';
-import { inPlayLibrary, inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
+import { activeOwnedTraitIds, inPlayLibrary, inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded } from './ownedTraitState';
 import { allPlaceholders, placeholderOwners } from './placeholderHomes';
 import { startsMet } from './presence';
@@ -18,7 +18,7 @@ import type { UnitHome } from './sandboxSnapshot';
 import { atStartValues, statStartValue } from './statDescriptorGeometry';
 import { activeStatEnabled, inAuthoredOrder, statsOffFor, traitOrderIndex, type StatGatesOff } from './traitEffects';
 import {
-  gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput,
+  activeTraits, gateStatsOf, heldGlobalTraits, playedRowTraits, startingTraitState, traitGateInput,
   type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
 import type { GateInput } from './traitGates';
@@ -80,7 +80,8 @@ export interface OpeningFold {
   statsOff: StatGatesOff;
   /** Every seeded entity's stats, cast or not: play's baseline for their first changes. */
   entityStats: EntityStatValues;
-  /** The held picks, then the played owners' global rows, in the order they applied. A row names its owner. */
+  /** The traits on at the end of the fold: global ones in authored order, then the played owners' global rows.
+   *  A row names its owner. */
   startingTraits: { trait: Trait; ownerId: OwnerId }[];
   /** The trait slice as play's trait state holds it. */
   traitState: TraitRuntimeState;
@@ -141,7 +142,7 @@ export function openingFold(
   const opening = startingTraitState(authored, held, traitWorld, picks.owned, seedEntityStats(statEntities));
   let traitState = opening.state;
   // A starting equip that fails its requirement stays carried; none logs, and no script fires (Q37, Q50).
-  const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true };
+  const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true, quietGateSwitches: true };
   const itemInstances = startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld));
   // Seeded Item Instances apply their effects, On First Obtain included (Q59).
   const items = settleInventory(
@@ -190,9 +191,20 @@ export function openingFold(
       itemInstances: playWorld.itemInstances ?? [], music: world.worldOverview?.bgm, gate: () => gate,
     }),
   };
-  const startingTraits = [...held.map((trait) => ({ trait, ownerId: null })), ...opening.appliedRows];
+  const on = heldGlobalTraits(activeTraits(traitState.traits, traitState.disabledTraitIds), playWorld);
+  // An item's trait line stays only where it matches the end state, and it then stands for the trait's own line.
+  const ownedOn = activeOwnedTraitIds(traitState.ownedTraits ?? {});
+  const endsOn = (ownerId: OwnerId, traitId: string) =>
+    (ownerId === null ? on.some((t) => t.id === traitId) : !!ownedOn[ownerId]?.includes(traitId));
+  const stale = new Set(items.grantLines.filter((l) => endsOn(l.ownerId, l.traitId) !== l.on).map((l) => l.at));
+  const itemLog = items.log.filter((_, at) => !stale.has(at));
+  const named = new Set(items.grantLines.filter((l) => l.on && !stale.has(l.at)).map((l) => JSON.stringify([l.ownerId, l.traitId])));
+  const startingTraits = [
+    ...inAuthoredOrder(on, traitOrderIndex(traits, traitGroups)).map((trait) => ({ trait, ownerId: null })),
+    ...playedRowTraits(traitState, playWorld),
+  ].filter(({ trait, ownerId }) => !named.has(JSON.stringify([ownerId, trait.id])));
   const gate = traitGateInput(traitState, playWorld);
-  return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: items.log }, bodies: items.bodies, gate };
+  return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: itemLog }, bodies: items.bodies, gate };
 }
 
 /** The slice each trait state field fills, so a new field fails typecheck until it has one. */

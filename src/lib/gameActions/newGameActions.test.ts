@@ -96,7 +96,8 @@ describe('the start', () => {
       { at: 'the first fold', break: (host) => { host.reads.world = () => { throw new Error('fault'); } } },
       {
         at: 'the second fold',
-        world: withOpenings([action('a'), action('b')]),
+        // A night row settles its own fold, apart from the first one.
+        world: withOpenings([action('a', { time: 'night' }), action('b')]),
         // A chosen location draws nothing, so the first draw is the Opening's, and the next world read is the second fold's.
         picks: { locationId: 'harbor' },
         break: (host, draws) => {
@@ -487,12 +488,19 @@ describe('the page-one redraw', () => {
   });
 });
 
+/** Random values spread over [0, 1), so draws over them reach every row of a small pool. */
+const GRID = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
+/** The drawn row as `owner/opening`; `world/default` for the default Opening. */
+const keyIn = (host: Host) => {
+  const { ownerId = null, openingId = 'default', locationId = null } = host.playStore.get('drawnOpening') ?? {};
+  return `${locationId ?? ownerId ?? 'world'}/${openingId}`;
+};
+const rowsOf = (keys: string[]) => [...new Set(keys)];
+/** The rows a new game on `picks` can draw, in pool order. */
+const drawable = (world: World, picks: NewGamePicks = {}) =>
+  rowsOf(GRID.map((draw) => keyIn(startedGame(world, picks, { random: () => draw }))));
+
 describe('the Opening pool', () => {
-  const GRID = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
-  const keyIn = (host: Host) => {
-    const { ownerId = null, openingId = 'default', locationId = null } = host.playStore.get('drawnOpening') ?? {};
-    return `${locationId ?? ownerId ?? 'world'}/${openingId}`;
-  };
   /** Forgets what the session showed, so the next draw is over the whole pool, and the recorded row, so a redraw writes its own. */
   const unshown = (host: Host) => {
     host.run.openingSession.current = { ...host.run.openingSession.current, shown: [], drawn: null };
@@ -516,16 +524,15 @@ describe('the Opening pool', () => {
     }
     return pools;
   };
-  const rowsOf = (keys: string[]) => [...new Set(keys)];
 
-  // Each of these has an owner that the setup turns on or off, so the two pools differ.
-  const GATED: Record<string, { start: string[]; redraw: string[] }> = {
-    openingOwnerEnabledRows: { start: ['sleeper/s1', 'bram/b1'], redraw: ['ringer/r1', 'warden/h1', 'bram/b1'] },
-    chosenLocationOwnOpening: { start: ['world/default'], redraw: ['loft/l1'] },
-    personaSelfOpening: { start: ['bram/b1'], redraw: ['actor/s1'] },
+  // Each of these has an owner that the setup turns on or off.
+  const GATED: Record<string, string[]> = {
+    openingOwnerEnabledRows: ['ringer/r1', 'warden/h1', 'bram/b1'],
+    chosenLocationOwnOpening: ['loft/l1'],
+    personaSelfOpening: ['actor/s1'],
   };
 
-  it.each(NEW_GAME_SETUPS.filter(({ name }) => !(name in GATED)))('is one pool for a start, a redraw and a loaded save: $name', ({ world, picks }) => {
+  it.each(NEW_GAME_SETUPS)('is one pool for a start, a redraw and a loaded save: $name', ({ world, picks }) => {
     const { start, redraw, loaded } = poolsOf(world, picks);
     expect(redraw).toEqual(start);
     expect(loaded).toEqual(start);
@@ -545,12 +552,9 @@ describe('the Opening pool', () => {
     expect(loaded).toEqual(started);
   });
 
-  it.each(Object.entries(GATED))('reads the setup on a redraw, and the world before it on a start: %s', (name, rows) => {
+  it.each(Object.entries(GATED))('holds the owners the setup leaves on: %s', (name, rows) => {
     const { world, picks } = setupNamed(name);
-    const { start, redraw, loaded } = poolsOf(world, picks);
-    expect(rowsOf(start)).toEqual(rows.start);
-    expect(rowsOf(redraw)).toEqual(rows.redraw);
-    expect(loaded).toEqual(redraw);
+    expect(rowsOf(poolsOf(world, picks).start)).toEqual(rows);
   });
 
   it('reads the places page one was drawn in, on a save the player moved on from', () => {
@@ -594,6 +598,126 @@ describe('the Opening pool', () => {
       expect(loaded(picks)).toEqual(['ringer/r1']);
       expect(loaded({ ...picks, traits: [], ownedTraits: {}, options: {}, persona: undefined })).toEqual(['world/default']);
     });
+  });
+});
+
+describe('the first draw follows the setup', () => {
+  const bell = { id: 'bell', name: 'bell', modifiers: [] };
+  const rows = (on: boolean) => [{ all: [{ kind: 'trait' as const, id: 'bell', ...(!on && { not: true as const }) }] }];
+  const rung: NewGamePicks = { traits: ['bell'] };
+  const inHarbor = (id: string, over: Partial<Entity> = {}): Entity => ({ id, name: id, locations: ['harbor'], knownIn: ['harbor'], ...over }) as Entity;
+  const atTime = (...dayparts: ('morning' | 'night')[]) => [{ all: [{ kind: 'time' as const, dayparts }] }];
+
+  const owners: [string, (on: boolean) => { world: World; picks: NewGamePicks }, string[], string[]][] = [
+    ['an entity', (on) => ({ world: withOpenings([action('w1')], { traits: [bell], entities: [inHarbor('ringer', { enabledWhen: rows(on), openings: [action('r1')] })] }), picks: rung }),
+      ['world/w1', 'ringer/r1'], ['world/w1']],
+    ['the starting location', (on) => ({ world: withOpenings([action('w1')], { traits: [bell], locations: [start('harbor', { enabledWhen: rows(on), openings: [action('h1')] })] }), picks: rung }),
+      ['world/w1', 'harbor/h1'], ['world/w1']],
+    ['the played persona', (on) => ({
+      world: withOpenings([action('w1')], { traits: [bell], entities: [inHarbor('actor', { persona: true, enabledWhen: rows(on), openings: [action('s1', { self: true })] })] }),
+      picks: { ...rung, persona: { ref: { source: 'world', entityId: 'actor' } } },
+    }), ['actor/s1'], ['actor/s1']],
+    ['an added library character', (on) => ({
+      world: withOpenings([action('w1')], { traits: [bell] }),
+      picks: { ...rung, characters: [inHarbor('odette', { locations: [], enabledWhen: rows(on), openings: [action('o1')] })] },
+    }), ['odette/o1'], ['world/w1']],
+  ];
+
+  it.each(owners)('draws by whether the setup leaves %s on', (_name, setup, on, off) => {
+    const drawnWith = (holds: boolean) => { const { world, picks } = setup(holds); return drawable(world, picks); };
+    expect(drawnWith(true)).toEqual(on);
+    expect(drawnWith(false)).toEqual(off);
+  });
+
+  it("judges each owner under the row's own Time", () => {
+    const world = withOpenings([action('w1')], {
+      entities: [
+        inHarbor('owl', { enabledWhen: atTime('night'), openings: [action('n1', { time: 'night' })] }),
+        inHarbor('lark', { enabledWhen: atTime('morning'), openings: [action('n2', { time: 'night' })] }),
+      ],
+    });
+    expect(drawable(world)).toEqual(['world/w1', 'owl/n1']);
+  });
+
+  it('judges each owner under its own Drawn Opening', () => {
+    const gatedOn = (id: string) => inHarbor(id, {
+      enabledWhen: [{ all: [{ kind: 'opening' as const, openings: [{ ownerId: id, openingId: `${id}-row` }] }] }],
+      openings: [action(`${id}-row`)],
+    });
+    expect(drawable(withOpenings([], { entities: [gatedOn('ann'), gatedOn('ben')] }))).toEqual(['ann/ann-row', 'ben/ben-row']);
+  });
+
+  it('opens on the default, with no Drawn Opening, when every row fails', () => {
+    const world = withOpenings([], { traits: [bell], entities: [inHarbor('ringer', { enabledWhen: rows(true), openings: [action('r1')] })] });
+    const host = startedGame(world);
+    expect([host.playStore.get('drawnOpening'), host.viewStore.get('playerInput')]).toEqual([null, OPENING_SCENE_CUE]);
+  });
+
+  it('never picks a night-only starting location in a morning world, whatever its Opening asks', () => {
+    const world = withOpenings([action('w1')], {
+      locations: [start('harbor'), start('crypt', { enabledWhen: atTime('night'), openings: [action('c1', { time: 'night' })] })],
+    });
+    const games = GRID.map((draw) => startedGame(world, {}, { random: () => draw }));
+    expect(rowsOf(games.map((host) => host.playStore.get('currentLocation')!.id))).toEqual(['harbor']);
+  });
+
+  it('still starts in the only starting location when it is off', () => {
+    const world = withOpenings([action('w1')], { locations: [start('harbor', { enabledWhen: atTime('night'), openings: [action('h1')] })] });
+    expect(startedGame(world).playStore.get('currentLocation')?.id).toBe('harbor');
+    expect(drawable(world)).toEqual(['world/w1']);
+  });
+
+  it.each([
+    ['openingTurnsTraitOn', 'The gold flag flies.', ['Applied trait: soaked', 'Starting in location: Harbor']],
+    ['openingTurnsPickedTraitOff', 'The plain flag flies.', ['Starting in location: Harbor']],
+  ])("logs the traits the row leaves on, and its text reads their pins: %s", (name, text, log) => {
+    const { world, picks } = setupNamed(name);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const host = startedGame(world, picks, { random: () => 0 });
+    expect(host.viewStore.get('playerInput')).toBe(text);
+    expect(host.playStore.get('logEntries').map((entry) => entry.text)).toEqual(log);
+  });
+
+  /** A world whose Opening reads a Wildcard that a trait of `id` pins. */
+  const pinning = (id: string, over: Partial<Entity>, openings: Opening[]) => withOpenings(openings, {
+    traits: [bell],
+    placeholders: [{ id: 'sea', name: 'sea', values: [{ id: 'calm', text: 'calm' }] }],
+    entities: [inHarbor(id, { traits: [{ id: 'gale', name: 'gale', modifiers: [], placeholderPins: [{ placeholderId: 'sea', value: 'stormy' }] }], ...over })],
+  });
+  const seaText = 'The sea is {{ph:sea:world:p1}}.';
+
+  it.each([
+    ['an entity the setup turns on', rows(true), 'The sea is stormy.'],
+    ['none from an entity the setup turns off', rows(false), 'The sea is calm.'],
+  ])('pins page one by the traits of %s', (_name, enabledWhen, text) => {
+    const world = pinning('keeper', { enabledWhen }, [action('w1', { text: seaText })]);
+    const host = startedGame(world, { traits: ['bell'], ownedTraits: { keeper: ['gale'] } });
+    expect(host.viewStore.get('playerInput')).toBe(text);
+  });
+
+  it.each([
+    ['names the item, once, for a trait it switches on', undefined, ['Trait switched on: wolfish (by Flask)']],
+    ['says nothing of a trait it switches on that a gate then turns off', [{ all: [{ kind: 'trait' as const, id: 'tame', not: true as const }] }], []],
+  ])('%s', (_name, requires, lines) => {
+    const items = setupNamed('itemsWithEffectsAndBody');
+    const [porter] = items.world.entities;
+    const wolfish = { id: 'wolfish', name: 'wolfish', requires, modifiers: [{ id: 'w-mood', kind: 'stat' as const, statId: 'mood', facet: 'value' as const, amount: 1 }] };
+    const host = startedGame({ ...items.world, // With no stat of its own, the persona's trait moves the global one, so it gets an "Applied trait" line.
+    entities: [{ ...porter, stats: [], traits: [wolfish, { id: 'tame', name: 'tame', modifiers: [] }] }],
+      items: items.world.items?.map((item) => (item.id !== 'flask' ? item : {
+        ...item, modifiers: [...item.modifiers, { id: 'flask-tame', kind: 'trait' as const, traitId: 'tame', when: 'owned' as const }],
+      })) }, items.picks);
+    expect(host.playStore.get('logEntries').map((entry) => entry.text).filter((text) => text.includes('wolfish'))).toEqual(lines);
+  });
+
+  it('keeps one id per item when the drawn row settles a fold of its own', () => {
+    const items = setupNamed('itemsWithEffectsAndBody');
+    const world = { ...items.world, worldOverview: { ...items.world.worldOverview, openings: [action('n1', { time: 'night' })] } };
+    const host = startedGame(world, items.picks);
+    const ids = () => host.playStore.get('itemInstances').map((instance) => instance.id);
+    const started = ids();
+    redrawn(host);
+    expect(ids()).toEqual(started);
   });
 });
 

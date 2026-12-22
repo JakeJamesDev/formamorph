@@ -22,8 +22,8 @@
     "disabledTraitIds": [],
     "discoveredEntities": [],
     "drawnOpening": {
-      "openingId": "b1",
-      "ownerId": "bram"
+      "openingId": "h1",
+      "ownerId": "warden"
     },
     "earlyGo": {
       "pending": false
@@ -187,7 +187,7 @@
   "view": {
     "entityImageIndex": {},
     "locationImageIndex": {},
-    "playerInput": "Bram waves you over.",
+    "playerInput": "The warden frowns.",
     "selectedEntityId": {
       "$undefined": true
     }

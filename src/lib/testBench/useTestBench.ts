@@ -268,8 +268,8 @@ export function useTestBench({
     [openingLive, benchWorld, lensPersonaId, lensOptionValues, openingLens, benchPlay],
   );
   const opening = useMemo(
-    () => (openingLive ? buildOpening(openingPlay, openingLens, openingRolls.rolls, openingChoice) : EMPTY_OPENING),
-    [openingLive, openingPlay, openingLens, openingRolls.rolls, openingChoice],
+    () => (openingLive ? buildOpening(openingPlay, openingLens, openingRolls.rolls, openingChoice, benchWorld) : EMPTY_OPENING),
+    [openingLive, openingPlay, openingLens, openingRolls.rolls, openingChoice, benchWorld],
   );
   const rerollOpening = useCallback(
     () => openingRolls.reroll(openingLens, openingChoice.startLocationId),

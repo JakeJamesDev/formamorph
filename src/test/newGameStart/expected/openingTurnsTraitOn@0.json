@@ -108,6 +108,12 @@
         "gameTime": 0,
         "kind": "world",
         "repeat": 0,
+        "text": "Applied trait: soaked"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
         "text": "Starting in location: Harbor"
       }
     ],
@@ -177,7 +183,7 @@
   "view": {
     "entityImageIndex": {},
     "locationImageIndex": {},
-    "playerInput": "The plain flag flies.",
+    "playerInput": "The gold flag flies.",
     "selectedEntityId": {
       "$undefined": true
     }

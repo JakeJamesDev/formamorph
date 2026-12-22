@@ -166,6 +166,13 @@ function globalRowTraitsByOwner(state: Pick<TraitForceState, 'ownedTraits' | 'en
   });
 }
 
+const playedOnly = (rows: [string, Trait][], world: TraitWorld): { trait: Trait; ownerId: string }[] =>
+  rows.filter(([ownerId]) => isPlayedOwner(world, ownerId)).map(([ownerId, trait]) => ({ trait, ownerId }));
+
+/** The played entities' active traits that change global stats, each with its owner. */
+export const playedRowTraits = (state: Pick<TraitForceState, 'ownedTraits' | 'entityStats'>, world: TraitWorld) =>
+  playedOnly(globalRowTraitsByOwner(state, world), world);
+
 /** The active entity traits that change global stats, each cut to the rows that reach them: every entity's,
  *  played or not. Empty under a world with no owners. */
 export const globalRowTraits = (state: Pick<TraitForceState, 'ownedTraits' | 'entityStats'>, world: TraitWorld): Trait[] =>
@@ -596,7 +603,7 @@ export function applyGlobalRowTraits(
       ...optionStatTraits(world), ...activeTraits(next.traits, next.disabledTraitIds), ...on,
     ]);
   }
-  const appliedRows = rows.filter(([ownerId]) => isPlayedOwner(world, ownerId)).map(([ownerId, trait]) => ({ trait, ownerId }));
+  const appliedRows = playedOnly(rows, world);
   return { state: next, applied: appliedRows.map((row) => row.trait), appliedRows };
 }
 

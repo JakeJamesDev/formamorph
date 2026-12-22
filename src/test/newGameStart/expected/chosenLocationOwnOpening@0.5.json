@@ -38,7 +38,11 @@
     },
     "disabledTraitIds": [],
     "discoveredEntities": [],
-    "drawnOpening": null,
+    "drawnOpening": {
+      "locationId": "loft",
+      "openingId": "l1",
+      "ownerId": null
+    },
     "earlyGo": {
       "pending": false
     },
@@ -167,7 +171,7 @@
   "view": {
     "entityImageIndex": {},
     "locationImageIndex": {},
-    "playerInput": "Begin the story: write the opening scene now. Establish where the player character is and what is happening around them, then stop on a concrete image, action, or line of dialogue. Do not ask the player what to do or list options - a separate step handles that.",
+    "playerInput": "Dust drifts in the loft.",
     "selectedEntityId": {
       "$undefined": true
     }

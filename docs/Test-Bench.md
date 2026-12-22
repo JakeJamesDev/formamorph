@@ -157,7 +157,7 @@ The bench places entities as a new game does at the opening hour. A Unique entit
 
 The **Opening** tab shows turn one of a new game for your **Testing as** pick.
 
-- **Opening Pool** lists every opening a new game here can draw, with its chance.
+- **Opening Pool** lists every opening a new game here can draw, with its chance. The bench checks each opening with its own **Time** and **Weather**. The text shows what that start turns on.
 - **Stats at Game Start** shows each stat's starting value. Drag a slider to see which descriptor the AI gets at other values. Dragging never changes the world. When traits change a stat, the row shows by how much.
 - **Active Traits** lists the traits that are on at the start, with their pins and the stats they add or remove.
 - **Placeholder Rolls** shows what each Wildcard drew, every value's chance, and the chance of a repeat.
