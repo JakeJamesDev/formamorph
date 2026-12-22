@@ -111,6 +111,8 @@ When a time is set, the AI doesn't read it from page one. Page one is written at
 
 Each daypart starts at a fixed hour, and the story starts at that hour. Night starts at 8 in the evening.
 
+The game places entities by that hour. An entity whose schedule brings it to the starting location at night is there for a **Night** start, and can greet the player. **Regenerate Narration** on page one places the entities again for the new opening's hour.
+
 ## Start weather
 <!-- keywords: starting weather, storm opening, rain at start, default weather, opening weather -->
 

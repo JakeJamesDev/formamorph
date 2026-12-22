@@ -234,7 +234,7 @@ The story time before one user can use one **Skill** again. The save keeps the t
 _Avoid_: recharge, timer
 
 **Playthrough Seed**:
-A random text a new game makes once and its saves keep, which every **Skill Use** roll reads. A save without one gets one on load.
+A random text a new game makes once and its saves keep, which every **Skill Use** roll and every start placement reads. A save without one gets one on load.
 _Avoid_: world seed, RNG state
 
 **Effect Copy**:
@@ -360,7 +360,7 @@ An **Opening** that is page one itself. Its text shows as written, and no narrat
 _Avoid_: scripted opening, greeting
 
 **Starting Location**:
-A location where a new game can begin, flagged by its author. When no location is flagged, every location is one. An **entity**'s **openings** count only when the entity is at the player's Starting Location.
+A location where a new game can begin, flagged by its author. When no location is flagged, every location is one. An **entity**'s **openings** count only when the entity is at the player's Starting Location at the hour the story starts.
 _Avoid_: start location, spawn point
 
 **Avatar**:

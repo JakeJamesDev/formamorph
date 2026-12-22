@@ -185,7 +185,7 @@ One pool serves the start, the regenerate, the cue and the Test Bench. The two p
 - **A Unique entity's Start comes from the Playthrough Seed** (Q8). For each entity and Routine, every authored Start gets a score. The score comes from the seed, the entity, the Routine, the Start and the Start's weight. The best score wins, so each Start wins as often as its weight says.
   - When the winner's location is off under a row, the next best Start stands in. The winner returns when its location is on again.
   - The position state cannot do this. It drops a roll whose location is off, and the engine then rolls again.
-- **A Wander row's first place comes from the seed too.** Its key is the seed, the entity, the Routine, the Start and the hour. Without the Start in the key, a whole Generic crowd would pick one place.
+- **A Wander row's first place comes from the seed too.** Its key is the seed, the entity, the Routine, the Start and the hour. Without the Start in the key, a whole Generic crowd would pick one place. As in play today, a pick happens only when the row's list does not hold the Start's place. A body whose Start is on the list stays there. (Ticket 04 question.)
 - **Every placement at the start and on a regenerate begins from an empty book.** The engine reads any kept position as "not a new game". Begins Following then does not start, and an entity at the player's place stays there when the hour changes.
 - Rows are judged with the player at the starting location. The places that are written have the player at the location they are at now.
 - A follower stands where the player stands.
@@ -204,7 +204,7 @@ A regenerate of page one has three steps. A live game and a loaded one run the s
 - **It writes** the settled slices, the hour, the Weather and the Drawn Opening, as today. It now also writes the positions, the Unique and Generic states, the opening placement and the starting log lines. The player's Hides stay as `before` has them.
 - **The setup it reads** is `setup` with every change the player made before the send: traits, persona and World Options (Q7, D3). The persona and the World Options come from `before`.
 - **The player's trait switches** are the difference between `before` and the start under the row that was drawn then, which the save's Drawn Opening names. When that Opening is gone from the world, the start under no Opening stands in. A trait the player disabled is switched off. A held trait that the start did not give is switched on. Owned traits work the same way. A trait that a gate turned off is not a player's switch. The gates decide it again under the new row.
-- The switches apply to the new fold by the same rule as the trait panel, but run no scripts.
+- The switches apply to the new fold by the same rule as the trait panel, but run no scripts. So a trait without Player Can Toggle that a script switched before the send is not kept, like a stat that such a script wrote. (Ticket 05 question.)
 - **The log.** The start's own lines are replaced. Lines that came after them, before the send, stay. The record's line count follows each redraw.
 - **The list** is judged at the starting location the game began in, also when the player moved before the send.
 - **The persona.** A library persona may need a read from the library first, and the regenerate waits for it. When the library no longer has that persona, the current persona stays. A world persona that left the world follows the same rule. The list, the text and the log lines read the persona that the regenerate ends with, never the live one.

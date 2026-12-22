@@ -68,6 +68,9 @@ function playedRoutineOf(course: Course, st: UniqueState | undefined): PlayedRou
   return st?.nowhere ? awayAllDay(leg) : leg;
 }
 
+/** The random source for one body: a Unique entity on its played Routine and Start, or one Generic Entity Instance. */
+export type RandomFor = (entityId: string, routineId: string, startId: string) => () => number;
+
 /** The places and links travel runs over. */
 export interface PlaceGraph {
   locations: readonly LocationLink[];
@@ -326,7 +329,7 @@ function followAfterSwap(
 
 function advanceOne(
   course: Course, saved: UniqueState | undefined, savedPos: string | undefined,
-  scene: PositionScene, random: () => number, connected: ConnectedCache, hiddenHere: boolean,
+  scene: PositionScene, random: () => number, connected: ConnectedCache, hiddenHere: boolean, randomFor?: RandomFor,
 ): Body | undefined {
   const { now, playerAt } = scene;
   const rolls = keptRolls(course, saved);
@@ -393,7 +396,7 @@ function advanceOne(
     body.st = { ...body.st, hold: undefined };
   }
 
-  const left = replay(body, start, reach, cursor, scene, random, hidden);
+  const left = replay(body, start, reach, cursor, scene, randomFor?.(course.id, played, start.id) ?? random, hidden);
   return { ...pause(), left };
 }
 
@@ -443,10 +446,10 @@ function advanceGenericEntityInstance(
  *  Routine's instances leave and come back fresh (Q5, Q11). */
 function advanceGeneric(
   routine: PlayedRoutine, saved: Readonly<Record<string, GenericEntityInstanceState>> | undefined, scene: PositionScene, random: () => number,
-  connected: ConnectedCache, hiddenHere: boolean,
+  connected: ConnectedCache, hiddenHere: boolean, randomFor?: (startId: string) => () => number,
 ): { instances: Record<string, GenericEntityInstanceState>; stillHidden: boolean } {
   const copies = routine.starts.map((start) => ({
-    id: start.id, ...advanceGenericEntityInstance(start, saved?.[start.id], scene, random, connected, hiddenHere),
+    id: start.id, ...advanceGenericEntityInstance(start, saved?.[start.id], scene, randomFor?.(start.id) ?? random, connected, hiddenHere),
   }));
   return {
     instances: Object.fromEntries(copies.map((copy) => [copy.id, copy.state])),
@@ -469,7 +472,7 @@ function tidy<T extends object>(st: T): T {
  * once no body that stayed or walked in stands there.
  */
 export function advancePositions(
-  courses: readonly Course[], book: PositionBook, scene: PositionScene, random: () => number,
+  courses: readonly Course[], book: PositionBook, scene: PositionScene, random: () => number, randomFor?: RandomFor,
 ): PositionBook {
   const positions = { ...book.positions };
   const uniques = { ...book.uniques };
@@ -482,13 +485,16 @@ export function advancePositions(
     const hiddenHere = scene.playerAt !== undefined && book.hides[id] === scene.playerAt;
     if (course.generic) {
       const leg = playedRoutineFrom(course, course.routines.find((r) => r.id === course.applying));
-      const { instances, stillHidden } = advanceGeneric(leg, book.generics[id], scene, random, connected, hiddenHere);
+      const routineId = course.applying ?? '';
+      const { instances, stillHidden } = advanceGeneric(
+        leg, book.generics[id], scene, random, connected, hiddenHere, randomFor && ((startId) => randomFor(id, routineId, startId)),
+      );
       if (Object.keys(instances).length) generics[id] = instances;
       else delete generics[id];
       if (hiddenHere && !stillHidden) departed.add(id);
       continue;
     }
-    const body = advanceOne(course, book.uniques[id], book.positions[id], scene, random, connected, hiddenHere);
+    const body = advanceOne(course, book.uniques[id], book.positions[id], scene, random, connected, hiddenHere, randomFor);
     if (body?.left) departed.add(id);
     if (!body) {
       delete uniques[id];

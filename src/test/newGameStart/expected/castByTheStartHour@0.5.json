@@ -1,0 +1,237 @@
+{
+  "send": null,
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {},
+    "beforeBoxShare": {},
+    "bodies": {},
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": null,
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [],
+    "drawnOpening": {
+      "openingId": "dawn",
+      "ownerId": null
+    },
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {
+      "hound": "harbor",
+      "patron": "loft",
+      "roamer": "dock",
+      "walker": "loft",
+      "watch": "harbor"
+    },
+    "entityStatBaseline": {},
+    "entityStats": {},
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {
+      "gull": {
+        "gull-1": {
+          "idleEnd": 540,
+          "lastRun": 480,
+          "position": "dock",
+          "rowId": "round"
+        },
+        "gull-2": {
+          "idleEnd": 540,
+          "lastRun": 480,
+          "position": "dock",
+          "rowId": "round"
+        },
+        "gull-3": {
+          "idleEnd": 540,
+          "lastRun": 480,
+          "position": "yard",
+          "rowId": "round"
+        },
+        "gull-4": {
+          "idleEnd": 540,
+          "lastRun": 480,
+          "position": "yard",
+          "rowId": "round"
+        }
+      }
+    },
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 50
+      }
+    ],
+    "globalTraits": [],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {},
+    "itemInstances": [],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {},
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {
+        "gull": [
+          "dock",
+          "yard"
+        ]
+      },
+      "positions": {
+        "hound": "harbor",
+        "patron": "loft",
+        "roamer": "dock",
+        "walker": "loft",
+        "watch": "harbor"
+      }
+    },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
+    "ownedTraits": {},
+    "personaRef": {
+      "source": "none"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [],
+    "runtimeDictionaries": [
+      {
+        "enabled": true,
+        "entries": [],
+        "id": "id-2",
+        "name": "Default"
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [
+      "roamer",
+      "watch",
+      "patron",
+      "walker",
+      "gull",
+      "hound"
+    ],
+    "sentActions": {},
+    "skillCooldowns": {},
+    "startHour": 8,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {
+      "hound": {
+        "follow": {
+          "mode": "following"
+        },
+        "lastRun": 480,
+        "startId": "at-@playerStart"
+      },
+      "patron": {
+        "lastRun": 480,
+        "startId": "at-loft"
+      },
+      "roamer": {
+        "lastRun": 480,
+        "startId": "at-dock"
+      },
+      "walker": {
+        "idleEnd": 540,
+        "lastRun": 480,
+        "rowId": "round",
+        "startId": "at-harbor"
+      },
+      "watch": {
+        "lastRun": 480,
+        "rolls": {
+          "by-night": "at-dock"
+        },
+        "routineId": "by-day",
+        "startId": "at-harbor"
+      }
+    },
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {}
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "Gulls wake.",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}

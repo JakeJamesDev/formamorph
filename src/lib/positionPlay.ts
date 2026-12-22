@@ -1,6 +1,6 @@
 import type { Connection, Entity, EntityPositions, GameLocation, GenericStates, ScheduleAction, UniqueStates } from "@/types";
 import {
-  actionNow, advancePositions, EMPTY_BOOK, genericPlaces, isHeldNow, type Course, type PositionBook, type PositionScene,
+  actionNow, advancePositions, EMPTY_BOOK, genericPlaces, isHeldNow, type Course, type PositionBook, type PositionScene, type RandomFor,
 } from "@/lib/positionEngine";
 import type { SandboxState } from "@/lib/statCodeTurn";
 import { castCourses, ungatedPick, type RoutinePick } from "@/lib/entityKind";
@@ -19,6 +19,8 @@ export interface PositionWorld {
   generics: ReadonlyMap<string, Course>;
   scene: PositionScene;
   random: () => number;
+  /** The random source of one body's moves; absent, `random`. */
+  randomFor?: RandomFor;
   /** The disabled entities, whose follow ends at the next commit (Q9). Absent, none. */
   off?: ReadonlySet<string>;
 }
@@ -77,7 +79,7 @@ export const scriptPlaces = (
 /** Every Unique entity and every Generic Entity Instance placed for `world.scene`: the engine's one step. A disabled
  *  entity stays where it is and its clock pauses, so it resumes there (Q23, Q38). Ended Hides are dropped. */
 export const placeAll = (book: PositionBook, world: PositionWorld): PositionBook =>
-  withoutEndedHides(paused(advancePositions([...world.uniques.values(), ...world.generics.values()], book, world.scene, world.random), world), world);
+  withoutEndedHides(paused(advancePositions([...world.uniques.values(), ...world.generics.values()], book, world.scene, world.random, world.randomFor), world), world);
 
 /** `book` with each disabled entity's engine times moved up to `world.scene.now`, so no time passes for it. */
 function paused(book: PositionBook, world: PositionWorld): PositionBook {

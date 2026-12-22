@@ -18,3 +18,7 @@ export function contentHash(str: string): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
+
+/** A number from 0 up to but not including 1 that `parts` always give. `contentHash` holds 53 bits. */
+export const hashUnit = (parts: readonly (string | number)[]): number =>
+  parseInt(contentHash(JSON.stringify(parts)), 36) / 2 ** 53;

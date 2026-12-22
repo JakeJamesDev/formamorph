@@ -5,6 +5,7 @@ import type { PersonaPick } from '@/lib/persona';
 import { DEFAULT_OPENING } from '@/lib/openings';
 import { OPENING_SLICES } from '@/lib/openingState';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { PLAYER_START } from '@/lib/playerStart';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { oldtownStart as veiledStart } from '@/test/enabledGateWorld';
 import { harborWorld } from '@/test/harborWorld';
@@ -17,10 +18,16 @@ import { CAPTURING, compareSides, renumberIds, storedRecording, writeRecording }
 import { NEW_GAME_SETUPS } from '@/test/newGameStart/setups';
 import { oneRoutine } from '@/test/routines';
 import { FULL_PLAYTHROUGH, playedStates } from '@/test/saveFixtures/playthroughs';
-import type { Entity, GameLocation, GameState, ItemInstance, Opening, World } from '@/types';
+import type { Daypart, Entity, EntityStart, GameLocation, GameState, ItemInstance, Opening, World } from '@/types';
 import type { RunControl } from './runControl';
 
 afterEach(() => { vi.restoreAllMocks(); });
+
+/** Makes each minted id, the Playthrough Seed first, the same on every run, so the seeded places are too. */
+const fixedIds = () => {
+  let next = 0;
+  vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `00000000-0000-4000-8000-${String(++next).padStart(12, '0')}`);
+};
 
 const setupNamed = (name: string) => NEW_GAME_SETUPS.find((setup) => setup.name === name)!;
 
@@ -40,6 +47,7 @@ describe('the state a new game leaves, with no view mounted', () => {
 
   it.each(cases)('$name at random $random', async ({ setup, random }) => {
     vi.spyOn(Math, 'random').mockReturnValue(random);
+    fixedIds();
     const host = newGameHost(setup.world, { random: () => random, followerBook: true });
     host.newGame.start(setup.picks);
     if (CAPTURING) await writeRecording(setup.name, random, host.recording());
@@ -252,15 +260,18 @@ describe('the start', () => {
     const opened = (locations: GameLocation[], draw: number) => {
       // The global source answers the other way, so a draw that reads it lands on the other end.
       vi.spyOn(Math, 'random').mockReturnValue(0.99 - draw);
+      // The cast is placed from the Playthrough Seed, so the same ids give the same places.
+      fixedIds();
       const host = newGameHost(withOpenings([action('first'), action('last')], { locations, entities: [roamer] }), { random: () => draw });
       host.newGame.start({});
       const { currentLocation, entityPositions, drawnOpening } = host.playStore.snapshot();
       return [currentLocation?.id, entityPositions.roamer, drawnOpening?.openingId];
     };
 
-    it('draws the starting location, the cast and the Opening', () => {
-      expect(opened([start('a'), start('b')], 0)).toEqual(['a', 'a', 'first']);
-      expect(opened([start('a'), start('b')], 0.99)).toEqual(['b', 'b', 'last']);
+    it('draws the starting location and the Opening, and places the cast by the seed alone', () => {
+      const [at, cast, row] = opened([start('a'), start('b')], 0);
+      expect([at, row]).toEqual(['a', 'first']);
+      expect(opened([start('a'), start('b')], 0.99)).toEqual(['b', cast, 'last']);
     });
 
     it('draws the starting location with every one closed', () => {
@@ -519,6 +530,84 @@ describe('the page-one redraw', () => {
       const host = loadedFrom(startedGame(withOpenings([action('a')])));
       expect(redrawn(host)).toBe('Opening a.');
     });
+  });
+});
+
+describe('the places a start gives', () => {
+  const night = { start: 18 * 60, end: 6 * 60 };
+  const spot = (place: string, over: Partial<EntityStart> = {}): EntityStart => ({ id: `at-${place}`, place, weight: 1, schedule: [], ...over });
+  const unique = (id: string, starts: EntityStart[], over: Partial<Entity> = {}): Entity =>
+    ({ id, name: id, kind: 'unique', knownIn: ['harbor'], routines: oneRoutine(starts, 'anywhere'), ...over }) as Entity;
+  /** Comes to the harbor at night. */
+  const patron = unique('patron', [spot('loft', { schedule: [{ id: 'late', time: night, action: { kind: 'stay', place: 'harbor' } }] })]);
+  /** Leaves the harbor at night. */
+  const guard = unique('guard', [spot('harbor', { schedule: [{ id: 'off', time: night, action: { kind: 'away' } }] })]);
+  const places = [start('harbor'), { id: 'loft', name: 'loft' }, { id: 'yard', name: 'yard' }];
+  const links = ['loft', 'yard'].map((to) => ({ id: to, a: 'harbor', b: to, aToB: {}, bToA: {} }));
+  const harborAt = (openings: Opening[], entities: Entity[], defaultTime?: Daypart, over: Partial<World> = {}): World => {
+    const world = withOpenings(openings, { locations: places, connections: links, entities, ...over });
+    return { ...world, worldOverview: { ...world.worldOverview, ...(defaultTime && { defaultTime }) } };
+  };
+
+  it.each([
+    ['a Night world', 'night', undefined, ['patron/p1']],
+    ['a Night Opening', undefined, 'night', ['patron/p1']],
+    ['neither set', undefined, undefined, ['guard/g1']],
+    ['a Morning Opening in a Night world', 'night', 'morning', ['guard/g1']],
+  ] as const)('lets only whoever is at the harbor at that hour greet the player: %s', (_name, world, row, greeters) => {
+    const time = row && { time: row };
+    const entities = [{ ...patron, openings: [action('p1', time)] }, { ...guard, openings: [action('g1', time)] }];
+    expect(drawable(harborAt([], entities, world))).toEqual(greeters);
+  });
+
+  /** A morning row and a night row, with a follower, and a diver whose cellar is open in the morning alone. */
+  const tides = () => harborAt(
+    [action('dawn', { time: 'morning' }), action('dusk', { time: 'night' })],
+    [patron, guard, unique('hound', [spot(PLAYER_START, { beginsFollowing: true })]), unique('diver', [spot('cellar'), spot('yard', { weight: 0 })])],
+    undefined,
+    {
+      locations: [...places, { id: 'cellar', name: 'cellar', enabledWhen: [{ all: [{ kind: 'time' as const, dayparts: ['morning' as const] }] }] }],
+      connections: [...links, { id: 'cellar', a: 'harbor', b: 'cellar', aToB: {}, bToA: {} }],
+    },
+  );
+  const positions = (host: Host) => host.playStore.get('entityPositions');
+
+  it("places everyone again for the new row's hour, and keeps the player's Hides", () => {
+    const host = startedGame(tides(), {}, { random: () => 0 });
+    expect(positions(host)).toEqual({ patron: 'loft', guard: 'harbor', hound: 'harbor', diver: 'cellar' });
+    host.playStore.set('entityHides', { patron: 'harbor' });
+
+    redrawn(host);
+
+    expect(positions(host)).toEqual({ patron: 'harbor', hound: 'harbor', diver: 'yard' });
+    expect(host.playStore.get('uniqueStates').hound.follow).toEqual({ mode: 'following' });
+    expect(host.playStore.get('entityHides')).toEqual({ patron: 'harbor' });
+    expect(host.playStore.get('openingPlacement')?.positions).toEqual(positions(host));
+
+    redrawn(host);
+
+    expect(positions(host)).toEqual({ patron: 'loft', guard: 'harbor', hound: 'harbor', diver: 'cellar' });
+  });
+
+  it('writes the places with the player where they are now, and judges the rows at the starting location', () => {
+    const host = startedGame(tides(), {}, { random: () => 0 });
+    host.playStore.set('currentLocation', { id: 'loft', name: 'loft' });
+
+    redrawn(host);
+
+    expect(drawnIn(host)).toBe('dusk');
+    expect(positions(host)).toEqual({ patron: 'harbor', hound: 'loft', diver: 'yard' });
+  });
+
+  it('moves nobody on a save that recorded no setup', () => {
+    const save = loadedFrom(startedGame(tides(), {}, { random: () => 0 }), { openingRecord: {} });
+    const before = save.playStore.snapshot();
+
+    redrawn(save);
+
+    expect(drawnIn(save)).not.toBeNull();
+    expect(changedSince(save, before).filter((key) => ['entityPositions', 'uniqueStates', 'genericStates', 'openingPlacement'].includes(key)))
+      .toEqual([]);
   });
 });
 

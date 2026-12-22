@@ -2,9 +2,11 @@
 // Nothing here mounts anything, so the unmounted family can run the same table.
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld } from '@/test/harborWorld';
+import { oneRoutine } from '@/test/routines';
+import { PLAYER_START } from '@/lib/playerStart';
 import type { NewGamePicks as Picks } from '@/lib/newGamePicks';
 import type {
-  Dictionary, Entity, GameLocation, Opening, PlayerStat, Trait, TraitRequirementRow, World,
+  Dictionary, Entity, EntityRoutine, EntityStart, GameLocation, Opening, PlayerStat, ScheduleRow, Trait, TraitRequirementRow, World,
 } from '@/types';
 
 /** What Enter World hands a new game. An absent field is an absent argument, so the table writes no null. */
@@ -324,8 +326,46 @@ const selfOpening: NewGameSetup = {
   randoms: EVERY,
 };
 
+const at = (place: string, over: Partial<EntityStart> = {}): EntityStart => ({ id: `at-${place}`, place, weight: 1, schedule: [], ...over });
+const evening = { start: 18 * 60, end: 6 * 60 };
+const wanderAll: ScheduleRow = {
+  id: 'round', time: 'allDay', action: { kind: 'wander', idle: 60, places: ['loft', 'dock', 'yard'].map((place) => ({ place, weight: 1 })) },
+};
+const unique = (id: string, routines: EntityRoutine[], over: Partial<Entity> = {}): Entity =>
+  person(id, { kind: 'unique', locations: undefined, routines, ...over });
+/** A night world whose cast is placed by rolls, Routine gates and Schedule rows. */
+const castByTheStartHour: NewGameSetup = {
+  name: 'castByTheStartHour',
+  world: {
+    ...worldOf({
+      locations: [place('harbor', 'Harbor', { isStarting: true }), place('loft', 'Loft'), place('dock', 'Dock'), place('yard', 'Yard')],
+      entities: [
+        unique('roamer', oneRoutine([at('loft'), at('dock', { weight: 2 }), at('yard', { weight: 7 })])),
+        unique('watch', [
+          { id: 'by-night', name: 'By Night', requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }], starts: [at('dock')] },
+          { id: 'by-day', name: 'By Day', starts: [at('harbor')] },
+        ]),
+        unique('patron', oneRoutine([at('loft', { schedule: [{ id: 'late', time: evening, action: { kind: 'stay', place: 'harbor' } }] })], 'anywhere')),
+        unique('walker', oneRoutine([at('harbor', { schedule: [wanderAll] })], 'anywhere')),
+        person('gull', {
+          kind: 'generic', locations: undefined,
+          routines: oneRoutine([1, 2, 3, 4].map((n) => at('harbor', { id: `gull-${n}`, schedule: [wanderAll] }))),
+        }),
+        unique('hound', oneRoutine([at(PLAYER_START, { beginsFollowing: true })], 'anywhere')),
+      ],
+      connections: ['loft', 'dock', 'yard'].map((to) => ({ id: to, a: 'harbor', b: to, aToB: {}, bToA: {} })),
+    }),
+    worldOverview: {
+      ...harborWorld().worldOverview, defaultTime: 'night',
+      openings: [action('dusk', 'Lamps come on.'), action('dawn', 'Gulls wake.', { time: 'morning' })],
+    },
+  },
+  picks: {},
+  randoms: EVERY,
+};
+
 export const NEW_GAME_SETUPS: readonly NewGameSetup[] = [
   bare, noLocations, picksSetup, worldPersona, libraryPersona, customPersona, libraryContent, itemsAndBody,
   lockedChoice, offChoice, allClosed, openingAction, openingNarration, turnsOn, turnsOff, owners, locationOpening, ungatedLocationOpening,
-  selfOpening,
+  selfOpening, castByTheStartHour,
 ];

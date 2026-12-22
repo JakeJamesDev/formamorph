@@ -468,11 +468,11 @@ const landed = async (game: Game) => {
   else await game.settled();
 };
 
-/** Everything a game holds but where the cast stands, the turns behind it and the state recorded before page one. Each
+/** Everything a game holds but the turns behind it and the state recorded before page one. Each
  *  minted id is numbered by where it first appears, so two games compare. */
 const heldBy = (game: Game) => {
   const {
-    entityPositions: _p, uniqueStates: _u, genericStates: _g, entityHides: _h, openingPlacement: _o, gameStates: _s,
+    gameStates: _s,
     openingRecord, ...rest
   } = game.playStore.snapshot();
   const ids = new Map<string, string>();
@@ -555,6 +555,28 @@ describe('a regenerate and a first draw of the same row', () => {
       first.unmount();
       again.unmount();
     }
+  });
+});
+
+describe('the places a page-one regenerate writes', () => {
+  it.each([['live', false], ['loaded', true]])('reads the player and the Hides from before page one, %s', async (_case, load) => {
+    const { world } = NEW_GAME_SETUPS.find((setup) => setup.name === 'castByTheStartHour')!;
+    let game = gameOn(world);
+    game.start({});
+    await game.render();
+    // A Hide is at the player's place, on the follower that stands there.
+    game.playStore.set('entityHides', { hound: 'harbor' });
+    await sendPageOne(game);
+    game.playStore.set('currentLocation', { id: 'yard', name: 'Yard' });
+    game.playStore.set('entityHides', {});
+    if (load) game = await reloaded(await game.save(), world);
+
+    game.actions.handleRegenerate(1);
+    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+
+    expect(game.playStore.get('entityHides')).toEqual({ hound: 'harbor' });
+    // The follower stands with the player, who is back where the page was sent from.
+    expect(game.playStore.get('entityPositions').hound).toBe('harbor');
   });
 });
 
