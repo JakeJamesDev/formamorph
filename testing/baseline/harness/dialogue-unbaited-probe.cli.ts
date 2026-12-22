@@ -5,40 +5,33 @@
 // talk); a silence-prone model narrates around them with description and inner thought. THIS is the scene
 // type that reproduces the "characters don't speak" complaint. Same metrics as the baited probe.
 //
-// Usage:  node dialogue-unbaited-probe.mjs [--endpoint URL] [--model default] [--runs 3] [--max 380] [--only tavern]
+// The requests are the game's own, rendered by probeRequest.ts. Each reply lands in a run record (npm run probe-viewer).
+//
+// Usage: npx vite-node testing/baseline/harness/dialogue-unbaited-probe.cli.ts -- [--endpoint URL] [--model default]
+//          [--runs 3] [--max 380] [--only tavern] [--bare] [--source GamePrompts-snapshot.ts] [--seed 7] [--temp N] [--reppen N]
+//   --bare    Ablation: sends the bare action instead of the real user template.
+//   --source  Renders the prompts of a snapshot (`git show <rev>:src/components/game/GamePrompts.ts` saved to a file). The
+//             chip values still come from the working tree, the Markdown guidance included.
 
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-// Unpinned stage: the app sends no temperature here, so the endpoint's own value applies. --temp/--reppen
-// let a sweep set it explicitly; omitted, the request is byte-identical to before.
-const SAMPLER_EXTRA = {};
-{
-  const a = process.argv.slice(2);
-  const t = a.indexOf("--temp"); if (t >= 0) SAMPLER_EXTRA.temperature = Number(a[t + 1]);
-  const r = a.indexOf("--reppen"); if (r >= 0) SAMPLER_EXTRA.repetition_penalty = Number(a[r + 1]);
-}
+import { pathToFileURL } from "node:url";
+import { defaultNarrationUserPrompt, defaultSystemPrompt } from "@/components/game/GamePrompts";
+import { chat, evidenceOf, narrationRequest, probeOptions, type NarrationCase, type ProbeStage } from "./probeRequest";
+import { openRun } from "./runRecord.mjs";
 
-
-const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
 const args = process.argv.slice(2);
-const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "https://api.lyonade.net/v1/chat/completions");
-const model = argVal("--model", "default");
-const runs = Number(argVal("--runs", "3"));
-const maxTokens = Number(argVal("--max", "380"));
-const only = argVal("--only");
-const bare = args.includes("--bare"); // ablation: send the bare action instead of the real user template
-const token = argVal("--token", process.env.PROBE_TOKEN || "");
+const options = probeOptions(args, { runs: 3, maxTokens: 380 });
+const { endpoint, model, runs, maxTokens, only, source } = options;
+const bare = args.includes("--bare");
+const stage = JSON.parse(readFileSync(new URL("../planning-cases.json", import.meta.url), "utf8")) as ProbeStage;
 
-const { world, playerTrait, location } = JSON.parse(
-  await readFile(path.resolve(HARNESS_DIR, "../planning-cases.json"), "utf8"),
-);
+type Framing = "expectant" | "engaged" | "neutral" | "withdrawn";
+type Case = NarrationCase & { name: string; expects: string } & ({ guard: true; framing?: undefined } | { guard?: undefined; framing: Framing });
 
 // Un-baited cases: NPC present but NOT speaking, prevNarration free of NPC quotes, action is ambient/indirect.
 // `expects` is what a talkative narrator would do anyway — a natural unprompted line.
-const CASES = [
+const CASES: Case[] = [
   {
     name: "tavern-arrival",
     framing: "engaged",
@@ -127,61 +120,15 @@ const CASES = [
   },
 ];
 
-// --source <file>: read the prompts from a snapshot (e.g. `git show <rev>:...GamePrompts.ts` dumped to the
-// scratchpad) instead of the working tree — baseline arms without touching checked-out files.
-const source = await readFile(argVal("--source") ?? path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
-const SYS = grab("defaultSystemPrompt");
-const MARKDOWN_ON = grab("MARKDOWN_ON");   // read the real markdown guidance so formatting changes are tested
-// The app's thinking-off narration turn is the user TEMPLATE rendered, not the bare action — it carries the
-// voice clause, the strongest dialogue lever measured (~3x participation). A probe sending the bare action
-// measures a strictly weaker config than production and reads near-zero. `--bare` restores it for ablation.
-const USER_TMPL = grab("defaultNarrationUserPrompt");
-const renderUser = (action) => (bare ? action : USER_TMPL.replaceAll("<PLAYER ACTION>", action));
-const renderEntities = (entities) =>
-  entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
-const renderSys = (c) =>
-  SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
-
-async function call(sys, messages) {
-  const headers = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(endpoint, {
-    method: "POST", headers,
-    // reasoning_effort:"none" suppresses thinking on Ollama's /v1 for Gemma-4 models (meromero) — else it
-    // spends the whole budget reasoning and returns empty content. Harmless/ignored on non-thinking models.
-    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...messages], max_tokens: maxTokens, reasoning_effort: "none", stream: false, ...SAMPLER_EXTRA }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  const j = await res.json();
-  return (j.choices?.[0]?.message?.content ?? "").trim();
-}
+const snapshot: { defaultSystemPrompt: string; defaultNarrationUserPrompt: string } = source
+  ? await import(pathToFileURL(path.resolve(source)).href)
+  : { defaultSystemPrompt, defaultNarrationUserPrompt };
+const prompts = { system: snapshot.defaultSystemPrompt, user: snapshot.defaultNarrationUserPrompt };
 
 const QUOTE_RE = /("[^"]{3,}"|[“][^”]{3,}[”])/g;
 const SILENCE_RE = /\b(silen\w+|quiet\w*|unspoken|wordless|says? nothing|said nothing|without a word|no reply|no answer|hush\w*|mute\w*|stillness|only a look|evaluating\b)\b/gi;
 const SPEECH_VERB = /(said|says|grunt\w*|repl\w+|mutter\w*|echo\w*|call\w*|beam\w*|repeat\w*|answer\w*|growl\w*|sigh\w*|murmur\w*|whisper\w*|offer\w*|grins?|chuckl\w*|laugh\w*|snap\w*|bark\w*|greet\w*|ask\w*)/i;
-const isNpcQuote = (text, idx, len) => {
+const isNpcQuote = (text: string, idx: number, len: number) => {
   const before = text.slice(Math.max(0, idx - 55), idx);
   const win = before + " " + text.slice(idx + len, idx + len + 55);
   if (/\byou(r)?\b/i.test(before)) return false;
@@ -191,32 +138,47 @@ const BOLD_RE = /\*\*[^*]+\*\*/g;   // #2: bold-noun reflex — count **...** sp
 // #1: PC re-description tic — how often the narrator re-stamps the player's fixed features in one turn
 const PC_TIC_RE = /(silver hair|silver of your hair|silver in your hair|ink[- ]stain\w*|ink beneath|ink-stained|mapmaker|map[- ]?case|map[- ]?tubes?|cartographer)/gi;
 
-const pick = CASES.filter((c) => !only || c.name.includes(only));
-console.log(`Un-baited dialogue probe · ${endpoint} · "${model}" · ${pick.length} case(s) · ${runs} run(s)/case\n`);
-await call(renderSys(pick[0]), [{ role: "user", content: "warm up" }]).catch(() => {});
+const pick = CASES.filter((c) => !only || c.name.includes(only)).map((c) => ({ ...c, messages: narrationRequest(stage, c, { prompts, bare, maxTokens }) }));
+if (!pick.length) throw new Error(`no case matches --only ${only}`);
+const arm = bare ? "bare" : "template";
+const record = openRun({
+  probe: "dialogue-unbaited", endpoint, model, runs, seed: options.seed, maxTokens, sampler: options.sampler, ...(source && { source }),
+  arms: [{ id: arm, description: bare ? "The bare action, with no user template" : "The narration request as the game sends it" }],
+  metrics: [
+    { id: "npcSpoke", label: "NPC spoke", explain: "1 when a character other than the player has a quoted line. Unset in the scenes where nobody can talk.", better: "higher", primary: true },
+    { id: "overFire", label: "Over-fire", explain: "Quoted lines in a scene where nobody can talk. Set in those scenes alone.", better: "lower" },
+    { id: "silence", label: "Silence words", explain: "Words that dwell on silence, such as quiet, hush and wordless.", better: "lower" },
+    { id: "bold", label: "Bold", explain: "Bold spans in the reply. These scenes are mundane.", better: "lower" },
+    { id: "pcTic", label: "PC tic", explain: "Mentions of the player's fixed features.", better: "lower" },
+  ],
+  legend: [
+    { label: "npc quote", explain: "A quoted line read as another character's.", tone: "good" },
+    { label: "over-fire", explain: "A quoted line where nobody can talk.", tone: "bad" },
+    { label: "silence", explain: "A word that dwells on silence.", tone: "neutral" },
+    { label: "bold", explain: "A bold span.", tone: "neutral" },
+    { label: "pc tic", explain: "A mention of the player's fixed features.", tone: "bad" },
+  ],
+}, { prompts: { narration: prompts.system, ...(!bare && { narrationUser: prompts.user }) } });
+console.log(`Un-baited dialogue probe · ${endpoint} · "${model}" · ${pick.length} case(s) · ${runs} run(s)/case\nrun ${record.id}\n`);
+await chat(options, [pick[0].messages[0], { role: "user", content: "warm up" }], options.seed).catch(() => {});
 
-const totals = { runs: 0, npcSpoke: 0, silenceHits: 0, bold: 0, pcTic: 0, guardRuns: 0, guardQuotes: 0 };
+const totals = { runs: 0, npcSpoke: 0, silenceHits: 0, bold: 0, pcTic: 0, guardRuns: 0, guardQuotes: 0, failed: 0 };
 // Per-framing tally: does the prior narration's framing of the NPC (withdrawn / neutral / engaged /
 // expectant) explain the silence? Withdrawn scenes staying quiet is arguably correct continuity;
 // expectant scenes staying quiet is not.
-const byFraming = {};
+const byFraming: Partial<Record<Framing, { runs: number; spoke: number }>> = {};
 for (const c of pick) {
   let npcSpoke = 0, silence = 0;
   console.log(`\n######## ${c.name} — expects: ${c.expects}`);
   for (let r = 0; r < runs; r++) {
-    let out, err = null;
-    try {
-      out = await call(renderSys(c), [
-        { role: "assistant", content: c.prevNarration },
-        // No "Player action:" wrapper (dropped 2026-07-21); the user turn is the rendered narration template.
-        { role: "user", content: renderUser(c.action) },
-      ]);
-    } catch (e) { err = String(e.message || e); }
+    let out = "", err: string | null = null;
+    try { out = (await chat(options, c.messages, options.seed + r)).content; } catch (e) { err = e instanceof Error ? e.message : String(e); }
     if (!c.guard) totals.runs++;
-    if (err) { console.log(`  #${r + 1} ERROR: ${err}`); continue; }
+    if (err !== null) { totals.failed++; console.log(`  #${r + 1} ERROR: ${err}`); continue; }
     const quotes = [...out.matchAll(QUOTE_RE)];
     const npcQuotes = quotes.filter((m) => isNpcQuote(out, m.index, m[0].length));
-    const sil = (out.match(SILENCE_RE) || []).length;
+    const silences = [...out.matchAll(SILENCE_RE)], bolds = [...out.matchAll(BOLD_RE)], tics = [...out.matchAll(PC_TIC_RE)];
+    const sil = silences.length;
     const hasNpc = npcQuotes.length > 0;
     // Guard cases score the opposite way: ANY quoted speech is over-fire (nobody there can talk).
     if (c.guard) { totals.guardRuns++; totals.guardQuotes += quotes.length; }
@@ -225,9 +187,18 @@ for (const c of pick) {
       f.runs++;
       if (hasNpc) { f.spoke++; npcSpoke++; totals.npcSpoke++; }
     }
-    const bold = (out.match(BOLD_RE) || []).length;
-    const pcTic = (out.match(PC_TIC_RE) || []).length;
+    const bold = bolds.length;
+    const pcTic = tics.length;
     silence += sil; totals.silenceHits += sil; totals.bold += bold; totals.pcTic += pcTic;
+    record.write({
+      case: `${c.name} r${r + 1}`, arm, input: { case: c.name, run: r + 1, framing: c.framing ?? "guard", action: c.action, expects: c.expects },
+      request: { messages: c.messages }, output: out,
+      metrics: { ...(c.guard ? { overFire: quotes.length } : { npcSpoke: Number(hasNpc) }), silence: sil, bold, pcTic },
+      evidence: [
+        ...(c.guard ? evidenceOf("over-fire", quotes) : evidenceOf("npc quote", npcQuotes)),
+        ...evidenceOf("silence", silences), ...evidenceOf("bold", bolds), ...evidenceOf("pc tic", tics),
+      ],
+    });
     const verdict = c.guard ? (quotes.length ? "OVER-FIRE" : "clean") : (hasNpc ? "NPC-SPOKE" : "SILENT");
     console.log(`  #${r + 1} ${verdict} · quotes ${quotes.length} (npc ${npcQuotes.length}) · silence-motif ${sil} · bold ${bold} · pc-tic ${pcTic}`);
     console.log(out.split("\n").filter(Boolean).map((l) => "      " + l).join("\n"));
@@ -235,9 +206,10 @@ for (const c of pick) {
   if (!c.guard) console.log(`  -> ${c.name}: NPC spoke ${npcSpoke}/${runs} · silence-motif ${silence} total`);
 }
 console.log(`\n==== NPC spoke in ${totals.npcSpoke}/${totals.runs} turns · silence-motif ${(totals.silenceHits / totals.runs).toFixed(1)}/turn · bold ${(totals.bold / totals.runs).toFixed(1)}/turn · pc-tic ${(totals.pcTic / totals.runs).toFixed(1)}/turn ====`);
-const framingLine = ["expectant", "engaged", "neutral", "withdrawn"]
-  .filter((f) => byFraming[f])
-  .map((f) => `${f} ${byFraming[f].spoke}/${byFraming[f].runs}`)
+const framingLine = (["expectant", "engaged", "neutral", "withdrawn"] as const)
+  .flatMap((f) => { const of = byFraming[f]; return of ? [`${f} ${of.spoke}/${of.runs}`] : []; })
   .join(" · ");
 console.log(`==== by prior-narration framing: ${framingLine} ====`);
 console.log(`==== over-fire guard (no-speaker scenes): ${totals.guardQuotes} quote(s) in ${totals.guardRuns} runs — want 0 ====`);
+console.log(`failed ${totals.failed} · run ${record.id}`);
+if (totals.failed) process.exitCode = 1;

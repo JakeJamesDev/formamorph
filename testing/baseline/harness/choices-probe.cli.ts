@@ -6,39 +6,23 @@
 //
 // A reply that hits --max is "cut": the cap stopped it, so its last option may be lost.
 //
-// Usage:  node choices-probe.mjs [--endpoint URL] [--model default] [--runs 2] [--max 320] [--only ford]
+// The requests are the game's own, rendered by probeRequest.ts. Each reply lands in a run record (npm run probe-viewer).
+//
+// Usage: npx vite-node testing/baseline/harness/choices-probe.cli.ts -- [--endpoint URL] [--model default] [--runs 2]
+//          [--max 320] [--only ford] [--seed 7] [--temp N] [--reppen N]
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-// Unpinned stage: the app sends no temperature here, so the endpoint's own value applies. --temp/--reppen
-// let a sweep set it explicitly; omitted, the request is byte-identical to before.
-const SAMPLER_EXTRA = {};
-{
-  const a = process.argv.slice(2);
-  const t = a.indexOf("--temp"); if (t >= 0) SAMPLER_EXTRA.temperature = Number(a[t + 1]);
-  const r = a.indexOf("--reppen"); if (r >= 0) SAMPLER_EXTRA.repetition_penalty = Number(a[r + 1]);
-}
+import { readFileSync } from "node:fs";
+import { defaultChoicesPrompt, defaultChoicesUserPrompt } from "@/components/game/GamePrompts";
+import { chat, choicesRequest, probeOptions, type ProbeEntity, type ProbeStage } from "./probeRequest";
+import { openRun } from "./runRecord.mjs";
 
-
-const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
-const args = process.argv.slice(2);
-const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "https://api.lyonade.net/v1/chat/completions");
-const model = argVal("--model", "default");
-const runs = Number(argVal("--runs", "2"));
-const maxTokens = Number(argVal("--max", "320"));
-const only = argVal("--only");
-const token = argVal("--token", process.env.PROBE_TOKEN || "");
-
-const { world, playerTrait, location } = JSON.parse(
-  await readFile(path.resolve(HARNESS_DIR, "../planning-cases.json"), "utf8"),
-);
+const options = probeOptions(process.argv.slice(2), { runs: 2, maxTokens: 320 });
+const { endpoint, model, runs, maxTokens, only } = options;
+const stage = JSON.parse(readFileSync(new URL("../planning-cases.json", import.meta.url), "utf8")) as ProbeStage;
 
 // Standard-prose narration passages across moods/scene types — representative storytelling, not bait. Each
 // carries the entities present so the choices step can engage them, mirroring the real app's context.
-const CASES = [
+const CASES: { name: string; entities: ProbeEntity[]; narration: string }[] = [
   {
     name: "standoff",
     entities: [{ name: "Corvin", description: "A debt collector, soft-voiced, hard-eyed; a knife under his coat.", type: "Person" }],
@@ -80,57 +64,16 @@ const CASES = [
   },
 ];
 
-const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
-const SYS = grab("defaultChoicesPrompt");
-const USER = grab("defaultChoicesUserPrompt");
-const renderEntities = (entities) =>
-  entities.map((e) => `- **${e.name}** - ${e.description} (${e.type})`).join("\n");
-const renderSys = (c) =>
-  SYS
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Guile:** sharp")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A");
-const renderUser = (c) => USER.replaceAll("<NARRATION>", c.narration);
-
-async function call(sys, user) {
-  const headers = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(endpoint, {
-    method: "POST", headers,
-    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: maxTokens, reasoning_effort: "none", stream: false, ...SAMPLER_EXTRA }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  const j = await res.json();
-  return {
-    content: (j.choices?.[0]?.message?.content ?? "").trim(),
-    cut: j.choices?.[0]?.finish_reason === "length",
-    tokens: j.usage?.completion_tokens ?? 0,
-  };
-}
-
 // Contract checks per line.
 const BULLET = /^\s*([-*•‣·]|\d+[.)])\s/;                       // numbering / bullets / dashes
 const HEADING = /^\s*#{1,6}\s/;                                  // markdown heading
 const QUOTED = /^\s*["'“][\s\S]*["'”]\s*$/;                      // whole line wrapped in quotes
 const LEADIN = /^\s*(here (are|is)|here'?s|your options|options\b|choose\b|i could:|you (can|could|might)\b|possible actions)/i;
 const FIRST_PERSON = /^\s*(I|I'|I’|My )\b/;                      // first-person action ("I ..." / "My ...")
-const sentences = (s) => (s.match(/[.!?]+(\s|$)/g) || []).length;
-const words = (s) => (s.trim().match(/\S+/g) || []).length;
+const sentences = (s: string) => (s.match(/[.!?]+(\s|$)/g) || []).length;
+const words = (s: string) => (s.trim().match(/\S+/g) || []).length;
+
+const LEAKS = ["bullet/num", "heading", "quoted", "lead-in", "non-1st-person"];
 
 // Verbal-answer axis (both directions). SPEAKS = the option has the player say content; ANSWER = speaks and
 // isn't a deflection. QUESTION_CASES pose a question / invite a reply — they WANT >=1 answer. The rest have no
@@ -139,27 +82,47 @@ const SPEAKS = /("[^"]{2,}"|\b(tells?|told|says?|saying|answer(s|ing)?|repl(y|ie
 const DEFLECT = /\b(deflect|vague|avoid|decline|dodge|stall|evade|change the subject|turn it back|say(s|ing)? nothing|mysterious|refuse|without answering|non-?committal|sidestep|rather (not|talk about)|something else)\b/i;
 const QUESTION_CASES = new Set(["gossip", "reunion"]); // Odette asks a question; Mira waits for a spoken reply
 
-const pick = CASES.filter((c) => !only || c.name.includes(only));
-console.log(`Choices probe · ${endpoint} · "${model}" · ${pick.length} case(s) · ${runs} run(s)/case`);
+const pick = CASES.filter((c) => !only || c.name.includes(only)).map((c) => ({ ...c, messages: choicesRequest(stage, c) }));
+if (!pick.length) throw new Error(`no case matches --only ${only}`);
+const record = openRun({
+  probe: "choices", endpoint, model, runs, seed: options.seed, maxTokens, sampler: options.sampler,
+  arms: [{ id: "shipped", description: "The choices request as the game sends it" }],
+  metrics: [
+    { id: "leaks", label: "Leaks", explain: "Lines with a bullet, number, heading, wrapping quotes or lead-in, or that do not start in the first person.", better: "lower", primary: true },
+    { id: "countOk", label: "3 to 5 options", explain: "1 when the reply has 3 to 5 lines.", better: "higher" },
+    { id: "multiSentence", label: "Multi-sentence", explain: "Options with more than one sentence.", better: "lower" },
+    { id: "long", label: "Over 25 words", explain: "Options longer than 25 words.", better: "lower" },
+    { id: "answers", label: "Answers", explain: "Options that answer in the player's own words. Set in the scenes that ask for a reply; at least 1 is right.", better: "higher" },
+    { id: "verbal", label: "Verbal", explain: "Options that speak. Set in the scenes with nothing to answer.", better: "lower" },
+    { id: "cut", label: "Cut", explain: "1 when the reply hit the token cap.", better: "lower" },
+  ],
+  legend: [
+    { label: "leak", explain: "A line that breaks the output contract.", tone: "bad" },
+    { label: "too long", explain: "An option with more than one sentence or over 25 words.", tone: "bad" },
+    { label: "verbal", explain: "An option that speaks.", tone: "neutral" },
+  ],
+}, { prompts: { choices: defaultChoicesPrompt, choicesUser: defaultChoicesUserPrompt } });
+console.log(`Choices probe · ${endpoint} · "${model}" · ${pick.length} case(s) · ${runs} run(s)/case\nrun ${record.id}`);
 console.log(`Contract: 3-5 lines · each ONE first-person sentence · no bullets/quotes/headings/lead-in/commentary\n`);
-await call(renderSys(pick[0]), "warm up").catch(() => {});
+await chat(options, [pick[0].messages[0], { role: "user", content: "warm up" }], options.seed).catch(() => {});
 
 const T = { runs: 0, options: 0, leaks: 0, nonFP: 0, multiSent: 0, longOpt: 0, badCount: 0, maxWords: 0,
-  qAnswers: 0, qRuns: 0, npVerbal: 0, npRuns: 0, cut: 0, maxTokens: 0 };
+  qAnswers: 0, qRuns: 0, npVerbal: 0, npRuns: 0, cut: 0, maxTokens: 0, failed: 0 };
 for (const c of pick) {
   console.log(`\n######## ${c.name}`);
   for (let r = 0; r < runs; r++) {
-    let out, reply, err = null;
-    try { reply = await call(renderSys(c), renderUser(c)); out = reply.content; } catch (e) { err = String(e.message || e); }
+    let reply = null, err = "";
+    try { reply = await chat(options, c.messages, options.seed + r); } catch (e) { err = e instanceof Error ? e.message : String(e); }
     T.runs++;
-    if (err) { console.log(`  #${r + 1} ERROR: ${err}`); continue; }
+    if (!reply) { T.failed++; console.log(`  #${r + 1} ERROR: ${err}`); continue; }
+    const out = reply.content;
     if (reply.cut) T.cut++;
     if (reply.tokens > T.maxTokens) T.maxTokens = reply.tokens;
     const lines = out.split("\n").map((l) => l.trim()).filter(Boolean);
     T.options += lines.length;
     let leaks = 0, nonFP = 0, multi = 0, long = 0;
     const rows = lines.map((l) => {
-      const flags = [];
+      const flags: string[] = [];
       if (BULLET.test(l)) flags.push("bullet/num");
       if (HEADING.test(l)) flags.push("heading");
       if (QUOTED.test(l)) flags.push("quoted");
@@ -171,7 +134,7 @@ for (const c of pick) {
       if (s > 1) { multi++; flags.push(`${s}-sent`); }
       if (w > 25) { long++; flags.push(`${w}w`); }
       if (w > T.maxWords) T.maxWords = w;
-      if (flags.some((f) => ["bullet/num", "heading", "quoted", "lead-in", "non-1st-person"].includes(f))) leaks++;
+      if (flags.some((f) => LEAKS.includes(f))) leaks++;
       return { l, w, flags };
     });
     const countOk = lines.length >= 3 && lines.length <= 5;
@@ -182,6 +145,20 @@ for (const c of pick) {
     const speaks = lines.filter((l) => SPEAKS.test(l)).length;
     const answers = lines.filter((l) => SPEAKS.test(l) && !DEFLECT.test(l)).length;
     if (isQ) { T.qAnswers += answers; T.qRuns++; } else { T.npVerbal += speaks; T.npRuns++; }
+    let at = 0;
+    const evidence = rows.flatMap(({ l, w, flags }) => {
+      const start = out.indexOf(l, at), end = start + l.length;
+      at = end;
+      const labels = [
+        ...(flags.some((f) => LEAKS.includes(f)) ? ["leak"] : []), ...(sentences(l) > 1 || w > 25 ? ["too long"] : []), ...(SPEAKS.test(l) ? ["verbal"] : []),
+      ];
+      return labels.map((label) => ({ target: "output", label, start, end, ...(flags.length && { note: flags.join(", ") }) }));
+    });
+    record.write({
+      case: `${c.name} r${r + 1}`, arm: "shipped", input: { case: c.name, run: r + 1 }, request: { messages: c.messages }, output: out,
+      metrics: { leaks, countOk: Number(countOk), multiSentence: multi, long, ...(isQ ? { answers } : { verbal: speaks }), cut: Number(reply.cut), outputTokens: reply.tokens },
+      evidence,
+    });
     const verbalNote = isQ ? `answer ${answers}` : `verbal ${speaks} (want 0)`;
     console.log(`  #${r + 1} ${lines.length} opts${countOk ? "" : " (COUNT!)"} · ${reply.tokens} tok${reply.cut ? " (CUT!)" : ""} · leaks ${leaks} · multi-sent ${multi} · >25w ${long} · ${verbalNote}`);
     for (const row of rows) console.log(`      ${SPEAKS.test(row.l) ? "🗣" : "  "}[${String(row.w).padStart(2)}w${row.flags.length ? " " + row.flags.join(",") : ""}] ${row.l}`);
@@ -190,3 +167,5 @@ for (const c of pick) {
 console.log(`\n==== ${T.runs} runs · ${(T.options / T.runs).toFixed(1)} opts/run · bad-count ${T.badCount} · leaks ${T.leaks} · non-1st-person ${T.nonFP} · multi-sentence ${T.multiSent} · >25w ${T.longOpt} · longest ${T.maxWords}w ====`);
 console.log(`==== cap ${maxTokens} · cut ${T.cut}/${T.runs} runs · longest reply ${T.maxTokens} tok ====`);
 console.log(`==== verbal-answer axis · question scenes: ${T.qRuns ? (T.qAnswers / T.qRuns).toFixed(1) : "-"} answers/run (want >=1) · non-question scenes: ${T.npRuns ? (T.npVerbal / T.npRuns).toFixed(1) : "-"} verbal/run (false-positive guard, want ~0) ====`);
+console.log(`failed ${T.failed} · run ${record.id}`);
+if (T.failed) process.exitCode = 1;
