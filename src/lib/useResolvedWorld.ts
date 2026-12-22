@@ -165,7 +165,7 @@ export function useResolvedAuthoredWorld(
     resolvePH, resolveFor, resolveEntityFor, resolveEntityText, resolveTraitFor, resolveTraitText, resolveNameOf,
   } = useMemo(() => pinResolversOf(pinSet, personaName, { placeholders, rolls }), [pinSet, personaName, placeholders, rolls]);
   // Resolve with pins that aren't in state yet. State updates are async, so code that applies traits and
-  // then writes a string in the same pass (the init effect's log lines) would otherwise resolve against the
+  // then writes a string in the same pass would otherwise resolve against the
   // pins as they were *before* it ran, and freeze that.
   const resolveWith = useCallback(
     (extraPins: Record<string, string>, text: string) => resolveFor({ ...pins, ...extraPins }, text),

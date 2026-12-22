@@ -125,7 +125,7 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     run.unlandedList.current = null;
     // The loaded save draws its own opening on first need and keeps its own traits.
     run.openingSession.current = newOpeningSession();
-    run.openingIds.current = null;
+    run.newGameStart.current = null;
     run.playController.current?.abort();
     run.playController.current = null;
     run.outsideActions.clear();

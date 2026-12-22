@@ -7,7 +7,6 @@ import type { PlayContext } from './playContext';
 import type { RunControl } from './runControl';
 
 export interface ChangeLocationOptions {
-  reportWeather?: boolean;
   /** The caller adds followers after the move, then keeps their rows itself. */
   followersLater?: boolean;
 }
@@ -19,11 +18,9 @@ export const changeLocationOver = (
   options: ChangeLocationOptions = {},
 ): void => {
   const { playStore, play, run } = deps;
-  if (options.reportWeather !== false) {
-    deps.reportWeather(landedWeatherChange({
-      before: playStore.get('weather'), after: playStore.get('weather'), from: playStore.get('currentLocation'), to,
-      isOpeningTurn: !playStore.get('isGameStarted'), nightfall: false,
-    }));
-  }
+  deps.reportWeather(landedWeatherChange({
+    before: playStore.get('weather'), after: playStore.get('weather'), from: playStore.get('currentLocation'), to,
+    isOpeningTurn: !playStore.get('isGameStarted'), nightfall: false,
+  }));
   movePlayer(playStore, () => playReadsFrom(playStore.snapshot(), play, run), to, !options.followersLater);
 };

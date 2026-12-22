@@ -61,18 +61,21 @@ const loadWorld = async (live: () => Live, entities: Entity[] = [mira, vos]) => 
   await act(async () => { live().gameData.loadWorldData(worldFixture({ entities })); });
 };
 
-// A source scan, since the game view is too large to mount: its three opening sites reach the helper below.
-describe('the game view renders every opening through resolveOpening', () => {
+// A source scan, since the game view is too large to mount: the start and the view's two sites reach the helper below.
+describe('play renders every opening through resolveOpening', () => {
   const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
+  const start = readFileSync(join(process.cwd(), 'src/lib/gameActions/newGameActions.ts'), 'utf8');
 
   it('passes the first draw its persona, added items and owner, and renders no opening any other way', () => {
-    expect(viewer).toMatch(
+    expect(start).toMatch(
       /resolveOpening\(drawn\.opening\.text, \{\s*extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: \[\.\.\.picked, \.\.\.libraryBooks\], owner: drawnOwner,\s*\}\)/,
     );
     expect(viewer).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
     expect(viewer).toMatch(/const text = resolveDrawn\(redraw\)/);
     expect(viewer).toMatch(/openingCue: \(\) => resolveDrawn\(openingCue\(\)\)/);
-    expect(viewer).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\(\))/);
+    for (const source of [viewer, start]) {
+      expect(source).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\(\))/);
+    }
   });
 });
 

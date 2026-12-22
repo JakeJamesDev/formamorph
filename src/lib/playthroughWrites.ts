@@ -6,7 +6,7 @@ import { MESSAGES_PER_PAGE, pageAssistantIndex, placeSnapshot } from '@/lib/turn
 import { OPENING_SLICES, type OpeningSlices } from '@/lib/openingState';
 import type { SliceAccess } from '@/lib/sliceStore';
 import type { PlaythroughState } from '@/lib/playthroughState';
-import type { AITurnResult, Dictionary } from '@/types';
+import type { AITurnResult } from '@/types';
 
 /** The playthrough's slices, on the store or a draft. */
 type Play = SliceAccess<PlaythroughState>;
@@ -19,12 +19,6 @@ export const logTo = (at: Play, text: string, kind: LogKind, gameTime: number): 
 export function writeOpeningSlices(at: Play, slices: OpeningSlices): void {
   const write = <K extends keyof OpeningSlices>(key: K) => at.set(key, slices[key]);
   for (const key of OPENING_SLICES) write(key);
-}
-
-/** Seeds a new playthrough's books, which drops the carried Supporter Copy marker; a load sets its own. */
-export function seedRuntimeDictionaries(at: Play, books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])): void {
-  at.set('carriedSupporterCopy', null);
-  at.set('runtimeDictionaries', books);
 }
 
 /** Rewrites one page's stored turn; a turn that does not parse stays as it is. */

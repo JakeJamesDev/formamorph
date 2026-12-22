@@ -13,7 +13,7 @@ import {
 import * as followerBook from '@/lib/followerBook';
 import type { SaveActions } from '@/lib/gameActions/saveActions';
 import { saveHarness, type SaveWorldValues } from '@/test/saveActionsHost';
-import { logTo, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
+import { logTo } from '@/lib/playthroughWrites';
 import { MESSAGES_PER_PAGE, pageCount, pageMessages, pageOn } from '@/lib/turnHistory';
 import { i18n } from '@/i18n/instance';
 import type { SliceSetter } from '@/lib/sliceStore';
@@ -124,7 +124,10 @@ export function useTestGameplay(): TestGameplay {
     ...usePlayLog(),
     ...useLibraryPersona(),
     statDeltas: useStatDeltaBars(),
-    setRuntimeDictionaries: (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => seedRuntimeDictionaries(store, books),
+    setRuntimeDictionaries: (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => {
+      store.set('carriedSupporterCopy', null);
+      store.set('runtimeDictionaries', books);
+    },
     changeLocation: (location: GameLocation) => {
       store.set('currentLocation', location);
       logTo(store, i18n.t(($) => $.game.gameLog.enteredLocation, { name: location.name }), 'world', store.get('gameTime'));

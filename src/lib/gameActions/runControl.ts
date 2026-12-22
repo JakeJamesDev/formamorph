@@ -1,6 +1,7 @@
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
+import type { NewGamePicks } from '@/lib/newGamePicks';
 import type { idLog } from '@/lib/openingState';
 import type { DrawnOpening } from '@/lib/openings';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
@@ -110,8 +111,9 @@ export interface RunControl {
   openingAction: Handle<string>;
   /** The playthrough's openings: a new game draws at seed, a loaded save on first need. */
   openingSession: Handle<OpeningSession>;
-  /** The ids this new game's first fold minted, which the second settle replays. Null on a loaded save. */
-  openingIds: Handle<ReturnType<typeof idLog> | null>;
+  /** What this new game started from: the setup picks, and the ids its first fold minted, which a later settle replays.
+   *  Null on a loaded save. */
+  newGameStart: Handle<{ picks: NewGamePicks; ids: ReturnType<typeof idLog> } | null>;
   /** The panel actions that wait while a Script Landing runs (Q6). */
   outsideActions: OutsideActions;
 }
@@ -149,6 +151,6 @@ export const createRunControl = (): RunControl => ({
   newPlaythrough: { current: false },
   openingAction: { current: '' },
   openingSession: { current: newOpeningSession() },
-  openingIds: { current: null },
+  newGameStart: { current: null },
   outsideActions: createOutsideActions(),
 });

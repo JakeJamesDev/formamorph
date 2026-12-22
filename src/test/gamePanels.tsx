@@ -12,6 +12,7 @@ import type { GameActions } from '@/lib/gameActions/gameActions';
 import { CLOCK_PANEL_SHAPE, type ClockPanelActions } from '@/lib/gameActions/clockPanelActions';
 import { NARRATION_TOOL_SHAPE, type NarrationToolActions } from '@/lib/gameActions/narrationToolActions';
 import { PAGE_HISTORY_SHAPE, type PageHistoryActions } from '@/lib/gameActions/pageHistoryActions';
+import { NEW_GAME_SHAPE } from '@/lib/gameActions/newGameActions';
 import { SAVE_SHAPE } from '@/lib/gameActions/saveActions';
 import { SCENE_IMAGE_SHAPE, type SceneImageActions } from '@/lib/gameActions/sceneImageActions';
 import { TURN_SHAPE, type TurnActions } from '@/lib/gameActions/turnActions';
@@ -93,6 +94,7 @@ function recordingHost(latest: () => ActionSpies, settle: () => InventoryPanelSe
     clockPanel: familyOf(CLOCK_PANEL_SHAPE, bag),
     narrationTools: familyOf(NARRATION_TOOL_SHAPE, bag),
     save: familyOf(SAVE_SHAPE, bag),
+    newGame: familyOf(NEW_GAME_SHAPE, bag),
   };
   // A test's own settle stands in for the Action List Runner: its `act` lands the fact, its `runUnlisted` sees the ops.
   const { play, set } = createPlayContext();

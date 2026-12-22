@@ -1,0 +1,43 @@
+# ADR-0026 — New Game Actions build the whole start, then replace the store once
+
+**Date:** 2026-12-22
+**Extends:** ADR-0023, ADR-0025
+
+## Context
+
+ADR-0023 gave each playthrough one store with a `replace`, and ADR-0025 made the load use it. The new-game start stayed in the game view. One effect of about 230 lines called about 35 setters, one at a time, and a second effect wrote the Avatar data.
+
+- **Order carried meaning.** The start folds the setup twice: once under the world's default weather and time, to place the cast and draw the Opening, and once under the drawn row. Nothing in the code said which writes came from which fold.
+- **A new slice could be missed.** The start reset slices by hand, so a slice it did not name kept its old value.
+- **A test needed a mounted view.** The start ran only inside an effect.
+- **The two ways in shared one write.** The Avatar effect also ran before a cold load. The app keeps the last game's setup picks, so a load that failed left an empty game wearing the earlier game's Avatar.
+
+## Decision
+
+**New Game Actions** are the seventh Game Actions family. They own how a playthrough opens. The game view keeps one effect: it waits for the loaded world, runs once, and either loads the save or starts a new game.
+
+- **Build first.** The start reads the stores and the play context, runs both folds, places the cast, draws the Opening and builds the whole state. It writes nothing until the state is complete, so a throw changes nothing.
+- **Start from the empty playthrough.** The state is every slice at its empty value, then what the second fold gives, then the values only a new game has. A slice nobody names is empty.
+- **Name the fold.** The starting location, the opening pins, the cast's places and the log lines come from the first fold. The slices of `openingSlices` come from the second, which replays the first one's ids.
+- **Replace once, in one task with the rest.** Once the state is whole, the start rebases the change dots and ends the background pass session, so the started state is the dots' baseline. It then replaces the store, draws the library rolls, sets the run-control handles and calls the rest of the port. Nothing waits in between. The library rolls come after the replace because the placeholder session is outside the store and a throw must not touch it.
+- **One handle keeps what the game started from.** Run control holds the setup picks with the first fold's ids. A settle under another drawn row reads both, and a load clears both.
+- **The port holds effects only:** the start-weather mark, the Weather Change clear, the change-dots rebase, the end of the background pass session, and the send of an Opening Narration after the render with the new rolls.
+- **The random source is a dependency.** It draws the Opening, the cast's places and the starting location. Wildcard rolls belong to the placeholder session and keep their own source.
+
+## Consequences
+
+- A subscriber sees the empty playthrough or the whole start, never a part of one.
+- A new slice needs no line in the start unless a new game gives it a value.
+- A test starts a game without mounting the view, over real stores and a recording port.
+- A failed cold load leaves the Avatar on its default look.
+- The start places the cast once. The move to the starting location placed it a first time, and the start then wrote over that.
+
+## Alternatives rejected
+
+**Move the effect's body as it was, setter by setter.** It needs no new order, but a reader could still see half a start, and each new slice would still need its own reset.
+
+**Write the start in a store draft and commit it.** A commit notifies once too, but a draft lies over the old state. A slice the start does not name would survive.
+
+**Fold once, after the draw.** The draw needs the cast's places, and the places need the gates of a first fold.
+
+**Add the start to the save actions.** Both replace the play, but a start reads no storage, ends no running turn and draws at random. They share only the replace.

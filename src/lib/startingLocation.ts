@@ -38,7 +38,7 @@ export function startingLocationIn(
   locations: GameLocation[], isOpen: (id: string) => boolean, chosenId?: string | null, random: () => number = Math.random,
 ): GameLocation | undefined {
   const on = locations.filter((l) => isOpen(l.id));
-  if (!on.length) return resolveStartingLocation(locations, chosenId);
+  if (!on.length) return resolveStartingLocation(locations, chosenId, random);
   const chosen = chosenId ? on.find((l) => l.id === chosenId) : undefined;
   if (chosen) return chosen;
   const starting = startingLocations(on);
@@ -55,11 +55,12 @@ export function startingLocationIn(
 export const resolveStartingLocation = (
   locations: GameLocation[],
   chosenId?: string | null,
+  random: () => number = Math.random,
 ): GameLocation | undefined => {
   if (chosenId) {
     const chosen = locations.find((l) => l.id === chosenId);
     if (chosen) return chosen;
   }
   const pool = startCandidates(locations);
-  return pool[Math.floor(Math.random() * pool.length)];
+  return pool[Math.floor(random() * pool.length)];
 };

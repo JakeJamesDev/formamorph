@@ -13,7 +13,7 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import type * as TurnActionsModule from '@/lib/gameActions/turnActions';
 
 /** The parity net of the New Game Actions move: the state a new game leaves, for each setup in the table.
- *  Remove it, with `src/test/newGameStart/`, once that spec closes. */
+ *  Remove it once that spec closes. `src/test/newGameStart/` stays: the unmounted family's tests read it. */
 
 const sends = vi.hoisted(() => {
   vi.stubEnv('VITE_DEFAULT_ENDPOINT', '');

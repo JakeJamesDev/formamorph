@@ -35,22 +35,29 @@ export function resolveStart(opening: Opening | null | undefined, overview: Over
 /** The daypart and weather a Condition reads at the start of a story: the drawn Opening's, else the world's
  *  defaults, else the shipped start hour and the world's fallback weather (Q31). */
 export function startRead(opening: Opening | null | undefined, overview: Overview): { daypart: Daypart; weather: WeatherKind } {
-  const { startHour, weather } = resolveStart(opening, overview);
-  return { daypart: daypartAt(0, startHour === null ? undefined : { startHour }), weather: weather ?? fallbackWeather(overview?.weather) };
+  const { startHour, weather } = startValues(opening, overview);
+  return { daypart: daypartAt(0, startHour === null ? undefined : { startHour }), weather };
 }
 
-/** Resolves the start and writes it into the game: the hour as authored (or null), the weather as authored (or
- *  the world's fallback until the page-one read decides), and whether a weather was authored, which the page-one read plans
- *  from. New Game and a redraw both go through this one call. */
+/** The start as the game holds it: the hour as authored (or null), the weather as authored (or the world's fallback
+ *  until the page-one read decides), and whether a weather was authored, which the page-one read plans from. A new game
+ *  and a redraw both read this. */
+export function startValues(
+  opening: Opening | null | undefined, overview: Overview,
+): { startHour: number | null; weather: WeatherKind; startWeatherSet: boolean } {
+  const { startHour, weather } = resolveStart(opening, overview);
+  return { startHour, weather: weather ?? fallbackWeather(overview?.weather), startWeatherSet: weather !== null };
+}
+
+/** Writes the start of `opening` into the game. */
 export function applyResolvedStart(
   opening: Opening | null | undefined, overview: Overview,
   set: { setStartHour: (hour: number | null) => void; setWeather: (weather: WeatherKind) => void; setStartWeatherSet: (set: boolean) => void },
-): ResolvedStart {
-  const start = resolveStart(opening, overview);
-  set.setStartHour(start.startHour);
-  set.setWeather(start.weather ?? fallbackWeather(overview?.weather));
-  set.setStartWeatherSet(start.weather !== null);
-  return start;
+): void {
+  const { startHour, weather, startWeatherSet } = startValues(opening, overview);
+  set.setStartHour(startHour);
+  set.setWeather(weather);
+  set.setStartWeatherSet(startWeatherSet);
 }
 
 /** Anything that carries openings: the world overview or an entity. An opening id is unique within its

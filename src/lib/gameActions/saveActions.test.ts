@@ -187,7 +187,7 @@ const busy = (run: RunControl) => {
   run.runningTurn.current = { id: 'running' } as unknown as RunningTurn;
   run.unlandedList.current = { turnId: 't', list: [], sent: {}, box: null };
   run.openingSession.current = { ...newOpeningSession(), shown: ['seen'] };
-  run.openingIds.current = { newId: () => 'x', replay: () => () => 'x' };
+  run.newGameStart.current = { picks: {}, ids: { newId: () => 'x', replay: () => () => 'x' } };
   run.initialState.current = { gameTime: 1 } as GameState;
   run.tellTurn.current = 't';
   run.pendingSceneImage.current = { turnId: 't' };
@@ -199,7 +199,7 @@ const busy = (run: RunControl) => {
 const handlesOf = (run: RunControl) => ({
   playController: run.playController.current, abortController: run.abortController.current, landingController: run.landingController.current,
   runningTurn: run.runningTurn.current, unlandedList: run.unlandedList.current, openingSession: run.openingSession.current,
-  openingIds: run.openingIds.current, initialState: run.initialState.current, tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
+  newGameStart: run.newGameStart.current, initialState: run.initialState.current, tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
 });
 
 const logOf = (state: PlaythroughState) => state.logEntries.map((entry) => entry.text);
@@ -439,7 +439,7 @@ describe('the load', () => {
     const [first, ...rest] = outcomes;
     expect(first.handles).toEqual({
       playController: null, abortController: null, landingController: null, runningTurn: null, unlandedList: null,
-      openingSession: newOpeningSession(), openingIds: null, initialState: null, tellTurn: null, pendingSceneImage: null,
+      openingSession: newOpeningSession(), newGameStart: null, initialState: null, tellTurn: null, pendingSceneImage: null,
     });
     for (const outcome of rest) {
       expect(outcome.handles).toEqual(first.handles);

@@ -90,7 +90,7 @@ The turn actions and the turn reads keep their port members for the redraw and t
 - The placeholder session draws the rolls of the persona, the picked characters and the library books in step 6, through the play context. Nothing in the built state reads them. The opening text resolves under the rolls that draw returns, as today.
 - The implementing ticket lists every store write that runs before the start today and shows that the replace loses none.
 - Today the move to the starting location places the cast once, and the start then places it again and keeps only the second result. The family places it once. This changes how many random numbers a start uses, and nothing else.
-- The game view's separate avatar write goes away. The start writes the avatar data, and a load takes it from the save. The ticket lists this write among those that run before the start today, and checks a cold load that fails.
+- The game view's separate avatar write goes away. The start writes the avatar data, and a load takes it from the save. The ticket lists this write among those that run before the start today, and checks a cold load that fails. The user ruled on that case on 2026-12-22 (Q5): after a failed load from the main menu, the Avatar shows its default look. Today it wears the look of the game played before, which is a leak.
 - The persona is made None only where today's code does it. The start location gate and the opening pins still read an absent persona as absent.
 - The change dots rebase runs before the replace, as today, so the started state is the baseline.
 
