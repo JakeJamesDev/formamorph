@@ -25,6 +25,7 @@ import { PosterPositionDialog } from "@/components/events/PosterPositionDialog";
 import { useResetOnOpen } from "@/lib/useResetOnOpen";
 import { fromLocalInputValue, toLocalInputValue } from "@/lib/adminEvents";
 import { eventState } from "@/lib/serverEvents";
+import { parseServerDate } from "@/lib/serverDate";
 import { parsePosterColor, parsePosterPlacement } from "@/lib/posterStyle";
 import { IMAGE_UPLOAD_ACCEPT } from "@/lib/avatar";
 import { filesFrom } from "@/lib/importFiles";
@@ -62,8 +63,8 @@ interface EventFormDialogProps {
  * The prose fields are the same markdown editor world prose is written in, and the poster band is
  * composed live under them, so what an organizer writes and styles is what players are shown.
  *
- * Only what the server would refuse is withheld: an event's type never changes, and a started event's
- * start cannot move. Both are shown as read-only rather than as absent fields, because the value is
+ * Only what the server would refuse is withheld: an event's type never changes, a started event's
+ * start cannot move, and a passed end cannot either. All are shown as read-only rather than as absent fields, because the value is
  * still what an admin came to check.
  */
 export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }: EventFormDialogProps) {
@@ -75,6 +76,8 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [saving, setSaving] = useState(false);
+  // Decided at open, so an end the admin already changed is never silently dropped.
+  const [endPassed, setEndPassed] = useState(false);
   // The band: the chosen color, whatever artwork the server already holds, and the picked replacement.
   // `imageChanged` is what tells "left alone" from "cleared" on an edit, which the two nulls cannot.
   const [posterColor, setPosterColor] = useState<string | null>(null);
@@ -101,6 +104,8 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
     setRulesText(editing?.rulesText ?? '');
     setStartsAt(toLocalInputValue(editing?.startsAt));
     setEndsAt(toLocalInputValue(editing?.endsAt));
+    const storedEnd = editing ? parseServerDate(editing.endsAt) : null;
+    setEndPassed(storedEnd !== null && storedEnd.getTime() <= Date.now());
     setPosterColor(parsePosterColor(editing?.posterColor));
     setStoredImage(editing?.posterImageUrl ?? null);
     setPickedImage(null);
@@ -151,7 +156,8 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
     if (!bannerText.trim()) return toast.error('Banner text is required');
     if (!body.trim()) return toast.error('Details are required');
     if (!start || !end) return toast.error('A start and an end are required');
-    if (new Date(end) <= new Date(start)) return toast.error('The end has to come after the start');
+    // A passed end isn't sent, and its minute can match the start's after a "close now".
+    if (!endPassed && new Date(end) <= new Date(start)) return toast.error('The end has to come after the start');
 
     const authored = {
       type,
@@ -163,14 +169,17 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
       // Sent whether or not the artwork moved: nudging the framing of a stored image must not mean
       // re-uploading it, and the server reads the two keys independently.
       posterPlacement,
-      endsAt: end,
     };
     // The image is sent only when it changed: an edit that never opened the picker must keep the stored
     // file, and sending null for "unchanged" would delete it.
     const styled = imageChanged ? { ...authored, posterImage: pickedImage } : authored;
-    // The start is sent only while the event is scheduled. An edit reads the keys it is given, so
-    // omitting it keeps a banner typo fix from being refused for changing the start.
-    const draft: Partial<ServerEventDraft> = started ? styled : { ...styled, startsAt: start };
+    // A fixed start or end is left out. An edit reads the keys it is given, so omitting them keeps a
+    // banner typo fix from being refused for changing a date.
+    const draft: Partial<ServerEventDraft> = {
+      ...styled,
+      ...(started ? {} : { startsAt: start }),
+      ...(endPassed ? {} : { endsAt: end }),
+    };
 
     setSaving(true);
     try {
@@ -178,7 +187,7 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
         await EventService.update(editing.id, draft);
         toast.success('Event saved');
       } else {
-        await EventService.create({ ...authored, posterImage: pickedImage, startsAt: start });
+        await EventService.create({ ...authored, posterImage: pickedImage, startsAt: start, endsAt: end });
         toast.success('Event scheduled');
       }
 
@@ -353,7 +362,10 @@ export function EventFormDialog({ open, onOpenChange, editing = null, onSaved }:
 
               <div className="space-y-2">
                 <Label htmlFor="eventEnds">Ends</Label>
-                <DateTimeField id="eventEnds" label="Ends" value={endsAt} onChange={setEndsAt} />
+                {endPassed && (
+                  <Hint>The end has passed, so it can’t change</Hint>
+                )}
+                <DateTimeField id="eventEnds" label="Ends" value={endsAt} onChange={setEndsAt} readOnly={endPassed} />
               </div>
             </div>
           </div>
