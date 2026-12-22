@@ -170,7 +170,7 @@ The table holds at least:
 
 ## Differences Found (Q5)
 
-The 2026-12-21 review found these in today's code, each with a test run. The user ruled that the refactor keeps today's behavior for all three. Each is a follow-up after the refactor lands.
+The 2026-12-21 review found these in today's code, each with a test run. The user ruled that the refactor keeps today's behavior for all three. Each is a follow-up after the refactor lands. The [Opening Setup spec](../opening-setup/spec.md) takes up all three.
 
 | # | What the player sees today | Follow-up |
 |---|---|---|
