@@ -1,7 +1,7 @@
 # Spec: Library Arrival
 
 Status: done
-Status note: Closed on 2026-12-21. Tickets 01–05 landed; the last landing is 0e07ed0b0. Review: one gap in D6 fixed in bdde25360, spec text corrected. Closed red: src/views/WorldEditor.statDescriptorRename.test.tsx, src/lib/statCodeExecutor.preludeCost.test.ts. Both pass when run alone.
+Status note: Closed on 2026-12-21. Tickets 01–05 landed; the last landing is 0e07ed0b0. Review: one gap in D6 fixed in bdde25360, spec text corrected. Closed red: src/views/WorldEditor.statDescriptorRename.test.tsx, src/lib/statCodeExecutor.preludeCost.test.ts. Both pass when run alone; ticket 06 is open for them.
 Spec session: library-arrival — spec
 
 ## Problem Statement
