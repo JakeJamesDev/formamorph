@@ -188,6 +188,7 @@ const busy = (run: RunControl) => {
   run.unlandedList.current = { turnId: 't', list: [], sent: {}, box: null };
   run.openingSession.current = { ...newOpeningSession(), shown: ['seen'] };
   run.openingIds.current = { newId: () => 'x', replay: () => () => 'x' };
+  run.initialState.current = { gameTime: 1 } as GameState;
   run.tellTurn.current = 't';
   run.pendingSceneImage.current = { turnId: 't' };
   const heldAction = run.outsideActions.hold();
@@ -198,7 +199,7 @@ const busy = (run: RunControl) => {
 const handlesOf = (run: RunControl) => ({
   playController: run.playController.current, abortController: run.abortController.current, landingController: run.landingController.current,
   runningTurn: run.runningTurn.current, unlandedList: run.unlandedList.current, openingSession: run.openingSession.current,
-  openingIds: run.openingIds.current, tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
+  openingIds: run.openingIds.current, initialState: run.initialState.current, tellTurn: run.tellTurn.current, pendingSceneImage: run.pendingSceneImage.current,
 });
 
 const logOf = (state: PlaythroughState) => state.logEntries.map((entry) => entry.text);
@@ -380,6 +381,26 @@ describe('the load', () => {
     expect(calls).toEqual(['abandon']);
   });
 
+  it("keeps the state before the opening turn only for a save of the same page one", async () => {
+    const told = (turnId: string): ChatMessage[] => [
+      { role: 'user', content: 'START GAME' }, { role: 'assistant', content: JSON.stringify({ narration: turnId, turnId }) },
+    ];
+    const s = setup();
+    s.playStore.set('fullMessageHistory', told('ours'));
+    await s.actions.save('Slot A');
+    const [{ id }] = await getAllSaveRecords();
+    const preGame = { gameTime: 1 } as GameState;
+    s.run.initialState.current = preGame;
+
+    s.playStore.set('fullMessageHistory', [...told('ours'), ...turns(1, 'later')]);
+    expect(await s.actions.load(id)).toBe(true);
+    expect(s.run.initialState.current).toBe(preGame);
+
+    s.playStore.set('fullMessageHistory', told('another game'));
+    expect(await s.actions.load(id)).toBe(true);
+    expect(s.run.initialState.current).toBeNull();
+  });
+
   it('ends the same handles on all four paths', async () => {
     const paths: [string, (load: ReturnType<typeof setup>['actions']['load'], id: string) => Promise<boolean>][] = [
       ['dev fixture', (load, id) => load(id)],
@@ -402,7 +423,7 @@ describe('the load', () => {
     const [first, ...rest] = outcomes;
     expect(first.handles).toEqual({
       playController: null, abortController: null, landingController: null, runningTurn: null, unlandedList: null,
-      openingSession: newOpeningSession(), openingIds: null, tellTurn: null, pendingSceneImage: null,
+      openingSession: newOpeningSession(), openingIds: null, initialState: null, tellTurn: null, pendingSceneImage: null,
     });
     for (const outcome of rest) {
       expect(outcome.handles).toEqual(first.handles);

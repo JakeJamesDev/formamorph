@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n/instance';
+import { pageTurnId } from '@/lib/actionAttachments';
 import { storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { setGameplayText } from '@/lib/gameplayTextStore';
@@ -204,8 +205,11 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
         return null;
       }
       // Replaced before the old play ends, so a re-roll's draft and queue drop with the old state (Q4).
+      const openTurn = pageTurnId(playStore.get('fullMessageHistory'), 1);
       playStore.replace(next);
       endOldPlay();
+      // The state before the opening turn belongs to its page one; only a save of that same page one keeps it.
+      if (!openTurn || openTurn !== pageTurnId(next.fullMessageHistory, 1)) run.initialState.current = null;
       if (storedWorld) port.swapWorld(storedWorld);
       // A loaded save is another playthrough: the old pick may name an entity this one never met.
       viewStore.set('selectedEntityId', undefined);

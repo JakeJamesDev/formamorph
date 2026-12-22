@@ -102,7 +102,7 @@ export interface RunControl {
   tellTurn: Handle<string | null>;
   /** The running turn's user message is in the history. */
   userTurnAdded: Handle<boolean>;
-  /** The state before the opening turn, which a regenerate of page one restores. */
+  /** The state before the opening turn, which a regenerate of page one restores. Null once a save of another page one loads. */
   initialState: Handle<GameState | null>;
   /** The opening turn still runs the At Game Start scripts: this game was seeded here and no save has loaded since. */
   newPlaythrough: Handle<boolean>;

@@ -172,7 +172,7 @@ export const turnRerollsOver = (
     if (!canRegenerate(page, pageCount(history.length))) return;
     const action = lastTurnAction(history);
     if (page >= 2 && action !== null && reopenRegenerate(state, page, action)) return;
-    // Page one restores the pre-game state; a loaded save never captured it, so the emptied live state stands in.
+    // Page one restores the pre-game state; a loaded save of another page one has none, so the emptied live state stands in.
     const previousState = regenerateState(state.gameStates, run.initialState.current, page)
       ?? (page === 1 ? { ...port.saveGameState(), fullMessageHistory: [] } : null);
     if (!previousState || action === null) return;
