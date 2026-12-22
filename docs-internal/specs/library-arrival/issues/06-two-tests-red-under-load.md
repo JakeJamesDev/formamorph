@@ -1,6 +1,6 @@
 # 06: Two Tests Red Under Load
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-21: the full test run on main was red in two files. Both pass when run alone, and the effort changed neither.
 Blocked by: none
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
