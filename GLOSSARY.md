@@ -151,7 +151,7 @@ Where an **entity** stands now in the running game. A **Unique** entity has one;
 _Avoid_: location (of an entity), current place
 
 **Sample Placement**:
-Where authoring places each **entity** at the start of the story, from the first **Routine** whose gate holds there: a **Unique** entity from its first **Start**, a **Generic** entity from all of them. Previews, the **Test Bench** and Test Code read it, so they show one stable cast.
+Where authoring places each **entity** at the start of the story, from the first **Routine** whose gate holds there: a **Unique** entity from its first **Start**, a **Generic** entity from all of them. It places at the world's Default Time, else 8 AM (the Test Bench's Opening Pool at each Opening's Time), and leaves out the locations that are off. Previews, the **Test Bench** and Test Code read it, so they show one stable cast.
 _Avoid_: opening cast, preview position
 
 **Presence**:

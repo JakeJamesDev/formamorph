@@ -7,7 +7,8 @@ import {
   evaluateGates, gatePick, hasRoutineGate, lockGateOnScreen, worldHasGates, type GateVerdicts, type InPlaySource, type InPlayState,
 } from '@/lib/inPlayGates';
 import { setupStatsOf } from '@/lib/setupGateStats';
-import { startRead } from '@/lib/openings';
+import { startMinute, startRead } from '@/lib/openings';
+import type { SampleStart } from '@/lib/entityPlaces';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { gateLine } from '@/lib/traitGateLine';
 import type { StatGatesOff } from '@/lib/traitEffects';
@@ -150,6 +151,21 @@ export const startRoutinePick = (
   library: readonly Entity[] = [],
 ): RoutinePick =>
   (world.entities.some(hasRoutineGate) ? gatePick(startGateInput(world, playedEntityId, optionValues, picks, library)) : ungatedPick);
+
+/** What a reader with no playthrough places the cast with: the Routine pick, the start hour of the world's Default
+ *  Time, and the locations off at its start under `playedEntityId`, `optionValues` and the start `picks`. */
+export function startSample(
+  world: StartWorld, playedEntityId: string | null = null, optionValues?: WorldOptionValues, picks?: GateActive,
+): { pick: RoutinePick; at: SampleStart } {
+  const { isLocationOn } = startInPlay(world, playedEntityId, optionValues, picks);
+  return {
+    pick: startRoutinePick(world, playedEntityId, optionValues, picks),
+    at: {
+      now: startMinute(null, world.worldOverview),
+      offLocationIds: new Set(world.locations.filter((l) => !isLocationOn(l.id)).map((l) => l.id)),
+    },
+  };
+}
 
 /** An authored world slice as play sees it at its start with `playedEntityId` as the player, for a reader with no
  *  playthrough. `optionValues` and `picks` are the Test Bench's. */

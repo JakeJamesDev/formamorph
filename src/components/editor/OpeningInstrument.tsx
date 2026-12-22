@@ -314,6 +314,7 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
           label={t(($) => $.editor.openingInstrument.openingPool)}
           note={t(($) => $.editor.openingInstrument.poolNote, { location: data.locationName })}
         />
+        {data.chancesCanDiffer && <Meta as="p">{t(($) => $.editor.openingInstrument.firstStartNote)}</Meta>}
         {data.pool.length === 0 ? (
           <Meta as="p">{t(($) => $.editor.openingInstrument.noPool)}</Meta>
         ) : (

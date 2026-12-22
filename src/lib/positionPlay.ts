@@ -3,7 +3,7 @@ import {
   actionNow, advancePositions, EMPTY_BOOK, genericPlaces, isHeldNow, type Course, type PositionBook, type PositionScene, type RandomFor,
 } from "@/lib/positionEngine";
 import type { SandboxState } from "@/lib/statCodeTurn";
-import { castCourses, ungatedPick, type RoutinePick } from "@/lib/entityKind";
+import { castCourses, ungatedPick, withoutRoutinePlace, type RoutinePick } from "@/lib/entityKind";
 import { withoutEndedHides } from "@/lib/entityHides";
 import { storyMinute } from "@/lib/gameClock";
 
@@ -198,13 +198,29 @@ export function reseatForOpening(book: PositionBook, world: PositionWorld): Posi
  *  authoring reads (Q18, Q210, Q216). */
 export function openingBook(
   entities: readonly Entity[], locations: readonly Pick<GameLocation, "id" | "parentId">[], connections: readonly Connection[], playerAt: string | undefined,
-  pick: RoutinePick = ungatedPick,
+  pick: RoutinePick = ungatedPick, now?: number,
 ): PositionBook {
-  return placeAll(EMPTY_BOOK, openingWorld(entities, locations, connections, playerAt, pick));
+  return placeAll(EMPTY_BOOK, openingWorld(entities, locations, connections, playerAt, pick, now));
+}
+
+/** What a game's start places over: the cast, places and links without the locations that are off. A location the
+ *  player stands at stays. */
+export function withoutOffLocations<L extends Pick<GameLocation, "id">>(
+  cast: readonly Entity[], locations: readonly L[], connections: readonly Connection[],
+  offLocationIds: ReadonlySet<string> | undefined, playerAt: string | undefined,
+) {
+  const off = [...offLocationIds ?? []].filter((id) => id !== playerAt);
+  const isOn = (id: string) => !off.includes(id);
+  return {
+    isOn,
+    cast: cast.map((entity) => off.reduce(withoutRoutinePlace, entity)),
+    locations: locations.filter((l) => isOn(l.id)),
+    connections: connections.filter((c) => isOn(c.a) && isOn(c.b)),
+  };
 }
 
 /** The position world `openingBook` places `entities` in. */
 export const openingWorld = (
   entities: readonly Entity[], locations: readonly Pick<GameLocation, "id" | "parentId">[], connections: readonly Connection[], playerAt: string | undefined,
-  pick: RoutinePick = ungatedPick,
-): PositionWorld => positionWorld(castCourses(entities, [], pick), storyMinute(0), playerAt, locations, connections, () => 0, playerAt);
+  pick: RoutinePick = ungatedPick, now: number = storyMinute(0),
+): PositionWorld => positionWorld(castCourses(entities, [], pick), now, playerAt, locations, connections, () => 0, playerAt);

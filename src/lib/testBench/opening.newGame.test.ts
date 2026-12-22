@@ -1,10 +1,12 @@
 // The Test Bench's Opening Pool against what a new game draws, over the shared new-game setups.
 import { describe, expect, it } from 'vitest';
 import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { NIGHT_CAST, NIGHT_WORLD } from '@/test/nightWorld';
+import { oneRoutine } from '@/test/routines';
 import { migrateWorld } from '@/lib/version';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { NEW_GAME_SETUPS } from '@/test/newGameStart/setups';
-import type { World } from '@/types';
+import type { Entity, ScheduleRow, World } from '@/types';
 import { buildLens } from './lens';
 import { buildOpening, lensOpeningPicks, primeOpeningRolls, type OpeningWorld } from './opening';
 
@@ -40,7 +42,38 @@ const gameRows = (raw: World, personaId: string | null, locationId: string | und
 
 const needsNoLibrary = NEW_GAME_SETUPS.filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
 
+/** The night cast, each with an Opening: the Owl leaves the harbor at night, and the Hider's night place is off. */
+const nightRows: World = {
+  ...NIGHT_WORLD,
+  entities: NIGHT_CAST.map((e) => ({ ...e, openings: [
+    { id: `${e.id}-any`, kind: 'action', text: `${e.name} waits.` },
+    { id: `${e.id}-noon`, kind: 'action', text: `${e.name} eats.`, time: 'midday' },
+  ] })),
+};
+
+/** An entity with two equal Starts, the first of them away from the harbor. */
+const twoStarts: World = {
+  ...NIGHT_WORLD,
+  entities: [{
+    id: 'tern', name: 'Tern', kind: 'unique', openings: [{ id: 'tern-any', kind: 'action', text: 'Tern lands.' }],
+    routines: oneRoutine(['loft', 'harbor'].map((place) => ({ id: `tern-${place}`, place, weight: 1, schedule: [] }))),
+  }],
+};
+
+const TERN_ROW = JSON.stringify(['tern', 'tern-any']);
+
 describe("the Test Bench's Opening Pool", () => {
+  it('judges each row at its own hour, without a location that is off', () => {
+    const rows = benchOver(nightRows, null).at().pool.map((row) => row.key);
+    expect(sorted(rows)).toEqual(gameRows(nightRows, null, 'harbor'));
+    expect(sorted(rows)).toEqual(sorted(['hider-any', 'hider-noon', 'owl-noon'].map((id) => JSON.stringify([id.split('-')[0], id]))));
+  });
+
+  it('keeps the first Start, so it can leave out an Opening that a game draws', () => {
+    expect(gameRows(twoStarts, null, 'harbor')).toContain(TERN_ROW);
+    expect(benchOver(twoStarts, null).at().pool.map((row) => row.key)).not.toContain(TERN_ROW);
+  });
+
   it.each(needsNoLibrary)('lists the rows a new game can draw: $name', ({ world, picks }) => {
     const ref = picks.persona?.ref;
     const personaId = ref?.source === 'world' ? ref.entityId : null;
@@ -68,5 +101,33 @@ describe("the Test Bench's Opening Pool", () => {
     const { world } = NEW_GAME_SETUPS.find((setup) => setup.name === 'openingTurnsTraitOn')!;
     const texts = benchOver(world, null).at().pool.map((row) => row.text);
     expect(texts).toEqual(['The gold flag flies.', 'The black flag flies.', 'The gold flag flies.']);
+  });
+});
+
+const starts = (...places: [string, number?, ScheduleRow[]?][]) =>
+  oneRoutine(places.map(([place, weight = 1, schedule = []]) => ({ id: `tern-${place}`, place, weight, schedule })));
+const wander = (time: ScheduleRow['time'], places: string[]): ScheduleRow =>
+  ({ id: 'round', time, action: { kind: 'wander', idle: 60, places: places.map((place) => ({ place, weight: 1 })) } });
+const byDay = { start: 9 * 60, end: 12 * 60 };
+const tern = (over: Partial<Entity>): World => ({ ...twoStarts, entities: [{ ...twoStarts.entities[0], ...over }] });
+
+describe("whether a game's chances can differ from the bench's", () => {
+  it.each<[string, Partial<Entity>, boolean]>([
+    ['one Start', { routines: starts(['harbor']) }, false],
+    ['two Starts it can roll', {}, true],
+    ['a second Start with no weight', { routines: starts(['harbor'], ['loft', 0]) }, false],
+    ['a first Start with no weight', { routines: starts(['harbor', 0], ['loft']) }, true],
+    ['only a Self Opening', { openings: [{ id: 's', kind: 'action', text: 'I wake.', self: true }] }, false],
+    ['a Generic entity with two Starts', { kind: 'generic' }, false],
+    ['a Start that wanders at the start hour', { routines: starts(['harbor', 1, [wander('allDay', ['loft', 'cellar'])]]) }, true],
+    ['a Start that stays on its Wander list', { routines: starts(['harbor', 1, [wander('allDay', ['harbor', 'loft'])]]) }, false],
+    ['a Start that wanders at no Opening\'s hour', { routines: starts(['harbor', 1, [wander(byDay, ['loft', 'cellar'])]]) }, false],
+    ['a Start that wanders at one Opening\'s hour', {
+      routines: starts(['harbor', 1, [wander(byDay, ['loft', 'cellar'])]]),
+      openings: [{ id: 'late', kind: 'action', text: 'Tern lands.', time: 'midday' }],
+    }, true],
+    ['a Generic Start that wanders', { kind: 'generic', routines: starts(['harbor', 1, [wander('allDay', ['loft', 'cellar'])]]) }, true],
+  ])('%s', (_name, over, expected) => {
+    expect(benchOver(tern(over), null).at().chancesCanDiffer).toBe(expected);
   });
 });

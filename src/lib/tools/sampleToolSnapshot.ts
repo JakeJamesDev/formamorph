@@ -37,7 +37,7 @@ function sampleScriptSource(scene: ChipScene, history: ChatMessage[]): ToolScrip
     state: {
       ...opening, notes: scene.notes,
       ownerTraits: { ...opening.ownerTraits, inSceneIds: scene.inSceneIds },
-      clock: { deltaHours: 0, elapsedHours: scene.time?.elapsed ?? 0 },
+      clock: { ...opening.clock, elapsedHours: scene.time?.elapsed ?? 0 },
       memories: scriptMemories(ledger, history),
       // An in-turn Tool call: the sample turns closed, the next one in progress, its reply not yet in.
       turn: { action: SAMPLE_ACTION, number: closedTurns(history) + 1, ...EMPTY_REPLY },

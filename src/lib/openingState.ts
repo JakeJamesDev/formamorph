@@ -11,7 +11,7 @@ import { allPlaceholders, placeholderOwners } from './placeholderHomes';
 import { startsMet } from './presence';
 import { positionedCast } from './entityPresence';
 import { EMPTY_BOOK, type PositionBook } from './positionEngine';
-import { openingWorld, placeAll, scriptPlaces } from './positionPlay';
+import { openingWorld, placeAll, scriptPlaces, withoutOffLocations } from './positionPlay';
 import { sampleStart } from './startingLocation';
 import { playStatWorld } from './statLinks';
 import type { ResolveText, SandboxState } from './statCodeTurn';
@@ -23,14 +23,16 @@ import {
   type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
 import type { GateInput } from './traitGates';
-import { gatePick, offStatsOf, statGateHolders } from './inPlayGates';
+import { evaluateGates, gatePick, offStatsOf, statGateHolders } from './inPlayGates';
 import type { PersonaPick } from './persona';
+import { playedEntityIdOf } from './inPlayWorld';
 import { equipRequirement, settleInventory, startingInstances, type NewId } from './inventory';
 import { randomUUID } from './uuid';
 import { genericInstancesOf, sandboxMediaOf } from './sandboxMedia';
 import type { OwnerId } from './scope';
 import { allowedWeatherKinds } from './weather';
-import { startRead } from './openings';
+import { authoredStartHour, startMinute, startRead } from './openings';
+import type { WorldCalendar } from './gameClock';
 import type { OpeningKey } from './drawnOpening';
 import type { PlaythroughState } from './playthroughState';
 import { resolveEntityText, type PlaceholderMode } from './placeholders';
@@ -265,8 +267,14 @@ export function openingSlices({ state, traitState, entityStats, itemEffects, bod
 export const openingStateOf = (world: OpeningFoldWorld, picks?: OpeningPicks, persona?: OpeningPersona): SandboxState =>
   openingFold(world, picks, persona).state;
 
-/** The `SandboxState` an authoring run reads: turn one with the cast as `openingBook` places it (Q210). Play never
- *  reads it, since New Game rolls its own book (Q215). */
+/** The clock calendar of an authored run: it starts at the world's Default Time. Absent, the 8 AM start. */
+export function defaultCalendar(overview: OpeningFoldWorld['worldOverview']): WorldCalendar | undefined {
+  const startHour = authoredStartHour(null, overview);
+  return startHour === null ? undefined : { startHour };
+}
+
+/** The `SandboxState` an authoring run reads: turn one with the cast at the Sample Placement (Q210), its clock at
+ *  the Default Time. Play never reads it, since New Game rolls its own book (Q215). */
 export function authoringStateOf(world: OpeningFoldWorld, picks?: OpeningPicks, persona?: OpeningPersona): SandboxState {
   return authoringFoldOf(world, picks, persona).state;
 }
@@ -277,13 +285,22 @@ export function authoringFoldOf(world: OpeningFoldWorld, picks?: OpeningPicks, p
 } {
   const fold = openingFold(world, picks, persona);
   const { state } = fold;
-  const cast = positionedCast(state.ownerTraits.entities ?? [], persona?.ref);
-  const placed = openingWorld(cast, world.locations ?? [], world.connections ?? [], state.places?.location?.id, gatePick(fold.gate));
+  const playerAt = state.places?.location?.id;
+  const { offLocationIds } = evaluateGates(
+    { entities: world.entities ?? [], locations: world.locations ?? [], connections: world.connections ?? [] },
+    { playedEntityId: playedEntityIdOf(persona?.ref ?? { source: 'none' }, world.entities ?? []), gate: fold.gate },
+  );
+  const on = withoutOffLocations(
+    positionedCast(state.ownerTraits.entities ?? [], persona?.ref), world.locations ?? [], world.connections ?? [], offLocationIds, playerAt,
+  );
+  const placed = openingWorld(on.cast, on.locations, on.connections, playerAt, gatePick(fold.gate), startMinute(null, world.worldOverview));
   const book = placeAll(EMPTY_BOOK, placed);
+  const calendar = defaultCalendar(world.worldOverview);
   return {
     fold, book,
     state: {
       ...state, ...scriptPlaces(book, placed),
+      ...(calendar && { clock: { ...state.clock, calendar } }),
       ...(state.media && { media: { ...state.media, instances: genericInstancesOf(book.generics) } }),
     },
   };
@@ -295,7 +312,10 @@ export type LivePlaces = Pick<SandboxState, 'positions' | 'genericPositions' | '
 /** A script run's state outside a turn: the live places, or the Sample Placement while nobody is placed (Q10). */
 export function standaloneStateOf(world: OpeningFoldWorld, persona: OpeningPersona | undefined, live: LivePlaces): SandboxState {
   const placed = Object.keys(live.positions ?? {}).length > 0 || Object.keys(live.genericPositions ?? {}).length > 0;
-  return placed ? liveStateOf(world, persona, live) : authoringStateOf(world, undefined, persona);
+  if (placed) return liveStateOf(world, persona, live);
+  // A live playthrough keeps its own clock.
+  const { fold, state } = authoringFoldOf(world, undefined, persona);
+  return { ...state, clock: fold.state.clock };
 }
 
 /** Turn one's state with the cast where `live` places it, and nowhere else. */

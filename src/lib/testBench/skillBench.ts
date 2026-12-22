@@ -10,7 +10,7 @@ import type { SlotOwner } from '@/lib/bodies';
 import { statOwnerEntities } from '@/lib/entityStats';
 import { idsAt, samplePlacement } from '@/lib/entityPlaces';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
-import { startRoutinePick } from '@/lib/inPlayWorld';
+import { startSample } from '@/lib/inPlayWorld';
 import type { InventorySettleResult } from '@/lib/inventory/settle';
 import { effectEventLine, effectsById, heldEffectRows, type EffectEvent } from '@/lib/modifierSettle';
 import { openingFold, openingPersonaOf, type OpeningFold } from '@/lib/openingState';
@@ -119,10 +119,8 @@ export function startSkillBench(world: SkillBenchWorld, lens: BenchLens, seed: s
   const entities = world.entities ?? [];
   const locations = world.locations ?? [];
   const cast = entities.filter((entity) => inCast(entity, persona));
-  const placesOf = samplePlacement(
-    cast, { locations, connections: world.connections ?? [] }, lens.location?.id,
-    startRoutinePick({ ...world, entities, locations }, lens.persona?.id ?? null, lens.state.optionValues, scoped(picks.traits, picks.owned)),
-  );
+  const sample = startSample({ ...world, entities, locations }, lens.persona?.id ?? null, lens.state.optionValues, scoped(picks.traits, picks.owned));
+  const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, lens.location?.id, sample.pick, sample.at);
   return {
     world, lens, seed, uses: [],
     traitWorld: fold.state.ownerTraits.world,

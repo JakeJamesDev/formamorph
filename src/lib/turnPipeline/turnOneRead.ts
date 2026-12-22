@@ -8,7 +8,8 @@ import {
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import { liveItemsOf, traitStateFrom } from '@/lib/playReads';
 import type { InventoryReads } from './scriptLanding';
-import { authoringFoldOf, openingFold, openingPlayedEntity, openingSlices, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
+import { authoredStartHour } from '@/lib/openings';
+import { authoringFoldOf, defaultCalendar, openingFold, openingPlayedEntity, openingSlices, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
 import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { resolveEntityText, resolveOwnerText, resolvePlaceholders, type PlaceholderMode, type ResolveOptions } from '@/lib/placeholders';
 import { traitScopedPins } from '@/lib/placeholderPins';
@@ -107,6 +108,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     ...openingSlices(fold),
     weather: opened.weather?.current ?? gated.weather ?? 'clear', worldOptionValues: optionValues, personaRef: ref,
     metEntities: [...opened.ownerTraits.metIds ?? []], currentLocation: locations.find((l) => l.id === startId) ?? null,
+    startHour: world.livePlaces ? null : authoredStartHour(null, world.worldOverview),
   });
   const seeded = store.snapshot();
   const settleWorldOf = (w: TraitWorld) => ({
@@ -172,5 +174,6 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
 export function turnOneTurn(world: TurnOneWorld, timing: RunTiming, run: TurnOneRun = {}): StatCodeTurn {
   const { read, authored } = turnOneRead(world, timing, run);
   const stats = read.traitState.stats;
-  return assembleScriptRun(authored, read, { before: stats, afterAsks: stats, asks: [], clock: turnOneClock(timing), timing }).turn;
+  const calendar = world.livePlaces ? undefined : defaultCalendar(world.worldOverview);
+  return assembleScriptRun(authored, read, { before: stats, afterAsks: stats, asks: [], clock: { ...turnOneClock(timing), ...(calendar && { calendar }) }, timing }).turn;
 }

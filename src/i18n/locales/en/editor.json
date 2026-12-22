@@ -1520,6 +1520,7 @@
     "startsAt": "Starts at {{location}}",
     "openingPool": "Opening Pool",
     "poolNote": "what a new game at {{location}} draws from",
+    "firstStartNote": "The bench uses a Unique entity's first Start. In a game, chances can differ for a Unique entity with several Starts or a Start that wanders.",
     "noPool": "No opening here can be drawn, so the game starts with the default opening",
     "statsAtStart": "Stats at Game Start",
     "statsNote": "drag a slider to test the bands without editing the world",

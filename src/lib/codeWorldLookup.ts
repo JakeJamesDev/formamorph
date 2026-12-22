@@ -8,7 +8,7 @@ import type {
   Connection, Dictionary, Entity, EntityGroup, GameLocation, ItemStatFacet, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
-import { startRoutinePick } from './inPlayWorld';
+import { startSample } from './inPlayWorld';
 import { facetLabel } from './inventory/effects';
 import { i18n } from '@/i18n/instance';
 import { rowAmountShown, rowPerLabel } from './regenUnits';
@@ -238,12 +238,12 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     if (sample) return sample;
     const locations = world.locations ?? [];
     const cast = positionedCast([...world.entities], undefined);
-    const pick = startRoutinePick({
+    const sampled = startSample({
       entities: [...world.entities], locations: [...locations], traits: [...world.traits], traitGroups: [...world.traitGroups],
       stats: [...world.stats ?? []], statGroups: [...world.statGroups ?? []], options: [...world.options ?? []],
       worldOverview: world.worldOverview,
     });
-    const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, sampleStart(locations)?.id, pick);
+    const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, sampleStart(locations)?.id, sampled.pick, sampled.at);
     return (sample = { cast, placesOf });
   };
   const openings = openingPickGroups({

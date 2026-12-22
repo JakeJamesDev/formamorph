@@ -30,7 +30,7 @@ import { decodeVariant, splitToken, tokenVariant, variableForToken } from '@/lib
 import { enabledStats } from '@/lib/traitEffects';
 import type { Entity, GameLocation, PlayerStat } from '@/types';
 import { samplePlacement } from '@/lib/entityPlaces';
-import { startRoutinePick } from '@/lib/inPlayWorld';
+import { startSample } from '@/lib/inPlayWorld';
 import { inCast } from '@/lib/owners';
 import { openingPersonaOf } from '@/lib/openingState';
 import { lensActiveTraits, lensOwnerScopes, lensPersonaRef, resolveLensEntityText, resolveLensText, type BenchLens } from './lens';
@@ -255,10 +255,16 @@ function lensStats(world: AiContextWorld, lens: BenchLens): PlayerStat[] {
 }
 
 /** The world's opening under the lens: its location, traits and stats, every chip read through its pins. */
-function lensScene(world: AiContextWorld, lens: BenchLens) {
+/** What the lens's picks place the cast with. */
+const lensSample = (world: AiContextWorld, lens: BenchLens) => startSample(
+  { ...world, entities: world.entities ?? [], locations: world.locations ?? [] }, lens.persona?.id ?? null, lens.state.optionValues, lensStartPicks(world, lens),
+);
+
+function lensScene(world: AiContextWorld, lens: BenchLens, sample = lensSample(world, lens)) {
   const placeholders = allPlaceholders(world);
   const scopeOf = lensOwnerScopes(world, lens);
   const scene = authoredChipScene(world, {
+    sampleStart: sample.at,
     location: lens.location,
     activeTraitIds: activeTraitIds(world, lens),
     stats: lensStats(world, lens),
@@ -297,7 +303,8 @@ export function buildAiContext(world: AiContextWorld, lens: BenchLens): AiContex
   // The played persona is no one's neighbor, so it stays off every roster.
   const location = lens.location;
   const cast = (world.entities ?? []).filter((e) => !lens.persona || inCast(e, lensPersonaRef(lens.persona.id)));
-  const scene = lensScene(world, lens);
+  const sample = lensSample(world, lens);
+  const scene = lensScene(world, lens, sample);
   const values = chipValues(scene);
   const resolve = scene.resolve;
 
@@ -305,7 +312,7 @@ export function buildAiContext(world: AiContextWorld, lens: BenchLens): AiContex
   // roster that listed someone twice would disagree with the text beside it.
   const hereIds = scene.presentIds;
   const here = new Set(hereIds);
-  const placesOf = samplePlacement(cast, { locations, connections }, location?.id, startRoutinePick({ ...world, entities: world.entities ?? [], locations }, lens.persona?.id ?? null, lens.state.optionValues, lensStartPicks(world, lens)));
+  const placesOf = samplePlacement(cast, { locations, connections }, location?.id, sample.pick, sample.at);
   const subIds = sublocationEntityIds(location, locations, connections, cast, placesOf).filter((id) => !here.has(id));
   const shown = new Set([...hereIds, ...subIds]);
   const reachIds = reachableEntityIds(location, locations, connections, cast, placesOf).filter((id) => !shown.has(id));

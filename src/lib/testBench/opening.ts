@@ -33,6 +33,8 @@ import { newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } 
 import { drawnOpeningKey } from '@/lib/drawnOpening';
 import { gatePick } from '@/lib/inPlayGates';
 import { samplePlacement } from '@/lib/entityPlaces';
+import { startingLocationIds } from '@/lib/locationGraph';
+import { placesAtStart, rollable } from '@/lib/positionEngine';
 import { openingFold, openingPersonaOf, type OpeningPicks } from '@/lib/openingState';
 import type { SandboxState } from '@/lib/statCodeTurn';
 import {
@@ -40,7 +42,7 @@ import {
   placeholderChances, primeRolls, resolveEntityText, resolvePlaceholders,
   type PlaceholderPick,
 } from '@/lib/placeholders';
-import { DEFAULT_OPENING, openingOwner, poolChances, poolKey } from '@/lib/openings';
+import { DEFAULT_OPENING, openingOwner, poolChances, poolKey, startMinute } from '@/lib/openings';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { activeDescriptor } from '@/lib/statContext';
 import { allPinTexts, valuePinRollChips } from '@/lib/placeholderPins';
@@ -51,7 +53,7 @@ import type {
   Entity, GameLocation, Opening, PersonaRef, PlaceholderRolls, PlayerStat, Stat, StatDescriptor, ThresholdUnit, Trait, WorldOptionValues,
 } from '@/types';
 import { offeredStartLocations, personaStartLocation, startingPersona } from '@/lib/personaPick';
-import { startTravelGate } from '@/lib/inPlayWorld';
+import { startSample, startTravelGate } from '@/lib/inPlayWorld';
 import { lensActiveTraits, lensPersonaPicks, lensPersonaRef, lensPinBlueprints, lensStartingStats, resolveLensText, type BenchLens } from './lens';
 import { ownerWorldOf, chipBearingTexts, type RuleWorld } from './rules';
 import { scannedEntries } from './triggers';
@@ -158,6 +160,8 @@ export interface OpeningData {
   personaName: string | null;
   /** The rows a fresh game at `location` draws from, in pool order. */
   pool: OpeningPoolRow[];
+  /** A game can place some Opening's owner where the bench does not, so its chances can differ. */
+  chancesCanDiffer: boolean;
   /** The pool row shown, or null when the pool is empty and play opens on the default. */
   selectedKey: string | null;
   /** The opening shown, resolved. */
@@ -179,7 +183,7 @@ export interface OpeningData {
 
 /** What the instrument reads while it has nothing to assemble — a Bench closed, or closed on another tab. */
 export const EMPTY_OPENING: OpeningData = {
-  location: null, locationName: '', startPool: 0, starts: [], personaName: null, pool: [], selectedKey: null,
+  location: null, locationName: '', startPool: 0, starts: [], personaName: null, pool: [], chancesCanDiffer: false, selectedKey: null,
   opening: { kind: DEFAULT_OPENING.kind, text: '' },
   stats: [], disabledStats: [], entityStats: [], traits: [], rolls: [], system: '', user: '', totalTokens: 0,
 };
@@ -387,8 +391,30 @@ function benchRowStarts(world: OpeningWorld, lens: BenchLens, location: GameLoca
     return {
       pins,
       ...off,
-      placesOf: samplePlacement(entities, { locations, connections }, location?.id, gatePick(fold.gate)),
+      placesOf: samplePlacement(entities, { locations, connections }, location?.id, gatePick(fold.gate), {
+        now: startMinute(row?.opening, world.worldOverview), offLocationIds: off.offLocationIds,
+      }),
     };
+  });
+}
+
+/** Whether a game can place the owner of an Others Opening somewhere the bench does not: the bench keeps each first
+ *  Start and first Wander place (Q14). A Generic entity's several Starts are all placed, so they differ in nothing. */
+function gameCanPlaceElsewhere(world: OpeningWorld): boolean {
+  const locations = world.locations ?? [];
+  const graph = { locations, connections: world.connections ?? [] };
+  const playerStarts = startingLocationIds(locations);
+  return (world.entities ?? []).some((entity) => {
+    const others = entity.openings?.filter((opening) => !opening.self) ?? [];
+    if (!others.length || !entity.kind) return false;
+    const routines = entity.routines ?? [];
+    const unique = entity.kind === 'unique';
+    if (unique && routines.some((routine) => rollable(routine.starts).some((start) => start.id !== routine.starts[0].id))) return true;
+    const minutes = [...new Set(others.map((opening) => startMinute(opening, world.worldOverview)))];
+    // A Generic body does not follow at the start, so its row places it.
+    const starts = routines.flatMap((routine) => (unique
+      ? rollable(routine.starts) : routine.starts.map(({ beginsFollowing: _follows, ...start }) => start)));
+    return starts.some((start) => minutes.some((now) => playerStarts.some((at) => placesAtStart(start, now, at, graph).length > 1)));
   });
 }
 
@@ -517,6 +543,7 @@ export function buildOpening(
       resolve,
       resolveEntity,
       persona: openingPersonaOf(personaRef),
+      sampleStart: startSample(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks).at,
     }),
     canEnter: (id) => canEnter(location?.id, id),
   });
@@ -580,6 +607,7 @@ export function buildOpening(
     starts: start.pool.map((l) => ({ id: l.id, name: resolve(l.name) })),
     personaName: persona ? resolve(persona.entity.name) : null,
     pool,
+    chancesCanDiffer: gameCanPlaceElsewhere(authored),
     selectedKey: chosen?.key ?? null,
     opening,
     stats,

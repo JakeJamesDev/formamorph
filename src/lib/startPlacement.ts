@@ -1,10 +1,10 @@
 // The cast's places at a game's start and on a page-one regenerate. Every roll comes from the Playthrough Seed.
 import { hashUnit } from '@/lib/contentHash';
-import { castCourses, withoutRoutinePlace, type RoutinePick } from '@/lib/entityKind';
+import { castCourses, type RoutinePick } from '@/lib/entityKind';
 import { positionedCast } from '@/lib/entityPresence';
 import { PLAYER_START } from '@/lib/playerStart';
 import { EMPTY_BOOK, rollable, type Course, type PositionBook } from '@/lib/positionEngine';
-import { placeAll, positionWorld } from '@/lib/positionPlay';
+import { placeAll, positionWorld, withoutOffLocations } from '@/lib/positionPlay';
 import type { Connection, Entity, EntityStart, GameLocation, PersonaRef } from '@/types';
 
 /** The seed's Start for this Routine, by weight. Without the winner the next best one wins, so no other result moves. */
@@ -50,13 +50,10 @@ export interface StartPlacementInput {
 export function startPlacement({
   seed, entities, locations, connections, personaRef, offLocationIds, pick, now, playerStart, playerAt,
 }: StartPlacementInput): PositionBook {
-  const off = [...offLocationIds].filter((id) => id !== playerAt);
-  const isOn = (id: string) => !off.includes(id);
-  const cast = positionedCast(entities, personaRef).map((entity) => off.reduce(withoutRoutinePlace, entity));
+  const on = withoutOffLocations(positionedCast(entities, personaRef), locations, connections, offLocationIds, playerAt);
+  const { cast, isOn } = on;
   const courses = castCourses(cast, [], pick).map((course) => withSeededStarts(course, seed, playerStart !== undefined && isOn(playerStart)));
-  const world = positionWorld(
-    courses, now, playerAt, locations.filter((l) => isOn(l.id)), connections.filter((c) => isOn(c.a) && isOn(c.b)), undefined, playerStart,
-  );
+  const world = positionWorld(courses, now, playerAt, on.locations, on.connections, undefined, playerStart);
   return placeAll(EMPTY_BOOK, {
     ...world,
     // The Start is in the key, so a Generic crowd does not make one pick for all its Entity Instances.

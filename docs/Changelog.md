@@ -50,6 +50,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Openings:**
     - **A new game now places entities by the hour the story starts at, not 8 AM.** A page-one regenerate places them again. In worlds that start at another hour, some openings will start to draw and others will stop.
     - **The No Starting Location badge and opening chances now follow entity schedules at each opening's start time.** An entity that only visits a starting location at night counts for Night openings, not Morning ones.
+    - **The Test Bench, previews and Test Code now place entities at the hour the story starts.** They leave out locations that are off, and Test Code's clock reads that hour. The Test Bench says when a game's opening chances can differ.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
