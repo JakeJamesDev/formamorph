@@ -1,5 +1,6 @@
 // The Middle panel's state-dependent slots. Each reads its own sources, so the game view passes the panel none of it.
 
+import type { Ref } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -155,7 +156,7 @@ export function LocationOffer() {
 }
 
 /** The Action List tray above the action box. */
-export function ActionTray() {
+export function ActionTray({ trayRef }: { trayRef?: Ref<HTMLElement> }) {
   const actionList = usePlaythroughSlice('actionList');
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const listBusy = useGameView('listBusy');
@@ -163,6 +164,7 @@ export function ActionTray() {
   const { undoNewestAction, toggleActionHidden } = useGameActions().clockPanel;
   return (
     <ActionListTray
+      ref={trayRef}
       entries={actionList}
       disabled={isWaitingForAI || isViewingPast || !!listBusy}
       onUndo={undoNewestAction}

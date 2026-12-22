@@ -19,6 +19,7 @@ import { turnCardTriggers } from './MentionCards';
 import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
 import { useChatPin } from './useChatPin';
 import { useReadingLine } from './useReadingLine';
+import { useKeepEndInView } from './useKeepEndInView';
 import { READING_LINE } from '@/lib/chatReadingLine';
 import { hasNativeScrollAnchoring } from '@/lib/scrollAnchoring';
 import { ReasoningBlock } from './ReasoningBlock';
@@ -92,7 +93,7 @@ export const SENT_ACTIONS_LINE = 'ml-auto w-fit max-w-[85%] text-label text-mute
  * right and the narration as a full-width block. Opens at the latest turn. `latestFooter` renders under the
  * latest turn's narration.
  */
-export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = NO_SHOWS, speakerColors, liveQuotes = null, latestFooter, actionsFor, playerActionsFor, onDeleteSceneImage, fadeUnderStrip = false }: {
+export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = NO_SHOWS, speakerColors, liveQuotes = null, latestFooter, actionsFor, playerActionsFor, onDeleteSceneImage, fadeUnderStrip = false, trayRef }: {
   parseAssistantMessage: (content: string) => string;
   /** The sent turn's id while it runs, before its narration is in the history. */
   liveTurnId?: string;
@@ -111,6 +112,8 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
   onDeleteSceneImage: (turnId: string, index: number) => void;
   /** Fades the turns out above the request status strip, which floats over the bottom. */
   fadeUnderStrip?: boolean;
+  /** The Action List tray under the list; its growth never covers the end of the latest turn. */
+  trayRef: React.RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation('play');
   const isRevealingNarration = useGameView('isRevealingNarration');
@@ -209,6 +212,10 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
     isPlacing: () => opening.current,
   });
   const streaming = isWaitingForAI || isRevealingNarration;
+  useKeepEndInView({
+    scroller, tray: trayRef, lastIndex,
+    canScroll: () => !streaming && currentPage === totalPages && !isProgrammaticScroll(),
+  });
 
   return (
     <div className="relative flex min-h-0 flex-grow flex-col">

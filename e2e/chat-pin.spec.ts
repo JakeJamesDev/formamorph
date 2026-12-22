@@ -2,9 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { openApp } from './app';
+import { seedActionList } from './actionList';
 
 /**
- * Chat layout's pin, stream, and Jump to Latest, in a real browser: jsdom has no layout and no scroll.
+ * Chat layout's pin, stream, Jump to Latest, and its view under a growing tray, in a real browser: jsdom has no
+ * layout and no scroll.
  * The model is a local server that streams the narration in timed chunks, so the reply grows over many
  * frames the way a real one does. `page.route` can only answer a request in one piece.
  */
@@ -19,10 +21,14 @@ const CHUNK_GAP_MS = 25;
 // Frames a view must hold still to count as settled, and frames a pin gets to land.
 const STILL_FRAMES = 30;
 const PIN_FRAMES = 90;
+/** A layout read can stall for seconds on a loaded machine. */
+const SETTLE = { timeout: 20_000 };
 
 let server: Server;
 let endpoint = '';
 let reply = LONG_REPLY;
+// While set, a reply stops after its first chunk until this resolves.
+let hold: Promise<void> | null = null;
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
@@ -38,7 +44,8 @@ test.beforeAll(async () => {
       const text = system.includes('stat tracker') ? 'No changes.' : reply;
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       const chunks = text.match(new RegExp(`[\\s\\S]{1,${CHUNK_CHARS}}`, 'g')) ?? [];
-      const send = (i: number) => {
+      const send = async (i: number) => {
+        if (i === 1) await hold;
         if (i === chunks.length) { res.end('data: [DONE]\n\n'); return; }
         res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: chunks[i] }, finish_reason: null }] })}\n\n`);
         setTimeout(() => send(i + 1), CHUNK_GAP_MS);
@@ -52,7 +59,7 @@ test.beforeAll(async () => {
 
 test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-test.beforeEach(() => { reply = LONG_REPLY; });
+test.beforeEach(() => { reply = LONG_REPLY; hold = null; });
 
 /** Start recording the scroll offset on every frame; `stop` ends it and returns the offsets. */
 async function recordFrames(page: Page, limit = Infinity) {
@@ -110,7 +117,7 @@ async function openChat(page: Page) {
   await expect.poll(async () => {
     const frames = await nextFrames(page, 10);
     return movingFrames(frames) === 0 && (await geometry(page)).atBottom;
-  }).toBe(true);
+  }, SETTLE).toBe(true);
 }
 
 /** The scroller's offset, and the latest turn's top and content end relative to the viewport top. */
@@ -289,11 +296,10 @@ test('a Regenerate that reopens the list leaves the end of the turn before in vi
   const coin = page.getByRole('spinbutton', { name: 'Coin' });
   await coin.fill('70');
   await coin.press('Enter');
-  const tray = page.getByRole('region', { name: 'Since Last Turn' });
-  await expect(tray).toBeVisible();
+  await expect(tray(page)).toBeVisible();
   await submit(page, 'I step through the seam.');
   await expect.poll(async () => (await geometry(page)).latestLabel).toBe('Turn 9');
-  await expect(tray).toBeHidden();
+  await expect(tray(page)).toBeHidden();
   await expect(send(page)).toBeEnabled({ timeout: 60_000 });
   await jump(page).click();
   await expect.poll(async () => movingFrames(await nextFrames(page, 10)) === 0 && !(await jump(page).isVisible())).toBe(true);
@@ -310,5 +316,211 @@ test('a Regenerate that reopens the list leaves the end of the turn before in vi
     const { latestEnd, viewportHeight } = await geometry(page);
     return latestEnd > 0 && latestEnd <= viewportHeight;
   }).toBe(true);
-  await expect(tray.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  await expect(undo(page)).toBeEnabled();
+});
+
+const ROWS = 10;
+const tray = (page: Page) => page.getByTestId('action-list-tray');
+const trayHeader = (page: Page) => tray(page).locator('button[aria-controls]');
+const undo = (page: Page) => tray(page).getByRole('button', { name: 'Undo' });
+const isMobile = (page: Page) => page.viewportSize()!.width < 768;
+
+const seedList = (page: Page) => seedActionList(page, ROWS);
+
+/** A panel action that lists a row: a stat edit. On mobile the stats sit on a panel of their own. */
+async function addRow(page: Page) {
+  if (isMobile(page)) await page.getByRole('tab', { name: 'Status' }).click();
+  const coin = page.getByRole('spinbutton', { name: 'Coin' });
+  if (!(await coin.isVisible())) await page.getByRole('button', { name: 'Edit Stats' }).click();
+  await coin.fill('70');
+  await coin.press('Enter');
+  if (isMobile(page)) await page.getByRole('tab', { name: 'Game' }).click();
+  await expect(tray(page)).toBeVisible();
+}
+
+/** The frames the tray's open or close takes, and then some. */
+const trayRest = (page: Page) => nextFrames(page, STILL_FRAMES);
+
+const atBottomWithEndInView = (page: Page) => expect.poll(async () => {
+  const { atBottom, latestEnd, viewportHeight } = await geometry(page);
+  return atBottom && latestEnd <= viewportHeight + 1;
+}, SETTLE).toBe(true);
+
+/** Shortens the window until the latest turn's content ends just above the foot of the list. */
+async function leaveLittleRoom(page: Page) {
+  const { latestEnd, viewportHeight } = await geometry(page);
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: Math.round(size.height - (viewportHeight - latestEnd) + 8) });
+  await expect.poll(async () => {
+    const g = await geometry(page);
+    return g.viewportHeight - g.latestEnd;
+  }, SETTLE).toBeLessThan(12);
+}
+
+test('a new row and an unfold keep the end of the latest turn in view', async ({ page }) => {
+  await openChat(page);
+  // Jump to Latest leaves a long turn's end at the foot, a little above the bottom, where the browser holds nothing.
+  await submit(page, 'I step through the seam.');
+  await expect(send(page)).toBeEnabled({ timeout: 60_000 });
+  await jump(page).click();
+  await expect.poll(async () => {
+    const g = await geometry(page);
+    return !g.atBottom && Math.abs(g.latestEnd - g.viewportHeight) < 2;
+  }, SETTLE).toBe(true);
+  const before = (await geometry(page)).viewportHeight;
+
+  await addRow(page);
+  await expect.poll(async () => (await geometry(page)).viewportHeight).toBeLessThan(before);
+  await atBottomWithEndInView(page);
+  await expect(undo(page)).toBeEnabled();
+
+  await trayHeader(page).click();
+  await trayRest(page);
+  await atBottomWithEndInView(page);
+
+  await trayHeader(page).click();
+  await trayRest(page);
+  await atBottomWithEndInView(page);
+  await expect(undo(page)).toBeEnabled();
+});
+
+test('a player above the end of the latest turn keeps their place while the tray folds and unfolds', async ({ page }) => {
+  await seedList(page);
+  await openChat(page);
+  await trayHeader(page).click();
+  await trayRest(page);
+  const box = (await page.locator('[data-chat-scroller]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -150);
+  await expect.poll(async () => { const g = await geometry(page); return g.latestEnd - g.viewportHeight; }, SETTLE).toBeGreaterThan(100);
+  await nextFrames(page, STILL_FRAMES);
+  const at = (await geometry(page)).scrollTop;
+
+  for (let press = 0; press < 2; press++) {
+    await trayHeader(page).click();
+    await trayRest(page);
+    expect((await geometry(page)).scrollTop).toBe(at);
+  }
+});
+
+test('a Send that closes the tray still glides the new turn to the top', async ({ page }) => {
+  await seedList(page);
+  await openChat(page);
+  await expect(tray(page)).toBeVisible();
+  const pinFrames = await recordFrames(page, PIN_FRAMES);
+  await submit(page, 'I step through the seam.');
+  await expect(tray(page)).toHaveCount(0);
+  await pinnedAtTop(page);
+  await pinFrames.filled(PIN_FRAMES);
+  expect(glideFrames(await pinFrames.stop())).toBeGreaterThan(0);
+});
+
+test('a short pinned turn stays pinned while its end fits under a new row', async ({ page }) => {
+  reply = SHORT_REPLY;
+  await openChat(page);
+  await submit(page, 'I tap the console.');
+  await expect(send(page)).toBeEnabled({ timeout: 30_000 });
+  await pinnedAtTop(page);
+
+  await addRow(page);
+  await trayRest(page);
+  const after = await geometry(page);
+  expect(Math.abs(after.latestTop)).toBeLessThan(2);
+  expect(after.latestEnd).toBeLessThan(after.viewportHeight);
+});
+
+test('a short pinned turn gives way when a new row would cover its end', async ({ page }) => {
+  reply = SHORT_REPLY;
+  await openChat(page);
+  await submit(page, 'I tap the console.');
+  await expect(send(page)).toBeEnabled({ timeout: 30_000 });
+  await pinnedAtTop(page);
+  await leaveLittleRoom(page);
+
+  await addRow(page);
+  await atBottomWithEndInView(page);
+  expect((await geometry(page)).latestTop).toBeLessThan(-2);
+  await expect(undo(page)).toBeEnabled();
+});
+
+// A turn takes no new rows, so the tray grows here by unfolding under a running stats re-roll.
+test('an unfold never scrolls the view while a request runs', async ({ page }) => {
+  await seedList(page);
+  await openChat(page);
+  await trayHeader(page).click();
+  await trayRest(page);
+  await atBottomWithEndInView(page);
+  const at = (await geometry(page)).scrollTop;
+
+  let release = () => {};
+  hold = new Promise<void>((resolve) => { release = resolve; });
+  if (isMobile(page)) await page.getByRole('tab', { name: 'Status' }).click();
+  await page.getByRole('button', { name: 'Regenerate Stats' }).click();
+  if (isMobile(page)) await page.getByRole('tab', { name: 'Game' }).click();
+  try {
+    await expect(undo(page)).toBeDisabled();
+    await trayHeader(page).click();
+    await trayRest(page);
+    const running = await geometry(page);
+    expect(running.scrollTop).toBe(at);
+    expect(running.latestEnd).toBeGreaterThan(running.viewportHeight);
+  } finally {
+    release();
+  }
+});
+
+// The fixture's short latest turn leaves an older turn on the reading line, so only the bottom keeps it viewed.
+test('an unfold at the bottom leaves the latest turn viewed, the tray buttons on', async ({ page }) => {
+  await seedList(page);
+  await openChat(page);
+  await trayHeader(page).click();
+  await trayRest(page);
+
+  await trayHeader(page).click();
+  await trayRest(page);
+  await atBottomWithEndInView(page);
+  await expect(undo(page)).toBeEnabled();
+});
+
+test('a past viewed turn keeps its place under an unfold, though the latest end is in view', async ({ page }) => {
+  test.skip(isMobile(page), 'the latest turn is tall enough on a phone to stay on the reading line');
+  // Tall enough that the reading line sits above the short latest turn once the view leaves the bottom.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1100 });
+  await seedList(page);
+  await openChat(page);
+  await trayHeader(page).click();
+  await trayRest(page);
+  const box = (await page.locator('[data-chat-scroller]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -8);
+  await expect(undo(page)).toBeDisabled();
+  await nextFrames(page, STILL_FRAMES);
+  const start = await geometry(page);
+  expect(start.latestEnd).toBeLessThanOrEqual(start.viewportHeight);
+
+  await trayHeader(page).click();
+  await trayRest(page);
+  expect((await geometry(page)).scrollTop).toBe(start.scrollTop);
+});
+
+test('a first row leaves a player reading inside a long latest turn where they are', async ({ page }) => {
+  await openChat(page);
+  await submit(page, 'I step through the seam.');
+  await expect(send(page)).toBeEnabled({ timeout: 60_000 });
+  await jump(page).click();
+  await expect.poll(async () => {
+    const g = await geometry(page);
+    return Math.abs(g.latestEnd - g.viewportHeight) < 2;
+  }, SETTLE).toBe(true);
+  const box = (await page.locator('[data-chat-scroller]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -150);
+  await expect.poll(async () => { const g = await geometry(page); return g.latestEnd - g.viewportHeight; }, SETTLE).toBeGreaterThan(100);
+  await nextFrames(page, STILL_FRAMES);
+  const at = (await geometry(page)).scrollTop;
+
+  await addRow(page);
+  await trayRest(page);
+  expect((await geometry(page)).scrollTop).toBe(at);
+  await expect(undo(page)).toBeEnabled();
 });

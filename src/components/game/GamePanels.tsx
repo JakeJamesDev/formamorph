@@ -811,6 +811,7 @@ export const MiddlePanelBody = ({
 
   // Karaoke highlighter: paint the spoken sentence in the current page's narration as audio plays.
   const narrationRef = useRef<HTMLDivElement>(null);
+  const actionTrayRef = useRef<HTMLElement>(null);
   useSentenceHighlight(narrationRef, {
     activeSentenceIndex: ttsActiveSentenceIndex,
     sentenceTexts: ttsSentenceTexts,
@@ -1090,6 +1091,7 @@ export const MiddlePanelBody = ({
                 playerActionsFor={playerActionsFor}
                 onDeleteSceneImage={onDeleteSceneImage}
                 fadeUnderStrip={statusShowing}
+                trayRef={actionTrayRef}
                 latestFooter={
                   <>
                     <StoryCardSlot cards={storyCards} onOpenRoadScene={onOpenRoadScene} />
@@ -1277,7 +1279,7 @@ export const MiddlePanelBody = ({
             )}
           </div>
           <div className={cn('flex flex-col gap-2', attachDragOver && 'rounded-md ring-2 ring-inset ring-ring')} {...intakeProps}>
-            <ActionTray />
+            <ActionTray trayRef={actionTrayRef} />
             {imageAttachments && (
               <AttachmentThumbs
                 attachments={pendingAttachments}

@@ -126,6 +126,7 @@ A good test drives the game as a player does and asserts what the player or the 
 ## Out of Scope
 
 - Holding the tray's header and arrow still when the tray opens and closes (Q6). A control that changes the layout may move.
+- Keeping the latest text in view when something other than the tray takes the space: a taller action box, added images, the mobile keyboard or a window resize. These keep today's behavior.
 - A folded line in Pages. Its sent rows stay as they are.
 - Telling the narrator with native thinking on (Action List Q10).
 - The `skill` entry kind and the Skills panel, which the Skills spec owns.

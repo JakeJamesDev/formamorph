@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { ChevronRight, Clock, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -113,7 +113,9 @@ function useNewestInView(newest: ListedAction<unknown> | undefined) {
 }
 
 /** The Action List above the action box: a header that counts and folds, then one row per entry. */
-export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
+export function ActionListTray({ ref, entries, disabled, onUndo, onToggleHidden }: {
+  /** The tray's own element. */
+  ref?: Ref<HTMLElement>;
   entries: readonly ListedAction<unknown>[];
   /** Off while a turn runs. */
   disabled: boolean;
@@ -127,7 +129,7 @@ export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
   if (entries.length === 0) return null;
   const { shown, hidden } = listCounts(entries);
   return (
-    <section className="rounded-md border bg-card" aria-label={t(($) => $.play.actionList.title)} data-testid="action-list-tray">
+    <section ref={ref} className="rounded-md border bg-card" aria-label={t(($) => $.play.actionList.title)} data-testid="action-list-tray">
       <button
         type="button"
         aria-expanded={open}
