@@ -116,6 +116,7 @@ export const GRAPH_COVERED = {
   'testing/coref/seed-editor-server.mjs': 'reads its own page files and the data files under the root its caller passes',
   'src/test/bundledRevisions.ts': 'reads the worlds from fixed commits, which no change alters',
   'src/test/saveFixtures/stored.ts': 'writes its fixtures only under CAPTURE_SAVE_FIXTURES=1, and reads them through an import glob',
+  'src/test/newGameStart/recording.ts': 'writes its recordings only under CAPTURE_NEW_GAME=1, and reads them through an import glob',
   'src/test/typeClosure.test.ts': 'reads only its own temp folder',
   'electron/modelDownload.cjs': 'reads only the paths its caller passes',
   'electron/modelMove.cjs': 'reads only the paths its caller passes',
@@ -187,6 +188,8 @@ export const PATH_TRIGGERS = {
   'index.html': ['src/components/themeBootstrap.test.ts'],
   // The counter's contract test reads the fixture shared with FormamorphServer as raw bytes, to check its hash.
   'src/test/fixtures/hostedWindowFit.json': ['src/lib/hostedAi/hostedPromptCount.test.ts'],
+  // The new-game recordings are read through an import glob in the recorder.
+  'src/test/newGameStart/expected/*.json': ['src/test/newGameStart/recording.ts'],
   // The turn save parity test reads its record by path, since a re-record writes it.
   'src/views/GameViewer.turnSaveParity.record.json': ['src/views/GameViewer.turnSaveParity.test.tsx'],
   // The generator reads its template and each language's landing and site catalogs by path, and the page's tests its scripts.

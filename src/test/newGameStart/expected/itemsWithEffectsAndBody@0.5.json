@@ -1,0 +1,313 @@
+{
+  "send": null,
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {},
+    "beforeBoxShare": {},
+    "bodies": {
+      "base": {
+        "": {
+          "id": "wolf",
+          "kind": "body"
+        }
+      },
+      "sourcesOn": [
+        {
+          "kind": "item",
+          "owner": "",
+          "rowId": "pelt-body",
+          "source": {
+            "instanceId": "id-1",
+            "itemId": "pelt",
+            "when": "equipped"
+          }
+        }
+      ]
+    },
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": null,
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [],
+    "drawnOpening": null,
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {},
+    "entityStatBaseline": {
+      "porter": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "mood",
+          "max": 100,
+          "min": 0,
+          "name": "Mood",
+          "regen": 0,
+          "starting": 40,
+          "type": "number",
+          "value": 45
+        }
+      ]
+    },
+    "entityStats": {
+      "porter": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "mood",
+          "max": 100,
+          "min": 0,
+          "name": "Mood",
+          "regen": 0,
+          "starting": 40,
+          "type": "number",
+          "value": 45
+        }
+      ]
+    },
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {},
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 50
+      }
+    ],
+    "globalTraits": [],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {
+      "firstObtained": {
+        "porter": [
+          "flask"
+        ]
+      }
+    },
+    "itemInstances": [
+      {
+        "equipped": {
+          "order": 1,
+          "slotId": "head"
+        },
+        "id": "id-1",
+        "item": {
+          "itemId": "pelt",
+          "kind": "item"
+        },
+        "quantity": 1,
+        "visibility": "visible",
+        "where": {
+          "kind": "you"
+        }
+      },
+      {
+        "id": "id-2",
+        "item": {
+          "itemId": "flask",
+          "kind": "item"
+        },
+        "quantity": 2,
+        "visibility": "visible",
+        "where": {
+          "kind": "you"
+        }
+      },
+      {
+        "id": "id-3",
+        "item": {
+          "itemId": "flask",
+          "kind": "item"
+        },
+        "quantity": 1,
+        "visibility": "hidden",
+        "where": {
+          "id": "harbor",
+          "kind": "location"
+        }
+      }
+    ],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Warm started"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Warm: Mood +2"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Trait switched on: wolfish (by Flask)"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Pelt: Mood +3"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {
+      "porter": [
+        {
+          "copyId": "porter:warm:0",
+          "endsAt": 4,
+          "from": "porter",
+          "itemId": "flask",
+          "origin": {
+            "effectId": "warm",
+            "kind": "effect"
+          },
+          "startedAt": 0,
+          "values": {
+            "mood": 2
+          }
+        },
+        {
+          "copyId": "held:pelt:equipped:id-1:",
+          "itemId": "pelt",
+          "origin": {
+            "instanceId": "id-1",
+            "itemId": "pelt",
+            "kind": "held",
+            "when": "equipped"
+          },
+          "startedAt": 0,
+          "values": {
+            "mood": 3
+          }
+        }
+      ]
+    },
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {},
+      "positions": {}
+    },
+    "ownedTraits": {
+      "porter": {
+        "chosen": [],
+        "granted": [
+          "wolfish"
+        ],
+        "modifiers": {
+          "wolfish": []
+        }
+      }
+    },
+    "personaRef": {
+      "entityId": "porter",
+      "source": "world"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [],
+    "runtimeDictionaries": [
+      {
+        "enabled": true,
+        "entries": [],
+        "id": "id-4",
+        "name": "Default"
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [
+      "porter"
+    ],
+    "sentActions": {},
+    "startHour": null,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {},
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {}
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "Begin the story: write the opening scene now. Establish where the player character is and what is happening around them, then stop on a concrete image, action, or line of dialogue. Do not ask the player what to do or list options - a separate step handles that.",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}

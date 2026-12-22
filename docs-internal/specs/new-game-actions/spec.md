@@ -125,6 +125,7 @@ A good test drives the family's interface over real stores and asserts on store 
 
 **Record first, then move.** Before any code moves, a mounted recording captures what today's start leaves: the whole Playthrough Store and the Game View Store values the start sets. It covers a table of setups. The family must leave the same state for the same table. The recording is taken after the start effect and before an Opening Narration is sent. The log is part of the compare.
 
+- An Opening Narration's resolved text is in no store before the send. The recorder stubs the send itself and records its action and its written narration. The wait for the render before the send still runs. The family's side compares what the port was given to send.
 - Each setup with more than one possible Opening is recorded under three constant random values: 0, 0.5 and 0.99. One constant always draws the same row and hides a missing one.
 - Ids are renumbered by first appearance before the compare, since other parts of the mounted app also mint ids.
 - Two writes belong to the provider and not to the start: the list of runtime characters, and the stats of a library persona that load late. The family's tests attach the first and leave out the second.

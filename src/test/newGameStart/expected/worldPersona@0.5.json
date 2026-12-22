@@ -1,0 +1,205 @@
+{
+  "send": null,
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {
+      "keeper/wary/stats": {
+        "nerve": 4
+      }
+    },
+    "beforeBoxShare": {},
+    "bodies": {},
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": null,
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [],
+    "drawnOpening": {
+      "openingId": "k1",
+      "ownerId": "keeper"
+    },
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {},
+    "entityStatBaseline": {
+      "keeper": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "nerve",
+          "max": 100,
+          "min": 0,
+          "name": "Nerve",
+          "regen": 0,
+          "starting": 30,
+          "type": "number",
+          "value": 34
+        }
+      ]
+    },
+    "entityStats": {
+      "keeper": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "nerve",
+          "max": 100,
+          "min": 0,
+          "name": "Nerve",
+          "regen": 0,
+          "starting": 30,
+          "type": "number",
+          "value": 34
+        }
+      ]
+    },
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {},
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 50
+      }
+    ],
+    "globalTraits": [],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {},
+    "itemInstances": [],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {},
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {},
+      "positions": {}
+    },
+    "ownedTraits": {
+      "keeper": {
+        "chosen": [
+          "wary"
+        ],
+        "modifiers": {
+          "wary": [
+            {
+              "amount": 4,
+              "facet": "value",
+              "id": "wary-nerve",
+              "kind": "stat",
+              "statId": "nerve"
+            }
+          ]
+        }
+      }
+    },
+    "personaRef": {
+      "entityId": "keeper",
+      "source": "world"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [],
+    "runtimeDictionaries": [
+      {
+        "enabled": true,
+        "entries": [],
+        "id": "id-1",
+        "name": "Default"
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [
+      "keeper"
+    ],
+    "sentActions": {},
+    "startHour": null,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {},
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {}
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "I lift a tin lamp.",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}
