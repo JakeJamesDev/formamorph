@@ -19,7 +19,7 @@ import { scoreArm, type PickRow } from './item-pick-score';
 const args = process.argv.slice(2);
 const arg = (f: string, d: string) => (args.includes(f) ? args[args.indexOf(f) + 1] : d);
 const endpoint = arg('--endpoint', LOCAL_CHAT_ENDPOINT);
-const model = arg('--model', 'gemma-4-31b-it');
+const model = arg('--model', 'gemma-4-31b-it-qat');
 const runs = Number(arg('--runs', '3'));
 const pool = Number(arg('--pool', '2'));
 const arms = arg('--arms', 'full,pick').split(',') as Array<'full' | 'pick'>;

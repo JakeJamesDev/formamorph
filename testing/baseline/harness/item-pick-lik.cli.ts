@@ -9,7 +9,7 @@ import { LOCAL_BASE } from './localEndpoint.mjs';
 const args = process.argv.slice(2);
 const arg = (f: string, d: string) => (args.includes(f) ? args[args.indexOf(f) + 1] : d);
 const base = arg('--base', LOCAL_BASE);
-const model = arg('--model', 'gemma-4-31b-it');
+const model = arg('--model', 'gemma-4-31b-it-qat');
 const only = arg('--only', '').split(',').filter(Boolean);
 const outPath = arg('--out', '.scratch/item-pick/lik.json');
 const cases = loadCases(arg('--cases', '.scratch/inv-split/inventory-gate-cases.json'), arg('--root', '.')).cases
