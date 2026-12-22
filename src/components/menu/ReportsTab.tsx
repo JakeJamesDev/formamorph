@@ -170,12 +170,12 @@ export function ReportsTab({ active, onOpenListing, onResolved }: ReportsTabProp
               )}
             </div>
 
-            {/* Said loudly, because it changes what a moderator can do: the content is gone, the account
-                is not, and the reporters are still owed an answer. */}
+            {/* Said loudly, because it changes what a moderator can do: the content is gone, and the
+                reporters are still owed an answer. */}
             {group.target_gone && (
               <p className="flex items-center gap-1.5 text-meta text-warning">
                 <FileWarning className="h-3.5 w-3.5 shrink-0" />
-                Its author deleted it. Use the snapshot below to decide.
+                {group.target_snippet ? 'It was removed. Use the snapshot below to decide.' : 'It was removed.'}
               </p>
             )}
 

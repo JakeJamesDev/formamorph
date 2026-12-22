@@ -87,15 +87,24 @@ describe('reading the queue', () => {
     expect(await screen.findByText(/This is my world, reposted\./)).toBeTruthy();
   });
 
-  it('says so when the author took the content away', async () => {
+  it('says so when the content was removed, and points to the snapshot', async () => {
     // `onOpenListing` is supplied so the only thing suppressing View is the content being gone — without
     // it the button would be absent anyway and this would pass for the wrong reason.
-    stubQueue([group({ target_gone: true })]);
+    stubQueue([group({ target_gone: true, target_snippet: 'A quiet marsh.' })]);
 
     render(<ReportsTab active onOpenListing={vi.fn()} />);
 
-    expect(await screen.findByText(/Its author deleted it/)).toBeTruthy();
+    expect(await screen.findByText('It was removed. Use the snapshot below to decide.')).toBeTruthy();
     // Nothing to follow: the snapshot is all there is, so offering a View button would lie.
+    expect(viewButton()).toBeNull();
+  });
+
+  it('points to no snapshot when a removed target has none', async () => {
+    stubQueue([group({ target_gone: true, target_snippet: null })]);
+
+    render(<ReportsTab active onOpenListing={vi.fn()} />);
+
+    expect(await screen.findByText('It was removed.')).toBeTruthy();
     expect(viewButton()).toBeNull();
   });
 

@@ -101,7 +101,7 @@ export interface ReportGroup {
   report_count: number;
   first_reported_at: string;
   last_reported_at: string;
-  /** Whether the content was taken away by its own author while the reports were still open. */
+  /** Whether the content was removed while the reports were still open. */
   target_gone: boolean;
   reports: QueuedReport[];
 }
