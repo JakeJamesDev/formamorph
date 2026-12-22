@@ -895,3 +895,7 @@ One line per gap, newest last:
 - 2026-12-21 · library-arrival · src/lib/useLibraryDownload.ts:125,127,131,136,185,211,222 · 8 mutants survive (4 ConditionalExpression, 1 ArrowFunction, 1 CallExpression, 1 BooleanLiteral, 1 StringLiteral).
 - 2026-12-21 · library-arrival · src/lib/worldDependencies.ts:61 · 1 mutant survives (1 ArrowFunction).
 - 2026-12-21 · library-arrival · src/lib/useDownloadCoordinator.ts, src/services/EntityStorageService.ts, src/services/DictionaryStorageService.ts · Not mutated: the first passed the 5-minute cap, and the step's 20 minutes ran out before the other two.
+- 2026-12-21 · chat-action-tray · Implementation Decisions, "Chat view position" · No browser test grows the tray while the latest text still appears; the code blocks the scroll then.
+- 2026-12-21 · chat-action-tray · src/lib/actionList.ts:389,392 · 2 mutants survive the colocated tests (2 ArrowFunction); the view tests cover both functions.
+- 2026-12-21 · chat-action-tray · src/lib/gameActions/turnRerollActions.ts:174,200,201 · 6 mutants survive (3 ConditionalExpression, 1 LogicalOperator, 1 ObjectLiteral, 1 BooleanLiteral).
+- 2026-12-21 · chat-action-tray · src/lib/gameActions/turnActions.ts · Not mutated: it passed the 5-minute cap.
