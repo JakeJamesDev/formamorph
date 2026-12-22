@@ -99,8 +99,10 @@ import { useWorldToolsAdapter } from '../managers/useWorldToolsAdapter';
 import { useWorldOptionsAdapter } from '../managers/useWorldOptionsAdapter';
 import { CURRENCIES_ID, EQUIPMENT_ID, useWorldItemsAdapter } from '../managers/useWorldItemsAdapter';
 import { useWorldEffectsAdapter } from '../managers/useWorldEffectsAdapter';
+import { useWorldSkillsAdapter } from '../managers/useWorldSkillsAdapter';
 import { ITEM_PANEL_TABS, itemPanelTabsFor, type ItemPanelTab } from './itemPanelTabs';
 import { EFFECT_PANEL_TABS, effectPanelTabsFor, type EffectPanelTab } from './effectPanelTabs';
+import { SKILL_PANEL_TABS, type SkillPanelTab } from './skillPanelTabs';
 import { useWorldEntitiesAdapter } from '../managers/useWorldEntitiesAdapter';
 import { useWorldLocationsAdapter } from '../managers/useWorldLocationsAdapter';
 import { useEntityPick } from '../managers/useEntityPick';
@@ -221,6 +223,7 @@ const WorldEditorInner = ({
     loadWorldData, getWorldData,
     stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, dictionaries, placeholders, placementLetters,
     worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
+    skills, skillGroups, updateSkill, updateSkillGroup,
     addStat, addLocation, addEntity, addTrait, addDictionary,
     addPlaceholder,
     updateStat, updateStatGroup, updateEntity, updateEntityGroup, updateLocation, updateTrait, updateTraitGroup,
@@ -386,6 +389,8 @@ const WorldEditorInner = ({
   const [effectTab, setEffectTab] = useState<EffectPanelTab>('profile');
   const effectTabs = tabTables.effectTabs;
   const shownEffectTab: EffectPanelTab = effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
+  // The Skill panel's tab, held the same way. Both modes show every tab.
+  const [skillTab, setSkillTab] = useState<SkillPanelTab>('profile');
   // The location panel's own tabs, held here for the same reason and answered the same way.
   const [locationTab, setLocationTab] = useState<LocationPanelTab>('details');
   const locationTabs = tabTables.locationTabs;
@@ -440,6 +445,12 @@ const WorldEditorInner = ({
       setItemTab(devSubtab as ItemPanelTab);
     }
   }, [devSubtab]);
+  // And over the Skills tab, where it names one of the Skill panel's own tabs.
+  useEffect(() => {
+    if (import.meta.env.DEV && SKILL_PANEL_TABS.some((t) => t.value === devSubtab)) {
+      setSkillTab(devSubtab as SkillPanelTab);
+    }
+  }, [devSubtab, requestKey]);
   // And over the Effects tab, where it names one of the Effect panel's own tabs.
   useEffect(() => {
     if (import.meta.env.DEV && EFFECT_PANEL_TABS.some((t) => t.value === devSubtab)) {
@@ -592,12 +603,12 @@ const WorldEditorInner = ({
       worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
       placeholderGroups, items, itemGroups, scripts: worldScripts, tools: worldTools, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
       updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
-      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, advanced, writeScripts, updateTool: updateWorldTool,
+      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, advanced, writeScripts, updateTool: updateWorldTool,
     }).filter((t) => reachable.has(t.tab));
   }, [searching, visibleTabs, advanced, worldOverview, stats, statGroups, updateStatGroup, entities, entityGroups, locations, connections, traits,
       traitGroups, dictionaries, placeholders, placeholderGroups, items, itemGroups, worldScripts, worldTools, updateWorldOverview, updateStat,
       updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary,
-      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, writeScripts, updateWorldTool]);
+      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, writeScripts, updateWorldTool]);
   // A fresh object per navigation, not the bare key: a panel with its own tabs has to re-open the right one
   // even when two consecutive hits sit in the same field and the author flipped tabs between them.
   // `itemId` says which item the hit belongs to — null for Overview's own fields, which sit in no item.
@@ -952,6 +963,7 @@ const WorldEditorInner = ({
       case 'entities': setEntityTab(offered(entityTabs, 'profile')); break;
       case 'items': setItemTab(offered(itemTabs, 'profile')); break;
       case 'effects': setEffectTab(offered(effectTabs, 'profile')); break;
+      case 'skills': setSkillTab(offered(SKILL_PANEL_TABS, 'profile')); break;
       case 'locations': setLocationTab(offered(locationTabs, 'details')); break;
       case 'stats': setStatTab(offered(statTabs, 'details')); break;
       case 'traits': setTraitTab(offered(traitTabs, 'details')); break;
@@ -1100,6 +1112,7 @@ const WorldEditorInner = ({
   // The Traits tab runs on the List Editor; the host lays out its parts.
   const selectTrait = useCallback((id: string | null) => select('traits', id), [select]);
   const openEffectsTab = useCallback(() => showTab('effects'), [showTab]);
+  const openSkillsTab = useCallback(() => showTab('skills'), [showTab]);
   const { adapter: traitsAdapter, dialog: removeWorldTraitDialog } = useWorldTraitsAdapter({
     selectedId: selections.traits ?? null,
     onSelect: selectTrait,
@@ -1163,6 +1176,12 @@ const WorldEditorInner = ({
     selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
   });
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
+  const selectSkill = useCallback((id: string | null) => select('skills', id), [select]);
+  const skillsAdapter = useWorldSkillsAdapter({
+    selectedId: selections.skills ?? null, onSelect: selectSkill, collapse: collapseFor('skills'), tab: skillTab, onTabChange: setSkillTab,
+    onOpenEffects: openEffectsTab, focusField: findField,
+  });
+  const skillsParts = useListEditor(skillsAdapter, { selectedId: selections.skills ?? null, onSelect: selectSkill, search });
   // The entity panel's tab and its trait and placeholder rows live here, so a new entity keeps them.
   const selectEntity = useCallback((id: string | null) => select('entities', id), [select]);
   const entitiesEditor = useWorldEntitiesAdapter({
@@ -1179,6 +1198,7 @@ const WorldEditorInner = ({
     onPlaceholderIdChange: setEntityPlaceholderId,
     onOpenWorldPlaceholder: openWorldPlaceholder,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
     focusField: findField,
     library: { onAddFromLibrary: () => setShowAddEntity(true), onImport: () => linking.openImportFile('entity') },
     pendingLinks: linking.pendingLinks,
@@ -1273,13 +1293,13 @@ const WorldEditorInner = ({
   const partsByTab: Partial<Record<string, ListEditorParts>> = {
     media: mediaParts, openings: openingsParts,
     traits: traitsParts, placeholders: placeholdersParts, stats: statsParts,
-    entities: entitiesParts, items: itemsParts, effects: effectsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
+    entities: entitiesParts, items: itemsParts, effects: effectsParts, skills: skillsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
     tools: toolsParts, options: optionsParts,
   };
   const listEditorParts = partsByTab[activeTab] ?? null;
   const adaptersByTab: Partial<Record<RevealTab, { holds: (id: string) => boolean }>> = {
     traits: traitsAdapter, placeholders: placeholdersEditor.adapter, stats: statsAdapter,
-    entities: entitiesEditor.adapter, items: itemsAdapter, effects: effectsAdapter, locations: locationsAdapter, dictionary: dictionaryEditor.adapter,
+    entities: entitiesEditor.adapter, items: itemsAdapter, effects: effectsAdapter, skills: skillsAdapter, locations: locationsAdapter, dictionary: dictionaryEditor.adapter,
     scripts: scriptsAdapter,
     tools: toolsAdapter, options: optionsAdapter, media: { holds: (id) => mediaHolds(getWorldData(), id) },
     openings: {
@@ -1297,6 +1317,7 @@ const WorldEditorInner = ({
     entities: shownEntityTab,
     items: shownItemTab,
     effects: shownEffectTab,
+    skills: skillTab,
     locations: shownLocationTab,
     stats: shownStatTab,
     traits: shownTraitTab,

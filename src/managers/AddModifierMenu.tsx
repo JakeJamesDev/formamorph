@@ -9,7 +9,6 @@ import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { MENU_ROW } from '@/components/menuRow';
 import { cn } from '@/lib/utils';
 import type { ModifierRow } from '@/types';
-import { MODIFIER_KINDS } from './ModifierSentence';
 import { MENU_ROW_NAME, MenuLevel } from './OwnerPicker';
 import { useModifierWorld } from './modifierWorld';
 
@@ -20,28 +19,38 @@ export interface AddModifierWhen<W extends string> {
   hint: string;
 }
 
-/** The menu row that adds one modifier of `kind`. */
-function addKindLabel(t: TFunction<'editor'>, kind: ModifierRow['kind']): string {
+/** Every kind a row list can add: the Modifier rows', and a Skill's Remove Effects. */
+export type AddRowKind = ModifierRow['kind'] | 'removeEffects';
+
+/** Whether a new row of `kind` names an Effect. */
+const needsEffect = (kind: AddRowKind) => kind === 'effect' || kind === 'removeEffects';
+
+/** The menu row that adds one row of `kind`. */
+function addKindLabel(t: TFunction<'editor'>, kind: AddRowKind): string {
   switch (kind) {
     case 'stat': return t(($) => $.editor.addModifierMenu.addStat);
     case 'trait': return t(($) => $.editor.addModifierMenu.addTrait);
     case 'effect': return t(($) => $.editor.addModifierMenu.addEffect);
     case 'body': return t(($) => $.editor.addModifierMenu.addBody);
+    case 'removeEffects': return t(($) => $.editor.addModifierMenu.removeEffects);
   }
 }
 
 /**
  * "Add a modifier…": a muted token that opens the kinds to add. With `whens`, the When comes first and the kinds
- * follow behind a Back row. Add Effect waits for an Effect; Add Body shows with a Body and once per When.
+ * follow behind a Back row. A kind that names an Effect waits for one; Add Body shows with a Body and once per When.
  */
-export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KINDS, hasBody, onAdd, onOpenEffects }: {
+export function AddModifierMenu<W extends string, K extends AddRowKind>({ whens, kinds, hasBody, onAdd, onOpenEffects, label }: {
   whens?: readonly AddModifierWhen<W>[];
-  kinds?: readonly ModifierRow['kind'][];
-  /** Whether the rows of `when` (or the list, without Whens) already hold a Body row. */
-  hasBody: (when: W | undefined) => boolean;
-  onAdd: (kind: ModifierRow['kind'], when: W | undefined) => void;
+  /** The kinds to offer. */
+  kinds: readonly K[];
+  /** Whether the rows of `when` (or the list, without Whens) already hold a Body row. For a list that offers one. */
+  hasBody?: (when: W | undefined) => boolean;
+  onAdd: (kind: K, when: W | undefined) => void;
   /** Opens the World Editor's Effects tab; absent, the line names it without a link. */
   onOpenEffects?: () => void;
+  /** The token's text, in place of "Add a modifier…". */
+  label?: string;
 }) {
   const { t } = useTranslation('editor');
   const { effects, bodies } = useModifierWorld();
@@ -58,8 +67,8 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
     <>
       {kinds.map((kind) => {
         if (kind === 'body' && !bodies.length) return null;
-        const disabled = kind === 'effect' && !effects.length ? t(($) => $.editor.addModifierMenu.noEffectsYet)
-          : kind === 'body' && hasBody(picked) ? t(($) => $.editor.addModifierMenu.hasBody) : undefined;
+        const disabled = needsEffect(kind) && !effects.length ? t(($) => $.editor.addModifierMenu.noEffectsYet)
+          : kind === 'body' && hasBody?.(picked) ? t(($) => $.editor.addModifierMenu.hasBody) : undefined;
         return (
           <button
             key={kind} type="button" className={MENU_ROW} disabled={!!disabled}
@@ -71,7 +80,7 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
           </button>
         );
       })}
-      {kinds.includes('effect') && !effects.length && (
+      {kinds.some(needsEffect) && !effects.length && (
         <p className="px-2 pb-1 pt-1 text-meta text-muted-foreground">
           <Trans
             t={t}
@@ -115,7 +124,7 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
   return (
     <Popover open={open} onOpenChange={setMenuOpen}>
       <PopoverTrigger asChild pressOpen>
-        <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')}>{t(($) => $.editor.addModifierMenu.addModifier)}</button>
+        <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')}>{label ?? t(($) => $.editor.addModifierMenu.addModifier)}</button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={16} className="w-72 p-1">{content}</PopoverContent>
     </Popover>

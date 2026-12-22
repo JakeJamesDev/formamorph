@@ -30,5 +30,6 @@ This ticket owns the Skill pass, the stored uses, the log lines and the stat-pas
 - [ ] The probe compares the hit rate of the Skills NPCs use with the authored chance. A skew is reported to the spec session, with a reworded outcome tried first.
 - [ ] The glossary gains Skill pass. A changelog fragment is written.
 - [ ] The final report gives the export-shape reminder for the save format.
+- [ ] The Skills docs page no longer says that Skills do nothing in play (R23).
 
 - For you: type a few Skill uses in your own words, and let a companion heal you. Check that the log matches the story.

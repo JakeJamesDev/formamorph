@@ -965,6 +965,7 @@
       "openings": "Collapse all openings",
       "placeholders": "Collapse all placeholders",
       "scripts": "Collapse all scripts",
+      "skills": "Collapse all Skills",
       "stats": "Collapse all stats",
       "traits": "Collapse all traits",
       "values": "Collapse all values"
@@ -981,6 +982,7 @@
       "openings": "Expand all openings",
       "placeholders": "Expand all placeholders",
       "scripts": "Expand all scripts",
+      "skills": "Expand all Skills",
       "stats": "Expand all stats",
       "traits": "Expand all traits",
       "values": "Expand all values"
@@ -995,6 +997,7 @@
       "options": "No options match “{{search}}”.",
       "placeholders": "No placeholders match “{{search}}”.",
       "scripts": "No scripts match “{{search}}”.",
+      "skills": "No Skills match “{{search}}”.",
       "stats": "No stats match “{{search}}”.",
       "tools": "No tools match “{{search}}”.",
       "traits": "No traits match “{{search}}”."
@@ -1843,6 +1846,11 @@
       "changes": "Modifiers",
       "scripts": "Scripts"
     },
+    "skill": {
+      "profile": "Profile",
+      "use": "Use",
+      "results": "Results"
+    },
     "item": {
       "profile": "Profile",
       "descriptions": "Descriptions",
@@ -1900,6 +1908,7 @@
       "profile": "Profile",
       "descriptions": "Descriptions",
       "items": "Items",
+      "skills": "Skills",
       "presence": "Presence",
       "traits": "Traits",
       "stats": "Stats",
@@ -1916,6 +1925,7 @@
       "traits": "Traits",
       "stats": "Stats",
       "effects": "Effects",
+      "skills": "Skills",
       "dictionary": "Dictionary",
       "placeholders": "Placeholders",
       "scripts": "Scripts",
@@ -3368,6 +3378,9 @@
   },
   "effects": {
     "newEffect": "New Effect"
+  },
+  "skills": {
+    "newSkill": "New Skill"
   },
   "anatomyPreview": {
     "example": "This example is {{name}}.",
@@ -5690,6 +5703,12 @@
         "plainLead": "<subject>The item's owner</subject> <verb>has</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't have</verb> <target/>"
       },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't have</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't have</verb> <target/>"
+      },
       "none": {
         "plain": "<target/> <verb>is</verb> active",
         "not": "<target/> <verb>is not</verb> active"
@@ -5723,6 +5742,12 @@
         "not": "<subject>the item's owner</subject> <verb>has no trait in</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>has a trait in</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>has no trait in</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has a trait in</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>has no trait in</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has a trait in</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>has no trait in</verb> <target/>"
       },
       "none": {
         "plain": "<verb>a trait in</verb> <target/> is active",
@@ -5759,6 +5784,12 @@
         "not": "<subject>the item's owner</subject> <verb>doesn't own</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>owns</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't own</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>owns</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't own</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>owns</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't own</verb> <target/>"
       }
     },
     "equipped": {
@@ -5789,6 +5820,12 @@
         "not": "<subject>the item's owner</subject> <verb>doesn't have equipped</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>has equipped</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't have equipped</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has equipped</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't have equipped</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has equipped</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't have equipped</verb> <target/>"
       }
     },
     "stat": {
@@ -5819,6 +5856,12 @@
         "not": "<subject>the item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
         "plainLead": "<subject>The item's owner</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
         "notLead": "<subject>The item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>the user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>The user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>The user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
       },
       "none": {
         "plain": "<target/> <verb>is</verb> <comparison/> <value/>",
@@ -6806,7 +6849,8 @@
     "blueprints": "Blueprints",
     "blueprint": "Blueprint",
     "persona": "Persona",
-    "itemOwner": "Item Owner"
+    "itemOwner": "Item Owner",
+    "skillUser": "Skill User"
   },
   "reasoningEffort": {
     "levels": {

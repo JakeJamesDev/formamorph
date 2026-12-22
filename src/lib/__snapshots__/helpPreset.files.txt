@@ -258,6 +258,8 @@ src/lib/formaquestion/worldKinds/promptFields.ts
 src/lib/formaquestion/worldKinds/promptKind.ts
 src/lib/formaquestion/worldKinds/scriptFields.ts
 src/lib/formaquestion/worldKinds/scriptKind.ts
+src/lib/formaquestion/worldKinds/skillFields.ts
+src/lib/formaquestion/worldKinds/skillKind.ts
 src/lib/formaquestion/worldKinds/skips.ts
 src/lib/formaquestion/worldKinds/startingItems.ts
 src/lib/formaquestion/worldKinds/statFields.ts
@@ -505,6 +507,7 @@ src/lib/servedModel.ts
 src/lib/serverAssets.ts
 src/lib/serverDate.ts
 src/lib/setupGateStats.ts
+src/lib/skills.ts
 src/lib/sliceStore.ts
 src/lib/smallKindFormat.ts
 src/lib/sourceChecks.ts
@@ -694,6 +697,7 @@ src/views/itemPanelTabs.ts
 src/views/locationPanelTabs.ts
 src/views/overviewPanelTabs.ts
 src/views/placeholderPanelTabs.ts
+src/views/skillPanelTabs.ts
 src/views/statPanelTabs.ts
 src/views/tabLabels.ts
 src/views/traitPanelTabs.ts

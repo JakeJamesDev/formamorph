@@ -11,6 +11,7 @@ import { optionKind } from './optionKind';
 import { placeholderKind } from './placeholderKind';
 import { promptKind } from './promptKind';
 import { scriptKind } from './scriptKind';
+import { skillKind } from './skillKind';
 import { statKind } from './statKind';
 import { toolKind } from './toolKind';
 import { traitKind } from './traitKind';
@@ -22,6 +23,7 @@ export const WORLD_KINDS: { [K in WorldItemKind]: WorldKind<FocusPlaces> } = {
   location: locationKind,
   item: itemKind,
   effect: effectKind,
+  skill: skillKind,
   placeholder: placeholderKind,
   trait: traitKind,
   option: optionKind,

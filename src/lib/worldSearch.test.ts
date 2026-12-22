@@ -5,7 +5,7 @@ import { placementLetters } from '@/lib/placementLetters';
 import { isOpeningFieldKey, openingFieldKey } from '@/lib/openings';
 import { collectSearchTargets, findMatches, refusesBlueprintInsert, replaceAll, spliceText } from '@/lib/worldSearch';
 import type { SearchSources, SearchTarget } from '@/lib/worldSearch';
-import type { Connection, Dictionary, Entity, GameLocation, Item, Placeholder, Stat, Tool, Trait, WorldOverview } from '@/types';
+import type { Connection, Dictionary, Entity, GameLocation, Item, Placeholder, Skill, Stat, Tool, Trait, WorldOverview } from '@/types';
 import { itemTabForField } from '@/views/itemPanelTabs';
 import { entityTabForField } from '@/views/entityPanelTabs';
 import { blankItem } from '@/lib/items';
@@ -622,6 +622,23 @@ describe('Items, Scripts and Tools', () => {
     expect(matches.map((m) => [m.target.tab, m.target.itemId, m.target.fieldLabel])).toEqual([['effects', 'g1', 'Group Name']]);
     replaceAll(matches, () => 'Hexes');
     expect(written).toEqual([{ ...group, name: 'Bell Hexes' }]);
+  });
+
+  it('reaches a Skill’s texts and its group’s name, and writes a replace to each in one write', () => {
+    const { src } = logicSources();
+    const written: unknown[] = [];
+    const skill: Skill = { id: 'k1', name: 'Bell Toll', description: 'Rings a Bell.', aiDescription: 'A Bell strikes.', target: 'one', rows: [] };
+    const group = { id: 'g1', name: 'Bell Magic', parentId: null };
+    const matches = findMatches(collectSearchTargets({
+      ...src, skills: [skill], updateSkill: (next) => written.push(next), skillGroups: [group], updateSkillGroup: (next) => written.push(next),
+    }), 'Bell', LOOSE).filter((m) => m.target.tab === 'skills');
+    expect(matches.map((m) => [m.target.itemId, m.target.fieldLabel])).toEqual([
+      ['k1', 'Name'], ['k1', 'Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
+    ]);
+    replaceAll(matches, () => 'Gong');
+    expect(written).toEqual([
+      { ...skill, name: 'Gong Toll', description: 'Rings a Gong.', aiDescription: 'A Gong strikes.' }, { ...group, name: 'Gong Magic' },
+    ]);
   });
 
   it('merges a replace across a stat’s name and two of its scripts into one write of that stat', () => {

@@ -6,7 +6,7 @@ import { blankItem } from '@/lib/items';
 import type {
   Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
   WorldOverview,
-  EffectModifierRow, Item, Opening, Stat, TraitRow,
+  EffectModifierRow, Item, Opening, Skill, Stat, TraitRow,
 } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
@@ -17,6 +17,7 @@ import { EFFECT_FIELDS, STACK_WORDS } from './effectFields';
 import { ENTITY_FIELDS, quoteColorName } from './entityFields';
 import { printedFields, type FieldTable } from './fieldTable';
 import { LOCATION_FIELDS } from './locationFields';
+import { SKILL_FIELDS, SKILL_TARGET_WORDS, SKILL_WHERE_WORDS } from './skillFields';
 import { isSkip } from './skips';
 import { TRAIT_FIELDS } from './traitFields';
 import type { WorldIndexInput } from './worldLists';
@@ -59,6 +60,7 @@ const MARA: Required<Entity> = {
   traitPlacement: { groupId: null, order: 1 }, stats: [KEEPS], statGroups: [],
   statLinks: [{ id: 'l2', originalId: 'nerve', kind: 'stat', originalName: 'Nerve', groupId: null }],
   statPlacement: { groupId: null, order: 1 }, sharedPlaceholders: [], blueprints: [], locationRefs: [], link: undefined as unknown as Required<Entity>['link'],
+  skills: ['mend', 'lost'],
 };
 
 const GATE: Required<GameLocation> = {
@@ -106,6 +108,19 @@ const VENOM: Required<Effect> = {
   groupId: 'ills', order: 1,
 };
 
+const MEND: Required<Skill> = {
+  id: 'mend', name: 'Mend', description: 'Closes a cut.', aiDescription: 'Knits the skin.', cost: { statId: 'grit', amount: 3 }, cooldown: 2,
+  requires: CONDITION, target: 'allies', where: 'outOfCombat', successChance: 75,
+  rows: [
+    { id: 'k1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
+    { id: 'k2', kind: 'stat', statId: 'grit', facet: 'max', amount: -1, on: 'user' },
+    { id: 'k3', kind: 'effect', effectId: 'venom', power: 2 },
+    { id: 'k4', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'venom' }, on: 'user' },
+    { id: 'k5', kind: 'removeEffects', pick: { kind: 'tag', tag: 'poison' } },
+  ],
+  scripts: [{ id: 'u', timing: 'used', name: 'Glow', code: 'return 3;' }], groupId: 'arts', order: 1,
+};
+
 const BOOK: Required<Dictionary> = {
   id: 'b', name: 'Lore', description: 'Tides and oaths.', enabled: false, tags: ['sea'], thumbnail: null, entries: [],
   placeholders: [{ id: 'moon', name: 'Moon', values: [{ id: 'v1', text: 'full' }] }], sharedPlaceholders: [], link: undefined as unknown as Required<Dictionary>['link'],
@@ -127,7 +142,7 @@ const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   traitGroups: [{ id: 'nerve', name: 'Nerves', parentId: null }],
   bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
   placeholders: [{ id: 'sky', name: 'Sky', values: [{ id: 'v1', text: 'full' }] }],
-  locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE], effects: [VENOM],
+  locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE], effects: [VENOM], skills: [MEND],
   dictionaries: [{ id: 'b', name: 'Lore', entries: [ENTRY] }], ...patch,
 });
 
@@ -165,6 +180,9 @@ describe('a filled entity', () => {
       Body: None
 
       **Starting Items:** none
+
+      ### Skills
+      Skills: Mend, lost
 
       ### Presence
       Unique · On Map: Never
@@ -247,6 +265,9 @@ describe('a filled entity', () => {
       Body: None
 
       **Starting Items:** none
+
+      ### Skills
+      Skills: Mend, lost
 
       ### Presence
       Generic · On Map: Never
@@ -406,6 +427,7 @@ describe('a filled trait', () => {
       - Location North Gate (Enabled)
       - Location North Gate (Unlocked)
       - Location North Gate (Visibility Rule of Image 1)
+      - Skill Mend (Requirements)
 
       ### Availability
       On by default · Player can switch it · Always on
@@ -940,6 +962,11 @@ const ENTITY_CHANGES: { [K in keyof Required<Entity>]: Entity[K] } = {
   relationships: [], groupId: null, order: 3, placeholders: [{ id: 'p', name: 'Hue', values: [{ id: 'v', text: 'red' }] }], openings: undefined,
   openingWeights: undefined, traits: [{ ...BRAVE, id: 'own', name: 'Own' }], traitGroups: undefined, traitLinks: undefined, traitPlacement: undefined, stats: undefined,
   statGroups: undefined, statLinks: undefined, statPlacement: undefined, sharedPlaceholders: undefined, blueprints: undefined, locationRefs: undefined, link: undefined,
+  skills: undefined,
+};
+const SKILL_CHANGES: { [K in keyof Required<Skill>]: Skill[K] } = {
+  id: 'burn', name: 'Burn', description: 'Sets a fire.', aiDescription: 'It smokes.', cost: undefined, cooldown: undefined, requires: undefined, target: 'self',
+  where: undefined, successChance: undefined, rows: [], scripts: undefined, groupId: null, order: 2,
 };
 const LOCATION_CHANGES: { [K in keyof Required<GameLocation>]: GameLocation[K] } = {
   id: 'hall', name: 'Hall', playerDescription: 'A hall.', aiDescription: 'It echoes.', aiSummary: 'A hall.', description: 'Older text.', images: undefined,
@@ -987,13 +1014,19 @@ describe.each([
   {
     kind: 'trait', table: asTable(TRAIT_FIELDS), filled: BRAVE as object, changes: TRAIT_CHANGES as object,
     // No links or givers: the used-by block finds them by id, and its own tests cover that.
-    page: (value: object) => pageOf(world({ traits: [value as Trait], entities: [], effects: [], locations: [], connections: [] }), 'trait', (value as Trait).id),
+    page: (value: object) => pageOf(world({ traits: [value as Trait], entities: [], effects: [], skills: [], locations: [], connections: [] }), 'trait', (value as Trait).id),
     needs: {} as Needs,
   },
   {
     kind: 'effect', table: asTable(EFFECT_FIELDS), filled: VENOM as object, changes: EFFECT_CHANGES as object,
     // Nothing gives it: the used-by block finds givers by id, and its own tests cover that.
-    page: (value: object) => pageOf(world({ effects: [value as Effect], traits: [], entities: [] }), 'effect', (value as Effect).id),
+    page: (value: object) => pageOf(world({ effects: [value as Effect], traits: [], entities: [], skills: [] }), 'effect', (value as Effect).id),
+    needs: {} as Needs,
+  },
+  {
+    kind: 'Skill', table: asTable(SKILL_FIELDS), filled: MEND as object, changes: SKILL_CHANGES as object,
+    // No entity has it: the used-by block finds holders by id, and its own test covers that.
+    page: (value: object) => pageOf(world({ skills: [value as Skill], entities: [] }), 'skill', (value as Skill).id),
     needs: {} as Needs,
   },
   {
@@ -1023,7 +1056,7 @@ describe.each([
 
 describe('the Effect page', () => {
   const page = (effect: Partial<Effect> = {}, patch: Partial<WorldIndexInput> = {}) =>
-    pageOf(world({ entities: [], traits: [], effects: [{ ...VENOM, ...effect }], ...patch }), 'effect', 'venom');
+    pageOf(world({ entities: [], traits: [], skills: [], effects: [{ ...VENOM, ...effect }], ...patch }), 'effect', 'venom');
   const gives = (power?: number): TraitRow => ({ id: 'g', kind: 'effect', effectId: 'venom', ...(power !== undefined && { power }) });
   const trait = (name: string, modifiers: TraitRow[] = [gives()]): Trait => ({ id: name.toLowerCase(), name, modifiers });
   const ring = (modifiers: Item['modifiers'], name = 'Ring'): Item => ({ ...blankItem(name.toLowerCase(), name), modifiers });
@@ -1040,7 +1073,7 @@ describe('the Effect page', () => {
       **Description:** Burns the blood.
 
       **Used by:**
-      No item or trait gives it.
+      No item, Skill or trait gives it.
 
       ### Modifiers
       - Grit Regen: -48 per day
@@ -1066,7 +1099,7 @@ describe('the Effect page', () => {
       Tell the AI: on · Duration: Until Removed · When Applied Again: Refresh
 
       **Used by:**
-      No item or trait gives it.
+      No item, Skill or trait gives it.
 
       ### Modifiers
       None"
@@ -1094,6 +1127,12 @@ describe('the Effect page', () => {
     ]);
   });
 
+  it('lists a Skill that applies it, and none that only removes it', () => {
+    const skill = (name: string, rows: Skill['rows']): Skill => ({ id: name, name, description: '', target: 'one', rows });
+    const shown = page({}, { skills: [skill('Bite', [{ id: 'a', kind: 'effect', effectId: 'venom', power: 2 }]), skill('Cure', [{ id: 'b', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'venom' } }])] });
+    expect(shown.split('**Used by:**\n')[1].split('\n\n')[0]).toBe('- Skill Bite (at power 2)');
+  });
+
   it('names the stack modes as the editor does', () => {
     const { refresh, extend, stack } = editorCatalog.effectManager.stackModes;
     expect(STACK_WORDS).toEqual({ refresh, extend, stack });
@@ -1104,6 +1143,67 @@ describe('the Effect page', () => {
     const shown = page({}, { traits });
     expect(shown).toContain('- Trait T30\n- and 2 more');
     expect(shown).not.toContain('- Trait T31');
+  });
+});
+
+describe('the Skill page', () => {
+  it('reads a filled one tab by tab, with the entities that have it', () => {
+    expect(pageOf(world(), 'skill', 'mend')).toMatchInlineSnapshot(`
+      "# Mend
+
+      Skill
+
+      ### Profile
+      **Description:** Closes a cut.
+
+      **AI Description:** Knits the skin.
+
+      **Used by:**
+      - Entity Mara
+
+      ### Use
+      Cost: 3 Grit · Cooldown: 2 hours · Target: All Allies · Where: Out of Combat · Success Chance: 75%
+
+      **Requirements:** the user has Brave
+
+      ### Results
+      - On the target: Grit +5
+      - On the user: Max Grit -1
+      - On the target: apply Effect Venom at power 2 for 8 hours
+      - On the user: remove Effect Venom
+      - On the target: remove every Effect tagged poison
+
+      **Script Glow (used):**
+      \`\`\`js
+      return 3;
+      \`\`\`"
+    `);
+  });
+
+  it('reads a plain one as free, ready each turn, usable anywhere and sure to hit', () => {
+    const plain: Skill = { id: 'mend', name: 'Mend', description: '', target: 'one', rows: [] };
+    expect(pageOf(world({ skills: [plain], entities: [] }), 'skill', 'mend')).toMatchInlineSnapshot(`
+      "# Mend
+
+      Skill
+
+      ### Profile
+      **Used by:**
+      No entity has it.
+
+      ### Use
+      Cost: Free · Cooldown: None · Target: One Entity · Where: Both · Success Chance: 100%
+
+      **Requirements:** none
+
+      ### Results
+      None"
+    `);
+  });
+
+  it('names the targets and Where as the editor does', () => {
+    expect(SKILL_TARGET_WORDS).toEqual(editorCatalog.skillManager.targets);
+    expect(SKILL_WHERE_WORDS).toEqual(editorCatalog.skillManager.wheres);
   });
 });
 

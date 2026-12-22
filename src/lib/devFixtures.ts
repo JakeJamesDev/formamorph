@@ -4,7 +4,7 @@
  * or replaying turns. Loaded via dynamic `import()` so each fixture is a separate chunk fetched only when
  * `loadDevFixture` runs (DEV-gated), never in the production bundle. See `devRouter.ts` / [[formamorph-dev-router]].
  */
-import type { Body, Currency, Effect, EffectGroup, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
+import type { Body, Currency, Effect, EffectGroup, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Skill, SkillGroup, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
 import { withMembership } from './entityPlaces';
 import { DEFAULT_AVATAR_URL } from './defaultAvatar';
 import { DEFAULT_WORLDS, seedWorldData, type DefaultWorldSeed } from './defaultWorlds';
@@ -208,6 +208,26 @@ const DEV_EFFECT_GROUPS: EffectGroup[] = [
   { id: 'dev-effect-group-remedies', name: 'Remedies', parentId: null, order: 0 },
   { id: 'dev-effect-group-elixirs', name: 'Elixirs', parentId: 'dev-effect-group-remedies', order: 0 },
 ];
+/** The `items` fixture's Skills: every field and row kind is set on one of the two. The Courier has Heal. */
+const DEV_SKILLS: Skill[] = [{
+  id: 'dev-skill-heal', name: 'Heal', description: 'Closes a wound with a touch.', aiDescription: 'Closes a wound.', target: 'one', order: 1,
+  cost: { statId: 'dev-vigor', amount: 2 }, cooldown: 1,
+  rows: [
+    { id: 'dev-heal-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 5 },
+    { id: 'dev-heal-cure', kind: 'removeEffects', pick: { kind: 'tag', tag: 'poison' } },
+    { id: 'dev-heal-tonic', kind: 'effect', effectId: 'dev-effect-tonic' },
+  ],
+}, {
+  id: 'dev-skill-drain', name: 'Drain Life', description: 'Takes strength from an enemy.', target: 'one', groupId: 'dev-skill-group-dark', where: 'combat', successChance: 75,
+  requires: [{ all: [{ kind: 'stat', id: 'dev-vigor', name: 'Vigor', operator: '>=', value: 3, unit: 'raw' }] }],
+  rows: [
+    { id: 'dev-drain-target', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: -4 },
+    { id: 'dev-drain-user', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 4, on: 'user' },
+    { id: 'dev-drain-sunfire', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'dev-effect-sunfire' }, on: 'user' },
+  ],
+}];
+/** The `items` fixture's Skill group. */
+const DEV_SKILL_GROUPS: SkillGroup[] = [{ id: 'dev-skill-group-dark', name: 'Dark Arts', parentId: null, order: 0 }];
 /** `items` with the Sunfire Elixir applying Sunfire. */
 const withSunfire = (items: Item[]): Item[] => items.map((item) => (item.id === 'dev-item-elixir'
   ? { ...item, modifiers: [{ id: 'dev-apply-sunfire', when: 'used', kind: 'effect', effectId: 'dev-effect-sunfire' }] } : item));
@@ -224,7 +244,7 @@ const DEV_PLACEMENTS = ([
 const DEV_ITEM_CAST: Entity[] = [
   // `devStat` lists only the fields play reads, hence the cast.
   { id: 'dev-you', name: 'You', customPersona: true, stats: [devStat('Vigor', 10)] } as Entity,
-  withMembership<Entity>({ id: 'dev-courier', name: 'Courier' }, [WHITE_ROOM_ID]),
+  withMembership<Entity>({ id: 'dev-courier', name: 'Courier', skills: ['dev-skill-heal'] }, [WHITE_ROOM_ID]),
   withMembership<Entity>({ id: 'dev-archivist', name: 'Archivist' }, [WHITE_ROOM_ID]),
   withMembership<Entity>({ id: 'dev-sentry', name: 'Sentry' }, ['dev-corridor']),
 ];
@@ -852,6 +872,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       return {
         world: {
           ...world, slots: DEV_SLOTS, bodies: devBodies(), items: withSunfire(devItems(world.stats[0]?.id)), effects: DEV_EFFECTS, effectGroups: DEV_EFFECT_GROUPS,
+          skills: DEV_SKILLS, skillGroups: DEV_SKILL_GROUPS,
           currencies: devCurrencies(world.stats[0]?.id), placements: DEV_PLACEMENTS,
           // Starts in the White Room, so Give has its two entities.
           locations: world.locations.map((l) => (l.id === WHITE_ROOM_ID ? { ...l, isStarting: true } : l)),

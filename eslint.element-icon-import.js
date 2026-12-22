@@ -18,6 +18,7 @@ export const MAPPED_ICONS = [
   'ToggleRight',
   'User',
   'Users',
+  'WandSparkles',
 ];
 
 /** Direct imports of a mapped icon that mean something else, by path under `src/`. A new element-type call site reads the map. */

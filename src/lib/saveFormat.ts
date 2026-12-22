@@ -65,6 +65,7 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
         .some((state) => isRecord(state) && isRecord(state.modifiers) && Object.keys(state.modifiers).length > 0),
     }],
   },
+  worldOnly(16, '3.13.0'),
 ];
 
 /** The highest save format this app reads. */

@@ -203,7 +203,7 @@ export function ModifierSentence<T extends ModifierRow>({
         <SentenceToken fit label={t(($) => $.editor.modifierSentence.label.duration, { text: words })} editor={(
           <div className="flex items-center gap-2">
             <DurationField
-              plain={!effect} inherit={effect ? t(($) => $.editor.modifierSentence.effectDuration) : undefined} value={row.duration} frame={frame('duration')}
+              choices={effect ? undefined : 'plain'} inherit={effect ? t(($) => $.editor.modifierSentence.effectDuration) : undefined} value={row.duration} frame={frame('duration')}
               onChange={(next) => onChange(withDuration(row, effect || next?.kind === 'time' ? next : undefined))}
             />
           </div>

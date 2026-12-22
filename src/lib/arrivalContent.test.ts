@@ -229,7 +229,7 @@ describe('the fields a card cannot carry', () => {
       images: [{ data: webp('face') }], tags: ['t'], imageTags: 'i', sound: { data: 'data:audio/mp3;base64,AA', type: 'audio/mp3' },
       model: { data: 'data:model;base64,AA', type: 'model' }, vrmPick: { kind: 'default' }, locations: ['loc-1'],
       enabledWhen: [{ all: [{ kind: 'playingAs', id: 'x' }] }], kind: 'unique', routines: [], knownIn: 'nowhere', onMap: 'never',
-      relationships: [{ targetId: 'x', label: 'friend' }], groupId: 'g', order: 1,
+      relationships: [{ targetId: 'x', label: 'friend' }], skills: ['sk-1'], groupId: 'g', order: 1,
       placeholders: [copy], openings, openingWeights: { o1: 2 },
       traits: [{ id: 't1', name: 'T', modifiers: [] }], traitGroups: [{ id: 'tg', name: 'G', parentId: null }],
       traitLinks: [{ id: 'tl', originalId: 'o', originalName: 'O', kind: 'trait', groupId: null }],

@@ -1,0 +1,107 @@
+# 🪄 World Editor: Skills
+<!-- keywords: skills, abilities, spells, moves, powers, techniques, cast, heal, attack move, special move, combat -->
+<!-- route: worldEditor.skills -->
+
+> 🛠️ Part of the [World Editor](WorldEditor) guide.
+
+A Skill is a named action an entity can take: Heal, Drain Life, Shield Wall. Each one is defined once on the **Skills** tab, in the **Combat** section, and any number of entities can have it.
+
+> 🚧 For now you can create Skills and give them to entities, but they do nothing in play yet.
+
+## Why it exists
+<!-- keywords: fixed rules, same every time, spell cost, stat cost, narrator decides, consistent abilities -->
+
+Written only in a description, "she can heal" leaves the cost and the result to the AI. A Skill sets them: what it costs, how long until its next use, which entities it reaches, how often it hits, and what it changes.
+
+## How to Add a Skill
+<!-- keywords: create skill, new skill, make skill, add spell, add ability, add move -->
+<!-- route: worldEditor.skills#list-toolbar -->
+
+1. Open the **Skills** tab under **Combat**.
+2. Type the Skill's name in the **Filter Skills** box.
+3. Select the **Add to Skills** icon button (+), then **Add Skill**.
+4. The new Skill opens in the panel. Set its cost, target and success chance on the **Use** tab.
+5. On the **Results** tab, select **Add a result…** to add what it changes.
+6. Select **Save**.
+
+- With the box empty, the new Skill is named "New Skill".
+- Drag a Skill by its grip to change the order of the list.
+- Search results show Skills only, and you can't drag them.
+- Use the row's buttons to duplicate or delete a Skill. Deleting a Skill also takes it from every entity that has it.
+
+An entity can use only the Skills you give it. See [Give a Skill to an Entity](#give-a-skill-to-an-entity).
+
+## Skill Groups
+<!-- keywords: skill group, skill folder, spell school, organize skills, sort skills, nest groups, delete group, move skill into group -->
+<!-- route: worldEditor.skills#list-toolbar -->
+
+**Advanced mode only.** The **+** button's menu also has **Add Group**.
+
+1. Select the **+** button, then **Add Group**.
+2. Type the **Group Name** in the panel.
+3. Drag a Skill by its grip under the group, a little to the right. Drag a group the same way to put it inside another group.
+
+- 🗂️ Groups are for the editor only. The AI and the player never see them.
+- 🗑️ When you delete a group, its Skills and groups move up into its place.
+- 📋 When you duplicate a group, you also copy everything inside it.
+- 👁️ Groups that a world already has also show in Simple mode.
+
+## Profile
+<!-- keywords: skill name, skill description, ai description, what the ai reads -->
+<!-- route: worldEditorSkill.profile -->
+
+| Field | What it holds |
+|---|---|
+| **Name** | The Skill's name |
+| **Description** | What the Skill does, for the player |
+| **AI Description** | What the Skill does in a few words, for the AI |
+
+## Use
+<!-- keywords: skill cost, mana, stamina, cooldown, recharge, target, area of effect, all enemies, all allies, combat only, out of combat, hit chance, accuracy, miss, requirements, who can use -->
+<!-- route: worldEditorSkill.use -->
+
+The **user** is whoever uses the Skill.
+
+| Field | What it does |
+|---|---|
+| **Cost** | The stat the user pays with, and how much. **Free** costs nothing. |
+| **Cooldown** | The story time before the same user can use the Skill again |
+| **Target** | Which entities it reaches: **The User**, **One Entity**, **All Allies**, **All Enemies** or **All Entities Here** |
+| **Where** | **Combat**, **Out of Combat**, or **Both** |
+| **Success Chance** | How often a use hits. At 100% it always hits. |
+| **Requirements** | What must be true for the user to use it. With no requirements, it's always usable. |
+
+- 🎯 A miss gives no results. It still costs, and it still starts the cooldown.
+- 🤝 **All Allies** and **All Enemies** follow the user's side. **All Entities Here** includes the user.
+- 🧍 A requirement with no owner checks the user.
+
+## Results
+<!-- keywords: skill effects, damage, healing, drain, apply effect, cure, cleanse, dispel, remove poison, on the user, on the target -->
+<!-- route: worldEditorSkill.results -->
+
+The **Results** tab lists what a hit does as sentences, in the order you add them. Select an underlined part to change it.
+
+To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect** or **Remove Effects**.
+
+| Row | Reads | What it does |
+|---|---|---|
+| 📈 **Stat** | *On the target, modify Vigor by +5* | Changes a stat's **Value** or **Max** by an amount, for good |
+| ⏳ **Effect** | *On the target, apply Poison* | Applies an [Effect](World-Editor-Effects). It can set its own duration and power. |
+| 🧹 **Remove Effects** | *On the target, remove Poison* | Ends one Effect, or every Effect with a tag |
+
+- 🔁 Select **On the target** to switch the row to **On the user**. Drain Life uses both: it takes Vigor from the target and gives it to the user.
+- ⏱️ For a change that wears off, use an Effect with a duration.
+- 🛡️ **Remove Effects** doesn't end an Effect that an item or a trait gives.
+- 🗑️ Deleting an Effect also removes every row that applies or removes it. A row that removes a tag stays.
+
+## Give a Skill to an Entity
+<!-- keywords: teach skill, learn skill, entity has skill, npc ability, player skill, persona skill, unknown skill, remove skill from entity -->
+<!-- route: worldEditorEntity.skills -->
+
+1. Open the **Entities** tab and select the entity.
+2. Open the entity's **Skills** tab.
+3. Pick a Skill in **Add a Skill**.
+4. Select **Save**.
+
+- 🙋 The player has the Skills of the entity they play.
+- 📤 An entity you export or save to your library keeps its list of Skills, but the Skills stay in the world. In a world without them, each one shows as **Unknown Skill**, and you can remove it.

@@ -82,6 +82,8 @@
     { "id": "traits-b2", "page": "World-Editor-Traits", "question": "I want a perk that only unlocks if you already took a different one", "section": "World-Editor-Traits#how-to-require-another-trait", "otherSections": ["World-Editor-Traits#requirements"] },
     { "id": "effects-b1", "page": "World-Editor-Effects", "question": "where do I make a buff that only lasts a while?", "section": "World-Editor-Effects#how-to-add-an-effect", "otherSections": ["World-Editor-Effects#-world-editor-effects"] },
     { "id": "effects-b2", "page": "World-Editor-Effects", "question": "how do I make a curse lower a stat and give a trait until it ends?", "section": "World-Editor-Effects#modifiers" },
+    { "id": "skills-b1", "page": "World-Editor-Skills", "question": "can I make an attack that sometimes misses?", "section": "World-Editor-Skills#use" },
+    { "id": "skills-b2", "page": "World-Editor-Skills", "question": "I want a move that hurts the enemy and heals me by the same amount", "section": "World-Editor-Skills#results" },
     { "id": "options-b1", "page": "World-Editor-Options", "question": "how do I add a setting the player picks when they start a world?", "section": "World-Editor-Options#how-to-add-an-option" },
     { "id": "options-b2", "page": "World-Editor-Options", "question": "can I have an option the player never sees?", "section": "World-Editor-Options#shown-to-player-and-changeable-during-play" },
     { "id": "traits-b3", "page": "World-Editor-Blueprints", "question": "how do I reuse the same set of perks on several characters?", "section": "World-Editor-Blueprints#how-to-make-a-blueprint", "otherSections": ["World-Editor-Blueprints#how-to-link-to-a-blueprint", "World-Editor-Blueprints#blueprints", "World-Editor-Blueprints#links"] },

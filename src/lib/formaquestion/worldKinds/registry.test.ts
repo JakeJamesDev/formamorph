@@ -25,6 +25,7 @@ const WORLD: WorldIndexInput = {
   placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'ring' } }],
   placeholders: [{ id: 'tide', name: 'Tide', values: [{ id: 'low', text: 'Low' }] }],
   effects: [{ id: 'chill', name: 'Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
+  skills: [{ id: 'mend', name: 'Mend', description: '', target: 'one', rows: [] }],
   options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
 };
 

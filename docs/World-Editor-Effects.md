@@ -26,9 +26,9 @@ An item's *After use, modify…* sentence changes a stat permanently. An Effect 
 - Each row shows the Effect's duration beside its name.
 - Drag an Effect by its grip to change the order of the list.
 - Search results show Effects only, and you can't drag them.
-- Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes every item row that applies it.
+- Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes every item row that applies it, and every [Skill](World-Editor-Skills) result that applies or removes it.
 
-An item applies an Effect through an *apply* sentence on the item panel's **Modifiers** tab. See [Modifiers](World-Editor-Items#modifiers).
+An item applies an Effect through an *apply* sentence on the item panel's **Modifiers** tab. See [Modifiers](World-Editor-Items#modifiers). A Skill's [Results](World-Editor-Skills#results) can also apply an Effect, or remove one.
 
 ## Presets
 <!-- keywords: effect preset, template, quick effect, damage over time, heal over time, stat buff, stat debuff, instant damage, instant heal -->

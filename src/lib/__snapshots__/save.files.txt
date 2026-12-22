@@ -405,6 +405,7 @@ src/lib/servedModel.ts
 src/lib/serverAssets.ts
 src/lib/serverDate.ts
 src/lib/setupGateStats.ts
+src/lib/skills.ts
 src/lib/sliceStore.ts
 src/lib/smallKindFormat.ts
 src/lib/sourceChecks.ts

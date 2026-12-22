@@ -167,7 +167,7 @@ export const DEV_MODAL_TABS = {
   // Formamorph AI preset in one of its states and selects nothing (`#dev?modal=settings&tab=endpoints&subtab=text&fixture=fai-locked`). `fixture=fai-notice-75`, `fai-notice-90` and `fai-notice-exhausted` raise the allowance notices.
   // `subtab=engine` opens Text on the built-in engine's panel whatever preset is active, and pulses Context Size.
   settingsEndpoints: ['text', 'image', 'tagPrompt', 'engine'],
-  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
+  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'skills', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
   // Community Creations browses one kind per tab, plus Contest — a view over the worlds already in the
   // catalog rather than a fourth kind (see lib/browseTabs). `tab=contest` serves canned contests, so the
   // tab is reachable whether or not one is really running. `fixture=review` shows the viewer as an admin
@@ -230,7 +230,7 @@ export const DEV_MODAL_TABS = {
   // slot over the Entities tab (`#dev?modal=worldEditor&tab=entities&subtab=descriptions`). It lands on the
   // panel, so pair it with a world that has an entity to select. `openings` and `placeholders` are Advanced only.
   // `fixture=entityPresence` gives the Archivist Relationships rows on `profile`.
-  worldEditorEntity: ['profile', 'descriptions', 'items', 'presence', 'traits', 'stats', 'placeholders', 'openings'],
+  worldEditorEntity: ['profile', 'descriptions', 'items', 'skills', 'presence', 'traits', 'stats', 'placeholders', 'openings'],
   // The item panel's own tabs, in the same `subtab=…` slot over the Items tab
   // (`#dev?modal=worldEditor&tab=items&subtab=properties`). `fixture=items` gives a world with items and slots.
   // `subtab=equipment` and `subtab=currencies` open their pinned entries instead of an item.
@@ -239,6 +239,10 @@ export const DEV_MODAL_TABS = {
   // (`#dev?modal=worldEditor&tab=effects&subtab=changes`). `scripts` is Advanced only. `fixture=items` gives a
   // world with two Effects.
   worldEditorEffect: ['profile', 'changes', 'scripts'],
+  // The Skill panel's own tabs, in the same `subtab=…` slot over the Skills tab
+  // (`#dev?modal=worldEditor&tab=skills&subtab=results`). `fixture=items` gives a world with two Skills, and an
+  // entity that has one (`tab=entities&subtab=skills`).
+  worldEditorSkill: ['profile', 'use', 'results'],
   // The library entity editor (`#dev?modal=entityEditor&tab=placeholders`). It opens on a blank draft and is
   // never in Simple mode, so every tab is reachable. `fixture=gallery` opens it on an entity whose images carry
   // Visibility rules (`#dev?modal=entityEditor&tab=entity&subtab=profile&fixture=gallery`).

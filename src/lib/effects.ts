@@ -12,7 +12,7 @@ const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []
 const FACETS = new Set(['value', 'min', 'max', 'regen']);
 
 /** A duration from untrusted input; anything unreadable reads as `fallback`. */
-export function parseDuration(raw: unknown, fallback: ItemEffectDuration): ItemEffectDuration {
+export function parseDuration<T extends ItemEffectDuration | undefined>(raw: unknown, fallback: T): ItemEffectDuration | T {
   if (!isRecord(raw)) return fallback;
   if (raw.kind === 'permanent') return { kind: 'permanent' };
   if (raw.kind === 'instant') return { kind: 'instant' };
@@ -42,10 +42,10 @@ const parseRows = (raw: unknown): EffectRow[] => {
   return rows.filter((row) => row.kind !== 'body' || row === body);
 };
 
-/** An Effect's Each Turn script from untrusted input; anything else is dropped. */
-const parseScript = (raw: unknown): Script[] =>
-  (isRecord(raw) && typeof raw.id === 'string' && raw.timing === 'eachTurn' && typeof raw.code === 'string' ? [{
-    id: raw.id, timing: 'eachTurn', code: raw.code,
+/** A script of the one timing its holder runs, from untrusted input; anything else is dropped. */
+export const parseTimedScript = (raw: unknown, timing: Script['timing']): Script[] =>
+  (isRecord(raw) && typeof raw.id === 'string' && raw.timing === timing && typeof raw.code === 'string' ? [{
+    id: raw.id, timing, code: raw.code,
     ...(typeof raw.name === 'string' && { name: raw.name }), ...(typeof raw.order === 'number' && Number.isFinite(raw.order) && { order: raw.order }),
   }] : []);
 
@@ -73,7 +73,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
     ...(value.tellNarrator === false && { tellNarrator: false as const }),
-    ...scriptsField(listOf(value.scripts).flatMap(parseScript)),
+    ...scriptsField(listOf(value.scripts).flatMap((script) => parseTimedScript(script, 'eachTurn'))),
     ...(typeof value.groupId === 'string' && { groupId: value.groupId }),
     ...(typeof value.order === 'number' && { order: value.order }),
   }];

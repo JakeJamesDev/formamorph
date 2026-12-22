@@ -2175,6 +2175,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 - 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
 - ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
+- 🪄 **Whom lead.** On a Skill, a two-way token starts each sentence: *On the target* or *On the user*. A click switches it. A Skill also has *remove Poison* and *remove every Effect tagged "curse"*, and its menu token reads **Add a result…**.
 - 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
 | Need | Component |
@@ -2183,10 +2184,11 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 | Add a modifier… and its menu | `AddModifierMenu` in [`AddModifierMenu.tsx`](../src/managers/AddModifierMenu.tsx) |
 | An item's list | `ItemModifiersField` in [`ItemModifiersField.tsx`](../src/managers/ItemModifiersField.tsx) |
 | A trait's or an Effect's list | `ModifiersField` in [`ModifiersField.tsx`](../src/managers/ModifiersField.tsx) |
+| A Skill's result rows | `SkillResultsField` in [`SkillResultsField.tsx`](../src/managers/SkillResultsField.tsx) |
 | A fixed world for a host with none | `ModifierWorldContext` in [`modifierWorld.tsx`](../src/managers/modifierWorld.tsx) |
 | Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens, in local state.
+Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens and a Skill with four results, in local state.
 
 ## Pattern: Quiet Trash Button
 

@@ -7,7 +7,7 @@ import { fieldFrame } from '@/lib/historyField';
 import { ITEM_WHEN_LABEL } from '@/lib/items';
 import type { Item, ItemModifierRow, ItemTiming } from '@/types';
 import { AddModifierMenu, type AddModifierWhen } from './AddModifierMenu';
-import { ModifierSentence, blankModifierRow, withDuration } from './ModifierSentence';
+import { MODIFIER_KINDS, ModifierSentence, blankModifierRow, withDuration } from './ModifierSentence';
 import { useModifierWorld } from './modifierWorld';
 
 /** The item's Whens, in the order the list sorts by, each with its hint. */
@@ -100,7 +100,7 @@ export function ItemModifiersField({ item, apply, onOpenEffects }: {
         </div>
       )}
       <AddModifierMenu
-        whens={WHENS} onOpenEffects={onOpenEffects} onAdd={add}
+        whens={WHENS} kinds={MODIFIER_KINDS} onOpenEffects={onOpenEffects} onAdd={add}
         hasBody={hasBody}
       />
     </div>

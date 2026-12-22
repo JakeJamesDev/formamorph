@@ -68,6 +68,7 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
       `${user}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
     images(user, galleryLinks(item));
   });
+  (world.skills ?? []).forEach((skill) => condition(`Skill ${skill.name}`, skill.requires, 'Requirements'));
   (world.effects ?? []).forEach((effect) => givenBy(`Effect ${effect.name}`, effect.modifiers));
   for (const entry of Object.values(world.worldOverview?.mediaList ?? {})) {
     if (entry.kind !== 'layered') continue;

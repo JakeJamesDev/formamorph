@@ -228,4 +228,11 @@ describe('requirementTargets: a location’s and an item’s rule (Q44)', () => 
     expect(choices(item, 'trait', 'hush')).toEqual(['none', 'wren']);
     expect(choices(item, 'stat', 'calm')).toEqual(['none', 'wren']);
   });
+
+  it('opens a Skill’s Condition on Skill User with no owner, for whatever any entity can hold', () => {
+    const skill: ClauseHost = { kind: 'skill' };
+    expect(headings(skill, 'trait')).toEqual(['Skill User', 'Persona', 'Mira', 'Wren']);
+    expect([pickOwner(skill, 'Skill User', 'Hush'), pickOwner(skill, 'Persona', 'Grace')]).toEqual([null, { kind: 'you' }]);
+    expect(choices(skill, 'stat', 'calm')).toEqual(['none', 'wren']);
+  });
 });

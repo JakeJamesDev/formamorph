@@ -119,6 +119,15 @@ A new world entry, the **Skill**: a named action a character can use.
 - R17. Chat gets the Action List tray in its own effort, which lands before this spec's panel ticket.
 - R18. While a Skill waits, its Use button in the Skills tab is Cancel.
 
+**Rulings** (2026-12-21, from the spec session, answering ticket 01)
+
+- R19. The entity editor gets a Skills tab after Items. It shows in the same editor modes as the Skills manager, and for world entities only. A library entity keeps its Skill ids.
+- R20. Skill ids travel raw on an exported entity, as Effect ids do. An unknown id does nothing, and the entity editor shows it as an unknown Skill that the author can remove.
+- R21. World format 16 has two signals here: a non-empty world Skills list, and a non-empty Skill list on an entity. Its release name is a guess that the release step corrects.
+- R22. Ticket 01 also covers find and replace, undo labels, the Formaquestion world page and a World Editor docs page. Script renames and the script surface stay in 05.
+- R23. Until story uses land, the docs page and the changelog say that Skills do nothing in play yet. The editor carries no such note. Ticket 04 removes the docs sentence, and close-spec removes the changelog one.
+- R24. Deleting a stat leaves a cost or row that names it. Deleting an Effect removes the Skill rows that name it. Deleting a Skill removes its id from every entity.
+
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 
 **World shape** ⚠️ export-shape change

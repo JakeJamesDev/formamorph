@@ -12,6 +12,14 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 _Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.12.0** (just released below)._
 
+### Major Changes
+
+#### ➕ Added
+
+- **👤 User-facing**
+  - **Skills:**
+    - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results. Playing with Skills isn't in yet.
+
 ### Minor Changes
 
 #### ➕ Added

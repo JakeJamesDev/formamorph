@@ -6,6 +6,7 @@
     "addTrait": "Add Trait",
     "addEffect": "Add Effect",
     "addBody": "Add Body",
+    "removeEffects": "Remove Effects",
     "addEffectsOnTab": "Add Effects on the <effects>Effects</effects> tab under <b>Combat</b>",
     "addModifier": "Add a modifier…"
   },
@@ -466,6 +467,75 @@
   "effectGroupManager": {
     "groupName": "Group Name",
     "hint": "Organizes Effects in the editor only"
+  },
+  "skillManager": {
+    "unnamedSkill": "Skill",
+    "fieldsStrip": "Skill Fields",
+    "name": "Name",
+    "description": "Description",
+    "descriptionHint": "Shows the player what the Skill does",
+    "aiDescription": "AI Description",
+    "aiDescriptionHint": "Tells the AI what the Skill does in a few words",
+    "cost": "Cost",
+    "costInfo": "Takes this much of the user's stat on each use\n\n- The user needs that much of the stat to use the Skill\n- A use that misses still costs",
+    "free": "Free",
+    "costStat": "Cost Stat",
+    "cooldown": "Cooldown",
+    "cooldownInfo": "Sets how much story time passes before the same user can use the Skill again",
+    "noCooldown": "None",
+    "target": "Target",
+    "targetInfo": "Sets which entities the Skill reaches\n\n- **All Allies** and **All Enemies** follow the user's side\n- **All Entities Here** includes the user",
+    "targets": {
+      "self": "The User",
+      "one": "One Entity",
+      "allies": "All Allies",
+      "enemies": "All Enemies",
+      "everyone": "All Entities Here"
+    },
+    "where": "Where",
+    "whereInfo": "Limits the Skill to combat, or to the time outside it",
+    "wheres": {
+      "both": "Both",
+      "combat": "Combat",
+      "outOfCombat": "Out of Combat"
+    },
+    "successChance": "Success Chance",
+    "successChanceInfo": "Sets how often a use hits\n\n- A miss gives no results\n- A miss still costs and still starts the cooldown",
+    "chance": "{{percent, number}}%",
+    "requirements": "Requirements",
+    "requirementsInfo": "Lets the user use this Skill while any requirement is met\n\n- A condition with no owner checks the user",
+    "alwaysUsable": "Always usable",
+    "results": "Results",
+    "resultsInfo": "**Results** happen once, each time a use hits\n\n- Each result changes the target or the user\n- For a change that wears off, add an Effect with a duration\n- **Remove Effects** doesn't end an Effect that an item or a trait gives"
+  },
+  "skillRows": {
+    "noResultsYet": "No results yet",
+    "addResult": "Add a result…",
+    "onTarget": "On the target",
+    "onUser": "On the user",
+    "changeToTarget": "Change to: On the target",
+    "changeToUser": "Change to: On the user",
+    "remove": "<lead/>remove <pick/>.",
+    "removeRow": "Remove This Result",
+    "pickLabel": "Remove: {{name}}",
+    "anEffect": "an Effect",
+    "tagged": "every Effect tagged “{{tag}}”",
+    "searchEffects": "Search Effects and tags",
+    "effects": "Effects",
+    "tags": "Tags"
+  },
+  "skillGroupManager": {
+    "groupName": "Group Name",
+    "hint": "Organizes Skills in the editor only"
+  },
+  "entitySkillsField": {
+    "skills": "Skills",
+    "hint": "Gives this entity Skills, which the player has when playing it",
+    "unknownSkill": "Unknown Skill",
+    "removeSkill": "Remove {{name}}",
+    "addSkillLabel": "Add a Skill",
+    "addSkillPlaceholder": "Add a Skill",
+    "addSkillsOnTab": "Add Skills on the <skills>Skills</skills> tab under <b>Combat</b>"
   },
   "effectManager": {
     "tagsInfo": "Lets a script end every Effect with the same tag at once",
@@ -2415,6 +2485,16 @@
     "filter": "Filter Effects",
     "emptyHint": "Add an Effect an item can apply"
   },
+  "useWorldSkillsAdapter": {
+    "newGroupName": "New Group",
+    "skills": "Skills",
+    "selectHint": "Select a Skill to edit it, or add one",
+    "addMenu": "Add to Skills",
+    "addGroup": "Add Group",
+    "addSkill": "Add Skill",
+    "filter": "Filter Skills",
+    "emptyHint": "Add a Skill an entity can use"
+  },
   "useWorldEntitiesAdapter": {
     "newGroupName": "New Group",
     "addMenu": "Add to Entities",
@@ -3782,6 +3862,20 @@
         "editMany": "Edit Effect Groups",
         "reorder": "Reorder Effect Groups"
       },
+      "skills": {
+        "add": "Add Skill",
+        "edit": "Edit Skill",
+        "remove": "Remove Skill",
+        "editMany": "Edit Skills",
+        "reorder": "Reorder Skills"
+      },
+      "skillGroups": {
+        "add": "Add Skill Group",
+        "edit": "Edit Skill Group",
+        "remove": "Remove Skill Group",
+        "editMany": "Edit Skill Groups",
+        "reorder": "Reorder Skill Groups"
+      },
       "options": {
         "add": "Add World Option",
         "edit": "Edit World Option",
@@ -3886,6 +3980,7 @@
       "group": "Group",
       "item": "Item",
       "effect": "Effect",
+      "skill": "Skill",
       "trait": "Trait",
       "dictionary": "Dictionary",
       "entry": "Entry",

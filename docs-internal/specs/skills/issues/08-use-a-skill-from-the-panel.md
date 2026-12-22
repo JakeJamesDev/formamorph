@@ -1,7 +1,6 @@
 # 08: Use a Skill From the Panel
 
-Status: needs-info
-Status note: Also waits for the Chat Action List tray effort (R17), which has no tickets yet. The spec session sets this to `ready-for-agent` when that tray has landed.
+Status: ready-for-agent
 Blocked by: 04, 05, 07
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high

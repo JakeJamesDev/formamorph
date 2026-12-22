@@ -550,7 +550,7 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
   {
     id: 'modifier-sentences',
     label: 'Modifier Sentences',
-    description: 'An item’s Modifiers read as sentences, grouped by When, with an Add menu at the end',
+    description: 'An item’s Modifiers and a Skill’s results read as sentences, with an Add menu at the end',
     Component: ModifierSentencesReference,
   },
   {

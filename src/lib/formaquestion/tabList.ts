@@ -92,6 +92,7 @@ const TAB_LISTS: Record<WorldEditorTabId, TabList | Skip> = {
   traits: { noun: 'traits', names: pagesAndLinks('trait', linkedTraitNames) },
   stats: { noun: 'stats', names: pagesAndLinks('stat', linkedStatNames) },
   effects: { noun: 'effects', names: pagesOf('effect') },
+  skills: { noun: 'skills', names: pagesOf('skill') },
   dictionary: { noun: 'books', names: bookNames },
   placeholders: { noun: 'placeholders', names: placeholderNames },
   scripts: { noun: 'scripts', names: scriptNames },

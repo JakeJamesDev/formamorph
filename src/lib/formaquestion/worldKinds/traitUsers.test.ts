@@ -109,6 +109,9 @@ const PLACES: Record<TraitPlace, Case | Skip> = {
     patch: { effects: [{ id: 'e', name: 'Chill', description: '', duration: { kind: 'permanent' }, modifiers: [GIVES] }] },
     lines: ['Effect Chill (gives it)'],
   },
+  'skills.requires': {
+    patch: { skills: [{ id: 'k', name: 'Mend', description: '', target: 'one', rows: [], requires: OATH }] }, lines: ['Skill Mend (Requirements)'],
+  },
   'options.values.rows.traitId': {
     patch: {
       options: [{ id: 'p', name: 'Start', type: 'preset', mode: 'overlay', values: [{ id: 'v', name: 'Sworn', description: '', rows: [{ kind: 'trait', traitId: 'oath', on: true }] }] }],

@@ -33,6 +33,8 @@ const world = {
   placeholderOwners: new Map(),
   placementLetters: new Map(),
   items: [],
+  skills: [],
+  skillGroups: [],
   placements: [],
   setPlacements: vi.fn(),
   updateEntity: vi.fn(),
@@ -113,8 +115,8 @@ describe('the two entity editors', () => {
 
     expect(libraryTop).toEqual(['Entity', 'Traits', 'Stats', 'Placeholders']);
     expect(librarySub).toEqual(['Profile', 'Descriptions', 'Openings']);
-    // Placements and routines are world records, so only the World Editor has Items and Routine.
-    expect(worldTabs).toEqual(['Profile', 'Descriptions', 'Items', 'Presence', 'Traits', 'Stats', 'Placeholders', 'Openings']);
+    // Placements and routines are world records, so only the World Editor has Items, Skills and Routine.
+    expect(worldTabs).toEqual(['Profile', 'Descriptions', 'Items', 'Skills', 'Presence', 'Traits', 'Stats', 'Placeholders', 'Openings']);
   });
 
   it('report the entity to Formaquestion as the open item, from the library too', () => {
@@ -131,7 +133,7 @@ describe('the two entity editors', () => {
       </SettingsProvider>
     );
     render(simple(<WorldPanel />));
-    expect(fieldTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Presence']);
+    expect(fieldTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Skills', 'Presence']);
     cleanup();
     render(simple(<EntityEditorModal entityId={null} draft={entity} onClose={vi.fn()} />));
     expect(topTabNames()).toEqual(['Entity', 'Traits', 'Stats', 'Placeholders']);
@@ -179,8 +181,8 @@ describe('the two entity editors', () => {
     const library = await fieldsByTab(['Openings']);
     cleanup();
     render(<SettingsProvider><WorldPanel /></SettingsProvider>);
-    // Items, Routine, Traits and Stats hold the entity's own placements, routine, traits and stats, not fields.
-    const worldFields = await fieldsByTab(['Items', 'Presence', 'Traits', 'Stats', 'Openings', 'Placeholders']);
+    // Items, Skills, Routine, Traits and Stats hold the entity's own records, not fields.
+    const worldFields = await fieldsByTab(['Items', 'Skills', 'Presence', 'Traits', 'Stats', 'Openings', 'Placeholders']);
 
     expect(library).toEqual({
       Profile: ['Image', 'Name', 'Aliases', 'Pronouns', 'Type', 'Image Tags', 'Persona', '3D Model'],

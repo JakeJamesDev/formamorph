@@ -2,7 +2,7 @@
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { EFFECT_PANEL_TABS, type EffectPanelTab } from '@/views/effectPanelTabs';
-import type { Effect, EffectModifierRow, EffectRow, Entity, Item, ItemModifierRow, Trait, TraitRow } from '@/types';
+import type { Effect, EffectModifierRow, EffectRow, Entity, Item, ItemModifierRow, Skill, SkillRow, Trait, TraitRow } from '@/types';
 import { block, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { actsOnce, bodyWord, durationWord, powerWord, spanWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
@@ -34,7 +34,7 @@ function stackText({ stackMode, maxCopies }: Effect): string {
   return stackMode === 'stack' && maxCopies !== undefined ? `${word}, up to ${maxCopies} copies` : word;
 }
 
-const applies = (effectId: string) => <R extends TraitRow | ItemModifierRow>(row: R): row is R & EffectModifierRow =>
+const applies = (effectId: string) => <R extends TraitRow | ItemModifierRow | SkillRow>(row: R): row is R & EffectModifierRow =>
   row.kind === 'effect' && row.effectId === effectId;
 
 const itemGivers = (effectId: string, items: readonly Item[]): string[] => items.flatMap((item) =>
@@ -49,11 +49,15 @@ const linkGivers = (effectId: string, entity: Entity, { traitName }: PageContext
   Object.entries(link.overrides ?? {}).flatMap(([id, { modifiers }]) => (modifiers?.value ?? []).filter(applies(effectId))
     .map((row) => `Trait ${traitName(id)}, linked on ${entity.name}${parenthetical(powerWord(row))}`)));
 
-/** Each row that gives the Effect: items, world traits, then each entity's own traits and Link overrides. */
+const skillGivers = (effectId: string, skills: readonly Skill[]): string[] => skills.flatMap((skill) =>
+  skill.rows.filter(applies(effectId)).map((row) => `Skill ${skill.name}${parenthetical(powerWord(row), row.duration && spanWord(row.duration))}`));
+
+/** Each row that gives the Effect: items, Skills, world traits, then each entity's own traits and Link overrides. */
 function giversOf({ id }: Effect, page: PageContext): string[] {
   const { world } = page;
   return [
     ...itemGivers(id, world.items ?? []),
+    ...skillGivers(id, world.skills ?? []),
     ...traitGivers(id, world.traits),
     ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], entity.name), ...linkGivers(id, entity, page)]),
   ];
@@ -78,5 +82,5 @@ export const EFFECT_FIELDS: FieldTable<Effect, EffectPanelTab> = {
     groupId: skip('The editor folder it sits in'),
     order: skip('Sibling order in the editor’s list'),
   },
-  also: [block('profile', (effect, page) => usedByText(giversOf(effect, page), 'No item or trait gives it.'))],
+  also: [block('profile', (effect, page) => usedByText(giversOf(effect, page), 'No item, Skill or trait gives it.'))],
 };

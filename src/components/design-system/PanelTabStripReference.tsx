@@ -14,6 +14,7 @@ const ENTITY_BODY: Record<string, string> = {
   profile: 'Identity, image, and where the entity is found.',
   descriptions: 'The text the player reads and the text the AI reads.',
   items: 'The items the entity starts a game with.',
+  skills: 'The Skills the entity has.',
   presence: 'Where the entity starts, its daily routine, and where the AI knows of it.',
   traits: 'The entity\'s own traits and groups, each one opening on the editor\'s Traits tab.',
   stats: 'The entity\'s own stats, each one opening in the stat panel.',
@@ -78,7 +79,7 @@ export function PanelTabStripReference() {
       <CardContent className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="panel-tab-strip-entity" className="grid content-start gap-3 rounded-md border border-border p-4">
           <div className="space-y-1">
-            <h3 id="panel-tab-strip-entity" className="text-label font-semibold">Eight Tabs</h3>
+            <h3 id="panel-tab-strip-entity" className="text-label font-semibold">Nine Tabs</h3>
             <Meta>The entity panel in Advanced mode, where each tab has the least room</Meta>
           </div>
           <Strip tabs={ENTITY_PANEL_TABS} stripLabel="Sample Entity Fields" body={ENTITY_BODY} />

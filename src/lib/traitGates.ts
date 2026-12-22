@@ -608,8 +608,8 @@ export interface ClausePart {
 }
 
 /** The record a Condition with no owner sits on. An entity's id lets a Condition on global scope drop its subject (Q25).
- *  An item's image rule reads the owner of its Item Instance. */
-export type ClauseHost = { kind: 'entity'; id?: string; name?: string } | { kind: 'world' } | { kind: 'blueprint' } | { kind: 'persona' } | { kind: 'item' };
+ *  An item's image rule reads the owner of its Item Instance, and a Skill's Condition reads the user. */
+export type ClauseHost = { kind: 'entity'; id?: string; name?: string } | { kind: 'world' } | { kind: 'blueprint' } | { kind: 'persona' } | { kind: 'item' } | { kind: 'skill' };
 
 export interface ClauseView {
   /** Default: an entity with no name. */
@@ -621,12 +621,13 @@ export interface ClauseView {
 }
 
 /** Who a clause is about: a subject kind with words of its own shape, or a named owner's part. */
-type ClauseSubject = { kind: 'you' | 'player' | 'thisEntity' | 'itemOwner' | 'none' } | { kind: 'named'; part: ClausePart };
+type ClauseSubject = { kind: 'you' | 'player' | 'thisEntity' | 'itemOwner' | 'skillUser' | 'none' } | { kind: 'named'; part: ClausePart };
 
 const YOU: ClauseSubject = { kind: 'you' };
 const PLAYER: ClauseSubject = { kind: 'player' };
 const THIS_ENTITY: ClauseSubject = { kind: 'thisEntity' };
 const ITEM_OWNER: ClauseSubject = { kind: 'itemOwner' };
+const SKILL_USER: ClauseSubject = { kind: 'skillUser' };
 const NO_SUBJECT: ClauseSubject = { kind: 'none' };
 
 const part = (role: ClauseRole, text: string, broken = false): ClausePart => (broken ? { role, text, broken: true } : { role, text });
@@ -678,7 +679,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
   /** The scope a Condition on `host` reads from; null for an entity with no id. */
   const fromOf = (host: ClauseHost): GateScopeTree | null => {
     if (host.kind === 'world' || host.kind === 'blueprint' || host.kind === 'persona') return idx.globalTree;
-    if (host.kind === 'item' || host.id === undefined) return null;
+    if (host.kind === 'item' || host.kind === 'skill' || host.id === undefined) return null;
     return idx.owners.get(host.id)?.owner ?? { id: host.id, name: host.name ?? '', traits: [], groups: [] };
   };
 
@@ -702,6 +703,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     }
     if (host.kind === 'entity' && host.id !== undefined && isPlayed(host.id)) return YOU;
     if (host.kind === 'item') return ITEM_OWNER;
+    if (host.kind === 'skill') return SKILL_USER;
     const name = host.kind === 'entity' ? host.name : undefined;
     return name ? { kind: 'named', part: part('subject', name) } : THIS_ENTITY;
   };

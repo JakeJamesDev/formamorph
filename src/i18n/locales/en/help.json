@@ -770,6 +770,7 @@
     "location": "Location",
     "item": "Item",
     "effect": "Effect",
+    "skill": "Skill",
     "trait": "Trait",
     "stat": "Stat",
     "script": "Script",

@@ -16,6 +16,7 @@ export const ENTITY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [
   { hash: 'f5367be1afbcef6b', decision: 'format', format: 13, note: 'Stat Enabled gate: an own stat gains the optional `enabledWhen` Requirement Rows, which an older reader would ignore and leave the stat on.' },
   { hash: '1993a9b79b6c7ab6', decision: 'format', format: 13, note: 'Stat availability moves onto the stat: an own stat drops `enabled`, own traits drop their stat toggles, and a stat Link override `enabled` becomes `enabledWhen`. The old fields migrate on read.' },
   { hash: '74c63ae6cdf6b6f3', decision: 'additive', note: 'Regen row units: an own trait\'s stat row gains the optional `regenUnit`. The amount stays per hour, so an older reader plays the row the same.' },
+  { hash: '038a3154f293e004', decision: 'format', format: 14, note: 'Skills: an entity gains the optional `skills` id list, which an older reader would drop.' },
 ];
 
 export const DICTIONARY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [

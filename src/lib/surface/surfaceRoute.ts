@@ -164,6 +164,7 @@ const LEDGERS: Record<TabKey, LedgerRoute> = {
   worldEditorEntity: { ancestor: 'worldEditor.entities' },
   worldEditorItem: { ancestor: 'worldEditor.items' },
   worldEditorEffect: { ancestor: 'worldEditor.effects' },
+  worldEditorSkill: { ancestor: 'worldEditor.skills' },
   worldEditorStat: { ancestor: 'worldEditor.stats' },
   worldEditorTrait: { ancestor: 'worldEditor.traits' },
   worldEditorEntry: { ancestor: 'worldEditor.dictionary' },

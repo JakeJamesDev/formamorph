@@ -197,6 +197,14 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
         || (key === 'statLinks' && isRecord(o.overrides) && Object.values(o.overrides).some((side) => isRecord(side) && 'enabledWhen' in side))) },
     ],
   },
+  {
+    format: 16,
+    release: '3.13.0',
+    signals: [
+      { name: 'Skills', test: (s) => someObject(s, (o, key) => key === '' && nonEmpty(o.skills)) },
+      { name: 'entity Skills', test: (s) => someObject(s, (o, key) => key === 'entities' && nonEmpty(o.skills)) },
+    ],
+  },
 ];
 /* eslint-enable no-restricted-syntax */
 

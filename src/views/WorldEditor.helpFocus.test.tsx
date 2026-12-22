@@ -50,6 +50,7 @@ const WORLD: World = benchEditorWorld({
   dictionaries: [{ id: 'book', name: 'Lore', entries: [{ id: 'pact', name: '', key: ['ashen pact'], value: 'An oath sworn in smoke.' }] }],
   items: [{ ...blankItem('sword', 'Sword'), scripts: [{ id: 's-swing', name: 'Swing', timing: 'used', code: 'return 1;' }] }],
   effects: [{ id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 's-tick', name: 'Tick', timing: 'eachTurn', code: 'return 5;' }] }],
+  skills: [{ id: 'mend', name: 'Mend', description: '', target: 'one', rows: [] }],
   options: [{ id: 'secret', name: 'Secret', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
   scripts: [{ id: 'weather', name: 'Weather Roll', timing: 'after', code: 'return 2;' }],
   tools: [{
@@ -86,6 +87,7 @@ describe('the open item of a World Editor panel', () => {
     book: [/^Dictionary/, 'Lore', { id: 'book', name: 'Lore' }],
     item: [/^Items/, 'Sword', { id: 'sword', name: 'Sword' }],
     effect: [/^Effects/, 'Venom', { id: 'venom', name: 'Venom' }],
+    skill: [/^Skills/, 'Mend', { id: 'mend', name: 'Mend' }],
     option: [/^Options/, 'Secret', { id: 'secret', name: 'Secret' }],
     tool: [/^Tools/, 'surf', { id: 'surf', name: 'surf' }],
     script: [/^Scripts/, 'Weather Roll', { id: 'weather', name: 'Weather Roll' }],

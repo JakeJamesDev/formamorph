@@ -15,6 +15,7 @@ import {
   ToggleRight,
   User,
   Users,
+  WandSparkles,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -40,6 +41,7 @@ export const ELEMENT_ICONS = {
   world: Earth,
   group: Folder,
   effect: Hourglass,
+  skill: WandSparkles,
 } as const satisfies Record<string, LucideIcon>;
 
 /** The same icons as JSX components, for a call site that renders one directly. */
@@ -60,4 +62,5 @@ export const {
   world: WorldIcon,
   group: GroupIcon,
   effect: EffectIcon,
+  skill: SkillIcon,
 } = ELEMENT_ICONS;

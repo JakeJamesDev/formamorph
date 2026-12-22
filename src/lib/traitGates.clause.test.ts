@@ -151,6 +151,12 @@ describe('the no-owner subject (Q11, Q25)', () => {
     expect(author({ kind: 'stat', id: 'gold', operator: '>=', value: 5, unit: 'raw' }, { host: { kind: 'item' } })).toBe("the item's owner's Gold is at least 5");
     expect(author({ kind: 'item', id: 'lantern', status: 'owned' }, { host: { kind: 'item' } })).toBe("the item's owner owns Lantern");
   });
+
+  it("reads the Skill's user on a Skill's Condition, a global target included", () => {
+    expect(author({ kind: 'trait', id: 'Paladin' }, { host: { kind: 'skill' }, sentenceStart: true })).toBe('The user has Paladin');
+    expect(author({ kind: 'stat', id: 'gold', operator: '>=', value: 5, unit: 'raw' }, { host: { kind: 'skill' } })).toBe("the user's Gold is at least 5");
+    expect(author({ kind: 'trait', id: 'Knight', owner: YOU }, { host: { kind: 'skill' } })).toBe('the player has Knight');
+  });
 });
 
 describe('the Condition clause, player view (Q18)', () => {

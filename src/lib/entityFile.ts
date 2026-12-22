@@ -34,6 +34,7 @@ import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
 import { SELF_ENTITY, portableEnabledGate, portableImages, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { parseSkillIds, skillIdsField } from './skills';
 import { carriedBlueprints } from './blueprintTravel';
 import { mapConditions, notFlag } from './requirementRows';
 import { withEntityRules } from './entityRules';
@@ -102,6 +103,8 @@ export interface EntityCardData {
   statGroups?: StatGroup[];
   /** The entity's stat links, each storing its Blueprint's name so a receiving world can bind it. */
   statLinks?: StatLink[];
+  /** The entity's Skill ids as they are. One the receiving world lacks does nothing. */
+  skills?: string[];
   /** Where this character came from, so an importer can reconnect it (see lib/componentFileLinks). */
   source?: ComponentFileSource;
   /** The worlds this character is offered for, by listing id. Never the worlds themselves. */
@@ -163,6 +166,7 @@ export function buildEntityCardData(
     ...portableOwnedTraits(entity, world),
     ...portableOwnedStats(entity, world),
     ...(gatedStats ? { stats: gatedStats } : {}),
+    ...skillIdsField(entity.skills ?? []),
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
     ...(entity.vrmPick ? { vrmPick: entity.vrmPick } : {}),
@@ -253,6 +257,7 @@ function parseEntityCard(raw: unknown, pixels?: Base64Data): { entity: Entity; o
     ...(carried.openingWeights ? { openingWeights: carried.openingWeights } : {}),
     ...cardOwnedTraits(obj),
     ...cardOwnedStats(obj),
+    ...skillIdsField(parseSkillIds(obj.skills)),
   }, openingIds);
   return { entity, openingIds };
 }

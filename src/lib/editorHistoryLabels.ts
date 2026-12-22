@@ -163,6 +163,20 @@ function sliceActions(slice: RecordSliceName): Record<StepAction, () => string> 
       editMany: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.effectGroups.editMany),
       reorder: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.effectGroups.reorder),
     };
+    case "skills": return {
+      add: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skills.add),
+      edit: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skills.edit),
+      remove: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skills.remove),
+      editMany: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skills.editMany),
+      reorder: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skills.reorder),
+    };
+    case "skillGroups": return {
+      add: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skillGroups.add),
+      edit: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skillGroups.edit),
+      remove: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skillGroups.remove),
+      editMany: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skillGroups.editMany),
+      reorder: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.skillGroups.reorder),
+    };
     case "options": return {
       add: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.options.add),
       edit: () => i18n.t(($) => $.editor.editorHistoryLabels.actions.options.edit),

@@ -35,6 +35,7 @@ const WORLD: World = benchEditorWorld({
   traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
   items: [{ ...blankItem('i1', 'Sword'), placeholders: [{ id: 'ph-edge', name: 'Edge', values: [{ id: 'e-keen', text: 'Keen' }] }] }],
   effects: [{ id: 'x1', name: 'Sea Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
+  skills: [{ id: 'k1', name: 'Mend', description: '', target: 'one', rows: [] }],
   options: [
     { id: 'o1', name: 'Harsh Winter', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
     { id: 'o2', name: 'Magic Level', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
@@ -87,6 +88,7 @@ describe('a world source opened from Formaquestion', () => {
     location: [source('location', 'harbor', 'Harbor Steps'), /Locations/, 'Harbor Steps'],
     item: [source('item', 'i1', 'Sword'), /Items/, 'Sword'],
     effect: [source('effect', 'x1', 'Sea Chill'), /Effects/, 'Sea Chill'],
+    skill: [source('skill', 'k1', 'Mend'), /Skills/, 'Mend'],
     dictionary: [source('dictionary', 'e1', 'Ashen Pact'), /Dictionar/, 'Ashen Pact'],
     book: [source('book', 'b1', 'Fen Lore'), /Dictionar/, 'Fen Lore'],
     option: [source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],

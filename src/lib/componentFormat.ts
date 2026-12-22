@@ -36,12 +36,14 @@ export const ENTITY_FORMATS: ComponentFormats = {
     { format: 11, release: '3.8.0', signals: [[13, 'Media List links'], [13, 'Routines'], [13, 'option Condition'], [13, 'script API renames']] },
     { format: 12, release: '3.9.0', signals: [[14, 'weather and opening Conditions'], [14, 'Not on a time Condition'], [14, 'Layered Images and masks']] },
     { format: 13, release: '3.10.0', signals: [[15, 'Trait Modifier Rows'], [15, 'stat Enabled gate']] },
+    { format: 14, release: '3.13.0', signals: [[16, 'entity Skills']] },
   ],
   // Entity stats (3.3.0) and entity traits (3.1.0) are fields the prior release drops whole, so code and
   // trait-group shapes older than them never mark an entity (Q51). The rest, Effects included, live only in a world.
   worldOnly: new Set([
     '2:stat code on the by-name sandbox', '4:Connection legs', '4:persona setting split', '4:trait pick counts',
     '5:stat code routes', '7:Blueprints stats', '10:location galleries', '15:Effects', '15:Item Modifier Rows', '15:Option Modifier Rows',
+    '16:Skills',
   ]),
 };
 
@@ -60,6 +62,7 @@ export const DICTIONARY_FORMATS: ComponentFormats = {
     '12:stat binding objects', '12:entity kinds', '13:Media List links', '13:Routines', '13:option Condition',
     '13:script API renames', '14:weather and opening Conditions', '14:Not on a time Condition',
     '14:Layered Images and masks', '15:Effects', '15:Item Modifier Rows', '15:Trait Modifier Rows', '15:Option Modifier Rows', '15:stat Enabled gate',
+    '16:Skills', '16:entity Skills',
   ]),
 };
 /* eslint-enable no-restricted-syntax */

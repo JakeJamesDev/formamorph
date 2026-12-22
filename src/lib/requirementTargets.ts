@@ -71,7 +71,8 @@ const entitiesOf = (input: TargetInput): { id: string; name: string }[] =>
 /**
  * The traits, groups and stats `host` can require, for the trait `traitId` (empty for a rule with no trait).
  * Pages run: the host's own entity, Global, Blueprints (first on a Blueprint's field), Persona, each other
- * entity. A location's rule opens on Persona and an item's on Item Owner; neither has its own entity page.
+ * entity. A location's rule opens on Persona, an item's on Item Owner and a Skill's on Skill User; none has its own
+ * entity page.
  */
 export function requirementTargets(input: TargetInput, host: ClauseHost, traitId = ''): RequirementTargets {
   const { byHolder: held, treeOrder } = holdings(input, traitId);
@@ -80,7 +81,7 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
   const playable = input.entities.filter(canBePlayer).map((e) => e.id);
   const hostId = host.kind === 'entity' ? host.id : undefined;
 
-  const page = (key: 'global' | 'blueprints' | 'persona' | 'itemOwner' | `entity:${string}`, heading: string, holders: readonly Holder[], owner?: RequirementOwner, sectionName = heading): RequirementPage => ({
+  const page = (key: 'global' | 'blueprints' | 'persona' | 'itemOwner' | 'skillUser' | `entity:${string}`, heading: string, holders: readonly Holder[], owner?: RequirementOwner, sectionName = heading): RequirementPage => ({
     key, heading, sectionName, ...(owner && { owner }),
     options: firstOf(holders.flatMap((h) => held.get(h) ?? []), (h) => h.key)
       .map((h) => ({ ...h.option, requirement: withRequirementOwner(h.option.requirement, owner) })),
@@ -102,6 +103,8 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
       case 'persona': return { list: [own(page('persona', personaHeading, playable)), global, blueprints, ...others], reads: (h) => typeof h === 'string' && playable.includes(h) };
       // Linked Blueprint targets reach Item Owner through the entities that link them.
       case 'item': return { list: [own(page('itemOwner', i18n.t(($) => $.game.requirementTargets.itemOwner), [null, ...entities.map((e) => e.id)])), persona, ...others], reads: () => true };
+      // Any entity can hold a Skill, so its user reaches what an item's owner does.
+      case 'skill': return { list: [own(page('skillUser', i18n.t(($) => $.game.requirementTargets.skillUser), [null, ...entities.map((e) => e.id)])), persona, ...others], reads: () => true };
       case 'entity': {
         // eslint-disable-next-line i18next/no-literal-string -- a page key, not text
         const ownPage = hostId ? [own(page(`entity:${hostId}`, host.name ?? entities.find((e) => e.id === hostId)?.name ?? '', [hostId]))] : [];

@@ -589,6 +589,14 @@ describe('a character card’s owned traits', () => {
     ]);
   });
 
+  it('carries the entity’s Skill ids as they are, known to the receiving world or not', () => {
+    const card = JSON.parse(JSON.stringify(buildEntityCardData({ ...entity, skills: ['drain', 'gone'] })));
+    expect(card.skills).toEqual(['drain', 'gone']);
+    expect(parseEntityCardData(card).skills).toEqual(['drain', 'gone']);
+    expect(buildEntityCardData(entity)).not.toHaveProperty('skills');
+    expect(parseEntityCardData({ formamorphKind: 'entity', name: 'X', skills: 'drain' })).not.toHaveProperty('skills');
+  });
+
   it('are absent, with no error, on a card written before owned traits', () => {
     expect(buildEntityCardData(entity)).not.toHaveProperty('traits');
     const parsed = parseEntityCardData({ formamorphKind: 'entity', name: 'Old' });

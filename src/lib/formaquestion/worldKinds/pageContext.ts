@@ -54,6 +54,7 @@ export interface PageContext {
   statName(id: string, own?: readonly Stat[]): string;
   traitName(id: string): string;
   effectName(id: string): string;
+  skillName(id: string): string;
   bodyName(pick: BodyPick | undefined): string;
   conditions: ConditionLines;
   /** The entity that owns this trait or stat; undefined for a world one. */
@@ -108,6 +109,7 @@ export function pageContextOf(world: WorldIndexInput, { library = false }: PageO
       ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('a stat', id),
     traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? absent('a trait', id),
     effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? absent('an effect', id),
+    skillName: (id) => world.skills?.find((skill) => skill.id === id)?.name ?? absent('a Skill', id),
     bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? absent('a body', pick.id)),
     locationName,
     conditions: conditionLines(world, { library }),

@@ -457,6 +457,15 @@
       "leavePrompt": false,
       "titles": []
     },
+    "worldEditor.skills": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
     "worldEditor.dictionary": {
       "screen": "mainMenu",
       "dialog": null,
@@ -1677,6 +1686,17 @@
       "dialog": "worldEditor",
       "tabs": [
         "worldEditor.effects"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.skills": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.skills"
       ],
       "leavePrompt": false,
       "titles": [

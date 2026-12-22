@@ -18,8 +18,8 @@ import { homeKey, worldScriptEntries, type ScriptEdit } from '@/lib/worldScripts
 import { draftProblems } from '@/lib/tools/toolDraft';
 import { toolNameProblemText } from '@/lib/tools/toolValidation';
 import type {
-  Connection, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Stat, StatGroup, Tool, Trait,
-  TraitGroup, WorldOverview,
+  Connection, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Skill, SkillGroup, Stat, StatGroup, Tool,
+  Trait, TraitGroup, WorldOverview,
 } from '@/types';
 
 /**
@@ -138,6 +138,11 @@ export interface SearchSources {
   updateEffect?: (effect: Effect) => void;
   effectGroups?: EffectGroup[];
   updateEffectGroup?: (group: EffectGroup) => void;
+  /** The Skills tab, when the host edits it. */
+  skills?: Skill[];
+  updateSkill?: (skill: Skill) => void;
+  skillGroups?: SkillGroup[];
+  updateSkillGroup?: (group: SkillGroup) => void;
   /** False in Simple mode, where the item and Effect panels hide their Scripts tabs and those script hits drop. */
   advanced?: boolean;
   /** The world's own scripts; the Scripts tab also lists every stat's and trait's. */
@@ -161,6 +166,7 @@ const TAB = {
   entities: 'entities',
   items: 'items',
   effects: 'effects',
+  skills: 'skills',
   locations: 'locations',
   traits: 'traits',
   dictionary: 'dictionary',
@@ -438,6 +444,32 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       const { add } = bind(`effectGroup:${group.id}`, group, updateEffectGroup);
       // eslint-disable-next-line i18next/no-literal-string -- record field key
       add({ ...where, chipCapable: false }, 'name', i18n.t(($) => $.editor.effectGroupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
+    });
+  }
+
+  // ── Skills ────────────────────────────────────────────────────────────────
+  const updateSkill = src.updateSkill;
+  if (updateSkill) {
+    (src.skills ?? []).forEach((skill) => {
+      const plain = { tab: TAB.skills, itemId: skill.id, itemLabel: labeled(skill.name, i18n.t(($) => $.editor.worldSearch.untitled.skill)), chipCapable: false };
+      // eslint-disable-next-line i18next/no-literal-string -- record identity key
+      const { add } = bind(`skill:${skill.id}`, skill, updateSkill);
+      // eslint-disable-next-line i18next/no-literal-string -- record field key
+      add(plain, 'name', i18n.t(($) => $.editor.skillManager.name), skill.name, (r, v) => ({ ...r, name: v }));
+      // eslint-disable-next-line i18next/no-literal-string -- record field key
+      add(plain, 'description', i18n.t(($) => $.editor.skillManager.description), skill.description, (r, v) => ({ ...r, description: v }));
+      add(plain, 'aiDescription', i18n.t(($) => $.editor.skillManager.aiDescription), skill.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    });
+  }
+
+  const updateSkillGroup = src.updateSkillGroup;
+  if (updateSkillGroup) {
+    (src.skillGroups ?? []).forEach((group) => {
+      const where = { tab: TAB.skills, itemId: group.id, itemLabel: labeled(group.name, i18n.t(($) => $.editor.worldSearch.untitled.group)) };
+      // eslint-disable-next-line i18next/no-literal-string -- record identity key
+      const { add } = bind(`skillGroup:${group.id}`, group, updateSkillGroup);
+      // eslint-disable-next-line i18next/no-literal-string -- record field key
+      add({ ...where, chipCapable: false }, 'name', i18n.t(($) => $.editor.skillGroupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
     });
   }
 

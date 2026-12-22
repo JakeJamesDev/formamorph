@@ -8,6 +8,7 @@ export function worldKindLabel(kind: WorldItemKind): string {
     case 'location': return i18n.t(($) => $.help.worldKinds.location);
     case 'item': return i18n.t(($) => $.help.worldKinds.item);
     case 'effect': return i18n.t(($) => $.help.worldKinds.effect);
+    case 'skill': return i18n.t(($) => $.help.worldKinds.skill);
     case 'trait': return i18n.t(($) => $.help.worldKinds.trait);
     case 'stat': return i18n.t(($) => $.help.worldKinds.stat);
     case 'script': return i18n.t(($) => $.help.worldKinds.script);

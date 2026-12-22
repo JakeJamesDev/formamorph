@@ -158,6 +158,7 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     aiSummary: text('descriptions', 'AI Summary', (entity) => entity.aiSummary),
     strangerDescription: block('descriptions', (entity, page) => (page.shows('strangerDescription') ? authoredField('Stranger Description', entity.strangerDescription) : undefined)),
     body: fact('items', 'Body', bodyPickName),
+    skills: fact('skills', 'Skills', ({ skills }, page) => skills?.map(page.skillName).join(', ') || undefined),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
     enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
     // The table's entry for the field; the places themselves come from Entity Places.
