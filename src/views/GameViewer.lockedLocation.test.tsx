@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { harborWorld, renderGameViewer } from '@/test/gameViewer';
+import { renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 
-import { oneRoutine } from '@/test/routines';
-import type { Entity, GameLocation, World, WorldOption } from '@/types';
+import { world } from '@/test/lockedGateWorld';
+import type { World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
@@ -20,26 +20,6 @@ vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
   ToastContainer: () => null,
 }));
-
-const GATE: WorldOption = { id: 'gate', name: 'Gate Open', type: 'boolean', shownToPlayer: true, midGame: false, default: false };
-const gateOpen = [{ all: [{ kind: 'option' as const, id: 'gate' }] }];
-
-const HARBOR: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
-const OLDTOWN: GameLocation = { id: 'oldtown', name: 'Oldtown', unlockedWhen: gateOpen, lockedText: 'The gate is barred' };
-const LANE: GameLocation = { id: 'lane', name: 'Lanternlane', parentId: 'oldtown' };
-const pell: Entity = {
-  id: 'pell', name: 'Pell', kind: 'unique', knownIn: ['harbor', 'lane'],
-  routines: oneRoutine([{ id: 'stall', place: 'lane', weight: 1, schedule: [] }]),
-};
-const world = (
-  { open = false, scripts = [] as { id: string; timing: string; code: string }[], locations = [HARBOR, OLDTOWN, LANE] } = {},
-): World => ({
-  ...harborWorld({ entities: [pell] }),
-  locations,
-  connections: [{ id: 'quay', a: 'harbor', b: 'lane', aToB: {}, bToA: {} }],
-  options: [{ ...GATE, default: open }],
-  scripts,
-} as World);
 
 let live: TestGameplay | null = null;
 const Probe = () => { live = useTestGameplay(); return null; };
@@ -163,20 +143,5 @@ describe('the AI context of a locked place (Q28)', () => {
     await playTurn(gameplay, 'Look around');
     const text = sent.join('\n');
     expect(text).toContain('- **Pell**');
-  });
-});
-
-describe('the new-game start pick (Q12, Q55)', () => {
-  const oldtownStart = (open: boolean) =>
-    world({ open, locations: [{ ...OLDTOWN, isStarting: true }, LANE, { ...HARBOR, isStarting: false }] });
-
-  it('never starts in a locked starting location', async () => {
-    await start(oldtownStart(false));
-    expect(at()).toBe('harbor');
-  });
-
-  it('starts there once it is unlocked', async () => {
-    await start(oldtownStart(true));
-    expect(at()).toBe('oldtown');
   });
 });

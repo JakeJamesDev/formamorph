@@ -5,13 +5,18 @@ import { DEFAULT_OPENING } from '@/lib/openings';
 import { OPENING_SLICES } from '@/lib/openingState';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
+import { oldtownStart as veiledStart } from '@/test/enabledGateWorld';
 import { harborWorld } from '@/test/harborWorld';
+import { oldtownStart as lockedStart } from '@/test/lockedGateWorld';
+import { placements, worldWith as itemWorld } from '@/test/itemSeedWorld';
+import { easy, hard, worldWith as optionWorld } from '@/test/optionStatWorld';
+import { DARK, LIGHTS, world as lanternWorld } from '@/test/routineGatesWorld';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { compareSides, renumberIds, storedRecording } from '@/test/newGameStart/recording';
 import { NEW_GAME_SETUPS } from '@/test/newGameStart/setups';
 import { oneRoutine } from '@/test/routines';
 import { FULL_PLAYTHROUGH, playedStates } from '@/test/saveFixtures/playthroughs';
-import type { Entity, GameLocation, GameState, Opening, World } from '@/types';
+import type { Entity, GameLocation, GameState, ItemInstance, Opening, World } from '@/types';
 import type { RunControl } from './runControl';
 
 afterEach(() => { vi.restoreAllMocks(); });
@@ -245,6 +250,72 @@ describe('the start', () => {
       expect(opened([start('a', shut), start('b', shut)], 0)[0]).toBe('a');
       expect(opened([start('a', shut), start('b', shut)], 0.99)[0]).toBe('b');
     });
+  });
+});
+
+describe('what the setup leaves in play', () => {
+  const started = (world: World, picks: NewGamePicks = {}) => {
+    const host = newGameHost(world);
+    host.newGame.start(picks);
+    return host.playStore.snapshot();
+  };
+
+  const summary = (instances: readonly ItemInstance[]) => instances.map(({ item, where, quantity, visibility }) => ({ item, where, quantity, visibility }));
+
+  it("seeds the Item Instances, the played entity's on the player", () => {
+    const { itemInstances } = started(itemWorld({ placements }), { persona: { ref: { source: 'world', entityId: 'ferryman' } } });
+    expect(summary(itemInstances)).toEqual([
+      { item: { kind: 'item', itemId: 'lantern' }, where: { kind: 'you' }, quantity: 3, visibility: 'visible' },
+      { item: { kind: 'item', itemId: 'oar' }, where: { kind: 'location', id: 'harbor' }, quantity: 1, visibility: 'hidden' },
+    ]);
+  });
+
+  // Page one already shows the Routine the picks apply (Q12).
+  it('opens on the Routine a setup pick applies', () => {
+    const play = started(lanternWorld([LIGHTS, DARK]), { traits: ['lit'] });
+    expect(play.entityPositions.pell).toBe('harbor');
+    expect(play.uniqueStates.pell).toMatchObject({ routineId: 'lights', startId: 'lights-start', rolls: { dark: 'dark-start' } });
+    expect(play.openingPlacement?.positions.pell).toBe('harbor');
+  });
+
+  it('opens on the fallback Routine without the pick', () => {
+    const play = started(lanternWorld([LIGHTS, DARK]));
+    expect(play.entityPositions.pell).toBe('lane');
+    expect(play.uniqueStates.pell).toMatchObject({ routineId: 'dark', startId: 'dark-start' });
+  });
+
+  it('opens with the default Option value’s stat rows applied', () => {
+    const { globalStats } = started(optionWorld([easy, hard]));
+    expect(globalStats.find((s) => s.id === 'gold')).toMatchObject({ value: 60, max: 200, regen: 3 });
+  });
+
+  // A start never opens in an off or locked starting location (Q12, Q51, Q55).
+  it('never starts in a starting location whose gate fails', () => {
+    expect(started(veiledStart(0)).currentLocation?.id).toBe('harbor');
+  });
+
+  it('starts there while its gate holds', () => {
+    expect(started(veiledStart(1)).currentLocation?.id).toBe('oldtown');
+  });
+
+  it('never starts in a locked starting location', () => {
+    expect(started(lockedStart(false)).currentLocation?.id).toBe('harbor');
+  });
+
+  it('starts there once it is unlocked', () => {
+    expect(started(lockedStart(true)).currentLocation?.id).toBe('oldtown');
+  });
+
+  it('starts with a seed of its own and no cooldown', () => {
+    const newGame = () => {
+      const { playthroughSeed, skillCooldowns } = started(harborWorld());
+      return { playthroughSeed, skillCooldowns };
+    };
+    const first = newGame();
+    const second = newGame();
+    expect(first).toEqual({ playthroughSeed: expect.stringMatching(/\S/), skillCooldowns: {} });
+    expect(second.playthroughSeed).toMatch(/\S/);
+    expect(second.playthroughSeed).not.toBe(first.playthroughSeed);
   });
 });
 

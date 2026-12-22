@@ -8,8 +8,8 @@ import { usePresence } from '@/lib/usePresence';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { phValues } from '@/test/placeholderValues';
 import type { Presence } from '@/lib/presence';
-import type { DiscoveredEntity, Entity, GameLocation, Placeholder, PlayerStat, World } from '@/types';
-import { oneRoutine } from '@/test/routines';
+import { ghost, mira, world, wren } from '@/test/inPlayFixture';
+import type { DiscoveredEntity, Entity, Placeholder, PlayerStat, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
@@ -24,26 +24,6 @@ vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
   ToastContainer: () => null,
 }));
-
-const HARBOR = { id: 'harbor', name: 'Harbor', isStarting: true } as GameLocation;
-const MARKET = { id: 'market', name: 'Market' } as GameLocation;
-const CELLAR = { id: 'cellar', name: 'Cellar' } as GameLocation;
-const unique = (id: string, name: string, at: string): Entity => ({
-  id, name, kind: 'unique', locations: [at], knownIn: ['harbor'],
-  routines: oneRoutine([{ id: `${id}-start`, place: at, weight: 1, schedule: [] }]),
-});
-// Mira stands here; Wren and Ghost one step away at the Market, both known at the Harbor.
-const mira = unique('mira', 'Mira', 'harbor');
-const wren = unique('wren', 'Wren', 'market');
-const ghost = unique('ghost', 'Ghost', 'market');
-const world: World = {
-  ...harborWorld({ entities: [mira, wren, ghost] }),
-  locations: [HARBOR, MARKET, CELLAR],
-  connections: [
-    { id: 'quay', a: 'harbor', b: 'market', aToB: {}, bToA: {} },
-    { id: 'stair', a: 'harbor', b: 'cellar', aToB: {}, bToA: {} },
-  ],
-};
 
 let live: TestGameplay | null = null;
 let presence: Presence | null = null;
@@ -209,21 +189,5 @@ describe('the readers outside the cast', () => {
     stubMoveEndpoint('The tide turns.', {});
     await playTurn(gameplay, 'Look around');
     expect(statValue('SeesDrifter')).toBe(1);
-  });
-});
-
-describe('the new-game start pick', () => {
-  // The Cellar is the only starting location, so the pick falls back to the rest once it is off.
-  const cellarStart: World = { ...world, locations: [{ ...CELLAR, isStarting: true }, { ...HARBOR, isStarting: false }] };
-
-  it('never starts in a location the resolver turns off', async () => {
-    forceOff({ locations: ['cellar'] });
-    await start(cellarStart);
-    expect(gameplay().currentLocation?.id).toBe('harbor');
-  });
-
-  it('starts there while it is on', async () => {
-    await start(cellarStart);
-    expect(gameplay().currentLocation?.id).toBe('cellar');
   });
 });

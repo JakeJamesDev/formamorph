@@ -1,18 +1,18 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { harborWorld, renderGameViewer } from '@/test/gameViewer';
+import { renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 
 import { usePresence } from '@/lib/usePresence';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import type { Presence } from '@/lib/presence';
-import type { Connection, Entity, EntityRoutine, GameLocation, PlayerStat, Trait, World } from '@/types';
+import { HARBOR, LANE, LIGHTS, QUAY, world } from '@/test/routineGatesWorld';
+import type { Entity, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * Routine gates in play. Pell lights the Harbor lanterns while the world holds Lanterns Lit, a setup pick, and
- * otherwise keeps to Lanternlane. Page one already shows the Routine the picks apply (Q12). With no fallback,
- * no Routine holds, and he reads as Away in every reader (Q24, Q29).
+ * otherwise keeps to Lanternlane. With no fallback, no Routine holds, and he reads as Away in every reader (Q24, Q29).
  */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
@@ -21,35 +21,6 @@ vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
   ToastContainer: () => null,
 }));
-
-const stat = (id: string, name: string, over: Partial<PlayerStat> = {}): PlayerStat =>
-  ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...over });
-
-const HARBOR: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
-const LANE: GameLocation = { id: 'lane', name: 'Lanternlane' };
-const QUAY: Connection = { id: 'quay', a: 'harbor', b: 'lane', aToB: {}, bToA: {} };
-const LIT: Trait = { id: 'lit', name: 'Lanterns Lit', modifiers: [] };
-
-const stayAt = (id: string, name: string, place: string, gated: boolean): EntityRoutine => ({
-  id, name, starts: [{ id: `${id}-start`, place, weight: 1, schedule: [{ id: `${id}-row`, time: 'allDay', action: { kind: 'stay', place } }] }],
-  ...(gated && { requires: [{ all: [{ kind: 'trait', id: 'lit' }] }] }),
-});
-const pell = (routines: EntityRoutine[]): Entity => ({
-  id: 'pell', name: 'Pell', kind: 'unique', knownIn: ['harbor'], aiDescription: 'A lamplighter.', routines,
-  stats: [
-    stat('count', 'Count', { scripts: [{ id: 'tick', timing: 'after', code: 'self.value += 1;' }] }),
-    stat('energy', 'Energy', { regen: 5 }),
-  ] as Entity['stats'],
-});
-const LIGHTS = stayAt('lights', 'Lights', 'harbor', true);
-const DARK = stayAt('dark', 'Dark', 'lane', false);
-const world = (routines: EntityRoutine[]): World => ({
-  ...harborWorld({ stats: [stat('seen', 'ProbeA')], entities: [pell(routines)] }),
-  locations: [HARBOR, LANE],
-  connections: [QUAY],
-  traits: [LIT],
-  scripts: [{ id: 'who', timing: 'after', code: 'if (entities.Pell.name === "Pell") stats.ProbeA.value = 1;' }],
-} as World);
 
 let live: TestGameplay | null = null;
 let presence: Presence | null = null;
@@ -104,21 +75,6 @@ beforeEach(async () => {
   presence = null;
 });
 afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('the opening placement (Q12)', () => {
-  it('opens on the Routine a setup pick applies', async () => {
-    await start(world([LIGHTS, DARK]), ['lit']);
-    expect(gameplay().entityPositions.pell).toBe('harbor');
-    expect(gameplay().uniqueStates.pell).toMatchObject({ routineId: 'lights', startId: 'lights-start', rolls: { dark: 'dark-start' } });
-    expect(gameplay().openingPlacement?.positions.pell).toBe('harbor');
-  });
-
-  it('opens on the fallback Routine without the pick', async () => {
-    await start(world([LIGHTS, DARK]));
-    expect(gameplay().entityPositions.pell).toBe('lane');
-    expect(gameplay().uniqueStates.pell).toMatchObject({ routineId: 'dark', startId: 'dark-start' });
-  });
-});
 
 describe('no Routine holds (Q24)', () => {
   it('leaves every place-based reader, stays in the known-entity readers, and runs his stats and script', async () => {
