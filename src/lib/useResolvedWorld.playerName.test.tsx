@@ -61,7 +61,7 @@ const loadWorld = async (live: () => Live, entities: Entity[] = [mira, vos]) => 
   await act(async () => { live().gameData.loadWorldData(worldFixture({ entities })); });
 };
 
-// A source scan, since the game view is too large to mount: the start, the redraw and the cue reach the helper below.
+// A source scan: no run can show that the start, the redraw and the cue render an opening in no other way.
 describe('play renders every opening through resolveOpening', () => {
   const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
   const newGame = readFileSync(join(process.cwd(), 'src/lib/gameActions/newGameActions.ts'), 'utf8');

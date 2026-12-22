@@ -18,12 +18,6 @@ export interface NewGameRecording {
   send: { action: string; writtenNarration?: string } | null;
 }
 
-/**
- * The provider writes two things after a start. Both modes compare `runtimeCharacterIds`, so an unmounted run
- * attaches the follower book. A library persona's late stats are backfilled: `unmounted` ignores those rows.
- */
-export type CompareMode = 'mounted' | 'unmounted';
-
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 /** `value` with each minted id renamed `id-1`, `id-2`, … by first appearance. Plain keys are walked in sorted
@@ -50,21 +44,9 @@ export function renumberIds<T>(value: T): T {
 /** The recording as it is stored and compared. */
 export const recordingText = (recording: NewGameRecording): string => encode(renumberIds(recording));
 
-/** `stored` without the library persona rows that only the backfill adds: those the start gave no baseline. */
-function withoutLateStats(stored: NewGameRecording): NewGameRecording {
-  const { personaRef } = stored.store;
-  if (personaRef?.source !== 'library') return stored;
-  const rows = stored.store.entityStats[personaRef.entityId] ?? [];
-  const seeded = new Set((stored.store.entityStatBaseline[personaRef.entityId] ?? []).map((s) => s.id));
-  const entityStats = { ...stored.store.entityStats, [personaRef.entityId]: rows.filter((s) => seeded.has(s.id)) };
-  return { ...stored, store: { ...stored.store, entityStats } };
-}
-
 /** The two sides of the compare: assert `actual` equals `expected`. */
-export function compareSides(actual: NewGameRecording, storedText: string, mode: CompareMode) {
-  const run = decode<NewGameRecording>(recordingText(actual));
-  const stored = decode<NewGameRecording>(storedText);
-  return { actual: run, expected: mode === 'unmounted' ? withoutLateStats(stored) : stored };
+export function compareSides(actual: NewGameRecording, storedText: string) {
+  return { actual: decode<NewGameRecording>(recordingText(actual)), expected: decode<NewGameRecording>(storedText) };
 }
 
 const stored = import.meta.glob<string>('./expected/*.json', { query: '?raw', import: 'default', eager: true });

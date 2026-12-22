@@ -8,7 +8,7 @@ import type {
 } from '@/types';
 
 /** What Enter World hands a new game. An absent field is an absent argument, so the table writes no null. */
-export type NewGamePicks = { [K in keyof Picks]: NonNullable<Picks[K]> };
+type NewGamePicks = { [K in keyof Picks]: NonNullable<Picks[K]> };
 
 export interface NewGameSetup {
   /** Names the stored recording file. */

@@ -97,7 +97,7 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
     /** Shows the play context the library persona, the placeholder set and the rolls the session holds, as the render after a
      *  start does. */
     rendered,
-    /** What the start left, as the mounted recorder writes it. */
+    /** What the start left, as the stored recordings hold it. */
     recording: (): NewGameRecording => ({ store: playStore.snapshot(), view: viewValuesOf(viewStore.snapshot()), send }),
   };
 }

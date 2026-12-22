@@ -39,9 +39,8 @@ export function startRead(opening: Opening | null | undefined, overview: Overvie
   return { daypart: daypartAt(0, startHour === null ? undefined : { startHour }), weather };
 }
 
-/** The start as the game holds it: the hour as authored (or null), the weather as authored (or the world's fallback
- *  until the page-one read decides), and whether a weather was authored, which the page-one read plans from. A new game
- *  and a redraw both read this. */
+/** The start as the game holds it. An unauthored hour is null, and an unauthored weather is the world's fallback until
+ *  the page-one read plans one from `startWeatherSet`. */
 export function startValues(
   opening: Opening | null | undefined, overview: Overview,
 ): { startHour: number | null; weather: WeatherKind; startWeatherSet: boolean } {

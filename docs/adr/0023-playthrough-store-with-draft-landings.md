@@ -5,6 +5,8 @@
 
 **Amended 2026-12-20:** The save and load calls left GameplayContext for the save actions family. See [ADR-0025](0025-save-actions-decode-before-they-end-the-play.md).
 
+**Amended 2026-12-22:** The opening redraw that the send's port hands over comes from the New Game Actions family, not from the view. See [ADR-0026](0026-new-game-actions-build-the-whole-start-then-replace-once.md).
+
 ## Context
 
 ADRs 0019 to 0022 moved the landing order out of the game view into four modules, each with an effects port. Each one named "pure landing" as the best test surface and deferred it. The reason was that state lands through React setters.

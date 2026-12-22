@@ -12,7 +12,7 @@ import { placements, worldWith as itemWorld } from '@/test/itemSeedWorld';
 import { easy, hard, worldWith as optionWorld } from '@/test/optionStatWorld';
 import { DARK, LIGHTS, world as lanternWorld } from '@/test/routineGatesWorld';
 import { newGameHost } from '@/test/newGameStart/harness';
-import { compareSides, renumberIds, storedRecording } from '@/test/newGameStart/recording';
+import { CAPTURING, compareSides, renumberIds, storedRecording, writeRecording } from '@/test/newGameStart/recording';
 import { NEW_GAME_SETUPS } from '@/test/newGameStart/setups';
 import { oneRoutine } from '@/test/routines';
 import { FULL_PLAYTHROUGH, playedStates } from '@/test/saveFixtures/playthroughs';
@@ -38,12 +38,15 @@ const handlesOf = ({ newGameStart, newPlaythrough, entityOffer, openingSession }
 describe('the state a new game leaves, with no view mounted', () => {
   const cases = NEW_GAME_SETUPS.flatMap((setup) => setup.randoms.map((random) => ({ name: setup.name, random, setup })));
 
-  it.each(cases)('$name at random $random', ({ setup, random }) => {
+  it.each(cases)('$name at random $random', async ({ setup, random }) => {
     vi.spyOn(Math, 'random').mockReturnValue(random);
     const host = newGameHost(setup.world, { random: () => random, followerBook: true });
     host.newGame.start(setup.picks);
-    const { actual, expected } = compareSides(host.recording(), storedRecording(setup.name, random), 'unmounted');
-    expect(actual).toEqual(expected);
+    if (CAPTURING) await writeRecording(setup.name, random, host.recording());
+    else {
+      const { actual, expected } = compareSides(host.recording(), storedRecording(setup.name, random));
+      expect(actual).toEqual(expected);
+    }
   });
 });
 
@@ -69,6 +72,7 @@ describe('the start', () => {
       heldChanges: { pins: [], untouched: [], names: ['oath'] }, statDeltas: { recent: chips, fading: true, held: chips, draining: chips },
       beforeBoxShare: { grit: 1 }, traitCascade: { rows: [] }, effectTime: 90, runtimeCharacterIds: ['runtime-kit'],
       earlyGo: { pending: true },
+      // Only a non-empty value matters here, so the rows are partial.
     } as unknown as PlaythroughState;
     const clean = newGameHost(harborWorld());
     clean.newGame.start({});
@@ -161,6 +165,7 @@ describe('the start', () => {
   it('sets the run handles, over those an earlier game left', () => {
     const { world, picks } = setupNamed('startingLocationOwnOpening');
     const host = newGameHost(world);
+    // A partial offer: the start only clears it.
     host.run.entityOffer.current = { comeAlong: [{ id: 'wren' }] } as unknown as RunControl['entityOffer']['current'];
     host.run.openingSession.current = { drawn: null, shown: ['old'], cue: { opening: action('old'), ownerId: null }, startLocationId: 'pier' };
     host.newGame.start(picks);
@@ -580,10 +585,10 @@ describe('the Opening pool', () => {
 
     it.each(gates)('places the cast by $by', ({ gate, picks }) => {
       const at = (id: string, place: string, over: object = {}) => ({ ...oneRoutine([{ id: `${id}-start`, place, weight: 1, schedule: [] }])[0], id, ...over });
-      const ringer = {
+      const ringer: Entity = {
         id: 'ringer', name: 'Ringer', kind: 'unique', knownIn: ['harbor'], openings: [action('r1')],
         routines: [at('away', 'loft', { requires: [{ all: [{ ...gate, not: true }] }] }), at('home', 'harbor')],
-      } as unknown as Entity;
+      };
       const world = { ...harborWorld(), locations: [start('harbor'), { id: 'loft', name: 'Loft' }], entities: [ringer, porter], traits: [bell], options: [hard] };
       const loaded = (from: NewGamePicks) => rowsOf(poolsOf(world, from, { openingPlacement: undefined }).loaded);
       expect(loaded(picks)).toEqual(['ringer/r1']);

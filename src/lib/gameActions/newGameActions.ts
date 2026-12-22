@@ -253,9 +253,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     else viewStore.set('playerInput', text);
   };
 
-  /** The rows a redraw and the cue draw from. The start draws before its setup is written, so its pool misses what the
-   *  setup turns on or off; this one reads it. The placement and the picked characters are in the save, so a loaded save
-   *  builds the same pool. */
+  /** The rows a redraw and the cue draw from. Unlike the start's pool, it reads the setup, which a loaded save holds too. */
   const sessionPool = (at: PlayReads) => {
     const { worldOverview, playEntities, locations: authoredLocations, connections: authoredConnections, traits, traitGroups, stats, statGroups, options } = play.read().gameData;
     const { personaRef, openingPlacement, worldOptionValues, ownedTraits, fullMessageHistory } = playStore.getSnapshot();
