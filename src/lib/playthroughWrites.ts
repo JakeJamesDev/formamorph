@@ -3,9 +3,10 @@ import { NO_HIDES, withHide, withStateHides } from '@/lib/entityHides';
 import { withHideRead } from '@/lib/turnPipeline/scriptBook';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import { MESSAGES_PER_PAGE, pageAssistantIndex, placeSnapshot } from '@/lib/turnHistory';
+import { OPENING_SLICES, type OpeningSlices } from '@/lib/openingState';
 import type { SliceAccess } from '@/lib/sliceStore';
 import type { PlaythroughState } from '@/lib/playthroughState';
-import type { AITurnResult, Dictionary, EntityStatValues } from '@/types';
+import type { AITurnResult, Dictionary } from '@/types';
 
 /** The playthrough's slices, on the store or a draft. */
 type Play = SliceAccess<PlaythroughState>;
@@ -14,10 +15,10 @@ type Play = SliceAccess<PlaythroughState>;
 export const logTo = (at: Play, text: string, kind: LogKind, gameTime: number): void =>
   at.set('logEntries', (prev) => appendLogEntry(prev, text, gameTime, kind));
 
-/** Puts the entity stats back to `values`, as a turn that moved nothing yet. */
-export function resetEntityStats(at: Play, values: EntityStatValues): void {
-  at.set('entityStats', values);
-  at.set('entityStatBaseline', values);
+/** Writes what an opening fold gives. */
+export function writeOpeningSlices(at: Play, slices: OpeningSlices): void {
+  const write = <K extends keyof OpeningSlices>(key: K) => at.set(key, slices[key]);
+  for (const key of OPENING_SLICES) write(key);
 }
 
 /** Seeds a new playthrough's books, which drops the carried Supporter Copy marker; a load sets its own. */

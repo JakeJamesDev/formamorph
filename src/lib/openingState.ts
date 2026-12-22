@@ -31,6 +31,7 @@ import type { OwnerId } from './scope';
 import { allowedWeatherKinds } from './weather';
 import { startRead } from './openings';
 import type { OpeningKey } from './drawnOpening';
+import type { PlaythroughState } from './playthroughState';
 import { resolveEntityText, type PlaceholderMode } from './placeholders';
 import type {
   BodyRuntime, Entity, EntityStatValues, PersonaRef, ItemEffectLedger, ModifierLedger, Opening, OwnedTraitPicks, Placeholder, Trait, World, WorldOptionValues,
@@ -192,6 +193,47 @@ export function openingFold(
   const startingTraits = [...held.map((trait) => ({ trait, ownerId: null })), ...opening.appliedRows];
   const gate = traitGateInput(traitState, playWorld);
   return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: items.log }, bodies: items.bodies, gate };
+}
+
+/** The slice each trait state field fills, so a new field fails typecheck until it has one. */
+const traitSlices = {
+  stats: 'globalStats', traits: 'globalTraits', disabledTraitIds: 'disabledTraitIds', appliedValues: 'appliedTraitValues',
+  cascadeOffTraitIds: 'cascadeOffTraitIds', ownedTraits: 'ownedTraits', entityStats: 'entityStats',
+} as const satisfies Record<keyof TraitRuntimeState, keyof PlaythroughState>;
+
+/** Each part of the fold by the play slices it fills, so a new part fails typecheck until it names them. */
+const foldSlices = {
+  traitState: Object.values(traitSlices),
+  entityStats: ['entityStats', 'entityStatBaseline'],
+  state: ['itemInstances'],
+  itemEffects: ['itemEffects', 'modifiers'],
+  bodies: ['bodies'],
+  // Not play state.
+  statsOff: [], startingTraits: [], gate: [],
+} as const satisfies Record<keyof OpeningFold, readonly (keyof PlaythroughState)[]>;
+
+type OpeningSlice = (typeof foldSlices)[keyof OpeningFold][number];
+
+export const OPENING_SLICES: readonly OpeningSlice[] = [...new Set(Object.values(foldSlices).flat())];
+
+/** The play state a fold gives: what a start, a second settle and a turn-one read take from it. */
+export type OpeningSlices = Pick<PlaythroughState, OpeningSlice>;
+
+export function openingSlices({ state, traitState, entityStats, itemEffects, bodies }: OpeningFold): OpeningSlices {
+  return {
+    globalStats: traitState.stats,
+    globalTraits: traitState.traits,
+    disabledTraitIds: traitState.disabledTraitIds,
+    appliedTraitValues: traitState.appliedValues,
+    cascadeOffTraitIds: traitState.cascadeOffTraitIds ?? {},
+    ownedTraits: traitState.ownedTraits ?? {},
+    entityStats,
+    entityStatBaseline: entityStats,
+    itemInstances: state.itemInstances ?? [],
+    itemEffects: itemEffects.ledger,
+    modifiers: itemEffects.modifiers,
+    bodies,
+  };
 }
 
 /** The `SandboxState` of turn one. */

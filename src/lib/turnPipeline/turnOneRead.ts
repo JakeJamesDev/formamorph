@@ -8,7 +8,7 @@ import {
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import { liveItemsOf, traitStateFrom } from '@/lib/playReads';
 import type { InventoryReads } from './scriptLanding';
-import { authoringFoldOf, openingFold, openingPlayedEntity, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
+import { authoringFoldOf, openingFold, openingPlayedEntity, openingSlices, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
 import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { resolveEntityText, resolveOwnerText, resolvePlaceholders, type PlaceholderMode, type ResolveOptions } from '@/lib/placeholders';
 import { traitScopedPins } from '@/lib/placeholderPins';
@@ -104,10 +104,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
   // Turn one's own store, seeded from the fold; the run reads it as play reads its own.
   const store = createPlaythroughStore({
     ...emptyPlaythrough(),
-    globalStats: traitState.stats, globalTraits: traitState.traits, disabledTraitIds: [...traitState.disabledTraitIds],
-    appliedTraitValues: traitState.appliedValues, cascadeOffTraitIds: traitState.cascadeOffTraitIds ?? {},
-    ownedTraits: traitState.ownedTraits ?? {}, entityStats: fold.entityStats,
-    itemInstances: opened.itemInstances ?? [], itemEffects: fold.itemEffects.ledger, modifiers: fold.itemEffects.modifiers ?? {}, bodies: fold.bodies,
+    ...openingSlices(fold),
     weather: opened.weather?.current ?? gated.weather ?? 'clear', worldOptionValues: optionValues, personaRef: ref,
     metEntities: [...opened.ownerTraits.metIds ?? []], currentLocation: locations.find((l) => l.id === startId) ?? null,
   });

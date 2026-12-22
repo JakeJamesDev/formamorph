@@ -1,10 +1,10 @@
 import { useAmbientSoundFollow, useViewedLookFollow } from '@/lib/useViewedFollows';
 import { randomUUID } from "@/lib/uuid";
-import { idLog, openingFold } from '@/lib/openingState';
+import { idLog, openingFold, openingSlices } from '@/lib/openingState';
 import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { createPlayReads, type PlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import * as followerBook from '@/lib/followerBook';
-import { logTo, resetEntityStats as resetStoredEntityStats, seedRuntimeDictionaries } from '@/lib/playthroughWrites';
+import { logTo, seedRuntimeDictionaries, writeOpeningSlices } from '@/lib/playthroughWrites';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
@@ -16,7 +16,7 @@ import {
 } from '@/lib/actionList';
 import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { pinBlueprintsFrom } from '@/lib/playPins';
-import { withOwnedRecorded, withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
+import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import { personaKey } from '@/lib/personaPick';
 import { openingSeededOwners } from '@/lib/personaHandOver';
 import {
@@ -124,7 +124,7 @@ import type { FlattenSave } from "@/lib/saveCodec";
 import { loadToasts } from "@/lib/saveRead";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { GameLocation, Dictionary, Entity, EntityStatValues, SaveRecord, OwnedTraitPicks, WeatherKind } from "@/types";
+import type { GameLocation, Dictionary, Entity, SaveRecord, OwnedTraitPicks, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { storyText } from "../lib/aiResponse";
@@ -207,7 +207,7 @@ import { buildImagePrompt } from "../lib/imagePrompt";
 import { downloadBlob } from "../lib/downloadBlob";
 import { viewedSnapshotOf } from "../lib/turnHistory";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
-import { startingTraitLog, type TraitRuntimeState } from "../lib/traitRuntime";
+import { startingTraitLog } from "../lib/traitRuntime";
 import { NO_WORLD_OPTION_VALUES } from "../lib/worldOptions";
 import { useIsMobile } from "../lib/useIsMobile";
 import {
@@ -427,14 +427,11 @@ export const GameViewerView = ({
   // The view reads the stores when a handler, a watch or a snapshot runs, never in its render.
   const playStore = usePlaythroughStore();
   const {
-    characterData: setCharacterData, globalStats: setGlobalStats,
-    globalTraits: setGlobalTraits, disabledTraitIds: setDisabledTraitIds, appliedTraitValues: setAppliedTraitValues,
-    cascadeOffTraitIds: setCascadeOffTraitIds, ownedTraits: setOwnedTraits, entityStats: setEntityStats,
+    characterData: setCharacterData,
     entityPositions: setEntityPositions, uniqueStates: setUniqueStates,
     genericStates: setGenericStates, entityHides: setEntityHides, metEntities: setMetEntities, seededOwnerIds: setSeededOwnerIds,
     playedLibraryPersonaIds: setPlayedLibraryPersonaIds, strangerAliases: setStrangerAliases, codePins: setCodePins,
     loreToggles: setLoreToggles, mediaOverrides: setMediaOverrides, worldOptionValues: setWorldOptionValues,
-    itemInstances: setItemInstances, itemEffects: setItemEffects, modifiers: setModifierCopies, bodies: setBodies,
     runtimeItems: setRuntimeItems,
     startHour: setStartHour, weather: setWeather, playerStartLocationId: setPlayerStartLocationId,
     openingPlacement: setOpeningPlacement,
@@ -451,7 +448,6 @@ export const GameViewerView = ({
   // A log line carries the story clock the store holds when it is written.
   const addLogEntry = useCallback((entry: string) => logTo(playStore, entry, 'world', playStore.get('gameTime')), [playStore]);
   const placeCast = useCallback((world: PositionWorld) => followerBook.placeCast(playStore, world), [playStore]);
-  const resetEntityStats = useCallback((values: EntityStatValues) => resetStoredEntityStats(playStore, values), [playStore]);
   const setRuntimeDictionaries = useCallback(
     (books: Dictionary[] | ((prev: Dictionary[]) => Dictionary[])) => seedRuntimeDictionaries(playStore, books), [playStore],
   );
@@ -1082,19 +1078,14 @@ export const GameViewerView = ({
   /** Settles the starting traits again under the drawn row's Weather, Time and key, once the draw is known. It mints
    *  the same ids as the first fold and draws nothing else, so only a weather, time or Opening Condition changes the
    *  result. A loaded save has no new-game log and keeps its own traits. */
-  const settleStartUnder = (drawn: DrawnOpening, at?: PlayReads) => {
+  const settleStartUnder = (drawn: DrawnOpening) => {
     const ids = openingIdsRef.current;
     if (!ids) return;
-    const { traitState, itemEffects, bodies: openedBodies, entityStats: openedStats, state } = openingFold(
+    const fold = openingFold(
       getWorldData(), { traits: initialTraits, owned: initialOwnedTraits, options: initialOptionValues },
       { ...(initialPersona ?? { ref: { source: 'none' } }), characters: initialCharacters ?? [] }, ids.replay(), drawn.opening, drawnOpeningKey(drawn),
     );
-    commitTraitState(traitState, at);
-    setItemInstances(state.itemInstances ?? []);
-    setItemEffects(itemEffects.ledger);
-    setModifierCopies(itemEffects.modifiers);
-    setBodies(openedBodies);
-    resetEntityStats(openedStats);
+    writeOpeningSlices(playStore, openingSlices(fold));
   };
 
 
@@ -1207,20 +1198,6 @@ export const GameViewerView = ({
     void sendGameAction(action, options);
   }, [pendingTurnNonce, sendGameAction]);
 
-  const commitTraitState = useCallback(
-    (committed: TraitRuntimeState, at: PlayReads = readsNow()) => {
-      const next = withOwnedRecorded(committed, at.recordOwned);
-      // Runtime-only: the authored world (GameData.stats) is never mutated by play.
-      setGlobalStats(next.stats);
-      setGlobalTraits(next.traits);
-      setDisabledTraitIds(next.disabledTraitIds);
-      setAppliedTraitValues(next.appliedValues);
-      setCascadeOffTraitIds(next.cascadeOffTraitIds ?? {});
-      setOwnedTraits(next.ownedTraits ?? {});
-      setEntityStats(next.entityStats ?? {});
-    },
-    [readsNow, setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats],
-  );
   // The writes of runs that ended while a turn ran land once it ends: its stream and commit rewrite its message.
   useStoreWatch(() => [playStore.get('isWaitingForAI'), playStore.get('fullMessageHistory')], () => {
     if (playStore.get('isWaitingForAI') || abortControllerRef.current || !playStore.get('heldWrites')) return;
@@ -1686,17 +1663,11 @@ export const GameViewerView = ({
       for (const { trait, ownerId } of opening.startingTraits) {
         for (const line of startingTraitLog([trait], (t) => resolveTraitText(t, t.name, ownerEntity(ownerId)))) addLogEntry(line);
       }
-      commitTraitState(opening.traitState, at);
-      setItemInstances(opening.state.itemInstances ?? []);
+      writeOpeningSlices(playStore, openingSlices(opening));
       setSeededOwnerIds(openingSeededOwners([...authoredEntities, ...seedLibrary], initialPersona?.ref ?? { source: 'none' }));
       setPlayedLibraryPersonaIds(withPlayedLibraryPersonas([], initialPersona?.ref));
-      setItemEffects(opening.itemEffects.ledger);
-      setModifierCopies(opening.itemEffects.modifiers);
-      setBodies(opening.bodies);
       setRuntimeItems([]);
       for (const line of opening.itemEffects.log) addLogEntry(resolvePH(line));
-      // The seeded entity stats are also the baseline their first changes read from.
-      resetEntityStats(opening.entityStats);
       // A new game starts with no entity picked in the stat panel or the entity view.
       setSelectedEntityId(undefined);
 
@@ -1802,7 +1773,7 @@ export const GameViewerView = ({
       applyResolvedStart(drawn.opening, worldOverview, { setStartHour, setWeather, setStartWeatherSet });
       clearWeatherChange();
       // Placement picked this Opening under the world defaults; the traits settle again under its own start.
-      settleStartUnder(drawn, at);
+      settleStartUnder(drawn);
       const openingText = resolveOpening(drawn.opening.text, {
         extraPins: openingPins, persona: drawnPersona, rolls: openingRolls, libraryAdditions: [...picked, ...libraryBooks], owner: drawnOwner,
       });
@@ -1823,7 +1794,6 @@ export const GameViewerView = ({
     setUniqueStates,
     setPlayerStartLocationId,
     setOpeningPlacement,
-    resetEntityStats,
     setSelectedEntityId,
     initialTraits,
     initialOwnedTraits,
@@ -1843,7 +1813,7 @@ export const GameViewerView = ({
     worldLoaded,
     worldOverview,
     authoredStats,
-    commitTraitState,
+    playStore,
     authoredEntities,
     changeLocation,
     addLogEntry,
