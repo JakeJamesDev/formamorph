@@ -90,7 +90,7 @@ import { useIsMobile } from '@/lib/useIsMobile';
 import { WhatsNewVersionButton } from '@/components/whatsNew/WhatsNewVersionButton';
 import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
-import { adoptCardVrm, importCharacterFile } from '@/lib/entityFile';
+import { importCharacterFile } from '@/lib/entityFile';
 import { hasGeneratedArt } from '@/lib/arrivalContent';
 import { withCarriedVrm } from '@/lib/entityVrmCarry';
 import { importedDefaultPersona, isJsonFile, isStPersonaBackupFile, readStPersonaFiles, stPersonaReport } from '@/lib/stPersonaImport';
@@ -98,11 +98,10 @@ import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { useWorldExport } from '@/lib/useWorldExport';
 import { IMAGE_CAPS, applyWorldOptimize, applyEntityImagesOptimize, countWorldImages } from '@/lib/imageOptim';
 import { embeddedImageFiles } from '@/lib/entityImages';
-import { entityPicture } from '@/lib/entityLook';
 import { withOptimizeProgress } from '@/lib/optimizeProgress';
 import { remoteWorldImages } from '@/lib/embedRemoteImages';
 import { warmCachedImages } from '@/lib/remoteImageCache';
-import { filesFrom, importReportToast, storageCause, worldFileCause, type SkippedImport, type StoredImport } from '@/lib/importFiles';
+import { filesFrom, importReportToast, keptCause, storageCause, worldFileCause, type SkippedImport, type StoredImport } from '@/lib/importFiles';
 import { mergeImportReports, type ImportReport } from '@/lib/importReport';
 import { dictionaryFileCause, writtenCause } from '@/lib/writtenImportError';
 import { WorldDetailsColumn, DateTimeText, type WorldRecord } from "@/components/WorldDetails";
@@ -148,6 +147,7 @@ import { isStaff } from "@/lib/roles";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BundledContentChoice } from "@/components/BundledContentChoice";
 import { hasComponentLinks, readComponentFileLinks, type ComponentFileLinks } from "@/lib/componentFileLinks";
+import { startBatchArrival } from '@/lib/batchArrival';
 import { useComponentFileImport } from "@/lib/useComponentFileImport";
 import { resolveImportedWorld } from "@/lib/worldBundleRun";
 import {
@@ -710,7 +710,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     void (kind === 'dictionary' ? refreshDictionaries() : refreshEntities());
   }, [refreshDictionaries, refreshEntities]);
   const {
-    reviewFile: reviewComponentFile, storeFile: storeComponentFile, dialogs: componentImportDialogs,
+    reviewFile: reviewComponentFile, dialogs: componentImportDialogs,
   } = useComponentFileImport({
     onFindWorld: findAssociatedWorld,
     onImported: componentImported,
@@ -727,18 +727,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       await reviewComponentFile('entity', sample.devImportContent(), links);
     });
   }, [devRoute, firstImportSight, reviewComponentFile]);
-
-  // The one store step for an imported book, from a bare dictionary file or a character card.
-  const storeImportedDictionary = async (book: Dictionary, links: ComponentFileLinks, libraryDetails?: { author?: string }) => {
-    // A file naming a listing refreshes the copy the player already holds, rather than adding a second row.
-    if (links.source?.sourceId) {
-      await storeComponentFile('dictionary', book, links, libraryDetails);
-      return;
-    }
-    const now = new Date().toISOString();
-    await DictionaryStorageService.storeDictionary({ id: book.id, name: book.name, createdAt: now, lastAccessed: now, data: book, libraryDetails });
-    setDictionaries(prev => [...prev, { id: book.id, name: book.name, entryCount: book.entries.length, createdAt: now, lastAccessed: now, author: libraryDetails?.author, libraryDetails }]);
-  };
 
   // Import one or more world `.json` files into the library. Bad files are skipped; a single combined
   // Optimize/Downscale prompt covers all of them. A single-file import still opens the world's details.
@@ -814,6 +802,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     if (!files.length) return;
     const parsed: { book: Dictionary; report: ImportReport; links: ComponentFileLinks; libraryDetails?: { author?: string }; fileName: string }[] = [];
     let ok = 0;
+    let already = 0;
     const skipped: SkippedImport[] = [];
     const reports: StoredImport[] = [];
     for (const file of files) {
@@ -834,9 +823,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       return;
     }
 
+    const bring = startBatchArrival();
     for (const { book, report, links, libraryDetails, fileName } of parsed) {
       try {
-        await storeImportedDictionary(book, links, libraryDetails);
+        const outcome = await bring({ kind: 'dictionary', content: book, links, libraryDetails });
+        if (outcome.status === 'kept') { skipped.push({ fileName, cause: keptCause(outcome.reason) }); continue; }
+        if (outcome.status === 'same') { already++; continue; }
         ok++;
         reports.push({ fileName, report });
       } catch (error) {
@@ -845,7 +837,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       }
     }
     await refreshDictionaries();
-    if (ok || skipped.length) importReportToast(ok, skipped, 'dictionary', 0, reports);
+    if (ok || already || skipped.length) importReportToast(ok, skipped, 'dictionary', 0, reports, already);
   };
 
   // Import one or more character images (our WebP cards or SillyTavern PNGs) into the library. One combined
@@ -887,26 +879,22 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
     if (parsed.length) {
       const mode = await promptImagesBatch(parsed.flatMap((p) => embeddedImageFiles(p.entity)), IMAGE_CAPS.entity);
-      const now = new Date().toISOString();
       let stored = 0;
+      let already = 0;
+      const bring = startBatchArrival();
       const total = mode === 'off' ? 0 : parsed.reduce((n, p) => n + embeddedImageFiles(p.entity).length, 0);
       const storeAll = async (tick: (done: number) => void) => {
         let done = 0;
-        for (const { entity, vrm, book, links, libraryDetails, fileName, report, bookReport } of parsed) {
+        for (const { entity, vrm, book, links, libraryDetails, fileName, report, bookReport, openingIds } of parsed) {
           let cardReport = report;
           // Guarded per card: a portrait can blow the storage quota mid-batch, and that must not drop the rest.
           try {
-            const sized = await applyEntityImagesOptimize(entity, mode, () => tick(++done));
-            const record = vrm ? await adoptCardVrm(sized, vrm) : sized;
-            // A card naming a listing goes through the same store a reviewed one does, so a batch import
-            // refreshes the copy the player already holds rather than adding a second row of one name.
-            if (links.source?.sourceId) {
-              await storeComponentFile('entity', record, links, libraryDetails);
-              await refreshEntities();
-            } else {
-              await EntityStorageService.storeEntity({ id: record.id, name: record.name, createdAt: now, lastAccessed: now, data: record, libraryDetails });
-              setEntities(prev => [...prev, { id: record.id, name: record.name, image: entityPicture(record), createdAt: now, lastAccessed: now, tags: libraryDetails?.tags ?? record.tags, author: libraryDetails?.author, libraryDetails }]);
-            }
+            const outcome = await bring({
+              kind: 'entity', content: { ...entity, ...vrm } as typeof entity, links, libraryDetails, openingIds,
+              resize: (record) => applyEntityImagesOptimize(record, mode, () => tick(++done)),
+            });
+            if (outcome.status === 'kept') { skipped.push({ fileName, cause: keptCause(outcome.reason) }); continue; }
+            if (outcome.status === 'same') { already++; continue; }
             stored++;
           } catch (error) {
             console.error('Error storing character:', entity.name, error);
@@ -916,7 +904,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           if (book) {
             // The card's creator is its book's author too. A failed book is skipped; the card still landed.
             try {
-              await storeImportedDictionary(book, {}, libraryDetails?.author ? { author: libraryDetails.author } : undefined);
+              await bring({ kind: 'dictionary', content: book, links: {}, libraryDetails: libraryDetails?.author ? { author: libraryDetails.author } : undefined });
               lorebooks++;
               cardReport = mergeImportReports(cardReport, bookReport);
             } catch (error) {
@@ -929,7 +917,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       };
       if (total) await withOptimizeProgress(total, storeAll);
       else await storeAll(() => {});
-      importReportToast(stored, skipped, 'entity', lorebooks, reports);
+      await refreshEntities();
+      if (lorebooks) await refreshDictionaries();
+      importReportToast(stored, skipped, 'entity', lorebooks, reports, already);
     } else if (skipped.length) {
       importReportToast(0, skipped, 'entity');
     }

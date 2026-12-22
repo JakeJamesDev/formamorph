@@ -12,7 +12,7 @@ import { buildEntityCardData, importCharacterFile, parseEntityCardData } from '.
 import { embedEntityCard } from './entityCard';
 import { entityPublishPayload, worldPublishPayload } from './publishPayload';
 import { PUBLISH_LIMITS } from './publishLimits';
-import { saveDownloadToLibrary } from './librarySources';
+import { startBatchArrival } from './batchArrival';
 import { commitArrival, judgeArrival, type OpenArrival } from './libraryArrival';
 import { withCarriedVrm } from './entityVrmCarry';
 import type { Entity, MediaAsset, World } from '@/types';
@@ -207,11 +207,12 @@ describe('character card import', () => {
     await clearLibrary();
 
     const { entity } = await importCharacterFile(card);
-    const installed = await saveDownloadToLibrary('entity', entity, { sourceId: 'listing-1', name: 'Wren' });
+    await startBatchArrival()({ kind: 'entity', content: entity, links: { source: { sourceId: 'listing-1', sourceName: 'Wren' } } });
+    const [installed] = await EntityStorageService.getEntityMetadata();
 
     const ids = await libraryIds();
     expect(ids).toHaveLength(1);
-    expect((await EntityStorageService.getEntityData(installed.libraryId)).vrmPick).toEqual({ kind: 'library', id: ids[0] });
+    expect((await EntityStorageService.getEntityData(installed.id)).vrmPick).toEqual({ kind: 'library', id: ids[0] });
   });
 
   it('ignores an Avatar file that is not embedded, and fetches nothing', async () => {

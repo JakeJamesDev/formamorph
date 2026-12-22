@@ -260,7 +260,12 @@ When you import one file that names worlds or a source, a review opens first, ti
 
 A file that names no worlds says so, and the import adds it to your library only.
 
-If the file's source is already in your library, **Update Available** opens instead, with the file as the incoming revision. When you import several files at once, no review opens. Each file is added to your library as it is.
+If the file's source is already in your library, **Update Available** opens instead, with the file as the incoming revision. When you import several files at once, no review opens and nothing asks:
+
+- A file that matches no library item is added.
+- A file with the same content as your copy changes nothing but its credits. The summary counts it as already in your library.
+- A file with other content replaces a copy you have not changed.
+- A copy with changes, or your own item, stays. The summary names the file and the reason. Import that file alone to replace your copy.
 
 ## Repairs
 <!-- keywords: greyed out buttons, world locked, blocked from starting, verify links online, taken down by author, erased from my library, swap in replacement, reuploaded item -->

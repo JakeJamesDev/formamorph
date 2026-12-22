@@ -13,8 +13,7 @@ import { commitArrival, judgeArrival, type Arrival } from '@/lib/libraryArrival'
 import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
-import { saveCopyToLibrary, saveDownloadToLibrary, type LibraryKind } from '@/lib/librarySources';
-import { carriedPlaceholders } from '@/lib/placeholderHomes';
+import type { LibraryKind } from '@/lib/librarySources';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
 import {
   planConnections, suggestedChoices,
@@ -135,36 +134,6 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     setPending({ arrival, rows: associationRows(links.associations ?? [], worlds) });
   }, [onImported, reviewImportedFile]);
 
-  /**
-   * Put one file's content in the library.
-   *
-   * A file that names a listing lands as a copy of that listing, so a later check can tell it is behind
-   * and a second import of the same listing refreshes the copy rather than leaving two rows of one name.
-   * One with no listing behind it is simply the player's own item.
-   *
-   * @param kind - Which library the file belongs to
-   * @param content - The file's content
-   * @param links - What the file says about where it came from
-   * @returns The library item, as the copies that follow it name it
-   */
-  const storeFile = useCallback(async (
-    kind: LibraryKind, content: LinkableContent, links: ComponentFileLinks, libraryDetails?: LibraryDetails,
-  ): Promise<LibrarySource> => {
-    const listing = links.source?.sourceId;
-    if (!listing) return saveCopyToLibrary(content, carriedPlaceholders(content), [], libraryDetails);
-    const installed = await saveDownloadToLibrary(kind, content, {
-      sourceId: listing,
-      ...(links.source?.sourceName ? { name: links.source.sourceName } : {}),
-    }, libraryDetails);
-    return {
-      id: installed.libraryId,
-      name: installed.name,
-      revision: installed.revision,
-      owned: false,
-      sourceId: installed.sourceId,
-    };
-  }, []);
-
   /** Give each world a copy of the stored content, linked to its library item. */
   const placeIn = useCallback(async (worlds: PendingWorld[], content: LinkableContent, source: LibrarySource) => {
     if (!worlds.length) return;
@@ -250,5 +219,5 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     </>
   );
 
-  return { reviewFile, storeFile, dialogs };
+  return { reviewFile, dialogs };
 }

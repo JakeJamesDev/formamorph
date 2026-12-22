@@ -133,6 +133,13 @@
     },
     "lorebooks_one": "{{count, number}} lorebook",
     "lorebooks_other": "{{count, number}} lorebooks",
+    "alreadyInLibrary_one": "{{count, number}} already in your library.",
+    "alreadyInLibrary_other": "{{count, number}} already in your library.",
+    "kept": {
+      "changes": "Your library copy has changes. Import this file alone to replace it.",
+      "repeat": "This import already added another version of it.",
+      "locked": "Your library copy needs a newer version of Formamorph."
+    },
     "couldNotImport": "Couldn't import {{fileName}}.",
     "partsNotImported": "Parts of {{fileName}} didn't import: {{parts}}.",
     "partsNotImportedFiles": "Parts of {{files, number}} files didn't import.",

@@ -1,8 +1,5 @@
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
-import { splitLibraryContent } from './contentAuthor';
-import { NewerContentError, assertReadable } from './contentFormat';
-import { withoutStamp } from './contentStamp';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
 import { buildEntityCardData } from '@/lib/entityFile';
 import type { TraitWorld } from '@/lib/portableTraits';
@@ -10,13 +7,11 @@ import {
   libraryOwned, libraryRevision, withoutWorldFields,
   type LibrarySource, type LinkableContent,
 } from '@/lib/linkedContent';
-import type { InstalledSource } from '@/lib/worldDependencies';
 import AuthService from '@/services/AuthService';
 import type { GuardedRecord, WriteGuard } from '@/services/LibraryStore';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import { withLibraryPick } from '@/lib/libraryVrm';
-import { adoptListingVrm } from '@/lib/entityVrmCarry';
 import { namedPlacesOf } from '@/lib/entityPlaces';
 import type {
   CommunityLink, ContentLocationRef, Dictionary, DictionaryMetadata, Entity, EntityMetadata, LibraryDetails, GameLocation,
@@ -243,61 +238,6 @@ export interface DownloadedListing {
 
 /** A Community Creations listing as the origin of arriving content. */
 export type ListingOrigin = { kind: 'listing' } & DownloadedListing;
-
-/**
- * Store a file that names a listing as a library item that follows it. Downloads go through `libraryArrival`.
- *
- * One local copy per listing: a second import refreshes the copy the
- * player already has rather than leaving them two rows with the same name. The copy takes its own record
- * id, never the content's — a listing forked from the same ancestor as a local original carries that id
- * too, and writing there would silently replace a different item.
- *
- * @param kind - Which library the component belongs in
- * @param content - The file's content
- * @param listing - Where it came from
- * @returns The library item, with the revision a world copy following it holds against
- */
-export async function saveDownloadToLibrary(
-  kind: LibraryKind, content: LinkableContent, listing: DownloadedListing,
-  libraryDetails?: LibraryDetails,
-): Promise<InstalledSource> {
-  // A file's content is untyped JSON; the gate has refused any shape this app cannot read.
-  const readable = withoutStamp(assertReadable(kind, content)) as unknown as LinkableContent;
-  const held = (await LIBRARIES[kind].list()).find((record) => record.sourceId === listing.sourceId);
-  // An edited copy is kept exactly as it is, and the world's copy follows it. Replacing it here would
-  // discard the player's own work with no warning; taking the source's version is an update review.
-  // An edited copy this app cannot read holds edits from a newer app, so it is neither replaced nor followed (Q54).
-  if (held?.dirty && held.lockedFormat !== undefined) throw new NewerContentError(kind, held.lockedFormat);
-  if (held?.dirty) {
-    return { sourceId: listing.sourceId, libraryId: held.id, name: held.name, revision: libraryRevision(held) };
-  }
-  const id = held?.id ?? randomUUID();
-  const now = new Date().toISOString();
-  const shared = splitLibraryContent(await adoptListingVrm(kind, readable), listing.authorName);
-  const data = { ...shared.content, id };
-  const name = data.name?.trim() || listing.name?.trim() || i18n.t(($) => $.game.librarySources.untitled);
-  await LIBRARIES[kind].store({
-    id,
-    name,
-    createdAt: held?.createdAt ?? now,
-    data: { ...data, name },
-    libraryDetails: libraryDetails ? { ...held?.libraryDetails, ...libraryDetails } : shared.libraryDetails,
-    sourceId: listing.sourceId,
-    downloadedAt: now,
-    dirty: false,
-    ...(listing.sourceUpdatedAt ? { sourceUpdatedAt: listing.sourceUpdatedAt } : {}),
-    ...(listing.authorId ? { sourceAuthorId: listing.authorId } : {}),
-    ...(listing.authorName ? { sourceAuthorName: listing.authorName } : {}),
-  });
-  return {
-    sourceId: listing.sourceId,
-    libraryId: id,
-    name,
-    // Read the way a later library read computes it, so the copy that follows this item is not reported
-    // behind the moment it arrives. `editedAt` is sticky across a store and still wins.
-    revision: libraryRevision({ editedAt: held?.editedAt, downloadedAt: now, createdAt: now }),
-  };
-}
 
 /**
  * Record that a library item now has a listing of its own.

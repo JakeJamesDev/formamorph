@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ChangeEvent, ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { getErrorDetailsState } from './errorDetails';
-import { filesFrom, importPackFile, importReportToast, importSummaryToast, storageCause } from './importFiles';
+import { filesFrom, importPackFile, importReportToast, importSummaryToast, keptCause, storageCause } from './importFiles';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
@@ -150,6 +150,38 @@ describe('importReportToast', () => {
     expect(lines).toEqual(['Imported 0 dictionaries (2 skipped).']);
     expect(entry?.details).toMatch(/^a\.json\nBad file\.\nError: raw parser text/);
     expect(entry?.details).toMatch(/\n\nb\.json\nFull\.\nError: raw storage text/);
+  });
+});
+
+describe('importReportToast with files already in the library', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const lines = (toasted: typeof toast.warning) => {
+    const view = render(vi.mocked(toasted).mock.calls[0][0] as ReactElement);
+    const text = [...view.container.querySelectorAll('span')].map((line) => line.textContent);
+    view.unmount();
+    return text;
+  };
+  const kept = { fileName: 'b.webp', cause: keptCause('changes') };
+
+  it('says only that, as a success, when nothing was stored', () => {
+    importReportToast(0, [], 'entity', 0, [], 2);
+    expect(toast.success).toHaveBeenCalledWith('2 already in your library.');
+  });
+
+  it('follows the stored count', () => {
+    importReportToast(3, [], 'entity', 0, [], 1);
+    expect(toast.success).toHaveBeenCalledWith('Imported 3 entities. 1 already in your library.');
+  });
+
+  it('warns for a kept file though nothing was stored', () => {
+    importReportToast(0, [kept], 'entity', 0, [], 1);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(lines(toast.warning)).toEqual(['1 already in your library.', "Couldn't import b.webp.", kept.cause]);
+  });
+
+  it('keeps the skip count when several files were skipped', () => {
+    importReportToast(0, [kept, kept], 'entity', 0, [], 1);
+    expect(lines(toast.warning)).toEqual(['Imported 0 entities (2 skipped).', '1 already in your library.']);
   });
 });
 

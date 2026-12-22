@@ -4,6 +4,7 @@ import { act, renderHook, render, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useComponentFileImport } from './useComponentFileImport';
+import { startBatchArrival } from './batchArrival';
 import ModelStorageService from '@/services/ModelStorageService';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import { blobToDataUrl } from './imageSource';
@@ -31,14 +32,13 @@ const found: string[] = [];
 
 /** A host that reviews one file as soon as it mounts, the way the main menu does after reading it. */
 function Harness({ content, links, kind = 'entity' }: { content: LinkableContent; links: ComponentFileLinks; kind?: LibraryKind }) {
-  const { reviewFile, storeFile, dialogs } = useComponentFileImport({
+  const { reviewFile, dialogs } = useComponentFileImport({
     onFindWorld: (listingId) => found.push(listingId),
     onImported: () => {},
   });
   return (
     <>
       <button onClick={() => { void reviewFile(kind, content, links); }}>Review</button>
-      <button onClick={() => { void storeFile('entity', content, links); }}>Store</button>
       {dialogs}
     </>
   );
@@ -66,18 +66,11 @@ async function open(links: ComponentFileLinks, content: LinkableContent = card, 
 }
 
 describe('useComponentFileImport', () => {
-  it.each([false, true])('retains file credit when storing a component (linked: %s)', async (linked) => {
-    const { result } = renderHook(() => useComponentFileImport({ onFindWorld: vi.fn(), onImported: vi.fn() }));
-    const links = linked ? { source: { sourceId: 'credit-listing' } } : {};
-    const source = await result.current.storeFile('entity', card, links, { author: 'River Quill' });
-    expect((await EntityStorageService.getEntityMetadata()).find((row) => row.id === source.id)?.author).toBe('River Quill');
-    expect(await EntityStorageService.getEntityData(source.id)).not.toHaveProperty('author');
-  });
-
   it('updates a changed credit even when a linked file has identical entity content', async () => {
     const { result } = renderHook(() => useComponentFileImport({ onFindWorld: vi.fn(), onImported: vi.fn() }));
     const links = { source: { sourceId: 'credit-listing' } };
-    const source = await result.current.storeFile('entity', card, links, { author: 'River Quill', tags: ['Guide'] });
+    await startBatchArrival()({ kind: 'entity', content: card, links, libraryDetails: { author: 'River Quill', tags: ['Guide'] } });
+    const [source] = await EntityStorageService.getEntityMetadata();
     await act(async () => { await result.current.reviewFile('entity', card, links, { author: 'Fen Writer' }); });
     expect((await EntityStorageService.getEntityMetadata()).find((row) => row.id === source.id)?.author).toBe('Fen Writer');
     expect((await EntityStorageService.getEntityMetadata()).find((row) => row.id === source.id)?.tags).toEqual(['Guide']);
@@ -169,28 +162,6 @@ describe('useComponentFileImport', () => {
     } finally {
       online.mockRestore();
     }
-  });
-
-  it('stores a file naming a listing as one copy of it, however many times it is imported', async () => {
-    // The batch import path, which reviews nothing: two files of one listing must leave one library row.
-    render(<Harness content={card} links={{ source: { sourceId: 'listing-e', sourceName: 'Wren' } }} />);
-    const store = screen.getByRole('button', { name: 'Store' });
-
-    await userEvent.click(store);
-    await waitFor(async () => expect(await libraryItems('entity')).toHaveLength(1));
-    await userEvent.click(store);
-
-    await waitFor(async () => expect(await libraryItems('entity')).toHaveLength(1));
-    expect((await libraryItems('entity'))[0].sourceId).toBe('listing-e');
-  });
-
-  it('stores a file naming no listing as the player\'s own item', async () => {
-    render(<Harness content={card} links={{}} />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Store' }));
-
-    await waitFor(async () => expect(await libraryItems('entity')).toHaveLength(1));
-    expect((await libraryItems('entity'))[0].sourceId).toBeUndefined();
   });
 
   it('opens the update review when the file\'s source is already in the library', async () => {
