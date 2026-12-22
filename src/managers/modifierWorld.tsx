@@ -3,16 +3,18 @@ import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import { labelPlaceholders } from '@/lib/placementLetters';
+import { skillsInTabOrder } from '@/lib/skillGroupTree';
 import { resolvedEntityStats } from '@/lib/statLinks';
-import type { Body, Effect, Stat, Trait } from '@/types';
+import type { Body, Effect, Skill, Stat, Trait } from '@/types';
 
-/** What Modifier rows pick from: each entity's own stats, the rule source's trait owners, the Effects in tab order
- *  and the Bodies. `label` letters a name's chips; `traitLabel` letters by the rule source's placeholders. */
+/** What Modifier rows pick from: each entity's own stats, the rule source's trait owners, the Effects and
+ *  Skills in tab order, and the Bodies. `label` letters a name's chips; `traitLabel` letters by the rule source's placeholders. */
 export interface ModifierWorld {
   statOwners: readonly { id: string; name: string; stats: readonly Stat[] }[];
   traitOwners: readonly { id: string; name: string; traits: readonly Trait[] }[];
   effects: readonly Effect[];
   bodies: readonly Body[];
+  skills: readonly Skill[];
   label: (name: string) => string;
   traitLabel: (name: string) => string;
 }
@@ -31,6 +33,8 @@ export function useModifierWorld(): ModifierWorld {
   const effects = data?.effects;
   const effectGroups = data?.effectGroups;
   const bodies = data?.bodies;
+  const skills = data?.skills;
+  const skillGroups = data?.skillGroups;
   const placeholders = data?.placeholders;
   return useMemo(() => {
     if (fixed) return fixed;
@@ -46,8 +50,9 @@ export function useModifierWorld(): ModifierWorld {
       traitOwners: source?.gateInput.owners ?? [],
       effects: effects && effectGroups ? effectsInTabOrder(effectGroups, effects) : [],
       bodies: bodies ?? [],
+      skills: skills && skillGroups ? skillsInTabOrder(skillGroups, skills) : [],
       label: (name: string) => (placeholders ? labelPlaceholders(name, placeholders) : name),
       traitLabel: (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name),
     };
-  }, [fixed, stats, statGroups, entities, source, effects, effectGroups, bodies, placeholders]);
+  }, [fixed, stats, statGroups, entities, source, effects, effectGroups, bodies, skills, skillGroups, placeholders]);
 }

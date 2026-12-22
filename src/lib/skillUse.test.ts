@@ -41,7 +41,8 @@ function playOf(over: Partial<SkillPlay> = {}): SkillPlay {
   const entityStats = over.entityStats ?? HERO_STATS;
   return {
     skills: [], persona: { source: 'world', entityId: 'hero' }, entities: ['hero', 'wren', 'bram', 'mara'].map((id) => ({ id })),
-    present: ['wren', 'bram'], entityStats, cooldowns: {}, now: 10, gates: gatesFor(entityStats), ...over,
+    present: ['wren', 'bram'], entityStats, cooldowns: {}, now: 10, gates: gatesFor(entityStats),
+    grants: { traits: scoped([]), instances: [], ledger: undefined, items: [], effects: [] }, ...over,
   };
 }
 

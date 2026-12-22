@@ -144,7 +144,7 @@ const EntityManager = ({
 
         {advanced && (
           <PanelTabContent value="traits" fill>
-            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} onOpenEffects={onOpenEffects} />
+            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} onOpenEffects={onOpenEffects} onOpenSkills={onOpenSkills} />
           </PanelTabContent>
         )}
 

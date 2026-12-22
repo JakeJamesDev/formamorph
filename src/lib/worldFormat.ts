@@ -203,6 +203,8 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
     signals: [
       { name: 'Skills', test: (s) => someObject(s, (o, key) => key === '' && nonEmpty(o.skills)) },
       { name: 'entity Skills', test: (s) => someObject(s, (o, key) => key === 'entities' && nonEmpty(o.skills)) },
+      // A row's array is `modifiers`, or a side of a Link's override; only a Grant Skill row holds this pair.
+      { name: 'Grant Skill Rows', test: (s) => someObject(s, (o) => o.kind === 'skill' && typeof o.skillId === 'string') },
     ],
   },
 ];

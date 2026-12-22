@@ -45,6 +45,10 @@
     { "format": 15, "signal": "Option Modifier Rows", "world": { "worldOverview": { "name": "W" }, "options": [{ "id": "o", "name": "O", "type": "boolean", "default": false, "offModifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } },
     { "format": 15, "signal": "stat Enabled gate", "world": { "worldOverview": { "name": "W" }, "stats": [{ "id": "s", "name": "S", "enabledWhen": [{ "all": [{ "kind": "time", "dayparts": ["night"] }] }] }] } },
     { "format": 16, "signal": "Skills", "world": { "worldOverview": { "name": "W" }, "skills": [{ "id": "k", "name": "K", "description": "", "target": "one", "rows": [] }] } },
-    { "format": 16, "signal": "entity Skills", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "Wren", "skills": ["k"] }] } }
+    { "format": 16, "signal": "entity Skills", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "Wren", "skills": ["k"] }] } },
+    { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } },
+    { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "modifiers": [{ "id": "a", "when": "owned", "kind": "skill", "skillId": "k" }] }] } },
+    { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "effects": [{ "id": "e", "name": "E", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } },
+    { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "E", "traitLinks": [{ "id": "l", "originalId": "t", "kind": "trait", "originalName": "T", "groupId": null, "overrides": { "t": { "modifiers": { "value": [{ "id": "a", "kind": "skill", "skillId": "k" }], "blueprint": [] } } } }] }] } }
   ]
 }

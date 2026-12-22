@@ -4,7 +4,7 @@ import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import type { ItemModifierRow, PlainRowDuration } from '@/types';
 import { variantText, type VariantTables } from './fieldTable';
 import type { PageContext } from './pageContext';
-import { actsOnce, bodyWord, effectWord, powerWord, spanWord, traitWord } from './modifierText';
+import { actsOnce, bodyWord, effectWord, powerWord, skillWord, spanWord, traitWord } from './modifierText';
 import { signed } from './pageText';
 import { skip } from './skips';
 
@@ -51,6 +51,7 @@ const ITEM_MODIFIER_FIELDS: VariantTables<ItemModifierRow> = {
     pick: bodyWord,
     duration: span,
   },
+  skill: { id: ID, when, kind: { in: 'skillId' }, skillId: skillWord },
 };
 
 /** One row: "While Equipped: Max Health +30". */

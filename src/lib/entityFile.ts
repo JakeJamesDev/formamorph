@@ -385,6 +385,7 @@ const rowFacets: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies
 const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] => {
   if (!isRecord(c) || typeof c.id !== 'string') return [];
   if (c.kind === 'trait') return typeof c.traitId === 'string' ? [{ id: c.id, kind: 'trait', traitId: c.traitId }] : [];
+  if (c.kind === 'skill') return typeof c.skillId === 'string' ? [{ id: c.id, kind: 'skill', skillId: c.skillId }] : [];
   if (c.kind === 'effect') {
     if (typeof c.effectId !== 'string') return [];
     return [{ id: c.id, kind: 'effect', effectId: c.effectId, ...(typeof c.power === 'number' && c.power > 0 && { power: c.power }) }];

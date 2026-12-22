@@ -115,4 +115,12 @@ describe('recording owned trait rows', () => {
     expect(ash.traits.map((t) => t.modifiers)).toEqual([[row(1)], [row(7)], [row(9)]]);
     expect(withRecordedModifiers(trees, { ash: { chosen: [] } })).toBe(trees);
   });
+
+  it('keeps a Grant Skill row out of the record, and reads it from the tree', () => {
+    const grant = (skillId: string): TraitRow => ({ id: skillId, kind: 'skill', skillId });
+    const tree = (...rows: TraitRow[]) => [{ id: 'ash', traits: [{ id: 'mage', name: 'Mage', modifiers: rows }] }];
+    const states = recordOwnedModifiers<OwnedTraitStates>({ ash: { chosen: ['mage'] } }, tree(row(5), grant('fireball')));
+    expect(states.ash.modifiers).toEqual({ mage: [row(5)] });
+    expect(withRecordedModifiers(tree(row(9), grant('frost')), states)[0].traits[0].modifiers).toEqual([row(5), grant('frost')]);
+  });
 });

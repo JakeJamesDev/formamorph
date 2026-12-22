@@ -74,7 +74,7 @@ Select a trait to open its panel.
 |---|---|---|
 | **Details** | **Name** and the two descriptions | Simple and Advanced |
 | **Availability** | **Mode**, **Starts**, **In Game** and [**Requires**](#requirements) | Simple and Advanced |
-| **Modifiers** | [Stat](#stat-changes), [trait and Effect](#trait-and-effect-rows) and [**Body**](#body) rows | Simple and Advanced |
+| **Modifiers** | [Stat](#stat-changes), [trait, Effect and Skill](#trait-effect-and-skill-rows) and [**Body**](#body) rows | Simple and Advanced |
 | **Appearance** | [**Sliders**](#sliders) and [**Colors**](#colors) | Simple and Advanced |
 | **Pins** | **Placeholder Pins** | Advanced only |
 | **Scripts** | [Scripts](#scripts) | Advanced only |
@@ -126,7 +126,7 @@ Use a **Hidden** trait for a secret bonus or a hidden nature. It can carry stat 
 
 The **Modifiers** tab lists what the trait does as sentences, such as *Modify Vigor by +2.* Each underlined part opens its own editor. [Item rows](World-Editor-Items#modifiers) read the same way, with a When first.
 
-To add a row, select **Add a modifier…** at the end of the list, then pick **Add Stat**, **Add Trait**, **Add Effect** or **Add Body**.
+To add a row, select **Add a modifier…** at the end of the list, then pick **Add Stat**, **Add Trait**, **Add Effect**, **Add Body** or **Add Skill**.
 
 A stat row changes one stat while the trait is active. It has a stat, the part to change, and a number. A part other than **Value** shows after the stat's name, as in *Modify Vigor Max by +5.* The number's editor also picks the part.
 
@@ -145,17 +145,18 @@ Min and Max follow different rules on purpose. A trait can put the Max anywhere.
 
 On an entity's trait, the rows change that entity's own stats. The stat list shows its stats, then a **Global** group with the global stats. See [Entity Traits and Stats](#entity-traits-and-stats).
 
-## Trait and Effect Rows
-<!-- keywords: trait gives trait, grant trait, trait applies effect, aura, curse holds effect, linked traits -->
+## Trait, Effect and Skill Rows
+<!-- keywords: trait gives trait, grant trait, trait applies effect, aura, curse holds effect, linked traits, trait gives skill, class skill -->
 
-The list also takes two more kinds of row:
+The list also takes these kinds of row:
 
 | Pick | The row | While the trait is active |
 |---|---|---|
 | **Add Trait** | *Give Brave* | The owner has that trait too. |
 | **Add Effect** | *Apply Poison at full power* | The owner has that Effect. The power multiplies its stat amounts. |
+| **Add Skill** | *Give Fireball* | The owner has that [Skill](World-Editor-Skills) too. |
 
-Both end when the trait ends, unless something else still gives them, such as an item or another trait.
+Each ends when the trait ends, unless something else still gives them, such as an item or another trait.
 
 - An Effect from a trait has no time limit. It lasts exactly as long as the trait, like one from an equipped item.
 - A trait that another trait gives can have its own trait rows, so one trait can bring a chain of others.

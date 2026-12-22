@@ -18,6 +18,7 @@ import { backfillGameStateEntityStats, entityStatDeltas, withoutEntityCodeBounds
 import { storyMinute } from './gameClock';
 import { migrateGlobalFields, savedCascadeOff } from './globalSaveFields';
 import { hasAnyGate } from './inPlayGates';
+import { withoutTraitGrants } from './grantRows';
 import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from './inventory';
 import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
@@ -145,7 +146,7 @@ const isSetValue = (value: unknown) => value !== undefined;
 
 const SNAPSHOT_FIELDS: readonly SnapshotField[] = [
   savedFromLive('globalStats'),
-  saved('globalTraits'),
+  { ...saved('globalTraits'), save: (s) => ({ globalTraits: withoutTraitGrants(s.globalTraits) }) },
   savedWhenSet('disabledTraitIds'),
   {
     slices: ['cascadeOffTraitIds'],

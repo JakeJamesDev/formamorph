@@ -30,5 +30,6 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '2339f6a6ee842680', decision: 'additive', note: 'A World Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
   { hash: '216c06062f7560a8', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
   { hash: '0904af9747a30cbf', decision: 'format', format: 16, note: 'Skills: a world gains `skills` and `skillGroups`, and an entity gains its `skills` id list. An older reader would drop the authored Skills on its next save.' },
+  { hash: '8ee89f9d5e29df5e', decision: 'format', format: 16, note: 'Grant Skill: a trait, item or Effect row may be of kind `skill` with a `skillId`. An older reader drops one on an Effect and shows one on a trait or an item as an Apply Effect row.' },
 ];
 /* eslint-enable no-restricted-syntax */

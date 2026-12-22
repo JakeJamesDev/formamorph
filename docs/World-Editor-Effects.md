@@ -19,7 +19,7 @@ An item's *After use, modify…* sentence changes a stat permanently. An Effect 
 2. Type the Effect's name in the **Filter Effects** box.
 3. Select the **Add to Effects** icon button (+), then **Add Effect**.
 4. The new Effect opens in the panel. Set its **Duration** on the **Profile** tab.
-5. On the **Modifiers** tab, select **Add a modifier…** to add the stats it changes and the traits it gives.
+5. On the **Modifiers** tab, select **Add a modifier…** to add the stats it changes and the traits and Skills it gives.
 6. Select **Save**.
 
 - With the box empty, the new Effect is named "New Effect".
@@ -94,27 +94,28 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 ### Power
 <!-- keywords: power, strength, weak poison, strong poison, multiply, stronger dose, weaker dose -->
 
-Each dose has a power, 1 unless an item or a script sets another. Power multiplies every stat row: at power 2, "Strength +2" gives +4. Trait rows ignore it.
+Each dose has a power, 1 unless an item or a script sets another. Power multiplies every stat row: at power 2, "Strength +2" gives +4. Trait and Skill rows ignore it.
 
 - ⬆️ Under **Refresh** and **Extend**, an equal or higher power takes over the held Effect's power and time.
 - 🚫 A lower power is refused and changes nothing, so a weak dose never cuts a strong one short.
 - 📚 Under **Stack**, each copy keeps its own power.
 
 ## Modifiers
-<!-- keywords: effect modifiers, effect changes, effect stats, effect traits, stat rows, trait rows, value, min, max, regen, body row, curse body, transform -->
+<!-- keywords: effect modifiers, effect changes, effect stats, effect traits, stat rows, trait rows, skill row, value, min, max, regen, body row, curse body, transform -->
 <!-- route: worldEditorEffect.changes -->
 
 The **Modifiers** tab lists what the Effect does as sentences, in the order you add them. Select an underlined part to change it.
 
-To add a row, select **Add a modifier…**, then pick **Add Stat**, **Add Trait** or **Add Body**. An Effect has one Body row. **Add Body** shows when the world has a Body.
+To add a row, select **Add a modifier…**, then pick **Add Stat**, **Add Trait**, **Add Body** or **Add Skill**. An Effect has one Body row. **Add Body** shows when the world has a Body.
 
 | Row | Reads | What it does |
 |---|---|---|
 | 📈 **Stat** | *Modify Vigor by +5* | Changes a stat's **Value**, **Min**, **Max** or **Regen** by an amount |
 | 🧬 **Trait** | *Give Brave* | Gives a trait from the holder's own list |
 | 🐺 **Body** | *Set the Body to Wolf* | Sets the holder's Body |
+| 🪄 **Skill** | *Give Smite* | Gives a [Skill](World-Editor-Skills) |
 
-- ⏱️ A row has no time of its own. It lasts as long as the Effect, and an **Instant** Effect's rows stay for good.
+- ⏱️ A row has no time of its own. It lasts as long as the Effect, and an **Instant** Effect's rows stay for good. A Skill row is the exception: an **Instant** Effect gives no Skill.
 - ⏳ When the Effect ends, each row gives back exactly what it gave. A Body row hands the Body back to the one before it.
 - 🐺 A Body row ignores **Power**. When traits, items and Effects each set a Body, the newest one wins. Applying the Effect again makes it the newest. See [Body](World-Editor-Traits#body) on the Traits page.
 

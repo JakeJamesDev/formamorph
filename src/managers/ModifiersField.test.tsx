@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { bodyFixture } from '@/test/bodyFixture';
-import type { Effect, Stat, Trait, TraitRow } from '@/types';
+import type { Effect, Skill, Stat, Trait, TraitRow } from '@/types';
 import { MODIFIER_KINDS, type StatTokenOverride } from './ModifierSentence';
 import { ModifierWorldContext, type ModifierWorld } from './modifierWorld';
 import { ModifiersField } from './ModifiersField';
@@ -9,6 +9,7 @@ import { ModifiersField } from './ModifiersField';
 const brave = { id: 'brave', name: 'Brave' } as Trait;
 const howl = { id: 'howl', name: 'Howl' } as Trait;
 const poison = { id: 'poison', name: 'Poison' } as Effect;
+const spark = { id: 'spark', name: 'Spark' } as Skill;
 const wolf = bodyFixture({ id: 'wolf', name: 'Wolf', entries: [] });
 
 const WORLD: ModifierWorld = {
@@ -16,6 +17,7 @@ const WORLD: ModifierWorld = {
   traitOwners: [{ id: 'hero', name: 'Hero', traits: [brave] }, { id: 'pack', name: 'Pack', traits: [howl, brave] }],
   effects: [poison],
   bodies: [wolf],
+  skills: [spark],
   label: (name) => name,
   traitLabel: (name) => name,
 };
@@ -97,6 +99,16 @@ describe("a trait's Modifiers field", () => {
     expect(screen.getByRole('button', { name: /^Add Effect/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Effects' }));
     expect(onOpenEffects).toHaveBeenCalledOnce();
+  });
+
+  it('reads a Skill row by name, by its noun while blank, and as unknown when the world lacks it, and picks another', () => {
+    const grant = (id: string, skillId: string): TraitRow => ({ id, kind: 'skill', skillId });
+    const onChange = renderField([grant('a', 'spark'), grant('b', ''), grant('c', 'gone')]);
+    expect(sentences()).toEqual(['Give Spark.', 'Give a Skill.', 'Give Unknown Skill.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Skill: Unknown Skill' }));
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Skill' }), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Spark' }), { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith([grant('a', 'spark'), grant('b', ''), grant('c', 'spark')]);
   });
 
   it("lists only the owner's tree in the trait token on an entity's trait", () => {

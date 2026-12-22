@@ -4,7 +4,7 @@ import { remintScopedPlaceholders } from '@/lib/placeholderHomes';
 import { remapPlaceholderIds, remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isAlwaysOn } from '@/lib/traitEffects';
-import type { Item, ItemInstance, ItemRef, ItemTiming, ItemInstanceState, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
+import type { Item, ItemInstance, ItemRef, ItemTiming, ItemInstanceState, ItemModifierRow, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
 
 /** A new item with every list empty. With no name, the default name in the UI Language. */
 export const blankItem = (id: string, name?: string): Item =>
@@ -195,7 +195,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => !!value &
 const hasId = (value: unknown): value is { id: string } => isRecord(value) && typeof value.id === 'string';
 const listOf = <T>(value: unknown): T[] => (Array.isArray(value) ? value : []);
 
-/** A world file's items with every list present. Records without an id are dropped. */
+/** Whether an item can hold the row: a Grant Skill row lasts as long as its source, so only the Whens that hold take one. */
+export const itemHoldsRow = (kind: ItemModifierRow['kind'], when: ItemTiming | undefined): boolean =>
+  kind !== 'skill' || when === 'equipped' || when === 'owned';
+
+/** A world file's items with every list present, each without the rows it can't hold. Records without an id are dropped. */
 export function parseItems(raw: unknown): Item[] {
   return listOf<unknown>(raw).filter(hasId).map((value) => {
     // Hand-edited JSON: the guards above give the id, the spread keeps whatever else the record holds.
@@ -204,7 +208,7 @@ export function parseItems(raw: unknown): Item[] {
     return {
       ...item,
       name: typeof item.name === 'string' ? item.name : '',
-      modifiers: listOf(item.modifiers),
+      modifiers: listOf<ItemModifierRow>(item.modifiers).filter((row) => !isRecord(row) || itemHoldsRow(row.kind, row.when)),
       equipRequires: listOf(item.equipRequires),
       ...(rule && { slotRule: rule }),
     };

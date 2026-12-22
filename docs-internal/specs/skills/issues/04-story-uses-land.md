@@ -20,7 +20,7 @@ This ticket owns the Skill pass, the stored uses, the log lines and the stat-pas
 - [ ] A detected use lands with the outcome the narrator saw, with no second check of cost, cooldown or Condition. Two uses that overspend one stat both land and stop at its min.
 - [ ] A refused Skill, an unknown Skill or user, a second use of one Skill by one holder, and a Skill marked already used all land nothing.
 - [ ] Targets resolve against the Inventory pass's owner list, new arrivals and stranger labels included. Only "one" reads the returned targets, and the first valid one wins. With no valid target the use charges nothing and logs why.
-- [ ] Uses land after the Inventory changes and before the stat-pass deltas.
+- [ ] Uses land after the Inventory changes and before the stat-pass deltas. They land through `landSkillUse` from 02, with the turn's inventory state.
 - [ ] The cooldown starts at the turn's final end, a turn length changed by a script included.
 - [ ] The stat re-roll replays the stored uses with their outcomes and does not rerun the pass. The record round-trips in the save.
 - [ ] The stat pass and the Stat Pick get a line that names the usable Skills and the stats they change, and that does not claim the readings already hold the changes.

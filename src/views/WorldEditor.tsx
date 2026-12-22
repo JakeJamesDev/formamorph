@@ -1122,6 +1122,7 @@ const WorldEditorInner = ({
     onTabChange: setTraitTab,
     focusField: findField,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
   });
   const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search });
   // Placeholders tab: selection is a *row*, since one shared placeholder draws a row under every parent placeholder and
@@ -1168,12 +1169,14 @@ const WorldEditorInner = ({
     onPlaceholderIdChange: setItemPlaceholderId,
     onOpenWorldPlaceholder: openWorldPlaceholder,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
     focusField: findField,
   });
   const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search });
   const selectEffect = useCallback((id: string | null) => select('effects', id), [select]);
   const effectsAdapter = useWorldEffectsAdapter({
-    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
+    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab,
+    onOpenSkills: openSkillsTab, focusField: findField,
   });
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
   const selectSkill = useCallback((id: string | null) => select('skills', id), [select]);

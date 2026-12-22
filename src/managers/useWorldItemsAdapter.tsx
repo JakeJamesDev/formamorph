@@ -39,7 +39,7 @@ export const CURRENCIES_ID = 'currencies';
  * switch between items.
  */
 export function useWorldItemsAdapter({
-  selectedId, onSelect, collapse, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField,
+  selectedId, onSelect, collapse, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -52,6 +52,8 @@ export function useWorldItemsAdapter({
   onOpenWorldPlaceholder: (id: string) => void;
   /** Opens the Effects tab, from an item's After Use Effects hint. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab, for the Add menu's line with no Skills. */
+  onOpenSkills?: () => void;
   /** The search target the find bar just navigated to. */
   focusField?: FocusFieldHint | null;
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
@@ -125,6 +127,7 @@ export function useWorldItemsAdapter({
           onPlaceholderIdChange={onPlaceholderIdChange}
           onOpenWorldPlaceholder={onOpenWorldPlaceholder}
           onOpenEffects={onOpenEffects}
+          onOpenSkills={onOpenSkills}
           focusField={focusFieldForItem(focusField ?? null, item.id)}
         />
       );

@@ -827,12 +827,20 @@ export interface BodyModifierRow {
   duration?: PlainRowDuration;
 }
 
-/** One change a source makes: a stat change, a trait, an applied Effect or a Body. */
-export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
+/** A row that gives the holder a Skill while its source holds. Never saved: each read works it out from the
+ *  source. An item holds one under Equipped or Owned only. */
+export interface SkillModifierRow {
+  id: string;
+  kind: 'skill';
+  skillId: string;
+}
+
+/** One change a source makes: a stat change, a trait, an applied Effect, a Body or a Skill. */
+export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow | SkillModifierRow;
 
 /** One row of a trait, held while the trait holds. A value row moves the stat's value and reverses when the trait
  *  goes off. `target` as on {@link StatChange}. A trait or Apply Effect row ignores its duration. */
-export type TraitRow = TraitStatRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
+export type TraitRow = TraitStatRow | TraitModifierRow | EffectModifierRow | BodyModifierRow | SkillModifierRow;
 
 /** A trait's stat row. `target` as on {@link StatChange}. */
 export type TraitStatRow = StatModifierRow & { target?: StatRowTarget };
@@ -844,7 +852,7 @@ export type ItemModifierRow = ModifierRow & { when: ItemTiming };
 export type UntimedRow<R extends ModifierRow> = Omit<R, 'duration'>;
 
 /** One row of an Effect, in force while a copy holds. */
-export type EffectRow = UntimedRow<StatModifierRow> | UntimedRow<TraitModifierRow> | UntimedRow<BodyModifierRow>;
+export type EffectRow = UntimedRow<StatModifierRow> | UntimedRow<TraitModifierRow> | UntimedRow<BodyModifierRow> | SkillModifierRow;
 
 /** What a second application of a held Effect does: restart its time, add to its time, or start another copy. */
 export type EffectStackMode = 'refresh' | 'extend' | 'stack';

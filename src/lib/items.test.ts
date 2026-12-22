@@ -46,6 +46,14 @@ describe('parseItems', () => {
   it('reads a missing list as no items', () => {
     expect(parseItems(undefined)).toEqual([]);
   });
+
+  it('drops a Grant Skill row under a When that acts once, and keeps every other row there', () => {
+    const rows = (['equipped', 'owned', 'firstObtain', 'used', undefined] as const)
+      .flatMap((when) => [{ id: `g-${when}`, kind: 'skill', skillId: 'spark', when }, { id: `t-${when}`, kind: 'trait', traitId: 'brave', when }]);
+    expect(parseItems([{ id: 'wand', name: 'Wand', modifiers: rows }])[0].modifiers.map((row) => row.id)).toEqual([
+      'g-equipped', 't-equipped', 'g-owned', 't-owned', 't-firstObtain', 't-used', 't-undefined',
+    ]);
+  });
 });
 
 describe('duplicateItem', () => {

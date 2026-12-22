@@ -1,5 +1,6 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { i18n } from '@/i18n/instance';
+import { grantRows } from '@/lib/grantRows';
 import { rowRegenUnit } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
 import type {
@@ -29,6 +30,7 @@ const parseRow = (raw: unknown): EffectRow[] => {
       ? [{ id, kind: 'stat', statId: raw.statId, facet: raw.facet as StatModifierRow['facet'], amount: raw.amount, ...rowRegenUnit(raw) }] : [];
   }
   if (raw.kind === 'trait') return typeof raw.traitId === 'string' ? [{ id, kind: 'trait', traitId: raw.traitId }] : [];
+  if (raw.kind === 'skill') return typeof raw.skillId === 'string' ? [{ id, kind: 'skill', skillId: raw.skillId }] : [];
   if (raw.kind !== 'body') return [];
   const pick = isRecord(raw.pick) && (raw.pick.kind === 'none' ? { kind: 'none' as const }
     : raw.pick.kind === 'body' && typeof raw.pick.id === 'string' ? { kind: 'body' as const, id: raw.pick.id } : undefined);
@@ -94,6 +96,10 @@ export const effectTraitRows = (effect: EffectRows): UntimedRow<TraitModifierRow
 /** An Effect's Body row. */
 export const effectBodyRow = (effect: EffectRows): UntimedRow<BodyModifierRow> | undefined =>
   effect?.modifiers.find((row): row is UntimedRow<BodyModifierRow> => row.kind === 'body');
+
+/** The ids of the Skills an Effect grants. */
+export const effectSkillIds = (effect: EffectRows): string[] =>
+  grantRows(effect?.modifiers).map((row) => row.skillId);
 
 /** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
 export function withTags(tags: readonly string[]): { tags?: string[] } {

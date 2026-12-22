@@ -20,6 +20,7 @@ import type {
   PlayerStat, Stat, Trait, TraitGroup, TraitStatRow, WeatherKind,
 } from '@/types';
 import { clamp } from './utils';
+import { withGrantsOf } from './grantRows';
 import { addBoundDeltas } from './modifierDelta';
 import { statStartValue } from './statDescriptorGeometry';
 import { ownedTraitStatesFrom, ownStatsRecordKey, recordKey } from './ownedTraitState';
@@ -102,11 +103,16 @@ export interface TraitForceState {
 
 /** The chosen global traits global scope's tree holds right now. A trait gated only on the played persona
  *  itself leaves the tree under that persona, and stays chosen for a return to another. Without a global
- *  tree every chosen trait is held. */
+ *  tree every chosen trait is held. Its Grant Skill rows come from the tree, since a save's copy has none. */
 export function heldGlobalTraits(traits: readonly Trait[], world: TraitWorld): Trait[] {
   if (!world.global) return [...traits];
-  const held = new Set(world.global.traits.map((t) => t.id));
-  return traits.filter((t) => held.has(t.id));
+  const authored = new Map(world.global.traits.map((t) => [t.id, t]));
+  return traits.flatMap((trait) => {
+    const source = authored.get(trait.id);
+    if (!source) return [];
+    const modifiers = withGrantsOf(trait.modifiers, source.modifiers);
+    return [modifiers === trait.modifiers ? trait : { ...trait, modifiers }];
+  });
 }
 
 /** The traits in force in two parts: the global part holds the active held global traits; each entity

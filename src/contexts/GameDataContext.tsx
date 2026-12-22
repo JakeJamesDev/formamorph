@@ -49,7 +49,7 @@ import { parseBodies, withoutBodyRows, withoutEntityBodyRefs, withoutSlotEntries
 import { parseCurrencies } from '@/lib/currency/parse';
 import { parseEffects, withoutEffectApplies, withoutEntityEffectApplies, withoutTraitEffectApplies } from '@/lib/effects';
 import { removeEffectGroupNode } from '@/lib/effectGroupTree';
-import { parseEntitySkills, parseSkills, withoutEntitySkill, withoutSkillEffect } from '@/lib/skills';
+import { parseEntitySkills, parseSkills, withoutEntitySkill, withoutEntitySkillGrants, withoutSkillEffect, withoutSkillGrants } from '@/lib/skills';
 import { removeSkillGroupNode } from '@/lib/skillGroupTree';
 import {
   bodyWithoutMedia, entityWithoutMedia, itemWithoutMedia, locationWithoutMedia, overviewWithoutMedia, renameMediaEntry,
@@ -516,10 +516,13 @@ function useProvideGameData() {
     if (next.effects !== held) setEffects(next.effects);
   }, []);
 
-  // Entities with a removed Skill lose it from their list.
+  // Entities with a removed Skill lose it from their list, and every row that grants it goes.
   const removeSkill = useCallback((skillId: string) => {
     setSkills(prev => prev.filter(skill => skill.id !== skillId));
-    setEntities(prev => withoutEntitySkill(prev, skillId));
+    setEntities(prev => withoutEntitySkillGrants(withoutEntitySkill(prev, skillId), skillId));
+    setTraits(prev => withoutSkillGrants(prev, skillId));
+    setItems(prev => withoutSkillGrants(prev, skillId));
+    setEffects(prev => withoutSkillGrants(prev, skillId));
   }, []);
 
   const addSkillGroup = useCallback((newGroup: SkillGroup) => {

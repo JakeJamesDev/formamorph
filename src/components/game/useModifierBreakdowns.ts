@@ -93,9 +93,13 @@ export function useModifierBreakdowns() {
         const body = data?.bodies?.find((one) => one.id === bodyId);
         return body && resolve(bodyLabel(body));
       },
+      skill: (skillId) => {
+        const skill = data?.skills?.find((one) => one.id === skillId);
+        return (skill && resolve(skill.name)) || undefined;
+      },
       text,
     });
-  }, [world, viewModifiers, lookup, viewGameTime, viewStats, viewEntityStats, resolve, traitName, data?.bodies]);
+  }, [world, viewModifiers, lookup, viewGameTime, viewStats, viewEntityStats, resolve, traitName, data?.bodies, data?.skills]);
 
   /** The ledger keys the player's copies sit under: no persona's, the global stats', and the played entities'. */
   const playerHolders = React.useMemo(

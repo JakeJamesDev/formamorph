@@ -1,9 +1,10 @@
 /** Authored Skills: parsing a world file's list, a new Skill, and the rows and lists that name an Effect or a Skill. */
 import { i18n } from '@/i18n/instance';
 import { parseDuration, parseTimedScript } from '@/lib/effects';
+import { grantsSkill } from '@/lib/grantRows';
 import { randomUUID } from '@/lib/uuid';
 import type {
-  EffectModifierRow, Entity, ItemEffectDuration, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, TraitRequirementRow,
+  EffectModifierRow, Entity, ItemEffectDuration, ModifierRow, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, Trait, TraitLink, TraitRequirementRow, TraitRow,
 } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
@@ -145,4 +146,35 @@ export function withoutEntitySkill<E extends { skills?: string[] }>(entities: E[
     // TS cannot see that dropping an optional field leaves an E.
     return { ...rest, ...skillIdsField(skills.filter((id) => id !== skillId)) } as unknown as E;
   });
+}
+
+/** `sources` without the Grant Skill rows that name `skillId`; the same array when none did. */
+export function withoutSkillGrants<S extends { modifiers: readonly ModifierRow[] }>(sources: S[], skillId: string): S[] {
+  const grants = grantsSkill(skillId);
+  if (!sources.some((source) => source.modifiers.some(grants))) return sources;
+  return sources.map((source) => (source.modifiers.some(grants) ? { ...source, modifiers: source.modifiers.filter((row) => !grants(row)) } : source));
+}
+
+/** A Link without the Grant Skill rows its overrides name `skillId` in; the same Link when none did. */
+function withoutLinkGrants(link: TraitLink, skillId: string): TraitLink {
+  const grants = grantsSkill(skillId);
+  const entries = Object.entries(link.overrides ?? {});
+  if (!entries.some(([, { modifiers }]) => modifiers && [...modifiers.value, ...modifiers.blueprint].some(grants))) return link;
+  const kept = (rows: TraitRow[]) => rows.filter((row) => !grants(row));
+  return {
+    ...link,
+    overrides: Object.fromEntries(entries.map(([id, fields]) => [id, fields.modifiers
+      ? { ...fields, modifiers: { value: kept(fields.modifiers.value), blueprint: kept(fields.modifiers.blueprint) } } : fields])),
+  };
+}
+
+/** `entities` whose own traits or trait Links grant `skillId` without those rows; the same array when none did. */
+export function withoutEntitySkillGrants<E extends { traits?: Trait[]; traitLinks?: TraitLink[] }>(entities: E[], skillId: string): E[] {
+  const next = entities.map((entity) => {
+    const traits = entity.traits && withoutSkillGrants(entity.traits, skillId);
+    const links = entity.traitLinks?.map((link) => withoutLinkGrants(link, skillId));
+    const linksChanged = links?.some((link, i) => link !== entity.traitLinks![i]);
+    return traits === entity.traits && !linksChanged ? entity : { ...entity, ...(traits && { traits }), ...(linksChanged && { traitLinks: links }) };
+  });
+  return next.some((entity, i) => entity !== entities[i]) ? next : entities;
 }

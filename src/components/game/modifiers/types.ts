@@ -52,7 +52,8 @@ export interface BodySourceView {
 export type ChangeView =
   | { key: string; kind: 'stat'; statName: string; facet: StatFacet; amount: number; /** The entity whose stat it is, when not the reader's own. */ owner?: string; /** The stat's unit a Regen amount reads in. Absent = hours. */ per?: RegenUnit }
   | { key: string; kind: 'trait'; traitName: string }
-  | { key: string; kind: 'body'; bodyName: string };
+  | { key: string; kind: 'body'; bodyName: string }
+  | { key: string; kind: 'skill'; skillName: string };
 
 /** One held named Effect. */
 export interface EffectRowView {

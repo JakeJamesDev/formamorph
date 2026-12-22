@@ -1,11 +1,13 @@
 {
   "addModifierMenu": {
     "noEffectsYet": "No Effects yet",
+    "noSkillsYet": "No Skills yet",
     "hasBody": "Has a Body",
     "addStat": "Add Stat",
     "addTrait": "Add Trait",
     "addEffect": "Add Effect",
     "addBody": "Add Body",
+    "addSkill": "Add Skill",
     "removeEffects": "Remove Effects",
     "addEffectsOnTab": "Add Effects on the <effects>Effects</effects> tab under <b>Combat</b>",
     "addModifier": "Add a modifier…"
@@ -543,7 +545,7 @@
     "durationInfo": "Sets how long the Effect lasts when whatever applies it sets no duration",
     "maxCopiesInfo": "Sets how many copies one holder keeps. A new copy past this count replaces the oldest.",
     "perSourceInfo": "Keeps a separate copy for each entity that applies it, so two snakes' venom runs side by side\n\nA script with no source counts as the world",
-    "modifiersInfo": "**Modifiers** change the entity that has this Effect until it ends\n\n- An **Instant** Effect's modifiers stay for good\n- Each trait comes from that entity's own traits",
+    "modifiersInfo": "**Modifiers** change the entity that has this Effect until it ends\n\n- An **Instant** Effect's modifiers stay for good, but it gives no Skill\n- Each trait comes from that entity's own traits",
     "stackModes": {
       "refresh": "Refresh",
       "refreshHint": "Restarts its time unless the new power is lower",
@@ -951,6 +953,7 @@
     "usedToken": "When: After use",
     "noModifiersYet": "No modifiers yet",
     "searchWhens": "Search Whens",
+    "notForSkills": "Not for Skills",
     "hasBody": "Has a Body"
   },
   "itemRequirementsField": {
@@ -1364,13 +1367,15 @@
       "stat": "Stat",
       "trait": "Trait",
       "effect": "Effect",
-      "body": "Body"
+      "body": "Body",
+      "skill": "Skill"
     },
     "remove": {
       "stat": "Remove Stat",
       "trait": "Remove Trait",
       "effect": "Remove Effect",
-      "body": "Remove Body"
+      "body": "Remove Body",
+      "skill": "Remove Skill"
     },
     "stat": {
       "plain": "Modify <stat/> by <amount/>.",
@@ -1396,10 +1401,15 @@
       "led": "<lead/>apply <effect/> at <power/>.",
       "ledLasting": "<lead/>apply <effect/> at <power/> <duration/>."
     },
+    "skill": {
+      "plain": "Give <skill/>.",
+      "led": "<lead/>give <skill/>."
+    },
     "aStat": "a stat",
     "aTrait": "a trait",
     "anEffect": "an Effect",
     "aBody": "a Body",
+    "aSkill": "a Skill",
     "noBody": "None",
     "statFacet": {
       "min": "{{name}} Min",
@@ -1444,11 +1454,14 @@
       "trait": "Trait: {{name}}",
       "body": "Body: {{name}}",
       "effect": "Effect: {{name}}",
+      "skill": "Skill: {{name}}",
       "power": "Power: {{power}}"
     },
     "effectSelect": "Effect",
     "unnamedEffect": "Effect",
-    "selectEffect": "Select Effect"
+    "selectEffect": "Select Effect",
+    "skillSelect": "Skill",
+    "selectSkill": "Select Skill"
   },
   "modifiersField": {
     "noModifiersYet": "No modifiers yet"

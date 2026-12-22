@@ -30,7 +30,7 @@ export type EntityTraitStore = TraitStore & { entityRoot: EntityRoot };
  * group or Link panel beside or over the list. The caller holds the selection. While a search is typed the
  * list is flat: matching traits and Links, never groups.
  */
-const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder, collapse, onOpenEffects }: {
+const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder, collapse, onOpenEffects, onOpenSkills }: {
   store: EntityTraitStore;
   layout: ListEditorLayout;
   selectedId: string | null;
@@ -48,6 +48,8 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
   collapse?: TreeCollapse;
   /** Opens the World Editor's Effects tab; absent where the host has none. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab, for the Add menu's line with no Skills. */
+  onOpenSkills?: () => void;
 }) => {
   const { t } = useTranslation(['editor', 'shared']);
   const { owner, world } = store.entityRoot;
@@ -150,6 +152,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
                 tab={tab}
                 onTabChange={setTab}
                 onOpenEffects={onOpenEffects}
+                onOpenSkills={onOpenSkills}
               />
             ) : linkedGroup && (
               <GroupManager
@@ -175,6 +178,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
           tab={tab}
           onTabChange={setTab}
           onOpenEffects={onOpenEffects}
+          onOpenSkills={onOpenSkills}
         />
       ) : (
         <Hint>{t(($) => $.editor.entityTraitsEditor.selectTrait)}</Hint>

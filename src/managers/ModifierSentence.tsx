@@ -18,11 +18,12 @@ export const MODIFIER_KIND_LABEL: Record<ModifierRow['kind'], string> = {
   get trait() { return i18n.t(($) => $.editor.modifierSentence.kindLabel.trait); },
   get effect() { return i18n.t(($) => $.editor.modifierSentence.kindLabel.effect); },
   get body() { return i18n.t(($) => $.editor.modifierSentence.kindLabel.body); },
+  get skill() { return i18n.t(($) => $.editor.modifierSentence.kindLabel.skill); },
 };
 
 /** Every row kind, in the order the Add menu offers them. */
 // eslint-disable-next-line no-restricted-syntax -- row kind ids, typed by ModifierRow['kind']; the all-caps name is read by other files
-export const MODIFIER_KINDS: readonly ModifierRow['kind'][] = ['stat', 'trait', 'effect', 'body'];
+export const MODIFIER_KINDS: readonly ModifierRow['kind'][] = ['stat', 'trait', 'effect', 'body', 'skill'];
 
 /** A stat's name with its facet's word. */
 function facetName(facet: ItemStatFacet, name: string): string {
@@ -63,6 +64,7 @@ function removeLabel(kind: ModifierRow['kind']): string {
     case 'trait': return i18n.t(($) => $.editor.modifierSentence.remove.trait);
     case 'effect': return i18n.t(($) => $.editor.modifierSentence.remove.effect);
     case 'body': return i18n.t(($) => $.editor.modifierSentence.remove.body);
+    case 'skill': return i18n.t(($) => $.editor.modifierSentence.remove.skill);
   }
 }
 
@@ -72,6 +74,7 @@ export const blankModifierRow = (kind: ModifierRow['kind'], effectId: string): M
   if (kind === 'stat') return { id, kind, statId: '', facet: 'value', amount: 0 };
   if (kind === 'trait') return { id, kind, traitId: '' };
   if (kind === 'body') return { id, kind };
+  if (kind === 'skill') return { id, kind, skillId: '' };
   return { id, kind, effectId };
 };
 
@@ -90,7 +93,7 @@ export interface StatTokenOverride<T> {
 }
 
 /** The row fields a token edits, by their history-frame names. */
-type RowField = 'duration' | 'statId' | 'facet' | 'amount' | 'regenUnit' | 'traitId' | 'pick' | 'effectId' | 'power';
+type RowField = 'duration' | 'statId' | 'facet' | 'amount' | 'regenUnit' | 'traitId' | 'pick' | 'effectId' | 'power' | 'skillId';
 
 /** A token wrapped in the history frame of the field it edits. */
 const framed = (list: string, rowId: string, field: RowField, token: ReactNode) => <span {...fieldFrame(list, rowId, field)}>{token}</span>;
@@ -147,12 +150,17 @@ function RowSentence({ kind, led, lasting, parts }: { kind: ModifierRow['kind'];
       return lasting
         ? <Trans t={t} i18nKey={($) => $.editor.modifierSentence.effect.lasting} components={parts} />
         : <Trans t={t} i18nKey={($) => $.editor.modifierSentence.effect.plain} components={parts} />;
+    // A grant lasts as long as its source, so it never takes a duration.
+    case 'skill':
+      return led
+        ? <Trans t={t} i18nKey={($) => $.editor.modifierSentence.skill.led} components={parts} />
+        : <Trans t={t} i18nKey={($) => $.editor.modifierSentence.skill.plain} components={parts} />;
   }
 }
 
 /**
  * One Modifier row as a sentence of tokens: "modify Vigor by +2", "give Brave", "apply Poison at full power",
- * "set the Body to Wolf". `lead` starts it and lowercases the verb; `once` adds how long it lasts.
+ * "set the Body to Wolf", "give Fireball". `lead` starts it and lowercases the verb; `once` adds how long it lasts.
  */
 export function ModifierSentence<T extends ModifierRow>({
   // eslint-disable-next-line no-restricted-syntax -- a record field name for history frames, not text
@@ -195,8 +203,15 @@ export function ModifierSentence<T extends ModifierRow>({
     return body ? world.label(body.name) : t(($) => $.editor.modifierSentence.aBody);
   };
 
+  const skillName = (id: string) => {
+    if (!id) return t(($) => $.editor.modifierSentence.aSkill);
+    const skill = world.skills.find((s) => s.id === id);
+    if (!skill) return t(($) => $.editor.entitySkillsField.unknownSkill);
+    return world.label(skill.name) || t(($) => $.editor.skillManager.unnamedSkill);
+  };
+
   const duration = (effect: boolean): SentenceParts => {
-    if (!once) return {};
+    if (!once || row.kind === 'skill') return {};
     const words = durationWords(row.duration, effect);
     return {
       duration: framed(list, row.id, 'duration', (
@@ -275,6 +290,23 @@ export function ModifierSentence<T extends ModifierRow>({
         </SentenceToken>
       )),
       ...duration(false),
+    };
+  } else if (row.kind === 'skill') {
+    const name = skillName(row.skillId);
+    parts = {
+      ...ledBy,
+      skill: framed(list, row.id, 'skillId', (
+        <SentenceToken fit label={t(($) => $.editor.modifierSentence.label.skill, { name })} editor={(
+          <Select value={row.skillId || undefined} onValueChange={(skillId) => set({ skillId })}>
+            <SelectTrigger className="w-56" aria-label={t(($) => $.editor.modifierSentence.skillSelect)} {...frame('skillId')}>
+              <SelectValue placeholder={t(($) => $.editor.modifierSentence.selectSkill)}>{name}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {world.skills.map((skill) => <SelectItem key={skill.id} value={skill.id}>{skillName(skill.id)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}>{name}</SentenceToken>
+      )),
     };
   } else {
     const name = effectName(row.effectId);

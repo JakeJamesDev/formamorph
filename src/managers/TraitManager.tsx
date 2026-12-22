@@ -106,11 +106,11 @@ const ownerRowSide = (world: { stats: Stat[]; statGroups: StatGroup[] }, owner: 
  * heading already names the entity. A host that can open only some requirement targets says which through
  * `requirementOpens`; the rest read as plain chips. A `link` edits the trait as that link reads it:
  * overridable fields write the link's overrides and show a Reset while overridden, and the rest is read-only.
- * Its own lines go in `detailsHeader` and `availabilityFooter`. `onOpenEffects` opens the World Editor's Effects tab, where the host has one.
+ * Its own lines go in `detailsHeader` and `availabilityFooter`. `onOpenEffects` and `onOpenSkills` open those World Editor tabs, where the host has them.
  */
 const TraitManager = ({
   trait, owner, link, ownerLine = true, detailsHeader, availabilityFooter, onOpenTrait, onOpenEntity, requirementOpens, tab, onTabChange,
-  focusField, rowId, onOpenEffects,
+  focusField, rowId, onOpenEffects, onOpenSkills,
 }: {
   /** The row the trait's list selects to show this panel: a Link's row for a linked trait. Absent = the trait's id. */
   rowId?: string;
@@ -127,6 +127,8 @@ const TraitManager = ({
   onTabChange: (tab: TraitPanelTab) => void;
   focusField?: FocusFieldHint | null;
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab, for the Add menu's line with no Skills. */
+  onOpenSkills?: () => void;
 }) => {
   const {
     updateTrait, editEntity, stats, statGroups, placeholders, placementLetters, placeholderOwners, traits, traitGroups, pinWorld, entities, entityRoot,
@@ -367,6 +369,7 @@ const TraitManager = ({
         statToken={statToken}
         traitOwnerId={traitOwner?.id}
         onOpenEffects={onOpenEffects}
+        onOpenSkills={onOpenSkills}
       />
     </div>
   );

@@ -1189,7 +1189,7 @@ describe('the Skill page', () => {
 
       ### Profile
       **Used by:**
-      No entity has it.
+      No entity has it, and nothing gives it.
 
       ### Use
       Cost: Free · Cooldown: None · Target: One Entity · Where: Both · Success Chance: 100%
@@ -1199,6 +1199,24 @@ describe('the Skill page', () => {
       ### Results
       None"
     `);
+  });
+
+  it('lists everything that grants it, and each source’s own page names it', () => {
+    const grant = { id: 'g', kind: 'skill' as const, skillId: 'mend' };
+    const input = world({
+      traits: [{ id: 'mage', name: 'Mage', modifiers: [grant, { ...grant, id: 'g2' }] }], effects: [{ ...VENOM, name: 'Blessed', modifiers: [grant] }],
+      items: [{ id: 'wand', name: 'Wand', modifiers: [{ ...grant, when: 'equipped' }, { ...grant, id: 'g3', when: 'owned' }], equipRequires: [] }],
+      entities: [{
+        id: 'wren', name: 'Wren', traits: [{ id: 'own', name: 'Healer', modifiers: [grant] }],
+        traitLinks: [{ id: 'l', originalId: 'mage', kind: 'trait', originalName: 'Mage', groupId: null, overrides: { mage: { modifiers: { value: [grant], blueprint: [] } } } }],
+      }],
+    });
+    expect(pageOf(input, 'skill', 'mend').split('**Used by:**\n')[1].split('\n\n')[0].split('\n')).toEqual([
+      '- Item Wand (While Equipped)', '- Item Wand (While Owned)', '- Effect Blessed', '- Trait Mage', '- Trait Healer of Wren', '- Trait Mage, linked on Wren',
+    ]);
+    expect(pageOf(input, 'trait', 'mage')).toContain('- Skill Mend');
+    expect(pageOf(input, 'effect', 'venom')).toContain('- Skill Mend');
+    expect(pageOf(input, 'item', 'wand')).toContain('- While Equipped: Skill Mend');
   });
 
   it('names the targets and Where as the editor does', () => {

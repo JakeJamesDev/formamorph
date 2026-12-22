@@ -6,7 +6,7 @@
 
 A Skill is a named action an entity can take: Heal, Drain Life, Shield Wall. Each one is defined once on the **Skills** tab, in the **Combat** section, and any number of entities can have it.
 
-> 🚧 For now you can create Skills and give them to entities, but they do nothing in play yet. To see what one does, use it in the [Test Bench](Test-Bench#skills).
+> 🚧 For now you can create Skills and give them to entities, traits, items and Effects, but they do nothing in play yet. To see what one does, use it in the [Test Bench](Test-Bench#skills).
 
 ## Why it exists
 <!-- keywords: fixed rules, same every time, spell cost, stat cost, narrator decides, consistent abilities -->
@@ -27,9 +27,9 @@ Written only in a description, "she can heal" leaves the cost and the result to 
 - With the box empty, the new Skill is named "New Skill".
 - Drag a Skill by its grip to change the order of the list.
 - Search results show Skills only, and you can't drag them.
-- Use the row's buttons to duplicate or delete a Skill. Deleting a Skill also takes it from every entity that has it.
+- Use the row's buttons to duplicate or delete a Skill. Deleting a Skill also takes it from every entity that has it, and from every trait, item and Effect that gives it.
 
-An entity can use only the Skills you give it. See [Give a Skill to an Entity](#give-a-skill-to-an-entity).
+An entity can use only the Skills it has. See [Give a Skill to an Entity](#give-a-skill-to-an-entity) and [Give a Skill with a Trait, an Item or an Effect](#give-a-skill-with-a-trait-an-item-or-an-effect).
 
 ## Skill Groups
 <!-- keywords: skill group, skill folder, spell school, organize skills, sort skills, nest groups, delete group, move skill into group -->
@@ -107,3 +107,24 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 - 📚 An entity you save to your library leaves its list of Skills in the world. Give it Skills again in each world you add it to.
 - 🔗 Updating a linked entity from your library doesn't change its Skills in the world.
 - 📤 An entity you export to a file keeps its list of Skills, but the Skills stay in the world. In a world without them, each one shows as **Unknown Skill**, and you can remove it.
+
+## Give a Skill with a Trait, an Item or an Effect
+<!-- keywords: grant skill, class skill, weapon skill, wand spell, item gives skill, trait gives skill, effect gives skill, temporary skill, borrowed skill, while equipped -->
+
+A Mage trait can give Fireball. A wand can give it only while it's equipped.
+
+1. Open the trait, the item or the Effect.
+2. On its **Modifiers** tab, select **Add a modifier…**. On an item, pick **While Equipped** or **While Owned** first.
+3. Select **Add Skill**, then pick the Skill in the sentence.
+4. Select **Save**.
+
+| Source | The Skill lasts |
+|---|---|
+| 🧬 **Trait** | While the trait is active |
+| ⚔️ **Item, While Equipped** | While the item is equipped |
+| 🎒 **Item, While Owned** | While the owner has the item |
+| ⏳ **Effect** | Until the Effect ends |
+
+- 1️⃣ A Skill that comes from two places shows once. It stays until the last one ends.
+- ⏱️ Losing a Skill and getting it back doesn't reset its cooldown.
+- ⚡ An **Instant** Effect gives no Skill, because it ends at once.

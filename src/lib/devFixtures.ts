@@ -160,7 +160,8 @@ const devItems = (valueStatId: string | undefined): Item[] => [
   },
   {
     id: 'dev-item-wand', name: 'Ash Wand', playerDescription: 'A wand of pale ash wood.', uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, bound: true,
-    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, modifiers: [], equipRequires: [],
+    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, equipRequires: [],
+    modifiers: [{ id: 'dev-wand-drain', when: 'equipped', kind: 'skill', skillId: 'dev-skill-drain' }],
   },
   {
     id: 'dev-item-sword', name: 'Greatsword of the Ashen Vigil', playerDescription: 'A long two-handed blade.', images: [{ data: portrait('#6b7a8f') }], slotRule: { mode: 'all', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] },
@@ -201,7 +202,7 @@ const DEV_EFFECTS: Effect[] = [{
   modifiers: [{ id: 'dev-effect-tonic-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 2 }],
 }, {
   id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 }, groupId: 'dev-effect-group-elixirs',
-  modifiers: [{ id: 'dev-effect-sunfire-max', kind: 'stat', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 1 }],
+  modifiers: [{ id: 'dev-effect-sunfire-max', kind: 'stat', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 1 }, { id: 'dev-effect-sunfire-heal', kind: 'skill', skillId: 'dev-skill-heal' }],
 }];
 /** The `items` fixture's Effect groups, one nested in the other. */
 const DEV_EFFECT_GROUPS: EffectGroup[] = [
@@ -894,7 +895,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, modifiers: [], hidden: true },
         {
           id: 'dev-effect-steeled', name: 'Steeled', description: 'Nerves of iron, for now.', duration: { kind: 'time', hours: 3 },
-          modifiers: [{ id: 'dev-steeled-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
+          modifiers: [{ id: 'dev-steeled-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 1 }, { id: 'dev-steeled-heal', kind: 'skill', skillId: 'dev-skill-heal' }],
         },
         {
           id: 'dev-effect-marked', name: 'Marked', description: '', duration: { kind: 'permanent' }, hidden: true,

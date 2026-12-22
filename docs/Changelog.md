@@ -19,6 +19,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Skills:**
     - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results. Playing with Skills isn't in yet.
+    - **Traits, items and Effects can give a Skill in the World Editor, for as long as they last.** Select **Add Skill** on the **Modifiers** tab. An item gives it while equipped or owned. Playing with Skills isn't in yet.
 
 ### Minor Changes
 

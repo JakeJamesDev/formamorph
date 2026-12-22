@@ -1,16 +1,18 @@
 /** How a Skill reads on its page. */
 import { FACET_LABEL } from '@/lib/inventory/effects';
+import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { skillChance, skillWhere } from '@/lib/skills';
 import { durationText } from '@/lib/timedRowMigration';
 import { SKILL_PANEL_TABS, type SkillPanelTab } from '@/views/skillPanelTabs';
-import type { Skill, SkillRow, SkillTargetKind, SkillWhere } from '@/types';
+import { grantsSkill } from '@/lib/grantRows';
+import type { Entity, Skill, SkillRow, SkillTargetKind, SkillWhere, Trait } from '@/types';
 import { block, fact, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { effectWord, powerWord, spanWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { scriptsText } from './scriptFields';
 import { skip } from './skips';
-import { usedByText } from './usedBy';
+import { parenthetical, usedByText } from './usedBy';
 
 const ID = skip('An id');
 
@@ -51,8 +53,25 @@ export const SKILL_TARGET_WORDS: Record<SkillTargetKind, string> = {
 };
 export const SKILL_WHERE_WORDS: Record<SkillWhere, string> = { both: 'Both', combat: 'Combat', outOfCombat: 'Out of Combat' };
 
-const holdersOf = ({ id }: Skill, { world }: PageContext): string[] =>
-  world.entities.filter((entity) => entity.skills?.includes(id)).map((entity) => `Entity ${entity.name}`);
+const traitGivers = (id: string, traits: readonly Trait[], owner?: string): string[] =>
+  traits.filter((trait) => trait.modifiers.some(grantsSkill(id))).map((trait) => `Trait ${trait.name}${owner ? ` of ${owner}` : ''}`);
+
+/** The rows a Link overrides on the traits it brings; the rows it reads live are the original's. */
+const linkGivers = (id: string, entity: Entity, { traitName }: PageContext): string[] => (entity.traitLinks ?? []).flatMap((link) =>
+  Object.entries(link.overrides ?? {}).filter(([, { modifiers }]) => modifiers?.value.some(grantsSkill(id)))
+    .map(([traitId]) => `Trait ${traitName(traitId)}, linked on ${entity.name}`));
+
+/** Who has the Skill and what gives it: entities, items, Effects, world traits, then each entity's own traits and Link overrides. */
+function holdersOf({ id }: Skill, page: PageContext): string[] {
+  const { world } = page;
+  return [
+    ...world.entities.filter((entity) => entity.skills?.includes(id)).map((entity) => `Entity ${entity.name}`),
+    ...(world.items ?? []).flatMap((item) => item.modifiers.filter(grantsSkill(id)).map((row) => `Item ${item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when])}`)),
+    ...(world.effects ?? []).filter((effect) => effect.modifiers.some(grantsSkill(id))).map((effect) => `Effect ${effect.name}`),
+    ...traitGivers(id, world.traits),
+    ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], entity.name), ...linkGivers(id, entity, page)]),
+  ];
+}
 
 export const SKILL_FIELDS: FieldTable<Skill, SkillPanelTab> = {
   tabs: SKILL_PANEL_TABS,
@@ -73,5 +92,5 @@ export const SKILL_FIELDS: FieldTable<Skill, SkillPanelTab> = {
     groupId: skip('The editor folder it sits in'),
     order: skip('Sibling order in the editor’s list'),
   },
-  also: [block('profile', (skill, page) => usedByText(holdersOf(skill, page), 'No entity has it.'))],
+  also: [block('profile', (skill, page) => usedByText(holdersOf(skill, page), 'No entity has it, and nothing gives it.'))],
 };

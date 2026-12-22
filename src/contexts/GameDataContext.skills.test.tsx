@@ -108,6 +108,27 @@ describe('a deletion', () => {
     expect(ctx().entities[0].skills).toEqual(['gone']);
   });
 
+  it('of a Skill drops the rows that grant it from every trait, item and Effect, and keeps the rest', async () => {
+    const grant = (skillId: string) => ({ id: `g-${skillId}`, kind: 'skill' as const, skillId });
+    const rows = [grant('drain'), grant('gone'), { id: 't', kind: 'trait' as const, traitId: 'x' }];
+    const itemRows = rows.map((row) => ({ ...row, when: 'owned' as const }));
+    const { ctx } = await open({
+      ...WORLD, traits: [{ id: 'mage', name: 'Mage', groupId: 'bp', modifiers: rows }], traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      effects: [{ ...WORLD.effects![0], modifiers: rows }],
+      items: [{ ...blankItem('wand', 'Wand'), modifiers: itemRows }],
+      entities: [{ id: 'wick', name: 'Wick', traits: [{ id: 'own', name: 'Own', modifiers: rows }], traitLinks: [
+        { id: 'l', originalId: 'mage', kind: 'trait', originalName: 'Mage', groupId: null, overrides: { mage: { modifiers: { value: rows, blueprint: rows } } } },
+      ] }],
+    } as World);
+    const linked = () => ctx().entities[0].traitLinks![0].overrides!.mage.modifiers;
+    const granting = () => [ctx().traits[0], ctx().effects[0], ctx().entities[0].traits![0], ctx().items[0]].map((one) => one.modifiers);
+    expect(granting()).toEqual([rows, rows, rows, itemRows]);
+    expect(linked()).toEqual({ value: rows, blueprint: rows });
+    act(() => ctx().removeSkill('drain'));
+    expect(granting()).toEqual([rows.slice(1), rows.slice(1), rows.slice(1), itemRows.slice(1)]);
+    expect(linked()).toEqual({ value: rows.slice(1), blueprint: rows.slice(1) });
+  });
+
   it('of a group moves its Skills up', async () => {
     const { ctx } = await open(WORLD);
     act(() => ctx().removeSkillGroup('dark'));

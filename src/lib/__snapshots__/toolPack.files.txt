@@ -182,6 +182,7 @@ src/lib/gameClock.ts
 src/lib/gateMemo.ts
 src/lib/gateStats.ts
 src/lib/globalSaveFields.ts
+src/lib/grantRows.ts
 src/lib/groupTree.ts
 src/lib/gzip.ts
 src/lib/heldReasons.ts

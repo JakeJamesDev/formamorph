@@ -140,6 +140,17 @@ A new world entry, the **Skill**: a named action a character can use.
 - R29. The last landing step settles Effects first, then max changes, then values. The author's row order does not matter.
 - R30. Cooldowns are a save format 16 signal. The playthrough seed is not.
 - R31. The Test Bench gets a Skills tab for the player and everyone present at the chosen location. It offers the chosen user's own Skills. Uses build on each other until Start Over, and each counts as a new turn. Until ticket 05, it says that it does not run a Skill's script.
+- R32. The Skills tab follows the Effects tab: the player's card, plus a card for the character picked in the entity dropdown. The character popup gets a Skills section like its Effects section. The stranger popup stays unchanged. All of them share one row. Use (ticket 08) goes on the player's rows only.
+- R33. A Skill row names nothing hidden. When the cost stat is hidden or switched off, the row shows no cost and a cost refusal names no stat. A Condition refusal lists the unmet Conditions as trait lock lines do, without hidden ones, and falls back to a generic line. The panel never shows a refusal's diagnostic.
+- R34. The Skills block's lead-in and target words are fixed text in code, not a preset field. A Skill with no AI Description prints its name and outcome alone, never the player's description.
+- R35. The block says who a Skill reaches when the engine decides it: "on self" when the targets resolve to the user alone (Self, and All Allies with an empty party), and "on everyone here" for Everyone. One stays bare.
+- R36. Ticket 03's stop point, per Thinking Mode, with Formamorph AI's model deciding: at most 5% of misses and refusals told as a success, and clearly below the control; at most 5% of hits told as a failure; at most 5% of plans that contradict an outcome; NPC uses on turns that do not call for one at most 5 points above the control; no leaked numbers. At least 60 scored misses and refusals, and 60 hits, per mode. "Never" stays the goal, so the report lists each failure.
+- R37. An AI-written opening gets the table and the block. A written page one gets neither.
+- R38. A Skill never reads or moves a Global Stat, as items (Inventory Q50) and Effects (Effects R3) do not. A cost on one is refused with a diagnostic.
+- R39. A grant counts only while its source is in force: a switched-off trait or an inert Effect grants nothing. An Effect applied for an instant keeps no copy, so its Grant Skill row does nothing. The editor still offers the row, and the help page says so.
+- R40. Deleting a Skill also removes every Grant Skill row that names it, in the same undo step. A Grant Skill row on an exported or library entity's own trait keeps its raw Skill id, as an Apply Effect row does. R25 covers the entity's Skill list only.
+- R41. Where an Effect's changes are listed, a grant reads as a Skill line. A Skill from a Hidden Effect shows in the holder's Skill list, with nothing that names the Effect.
+- R42. A holder's Skills list its own first, then granted ones in trait, item, Effect order, each once. On an item, a grant row's When choice shows First Obtain and Used disabled with a reason.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 

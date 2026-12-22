@@ -24,6 +24,7 @@ const names: EffectRowNames = {
   stat: (_holder, statId) => (statId === 'secret' ? undefined : statId[0].toUpperCase() + statId.slice(1)),
   trait: (_holder, traitId) => `Trait ${traitId}`,
   body: (bodyId) => `Body ${bodyId}`,
+  skill: (skillId) => (skillId === 'gone' ? undefined : `Skill ${skillId}`),
   text: (text) => text.replace('{{the}}', 'the'),
 };
 
@@ -85,5 +86,18 @@ describe('effectRows', () => {
     }, { effects: [secretive] }, () => []).ledger;
     const rows = effectRows(ledger, ['hero'], lookupOf({ effects: [secretive] }), 0, names);
     expect(rows.map((one) => [one.name, one.changes])).toEqual([['Secretive', []]]);
+  });
+
+  it('lists each Skill an Effect grants once, leaves out one the world lacks, and shows none from a Hidden Effect', () => {
+    const grant = (id: string, skillId: string) => ({ id, kind: 'skill' as const, skillId });
+    const granting = [
+      effect('blessed', 'Blessed', { modifiers: [grant('a', 'smite'), grant('b', 'smite'), grant('c', 'gone')] }), effect('hexed', 'Hexed', { hidden: true, modifiers: [grant('d', 'hex')] }),
+    ];
+    const { ledger } = settleModifiers({
+      ledger: undefined, now: 0, entityStats: { hero: [] }, applications: [{ holderId: 'hero', effectId: 'blessed' }, { holderId: 'hero', effectId: 'hexed' }],
+    }, { effects: granting, items: [] }, () => []);
+    expect(effectRows(ledger, ['hero'], lookupOf({ effects: granting, items: [] }), 0, names).map((one) => [one.name, one.changes])).toEqual([
+      ['Blessed', [{ key: 'skill:smite', kind: 'skill', skillName: 'Skill smite' }]],
+    ]);
   });
 });

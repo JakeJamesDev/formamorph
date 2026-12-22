@@ -1512,6 +1512,7 @@
     "statMin": "Min {{stat}}",
     "changeTrait": "Trait: {{name}}",
     "changeBody": "Body: {{name}}",
+    "changeSkill": "Skill: {{name}}",
     "moreOwners_one": "+{{count, number}} more",
     "moreOwners_other": "+{{count, number}} more"
   },

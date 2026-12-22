@@ -24,7 +24,7 @@ import { heldSkills, landSkillUse, presentOwners, resolveSkillUse, type SkillPla
 import { statValueLabel } from '@/lib/statContext';
 import { playStatWorld } from '@/lib/statLinks';
 import { durationLabel } from '@/lib/timedRowMigration';
-import { traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
+import { traitForceScope, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { escapeRegExp } from '@/lib/utils';
 import type { BodyRuntime, Effect, ItemEffectLedger, ItemInstance, ModifierLedger, Skill, SkillCooldowns, SkillTargetKind } from '@/types';
 import { lensPersonaRef, resolveLensText, type BenchLens, type LensOption } from './lens';
@@ -147,6 +147,9 @@ function playOf(session: SkillBenchSession): SkillPlay {
     skills: world.skills ?? [], persona: lensPersonaRef(lens.persona?.id ?? null), entities, present,
     entityStats: game.traits.entityStats ?? {}, cooldowns: game.cooldowns, now: NOW,
     gates: traitGateInput(game.traits, { ...gateWorld, statGatesOff }),
+    grants: {
+      traits: traitForceScope(game.traits, gateWorld), instances: game.instances, ledger: game.modifiers, items: world.items ?? [], effects: world.effects ?? [],
+    },
   };
 }
 

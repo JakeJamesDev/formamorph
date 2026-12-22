@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Effect, Entity, Skill, SkillRow, Stat, Trait } from '@/types';
+import { blankItem } from '@/lib/items';
 import { inPlayWorldOf } from '@/lib/inPlayWorld';
 import { oneRoutine } from '@/test/routines';
 import { buildLens } from './lens';
@@ -99,6 +100,22 @@ describe('a use in the Bench', () => {
     expect(data.uses[0].notes.join('\n')).toContain('Brave');
     const venom = after(world([skill('spit', 'Spit', { target: 'one', rows: [row({ kind: 'effect', effectId: 'poison' })] })]), { targetId: 'bram' });
     expect(venom.uses[0].changes).toEqual([{ holderId: 'bram', name: 'Bram', lines: ['Poison started', 'Poison: Grit -1'] }]);
+  });
+
+  it('lists the Skills a trait, an item and a landed Effect grant', () => {
+    const grant = (skillId: string) => ({ id: skillId, kind: 'skill' as const, skillId });
+    const blessed: Effect = { id: 'blessed', name: 'Blessed', description: '', duration: { kind: 'time', hours: 1 }, modifiers: [grant('smite')] };
+    const pray = skill('pray', 'Pray', { rows: [row({ kind: 'effect', effectId: 'blessed' })] });
+    const base = world([pray]);
+    const [wren, ...rest] = base.entities!;
+    const from = {
+      ...base, skills: [pray, skill('smite', 'Smite'), skill('fire', 'Fireball'), skill('lore', 'Lore')], effects: [blessed],
+      entities: [{ ...wren, traits: [{ id: 'mage', name: 'Mage', isDefault: true, modifiers: [grant('fire')] }] }, ...rest],
+      items: [{ ...blankItem('tome', 'Tome'), modifiers: [{ ...grant('lore'), when: 'owned' as const }] }],
+      placements: [{ id: 'p', source: { kind: 'item', itemId: 'tome' }, where: { kind: 'entity', id: 'wren' }, quantity: 1, chance: 100 }],
+    } as unknown as SkillBenchWorld; // A world slice, as above.
+    expect(buildSkillBench(start(from), {}).skills.map((one) => one.name)).toEqual(['Pray', 'Fireball', 'Lore']);
+    expect(after(from, { skillId: 'pray' }).skills.map((one) => one.name)).toEqual(['Pray', 'Fireball', 'Lore', 'Smite']);
   });
 
   it('names the entity and stat in a diagnostic, never their ids', () => {

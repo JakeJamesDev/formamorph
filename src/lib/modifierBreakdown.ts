@@ -7,7 +7,7 @@ import {
   hiddenItemName, anyCopyName, copyStatRows, copyTraitIds, effectIdOf, effectOfCopy, effectTraitHolds, isHeldCopy, isTraitHeldCopy, type ModifierLookup,
 } from '@/lib/modifierSettle';
 import { traitChain, withoutTraitHeld } from '@/lib/traitChain';
-import { effectBodyRow, effectTraitRows } from '@/lib/effects';
+import { effectBodyRow, effectSkillIds, effectTraitRows } from '@/lib/effects';
 import { readoutUnit } from '@/lib/regenUnits';
 import { traitStatRows } from '@/lib/traitRows';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
@@ -95,6 +95,7 @@ export interface EffectRowNames {
   regenUnit?: (holderId: string, statId: string) => RegenUnit | undefined;
   trait: (holderId: string, traitId: string) => string | undefined;
   body: (bodyId: string) => string | undefined;
+  skill: (skillId: string) => string | undefined;
   /** Placeholder text as the player reads it. */
   text: (text: string) => string;
 }
@@ -145,6 +146,10 @@ export function effectRows(
     const body = effectBodyRow(effect);
     const bodyName = body?.pick?.kind === 'body' ? names.body(body.pick.id) : undefined;
     if (body && bodyName !== undefined) changes.push({ key: `body:${body.id}`, kind: 'body', bodyName });
+    for (const skillId of new Set(effectSkillIds(effect))) {
+      const skillName = names.skill(skillId);
+      if (skillName !== undefined) changes.push({ key: `skill:${skillId}`, kind: 'skill', skillName });
+    }
     const description = names.text(effect.description).trim();
     return { key, name: names.text(name), ...(description && { description }), changes, time, copies };
   }).sort((a, b) => byTime(a.time, b.time));

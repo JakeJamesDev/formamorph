@@ -1,6 +1,7 @@
 // Each entity's owned traits in play, as the save stores them.
 
 import type { GameState, OwnedTraitState, OwnedTraitStates, PersonaRef, Trait } from '@/types';
+import { withGrantsOf, withoutGrants } from './grantRows';
 import { withoutTraitCopies } from './traitCopies';
 import type { OwnerId } from './scope';
 
@@ -23,7 +24,7 @@ function recordedState(state: OwnedTraitState, tree: OwnerTree | undefined): Own
   const captured = [...held].flatMap((id) => {
     if (was[id]) return [];
     const trait = tree?.traits.find((t) => t.id === id);
-    return trait ? [[id, trait.modifiers] as const] : [];
+    return trait ? [[id, withoutGrants(trait.modifiers)] as const] : [];
   });
   if (!captured.length && kept.length === Object.keys(was).length) return state;
   const { modifiers: _was, ...rest } = state;
@@ -58,8 +59,8 @@ export const withOwnedRecorded = <T extends { ownedTraits?: OwnedTraitStates }>(
   return ownedTraits === state.ownedTraits ? state : { ...state, ownedTraits };
 };
 
-/** Owner trees with each held trait's rows read from its record, as the save applied them; a trait with no record
- *  keeps its tree's. The same list when no record applies. */
+/** Owner trees with each held trait's rows read from its record, as the save applied them, and its Grant Skill rows
+ *  from the tree; a trait with no record keeps its tree's. The same list when no record applies. */
 export function withRecordedModifiers<O extends OwnerTree>(trees: readonly O[], states: OwnedTraitStates | undefined): readonly O[] {
   if (!states) return trees;
   let changed = false;
@@ -73,7 +74,7 @@ export function withRecordedModifiers<O extends OwnerTree>(trees: readonly O[], 
       const rows = held.has(trait.id) ? records[trait.id] : undefined;
       if (!rows || rows === trait.modifiers) return trait;
       swapped = true;
-      return { ...trait, modifiers: rows };
+      return { ...trait, modifiers: withGrantsOf(rows, trait.modifiers) };
     });
     if (!swapped) return tree;
     changed = true;

@@ -573,6 +573,23 @@ describe('a character card’s owned traits', () => {
     expect(parsed.traits![0].modifiers).toEqual([row('r0', 'regen', 'minutes'), row('r1', 'regen'), row('r2', 'max')]);
   });
 
+  it('carries a Grant Skill row with its raw Skill id, on an own trait and on both sides of a Link override', () => {
+    const grant = (skillId: string) => ({ id: skillId, kind: 'skill' as const, skillId });
+    const granting: Entity = {
+      id: 'wren', name: 'Wren', traits: [{ id: 'mage', name: 'Mage', modifiers: [grant('fireball')] }],
+      traitLinks: [{
+        id: 'l', originalId: 'w', kind: 'trait', originalName: 'W', groupId: null,
+        overrides: { w: { modifiers: { value: [grant('smite')], blueprint: [grant('hex')] } } },
+      }],
+    };
+    const card = JSON.parse(JSON.stringify(buildEntityCardData(granting, undefined, {}, undefined, { traits: [{ id: 'w', name: 'W', modifiers: [] }], traitGroups: [], entities: [granting] })));
+    const parsed = parseEntityCardData(card);
+    expect(parsed.traits![0].modifiers).toEqual([grant('fireball')]);
+    expect(parsed.traitLinks![0].overrides!.w.modifiers).toEqual({ value: [grant('smite')], blueprint: [grant('hex')] });
+    const junk = { formamorphKind: 'entity', name: 'X', traits: [{ id: 'a', name: 'A', modifiers: [{ id: 'g', kind: 'skill', skillId: 3 }] }] };
+    expect(parseEntityCardData(junk).traits![0].modifiers).toEqual([]);
+  });
+
   it('reads trait and Apply Effect rows and drops their junk', () => {
     const parsed = parseEntityCardData({
       formamorphKind: 'entity', name: 'X',

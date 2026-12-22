@@ -4,7 +4,7 @@ import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { EFFECT_PANEL_TABS, type EffectPanelTab } from '@/views/effectPanelTabs';
 import type { Effect, EffectModifierRow, EffectRow, Entity, Item, ItemModifierRow, Skill, SkillRow, Trait, TraitRow } from '@/types';
 import { block, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
-import { actsOnce, bodyWord, durationWord, powerWord, spanWord, traitWord } from './modifierText';
+import { actsOnce, bodyWord, durationWord, powerWord, skillWord, spanWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { scriptsText } from './scriptFields';
@@ -24,6 +24,7 @@ const EFFECT_ROW_FIELDS: VariantTables<EffectRow> = {
   },
   trait: { id: ID, kind: { in: 'traitId' }, traitId: traitWord },
   body: { id: ID, kind: { in: 'pick' }, pick: bodyWord },
+  skill: { id: ID, kind: { in: 'skillId' }, skillId: skillWord },
 };
 
 // The editor's names for the stack modes; a test pins them to the English catalog.

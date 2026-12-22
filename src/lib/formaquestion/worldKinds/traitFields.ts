@@ -5,7 +5,7 @@ import type { Stat, Trait, TraitMode, TraitRow } from '@/types';
 import { colorPinsText, morphPinsText } from './appearanceText';
 import { block, flag, rows, text, variantText, word, type FieldTable, type VariantTables } from './fieldTable';
 import { traitGroupText } from './groupText';
-import { bodyWord, effectWord, powerWord, traitWord } from './modifierText';
+import { bodyWord, effectWord, powerWord, skillWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { pinsText } from './pinLines';
@@ -36,6 +36,7 @@ export const traitRowFields = (own: readonly Stat[] | undefined): VariantTables<
   trait: { id: ID, kind: { in: 'traitId' }, traitId: traitWord, duration: UNREAD_SPAN },
   effect: { id: ID, kind: { in: 'effectId' }, effectId: effectWord, power: powerWord, duration: UNREAD_SPAN },
   body: { id: ID, kind: { in: 'pick' }, pick: bodyWord, duration: UNREAD_SPAN },
+  skill: { id: ID, kind: { in: 'skillId' }, skillId: skillWord },
 });
 
 function rowsText(trait: Trait, page: PageContext): string | undefined {

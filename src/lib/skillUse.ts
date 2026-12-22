@@ -13,6 +13,7 @@ import { mapConditions } from '@/lib/requirementRows';
 import { playedEntityIds } from '@/lib/scope';
 import { filledScriptsAt } from '@/lib/scripts';
 import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
+import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
 import { requirementOwnerOf, ruleStates, withRequirementOwner, type GateInput } from '@/lib/traitGates';
@@ -34,6 +35,8 @@ export interface SkillPlay {
   now: number;
   /** What a Condition reads. */
   gates: GateInput;
+  /** What can grant a Skill. */
+  grants: SkillGrantSources;
 }
 
 /** Why a Skill can't be used. */
@@ -96,11 +99,16 @@ const holderIdOf = (owner: SlotOwner, play: SkillPlay): string =>
   // Only a location has no holder, and no slot owner is one.
   statOwnerOf(owner, statWorld(play), play.entityStats)!;
 
-/** The Skills `user` holds: its own list, each once. The player holds every played entity's. An unknown id is skipped. */
+/** The Skills `user` holds, each once: its own list, then those its traits, items and Effects grant. The player holds
+ *  every played entity's. An unknown id is skipped. */
 export function heldSkills(user: SlotOwner, play: SkillPlay): Skill[] {
   const owner = ownerIn(user, play);
-  const holders = owner.kind === 'you' ? playedOf(play) : [owner.id];
-  const ids = new Set(holders.flatMap((id) => play.entities.find((entity) => entity.id === id)?.skills ?? []));
+  const played = playedOf(play);
+  const holders = owner.kind === 'you' ? played : [owner.id];
+  const ids = new Set([
+    ...holders.flatMap((id) => play.entities.find((entity) => entity.id === id)?.skills ?? []),
+    ...grantedSkillIds(owner.kind === 'you' ? null : owner.id, play.grants, played),
+  ]);
   const byId = new Map(play.skills.map((skill) => [skill.id, skill]));
   return [...ids].flatMap((id) => byId.get(id) ?? []);
 }
