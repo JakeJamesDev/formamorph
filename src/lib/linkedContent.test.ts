@@ -174,6 +174,11 @@ describe('planWriteBack', () => {
     expect(entry.copy.link?.connections).toEqual({ 'src-pl': 'pl-1' });
   });
 
+  it('writes nothing for an owned copy whose only change is the Skills its world gave it', () => {
+    const copy = person({ skills: ['sk-heal'], link: { libraryId: 'lib-1', sourceRevision: 'r1' } });
+    expect(planWriteBack({ entities: [copy], dictionaries: [] }, [owned], shape)).toEqual([]);
+  });
+
   it('plans dictionaries the same way', () => {
     const source = { id: 'lib-3', name: 'Sedge Lore', revision: 'r1', owned: true, data: book() };
     const copy = book({ entries: [{ id: 'own', name: 'Sedge', key: ['sedge'], value: 'Rushes.' }], link: { libraryId: 'lib-3', sourceRevision: 'r1' } });
@@ -369,6 +374,20 @@ describe('syncWorldContent', () => {
     const result = syncWorldContent(world, [{ id: 'lib-9', name: 'Wren', revision: 'r2', owned: true, data }]);
     expect(result.entities[0].traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'n-paladin', name: 'Paladin' }] }]);
     expect(result.entities[0].traitPlacement).toEqual({ groupId: 'g-cast', order: 2 });
+  });
+
+  it.each([
+    ['holds none', undefined],
+    ['still holds the Skills of another world', ['other-world-skill']],
+  ])('keeps the Skills a world gave its copy when the library item %s', (_case, skills) => {
+    const data = person({ name: 'Wren the Elder', ...(skills && { skills }) });
+    const elder = { id: 'lib-1', name: 'Wren the Elder', revision: 'r2', owned: true, data };
+    const link = { libraryId: 'lib-1', sourceRevision: 'r1' };
+    const world = { locations: [], placeholders: [], dictionaries: [], entities: [person({ id: 'healer', skills: ['sk-heal'], link }), person({ id: 'plain', link })] };
+    const [healer, plain] = syncWorldContent(world, [elder]).entities;
+    expect(healer).toMatchObject({ name: 'Wren the Elder', skills: ['sk-heal'] });
+    expect(plain.name).toBe('Wren the Elder');
+    expect(plain).not.toHaveProperty('skills');
   });
 
   it('updates a linked copy of an owned source whose revision moved on', () => {

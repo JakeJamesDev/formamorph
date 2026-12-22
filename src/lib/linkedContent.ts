@@ -40,10 +40,11 @@ export interface LibrarySource<T extends LinkableContent = LinkableContent> {
  *
  * Placeholders are here because the world resolved them when the copy arrived — a source's own ids mean
  * nothing in this world. Bringing a source's new references across is the Connect World References step.
+ * Skills are here because their ids name the world's own Skills.
  */
 /* eslint-disable no-restricted-syntax -- field names, not text */
 const WORLD_OWNED_FIELDS = [
-  'id', 'link', 'groupId', 'order', 'traitPlacement', 'statPlacement', 'locations', 'placeholders', 'sharedPlaceholders', 'blueprints',
+  'id', 'link', 'groupId', 'order', 'traitPlacement', 'statPlacement', 'locations', 'skills', 'placeholders', 'sharedPlaceholders', 'blueprints',
 ] as const;
 /* eslint-enable no-restricted-syntax */
 
@@ -258,7 +259,7 @@ function carriedConnections(copy: LinkableContent, sourceData: LinkableContent):
 
 /**
  * The copy rewritten to the source's current content. The world keeps its own id, folder, order and
- * location membership; everything the author writes comes from the source.
+ * location membership and Skills; everything the author writes comes from the source.
  *
  * The source's chips name the source's own placeholders, so the pass re-adopts them: the item's own
  * placeholders are minted fresh here, and every world-owned reference resolves through the connections the
@@ -284,8 +285,8 @@ export function applyLibraryUpdate<T extends LinkableContent>(
   for (const field of KEPT_ON_UPDATE) {
     if (field in held) kept[field] = held[field];
   }
-  // The source's location references are its own world's; the copy's membership here is what stands.
-  const { locationRefs: _theirs, ...content } = sourceData as T & { locationRefs?: unknown };
+  // The source's location references and Skills are its own world's; the copy's membership and Skills here stand.
+  const { locationRefs: _theirs, skills: _theirSkills, ...content } = sourceData as T & { locationRefs?: unknown; skills?: unknown };
   let incoming = { ...content, ...kept } as T;
   if (!('entries' in sourceData) && !('entries' in copy)) {
     const connections = places.connections ?? copy.link?.connections ?? {};

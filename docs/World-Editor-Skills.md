@@ -104,4 +104,6 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 4. Select **Save**.
 
 - 🙋 The player has the Skills of the entity they play.
-- 📤 An entity you export or save to your library keeps its list of Skills, but the Skills stay in the world. In a world without them, each one shows as **Unknown Skill**, and you can remove it.
+- 📚 An entity you save to your library leaves its list of Skills in the world. Give it Skills again in each world you add it to.
+- 🔗 Updating a linked entity from your library doesn't change its Skills in the world.
+- 📤 An entity you export to a file keeps its list of Skills, but the Skills stay in the world. In a world without them, each one shows as **Unknown Skill**, and you can remove it.
