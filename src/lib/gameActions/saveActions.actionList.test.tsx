@@ -92,6 +92,15 @@ describe('the live Action List across a save/load round trip', () => {
     expect(live().actionList).toEqual([]);
   });
 
+  it('folds every sent list again, so a loaded game starts with none open', async () => {
+    const live = mount();
+    await act(async () => { await live().saveGame('slot', { overwriteId: 'list-open' }); });
+    await act(async () => { live().setOpenSentLists(new Set(['t1'])); });
+    expect(live().openSentLists.size).toBe(1);
+    await act(async () => { await live().loadGame('list-open', { locations: [] }); });
+    expect(live().openSentLists.size).toBe(0);
+  });
+
   it('keeps the owned state of the persona a snapshot was taken under', async () => {
     const live = mount();
     const grit: PlayerStat = { id: 'grit', name: 'Grit', type: 'number', description: '', min: 0, max: 100, value: 40, regen: 0, descriptors: [] };

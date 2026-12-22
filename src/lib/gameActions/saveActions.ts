@@ -218,6 +218,7 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
         draft.set('entityImageIndex', entityImageIndex);
         draft.set('locationImageIndex', locationImageIndex);
         draft.set('pendingAttachments', pendingAttachments);
+        draft.set('openSentLists', new Set());
         // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
         if (read.saveBoxName !== undefined) draft.set('lastSaveName', read.saveBoxName);
       });

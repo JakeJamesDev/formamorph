@@ -256,7 +256,7 @@ export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar)
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
 
-/** The list a turn was sent with. `told` is false when the send told the AI nothing (thinking not set to Native). */
+/** The list a turn was sent with. `told` is false when the send told the AI nothing: thinking not set to Native, or a scripted turn. */
 export interface SentActionList<S> {
   told: boolean;
   entries: SentAction<S>[];

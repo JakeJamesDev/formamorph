@@ -207,12 +207,16 @@ describe.each(ends)('a turn that %s before its narration lands', (_, endTurn) =>
     expect(closedTurns(history())).toBe(1);
   });
 
-  it('leaves the turn before it reopening in Chat from its state at send', async () => {
+  it('gives its list and text back in Chat, and leaves the turn before it reopening from its state at send', async () => {
     await startChat();
     await useTonic();
     await send('I wait.');
     await useTonic();
     await endTurn('I ring the bell.');
+    expect(box()).toHaveValue('I ring the bell.');
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
+    expect(tonics()).toBe(1);
+
     regenerate();
     await waitFor(() => expect(box()).toHaveValue('I wait.'));
     await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
