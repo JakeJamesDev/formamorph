@@ -19,7 +19,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
-import { stateBeforeOpening } from '@/lib/saveCodec';
+import { stateBeforePageOne } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -46,11 +46,13 @@ import type { AITurnResult, GameLocation, GameState, PersonaRef } from '@/types'
 /** Page one's next unseen Opening, drawn but not recorded yet. */
 export interface OpeningRedraw {
   narration: boolean;
+  /** A lone Opening Narration that page one already is. */
+  keepsPageOne?: boolean;
   /** The row's resolved text. */
   text: string;
-  /** Records the draw, lays its start time and weather, and settles the start as `persona`, null when the library lacks
-   *  it; answers the action box text for an Opening Action. */
-  start: (sentAction: string, persona: PersonaPick | null) => string;
+  /** Records the draw, lays its start time and weather and writes the start under it; answers the action box text for an
+   *  Opening Action. */
+  start: (sentAction: string) => string;
 }
 
 /** The Answers of an On Call run's prompts during a replay: none, and nothing tells. */
@@ -88,19 +90,10 @@ export const turnRerollsOver = (
     const turnId = pageTurnId(state.fullMessageHistory, page);
     return turnId ? state.sentActions[turnId] : undefined;
   };
-  /** The recorded state from before page one was sent, with the characters page one did not discover. Null when none was
-   *  recorded. */
-  const beforeOpening = (state: PlayState): GameState | null => {
-    const { before } = state.openingRecord;
-    if (!before) return null;
-    const turnId = pageTurnId(state.fullMessageHistory, 1);
-    const discoveredEntities = state.discoveredEntities.filter((d) => !turnId || d.sourceTurnId !== turnId);
-    return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
-  };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
   const preTurnStateOf = (page: number) => {
     const state = playStore.snapshot();
-    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, beforeOpening(state), page);
+    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, stateBeforePageOne(state), page);
   };
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.
@@ -190,10 +183,10 @@ export const turnRerollsOver = (
     const state = playStore.snapshot();
     const history = state.fullMessageHistory;
     // A save that recorded no state before page one has the emptied live state stand in.
-    const previousState = beforeOpening(state) ?? { ...port.saveGameState(), fullMessageHistory: [] };
+    const previousState = stateBeforePageOne(state) ?? { ...port.saveGameState(), fullMessageHistory: [] };
     // Page one draws again before the restore. A pool of one Opening Narration has nothing else to show.
-    const redraw = port.redrawOpening();
-    if (redraw?.narration && redraw.text === pageOneNarration(history)) return;
+    const redraw = port.redrawOpening(pick);
+    if (redraw?.keepsPageOne || (redraw?.narration && redraw.text === pageOneNarration(history))) return;
     const weatherBefore = port.startWeatherSet();
     if (!port.restoreState(previousState)) return;
     const personaChanged = restorePersona(persona);
@@ -205,7 +198,7 @@ export const turnRerollsOver = (
     }
     // Page one returns to the not-started state: a Narration starts the game again, an Action fills the box.
     playStore.set('isGameStarted', false);
-    const box = redraw.start(action, pick);
+    const box = redraw.start(action);
     if (redraw.narration) {
       resend(weatherBefore, OPENING_STAND_IN, { writtenNarration: redraw.text }, personaChanged);
       return;

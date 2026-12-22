@@ -7,11 +7,12 @@ import type { SaveActionsPort } from '@/lib/gameActions/saveActions';
 import { saveActionsOver } from '@/lib/gameActions/saveActions';
 import type { SendOptions } from '@/lib/gameActions/turnActions';
 import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
-import { parseTurnContent } from '@/lib/turnDigest';
+import { pageOneNarration, parseTurnContent } from '@/lib/turnDigest';
 import EntityStorageService from '@/services/EntityStorageService';
 import { harborWorld } from '@/test/harborWorld';
 import { lantern } from '@/test/itemSeedWorld';
 import { newGameHost } from '@/test/newGameStart/harness';
+import { NEW_GAME_SETUPS, type NewGameSetup } from '@/test/newGameStart/setups';
 import { setupTurnActions } from '@/test/turnActionsFixture';
 import type { CharacterData, Entity, Opening, PersonaRef, PlayerStat, SaveRecord, Script, Trait, World } from '@/types';
 
@@ -62,8 +63,8 @@ const asOdile: PersonaRef = { source: 'world', entityId: 'odile' };
 const asWren: PersonaRef = { source: 'library', entityId: 'wren' };
 
 /** One game over `world`: its stores, its new-game start, its turns and its saves. */
-const gameOn = (world: World = pierWorld()) => {
-  const host = newGameHost(world);
+const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHost>[1] = {}) => {
+  const host = newGameHost(world, options);
   const t = setupTurnActions({ game: host });
   const { playStore, viewStore, play, run } = host;
   const gate = { mounted: true };
@@ -436,5 +437,274 @@ describe('a load from inside another game', () => {
       expect(other.vigor()).toBe(stats);
       expect(other.traits()).toEqual([]);
     }
+  });
+});
+
+/** Random values spread over [0, 1), so draws over them reach every row of a small pool. */
+const GRID = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
+const rowOf = (game: Game) => JSON.stringify(game.playStore.get('drawnOpening'));
+/** Each row a new game can draw, with a draw that gets it and the key the session records it under. */
+const rowsDrawnIn = ({ world, picks }: NewGameSetup) => {
+  const rows = new Map<string, { draw: number; key: string | undefined }>();
+  for (const draw of GRID) {
+    const game = gameOn(world, { random: () => draw });
+    game.host.newGame.start(picks);
+    if (!rows.has(rowOf(game))) rows.set(rowOf(game), { draw, key: game.host.run.openingSession.current.shown[0] });
+    game.unmount();
+  }
+  return [...rows.values()];
+};
+
+/** Sends page one as the game view does: the box for an Opening Action, the held send for an Opening Narration. */
+const sendPageOne = async (game: Game) => {
+  const held = game.host.recording().send;
+  if (held) await game.sendDeferred(held.action, held);
+  else await game.send();
+};
+/** Sends what a regenerate held for a render, or waits for the one it began. */
+const landed = async (game: Game) => {
+  const waiting = game.deferred.pop();
+  if (waiting) await game.sendDeferred(waiting.action, waiting.options);
+  else await game.settled();
+};
+
+/** Everything a game holds but where the cast stands, the turns behind it and the state recorded before page one. Each
+ *  minted id is numbered by where it first appears, so two games compare. */
+const heldBy = (game: Game) => {
+  const {
+    entityPositions: _p, uniqueStates: _u, genericStates: _g, entityHides: _h, openingPlacement: _o, gameStates: _s,
+    openingRecord, ...rest
+  } = game.playStore.snapshot();
+  const ids = new Map<string, string>();
+  // By key, so ids are numbered in one order whether the state was loaded or not.
+  const sorted = Object.fromEntries(Object.entries({ ...rest, setup: openingRecord.setup, box: game.viewStore.get('playerInput') }).sort(([a], [b]) => a.localeCompare(b)));
+  const text = JSON.stringify(sorted)
+    .replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, (id) => ids.get(id) ?? ids.set(id, `id${ids.size}`).get(id)!);
+  return JSON.parse(text) as Record<string, unknown>;
+};
+
+describe('a regenerate and a first draw of the same row', () => {
+  const runs = NEW_GAME_SETUPS.flatMap((setup) => [['live', false], ['loaded', true]].map(([how, load]) => [setup.name, how as string, setup, load as boolean] as const));
+
+  it.each(runs)('give one state: %s, %s', async (_name, _how, setup, load) => {
+    const { world, picks } = setup;
+    // A Wildcard no roll holds draws at each read; one playthrough reads one value.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const stored = picks.persona?.libraryEntity;
+    if (stored) await EntityStorageService.storeEntity({ id: stored.id, name: stored.name, data: stored });
+    const rows = rowsDrawnIn(setup);
+    for (const [at, target] of rows.entries()) {
+      const other = rows[(at + 1) % rows.length];
+      const first = gameOn(world, { random: () => target.draw });
+      first.start(picks);
+      await first.render();
+      const seed = first.playStore.get('playthroughSeed');
+
+      // The Wildcards of one playthrough, which the two games would otherwise roll apart.
+      const rolls = first.host.sessionRolls();
+      let again = gameOn(world, { random: () => other.draw, rolls });
+      again.start(picks);
+      await again.render();
+      again.playStore.set('playthroughSeed', seed);
+      await sendPageOne(again);
+      if (load) {
+        const record = await again.save(`Row ${at}`);
+        again.unmount();
+        again = gameOn(world, { random: () => other.draw, rolls });
+        await again.load(record.id);
+      }
+      // Every other row has shown, so the draw takes the target.
+      again.host.run.openingSession.current = {
+        ...again.host.run.openingSession.current, shown: rows.filter((row) => row !== target).flatMap((row) => row.key ?? []),
+      };
+      const sent = again.playStore.getSnapshot();
+      again.actions.handleRegenerate(1);
+      // An Opening Narration is page one at once, so the first draw sends its own to compare.
+      const narrated = first.host.recording().send !== null;
+      // One Opening Narration that can draw keeps its page one (story 26).
+      if (narrated && rows.length === 1) {
+        expect(again.playStore.getSnapshot()).toBe(sent);
+        first.unmount();
+        again.unmount();
+        continue;
+      }
+      if (narrated) {
+        await landed(again);
+        await sendPageOne(first);
+      }
+      const onPage = (game: Game) => {
+        const { fullMessageHistory: _history, ...state } = heldBy(game);
+        return state;
+      };
+      // Before page one is sent again, the send the regenerate undid has left its action and its stat chips.
+      const unsent = (game: Game) => {
+        const { openingAction: _action, statDeltas: _chips, ...state } = onPage(game);
+        return state;
+      };
+      if (narrated) {
+        expect(onPage(again), rowOf(first)).toEqual(onPage(first));
+        const pageOne = (game: Game) => pageOneNarration(game.playStore.get('fullMessageHistory'));
+        expect(pageOne(again), rowOf(first)).toBe(pageOne(first));
+      }
+      else expect(unsent(again), rowOf(first)).toEqual(unsent(first));
+      if (!narrated) {
+        await again.send();
+        await first.send();
+        expect(onPage(again), rowOf(first)).toEqual(onPage(first));
+      }
+      first.unmount();
+      again.unmount();
+    }
+  });
+});
+
+/** A pier whose Openings each have an owner the setup, the hour or the persona decides. */
+const gatedWorld = (): World => {
+  const world = pierWorld();
+  const keeper = (id: string, over: Partial<Entity>): Entity => ({ id, name: id, locations: ['harbor'], knownIn: ['harbor'], ...over }) as Entity;
+  const act = (id: string, over: Partial<Opening> = {}): Opening => ({ id, text: `${id}.`, kind: 'action', ...over });
+  return {
+    ...world,
+    worldOverview: { ...world.worldOverview, openings: [act('dawn')] },
+    options: [{ id: 'calm', name: 'Calm', type: 'boolean', default: true, shownToPlayer: true, midGame: true }],
+    locations: [
+      { id: 'harbor', name: 'Harbor', isStarting: true, openings: [act('dock')] },
+      { id: 'loft', name: 'Loft', openings: [act('loft-only')] },
+    ],
+    entities: [
+      { ...MIRA, openings: [act('mira-a', { self: true }), act('mira-b', { self: true })] },
+      ODILE,
+      keeper('diver', { enabledWhen: [{ all: [{ kind: 'option', id: 'calm' }] }], openings: [act('net')] }),
+      keeper('ringer', { enabledWhen: [{ all: [{ kind: 'trait', id: 'steady' }] }], openings: [act('bell')] }),
+      keeper('watch', { enabledWhen: [{ all: [{ kind: 'time', dayparts: ['night'] }] }], openings: [act('lamp', { time: 'night' })] }),
+      keeper('rower', { enabledWhen: [{ all: [{ kind: 'time', dayparts: ['morning'] }] }], openings: [act('oars', { time: 'night' })] }),
+    ],
+  };
+};
+const rowId = (game: Game) => game.playStore.get('drawnOpening')?.openingId;
+/** Every Opening a page-one regenerate brings up, one send and regenerate at a time. `play` changes what each page one
+ *  leaves before the next regenerate. */
+const listedBy = async (game: Game, times = 6, play: (game: Game) => void = () => {}) => {
+  const seen = new Set([rowId(game)]);
+  for (let i = 0; i < times; i++) {
+    play(game);
+    game.actions.handleRegenerate(1);
+    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    seen.add(rowId(game));
+    await game.send();
+  }
+  return [...seen].sort();
+};
+const everyone = ['bell', 'dawn', 'dock', 'lamp', 'net'];
+/** Page one turns a trait, an Option, the hour and the stats against the owners. */
+const spoil = (game: Game) => {
+  game.playStore.set('disabledTraitIds', ['steady']);
+  game.playStore.set('worldOptionValues', { calm: false });
+  game.playStore.set('gameTime', 18 * 60);
+  game.playStore.set('globalStats', (stats) => stats.map((s) => ({ ...s, value: 0 })));
+};
+const noPersona: NewGamePicks = { persona: undefined, ownedTraits: {} };
+
+describe('the list a page-one regenerate draws from', () => {
+  it.each([['live', false], ['loaded', true]])('is the first draw’s, whatever page one changed, %s', async (_case, load) => {
+    let game = await onPageOne(noPersona, gatedWorld());
+    spoil(game);
+    game.playStore.set('currentLocation', { id: 'loft', name: 'Loft' });
+    if (load) game = await reloaded(await game.save(), gatedWorld());
+    expect(await listedBy(game, 8, spoil)).toEqual(everyone);
+  });
+
+  it('is judged at the starting location after a move before the send', async () => {
+    const game = gameOn(gatedWorld());
+    game.start({ traits: ['steady'] });
+    game.playStore.set('currentLocation', { id: 'loft', name: 'Loft' });
+    await game.send();
+    expect(await listedBy(game, 8)).toEqual(everyone);
+    expect(game.playStore.get('currentLocation')?.id).toBe('loft');
+  });
+
+  it.each([['live', false], ['loaded', true]])('holds the Self Openings of the persona page one was sent as, after a switch, %s', async (_case, load) => {
+    let game = await onPageOne({ ownedTraits: {} }, gatedWorld());
+    await game.switchTo(asOdile);
+    if (load) game = await reloaded(await game.save(), gatedWorld());
+    expect(await listedBy(game, 3)).toEqual(['mira-a', 'mira-b']);
+  });
+
+  it('keeps a lone Opening Narration when its persona is gone', async () => {
+    const world = pierWorld();
+    world.worldOverview = { ...world.worldOverview, openings: [{ id: 'a', text: '{{user}} wakes.', kind: 'narration' }] };
+    const game = gameOn(world);
+    game.start({ persona: { ref: asWren, libraryEntity: WREN } });
+    await sendPageOne(game);
+    await EntityStorageService.deleteEntity('wren');
+    await game.switchTo(asOdile);
+    game.host.holdPersona(null);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const page = game.playStore.get('fullMessageHistory');
+    const read = vi.spyOn(EntityStorageService, 'getEntityData');
+    game.actions.handleRegenerate(1);
+    expect(read).toHaveBeenCalledWith('wren');
+    // The regenerate goes on in the task after its library read answers.
+    await read.mock.results[0].value.catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(game.playStore.get('fullMessageHistory')).toBe(page);
+    expect(game.playStore.get('personaRef')).toEqual(asOdile);
+    expect(game.deferred).toEqual([]);
+  });
+
+  it('reads the state from before page one when the persona is gone and still played', async () => {
+    const game = await onPageOne({ persona: { ref: asWren, libraryEntity: WREN }, ownedTraits: {} }, gatedWorld());
+    await EntityStorageService.deleteEntity('wren');
+    game.host.holdPersona(null);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await listedBy(game, 8, spoil)).toEqual(everyone);
+    expect(game.traits()).toEqual(['steady']);
+    expect(game.playStore.get('disabledTraitIds')).toEqual([]);
+  });
+});
+
+/** A pier where one Opening turns a trait on, so the two starts write different numbers of log lines. */
+const loggedWorld = (): World => {
+  const world = pierWorld();
+  return {
+    ...world,
+    traits: [...world.traits, { id: 'keen', name: 'Keen', mode: 'alwaysOn', modifiers: [], requires: [{ all: [{ kind: 'opening', openings: [{ ownerId: null, openingId: 'dusk' }] }] }] }],
+  };
+};
+
+describe('the start’s log lines on a regenerate', () => {
+  const lines = (game: Game) => game.playStore.get('logEntries').map((entry) => entry.text);
+
+  it.each([['live', false], ['loaded', true]])('are replaced each time, and a later line stays, %s', async (_case, load) => {
+    let game = gameOn(loggedWorld(), { random: () => 0 });
+    game.start({});
+    game.playStore.set('logEntries', (prior) => [...prior, { text: 'I tie the boat.', gameTime: 0, repeat: 0, kind: 'world' }]);
+    await game.send();
+    if (load) game = await reloaded(await game.save(), loggedWorld());
+    const plain = ['Starting in location: Harbor', 'I tie the boat.'];
+    for (const [row, expected] of [['dusk', ['Applied trait: Keen', ...plain]], ['dawn', plain], ['dusk', ['Applied trait: Keen', ...plain]]] as const) {
+      game.actions.handleRegenerate(1);
+      expect(rowId(game)).toBe(row);
+      expect(lines(game)).toEqual(expected);
+      expect(game.record().setup?.startLogLines).toBe(expected.length - 1);
+      await game.send();
+    }
+  });
+});
+
+describe('a rollback to page one, then a regenerate', () => {
+  it('gives what a regenerate gives with no turns between', async () => {
+    const straight = await onPageOne();
+    const rolled = await onPageOne();
+    await rolled.send('I wait.');
+    await rolled.send('I wait again.');
+    rolled.playStore.set('globalStats', (stats) => stats.map((s) => ({ ...s, value: 0 })));
+    rolled.actions.handleRollback(1);
+    for (const game of [straight, rolled]) game.actions.handleRegenerate(1);
+    const state = (game: Game) => {
+      const { globalTraits, ownedTraits, globalStats, logEntries, drawnOpening, gameTime, personaRef } = game.playStore.snapshot();
+      return { globalTraits, ownedTraits, globalStats, logEntries, drawnOpening, gameTime, personaRef, box: game.viewStore.get('playerInput') };
+    };
+    expect(state(rolled)).toEqual(state(straight));
   });
 });

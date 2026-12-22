@@ -211,6 +211,11 @@ A location has its own **Openings** tab, its last tab. The rows work the same as
 
 **Regenerate Narration** on page one draws again. The game picks an opening it hasn't shown yet in this session. When every opening has been shown, the draw starts over.
 
+The draw uses the same list as the first one, whatever page one changed. The traits, stats, items, text and starting log lines then match the new opening. Lines you added to the log before your first action stay.
+
+> [!NOTE]
+> A save from an older version keeps its traits, items, places and log. Its list comes from the game as it is now.
+
 - An Opening Narration replaces page one. When the draw comes back with the same page, it stays.
 - An Opening Action clears page one and fills the input box again, with your own edit when the same opening comes back. Send it to start the game.
 

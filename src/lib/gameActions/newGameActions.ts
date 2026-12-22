@@ -10,10 +10,11 @@ import { storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
-import { drawNewGameOpening, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
+import { libraryPlaceholderSet } from '@/lib/libraryPlaceholders';
+import { drawNewGameOpening, newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
 import type { NewGamePicks } from '@/lib/newGamePicks';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
-import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, openingPool, startValues, type DrawnOpening } from '@/lib/openings';
+import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
 import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
 import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
@@ -21,12 +22,13 @@ import type { PersonaPick } from '@/lib/persona';
 import { openingSeededOwners } from '@/lib/personaHandOver';
 import { appendLogEntry } from '@/lib/playLog';
 import { pinBlueprintsFrom } from '@/lib/playPins';
-import { traitEntitiesOf, type PlayReads } from '@/lib/playReads';
+import { gateCastOf, inPlayGateOf, traitEntitiesOf, type PlayReads } from '@/lib/playReads';
 import { emptyPlaythrough, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
 import { writeOpeningSlices } from '@/lib/playthroughWrites';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { placeAll, positionWorld } from '@/lib/positionPlay';
 import { INITIAL_SOURCE_TURN_ID, pickedAtStart } from '@/lib/runtimeCharacters';
+import { stateBeforePageOne, stateSlicesOf } from '@/lib/saveCodec';
 import { scoped } from '@/lib/scope';
 import { startingLocationIn } from '@/lib/startingLocation';
 import { activeTraits, startingTraitLog } from '@/lib/traitRuntime';
@@ -34,8 +36,9 @@ import { pageOneLocationId } from '@/lib/turnDigest';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { randomUUID } from '@/lib/uuid';
 import { NO_WORLD_OPTION_VALUES } from '@/lib/worldOptions';
-import type { Entity, GameLocation, LogEntry, OpeningSetup, PlaceholderRolls } from '@/types';
+import type { Entity, GameLocation, LogEntry, OpeningSetup, PersonaRef, PlaceholderRolls } from '@/types';
 import type { FamilyShape } from './familyShape';
+import { heldPersonaPick } from './libraryPersona';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import { newOpeningSession, type RunControl } from './runControl';
@@ -47,8 +50,9 @@ export interface NewGameActions {
   /** Starts a new game on `picks`, in place of whatever the stores hold. A start that throws before it has the whole
    *  state changes nothing. */
   start: (picks: NewGamePicks) => void;
-  /** Draws page one's next unseen Opening from the game as it stands, and writes nothing until its `start` runs. */
-  redraw: () => OpeningRedraw;
+  /** Draws page one's next unseen Opening as `persona`, null when its entity is gone, and writes nothing until its
+   *  `start` runs. */
+  redraw: (persona: PersonaPick | null) => OpeningRedraw;
   /** The resolved Opening Action that the stand-in in the history stands for. With none on screen it draws one and keeps
    *  it for the session. */
   cue: () => string;
@@ -96,6 +100,13 @@ interface StartPlace {
   authored: GameLocation;
 }
 
+/** The Opening pool of a game in progress, and what drawing one of its rows gives. */
+interface JudgedPool {
+  pool: PoolEntry[];
+  /** The row's text, and the writes it needs beyond the Drawn Opening, its time and its weather. */
+  drawing: (drawn: DrawnOpening) => { text: string; write: () => void };
+}
+
 /** The family over both stores. The play context supplies the world and the placeholder session. */
 export const newGameActionsOver = ({ playStore, viewStore, play, run, random, port }: NewGameActionsDeps): NewGameActions => {
   /** The play reads over the store as it stands. */
@@ -108,6 +119,12 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     newId, drawn?.opening, drawn && drawnOpeningKey(drawn),
   );
 
+  /** `authored` as the location play stands in, its names resolved under `at`. */
+  const placeOf = (authored: GameLocation, at: PlayReads): StartPlace => {
+    const resolved = at.places().locations.find((l) => l.id === authored.id);
+    return { location: resolved ?? { ...authored, name: at.resolvers().resolvePH(authored.name) }, authored };
+  };
+
   /** The chosen start, else a random one, past the locations the gates turn off or lock (Q12). */
   const startPlaceOf = (picks: StartPicks, at: PlayReads, fold: OpeningFold): StartPlace | null => {
     const { gameData } = play.read();
@@ -117,9 +134,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
       scoped(picks.traits, picks.ownedTraits), libraryOf(fold),
     );
     const authored = startingLocationIn(authoredLocations, (id) => open.has(id), picks.locationId, random);
-    if (!authored) return null;
-    const resolved = at.places().locations.find((l) => l.id === authored.id);
-    return { location: resolved ?? { ...authored, name: at.resolvers().resolvePH(authored.name) }, authored };
+    return authored ? placeOf(authored, at) : null;
   };
 
   /** The pins the game opens under: the traits `fold` leaves on, the starting location and the stats' bands. `cast` is
@@ -288,71 +303,140 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     else viewStore.set('playerInput', text);
   };
 
-  /** The rows a redraw and the cue draw from. Unlike the start's pool, it reads the setup, which a loaded save holds too. */
-  const sessionPool = (at: PlayReads) => {
-    const { worldOverview, playEntities, locations: authoredLocations, connections: authoredConnections, traits, traitGroups, stats, statGroups, options } = play.read().gameData;
-    const { personaRef, openingPlacement, worldOptionValues, ownedTraits, fullMessageHistory } = playStore.getSnapshot();
-    const { entities, persona, traitEntities, codeEntities } = at.cast();
-    const { locations, connections } = at.places();
-    const discoveredInPlay = at.discovered();
-    const startingLocationId = run.openingSession.current.startLocationId ?? pageOneLocationId(fullMessageHistory);
-    return openingPool({
-      overview: worldOverview,
-      entities,
-      locations,
-      startingLocationId,
-      placesOf: openingPlacesOf(openingPlacement, entities, { locations, connections }, startingLocationId, startRoutinePick(
-        { entities: playEntities, locations: authoredLocations, connections: authoredConnections, traits, traitGroups, stats, statGroups, options, worldOverview },
-        personaRef?.source === 'world' || personaRef?.source === 'library' ? personaRef.entityId : null, worldOptionValues,
-        scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(ownedTraits)),
-        codeEntities.library,
-      )),
-      picked: pickedAtStart(discoveredInPlay),
-      persona,
-      // The Custom Persona entity carrying the player's entry, so a Self row it owns names the player.
-      customPersona: customPersonaEntity(traitEntities),
-    });
-  };
-
   /** A drawn row's text under `at`, with its owning entity as the Entity Name. */
   const resolveDrawn = (drawn: DrawnOpening, at: PlayReads): string => {
     const { entities, persona, traitEntities } = at.cast();
     return at.resolvers().resolveOpening(drawn.opening.text, {
-      owner: openingOwner(drawn.ownerId, [...entities, ...pickedAtStart(at.discovered())], persona, customPersonaEntity(traitEntities)),
+      owner: openingOwner(drawn.ownerId, [...entities, ...pickedAtStart(at.discovered()), ...play.read().gameData.playEntities], persona, customPersonaEntity(traitEntities)),
     });
+  };
+
+  /** The reads the game was started over: no state yet, and `persona` with `characters` as the placeholder owners. */
+  const readsAsStarted = (persona: Entity | null, characters: readonly Entity[]) => playReadsFrom(emptyPlaythrough(), play, run, {
+    libraryPersona: persona,
+    session: {
+      placeholders: libraryPlaceholderSet(play.read().playWorld.placeholders, [persona, ...characters]),
+      rolls: play.read().playSession.rolls,
+    },
+  });
+
+  /** The rows a game in progress draws from: each owner judged by `under`, at the starting location. */
+  const poolOf = (pick: PersonaPick, startingLocationId: string | undefined, picked: Entity[], under: Parameters<typeof rowPasses>[1]) => {
+    const { playEntities, worldOverview: overview, locations } = play.read().gameData;
+    return newGamePool({
+      pick, worldEntities: playEntities, overview, locations, startingLocationId, picked,
+      passes: rowPasses({ worldEntities: playEntities, picked, startingLocationId }, under),
+    });
+  };
+
+  /** The pool of a start that recorded its `setup`: each row judged by the start under it, played as `persona` over
+   *  `source`, the state before page one. */
+  const setupPool = (setup: OpeningSetup, persona: PersonaPick, source: Readonly<PlaythroughState>): JudgedPool => {
+    const { gameData } = play.read();
+    const { locations } = gameData;
+    const picks = filledPicks({
+      traits: setup.traits, ownedTraits: setup.ownedTraits, options: source.worldOptionValues,
+      characters: pickedAtStart(source.discoveredEntities), persona,
+    });
+    const at = readsAsStarted(persona.libraryEntity ?? null, picks.characters);
+    const ids = idLog(replayIds(setup.mintedIds));
+    const first = foldOf(picks, ids.newId);
+    const startId = source.playerStartLocationId;
+    const authored = locations.find((l) => l.id === startId);
+    const place = authored ? placeOf(authored, at) : null;
+    const picked = place ? picks.characters : [];
+    const startUnder = startsUnder(picks, at, ids, first, place);
+    const { persona: resolved, cast, customPersona, pool } = poolOf(persona, startId, picked, startUnder);
+    const drawing = (drawn: DrawnOpening) => {
+      const { fold, written } = startUnder(drawn);
+      const { logEntries, text } = written();
+      const books = libraryBooksInPlay(source.runtimeDictionaries ?? gameData.dictionaries, gameData.dictionaries);
+      return {
+        text: text(drawn, {
+          persona: resolved, rolls: play.read().playSession.rolls, libraryAdditions: [...picked, ...books],
+          owner: openingOwner(drawn.ownerId, [...cast, ...picked], resolved, customPersona),
+        }),
+        write: () => {
+          writeOpeningSlices(playStore, openingSlices(fold));
+          // The start's own lines give way; a line that came after them stays.
+          playStore.set('logEntries', (prior) => [...logEntries, ...prior.slice(setup.startLogLines)]);
+          if (logEntries.length !== setup.startLogLines) {
+            playStore.set('openingRecord', (record) => ({ ...record, setup: { ...setup, startLogLines: logEntries.length } }));
+          }
+        },
+      };
+    };
+    return { pool, drawing };
+  };
+
+  /** The pool of a game whose start cannot be built again, so nothing settles: each row is judged over `source` as it
+   *  stands, under the row's own Time, Weather and Drawn Opening. */
+  const statePool = (persona: PersonaPick | null, ref: PersonaRef, source: Readonly<PlaythroughState>): JudgedPool => {
+    const { gameData, playWorld } = play.read();
+    const { playEntities, worldOverview: overview, locations, connections, traits, traitGroups, stats, statGroups, options } = gameData;
+    const libraryEntity = persona?.libraryEntity ?? null;
+    const picked = pickedAtStart(source.discoveredEntities);
+    const at = playReadsFrom({ ...source, personaRef: ref }, play, run, { libraryPersona: libraryEntity });
+    const startId = source.playerStartLocationId ?? run.openingSession.current.startLocationId
+      ?? pageOneLocationId(playStore.get('fullMessageHistory'));
+    const { library, others } = gateCastOf(playWorld, libraryEntity, source.discoveredEntities);
+    const { codeEntities } = at.cast();
+    const placesOf = openingPlacesOf(source.openingPlacement, positionedCast(playEntities, ref), at.places(), startId ?? undefined, startRoutinePick(
+      { entities: playEntities, locations, connections, traits, traitGroups, stats, statGroups, options, worldOverview: overview },
+      ref.source === 'world' || ref.source === 'library' ? ref.entityId : null, source.worldOptionValues,
+      scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(source.ownedTraits)),
+      codeEntities.library,
+    ));
+    const conditioned = readsDrawnOpening([gameData.getWorldData(), picked, libraryEntity]);
+    const under = startsByRead(overview, conditioned, (row) => {
+      const { daypart, weather } = startRead(row?.opening, overview);
+      const gate = inPlayGateOf({ ...source, weather }, daypart, ref, row ? drawnOpeningKey(row) : null, playWorld, { library, others });
+      return { ...switchedOff({ entities: playEntities, locations, connections, others }, ref, gate), placesOf };
+    });
+    const { pool } = poolOf(persona ?? { ref }, startId, picked, under);
+    return { pool, drawing: (drawn) => ({ text: resolveDrawn(drawn, at), write: () => {} }) };
+  };
+
+  /** The pool a game in progress draws from, played as `persona`, null when its entity is gone. A recorded setup is
+   *  built again; without one, or without a persona, the state itself is read. */
+  const poolAs = (persona: PersonaPick | null): JudgedPool => {
+    const live = playStore.getSnapshot();
+    const { setup, before } = live.openingRecord;
+    const beforeState = setup ? stateBeforePageOne(live) : null;
+    const source = beforeState ? { ...live, ...stateSlicesOf(beforeState, play.read().gameData.locations) } : live;
+    if (setup && persona) return setupPool(setup, persona, source);
+    const ref = (beforeState ? before?.persona : live.personaRef) ?? noPersona.ref;
+    return statePool(persona, persona?.ref ?? ref, source);
+  };
+
+  /** The persona the cue's pool reads: the one page one was sent as while play holds it, else the current one. */
+  const cuePersona = (): PersonaPick | null => {
+    const { openingRecord: { setup, before }, personaRef } = playStore.getSnapshot();
+    const sentAs = setup && before ? heldPersonaPick(play, before.persona ?? undefined) : undefined;
+    return sentAs ?? heldPersonaPick(play, personaRef) ?? null;
   };
 
   // An Opening Narration is page one, never a directive to the narrator, so a session that drew one reads
   // an action row here.
-  const openingCue = (at: PlayReads): DrawnOpening => {
+  const openingCue = (): DrawnOpening => {
     const session = run.openingSession.current;
     if (session.drawn?.opening.kind === 'action') return session.drawn;
-    return (session.cue ??= drawPoolEntry(sessionPool(at).filter((row) => row.opening.kind === 'action'), random));
+    return (session.cue ??= drawPoolEntry(poolAs(cuePersona()).pool.filter((row) => row.opening.kind === 'action'), random));
   };
-  const cue = () => {
-    const at = readsNow();
-    return resolveDrawn(openingCue(at), at);
-  };
+  const cue = () => resolveDrawn(openingCue(), readsNow());
 
-  /** Settles the recorded setup again under `drawn`, played as `persona`, with the ids the start minted. A save that
-   *  recorded no setup keeps its own state, and so does one whose persona has left the library. */
-  const settleAgain = (drawn: DrawnOpening, persona: PersonaPick | null) => {
-    const { openingRecord: { setup }, discoveredEntities } = playStore.getSnapshot();
-    if (!setup || !persona) return;
-    // From the store, not the reads: a character whose gate is off now still started with its stats.
-    const picks = filledPicks({ traits: setup.traits, ownedTraits: setup.ownedTraits, options: setup.options, characters: pickedAtStart(discoveredEntities), persona });
-    writeOpeningSlices(playStore, openingSlices(foldOf(picks, replayIds(setup.mintedIds), drawn)));
-  };
-
-  const redraw = (): OpeningRedraw => {
-    const at = readsNow();
+  const redraw = (persona: PersonaPick | null): OpeningRedraw => {
     const session = run.openingSession.current;
-    const drawn = drawUnseenOpening(sessionPool(at), session.shown, random);
-    const text = resolveDrawn(drawn, at);
+    const { pool, drawing } = poolAs(persona);
+    const drawn = drawUnseenOpening(pool, session.shown, random);
+    const { text, write } = drawing(drawn);
+    const narration = drawn.opening.kind === 'narration';
     return {
-      narration: drawn.opening.kind === 'narration',
+      narration,
+      // Page one's own Opening with no other row to draw, whatever it would read now (story 26).
+      keepsPageOne: narration && pool.length === 1 && sameOpeningKey(playStore.get('drawnOpening'), drawnOpeningKey(drawn)),
       text,
-      start: (action, persona) => {
+      start: (action) => {
         run.openingSession.current = { ...session, drawn: { opening: drawn.opening, ownerId: drawn.ownerId }, shown: drawn.shown };
         const key = drawnOpeningKey(drawn);
         playStore.set('drawnOpening', (prior) => (sameOpeningKey(prior, key) ? prior : key));
@@ -361,7 +445,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
           setStartHour: playStore.setters.startHour, setWeather: playStore.setters.weather, setStartWeatherSet: port.setStartWeatherSet,
         });
         port.clearWeatherChange();
-        settleAgain(drawn, persona);
+        write();
         // History holds the stand-in, so the player's own edit of this same Opening comes back from run control. A save
         // from before the stand-in kept the real text in history, and its first redraw keeps it.
         const sameRow = session.drawn?.opening === drawn.opening;

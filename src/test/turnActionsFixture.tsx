@@ -223,7 +223,7 @@ export const setupTurnActions = (options: {
       return true;
     },
     cancelSceneImage: () => effects.push('cancelSceneImage'),
-    redrawOpening: () => (game ? game.newGame.redraw() : live.redraw),
+    redrawOpening: (persona) => (game ? game.newGame.redraw(persona) : live.redraw),
     sendAfterRender: (action, sendOptions) => deferred.push({ action, options: sendOptions }),
   };
   const actions = turnActionsOver({

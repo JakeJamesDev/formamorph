@@ -188,13 +188,15 @@ Loading a save draws nothing.
 
 **Regenerate Narration** on page one draws another opening. It doesn't repeat an opening you already saw this session until every opening has come up.
 
+It draws from the same openings as when you started, even if page one changed your traits, stats or the time. The new opening's traits, stats, items and log lines replace the old ones. A save from an older version keeps its traits, items, places and log.
+
 | The new draw is | Result |
 |---|---|
 | **Opening Narration** | It replaces page one. |
 | **Opening Action** | The game goes back to the start, with the action in your input box. |
 | The same single Opening Narration | Page one stays as it is. |
 
-If you changed your persona after page one, you go back to the persona you started page one with. If that persona is no longer in the world or your library, you keep the one you have. When page one stays as it is, your persona stays too.
+If you changed your persona after page one, you go back to the persona you started page one with, and you get its openings. If that persona is no longer in the world or your library, you keep the one you have. When page one stays as it is, your persona stays too.
 
 > [!NOTE]
 > The game remembers the openings you saw for this session only. After a reload, any opening can come up again.

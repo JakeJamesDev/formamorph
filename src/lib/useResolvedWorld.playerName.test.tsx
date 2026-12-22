@@ -72,9 +72,9 @@ describe('play renders every opening through resolveOpening', () => {
     );
     expect(newGame).toMatch(/resolveOpening\(drawn\.opening\.text, \{ \.\.\.over, extraPins: openingPins \}\)/);
     expect(newGame).toMatch(/resolveOpening\(drawn\.opening\.text, \{\s*owner: openingOwner\(drawn\.ownerId, /);
-    expect(newGame).toMatch(/const text = resolveDrawn\(drawn, at\)/);
+    expect(newGame).toMatch(/drawing: \(drawn\) => \(\{ text: resolveDrawn\(drawn, at\), /);
     expect(viewer).toMatch(/redrawOpening: newGame\.redraw,/);
-    expect(newGame).toMatch(/return resolveDrawn\(openingCue\(at\), at\);/);
+    expect(newGame).toMatch(/const cue = \(\) => resolveDrawn\(openingCue\(\), readsNow\(\)\);/);
     expect(viewer).toMatch(/openingCue: newGame\.cue,/);
     for (const source of [viewer, newGame]) {
       expect(source).not.toMatch(/renderBuiltins|resolve(PH|With|For)\([^)]*(opening\.text|openingCue\([^)]*\))/);

@@ -31,6 +31,7 @@ import { farDestinationNames, walkableDestinationEntries } from '@/lib/locationC
 import { playthroughBooks, withLoreToggles } from '@/lib/loreToggles';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { closedTurns } from '@/lib/memoryView';
+import type { PersonaPick } from '@/lib/persona';
 import type { PlayReads, PlayState } from '@/lib/playReads';
 import { NO_BOX_SHARE, NO_EARLY_GO, type PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
@@ -141,8 +142,9 @@ export interface TurnActionsPort {
   restoreState: (state: GameState) => boolean;
   /** Stops a scene render aimed at a turn about to go. */
   cancelSceneImage: () => void;
-  /** Page one's next unseen Opening. Null re-sends page one as it was. */
-  redrawOpening: () => OpeningRedraw | null;
+  /** Page one's next unseen Opening, played as `persona`, null when its entity is gone. A null answer re-sends page one as
+   *  it was. */
+  redrawOpening: (persona: PersonaPick | null) => OpeningRedraw | null;
   /** Sends once the next render committed, for a restore or redraw that changed what the play context reads. */
   sendAfterRender: (action: string, options: SendOptions) => void;
 }

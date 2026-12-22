@@ -5,7 +5,7 @@ import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import {
   isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent, type ActionSnapshot,
 } from './actionList';
-import { restoreAttachments } from './actionAttachments';
+import { pageTurnId, restoreAttachments } from './actionAttachments';
 import { lockedFormat } from './contentFormat';
 import { restoreMentionCorrections } from './coref/mentionCorrections';
 import { restoreMentionReadings } from './coref/mentionReadings';
@@ -286,6 +286,15 @@ export function openingBeforeOf(state: GameState, persona: PersonaRef | null): O
 /** The whole state from before page one, its left-out slices taken from `live`. */
 export const stateBeforeOpening = (before: OpeningBefore, live: Pick<GameState, (typeof KEPT_ON_TURN_RESTORE)[number]>): GameState =>
   ({ ...pick(live, KEPT_ON_TURN_RESTORE), ...before.state });
+
+/** The recorded state from before page one, with the characters page one did not discover. Null when none was recorded. */
+export function stateBeforePageOne(state: Readonly<PlaythroughState>): GameState | null {
+  const { before } = state.openingRecord;
+  if (!before) return null;
+  const turnId = pageTurnId(state.fullMessageHistory, 1);
+  const discoveredEntities = state.discoveredEntities.filter((d) => !turnId || d.sourceTurnId !== turnId);
+  return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
+}
 
 /** Writes each of `slices` into `at`, except the `kept` ones. */
 export function writeSlices(

@@ -207,7 +207,11 @@ A regenerate of page one has three steps. A live game and a loaded one run the s
 - The switches apply to the new fold by the same rule as the trait panel, but run no scripts.
 - **The log.** The start's own lines are replaced. Lines that came after them, before the send, stay. The record's line count follows each redraw.
 - **The list** is judged at the starting location the game began in, also when the player moved before the send.
-- **The persona.** A library persona may need a read from the library first, and the regenerate waits for it. When the library no longer has that persona, the current persona stays.
+- **The persona.** A library persona may need a read from the library first, and the regenerate waits for it. When the library no longer has that persona, the current persona stays. A world persona that left the world follows the same rule. The list, the text and the log lines read the persona that the regenerate ends with, never the live one.
+- **The missing persona is also the current one.** Nothing can settle, because its traits and stats cannot be read. The regenerate restores `before` and keeps its traits, items, places and log. The list and the text then read `before`, as a save without `setup` reads its current state. At Game Start scripts still run. (Ticket 01 landing.)
+- **The cue** is judged from the opening record too, once per session. It cannot wait for a library read, so it takes `before`'s persona only when play holds it, else the current one. Before the first send there is no `before`, and `setup` stands in with the current persona and World Options. (Ticket 03 question.)
+- **One Opening Narration that can draw** keeps page one (story 26), so the regenerate restores nothing, a switched persona included. (Ticket 01 landing.)
+- The settle reads the world as it is now, so an author's later edit applies on a regenerate.
 - **At Game Start scripts** run on an opening turn whenever the save has a `setup`, live or loaded (D5). A stat re-roll of page one follows the same rule. A save made before the first send now runs them after a load. Today it never does.
 - The redraw still answers its text before anything is written. The text comes from the start under the new row.
 
