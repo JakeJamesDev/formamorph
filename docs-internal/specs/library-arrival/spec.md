@@ -41,6 +41,7 @@ Settled in the grill on 2026-12-21. The user changed Q2 and Q11 the same day, af
 - **Q6 World Editor, held item that differs:** the app asks whether the file replaces the library item, even when that item has no edits, because other worlds may use it. Yes updates the item and links the world's copy to it. Cancel imports nothing. When the item is the player's own and the open world already holds a linked copy, the question says that this copy changes too, unsaved edits included.
 - **Q7 Batch, unedited copy that differs:** the file replaces it without asking. Worlds keep their content, and Check for Updates offers them the change.
 - **Q8 Same content:** nothing is written, apart from credits (D3), and the edited mark does not change. The batch summary counts the file as already in the library, not as imported and not as a problem.
+  When a batch stored nothing and only found the same content, the summary shows only the "already in your library" sentence, as a success. (Ruling from ticket 04.)
 - **Q9 One file, edited copy, used by worlds:** the update review gains one sentence that says the library changes will be replaced. Apply Updates is the confirmation. There is no second dialog.
 - **Q10 Name:** Library Arrival. It is in the glossary. Players never see it.
 - **Q11 Own item:** a file that names the player's own item matches it, on every path. The item counts as edited, whatever its stored mark says. This covers unpublished items and items the signed-in player published.
@@ -49,7 +50,9 @@ Settled in the grill on 2026-12-21. The user changed Q2 and Q11 the same day, af
 Derived while writing and reviewing this spec. The user saw these and approved the set.
 
 - **D1 Two files for one listing in one batch:** the first is stored. The second is kept back and named, unless its content is the same (Q8). The batch remembers what it stored in the run, because Q12 would otherwise replace the first file silently.
+  Two files that name the same library item id, with or without a listing, follow the same rule. The run remembers the listing and the library id each stored file names, so it also works when the first file made a new item. (Ruling from ticket 04.)
 - **D3 Credits:** a file that differs only in credits has the same content. The credits of an unedited copy are updated, and its edited mark and revision do not change. A single file also updates the credits of an edited copy. A batch leaves an edited copy alone and counts the file as already in the library.
+  In a batch, a copy that Q12 lets it replace also takes the new credits. A second file for an item this run stored changes no credits, because the first file wins. (Ruling from ticket 04.)
 - **D4 Revision:** every content replacement gives the item a new revision. Today a confirmed download over an edited copy keeps the old edit stamp, so linked worlds are never told about the change. Q7 depends on this. A download with the same content renews the listing stamps and keeps the revision, so worlds get no empty update.
 - **D5 Reason text:** messages say that the copy has changes, not that the player edited it, because the changes can come from a file.
 - **D6 Fields a card cannot carry:** an entity card has no place for some entity fields, such as Routines and relationships. A replacement from a card keeps the held item's values for them. Without this, a replacement deletes them.
@@ -151,6 +154,8 @@ A single file with a stale verdict is judged again from the start, with the cont
 "Locked" follows D7: a listing download gets it only for an edited copy, and a file gets it for any copy this app cannot read.
 
 - The World Editor commits only after Connect World References is confirmed. Cancel there leaves the library and the world unchanged. A stale verdict at that point asks again.
+- Connect World References shows no Back button for a file import, with the link on or off, because Back opens the library picker. Add from Library keeps it. (Ruling from ticket 05.)
+- An import always adds its own copy, also when the world already holds a linked copy, as Add from Library does. A replaced own item also updates the existing copy. A replaced item from another author leaves the existing copy as it is, and Check for Updates offers the change. (Ruling from ticket 05.)
 - The update review stays the one place that rewrites worlds. It takes the module's verdict and commits through the module.
 - The direct download hook still serves Avatars, presets and Mascots. Only its entity and dictionary paths move to the module.
 - The picture-size prompt stays in the caller and runs before the verdict, as the single-file import does today. The held copy may hold resized pictures, so the module must compare the resized content. A player who picks another size gets "different content".

@@ -6384,6 +6384,8 @@
     "entityTitle": "Replace your library entity?",
     "dictionaryTitle": "Replace your library dictionary?",
     "body": "Your library's “{{name}}” has changes. This file replaces it, and those changes are lost.",
+    "unchangedBody": "“{{name}}” is already in your library with different content. This file replaces it there.",
+    "linkedCopyLine": "The linked copy in this world changes too, and its unsaved edits are lost.",
     "confirm": "Replace"
   },
   "usePersonaNotice": {

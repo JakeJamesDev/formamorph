@@ -34,6 +34,12 @@ vi.mock('@/services/EntityStorageService', () => ({
       library.entities.set(record.id, { ...library.entities.get(record.id), ...record });
       return Promise.resolve();
     },
+    storeEntityIf: (record: { id: string; name: string; data: Entity }, guard: { revisions: string[] }) => {
+      const held = library.entities.get(record.id);
+      if (held && !guard.revisions.includes(held.editedAt ?? held.createdAt ?? '')) return Promise.resolve(false);
+      library.entities.set(record.id, { ...held, ...record });
+      return Promise.resolve(true);
+    },
   },
 }));
 

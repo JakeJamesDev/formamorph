@@ -99,7 +99,7 @@ interface DirtyAsk {
 }
 
 /** The pause between two questions, longer than the dialog's fade: a second click must not answer the next one. */
-const NEXT_ASK_MS = 400;
+export const NEXT_ASK_MS = 400;
 
 /**
  * Download a community listing of any kind but a world into its local library.

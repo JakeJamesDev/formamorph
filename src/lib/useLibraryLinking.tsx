@@ -9,6 +9,7 @@ import DictionaryEditorModal from '@/components/modals/DictionaryEditorModal';
 import EntityEditorModal from '@/components/modals/EntityEditorModal';
 import ImportContentModal from '@/components/modals/ImportContentModal';
 import LinkToLibraryModal from '@/components/modals/LinkToLibraryModal';
+import { ReplaceLibraryItemDialog, type ReplaceAsk } from '@/components/modals/ReplaceLibraryItemDialog';
 import type { LibraryPick } from '@/components/modals/AddFromLibraryModal';
 import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
@@ -17,6 +18,11 @@ import { isHelpSeen } from '@/lib/helpSeenStore';
 import { carryMap, placedIn, withCarriedRoutine } from '@/lib/entityPresence';
 import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
 import { adoptCardVrm, importCharacterFile, type CardVrmFields } from '@/lib/entityFile';
+import { readComponentFileLinks, type ComponentFileLinks } from '@/lib/componentFileLinks';
+import { commitArrival, heldState, judgeArrival, type Arrival, type FileOrigin } from '@/lib/libraryArrival';
+import { offerContentUpdate, offerNewerContentUpdate } from '@/lib/needsVersion';
+import { followedLibraryId } from '@/lib/publishLinks';
+import { randomUUID } from '@/lib/uuid';
 import { parseJsonText } from '@/lib/jsonFileWorkerUtils';
 import { importReportToast } from '@/lib/importFiles';
 import { isEmptyImportReport, type ImportReport } from '@/lib/importReport';
@@ -42,6 +48,7 @@ import { blueprintChipsRemovedNotice, dropBookBlueprintChips, dropEntityBlueprin
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { NEXT_ASK_MS } from '@/lib/useLibraryDownload';
 import { openWorldBlock } from '@/lib/supporterCopy';
 import { embedLibraryPicks, loadLibraryVrms, loadVrmLookup, storeHashes } from '@/lib/libraryVrm';
 import { libraryPickIds, placeLibraryPicks, type LibraryVrm } from '@/lib/vrmPickMatch';
@@ -140,6 +147,29 @@ interface VrmPlacement {
   hashes: ReadonlyMap<string, string>;
 }
 
+/** An imported file on its way through the library, which nothing has written yet. */
+interface FileImport {
+  arrival: Arrival;
+  /** Runs once the library holds the file and the world has its copy. */
+  done: () => void;
+  /** The revision of the held item the player agreed to replace. */
+  agreed?: string;
+  /** The connection answers already confirmed, when the library changed before they were stored. */
+  answered?: ReferenceChoices;
+}
+
+/** The content the library will hold for an arrival, which the connection step reads. */
+const arrivingContent = (arrival: Exclude<Arrival, { verdict: 'locked' }>): LinkableContent =>
+  (arrival.verdict === 'same' ? arrival.heldContent : arrival.content);
+
+/** A world's own copy of library content, under fresh ids. */
+function worldCopy(content: LinkableContent, source: LibrarySource): LinkableContent {
+  const link = linkToSource(source);
+  if (kindOf(content) === 'entity') return { ...(content as Entity), id: randomUUID(), link };
+  const book = content as Dictionary;
+  return { ...book, id: randomUUID(), entries: book.entries.map((entry) => ({ ...entry, id: randomUUID() })), link };
+}
+
 /** The connection step in flight: adding new content, or repairing a copy the world already holds. */
 interface ConnectFlow {
   rows: ReferenceRow[];
@@ -147,6 +177,10 @@ interface ConnectFlow {
   pending: PendingAdd[];
   /** Repairing: the world's copy, and the library item it follows. */
   repair?: { copy: LinkableContent; source: LinkableContent };
+  /** Adding from a file, which has no picker to go back to. */
+  fromFile?: boolean;
+  /** The file the library stores once the step is confirmed. */
+  file?: FileImport;
 }
 
 /**
@@ -172,13 +206,16 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const [libraryEditor, setLibraryEditor] = useState<{ kind: LibraryKind; id: string } | null>(null);
   const [importReview, setImportReview] = useState<{
     kind: LibraryKind; item: LinkableContent;
-    libraryDetails?: Awaited<ReturnType<typeof importCharacterFile>>['libraryDetails'];
     /** A card's Avatar, held until the review is confirmed. */
     vrm?: CardVrmFields;
+    /** What the file says about where it came from, with a card's opening ids. */
+    origin: FileOrigin;
+    othersListing: boolean;
     fileName: string;
     report: ImportReport;
   } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [ask, setAsk] = useState<ReplaceAsk | null>(null);
   const [connect, setConnect] = useState<ConnectFlow | null>(null);
   const [choices, setChoices] = useState<ReferenceChoices>({});
   const importInputRef = useRef<HTMLInputElement | null>(null);
@@ -437,51 +474,67 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     if (dropped) toast.info(blueprintChipsRemovedNotice(dropped, 'import'));
   }, [notePendingLink, setMediaList, setVrmStore]);
 
+  /** The references the world does not answer yet. Keyed by the source's own id, so two copies share a row. */
+  const connectionRows = useCallback((items: LinkableContent[]): ReferenceRow[] => {
+    const current = latest.current;
+    const world = { placeholders: current.worldPlaceholders, locations: current.locations };
+    return [...new Map(items
+      .flatMap((item) => unresolvedReferences(item, world, item.link?.connections))
+      .map((row) => [row.key, row])).values()];
+  }, []);
+
+  const openConnect = useCallback((flow: ConnectFlow, answered?: ReferenceChoices) => {
+    // Answers given before the step last closed are still made when it opens again.
+    setChoices((prev) => ({
+      ...suggestedChoices(flow.rows),
+      ...Object.fromEntries(flow.rows.flatMap((row) => {
+        const made = prev[row.key] ?? answered?.[row.key];
+        return made ? [[row.key, made]] : [];
+      })),
+    }));
+    setConnect(flow);
+  }, []);
+
   /**
    * Start adding copies. Content whose references this world already answers goes straight in; anything
    * else waits on the connection step, which is where the author says what each reference means here.
    */
-  const beginAdd = useCallback(async (arriving: PendingAdd[]) => {
+  const beginAdd = useCallback(async (arriving: PendingAdd[], from?: { plan?: ConnectionPlan; fromFile?: boolean }): Promise<boolean> => {
     const arrivingEntities = arriving.flatMap((entry) => (entry.kind === 'entity' ? [entry.item as Entity] : []));
     const ids = libraryPickIds(arrivingEntities);
     let pending = arriving;
     if (ids.length) {
       try {
         const [vrms, hashes] = await Promise.all([loadLibraryVrms(ids), storeHashes(liveStore.current)]);
-        if (!mounted.current) return;
+        if (!mounted.current) return false;
         pending = pending.map((entry) => ({ ...entry, vrms: { vrms, hashes } }));
       } catch (error) {
         toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadAvatarLibrary));
-        return;
+        return false;
       }
     }
     if (liveMedia.current && arrivingEntities.length) {
       try {
         const mediaHashes = await loadMediaHashes(arrivingEntities, liveMedia.current);
-        if (!mounted.current) return;
+        if (!mounted.current) return false;
         pending = pending.map((entry) => ({ ...entry, mediaHashes }));
       } catch (error) {
         toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadImagesToAdd));
-        return;
+        return false;
       }
     }
-    const current = latest.current;
-    const world = { placeholders: current.worldPlaceholders, locations: current.locations };
-    // Keyed by the source's own id, so two copies from one world share a row and land on one answer.
-    const rows = [...new Map(pending
-      .flatMap((entry) => unresolvedReferences(entry.item, world, entry.item.link?.connections))
-      .map((row) => [row.key, row])).values()];
+    if (from?.plan) {
+      commitAdds(pending, from.plan);
+      return true;
+    }
+    const rows = connectionRows(pending.map((entry) => entry.item));
     if (!rows.length) {
       commitAdds(pending, { placeholders: {}, locations: {}, newLocations: [], newPlaceholders: [] });
-      return;
+      return true;
     }
-    // Back left the answers behind; coming forward again finds them still made.
-    setChoices((prev) => ({
-      ...suggestedChoices(rows),
-      ...Object.fromEntries(rows.flatMap((row) => (prev[row.key] ? [[row.key, prev[row.key]]] : []))),
-    }));
-    setConnect({ rows, pending });
-  }, [commitAdds, mounted]);
+    openConnect({ rows, pending, fromFile: from?.fromFile });
+    return true;
+  }, [commitAdds, connectionRows, mounted, openConnect]);
 
   /** Reconnect a copy the world already holds, after the Placeholder it pointed at went away. */
   const repairConnections = useCallback(async (copy: LinkableContent) => {
@@ -541,6 +594,54 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     }
   }, [updateDictionary, updateEntity]);
 
+  const reportSaveFailure = useCallback((error: unknown) => {
+    if (!offerNewerContentUpdate(error)) toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotSave));
+  }, []);
+
+  /**
+   * Take a judged file to the world: the replace question, then the connection step, then the store. The
+   * library is written only at the end, and a library that changed on the way starts this over.
+   */
+  const importArrival = useCallback(async function proceed(flow: FileImport): Promise<void> {
+    const { arrival, agreed, answered } = flow;
+    if (arrival.verdict === 'locked') {
+      offerContentUpdate(arrival.kind, arrival.format);
+      return;
+    }
+    if ((arrival.verdict === 'edited' || arrival.verdict === 'replaceable') && arrival.held.revision !== agreed) {
+      const { held, kind } = arrival;
+      // Replace opens partly over the button just clicked, so a double click must not reach it.
+      await new Promise((resolve) => setTimeout(resolve, NEXT_ASK_MS));
+      if (!mounted.current) return;
+      const copies: LinkableContent[] = kind === 'dictionary' ? latest.current.dictionaries : latest.current.entities;
+      setAsk({
+        kind,
+        name: held.name,
+        unchanged: arrival.verdict === 'replaceable',
+        // Only the player's own item reaches the world's linked copies by itself.
+        linkedCopy: held.owned && copies.some((copy) => followedLibraryId(copy) === held.id && !copy.link?.localReplacement),
+        confirm: () => { void proceed({ ...flow, agreed: held.revision }).catch(reportSaveFailure); },
+      });
+      return;
+    }
+
+    const rows = connectionRows([arrivingContent(arrival)]);
+    if (rows.length && !(answered && rows.every((row) => answered[row.key]))) {
+      openConnect({ rows, pending: [], fromFile: true, file: flow }, answered);
+      return;
+    }
+    const result = await commitArrival(arrival);
+    if (!mounted.current) return;
+    if (result.status === 'stale') return proceed({ ...flow, arrival: result.arrival });
+    const added = await beginAdd(
+      [{ kind: arrival.kind, item: worldCopy(result.content, result.item), source: result.item }],
+      { plan: planConnections(rows, answered ?? {}) },
+    );
+    if (added) flow.done();
+    // The library changed all the same, so the copies the world already holds still follow it.
+    else await syncFromLibrary();
+  }, [beginAdd, connectionRows, reportSaveFailure, mounted, openConnect, syncFromLibrary]);
+
   /** The author answered every row: write the connections, then finish what the step interrupted. */
   const confirmConnections = useCallback(() => {
     const flow = connect;
@@ -548,8 +649,9 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     setChoices({});
     if (!flow) return;
     if (flow.repair) commitRepair(flow, planConnections(flow.rows, choices, true));
+    else if (flow.file) void importArrival({ ...flow.file, answered: choices }).catch(reportSaveFailure);
     else commitAdds(flow.pending, planConnections(flow.rows, choices));
-  }, [choices, commitAdds, commitRepair, connect]);
+  }, [choices, commitAdds, commitRepair, connect, reportSaveFailure, importArrival]);
 
   const unlinkItem = useCallback((item: LinkableContent) => {
     const libraryId = item.link?.libraryId;
@@ -627,53 +729,70 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     event.target.value = '';
     if (!file) return;
     const kind = importKindRef.current;
+    /** Whether `links` name a listing that is not the player's own, which the dialog explains. */
+    const othersListing = async (links: ComponentFileLinks) => {
+      if (!links.source?.sourceId) return false;
+      // A library that cannot be read here must not stop an import with the link off.
+      const state = await heldState(kind, { kind: 'file', links }).catch(() => null);
+      return !state || state.verdict === 'new' || !state.held.owned;
+    };
     try {
       if (kind === 'dictionary') {
         const raw = await readDictionaryImportRaw(file, parseJsonText);
         const { book: item, report } = parseDictionaryImport(raw, file.name.replace(/\.[^.]+$/, ''));
-        setImportReview({ kind, item, libraryDetails: readLibraryDetails(raw), fileName: file.name, report });
+        const origin: FileOrigin = { kind: 'file', links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw) };
+        const others = await othersListing(origin.links);
+        if (!mounted.current) return;
+        setImportReview({ kind, item, origin, othersListing: others, fileName: file.name, report });
       } else {
         // The card's book is not imported here, so the report names it in place of the book's own losses.
-        const { entity: item, book, libraryDetails, vrm, report } = await importCharacterFile(file, { deferVrm: true });
+        const { entity: item, book, links, openingIds, libraryDetails, vrm, report } = await importCharacterFile(file, { deferVrm: true });
+        const origin: FileOrigin = { kind: 'file', links, libraryDetails, openingIds };
+        const others = await othersListing(links);
+        if (!mounted.current) return;
         setImportReview({
-          kind, item, libraryDetails, vrm, fileName: file.name,
+          kind, item, origin, othersListing: others, vrm, fileName: file.name,
           report: book ? { ...report, skippedLorebook: book.name } : report,
         });
       }
     } catch (error) {
       toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadFile));
     }
-  }, []);
+  }, [mounted]);
 
   /** Commit a reviewed file: through the library when the author kept the link, else straight in. */
   const confirmImport = useCallback(async (link: boolean) => {
     const review = importReview;
     setImportReview(null);
     if (!review) return;
-    const { kind, libraryDetails, vrm, fileName, report } = review;
-    let { item } = review;
+    const { kind, item, origin, vrm, fileName, report } = review;
+    const done = () => {
+      if (!isEmptyImportReport(report)) importReportToast(1, [], kind, 0, [{ fileName, report }]);
+    };
+    if (link) {
+      try {
+        // A card's Avatar travels unadopted, so only a stored file adds it to the Avatar library.
+        const arrival = await judgeArrival(kind, { ...item, ...vrm } as LinkableContent, origin);
+        if (!mounted.current) return;
+        await importArrival({ arrival, done });
+      } catch (error) {
+        reportSaveFailure(error);
+      }
+      return;
+    }
+    let copy = item;
     if (vrm) {
       try {
-        item = await adoptCardVrm(item as Entity, vrm);
+        copy = await adoptCardVrm(item as Entity, vrm);
       } catch (error) {
         toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotAddAvatar));
         return;
       }
       if (!mounted.current) return;
     }
-    let entry: PendingAdd = { kind, item };
-    if (link) {
-      try {
-        const source = await saveCopyToLibrary(item, placeholders, locations, libraryDetails, latest.current);
-        entry = { kind, item: { ...item, link: linkToSource(source) }, source };
-      } catch (error) {
-        toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotSave));
-        return;
-      }
-    }
-    beginAdd([entry]);
-    if (!isEmptyImportReport(report)) importReportToast(1, [], kind, 0, [{ fileName, report }]);
-  }, [beginAdd, importReview, locations, mounted, placeholders]);
+    void beginAdd([{ kind, item: copy }], { fromFile: true });
+    done();
+  }, [beginAdd, reportSaveFailure, importArrival, importReview, mounted]);
 
   /** The world was saved or rolled back, so nothing is waiting on it any more. */
   const clearPendingLinks = useCallback(() => setPendingIds([]), []);
@@ -698,10 +817,12 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       <ImportContentModal
         kind={importReview?.kind ?? null}
         name={importReview?.item.name ?? ''}
+        othersListing={importReview?.othersListing}
         onCancel={() => setImportReview(null)}
         onConfirm={(link) => { void confirmImport(link); }}
       />
       {updateDialog}
+      <ReplaceLibraryItemDialog ask={ask} onClose={() => setAsk(null)} />
       <HelpTopicModal topicId={HELP_TOPIC} open={helpOpen} onOpenChange={setHelpOpen} />
       <EntityEditorModal
         entityId={libraryEditor?.kind === 'entity' ? libraryEditor.id : null}
@@ -717,7 +838,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         choices={choices}
         confirmLabel={connect?.repair ? t(($) => $.game.useLibraryLinking.saveConnections) : t(($) => $.game.useLibraryLinking.connectAndAdd)}
         onChoose={(key, value) => setChoices((prev) => ({ ...prev, [key]: value }))}
-        onBack={connect?.repair ? undefined : () => {
+        onBack={connect?.repair || connect?.fromFile ? undefined : () => {
           const kind = connect?.pending[0]?.kind ?? 'entity';
           setConnect(null);
           latest.current.reopenPicker(kind);
