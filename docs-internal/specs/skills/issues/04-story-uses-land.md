@@ -27,7 +27,7 @@ This ticket owns the Skill pass, the stored uses, the log lines and the stat-pas
 - [ ] The log shows each hit, miss and refusal with its stat changes, and stat deltas name the Skill as their source.
 - [ ] The pass has pinned samplers and a preset field, and shows in the AI Context viewer.
 - [ ] Probe numbers with in-batch controls show: a typed use is detected, an unrelated action gives no use, and the stat pass does not double a Skill's change, live and on a re-roll.
-- [ ] The probe compares the hit rate of the Skills NPCs use with the authored chance. A skew is reported to the spec session, with a reworded outcome tried first.
+- [ ] The probe compares the hit rate of the Skills NPCs use with the authored chance. A skew is reported to the spec session, with a reworded outcome tried first. (Ticket 03's first full run on Formamorph AI's model: 83 of 92 NPC picks were hits, against 54% on offer.)
 - [ ] The glossary gains Skill pass. A changelog fragment is written.
 - [ ] The final report gives the export-shape reminder for the save format.
 - [ ] The Skills docs page no longer says that Skills do nothing in play (R23).

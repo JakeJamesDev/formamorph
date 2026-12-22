@@ -510,6 +510,11 @@ src/lib/serverAssets.ts
 src/lib/serverDate.ts
 src/lib/setupGateStats.ts
 src/lib/skillCooldowns.ts
+src/lib/skillGrants.ts
+src/lib/skillOutcomes.ts
+src/lib/skillPlay.ts
+src/lib/skillRoll.ts
+src/lib/skillUse.ts
 src/lib/skills.ts
 src/lib/sliceStore.ts
 src/lib/smallKindFormat.ts

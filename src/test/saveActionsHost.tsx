@@ -53,7 +53,7 @@ const flatten = convertSaveFile as FlattenSave;
 /** The authored world's pure play reads, from the game data as the game view builds them. */
 const playWorldOf = (data: ReturnType<typeof useGameData>): PlayWorld => ({
   traits: data.traits, traitGroups: data.traitGroups, locations: data.locations, connections: data.connections, playEntities: data.playEntities,
-  playStats: data.playStats, statGroups: data.statGroups, items: data.items, slots: data.slots, bodies: data.bodies, effects: data.effects,
+  playStats: data.playStats, statGroups: data.statGroups, items: data.items, slots: data.slots, bodies: data.bodies, effects: data.effects, skills: data.skills,
   options: data.options, worldOverview: data.worldOverview, stats: data.stats, worldPlaceholders: data.worldPlaceholders,
   placeholderGroups: data.placeholderGroups, placeholders: data.placeholders, placeholderOwners: data.placeholderOwners,
   dictionaries: data.dictionaries, currencies: data.currencies, placements: data.placements,

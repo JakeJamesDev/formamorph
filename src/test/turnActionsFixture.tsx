@@ -19,22 +19,24 @@ import { tellHost } from '@/lib/scriptTells';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import type { NewGameHost } from '@/test/newGameStart/harness';
-import type { ChatMessage, Entity, GameLocation, PlayerStat, Script, WorldOverview } from '@/types';
+import type { ChatMessage, Entity, GameLocation, PlayerStat, Script, Skill, WorldOverview } from '@/types';
 
 export const harbor: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
 const overview = { name: 'Sedge Landing', systemPrompt: '', promptOverrides: {} } as unknown as WorldOverview;
-const worldOf = (stats: PlayerStat[], entities: Entity[]): PlayWorld => ({
+/** What a world holds past its stats, scripts and entities. */
+type WorldExtras = Partial<Pick<PlayWorld, 'locations' | 'skills' | 'items' | 'effects'>>;
+const worldOf = (stats: PlayerStat[], entities: Entity[], extras: WorldExtras): PlayWorld => ({
   traits: [], traitGroups: [], locations: [harbor], connections: [], playEntities: entities, playStats: stats, statGroups: [], options: [],
   items: [], worldOverview: overview, stats, worldPlaceholders: [], placeholderGroups: [], placeholders: [],
-  placeholderOwners: new Map(), dictionaries: [],
+  placeholderOwners: new Map(), dictionaries: [], ...extras,
 });
-const inputsOf = (stats: PlayerStat[], scripts: Script[], entities: Entity[]) => ({
+const inputsOf = (stats: PlayerStat[], scripts: Script[], entities: Entity[], extras: WorldExtras) => ({
   gameData: {
     worldOverview: overview, worldScripts: scripts, stats, statGroups: [], traits: [], traitGroups: [], placeholders: [], items: [],
     dictionaries: [], worldTools: [],
   },
   libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {},
-  passQueue: null, playWorld: worldOf(stats, entities), playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 4,
+  passQueue: null, playWorld: worldOf(stats, entities, extras), playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 4,
   characterMentions: false, sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
 } as unknown as PlayInputs);
 
@@ -106,10 +108,15 @@ export const setupTurnActions = (options: {
   scripts?: Script[];
   stats?: PlayerStat[];
   entities?: Entity[];
+  /** The world's places, the harbor alone when absent. */
+  locations?: GameLocation[];
+  skills?: Skill[];
+  items?: PlayWorld['items'];
+  effects?: PlayWorld['effects'];
   /** The Script Chains' yield port. */
   chainPace?: () => ChainPace;
   /** The game to play in place of a seeded one: its stores and world, with its own redraw of page one. The history,
-   *  scripts, stats and entities are then its own. */
+   *  scripts and world content are then its own. */
   game?: NewGameHost;
 } = {}) => {
   localStorage.clear();
@@ -124,7 +131,10 @@ export const setupTurnActions = (options: {
   if (!game) playStore.set('gameStates', Array.from({ length: pages }, () => buildStateSnapshot(playStore.snapshot(), moment)));
   const viewStore = game?.viewStore ?? createGameViewStore();
   const seeded = game ? null : createPlayContext();
-  seeded?.set(inputsOf(stats, options.scripts ?? [], options.entities ?? []));
+  seeded?.set(inputsOf(stats, options.scripts ?? [], options.entities ?? [], {
+    ...(options.locations && { locations: options.locations }), ...(options.skills && { skills: options.skills }),
+    ...(options.items && { items: options.items }), ...(options.effects && { effects: options.effects }),
+  }));
   const play = (game ?? seeded!).play;
   const run = game?.run ?? createRunControl();
   const settings = appSettings();

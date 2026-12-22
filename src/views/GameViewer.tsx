@@ -282,6 +282,7 @@ export const GameViewerView = ({
     placements: worldPlacements,
     currencies: worldCurrencies,
     effects: worldEffects,
+    skills: worldSkills,
     options: worldOptions,
     worldOverview,
     worldId,
@@ -450,11 +451,11 @@ export const GameViewerView = ({
   const playWorld = useMemo<PlayWorld>(() => ({
     traits: authoredTraits, traitGroups: worldTraitGroups, locations: authoredLocations, connections: authoredConnections,
     playEntities: authoredEntities, playStats: authoredStats, statGroups: authoredStatGroups, items: worldItems, slots: worldSlots,
-    bodies: worldBodies, effects: worldEffects, options: worldOptions, worldOverview, stats: worldStats, worldPlaceholders: worldLevelPlaceholders,
+    bodies: worldBodies, effects: worldEffects, skills: worldSkills, options: worldOptions, worldOverview, stats: worldStats, worldPlaceholders: worldLevelPlaceholders,
     placeholderGroups, placeholders: worldPlaceholders, placeholderOwners, dictionaries, currencies: worldCurrencies, placements: worldPlacements,
   }), [
     authoredTraits, worldTraitGroups, authoredLocations, authoredConnections, authoredEntities, authoredStats, authoredStatGroups, worldItems,
-    worldSlots, worldBodies, worldEffects, worldOptions, worldOverview, worldStats, worldLevelPlaceholders, placeholderGroups, worldPlaceholders,
+    worldSlots, worldBodies, worldEffects, worldSkills, worldOptions, worldOverview, worldStats, worldLevelPlaceholders, placeholderGroups, worldPlaceholders,
     placeholderOwners, dictionaries, worldCurrencies, worldPlacements,
   ]);
   const playSession = useMemo(() => ({ placeholders, rolls: sessionRolls }), [placeholders, sessionRolls]);

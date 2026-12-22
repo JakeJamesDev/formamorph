@@ -42,6 +42,7 @@ import { type ScriptPromptHost, cancelOpenPrompts, scriptPrompts } from '@/lib/s
 import { NO_SHOWS } from '@/lib/scriptTells';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
 import { selectDiary } from '@/lib/semanticDiary';
+import { rollSkillOutcomes } from '@/lib/skillOutcomes';
 import { type DirectorCastMember, type ParsedDirector, buildStagedPlan, classifyCast, matchCastToEntities, sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { EMPTY_REPLY, type WorldWrites } from '@/lib/statCodeExecutor';
 import type { RunTiming } from '@/lib/statCodeTiming';
@@ -553,7 +554,15 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           freeUnsentScenes(recallBook, history.picks, smaller?.picks);
           return smaller && { trimmedHistory: smaller.messages, historyRuns: smaller.runs };
         };
-        return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(turnReads.liveScene(turnLocation, sceneBox())) };
+        const scene = turnReads.liveScene(turnLocation, sceneBox());
+        return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(scene), skillOutcomes: outcomesOver(scene) };
+      };
+
+      /** How each Skill of the player and everyone present would turn out over `scene`. A written page one has none. */
+      const outcomesOver = (scene: ReturnType<typeof turnReads.liveScene>) => {
+        if (plan.writtenNarration !== null) return undefined;
+        const roll = { seed: sentStore.playthroughSeed ?? '', turn: turnRead.number };
+        return rollSkillOutcomes(readsLive().skillPlay(scene.presentIds, codeView?.elapsed), roll, scene);
       };
 
       /**
@@ -571,7 +580,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         relevanceScores = turnReads.relevanceScores(sentStore, actionVec);
         book.lastRelevanceScores.current = relevanceScores;
         book.lastActionVec.current = actionVec;
-        const { ctx, prompt, runs, history, refit, playerEffects } = renderNarration();
+        const { ctx, prompt, runs, history, refit, playerEffects, skillOutcomes } = renderNarration();
         const { messages: trimmedHistory, runs: historyRuns } = history;
         historyPicks = history.picks;
         narrationBuilt = true;
@@ -618,6 +627,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           narrationSystemPrompt: prompt,
           narrationSystemPromptRuns: runs,
           playerEffects,
+          skillOutcomes,
           trimmedHistory,
           historyRuns,
           refitHistory: refit,
@@ -766,11 +776,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       );
       let executeTool = turnToolExecutor();
 
-      /** The context values for the staged passes after a planning answer: fresh only when an On Call write landed. */
+      /** The context values and the outcomes for the staged passes after a planning answer: fresh only when an On Call write landed. */
       const takeStagedCtx = (): Partial<TurnMaterial> => {
         if (!planCtxStale) return {};
         planCtxStale = false;
-        return { ctx: turnReads.contextValues(turnLocation, sceneBox()) };
+        return { ctx: turnReads.contextValues(turnLocation, sceneBox()), skillOutcomes: outcomesOver(turnReads.liveScene(turnLocation, sceneBox())) };
       };
 
       const advance: TurnAdvance = async (event, material) => {
@@ -811,12 +821,13 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
-            const { ctx, prompt, runs, history, refit, playerEffects } = renderNarration(historyPicks);
+            const { ctx, prompt, runs, history, refit, playerEffects, skillOutcomes } = renderNarration(historyPicks);
             return {
               ctx,
               narrationSystemPrompt: prompt,
               narrationSystemPromptRuns: runs,
               playerEffects,
+              skillOutcomes,
               trimmedHistory: history.messages,
               historyRuns: history.runs,
               refitHistory: refit,

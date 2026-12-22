@@ -6899,7 +6899,8 @@
       "replyFormat": "Reply Format",
       "placeholder": "Placeholder",
       "listedActions": "Since Last Turn",
-      "heldEffects": "Your Effects"
+      "heldEffects": "Your Effects",
+      "skills": "Skills"
     },
     "contextHints": {
       "condensed": "Older turns, condensed by Memory Summaries",
@@ -6918,7 +6919,8 @@
       "replyFormat": "The reply lines the answer is read from",
       "placeholder": "A world placeholder, as this playthrough reads it",
       "listedActions": "What you did outside the action box since your last turn",
-      "heldEffects": "The Effects on your persona right now"
+      "heldEffects": "The Effects on your persona right now",
+      "skills": "Skills you and everyone here have, and how each one would turn out this turn"
     }
   },
   "publishPayload": {

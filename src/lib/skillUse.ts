@@ -89,7 +89,7 @@ const playedOf = (play: SkillPlay): string[] => playedEntityIds(play.persona, pl
 const ownerIn = (owner: SlotOwner, play: SkillPlay): SlotOwner =>
   (owner.kind === 'entity' && playedOf(play).includes(owner.id) ? YOU : owner);
 
-const sameOwner = (a: SlotOwner, b: SlotOwner): boolean =>
+export const sameOwner = (a: SlotOwner, b: SlotOwner): boolean =>
   (a.kind === 'entity' && b.kind === 'entity' ? a.id === b.id : a.kind === b.kind);
 
 const statWorld = (play: SkillPlay): ItemEffectWorld => ({ persona: play.persona, entities: play.entities });
@@ -120,7 +120,7 @@ export const presentOwners = (play: SkillPlay): SlotOwner[] => {
 };
 
 /** Whom a use by `user` reaches out of combat; empty = no valid target. `chosen` is read for the One kind only. */
-function targetsOf(user: SlotOwner, skill: Skill, chosen: readonly SlotOwner[], play: SkillPlay): SlotOwner[] {
+export function targetsOf(user: SlotOwner, skill: Skill, chosen: readonly SlotOwner[], play: SkillPlay): SlotOwner[] {
   switch (skill.target) {
     // The party is empty, so the player's allies are the player, and anyone else's are that user.
     case 'self': case 'allies': return [user];

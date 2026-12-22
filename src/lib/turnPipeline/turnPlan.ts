@@ -9,6 +9,7 @@ import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import type { PromptAttachmentsMap } from '@/lib/promptAttachments';
 import type { EntityMoveReply } from '@/lib/entityFollowing';
 import type { ToldAction } from '@/lib/actionList';
+import type { SkillOutcomeTable } from '@/lib/skillOutcomes';
 import type { FitCallback } from '@/lib/hostedAi/hostedFit';
 
 /**
@@ -257,6 +258,8 @@ export interface TurnMaterial {
   narrationSystemPromptRuns: AnatomyRun[];
   /** The player's own Effects lines from the narration's scene. Absent or empty ⇒ none. */
   playerEffects?: string;
+  /** How each Skill of the player and everyone present turns out this turn. Absent or empty ⇒ no Skills block. */
+  skillOutcomes?: SkillOutcomeTable;
   /** The trimmed history the narration rides on; this turn's user message is appended to it. */
   trimmedHistory: ChatMessage[];
   /** Request Anatomy runs, one list per entry of `trimmedHistory`. Empty leaves the history unlabeled. */

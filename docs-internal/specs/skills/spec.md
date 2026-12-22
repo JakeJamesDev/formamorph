@@ -151,6 +151,7 @@ A new world entry, the **Skill**: a named action a character can use.
 - R40. Deleting a Skill also removes every Grant Skill row that names it, in the same undo step. A Grant Skill row on an exported or library entity's own trait keeps its raw Skill id, as an Apply Effect row does. R25 covers the entity's Skill list only.
 - R41. Where an Effect's changes are listed, a grant reads as a Skill line. A Skill from a Hidden Effect shows in the holder's Skill list, with nothing that names the Effect.
 - R42. A holder's Skills list its own first, then granted ones in trait, item, Effect order, each once. On an item, a grant row's When choice shows First Obtain and Used disabled with a reason.
+- R43. (Narrows R36, on ticket 03's first full run.) A character who declines to use a Skill has not used it, so its outcome is not scored. A decline means the Skill is never begun; an unclear case counts as tried. The probe reports the decline rate for the block and the control, by outcome, and gives the Staged result under both scorings. Characters stay free to refuse.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 

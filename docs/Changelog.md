@@ -34,6 +34,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same. Skills still do nothing in play.
+    - **A probe measures whether the narrator follows the Skill results it is given.** `skill-outcomes-probe.cli.ts` plays turns in every Thinking Mode, with and without the results, and a second model judges each passage.
 - **⚙️ Backend**
   - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
 

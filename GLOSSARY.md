@@ -226,6 +226,9 @@ _Avoid_: skill modifier, learned skill
 One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same.
 _Avoid_: cast, activation, skill check
 
+**Skill Outcomes**:
+What each **Skill** of the player and of everyone present would do if used this turn: hit, miss, or refused with its reason. The engine rolls them before the planning calls, again after an On Call write lands, and the narrator and the planning calls read them as the Skills block. A Skill already used this turn shows how that use ended.
+
 **Cooldown**:
 The story time before one user can use one **Skill** again. The save keeps the time each one is ready, by the holder's Modifier ledger id and the Skill id. A Cooldown is ready at its exact time and is dropped once the story clock reaches it, as an **Effect Copy** ends: a clock edit forward ends the ones it reaches, and a clock edit backward changes none.
 _Avoid_: recharge, timer

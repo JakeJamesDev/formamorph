@@ -13,6 +13,7 @@ import type { ChatMessage, Currency, Entity, GameLocation, PlayerStat } from '@/
 import type { TurnMaterial, TurnPassId, TurnPassRecord, TurnPassRequest, TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from './turnPlan';
 import type { SectionStyle } from '@/lib/promptPresets';
 import { runsTile } from '@/lib/requestAnatomy';
+import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcome, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT, clockReadingSchema } from '@/lib/gameClock';
 import { RAIN_WEATHER, TEST_PROMPTS, testInput } from './turnTestInputs';
 import { builtinStatTextPrompts, statTextFor } from '@/lib/statTextPrompts';
@@ -954,6 +955,62 @@ describe('the narration request anatomy', () => {
     const planned = finalRuns({ turnPlan: 'Scene: dusk.' }, { thinkingMode: 'staged' });
     expect(planned[planned.length - 1][0]).toBe('turn-plan');
     expect(planned[planned.length - 1][1]).toContain('Scene: dusk.');
+  });
+});
+
+describe('the Skills block in a turn’s requests', () => {
+  const row = (name: string, outcome: SkillOutcome) =>
+    ({ skill: { id: name, name, description: '', target: 'one' as const, rows: [] }, name, description: '', reach: '', outcome });
+  const skillOutcomes: SkillOutcomeTable = [
+    { user: { kind: 'you' }, name: 'Player Character', rows: [row('Mend', { kind: 'rolled', hit: true })] },
+    { user: { kind: 'entity', id: BRAM.id }, name: 'Bram', rows: [row('Haul', { kind: 'rolled', hit: false })] },
+  ];
+  const subject = { subject: { name: 'Bram', entity: BRAM } };
+  const skillRun = (id: TurnPassId, over: Partial<TurnMaterial> = {}, settings: Partial<TurnSettings> = {}) => {
+    const request = build(id, { skillOutcomes, ...subject, ...over }, {}, settings);
+    const content = request.messages.at(-1)!.content;
+    const runs = request.anatomy!.messages.at(-1)!;
+    expect(runsTile(content, runs)).toBe(true);
+    const labeled = runs.filter((r) => r.contextLabel === 'skills').map((r) => content.slice(r.start, r.end).trim());
+    return { content, labeled };
+  };
+
+  it.each(['off', 'inline', 'precall', 'staged'] as const)('rides the narration’s final user message in the %s mode, before what that mode adds', (thinkingMode) => {
+    const turnPlan = thinkingMode === 'precall' || thinkingMode === 'staged' ? 'Bram waits.' : '';
+    const { content, labeled } = skillRun('narration', { turnPlan }, { thinkingMode });
+    expect(labeled).toEqual([skillsBlock(skillOutcomes)]);
+    const directive = thinkingMode === 'inline' ? INLINE_THINKING_DIRECTIVE : turnPlan && planDirective(turnPlan);
+    expect(content.endsWith(`${labeled[0]}${directive}`)).toBe(true);
+  });
+
+  it('follows a custom narration prompt that never mentions it', () => {
+    const request = build('narration', { skillOutcomes, narrationSystemPrompt: 'Tell it in rhyme.' }, { prompts: { ...TEST_PROMPTS, narrationUser: 'They try this: <PLAYER ACTION>' } }, { thinkingMode: 'off' });
+    expect(request.messages.at(-1)!.content).toMatch(/^They try this: /);
+    expect(request.messages.at(-1)!.content.endsWith(`\n\n${skillsBlock(skillOutcomes)}`)).toBe(true);
+  });
+
+  it('reaches the planner, the director and the storyboard whole', () => {
+    for (const id of ['thinking', 'director'] as const) expect(skillRun(id).labeled).toEqual([skillsBlock(skillOutcomes)]);
+    // The storyboard also learns that a failed Skill overrides what the characters planned around.
+    expect(skillRun('storyboard').labeled).toEqual([storyboardSkillsBlock(skillOutcomes)]);
+    expect(storyboardSkillsBlock(skillOutcomes).startsWith(`${skillsBlock(skillOutcomes)}\n`)).toBe(true);
+    expect(storyboardSkillsBlock([])).toBe('');
+    expect(skillRun('storyboard').content).toMatch(/Reconcile these into the turn plan now\.$/);
+  });
+
+  it('gives each character call its own Skills alone, ahead of the ask', () => {
+    const { content, labeled } = skillRun('character');
+    expect(labeled).toEqual([ownSkillsBlock(skillOutcomes, BRAM.id)]);
+    expect(labeled[0]).not.toContain('Mend');
+    expect(content).toMatch(/state in the first person what I want and what I do now\.$/);
+    // A cast member with no entity record holds no Skill.
+    expect(skillRun('character', { subject: { name: 'A drifter' } }).labeled).toEqual([]);
+  });
+
+  it('leaves every request as it was when nobody present has a Skill', () => {
+    for (const id of ['narration', 'thinking', 'director', 'character', 'storyboard'] as const) {
+      expect(build(id, { skillOutcomes: [], ...subject })).toEqual(build(id, subject));
+    }
   });
 });
 

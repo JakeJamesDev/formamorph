@@ -5,7 +5,7 @@ import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
-import type { GameLocation, PlayerStat, Tool, World } from '@/types';
+import type { Entity, GameLocation, PlayerStat, Skill, Tool, World } from '@/types';
 
 // An On Call write in staged planning reaches the staged passes built after it (Q38, Q55).
 
@@ -69,6 +69,9 @@ function stubEndpoint({ calls = [] as string[] } = {}) {
 const systemOf = (body: string) =>
   (JSON.parse(body) as { messages: { role: string; content: string }[] }).messages.find((m) => m.role === 'system')!.content;
 
+const userOf = (body: string) =>
+  (JSON.parse(body) as { messages: { role: string; content: string }[] }).messages.findLast((m) => m.role === 'user')!.content;
+
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', ENDPOINT);
@@ -126,6 +129,35 @@ describe('an On Call write in staged planning', () => {
     expect(systemOf(sent.DIRECTOR[0])).toContain('It is Day 1, morning.');
     expect(systemOf(sent.CHARACTER[0])).toContain('It is Day 1, afternoon.');
     expect(systemOf(sent.STORYBOARD[0])).toContain('It is Day 1, afternoon.');
+  });
+
+  describe('that pays for a Skill', () => {
+    const grit: PlayerStat = { ...mark, id: 'grit', name: 'Grit', value: 0 };
+    // Partial fixture: a holder needs only these.
+    const gull = { id: 'gull', name: 'Gull', locations: ['harbor'], stats: [grit], skills: ['peck'] } as unknown as Entity;
+    const peck: Skill = { id: 'peck', name: 'Peck', description: '', target: 'one', cost: { statId: 'grit', amount: 5 }, rows: [] };
+    const REFUSED = "- Peck: can't be used, cannot pay.";
+    const PAID = '- Peck: would hit.';
+    const payingWorld = (offeredTo: Tool['offeredTo']) =>
+      ({ ...world([{ ...directorTool('entities.Gull.stats.Grit.value = 9;'), offeredTo }]), entities: [gull], skills: [peck] });
+
+    it('rolls the Skills again for the passes after it', async () => {
+      renderGameViewer(payingWorld(['director']));
+      const sent = stubEndpoint({ calls: ['act'] });
+
+      await playTurn('I wave at the gull.');
+      expect(userOf(sent.DIRECTOR[0])).toContain(REFUSED);
+      for (const stage of ['CHARACTER', 'STORYBOARD', 'NARRATOR'] as const) expect(userOf(sent[stage][0])).toContain(PAID);
+    });
+
+    it('rolls them again for the narration when the last planning pass wrote', async () => {
+      renderGameViewer(payingWorld(['storyboard']));
+      const sent = stubEndpoint({ calls: ['act'] });
+
+      await playTurn('I wave at the gull.');
+      expect(userOf(sent.STORYBOARD[0])).toContain(REFUSED);
+      expect(userOf(sent.NARRATOR[0])).toContain(PAID);
+    });
   });
 
   it('shows a character pass write in the storyboard built after it', async () => {

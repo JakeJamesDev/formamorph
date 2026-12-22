@@ -30,6 +30,7 @@ import { parseStatUpdates } from '@/lib/statChanges';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inventorySlotsFormat, parseInventoryReply } from '@/lib/inventory/pass';
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
+import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock } from '@/lib/skillOutcomes';
 import type { Currency, InventoryPassOp } from '@/types';
 import { statRequestSchema, textPassTargets, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import {
@@ -133,6 +134,16 @@ const userTiled = (
 /** A user message the app assembles outright, with nothing authored in it to point at. */
 const assembledTiled = (text: string, contextLabel: ContextLabel): TiledRuns =>
   tilePieces([{ text, contextLabel }]);
+
+/** The Skills block as a paragraph after what precedes it; nothing when it is empty. */
+const skillsPieces = (block: string): AnatomyPiece[] =>
+  (block ? [{ text: '\n\n', glue: true }, { text: block, contextLabel: 'skills' }] : []);
+
+/** An assembled user message with the Skills block ahead of its closing ask, which stays last. */
+const assembledWithSkills = (text: string, contextLabel: ContextLabel, block: string): TiledRuns => {
+  const ask = text.lastIndexOf('\n\n');
+  return tilePieces([{ text: text.slice(0, ask), contextLabel }, ...skillsPieces(block), { text: text.slice(ask), contextLabel }]);
+};
 
 /** A pass's request rebuilt on a smaller trimmable part, or null when nothing is left to trim. */
 const refitWith = <T>(part: T | null, rebuild: (part: T) => TurnPassRequest<ChatMessage>) => {
@@ -345,11 +356,17 @@ const locationSuggestPass: TurnPassRecord<string | null> = {
 /** The tokens each subject's key and quotes add to its line in the schema reply. */
 const JSON_REPLY_SLACK = 6;
 
-/** `user` with a reply format appended as its own run. */
-const withReplyFormat = (user: TiledRuns, format: string): TiledRuns => ({
-  content: user.content + format,
-  runs: [...user.runs, { start: user.content.length, end: user.content.length + format.length, contextLabel: 'reply-format' }],
+/** `tiled` with `text` appended as its own run. */
+const withAppended = ({ content, runs }: TiledRuns, text: string, contextLabel: ContextLabel): TiledRuns => ({
+  content: content + text,
+  runs: text ? [...runs, { start: content.length, end: content.length + text.length, contextLabel }] : runs,
 });
+
+/** `user` with a reply format appended as its own run. */
+const withReplyFormat = (user: TiledRuns, format: string): TiledRuns => withAppended(user, format, 'reply-format');
+
+/** `user` with the Skills block after it. */
+const withSkills = (user: TiledRuns, block: string): TiledRuns => withAppended(user, block && `\n\n${block}`, 'skills');
 
 /** What `<CHARACTER NAME>` renders in a saved entity location template that still holds it (Q117): the request
  *  covers every subject at once. */
@@ -532,6 +549,7 @@ const thinkingPass: TurnPassRecord<ParsedDirector> = {
     if (material.lastStory) pieces.push({ text: `What just happened:\n${material.lastStory}`, contextLabel: 'past-narration' }, { text: '\n\n', glue: true });
     pieces.push(
       { text: `The player's next action: ${narratedAction(input, material)}`, contextLabel: 'action' },
+      ...skillsPieces(skillsBlock(material.skillOutcomes)),
       { text: '\n\n', glue: true },
       { text: 'List the cast and lay out the beats now. Do not narrate.', contextLabel: 'mode-directive' },
     );
@@ -560,11 +578,11 @@ const directorPass: TurnPassRecord<ParsedDirector> = {
     systemTiled(input.prompts.director, stageValues(material)),
     // The narration the director reads is the previous turn's, so it is named as the past rather than as
     // this turn's own — nothing has been written yet.
-    userTiled(
+    withSkills(userTiled(
       input.prompts.directorUser,
       { '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material) },
       { '<NARRATION>': 'past-narration' },
-    ),
+    ), skillsBlock(material.skillOutcomes)),
   ),
   parseResponse: (raw) => parseDirectorCast(raw),
 };
@@ -581,7 +599,7 @@ const characterPass: TurnPassRecord<string> = {
     return labeledRequest(
       { type: 'character', maxTokens: TURN_PASS_CAPS.character, silent: false, quiet: false },
       systemTiled(input.prompts.character, layerValues(stageValues(material), { '<CHARACTER NAME>': subject.name })),
-      assembledTiled(
+      assembledWithSkills(
         buildCharacterUserMessage({
           character: { name: subject.name, stance: subject.stance, entity: subject.entity },
           stats: subject.stats,
@@ -591,6 +609,7 @@ const characterPass: TurnPassRecord<string> = {
           recap: material.lastStory,
         }),
         'character-brief',
+        ownSkillsBlock(material.skillOutcomes, subject.entity?.id),
       ),
     );
   },
@@ -609,7 +628,7 @@ const storyboardPass: TurnPassRecord<string> = {
   buildRequest: (input, material) => labeledRequest(
     { type: 'storyboard', maxTokens: TURN_PASS_CAPS.storyboard, silent: false, quiet: false },
     systemTiled(input.prompts.storyboard, stageValues(material)),
-    assembledTiled(
+    assembledWithSkills(
       buildStoryboardUserMessage({
         recap: material.lastStory,
         scene: material.directorScene,
@@ -618,6 +637,7 @@ const storyboardPass: TurnPassRecord<string> = {
         action: narratedAction(input, material),
       }),
       'intents',
+      storyboardSkillsBlock(material.skillOutcomes),
     ),
   ),
   parseResponse: (raw) => raw,
@@ -669,6 +689,8 @@ export const narrationPass: TurnPassRecord<string> = {
             ...listPieces(input.prompts.effects, material.playerEffects ?? '', 'effects', 'held-effects'),
           ]
         : [{ text: actionText, contextLabel: 'action' }];
+    // In every Thinking Mode, unlike the lists above: without it the narrator can only invent how a Skill ends.
+    pieces.push(...skillsPieces(skillsBlock(material.skillOutcomes)));
     // Both directives ride the final user turn, adjacent to where the model writes — recency is what makes
     // small models actually honor them.
     if (input.settings.thinkingMode === 'inline') pieces.push({ text: INLINE_THINKING_DIRECTIVE, contextLabel: 'mode-directive' });
@@ -738,10 +760,7 @@ const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, 
   (names?.length ? withModeLine(system, lineOf(names)) : system);
 
 /** A system prompt with `line` after it, out of the author's reach. */
-const withModeLine = (system: TiledRuns, line: string): TiledRuns => {
-  const end = system.content.length;
-  return { content: system.content + line, runs: [...system.runs, { start: end, end: end + line.length, contextLabel: 'mode-directive' }] };
-};
+const withModeLine = (system: TiledRuns, line: string): TiledRuns => withAppended(system, line, 'mode-directive');
 
 /** The text pass's prompts. A side with no built-in text wording is sent as written. */
 const resolveStatText = ({ system, user, text }: StatPrompts): StatTextPrompts => ({

@@ -25,11 +25,12 @@ import { resolvePersona, withPersonaEntry, worldEntitiesOf, type ResolvedPersona
 import { IN_SCENE_TURNS, metCheck } from '@/lib/presence';
 import { buildMemoryLedger, scriptMemories } from '@/lib/memoryView';
 import { activeStatEnabled, enabledStats, inAuthoredOrder, refreshChosenTraits, statsOffFor, traitOrderIndex } from '@/lib/traitEffects';
-import { entityStatTraitsInForce, heldGlobalTraits, statTraitsInForce, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
+import { entityStatTraitsInForce, heldGlobalTraits, statTraitsInForce, traitForceScope, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import {
   heldItemsOf, worldHolding, type HeldItems, type InventoryReads, type PinOver, type TurnCodeState,
 } from '@/lib/turnPipeline/scriptLanding';
 import { savedTraits } from '@/lib/statCodeTraits';
+import { skillPlayOf } from '@/lib/skillPlay';
 import { heldPinSet, heldUnder, personaNameOf, pinResolversOf, playNamesOf, type PinSession, type PinWorld, type PlayNames } from '@/lib/playPins';
 import {
   activeUnderTraits, chipTimeOf, chipWeatherOf, correctedReadingsOf, inSceneIdsOf, liveMomentOf, momentBeforeTurn, presenceAt, sceneMovementOf,
@@ -53,7 +54,7 @@ import type { MemoryFields } from '@/lib/memoryUndo';
 import type { GateInput } from '@/lib/traitGates';
 import type {
   Body, ChatMessage, CodePins, Connection, Currency, Daypart, DiscoveredEntity, Dictionary, Effect, Entity, EntityStatValues, GameLocation,
-  Item, OwnedTraitStates, PersonaRef, Placement, Placeholder, Slot, Stat, Trait, TraitGroup, WeatherKind, WorldOptionValues,
+  Item, OwnedTraitStates, PersonaRef, Placement, Placeholder, Skill, Slot, Stat, Trait, TraitGroup, WeatherKind, WorldOptionValues,
   WorldOverview,
 } from '@/types';
 
@@ -69,6 +70,7 @@ export interface PlayWorld extends PinWorld {
   slots?: Slot[];
   bodies?: Body[];
   effects?: Effect[];
+  skills?: Skill[];
   currencies?: Currency[];
   placements?: Placement[];
   /** Every placeholder: the world's and each entity's, item's and book's. */
@@ -692,6 +694,21 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     playedEntities: () => {
       const held = cast();
       return personaEntities(held.persona?.entity, held.traitEntities, state.personaRef);
+    },
+    /** The game as a Skill Use reads it, with `present` at the player's side and the story clock at `now`. */
+    skillPlay: (present: readonly string[], now: number = state.gameTime) => {
+      const on = inPlay();
+      const held = cast(on);
+      const holders = [...statOwnerEntities(held.codeEntities), ...discovered(on).map((d) => d.entity)];
+      const traits = traitState();
+      const gateWorld = { ...gatedWorld(state.personaRef, on, held), daypart: daypartAt(now, calendar()) };
+      return skillPlayOf({
+        skills: world.skills ?? [], persona: state.personaRef ?? { source: 'none' }, entities: [...new Map(holders.map((e) => [e.id, e])).values()],
+        present, entityStats: state.entityStats, cooldowns: state.skillCooldowns, now, traits, gateWorld,
+        grants: {
+          traits: traitForceScope(traits, gateWorld), instances: state.itemInstances, ledger: state.modifiers, items: world.items, effects: world.effects ?? [],
+        },
+      });
     },
     /** The resolved places in play. */
     places,
