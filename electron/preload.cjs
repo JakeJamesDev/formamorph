@@ -125,6 +125,7 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
   update: {
     check: () => ipcRenderer.invoke('update-check'),
     pending: () => ipcRenderer.invoke('update-pending'),
+    missingLauncher: () => ipcRenderer.invoke('update-missing-launcher'),
     download: (opts) => ipcRenderer.invoke('update-download', opts),
     apply: () => ipcRenderer.invoke('update-apply'),
     onAvailable: (cb) => {

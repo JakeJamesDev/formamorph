@@ -47,6 +47,9 @@ export interface UpdateBridge {
   kind?: 'android';
   /** A download from an earlier session still staged on disk, or null. */
   pending: () => Promise<{ version: string } | null>;
+  /** Whether this copy lacks the Windows launcher, so its download is the full version in the browser.
+   *  Absent on Android. */
+  missingLauncher?: () => Promise<boolean>;
   /** Start the platform download for a named release. */
   download: (opts: UpdateDownloadTarget) => Promise<UpdateDownloadResult | void>;
   /** Install what was downloaded. */

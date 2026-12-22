@@ -362,6 +362,8 @@ declare global {
         check: () => Promise<void>;
         /** A previously downloaded update still staged on disk (survives a restart), or null. */
         pending: () => Promise<{ version: string } | null>;
+        /** True for a Windows copy with no launcher, which cannot apply updates. */
+        missingLauncher: () => Promise<boolean>;
         /** Start the platform download for the given target release (channel drives the Linux updater). */
         download: (opts: { version?: string; channel?: 'stable' | 'prerelease' }) => Promise<UpdateDownloadResult | void>;
         /** Apply a downloaded update and relaunch (Windows launcher swap / Linux quitAndInstall). */

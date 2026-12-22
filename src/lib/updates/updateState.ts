@@ -33,12 +33,14 @@ export interface UpdateState {
   lastCheckedAt?: number;
   /** The download for `latestVersion` went to the browser (the Mac `.dmg`), not to the app. */
   openedInBrowser?: boolean;
+  /** This Windows copy has no launcher, so it cannot install the update. */
+  missingLauncher?: boolean;
 }
 
 export type UpdateAction =
   | { type: 'CHECK_START' }
   | { type: 'CHECK_RESULT'; available: false; changelog?: string; at: number }
-  | { type: 'CHECK_RESULT'; available: true; latestVersion: string; changelog: string; at: number }
+  | { type: 'CHECK_RESULT'; available: true; latestVersion: string; changelog: string; missingLauncher?: boolean; at: number }
   | { type: 'DOWNLOAD_START' }
   | { type: 'DOWNLOAD_PROGRESS'; received: number; total: number }
   | { type: 'DOWNLOAD_DONE' }
@@ -66,6 +68,7 @@ export function updateReducer(state: UpdateState, action: UpdateAction): UpdateS
           phase: 'available',
           latestVersion: action.latestVersion,
           changelog: action.changelog,
+          missingLauncher: action.missingLauncher,
           lastCheckedAt: action.at,
           error: undefined,
           // A browser download stays true only for the version it fetched.

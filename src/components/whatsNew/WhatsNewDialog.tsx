@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Hint, Meta } from '@/components/ui/typography';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ChangelogBody, FullChangelogLink } from '@/components/ChangelogUi';
+import { MissingLauncherText } from '@/components/MissingLauncherText';
 import type { UpdateChannel } from '@/contexts/settingsDefaults';
 import { isUpdatePending, type UpdateState } from '@/lib/updates/updateState';
 import type { ReleaseSummary } from '@/lib/whatsNew/releaseSummary';
@@ -45,9 +46,9 @@ function UpdateBanner({ update, checkedHere, onPreview }: { update: WhatsNewUpda
             <Button size="sm" onClick={update.onDownload}>{t(($) => $.game.whatsNew.download)}</Button>
           </div>
         </div>
-        {state.openedInBrowser && (
-          <Hint>{t(($) => $.game.whatsNew.openedInBrowser)}</Hint>
-        )}
+        {state.missingLauncher
+          ? <Hint><MissingLauncherText /></Hint>
+          : state.openedInBrowser && <Hint>{t(($) => $.game.whatsNew.openedInBrowser)}</Hint>}
       </div>
     );
   }

@@ -3111,7 +3111,8 @@
     "notEntitled": "This account cannot install that Supporter content"
   },
   "updates": {
-    "noAndroidDownload": "This release has no Android download."
+    "noAndroidDownload": "This release has no Android download.",
+    "missingLauncher": "This copy is missing the main <strong>Formamorph.exe</strong>, so it can’t install updates. The full version downloads in your browser. Extract it to a new folder, close Formamorph, then open <strong>Formamorph.exe</strong> at the top of that folder. Your worlds and saves carry over."
   },
   "tts": {
     "voiceFailed": "Voice \"{{voice}}\" failed to load ({{status}}).",

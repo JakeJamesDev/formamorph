@@ -3,17 +3,20 @@
 // *download + apply*:
 //   - macOS: notifier only — open the release's .dmg in the browser (no Squirrel, no signing).
 //   - Linux: electron-updater AppImage self-update (wired in a later step).
-//   - Windows: launcher `/app` swap (wired in a later step).
+//   - Windows: launcher `/app` swap (wired in a later step). A copy with no launcher opens the full zip in the browser.
 // Progress/lifecycle events are pushed to the renderer with the same webContents.send pattern the model
 // downloader uses, so the footer's `update.onProgress` / `onDownloaded` subscriptions light up uniformly.
 
 const { app, ipcMain, net, shell } = require('electron');
 const winUpdate = require('./winUpdate.cjs');
+const { missingLauncher } = require('./launcherHandoff.cjs');
 const { shellT } = require('./shellLanguage.cjs');
 
 // eslint-disable-next-line no-restricted-syntax -- a GitHub repository
 const REPO = 'JakeJamesDev/formamorph';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
+
+const noLauncher = () => missingLauncher({ platform: process.platform, env: process.env });
 
 let getWin = () => null;
 function send(channel, payload) {
@@ -62,6 +65,15 @@ async function macDownload(version) {
   return { openedInBrowser: true };
 }
 
+/** A copy with no launcher: open the release's full zip, launcher included, in the browser. */
+async function winFullDownload(version) {
+  const rel = findRelease(await fetchReleases(), version);
+  const zip = rel && rel.assets.find((a) => /^Formamorph-.*-win\.zip$/.test(a.name));
+  if (!zip) throw new Error(shellT(($) => $.shell.updates.noWindowsPayload));
+  await shell.openExternal(zip.browser_download_url);
+  return { openedInBrowser: true };
+}
+
 /** Windows launcher swap: find the release's `/app` payload zip + its .sha512 sidecar, download + verify it,
  *  then stream progress/completion to the renderer. The launcher does the swap on apply. */
 async function winDownload(version) {
@@ -91,8 +103,11 @@ function init({ getWindow }) {
   ipcMain.handle('update-check', async () => {});
 
   // A previously downloaded update still staged on disk (Windows launcher), so a restart resumes at
-  // "Update & Restart" instead of re-downloading. Other platforms report none for now.
-  ipcMain.handle('update-pending', async () => (process.platform === 'win32' ? winUpdate.pendingUpdate() : null));
+  // "Update & Restart" instead of re-downloading. Other platforms report none for now, and neither does a copy
+  // that cannot apply it.
+  ipcMain.handle('update-pending', async () => (process.platform === 'win32' && !noLauncher() ? winUpdate.pendingUpdate() : null));
+
+  ipcMain.handle('update-missing-launcher', async () => noLauncher());
 
   ipcMain.handle('update-download', async (_event, opts = {}) => {
     const { version, channel } = opts;
@@ -104,7 +119,7 @@ function init({ getWindow }) {
       await au.downloadUpdate();
       return;
     }
-    if (process.platform === 'win32') return winDownload(version);
+    if (process.platform === 'win32') return noLauncher() ? winFullDownload(version) : winDownload(version);
     throw new Error('Auto-update download is not available on this platform');
   });
 

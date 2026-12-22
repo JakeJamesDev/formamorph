@@ -208,12 +208,14 @@ describe('What’s New on the web', () => {
 interface DesktopStub {
   pending?: () => Promise<{ version: string } | null>;
   download?: () => Promise<unknown>;
+  missingLauncher?: boolean;
 }
-function plantDesktop({ pending = async () => null, download = async () => {} }: DesktopStub = {}) {
+function plantDesktop({ pending = async () => null, download = async () => {}, missingLauncher = false }: DesktopStub = {}) {
   let progress: ((p: { received: number; total: number }) => void) | null = null;
   (window as unknown as { formamorphDesktop: unknown }).formamorphDesktop = {
     update: {
       pending,
+      missingLauncher: async () => missingLauncher,
       download: vi.fn(download),
       apply: vi.fn(async () => {}),
       onProgress: (cb: typeof progress) => { progress = cb; return () => {}; },
@@ -313,6 +315,21 @@ describe('What’s New with an update bridge', () => {
     fireEvent.click(versionButton());
     expect(await screen.findByText(/opened in your browser/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
+  });
+
+  it('explains a missing launcher before Download, and keeps the steps on screen after it', async () => {
+    plantDesktop({ missingLauncher: true, download: async () => ({ openedInBrowser: true }) });
+    serveReleases(UPDATE_LIST);
+    render(<Harness />);
+    fireEvent.click(versionButton());
+    const dialog = await screen.findByRole('dialog');
+    const steps = 'missing the main Formamorph.exe';
+    await waitFor(() => expect(dialog).toHaveTextContent(steps));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(dialog).not.toHaveTextContent(steps));
+    await waitFor(() => expect(dialog).toHaveTextContent(steps));
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('.dmg');
   });
 
   it('resumes at Update & Restart when the available version is already staged on disk', async () => {

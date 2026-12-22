@@ -16,6 +16,11 @@ function launcherToRestartThrough({ platform, isPackaged, env, execPath, exists 
   return exists(launcher) ? launcher : null;
 }
 
+/** True for a Windows copy running without the launcher, such as an extracted update payload. It cannot apply updates. */
+function missingLauncher({ platform, env }) {
+  return platform === 'win32' && !env.FORMAMORPH_ROOT;
+}
+
 const SHOW_IN_FOLDER = 1;
 
 /** Names the launcher in a blocking box, then restarts through it. A failed box or reveal never stops the restart. */
@@ -48,4 +53,4 @@ function taskbarDetails({ platform, env, appId, execPath }) {
   };
 }
 
-module.exports = { launcherToRestartThrough, handOff, taskbarDetails };
+module.exports = { launcherToRestartThrough, missingLauncher, handOff, taskbarDetails };

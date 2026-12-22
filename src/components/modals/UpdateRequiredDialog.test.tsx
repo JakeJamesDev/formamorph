@@ -123,6 +123,16 @@ describe('the update dialog', () => {
     expect(screen.queryByRole('button', { name: /^update$/i })).toBeNull();
   });
 
+  it('gives the steps for the full version where the launcher is missing', async () => {
+    bridgeRef.current = { ...fakeBridge(), missingLauncher: async () => true };
+    mount(refusal('Contests'));
+    await refusedCall();
+    fireEvent.click(await screen.findByRole('button', { name: 'Update' }));
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('missing the main Formamorph.exe'));
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('The update has started');
+  });
+
   it('says so when there is no release to take yet, and offers the button again', async () => {
     bridgeRef.current = fakeBridge();
     checkForUpdate.mockResolvedValue({ success: true, result: { available: false } });

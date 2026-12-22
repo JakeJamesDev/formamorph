@@ -118,6 +118,14 @@ Restore adds to what you have. It never erases an item that is not in the backup
 3. Select **Download**. A progress bar shows under the version number.
 4. Select **Update & Restart**.
 
+On Windows, **What's New** may say that your copy is missing the main `Formamorph.exe`. This happens when you download the `app-…-win.zip` update file instead of the full `Formamorph-…-win.zip`, or move the app out of its folder. **Download** then opens the full version in your browser:
+
+1. Extract the file to a new folder.
+2. Close Formamorph.
+3. Open `Formamorph.exe` at the top of the new folder, not the one inside `app`.
+
+Your worlds and saves carry over on the first start. If [Merge Your Other Data](#the-merge-your-other-data-dialog) opens, select **Merge**.
+
 On a Mac, **Download** opens the new `.dmg` file in your browser. Once the browser opens it, the progress bar goes away and the version number shows **Update Available** again. **What's New** says the download opened in your browser. Open the file and copy the new app over the old one. For Android, see [How to Update the App](Install-on-Android#how-to-update-the-app).
 
 ---
@@ -324,6 +332,7 @@ The desktop and Android apps check for updates on start, then every few hours. I
 | **Release Channel** | **Stable** gets finished releases. **Pre-release** also gets beta builds. |
 | Update line | Shows under the title when an update is available, downloads, or a step fails. |
 | **Download** | Downloads the update. It is in the update line when an update is available. |
+| Missing file note | On Windows, says your copy can't install updates and how to replace it. See [How to Update the Desktop App](#how-to-update-the-desktop-app). |
 | Browser note | On a Mac, says the download opened in your browser. Shows after you select **Download**. |
 | **Check for Updates** | Checks again. Shows when no update is available or the last check failed. |
 | **Close** | Closes the dialog. Shows when an update is available, while it downloads, and after. |

@@ -10,6 +10,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { MissingLauncherText } from '@/components/MissingLauncherText';
 import { APP_VERSION } from '@/lib/version';
 import { watchClientVersion, type ClientUpdateRequired } from '@/lib/clientIdentity';
 import { updateBridge } from '@/lib/updates/updateBridge';
@@ -22,7 +23,7 @@ import AuthService from '@/services/AuthService';
 type Phase =
   | { kind: 'offer' }
   | { kind: 'starting' }
-  | { kind: 'started' }
+  | { kind: 'started'; missingLauncher: boolean }
   | { kind: 'failed'; error: string };
 
 const raisers = new Set<(required: ClientUpdateRequired) => void>();
@@ -62,7 +63,6 @@ interface UpdateRequiredDialogProps {
  */
 export function UpdateRequiredDialog({ required, phase, onUpdate, onDismiss }: UpdateRequiredDialogProps) {
   const { t } = useTranslation(['game', 'shared']);
-  const started = phase.kind === 'started';
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onDismiss(); }}>
@@ -74,15 +74,17 @@ export function UpdateRequiredDialog({ required, phase, onUpdate, onDismiss }: U
         <div className="py-2 text-label space-y-2 min-w-0">
           <p>{requirement(required)}</p>
           <p className="text-muted-foreground">{t(($) => $.game.updateRequired.everythingElseWorks)}</p>
-          {started && (
-            <p className="text-muted-foreground">{t(($) => $.game.updateRequired.started)}</p>
+          {phase.kind === 'started' && (
+            <p className="text-muted-foreground">
+              {phase.missingLauncher ? <MissingLauncherText /> : t(($) => $.game.updateRequired.started)}
+            </p>
           )}
           {phase.kind === 'failed' && <p className="text-destructive">{phase.error}</p>}
         </div>
 
         <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-          <Button variant="ghost" onClick={onDismiss}>{started ? t(($) => $.shared.buttons.close) : t(($) => $.game.updateRequired.notNow)}</Button>
-          {!started && (
+          <Button variant="ghost" onClick={onDismiss}>{phase.kind === 'started' ? t(($) => $.shared.buttons.close) : t(($) => $.game.updateRequired.notNow)}</Button>
+          {phase.kind !== 'started' && (
             <Button onClick={onUpdate} disabled={phase.kind === 'starting'}>
               {phase.kind === 'starting' ? t(($) => $.game.updateRequired.starting) : t(($) => $.shared.buttons.update)}
             </Button>
@@ -167,7 +169,7 @@ export function UpdateRequiredGate() {
 
     try {
       await bridge.download({ version, channel: updateChannel });
-      setPhase({ kind: 'started' });
+      setPhase({ kind: 'started', missingLauncher: await bridge.missingLauncher?.() ?? false });
     } catch (error) {
       setPhase({ kind: 'failed', error: (error as Error)?.message || t(($) => $.game.updateRequired.downloadFailed) });
     }
