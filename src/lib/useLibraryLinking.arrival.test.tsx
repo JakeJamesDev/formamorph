@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLibraryLinking } from './useLibraryLinking';
+import { NEXT_ASK_MS } from './useLibraryDownload';
 import { exportEntityCard } from './entityFile';
 import { buildDictionaryFile } from './dictionaryFile';
 import { LIBRARIES, libraryItemData, libraryItems, type LibraryKind } from './librarySources';
@@ -221,6 +222,25 @@ describe('A World Editor import with the link on', () => {
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await question()).toBeTruthy();
+  });
+
+  it('drops the held-back question when the editor closes', async () => {
+    await hold('Keeps the ferry.');
+    start();
+    const set = vi.spyOn(globalThis, 'setTimeout');
+    const clear = vi.spyOn(globalThis, 'clearTimeout');
+    try {
+      await importFile(await card('Keeps the gate.', { libraryId: 'held' }));
+      const pause = () => set.mock.results[set.mock.calls.findIndex(([, ms]) => ms === NEXT_ASK_MS)]?.value;
+      await waitFor(() => expect(pause()).toBeDefined());
+
+      cleanup();
+
+      expect(clear).toHaveBeenCalledWith(pause());
+    } finally {
+      set.mockRestore();
+      clear.mockRestore();
+    }
   });
 
   it('asks again when the item changes while the question is open', async () => {

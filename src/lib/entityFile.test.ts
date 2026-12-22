@@ -421,6 +421,17 @@ describe('a character card’s openings', () => {
     expect(parsed.openings?.map((o) => [o.text, o.kind])).toEqual([['Kept.', 'action']]);
     expect(parsed).not.toHaveProperty('openingWeights');
   });
+
+  it('keep a known time and weather, and drop an unknown one', () => {
+    const openings = [
+      { id: 'a', text: 'Kept.', kind: 'narration', time: 'night', weather: 'rain' },
+      { id: 'b', text: 'Plain.', kind: 'narration', time: 'teatime', weather: 7 },
+    ];
+    const parsed = parseEntityCardData({ formamorphKind: 'entity', name: 'X', openings }).openings!;
+    expect(parsed[0]).toMatchObject({ time: 'night', weather: 'rain' });
+    expect(parsed[1]).not.toHaveProperty('time');
+    expect(parsed[1]).not.toHaveProperty('weather');
+  });
 });
 
 /** Owned stats on a character card: stats, stat groups and stat links travel; a link names its Blueprint. */

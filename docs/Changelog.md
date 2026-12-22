@@ -24,14 +24,13 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### 🔧 Fixed
 
 - **👤 User-facing**
-  - **Community Creations:**
-    - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
   - **Library:**
     - **Importing one entity or dictionary file asks before it replaces a library copy that has changes.** The update review also says so when worlds use the copy.
-  - **Importing one card over a library entity now keeps its Routines and relationships.** A file with only a changed Placeholder value now counts as different, not the same.
+    - **Importing one card over a library entity now keeps its Routines and relationships.** A card also keeps the **Time** and **Weather** of each opening. A file with only a changed Placeholder value now counts as different, not the same.
+    - **Importing several files now keeps your library copies with changes, and names each file it skipped.** The summary counts files you already have separately. A newer version of a file replaces the one you never edited.
+    - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
+    - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
-  - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
-  - **Importing several files now keeps your library copies with changes, and names each file it skipped.** The summary counts files you already have separately. A newer version of a file replaces the one you never edited.
 
 ---
 

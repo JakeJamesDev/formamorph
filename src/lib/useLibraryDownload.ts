@@ -113,7 +113,6 @@ export const NEXT_ASK_MS = 400;
  */
 export function useLibraryDownload<T extends { id?: string }>(target: LibraryTarget<T> | ArrivalTarget) {
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
-  /** The listing awaiting an "this will replace your edits" answer, or null. */
   // Questions wait their turn: one that arrives while another is open must not take its place.
   const [asks, setAsks] = useState<DirtyAsk[]>([]);
   const [betweenAsks, setBetweenAsks] = useState(false);
@@ -156,8 +155,14 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
     return getDownloadState(listing.updated_at, copy ? [copy] : []);
   };
 
-  const fetchContent = (listingId: string) => fetchCatalogContent(listingId, (fraction) =>
-    setDownloadProgress((p) => ({ ...p, [listingId]: fraction })));
+  /** Show a listing's download progress, or clear it. */
+  const showProgress = (listingId: string, fraction?: number) => {
+    if (!mounted.current) return;
+    setDownloadProgress(({ [listingId]: _old, ...rest }) => (fraction === undefined ? rest : { ...rest, [listingId]: fraction }));
+  };
+
+  const fetchContent = (listingId: string) =>
+    fetchCatalogContent(listingId, (fraction) => showProgress(listingId, fraction));
 
   /** Run one listing's download under its progress bar. `work` answers whether anything was stored. */
   const track = async (listing: WorldRecord, work: (listingId: string) => Promise<boolean>) => {
@@ -165,7 +170,7 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
     const lines = kindLines(target.kind);
     running.current.add(listingId);
     // Indeterminate until the size is known, so the card swaps to a bar immediately.
-    setDownloadProgress((p) => ({ ...p, [listingId]: -1 }));
+    showProgress(listingId, -1);
     try {
       if (!await work(listingId)) return;
       target.refresh();
@@ -178,7 +183,7 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
       toastError(error, lines.failed);
     } finally {
       running.current.delete(listingId);
-      setDownloadProgress((p) => { const next = { ...p }; delete next[listingId]; return next; });
+      showProgress(listingId);
     }
   };
 

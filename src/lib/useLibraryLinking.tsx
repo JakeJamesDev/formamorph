@@ -224,6 +224,8 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const latest = useRef(options);
   useEffect(() => { latest.current = options; });
   const mounted = useMountedRef();
+  const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(askTimer.current), []);
 
   // The store as the last write left it: a review or an add writes it several times before the world re-renders.
   const liveStore = useRef(options.vrmStore);
@@ -611,17 +613,18 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     if ((arrival.verdict === 'edited' || arrival.verdict === 'replaceable') && arrival.held.revision !== agreed) {
       const { held, kind } = arrival;
       // Replace opens partly over the button just clicked, so a double click must not reach it.
-      await new Promise((resolve) => setTimeout(resolve, NEXT_ASK_MS));
-      if (!mounted.current) return;
-      const copies: LinkableContent[] = kind === 'dictionary' ? latest.current.dictionaries : latest.current.entities;
-      setAsk({
-        kind,
-        name: held.name,
-        unchanged: arrival.verdict === 'replaceable',
-        // Only the player's own item reaches the world's linked copies by itself.
-        linkedCopy: held.owned && copies.some((copy) => followedLibraryId(copy) === held.id && !copy.link?.localReplacement),
-        confirm: () => { void proceed({ ...flow, agreed: held.revision }).catch(reportSaveFailure); },
-      });
+      clearTimeout(askTimer.current);
+      askTimer.current = setTimeout(() => {
+        const copies: LinkableContent[] = kind === 'dictionary' ? latest.current.dictionaries : latest.current.entities;
+        setAsk({
+          kind,
+          name: held.name,
+          unchanged: arrival.verdict === 'replaceable',
+          // Only the player's own item reaches the world's linked copies by itself.
+          linkedCopy: held.owned && copies.some((copy) => followedLibraryId(copy) === held.id && !copy.link?.localReplacement),
+          confirm: () => { void proceed({ ...flow, agreed: held.revision }).catch(reportSaveFailure); },
+        });
+      }, NEXT_ASK_MS);
       return;
     }
 

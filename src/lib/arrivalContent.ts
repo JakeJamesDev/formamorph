@@ -124,7 +124,8 @@ function withRewrittenIds<T>(value: T, ids: ReadonlyMap<string, string>): T {
 }
 
 const sameOpening = (a: Opening, b: Opening): boolean =>
-  a.kind === b.kind && a.name === b.name && a.text === b.text && !!a.self === !!b.self;
+  a.kind === b.kind && a.name === b.name && a.text === b.text && !!a.self === !!b.self
+  && a.time === b.time && a.weather === b.weather;
 
 /** The held id each arriving opening keeps: by the id the card carried, else by identical content. */
 function heldOpeningIds(

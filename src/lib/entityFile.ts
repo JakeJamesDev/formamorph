@@ -539,6 +539,8 @@ function cardOpening(raw: unknown): Opening[] {
     text: row.text,
     kind: row.kind === 'narration' ? 'narration' : 'action',
     ...(row.self === true ? { self: true } : {}),
+    ...(isDaypart(row.time) ? { time: row.time } : {}),
+    ...(isWeatherKind(row.weather) ? { weather: row.weather } : {}),
   }];
 }
 

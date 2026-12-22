@@ -260,7 +260,13 @@ When you import one file that names worlds or a source, a review opens first, ti
 
 A file that names no worlds says so, and the import adds it to your library only.
 
-If the file's source is already in your library, **Update Available** opens instead, with the file as the incoming revision. When you import several files at once, no review opens and nothing asks:
+If the file's source is already in your library, Formamorph compares the file with your copy:
+
+- With the same content, only the credits can change.
+- With other content and worlds that use the copy, **Update Available** opens, with the file as the incoming revision.
+- With other content and no such worlds, the file replaces your copy. Formamorph asks first when your copy has changes.
+
+When you import several files at once, no review opens and nothing asks:
 
 - A file that matches no library item is added.
 - A file with the same content as your copy changes nothing but its credits. The summary counts it as already in your library.

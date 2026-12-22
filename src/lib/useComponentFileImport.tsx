@@ -15,6 +15,7 @@ import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import type { LibraryKind } from '@/lib/librarySources';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
+import { useMountedRef } from '@/lib/useMountedRef';
 import {
   planConnections, suggestedChoices,
   type ConnectionPlan, type ReferenceChoices, type ReferenceRow,
@@ -67,6 +68,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
   const [connect, setConnect] = useState<ConnectFlow | null>(null);
   const [choices, setChoices] = useState<ReferenceChoices>({});
   const { reviewImportedFile, updateDialog } = useComponentUpdates();
+  const mounted = useMountedRef();
 
   // What the remaining worlds need, held outside render because the connection step walks them one by one.
   const queue = useRef<PendingWorld[]>([]);
@@ -130,9 +132,10 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
       return;
     }
     const worlds = await WorldStorageService.getWorldMetadata().catch(() => []);
+    if (!mounted.current) return;
     setSelected([]);
     setPending({ arrival, rows: associationRows(links.associations ?? [], worlds) });
-  }, [onImported, reviewImportedFile]);
+  }, [mounted, onImported, reviewImportedFile]);
 
   /** Give each world a copy of the stored content, linked to its library item. */
   const placeIn = useCallback(async (worlds: PendingWorld[], content: LinkableContent, source: LibrarySource) => {

@@ -1,6 +1,6 @@
 // Real export and import; the stubbed canvas is deterministic, as one browser's encoder is.
 import { describe, expect, it, vi } from 'vitest';
-import type { Dictionary, Entity } from '@/types';
+import type { Dictionary, Entity, Opening } from '@/types';
 
 const webp = vi.hoisted(() => (payload: string): string => {
   const body = new TextEncoder().encode(payload);
@@ -53,6 +53,7 @@ describe('sameArrivingContent for an unchanged export', () => {
     ['a second picture and no other change', { images: [{ data: webp('face') }, { data: webp('back') }] }],
     ['the card art stored as its portrait', { images: [{ data: webp('art:listing-e:Wren') }] }],
     ['openings and their weights', { openings, openingWeights: { o1: 3, o2: 0 } }],
+    ['an opening\'s time and weather', { openings: [{ ...openings[0], time: 'night', weather: 'rain' }] }],
     ['the User\'s Default Avatar', { vrmPick: { kind: 'default' } }],
     ['a placeholder', { aiDescription: '{{ph:p1:world:x1}}', placeholders: mood('calm') }],
     ['fields a card cannot carry', { kind: 'unique', strangerName: 'A woman', relationships: [{ targetId: 'x', label: 'friend' }] }],
@@ -85,6 +86,16 @@ describe('sameArrivingContent for a change', () => {
     const { entity } = await exportThenImport(held);
 
     expect(await sameArrivingContent({ ...entity, ...change }, held, fromFile)).toBe(false);
+  });
+
+  it.each<[string, Partial<Opening>]>([
+    ['time', { time: 'morning' }],
+    ['weather', { weather: 'snow' }],
+  ])('reads a card with another opening %s as different', async (_field, change) => {
+    const start: Opening = { ...openings[0], time: 'night', weather: 'rain' };
+    const { entity } = await exportThenImport({ ...base, openings: [{ ...start, ...change }] });
+
+    expect(await sameArrivingContent(entity, { ...base, openings: [start] }, fromFile)).toBe(false);
   });
 
   it('reads a listing that restores a field a card drops as different', async () => {
@@ -144,6 +155,26 @@ describe('mergeCardIntoHeld', () => {
     expect(merged.openingWeights).toEqual({ o1: 3, [ids[2]]: 2 });
     // The kept Routine Condition names an opening the merged entity still has.
     expect(ids).toContain((merged.routines![0].requires![0].all[0] as { openings: { openingId: string }[] }).openings[0].openingId);
+  });
+
+  it('brings an opening\'s time and weather with the card', async () => {
+    const held: Entity = { ...base, openings: [{ ...openings[0], time: 'night', weather: 'rain' }] };
+    const { entity, openingIds } = await exportThenImport({ ...held, aiDescription: 'Changed.' });
+
+    expect((await mergeCardIntoHeld(entity, held, { links, openingIds })).openings).toEqual(held.openings);
+  });
+
+  it('matches openings that differ only by time or weather to their own held ids', async () => {
+    const held: Entity = { ...base, openings: [
+      { ...openings[0], id: 'night', time: 'night' }, { ...openings[0], id: 'dawn', time: 'dawn' },
+      { ...openings[0], id: 'rain', weather: 'rain' }, { ...openings[0], id: 'snow', weather: 'snow' },
+    ] };
+    const sent = [...held.openings!].reverse().map((opening, i) => ({ ...opening, id: `other-${i}` }));
+    const { entity, openingIds } = await exportThenImport({ ...base, openings: sent });
+
+    const merged = await mergeCardIntoHeld(entity, held, { links, openingIds });
+
+    expect(merged.openings!.map((o) => o.id)).toEqual(['snow', 'rain', 'dawn', 'night']);
   });
 
   it('keeps no portrait when the card picture is the drawn art, whatever the held one is', async () => {
