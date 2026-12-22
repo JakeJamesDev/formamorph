@@ -82,6 +82,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.runtimeItems) g.setRuntimeItems(p.runtimeItems);
     if (p.itemEffects) g.setItemEffects(p.itemEffects);
     if (p.modifiers) g.setModifiers(p.modifiers);
+    if (p.skillCooldowns) g.setSkillCooldowns(p.skillCooldowns);
     if (p.bodies) g.setBodies(p.bodies);
     if (p.visibleEntities) g.setVisibleEntities(p.visibleEntities);
     if (p.discoveredEntities) g.setDiscoveredEntities(p.discoveredEntities);
@@ -113,6 +114,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.mentionCorrections) g.setMentionCorrections(p.mentionCorrections);
     if (p.openingAction !== undefined) g.setOpeningAction(p.openingAction);
     if (p.drawnOpening) g.setDrawnOpening(p.drawnOpening);
+    if (p.playthroughSeed) g.setPlaythroughSeed(p.playthroughSeed);
     if (p.entityImageIndex) g.setEntityImageIndex(p.entityImageIndex);
     if (p.locationImageIndex) g.setLocationImageIndex(p.locationImageIndex);
     if (p.selectedEntityId) g.setSelectedEntityId(p.selectedEntityId);

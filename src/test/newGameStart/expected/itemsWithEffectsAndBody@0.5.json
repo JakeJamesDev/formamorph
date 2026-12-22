@@ -259,13 +259,14 @@
     "playedLibraryPersonaIds": [],
     "playerNotes": "",
     "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-4",
     "rehydratedMemoryIds": [],
     "runtimeCharacterIds": [],
     "runtimeDictionaries": [
       {
         "enabled": true,
         "entries": [],
-        "id": "id-4",
+        "id": "id-5",
         "name": "Default"
       }
     ],
@@ -276,6 +277,7 @@
       "porter"
     ],
     "sentActions": {},
+    "skillCooldowns": {},
     "startHour": null,
     "statDeltas": {
       "chipsOpen": false,

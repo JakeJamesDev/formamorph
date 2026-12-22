@@ -297,6 +297,22 @@ describe('the load', () => {
     expect(s.setRolls).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the save\'s Playthrough Seed, and makes one for a save without it', async () => {
+    const s = setup();
+    s.playStore.set('playthroughSeed', 'seed-a');
+    const id = await savedThenMoved(s);
+    s.playStore.set('playthroughSeed', 'seed-b');
+    expect(await s.actions.load(id)).toBe(true);
+    expect(s.playStore.get('playthroughSeed')).toBe('seed-a');
+
+    const { playthroughSeed: _seed, ...older } = (await getAllSaveRecords()).find((record) => record.id === id)!;
+    await putSaveRecord({ ...older, id: 'older' });
+    expect(await s.actions.load('older')).toBe(true);
+    const made = s.playStore.get('playthroughSeed');
+    expect(made).toMatch(/\S/);
+    expect(made).not.toBe('seed-a');
+  });
+
   // A failed load leaves the game as it was: the store, run control, the opening session, the passes, the world and the Save box.
   const failures: [string, string | undefined, (s: ReturnType<typeof setup>) => Promise<string>][] = [
     ['a missing record', undefined, async () => 'missing'],

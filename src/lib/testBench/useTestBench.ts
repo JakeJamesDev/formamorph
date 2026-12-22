@@ -24,6 +24,7 @@ import { convertWorldImagesToWebp, describeWebpFixRun } from './imageWebpFix';
 import { buildAiContext, EMPTY_AI_CONTEXT } from './aiContext';
 import { buildOpening, EMPTY_OPENING, lensStartPicks, type OpeningChoice } from './opening';
 import { useOpeningRolls } from './useOpeningRolls';
+import { useSkillBench } from './useSkillBench';
 import { loadLastTurn, type LastTurn } from './lastTurn';
 import { openingPersonaOf } from '@/lib/openingState';
 import { inPlayWorldOf } from '@/lib/inPlayWorld';
@@ -282,6 +283,7 @@ export function useTestBench({
     (openingKey: string) => setOpeningChoice((prev) => ({ ...prev, openingKey })),
     [],
   );
+  const skills = useSkillBench(benchPlay, benchLens.lens, panelShown && benchTab === 'skills');
   // The world's most recent save, read while the Bench is open so a turn played since it was last opened is
   // the one offered. Absent when the world has never been played — then there is no button at all.
   const [lastTurn, setLastTurn] = useState<LastTurn | null>(null);
@@ -550,6 +552,7 @@ export function useTestBench({
         onStartChange: chooseOpeningStart,
         onOpeningChange: chooseOpening,
       },
+      skills,
     },
   };
 }

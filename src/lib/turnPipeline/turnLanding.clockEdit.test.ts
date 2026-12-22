@@ -91,6 +91,11 @@ describe('a clock edit forward', () => {
     expect(fake.steps()).not.toContain('runEffectTicks');
   });
 
+  it('ends the Skill cooldowns the wait reaches, one at its exact time included, and keeps the rest', async () => {
+    const fake = await wait(18, { state: { skillCooldowns: { hero: { mend: 18, strike: 18.5 }, wren: { mend: 12 } } } });
+    expect(fake.state().skillCooldowns).toEqual({ hero: { strike: 18.5 } });
+  });
+
   it('applies the nightfall rule at the new time, as a nightfall change', async () => {
     // 18:00 to 21:00: night.
     const fake = await wait(13, { weather: 'brightSun' });
@@ -169,6 +174,11 @@ describe('a clock edit backward, a correction (Q6)', () => {
     expect(fake.state().statDeltas).toEqual(NO_STAT_DELTAS);
     expect(fake.state().modifiers).toEqual({ hero: [copy('c1', 30)] });
     expect(fake.steps()).not.toContain('runEffectTicks');
+  });
+
+  it('keeps every Skill cooldown at its time, one the clock had reached included', async () => {
+    const skillCooldowns = { hero: { mend: 13, strike: 30 } };
+    expect((await back({ state: { skillCooldowns } })).state().skillCooldowns).toEqual(skillCooldowns);
   });
 
   it('applies the nightfall rule at the earlier time', async () => {

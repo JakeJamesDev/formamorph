@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import type { Effect, Entity, Skill, SkillRow, Stat, Trait } from '@/types';
+import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { oneRoutine } from '@/test/routines';
+import { buildLens } from './lens';
+import { buildSkillBench, sessionAfterUse, startSkillBench, type SkillBenchPick, type SkillBenchWorld } from './skillBench';
+
+const stat = (id: string, name: string, value: number, over: Partial<Stat> = {}): Stat =>
+  ({ id, name, type: 'number', description: '', value, min: 0, max: 10, regen: 0, descriptors: [], ...over }) as Stat;
+const row = (over: object): SkillRow => ({ id: 'r', ...over }) as SkillRow;
+const vigor = (amount: number, over: object = {}) => row({ kind: 'stat', statId: 'vigor', facet: 'value', amount, ...over });
+const skill = (id: string, name: string, over: Partial<Skill> = {}): Skill => ({ id, name, description: '', target: 'self', rows: [], ...over });
+const at = (id: string, name: string, place: string, over: Partial<Entity> = {}): Entity =>
+  ({ id, name, kind: 'unique', routines: oneRoutine([{ id: `${id}-s`, place, weight: 1, schedule: [] }]), ...over }) as Entity;
+
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
+const courage: Effect = { id: 'courage', name: 'Courage', description: '', duration: { kind: 'instant' }, modifiers: [{ id: 'm', kind: 'trait', traitId: 'brave' }] };
+const poison: Effect = { id: 'poison', name: 'Poison', description: '', duration: { kind: 'time', hours: 3 }, hidden: true, modifiers: [{ id: 'm', kind: 'stat', statId: 'grit', facet: 'value', amount: -1 }] };
+
+/** Wren is a persona beside Bram on the Quay; Mara is in the Mill. */
+const world = (skills: Skill[], over: Partial<SkillBenchWorld> = {}): SkillBenchWorld => ({
+  entities: [
+    at('wren', 'Wren', 'quay', { persona: true, stats: [stat('vigor', 'Vigor', 4), stat('mana', 'Mana', 6)], traits: [brave], skills: skills.map((s) => s.id) }),
+    at('bram', 'Bram', 'quay', { stats: [stat('vigor', 'Vigor', 8), stat('grit', 'Grit', 5)], skills: ['bite'] }),
+    at('mara', 'Mara', 'mill', {}),
+  ],
+  locations: [{ id: 'quay', name: 'Quay' }, { id: 'mill', name: 'Mill' }],
+  stats: [], traits: [], traitGroups: [], placeholders: [], effects: [courage, poison], skills, ...over,
+}) as unknown as SkillBenchWorld; // A world slice: the fold reads the rest as empty.
+
+const start = (from: SkillBenchWorld, state: { personaId?: string | null; locationId?: string } = {}) => {
+  const lens = buildLens(from, { personaId: 'wren', locationId: 'quay', ...state });
+  return startSkillBench(inPlayWorldOf(from, lens.persona?.id ?? null), lens, 'seed');
+};
+/** The pickers and the uses after using `pick` `times` times. */
+const after = (from: SkillBenchWorld, pick: SkillBenchPick = {}, times = 1) => {
+  let session = start(from);
+  for (let i = 0; i < times; i += 1) session = sessionAfterUse(session, pick);
+  return buildSkillBench(session, pick);
+};
+
+const mend = skill('mend', 'Mend', { target: 'one', cost: { statId: 'mana', amount: 2 }, rows: [vigor(3)] });
+
+describe('who can use a Skill in the Bench', () => {
+  it('offers the player and everyone at the lens location, with their own Skills', () => {
+    const from = world([mend, skill('bite', 'Bite')]);
+    const data = buildSkillBench(start(from), {});
+    expect(data.users).toEqual([{ id: 'you', name: 'Wren (Player)' }, { id: 'bram', name: 'Bram' }]);
+    expect(data.skills.map((s) => s.name)).toEqual(['Mend', 'Bite']);
+    expect(buildSkillBench(start(from), { userId: 'bram' }).skills).toEqual([{ id: 'bite', name: 'Bite' }]);
+    expect(buildSkillBench(start(from, { locationId: 'mill' }), {}).users.map((u) => u.id)).toEqual(['you', 'mara']);
+  });
+
+  it('offers no Skill for a user with none', () => {
+    const data = buildSkillBench(start(world([mend]), { locationId: 'mill' }), { userId: 'mara' });
+    expect(data).toMatchObject({ skills: [], skillId: null, userName: 'Mara', userStats: '', refusal: null });
+  });
+});
+
+describe('a use in the Bench', () => {
+  it('lands on the picked target, takes the cost, and leaves the world as it was', () => {
+    const from = world([mend]);
+    const before = structuredClone(from);
+    const data = after(from, { targetId: 'bram' });
+    expect(data.uses).toEqual([{
+      turn: 1, title: 'Wren used Mend on Bram', hit: true, roll: expect.any(Number), chance: 100, notes: [],
+      changes: [
+        { holderId: 'wren', name: 'Wren', lines: ['Mend: Mana -2'] },
+        { holderId: 'bram', name: 'Bram', lines: ['Mend: Vigor +2'] },
+      ],
+    }]);
+    expect([data.userStats, data.targetStats]).toEqual(['Vigor 4/10, Mana 4/10', 'Vigor 10/10, Grit 5/10']);
+    expect(from).toEqual(before);
+  });
+
+  it('builds each use on the one before until the cost runs out', () => {
+    const data = after(world([mend]), {}, 5);
+    expect(data.uses.map((use) => use.turn)).toEqual([3, 2, 1]);
+    expect(data.userStats).toBe('Vigor 10/10, Mana 0/10');
+    expect(data.refusal).toBe('Wren doesn’t have enough Mana');
+  });
+
+  it('starts the cooldown, on a miss too', () => {
+    const missed = after(world([skill('lunge', 'Lunge', { successChance: 0, cooldown: 1.5, rows: [vigor(-1)] })]));
+    expect(missed.uses[0]).toMatchObject({ hit: false, changes: [], notes: [] });
+    expect(missed.refusal).toBe('This Skill is on cooldown for 1 hour 30 minutes more');
+  });
+
+  it('says how long a held Effect lasts when a use extends it, and what the Skill takes', () => {
+    const extend: Effect = { ...poison, stackMode: 'extend' };
+    const spit = skill('spit', 'Spit', { successChance: 100, cost: { statId: 'mana', amount: 1 }, target: 'one', rows: [row({ kind: 'effect', effectId: 'poison' })] });
+    const data = after(world([spit], { effects: [courage, extend] }), { targetId: 'bram' }, 2);
+    expect(data.uses[0].changes[1]).toEqual({ holderId: 'bram', name: 'Bram', lines: ['Poison now lasts 6 hours'] });
+    expect(data.skillFacts).toBe('Costs 1 Mana · 100% success chance');
+  });
+
+  it('shows a trait an Instant Effect grants for good, and a Hidden Effect', () => {
+    const data = after(world([skill('rouse', 'Rouse', { rows: [row({ kind: 'effect', effectId: 'courage' })] })]));
+    expect(data.uses[0].notes.join('\n')).toContain('Brave');
+    const venom = after(world([skill('spit', 'Spit', { target: 'one', rows: [row({ kind: 'effect', effectId: 'poison' })] })]), { targetId: 'bram' });
+    expect(venom.uses[0].changes).toEqual([{ holderId: 'bram', name: 'Bram', lines: ['Poison started', 'Poison: Grit -1'] }]);
+  });
+
+  it('names the entity and stat in a diagnostic, never their ids', () => {
+    const data = after(world([skill('drain', 'Drain', { target: 'one', rows: [row({ kind: 'stat', statId: 'grit', facet: 'value', amount: -1 })] })]));
+    expect(data.uses[0].notes).toEqual(['Skill Drain: Wren has no stat Grit']);
+  });
+});
+
+describe('why a Skill is refused in the Bench', () => {
+  const refusal = (one: Skill, over: Partial<SkillBenchWorld> = {}) => {
+    const from = world([one], over);
+    expect(sessionAfterUse(start(from), {}).uses).toEqual([]);
+    return buildSkillBench(start(from), {}).refusal;
+  };
+
+  it('says which check fails', () => {
+    expect(refusal(skill('a', 'A', { where: 'combat' }))).toBe('This Skill works only in combat');
+    expect(refusal(skill('a', 'A', { target: 'enemies' }))).toBe('This Skill has no target here');
+    expect(refusal(skill('a', 'A', { requires: [{ all: [{ kind: 'trait', id: 'brave' }] }] }))).toBe('This Skill’s requirements aren’t met');
+    expect(refusal(skill('a', 'A', { cost: { statId: 'mana', amount: 7 } }))).toBe('Wren doesn’t have enough Mana');
+    expect(refusal(skill('a', 'A', { cost: { statId: 'grit', amount: 1 } }))).toBe('Skill A: Wren has no stat Grit');
+  });
+
+  it('reads a stat whose Enabled gate fails as off, until a use turns it on', () => {
+    const gated = world([
+      skill('focus', 'Focus', { cost: { statId: 'mana', amount: 1 } }),
+      skill('rouse', 'Rouse', { rows: [row({ kind: 'effect', effectId: 'courage' })] }),
+    ]);
+    gated.entities[0].stats![1].enabledWhen = [{ all: [{ kind: 'trait', id: 'brave', owner: { kind: 'entity', id: 'wren' } }] }];
+    const fresh = start(gated);
+    expect(buildSkillBench(fresh, { skillId: 'focus' })).toMatchObject({ refusal: 'Skill Focus: the stat Mana of Wren is off', userStats: 'Vigor 4/10' });
+    expect(buildSkillBench(sessionAfterUse(fresh, { skillId: 'rouse' }), { skillId: 'focus' }).refusal).toBeNull();
+  });
+});

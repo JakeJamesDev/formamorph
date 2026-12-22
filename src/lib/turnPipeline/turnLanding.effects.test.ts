@@ -69,6 +69,13 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     expect(stepTimes()).toEqual([18]);
   });
 
+  it('ends the Skill cooldowns the turn\'s final end reaches', async () => {
+    // The passes measured an end at 18, and the After the AI code moved it to 16.
+    const skillCooldowns = { hero: { mend: 16, strike: 17 } };
+    const fake = await land(mode, effectsOf(undefined), { codeHours: 6, state: { entityStats: HERO_STATS, skillCooldowns } });
+    expect(fake.state().skillCooldowns).toEqual({ hero: { strike: 17 } });
+  });
+
   it('keeps a copy whose end the turn does not reach', async () => {
     expect(endedIn(await land(mode, effectsOf(blessedUntil(20))), blessedUntil(20))).toEqual([]);
   });

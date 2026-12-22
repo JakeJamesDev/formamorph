@@ -262,6 +262,11 @@
         }
       ]
     },
+    "skillCooldowns": {
+      "wren": {
+        "steady-hand": 96
+      }
+    },
     "bodies": {
       "sourcesOn": [
         {
@@ -462,6 +467,11 @@
             "wren": [
               "lamp"
             ]
+          }
+        },
+        "skillCooldowns": {
+          "wren": {
+            "steady-hand": 96
           }
         },
         "bodies": {
@@ -734,6 +744,11 @@
             "wren": [
               "lamp"
             ]
+          }
+        },
+        "skillCooldowns": {
+          "wren": {
+            "steady-hand": 96
           }
         },
         "bodies": {
@@ -940,6 +955,7 @@
       "openingId": "dawn",
       "locationId": "pier"
     },
+    "playthroughSeed": "full-seed",
     "pendingAttachments": [],
     "actionList": [
       {
@@ -1099,6 +1115,11 @@
                   "wren": [
                     "lamp"
                   ]
+                }
+              },
+              "skillCooldowns": {
+                "wren": {
+                  "steady-hand": 96
                 }
               },
               "bodies": {
@@ -1383,6 +1404,11 @@
                 "wren": [
                   "lamp"
                 ]
+              }
+            },
+            "skillCooldowns": {
+              "wren": {
+                "steady-hand": 96
               }
             },
             "bodies": {
@@ -1675,6 +1701,11 @@
                       "wren": [
                         "lamp"
                       ]
+                    }
+                  },
+                  "skillCooldowns": {
+                    "wren": {
+                      "steady-hand": 96
                     }
                   },
                   "bodies": {

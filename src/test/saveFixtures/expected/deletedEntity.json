@@ -124,6 +124,7 @@
     "itemInstances": [],
     "itemEffects": {},
     "modifiers": {},
+    "skillCooldowns": {},
     "bodies": {},
     "runtimeItems": [],
     "statDeltas": {
@@ -256,6 +257,7 @@
     "mentionCorrections": {},
     "openingAction": "START GAME",
     "drawnOpening": null,
+    "playthroughSeed": null,
     "pendingAttachments": [],
     "actionList": [
       {

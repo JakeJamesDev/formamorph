@@ -472,6 +472,9 @@ export interface ModifierCopy {
  *  `GLOBAL_STATS_HOLDER` for the global stats. */
 export type ModifierLedger = Record<string, ModifierCopy[]>;
 
+/** Holder id → Skill id → the `gameTime` that holder can use the Skill again at. Holders are the Modifier ledger's. */
+export type SkillCooldowns = Record<string, Record<string, number>>;
+
 /** One active trait with a Body pick or a look pin: global (`ownerId` null) or an entity owner's. */
 export interface BodyTraitOn {
   ownerId: string | null;
@@ -587,6 +590,8 @@ export interface GameState {
   itemEffects?: ItemEffectLedger;
   /** The Modifier copies each holder holds. Absent ⇒ none. */
   modifiers?: ModifierLedger;
+  /** The Skill cooldowns still running. Absent ⇒ none. */
+  skillCooldowns?: SkillCooldowns;
   /** Body state beyond the authored picks. Absent ⇒ none. */
   bodies?: BodyRuntime;
   /** Absent ⇒ none. */
@@ -723,6 +728,8 @@ export interface SaveObject {
   /** The Drawn Opening's key, set at New Game and on a page-one re-roll that draws another row. Read live
    *  against the cast in play, so a deleted Opening reads as none. Absent ⇒ none, as for the default opening. */
   drawnOpening?: OpeningKey;
+  /** The Playthrough Seed, which every Skill Use's roll comes from. Absent ⇒ a load makes one. */
+  playthroughSeed?: string;
   /** v2.x memory editing: memories the player wrote by hand. `anchorTurn` is the message-history length
    *  at creation, which places the note chronologically among the digests. Never judged by the selector —
    *  a player-written memory rides until deleted. Absent (or empty) on older saves ⇒ none. A named memory adds

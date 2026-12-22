@@ -18,6 +18,7 @@ import { landed } from '@/lib/turnPipeline/landTarget';
 import type { PlayEffects, PlayLanding } from '@/lib/turnPipeline/playEffects';
 import { commitGatedTraits } from '@/lib/turnPipeline/storeSettle';
 import { seedAvatarOnLoad } from '@/lib/useLibraryAvatars';
+import { randomUUID } from '@/lib/uuid';
 import type { RunningTurn, RunningTurnEnd } from '@/lib/turnPipeline/runningTurn';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
@@ -198,7 +199,9 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
       // From here to the counter, nothing awaits: the old play ends in the block that applies the new one.
       let next: PlaythroughState;
       try {
-        next = loadedStoreState(playStore.snapshot(), playthrough, world.locations);
+        const loaded = loadedStoreState(playStore.snapshot(), playthrough, world.locations);
+        // A save from before Skills holds no seed.
+        next = { ...loaded, playthroughSeed: loaded.playthroughSeed ?? randomUUID() };
       } catch (error) {
         console.error('Error loading game state:', error);
         loadFailed(error, i18n.t(($) => $.game.gameLog.loadStateFailed), clock);

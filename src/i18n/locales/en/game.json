@@ -5978,6 +5978,8 @@
     "itemSource": "Item {{name}}",
     "itemOwnerNoStat": "Item {{item}}: owner {{holder}} has no stat {{stat}}",
     "effectHolderNoStat": "Effect {{effect}}: holder {{holder}} has no stat {{stat}}",
+    "skillHolderNoStat": "Skill {{skill}}: {{holder}} has no stat {{stat}}",
+    "skillStatOff": "Skill {{skill}}: the stat {{stat}} of {{holder}} is off",
     "noEffect": "No Effect {{id}}",
     "started": "{{name}} started",
     "ended": "{{name}} ended",

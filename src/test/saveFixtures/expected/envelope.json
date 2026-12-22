@@ -259,6 +259,11 @@
         }
       ]
     },
+    "skillCooldowns": {
+      "wren": {
+        "steady-hand": 96
+      }
+    },
     "bodies": {
       "sourcesOn": [
         {
@@ -566,6 +571,11 @@
             }
           ]
         },
+        "skillCooldowns": {
+          "wren": {
+            "steady-hand": 96
+          }
+        },
         "entityPositions": {
           "bram": "cellar",
           "mara": "cellar"
@@ -838,6 +848,11 @@
             }
           ]
         },
+        "skillCooldowns": {
+          "wren": {
+            "steady-hand": 96
+          }
+        },
         "entityPositions": {
           "bram": "cellar",
           "mara": "cellar"
@@ -937,6 +952,7 @@
       "openingId": "dawn",
       "locationId": "pier"
     },
+    "playthroughSeed": "full-seed",
     "pendingAttachments": [],
     "actionList": [
       {
@@ -1202,6 +1218,11 @@
                     }
                   }
                 ]
+              },
+              "skillCooldowns": {
+                "wren": {
+                  "steady-hand": 96
+                }
               },
               "entityPositions": {
                 "bram": "cellar",
@@ -1486,6 +1507,11 @@
                   }
                 }
               ]
+            },
+            "skillCooldowns": {
+              "wren": {
+                "steady-hand": 96
+              }
             },
             "entityPositions": {
               "bram": "cellar",
@@ -1778,6 +1804,11 @@
                         }
                       }
                     ]
+                  },
+                  "skillCooldowns": {
+                    "wren": {
+                      "steady-hand": 96
+                    }
                   },
                   "entityPositions": {
                     "bram": "cellar",

@@ -439,7 +439,7 @@ export const GameViewerView = ({
     discoveredEntities: setDiscoveredEntities, memoryPins: setMemoryPins, entityVisualPreference: setEntityVisualPreference,
     personaRef: setPersonaRef, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes,
     actionAttachments: setActionAttachments,
-    openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening,
+    openingAction: setOpeningTurnAction, drawnOpening: setDrawnOpening, skillCooldowns: setSkillCooldowns, playthroughSeed: setPlaythroughSeed,
   } = playStore.setters;
   const statDeltas = useStatDeltaCalls();
   const { libraryPersona, personaPending } = useLibraryPersona();
@@ -1715,6 +1715,8 @@ export const GameViewerView = ({
       setLoreToggles({});
       setMediaOverrides({});
       setWorldOptionValues(initialOptionValues);
+      setSkillCooldowns({});
+      setPlaythroughSeed(randomUUID());
       setEntityVisualPreference({});
       // A new game always holds a reference; None is a choice, and absence means a save from before personas.
       const personaPick: PersonaPick = initialPersona ?? { ref: { source: 'none' } };

@@ -218,6 +218,18 @@ _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item
 A named action in the world's Skills list, such as Heal or Drain Life. It has a description for the player and one for the AI, a cost in one of the user's stats, a cooldown in story time, a **Condition**, a target kind, a Where (Combat, Out of Combat or Both), a success chance and one list of result rows in the author's order. A result row changes a stat at once (value or max), applies an **Effect**, or removes Effects by Effect or by tag, and acts on the target or on the user. Anything timed, and any trait or **Body** change, comes from an applied Effect. The user is whoever uses it, and a Condition with no owner reads the user. An **entity** lists the ids of the Skills it has; the played persona's are the player's. Skills live in the World Editor's Skills tab, under Combat.
 _Avoid_: ability, spell, move, power (that is an Effect's power)
 
+**Skill Use**:
+One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same.
+_Avoid_: cast, activation, skill check
+
+**Cooldown**:
+The story time before one user can use one **Skill** again. The save keeps the time each one is ready, by the holder's Modifier ledger id and the Skill id. A Cooldown is ready at its exact time and is dropped once the story clock reaches it, as an **Effect Copy** ends: a clock edit forward ends the ones it reaches, and a clock edit backward changes none.
+_Avoid_: recharge, timer
+
+**Playthrough Seed**:
+A random text a new game makes once and its saves keep, which every **Skill Use** roll reads. A save without one gets one on load.
+_Avoid_: world seed, RNG state
+
 **Effect Copy**:
 One application of an **Effect** held by one holder: a **Modifier** copy in the save's Modifier ledger, with its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the **Turn Landing**, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its **Stack Mode**.
 _Avoid_: instance, stack, active effect

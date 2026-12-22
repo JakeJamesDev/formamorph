@@ -785,6 +785,7 @@ function layPreTurn(step: LandStep, { preTurn, preTurnStats, preTurnItems, preTu
   step.set('itemInstances', preTurnItems.instances);
   step.set('itemEffects', preTurnItems.effects);
   step.set('modifiers', preTurnItems.modifierCopies);
+  step.set('skillCooldowns', preTurn.skillCooldowns ?? {});
   step.set('bodies', preTurnItems.bodies);
   step.set('runtimeItems', preTurnRuntimeItems);
   step.set('itemRedos', NO_ITEM_REDOS);

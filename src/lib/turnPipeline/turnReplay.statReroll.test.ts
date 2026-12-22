@@ -107,6 +107,13 @@ describe('the stat re-roll land replay', () => {
     expect(values(at.store.get('globalStats'))).toBe('123 2 5');
   });
 
+  it('puts the Skill cooldowns back to those from before the turn', async () => {
+    const at = setup({ preTurn: { ...preTurnState, skillCooldowns: { hero: { mend: 500 } } } });
+    at.store.set('skillCooldowns', { hero: { mend: 500, strike: 900 } });
+    expect(await at.start()).toBe(true);
+    expect(at.store.get('skillCooldowns')).toEqual({ hero: { mend: 500 } });
+  });
+
   it('lands no start scripts past page one', async () => {
     const at = setup({ page: 2 });
     await at.start();

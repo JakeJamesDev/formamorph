@@ -44,6 +44,6 @@ An entity export carries Effect ids as they are, with no name beside them. An id
 
 - Create a Heal and a Drain Life in the Skills manager and judge whether the row editor reads clearly. Look at the lead token, *On the target* or *On the user*: `.scratch/skills-01/frames/skill-results-dark-1440.png`.
 
-**Gap found, not fixed**
+**Gap found, fixed after the landing**
 
-- Updating a linked entity from its library source replaces its Skill list with the source's. A library editor has no Skills tab, so Skills given in the world can be lost. `skills` is not in `WORLD_OWNED_FIELDS` (`src/lib/linkedContent.ts`), and no ruling covers it. Found by code reading, not reproduced.
+- Updating a linked entity from its library source replaces its Skill list with the source's. A library editor has no Skills tab, so Skills given in the world can be lost. `skills` is not in `WORLD_OWNED_FIELDS` (`src/lib/linkedContent.ts`), and no ruling covered it. The user ruled that the world keeps its list (R25), and a follow-up commit fixed it with tests.

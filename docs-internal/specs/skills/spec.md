@@ -121,12 +121,25 @@ A new world entry, the **Skill**: a named action a character can use.
 
 **Rulings** (2026-12-21, from the spec session, answering ticket 01)
 
-- R19. The entity editor gets a Skills tab after Items. It shows in the same editor modes as the Skills manager, and for world entities only. A library entity keeps its Skill ids.
+- R19. The entity editor gets a Skills tab after Items. It shows in the same editor modes as the Skills manager, and for world entities only. (Its library line is replaced by R25.)
 - R20. Skill ids travel raw on an exported entity, as Effect ids do. An unknown id does nothing, and the entity editor shows it as an unknown Skill that the author can remove.
 - R21. World format 16 has two signals here: a non-empty world Skills list, and a non-empty Skill list on an entity. Its release name is a guess that the release step corrects.
 - R22. Ticket 01 also covers find and replace, undo labels, the Formaquestion world page and a World Editor docs page. Script renames and the script surface stay in 05.
 - R23. Until story uses land, the docs page and the changelog say that Skills do nothing in play yet. The editor carries no such note. Ticket 04 removes the docs sentence, and close-spec removes the changelog one.
 - R24. Deleting a stat leaves a cost or row that names it. Deleting an Effect removes the Skill rows that name it. Deleting a Skill removes its id from every entity.
+
+**Ruling** (2026-12-21, from the user, after ticket 01 landed)
+
+- R25. A world owns the Skill list on its copy of a linked entity, as it owns the copy's locations. Saving to the library leaves the list out, and a library update never changes it. An exported entity file still carries the ids (R20).
+
+**Rulings** (2026-12-21, from the spec session, answering ticket 02)
+
+- R26. A player who plays two entities (a library persona and the Custom Persona) holds both Skill lists joined, each Skill once. A cost or stat row on the player goes to the first played entity that owns the stat, as item rows do. The cooldown key and the roll's user id are the ledger holder that Effects on the player use.
+- R27. A stat whose Enabled gate is off cannot pay a cost: the Skill is refused with a diagnostic. A result row still lands on such a stat, as item rows do.
+- R28. A refusal gives one reason, the first that fails: Where, no valid target, Condition, cooldown, cost.
+- R29. The last landing step settles Effects first, then max changes, then values. The author's row order does not matter.
+- R30. Cooldowns are a save format 16 signal. The playthrough seed is not.
+- R31. The Test Bench gets a Skills tab for the player and everyone present at the chosen location. It offers the chosen user's own Skills. Uses build on each other until Start Over, and each counts as a new turn. Until ticket 05, it says that it does not run a Skill's script.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 

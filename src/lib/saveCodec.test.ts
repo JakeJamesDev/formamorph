@@ -67,6 +67,7 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
     actionList,
     openingAction: p.openingAction ?? null,
     drawnOpening: p.drawnOpening ?? null,
+    playthroughSeed: p.playthroughSeed ?? null,
   };
   const record = buildSaveRecord(snapshot, rollbackStates, perSave, { ...write, worldName: 'Sedge Landing', worldId: 'fixture-world' });
   return { record, snapshot, rollbackStates, perSave };

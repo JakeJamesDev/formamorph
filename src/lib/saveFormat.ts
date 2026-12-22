@@ -28,6 +28,12 @@ export interface SaveFormatEntry {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const someKey = (...keys: string[]) => (shape: SaveShape) => keys.some((key) => shape.keys.has(key));
+/** Whether a saved state holds `key` as a record with something in it. */
+const someStateHolds = (key: string) => ({ save }: SaveShape): boolean =>
+  [save.currentState, ...(Array.isArray(save.stateHistory) ? save.stateHistory : [])].some((state) => {
+    const held = isRecord(state) ? state[key] : undefined;
+    return isRecord(held) && Object.keys(held).length > 0;
+  });
 
 /** A release whose save shape broke nothing beyond the world records a save embeds. */
 const worldOnly = (format: number, release: string): SaveFormatEntry => ({ format, release, signals: [] });
@@ -56,16 +62,8 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
     ],
   },
   { format: 14, release: '3.9.0', signals: [{ name: 'turn text edits', test: ({ save }) => isRecord(save.turnTextEdits) }] },
-  {
-    format: 15,
-    release: '3.10.0',
-    signals: [{
-      name: 'Modifier ledger',
-      test: ({ save }) => [save.currentState, ...(Array.isArray(save.stateHistory) ? save.stateHistory : [])]
-        .some((state) => isRecord(state) && isRecord(state.modifiers) && Object.keys(state.modifiers).length > 0),
-    }],
-  },
-  worldOnly(16, '3.13.0'),
+  { format: 15, release: '3.10.0', signals: [{ name: 'Modifier ledger', test: someStateHolds('modifiers') }] },
+  { format: 16, release: '3.13.0', signals: [{ name: 'Skill cooldowns', test: someStateHolds('skillCooldowns') }] },
 ];
 
 /** The highest save format this app reads. */

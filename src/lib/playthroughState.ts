@@ -23,11 +23,12 @@ import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityHides,
   EntityPositions, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
   LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem,
-  SceneEntity, SupporterCopyMarker, Trait, UniqueStates, WeatherKind, WorldOptionValues,
+  SceneEntity, SkillCooldowns, SupporterCopyMarker, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
 
 // Shared empties: a slice reset to one keeps its identity, so effects that depend on it stay still.
 export const NO_CODE_PINS: CodePins = {};
+export const NO_SKILL_COOLDOWNS: SkillCooldowns = {};
 export const NO_MEDIA_OVERRIDES: MediaOverrides = {};
 export const NO_ITEM_INSTANCES: readonly ItemInstance[] = [];
 export const NO_ITEM_EFFECTS: ItemEffectLedger = {};
@@ -83,6 +84,8 @@ export interface PlaythroughState {
   /** What item effects have applied, beside the Item Instances they follow. */
   itemEffects: ItemEffectLedger;
   modifiers: ModifierLedger;
+  /** When each holder can use each Skill again. */
+  skillCooldowns: SkillCooldowns;
   bodies: BodyRuntime;
   /** The items the Inventory pass made, which runtime Item Instances point at. */
   runtimeItems: readonly RuntimeItem[];
@@ -123,6 +126,8 @@ export interface PlaythroughState {
   openingAction: string | null;
   /** The Drawn Opening's key; null for the default opening. */
   drawnOpening: OpeningKey | null;
+  /** What every Skill Use's roll comes from; null until a playthrough opens. */
+  playthroughSeed: string | null;
   // Unsaved runtime state.
   /** The memories the last real turn sent as its digest band. */
   contextMemoryIds: string[];
@@ -195,6 +200,7 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   itemInstances: NO_ITEM_INSTANCES,
   itemEffects: NO_ITEM_EFFECTS,
   modifiers: NO_MODIFIERS,
+  skillCooldowns: NO_SKILL_COOLDOWNS,
   bodies: NO_BODIES,
   runtimeItems: NO_RUNTIME_ITEMS,
   choices: [],
@@ -218,6 +224,7 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   sentActions: {},
   openingAction: null,
   drawnOpening: null,
+  playthroughSeed: null,
   contextMemoryIds: [],
   rehydratedMemoryIds: [],
   entityStatBaseline: {},

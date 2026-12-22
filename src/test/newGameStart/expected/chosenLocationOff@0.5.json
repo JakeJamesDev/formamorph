@@ -90,13 +90,14 @@
     "playedLibraryPersonaIds": [],
     "playerNotes": "",
     "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
     "rehydratedMemoryIds": [],
     "runtimeCharacterIds": [],
     "runtimeDictionaries": [
       {
         "enabled": true,
         "entries": [],
-        "id": "id-1",
+        "id": "id-2",
         "name": "Default"
       }
     ],
@@ -105,6 +106,7 @@
     "scriptTells": {},
     "seededOwnerIds": [],
     "sentActions": {},
+    "skillCooldowns": {},
     "startHour": null,
     "statDeltas": {
       "chipsOpen": false,

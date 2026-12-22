@@ -20,6 +20,7 @@ import { scriptBookDifference } from './scriptBook';
 import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
 import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
 import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
+import { withoutEndedCooldowns } from '@/lib/skillCooldowns';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -380,6 +381,13 @@ function landEffectExpiry<S>(at: TurnLanding<S, TurnLandingEffects>, expiry: Tur
   });
 }
 
+/** Drops the Skill cooldowns that `now` has reached. */
+function landCooldownExpiry(target: LandTarget, now: number): void {
+  const held = target.state().skillCooldowns;
+  const left = withoutEndedCooldowns(held, now);
+  if (left !== held) target.land((step) => step.set('skillCooldowns', left));
+}
+
 /**
  * The per-turn settle (Q9, Q19): every owner's traits settle once against `gateStats`, the turn's one stat snapshot,
  * with the items. Null `gateStats` reads the stats as they landed. A settle that moves no trait writes nothing. Its
@@ -424,7 +432,7 @@ function landWeather<S>(at: TurnLanding<S, TurnLandingEffects>, change: WeatherC
 
 /**
  * Lands a clock edit, the Turn Landing's third mode: time passes without a turn. Forward, it runs time with
- * regen, the nightfall rule, character placement at the new minute, Effect expiry and settle in full. Backward,
+ * regen, the nightfall rule, character placement at the new minute, Effect and cooldown expiry and settle in full. Backward,
  * a correction (Q6), it moves the clock alone and runs placement, settle and the nightfall rule. Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
  * Each Turn Effect ticks (Q12), copy retiming, the stored turn, script memory and pins, the turn's read record,
  * bar deltas, item events, followers' turn moves, the Running Turn's end and the turn snapshot. False when
@@ -448,7 +456,10 @@ export async function landClockEdit<S>(
     }
     const world = at.reads(at.target.state()).positionWorld(storyMinute(to, calendar), location?.id);
     placeFollowers(at.target, placeAll(input.book, withPlayerAt(world, location?.id)));
-    if (hours > 0) landEffectExpiry(at, turnEffectsAt(effects, to).expiry, to);
+    if (hours > 0) {
+      landEffectExpiry(at, turnEffectsAt(effects, to).expiry, to);
+      landCooldownExpiry(at.target, to);
+    }
     if (!at.context.hasLeft()) await settleTurn(at, scripts, null, at.port.startTotals());
   } finally {
     setEffectTime(at, null);
@@ -699,6 +710,7 @@ export async function landTurn<S>(
   // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
   const effectStep = turnEffectsAt(effects, turnEnd);
   landEffectExpiry(at, effectStep.expiry, turnEnd);
+  landCooldownExpiry(target, turnEnd);
   // The Each Turn scripts land over the state the steps above left, pins included (Q26, Q34, Q37).
   // They, the settle and its switch runs read the latest Options; the item scripts read the sent ones (Q44).
   readLatestOptions(at.context.turnReads, true);

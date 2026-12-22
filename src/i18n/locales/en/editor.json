@@ -1525,6 +1525,25 @@
     "systemPrompt": "System Prompt",
     "openingUserTurn": "Opening User Turn"
   },
+  "skillsInstrument": {
+    "user": "User",
+    "skill": "Skill",
+    "target": "Target",
+    "statsNow": "Stats Now",
+    "statsOf": "{{name}}: {{stats}}",
+    "noStats": "{{name}} has no stats",
+    "noSkills": "{{name}} has no Skills",
+    "scriptSkipped": "The Test Bench skips this Skill’s When Used script",
+    "use": "Use Skill",
+    "startOver": "Start Over",
+    "uses": "Uses",
+    "usesNote": "newest first, each on its own turn",
+    "noUses": "Use a Skill to see what it does. Your world stays the same.",
+    "hit": "Hit",
+    "missed": "Missed",
+    "rolled": "Rolled {{roll, number}}. A roll under {{chance, number}} hits.",
+    "nothingChanged": "Nothing changed"
+  },
   "openingPickSelect": {
     "opening": "Opening",
     "none": "None"
@@ -3626,7 +3645,25 @@
       "issues": "Issues",
       "triggers": "Triggers",
       "aiContext": "AI Context",
-      "opening": "Opening"
+      "opening": "Opening",
+      "skills": "Skills"
+    },
+    "skills": {
+      "player": "Player",
+      "playerNamed": "{{name}} (Player)",
+      "combatOnly": "This Skill works only in combat",
+      "noTarget": "This Skill has no target here",
+      "requirements": "This Skill’s requirements aren’t met",
+      "cooldown": "This Skill is on cooldown for {{time}} more",
+      "cost": "{{user}} doesn’t have enough {{stat}}",
+      "costs": "Costs {{amount, number}} {{stat}}",
+      "free": "Free",
+      "chance": "{{percent, number}}% success chance",
+      "cooldownFact": "{{time}} cooldown",
+      "renewed": "{{name}} now lasts {{time}}",
+      "renewedOpen": "{{name}} still has no end time",
+      "used": "{{user}} used {{skill}}",
+      "usedOn": "{{user}} used {{skill}} on {{targets}}"
     },
     "triggers": {
       "untitledEntry": "Untitled entry",

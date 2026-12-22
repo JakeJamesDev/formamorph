@@ -17,7 +17,7 @@ An author writes a When Used script on a Skill, tests it, and reads who used it,
 - [ ] The script reads `self` (the Skill), `owner` (the user), `args.by`, `args.targets` (entity entries) and `args.hit`. `args.by` is `'story'` here; 08 adds `'player'`.
 - [ ] Script writes land through the usual write queue and show their usual source.
 - [ ] The world has a `skills` table by name with id, name and description. Each holder's `skills` gives name, usable and hours left, null when ready. Both are read-only.
-- [ ] Test Code and the Test Bench run a Skill's script with a chosen user, targets, and hit or miss.
+- [ ] Test Code and the Test Bench run a Skill's script with a chosen user, targets, and hit or miss. The Test Bench line that says scripts do not run is gone (R31).
 - [ ] Renaming a Skill updates scripts that name it.
 - [ ] The surface list, completions, quick reference and drift guard cover the new names, and the world format detects them.
 - [ ] A changelog fragment is written. The final report gives the export-shape reminder for the world format.

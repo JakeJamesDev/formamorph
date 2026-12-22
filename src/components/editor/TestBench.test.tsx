@@ -6,6 +6,7 @@ import { buildLens, EMPTY_LENS, lensLocationOptions, lensPersonaOptions, type Le
 import { buildOpening, EMPTY_OPENING, primeOpeningRolls } from '@/lib/testBench/opening';
 import { groupFindings, runRules, RULES, type FindingGroup, type RuleWorld } from '@/lib/testBench/rules';
 import { partitionFindings, withDismissed, withSeen, EMPTY_BENCH_STATE } from '@/lib/testBench/seenState';
+import { EMPTY_SKILL_BENCH } from '@/lib/testBench/skillBench';
 import { buildTriggerReport } from '@/lib/testBench/triggers';
 import type { Entity, WorldOverview } from '@/types';
 import type { BenchTab } from '@/lib/testBench/benchTabs';
@@ -107,6 +108,9 @@ const benchProps = (groups: FindingGroup[], over: BenchOver = {}): TestBenchProp
   },
   aiContext: over.aiContext ?? buildAiContext(defective, buildLens(defective, EMPTY_LENS)),
   opening: { data: EMPTY_OPENING, onReroll: vi.fn(), onStartChange: vi.fn(), onOpeningChange: vi.fn(), ...over.opening },
+  skills: {
+    data: EMPTY_SKILL_BENCH, onUserChange: vi.fn(), onSkillChange: vi.fn(), onTargetChange: vi.fn(), onUse: vi.fn(), onStartOver: vi.fn(),
+  },
 });
 
 const renderBench = (from: RuleWorld, over: BenchOver = {}, placementControl?: PlacementControl) => {

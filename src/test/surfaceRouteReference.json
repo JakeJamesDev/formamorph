@@ -721,6 +721,15 @@
       "leavePrompt": false,
       "titles": []
     },
+    "worldEditorBench.skills": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
     "settingsPrompts.narration": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -2002,6 +2011,19 @@
         "worldEditor.overview",
         "worldEditorOverview.details",
         "worldEditorBench.opening"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditorBench.skills": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.skills"
       ],
       "leavePrompt": false,
       "titles": [

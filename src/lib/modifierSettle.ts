@@ -65,7 +65,7 @@ export interface HeldEffectWant {
 }
 
 /** What an Instant write came from. A script's `name` is what owns it; a world-level script has none. */
-export type InstantSource = { kind: 'ai' } | { kind: 'regen' } | { kind: 'script'; name?: string };
+export type InstantSource = { kind: 'ai' } | { kind: 'regen' } | { kind: 'script'; name?: string } | { kind: 'skill'; name: string };
 
 /** One Instant Modifier write on a holder's stats: it acts once and keeps no copy. */
 export interface InstantWrite {
@@ -130,7 +130,7 @@ export type HolderStatTraits = (holderId: string) => readonly Trait[];
 
 /** One thing a settle did, in order, for the log. `hidden` marks a Hidden Effect's, which the player's log drops. */
 export type EffectEvent = { effectName: string; hidden?: true } & (
-  | { kind: 'started' | 'ended' }
+  | { kind: 'started' | 'ended'; holderId: string }
   | {
     kind: 'change'; holderId: string; statId: string; statName: string; facet: ItemStatFacet; amount: number; source?: InstantSource;
     /** A copy's end reversing what it moved. */
@@ -160,6 +160,10 @@ export interface ModifierSettleResult {
 
 // eslint-disable-next-line no-restricted-syntax -- stat facet ids
 const BOUND_FACETS = ['min', 'max', 'regen'] as const;
+
+/** The diagnostic for a Skill's cost or row on a stat `holder` lacks. */
+export const skillNoStatLine = (skill: string, holder: string, stat: string): string =>
+  i18n.t(($) => $.game.modifierSettle.skillHolderNoStat, { skill, holder, stat });
 
 /** The name a copy of a deleted Effect goes by. */
 const goneName = (): string => i18n.t(($) => $.game.modifierSettle.goneEffect);
@@ -407,7 +411,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     const bounds = boundRows(copy, holderId);
     const moved = settleHolder(holderId, negated(Object.entries(copy.values)), false);
     const effectId = effectIdOf(copy);
-    if (effectId !== undefined) events.push({ kind: 'ended', ...eventSource(copy) });
+    if (effectId !== undefined) events.push({ kind: 'ended', ...eventSource(copy), holderId });
     logMoves(eventSource(copy), holderId, moved, bounds, -copyStatRows(copy, lookup).scale, true);
     ended.push({ holderId, copyId: copy.copyId, ...(effectId !== undefined && { effectId }) });
   };
@@ -472,7 +476,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
         startedAt: state.now, ...(power !== 1 && { power }), from: holderId, values: {},
         ...('itemId' in want.source && { itemId: want.source.itemId }), ...storedSighting(want.sighting),
       }, rows, power);
-      events.push({ kind: 'started', ...eventSource(copy) });
+      events.push({ kind: 'started', ...eventSource(copy), holderId });
       logMoves(eventSource(copy), holderId, copy.values, rows.filter((row) => row.facet !== 'value'), power);
   };
   // eslint-disable-next-line i18next/no-literal-string -- a lookup key
@@ -571,7 +575,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       ...(endsAt !== undefined && { endsAt }), ...(power !== 1 && { power }), ...(application.from !== undefined && { from: application.from }), values: {},
       ...(source.itemId && { itemId: source.itemId }), ...storedSighting(source),
     }, rows, power);
-    events.push({ kind: 'started', ...eventSource(copy) });
+    events.push({ kind: 'started', ...eventSource(copy), holderId });
     logMoves(eventSource(copy), holderId, copy.values, rows.filter((row) => row.facet !== 'value'), power);
   };
 
@@ -607,9 +611,14 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   };
 
   /** Lands one Instant write on the bounds and values as they stand: a max moves its base for good, floored at the
-   *  min, and the value clamps into the range. Logs what actually moved. */
+   *  min, and the value clamps into the range. Logs what actually moved, and each stat a Skill's holder lacks. */
   const landInstant = ({ holderId, source, maxes = {}, sets = {}, values = {} }: InstantWrite) => {
     const stats = entityStats[holderId];
+    if (source.kind === 'skill') {
+      for (const statId of new Set([...Object.keys(maxes), ...Object.keys(values)])) {
+        if (!has(holderId, statId)) report(skillNoStatLine(source.name, holderId, statId));
+      }
+    }
     if (!stats) return;
     const moves: EffectEvent[] = [];
     let moved = false;

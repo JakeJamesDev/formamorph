@@ -225,6 +225,11 @@
         }
       ]
     },
+    "skillCooldowns": {
+      "wren": {
+        "steady-hand": 96
+      }
+    },
     "bodies": {
       "sourcesOn": [
         {
@@ -507,6 +512,11 @@
           }
         ]
       },
+      "skillCooldowns": {
+        "wren": {
+          "steady-hand": 96
+        }
+      },
       "bodies": {
         "sourcesOn": [
           {
@@ -787,6 +797,11 @@
             }
           }
         ]
+      },
+      "skillCooldowns": {
+        "wren": {
+          "steady-hand": 96
+        }
       },
       "bodies": {
         "sourcesOn": [
@@ -1167,6 +1182,11 @@
               }
             ]
           },
+          "skillCooldowns": {
+            "wren": {
+              "steady-hand": 96
+            }
+          },
           "bodies": {
             "sourcesOn": [
               {
@@ -1467,6 +1487,11 @@
                       }
                     }
                   ]
+                },
+                "skillCooldowns": {
+                  "wren": {
+                    "steady-hand": 96
+                  }
                 },
                 "bodies": {
                   "sourcesOn": [
@@ -1774,6 +1799,11 @@
                 }
               ]
             },
+            "skillCooldowns": {
+              "wren": {
+                "steady-hand": 96
+              }
+            },
             "bodies": {
               "sourcesOn": [
                 {
@@ -1863,5 +1893,6 @@
     "ownerId": null,
     "openingId": "dawn",
     "locationId": "pier"
-  }
+  },
+  "playthroughSeed": "full-seed"
 }

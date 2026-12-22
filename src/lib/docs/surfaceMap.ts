@@ -282,6 +282,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'worldEditorBench.triggers': { page: 'Test-Bench', anchor: 'triggers' },
   'worldEditorBench.aiContext': { page: 'Test-Bench', anchor: 'ai-context' },
   'worldEditorBench.opening': { page: 'Test-Bench', anchor: 'opening' },
+  'worldEditorBench.skills': { page: 'Test-Bench', anchor: 'skills' },
   ...Object.fromEntries(tabsOf('worldEditorTour').map((id) => [id, { page: 'WorldEditor', anchor: 'the-authoring-tour' }])),
 
   formaquestion: { page: 'Formaquestion', anchor: 'the-window' },

@@ -285,7 +285,7 @@ export const DEV_MODAL_TABS = {
   // on the instrument it names (`#dev?modal=worldEditor&bench=issues`). Only built instruments are listed,
   // since an unbuilt tab renders
   // disabled and has nothing to land on, so adding one here is part of building it.
-  worldEditorBench: ['issues', 'triggers', 'aiContext', 'opening'],
+  worldEditorBench: ['issues', 'triggers', 'aiContext', 'opening', 'skills'],
   // The World Editor's History popover: `history=open` opens it (`#dev?modal=worldEditor&history=open`).
   worldEditorHistory: [DEV_HISTORY_OPEN],
   // The World Editor's Authoring Tour: `tour=…` opens the editor on a new blank world with the tour at that

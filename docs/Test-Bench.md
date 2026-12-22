@@ -38,6 +38,17 @@ To test scan depth, open **History** and paste earlier messages, oldest first, w
 
 If a new game can start in more than one place, pick one in the **Starting Location** list. With no location marked as a start, every location is in the list.
 
+## How to Test a Skill
+<!-- keywords: try a spell, check an ability, skill cost, cooldown, hit chance, why can't it be used, who can use it, simulate a use, drain, heal -->
+<!-- route: worldEditorBench.skills -->
+
+1. Open the Test Bench, then select the **Skills** tab.
+2. In **Testing as** and **at**, pick the persona and the location.
+3. Pick who uses the Skill in **User**, then pick the **Skill**. For a Skill that reaches one entity, also pick a **Target**.
+4. Select **Use Skill**. The use shows under **Uses** with what it changed.
+
+When the Skill can't be used, the button is off and the line under it says why.
+
 ## What the Bench Shows
 <!-- keywords: is it accurate, reliable results, what it cannot tell, unable to predict ai, same as real game, simulation scope -->
 
@@ -67,12 +78,13 @@ The full panel has a tab for each Instrument. Each Instrument answers one questi
 | **Triggers** | What does this text match and activate? |
 | **AI Context** | What does the AI get from this location? |
 | **Opening** | What does a new game look like? |
+| **Skills** | What does this Skill do, and who can use it? |
 
 On desktop, the panel can sit inside the editor's list panel or beside it. Select **Pop Out** or **Embed in Editor** in the panel's header to move it. The app remembers your pick. On mobile, the panel opens as a sheet over the editor.
 
 ### Testing As and At
 
-**Triggers** and **AI Context** read the bar under the tabs: **Testing as** a persona, **at** a location. **Opening** reads **Testing as** only, and starts at its own **Starting Location** pick.
+**Triggers**, **AI Context** and **Skills** read the bar under the tabs: **Testing as** a persona, **at** a location. **Opening** reads **Testing as** only, and starts at its own **Starting Location** pick.
 
 - **Testing as** lists the personas this world offers, plus **None** or your Custom Persona. It starts on the persona a new game would start on.
 - **at** lists every location. **Nowhere** tests with no location. Picking a persona moves it to that persona's start, until you pick a location yourself.
@@ -155,9 +167,26 @@ The **First Prompt** uses the default prompts. Custom prompt presets aren't read
 
 The bench places entities as a new game does at the opening hour. A Unique entity begins at its first [start](World-Editor-Entities#starts). A Generic entity begins at each of its starts. An entity that begins at **Player's Starting Location** begins at the **Starting Location** you picked. The **Opening Pool** holds the openings of the entities placed there.
 
+## Skills
+<!-- keywords: skill result, skill refused, not enough mana, on cooldown, missed, spent cost, reset the test, entities here -->
+<!-- route: worldEditorBench.skills -->
+
+The **Skills** tab uses your world's [Skills](World-Editor-Skills) in a new game and shows what each use does.
+
+- **User** lists the player and every entity at the **at** location. **Skill** lists the Skills that user has, with the cost, success chance and cooldown of the one you pick.
+- **Stats Now** shows the stats of the user and the target after the uses so far.
+- **Uses** lists each use, newest first: **Hit** or **Missed**, the roll, then the changes under the entity they changed. Hidden Effects show here too.
+- Each use builds on the one before. The spent cost and the cooldown persist, since no story time passes.
+- Each use counts as a new turn, so a Skill with a **Success Chance** under 100% rolls again.
+- **Start Over** goes back to a new game. An edit to the world, or another pick in the bar, does the same.
+- The tab skips a Skill's **When Used** script, and says so when the Skill has one.
+
+A use never changes your world.
+
 ## Related
 
 - [🛠️ World Editor](WorldEditor)
 - [📖 Dictionary](World-Editor-Dictionary)
 - [🎬 Openings](World-Editor-Openings)
+- [🪄 Skills](World-Editor-Skills)
 - [🔗 Linked Content](LinkedContent)

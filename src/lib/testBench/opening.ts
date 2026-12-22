@@ -228,10 +228,13 @@ type PicksWorld = Pick<
 
 /** The traits a fresh game under `lens` starts with, as the start gates read them. */
 export function lensStartPicks(world: PicksWorld, lens: BenchLens): GateActive {
-  const persona = lensPersonaRef(lens.persona?.id ?? null);
-  const { traits, owned } = openingPicks(world, lensActiveTraits(world, lens), persona, lens.state.optionValues);
+  const { traits, owned } = lensOpeningPicks(world, lens);
   return scoped(traits, owned);
 }
+
+/** The picks Enter World starts from under `lens`. */
+export const lensOpeningPicks = (world: PicksWorld, lens: BenchLens): OpeningPicks =>
+  openingPicks(world, lensActiveTraits(world, lens), lensPersonaRef(lens.persona?.id ?? null), lens.state.optionValues);
 
 /** The picks Enter World starts from under `persona`: the lens's traits, each owner's default picks, and the
  *  lens's World Option values. The played entity holds its own picks among them (Q33). */

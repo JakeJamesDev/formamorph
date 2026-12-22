@@ -6,7 +6,7 @@
 
 A Skill is a named action an entity can take: Heal, Drain Life, Shield Wall. Each one is defined once on the **Skills** tab, in the **Combat** section, and any number of entities can have it.
 
-> 🚧 For now you can create Skills and give them to entities, but they do nothing in play yet.
+> 🚧 For now you can create Skills and give them to entities, but they do nothing in play yet. To see what one does, use it in the [Test Bench](Test-Bench#skills).
 
 ## Why it exists
 <!-- keywords: fixed rules, same every time, spell cost, stat cost, narrator decides, consistent abilities -->

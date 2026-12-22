@@ -56,7 +56,7 @@ export interface SnapshotMoment {
 const PER_SAVE_SLICES = [
   'runtimeDictionaries', 'memoryPins', 'entityVisualPreference', 'personaRef', 'turnTextEdits', 'memoryNotes',
   'sceneImages', 'actionAttachments', 'scriptTells', 'mentionReadings', 'mentionCorrections', 'sentActions', 'actionList', 'openingAction',
-  'drawnOpening',
+  'drawnOpening', 'playthroughSeed',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** The values a save holds beside its states: the store's per-save slices and the session's placeholder rolls. */
@@ -206,6 +206,7 @@ const SNAPSHOT_FIELDS: readonly SnapshotField[] = [
     },
     load: (_, { live }) => ({ modifiers: live.modifiers, appliedTraitValues: live.appliedTraitValues }),
   },
+  savedWhenSet('skillCooldowns'),
   // eslint-disable-next-line no-restricted-syntax -- a slice name
   savedWhenSet('bodies'),
   savedFromLive('visibleEntities'),
@@ -381,6 +382,7 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(p.actionList.length ? { actionList: mapLiveSnapshots(p.actionList, historyFree) } : {}),
     ...(p.openingAction !== null ? { openingAction: p.openingAction } : {}),
     ...(p.drawnOpening ? { drawnOpening: p.drawnOpening } : {}),
+    ...(p.playthroughSeed ? { playthroughSeed: p.playthroughSeed } : {}),
     ...(write.isAutosave ? { isAutosave: true } : {}),
   };
 }
@@ -626,6 +628,7 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       sentActions: mapSentSnapshots(restoreSent(migrated.sentActions, isActionSnapshot), loadedSnapshot),
       openingAction: openingActionOf(migrated.openingAction, state),
       drawnOpening: readOpeningKey(migrated.drawnOpening),
+      playthroughSeed: typeof migrated.playthroughSeed === 'string' && migrated.playthroughSeed ? migrated.playthroughSeed : null,
       pendingAttachments: [],
       actionList: mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot),
     },
@@ -665,6 +668,7 @@ function legacyPerSave(record: unknown, state: GameState): LoadedPerSave {
     sentActions: {},
     openingAction: openingActionOf(undefined, state),
     drawnOpening: null,
+    playthroughSeed: null,
     pendingAttachments: [],
     actionList: [],
   };

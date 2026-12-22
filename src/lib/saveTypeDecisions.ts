@@ -32,5 +32,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '64ca168d7c77abd5', decision: 'additive', note: 'Clock edit: an Action List entry may be a `clock` edit, the story clock `from` and `to` in elapsed hours.' },
   { hash: 'c454e3132137d40c', decision: 'additive', note: 'Remove the selector: a save drops `milestoneSelection`, which a load ignores; a prior release reads its absence as no selection.' },
   { hash: 'c298f78b85dbef9b', decision: 'format', format: 16, note: 'Skills: an entity a save holds gains the optional `skills` id list, which an older reader would drop.' },
+  { hash: 'c0eb12165a2525a6', decision: 'format', format: 16, note: 'Skill Uses: a state gains `skillCooldowns`, which an older reader would drop, and a save gains `playthroughSeed`. The seed alone is no format signal; absent, a load makes one.' },
 ];
 /* eslint-enable no-restricted-syntax */

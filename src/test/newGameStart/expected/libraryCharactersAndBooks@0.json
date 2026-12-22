@@ -142,6 +142,7 @@
     "playedLibraryPersonaIds": [],
     "playerNotes": "",
     "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
     "rehydratedMemoryIds": [],
     "runtimeCharacterIds": [
       "odette"
@@ -183,6 +184,7 @@
       "odette"
     ],
     "sentActions": {},
+    "skillCooldowns": {},
     "startHour": null,
     "statDeltas": {
       "chipsOpen": false,

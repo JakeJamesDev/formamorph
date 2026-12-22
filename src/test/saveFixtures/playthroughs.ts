@@ -12,7 +12,7 @@ import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityHides, EntityPositions,
   EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
   LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
-  PlayerStat, RuntimeItem, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
+  PlayerStat, RuntimeItem, SceneEntity, SkillCooldowns, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
 import { numberStat, PIER, RESTLESS, STEADY } from './worlds';
 
@@ -42,6 +42,7 @@ export interface Playthrough {
   runtimeItems?: RuntimeItem[];
   itemEffects?: ItemEffectLedger;
   modifiers?: ModifierLedger;
+  skillCooldowns?: SkillCooldowns;
   bodies?: BodyRuntime;
   visibleEntities?: SceneEntity[];
   discoveredEntities?: DiscoveredEntity[];
@@ -77,6 +78,7 @@ export interface Playthrough {
   actionListed?: boolean;
   openingAction?: string;
   drawnOpening?: OpeningKey;
+  playthroughSeed?: string;
   /** Runtime only, never written: set so a later load shows that it resets them. */
   entityImageIndex?: Record<string, number>;
   locationImageIndex?: Record<string, number>;
@@ -125,6 +127,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   runtimeItems: [{ id: 'pebble', name: 'Pebble' }],
   itemEffects: { firstObtained: { wren: ['lamp'] } },
   modifiers: { wren: [{ copyId: 'copy-1', origin: { kind: 'row', itemId: 'lamp', rowId: 'glow' }, startedAt: 60, values: { calm: 1 } }] },
+  skillCooldowns: { wren: { 'steady-hand': 96 } },
   bodies: { sourcesOn: [{ kind: 'trait', ownerId: null, traitId: 'steady' }] },
   visibleEntities: [{ name: 'Wren', revealed: true }, { name: 'Bram', alias: 'the cook', revealed: false }],
   discoveredEntities: [{ entity: { id: 'runtime-kit', name: 'Kit' }, locationId: 'pier', sourceTurnId: 'turn-2' }],
@@ -160,6 +163,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   actionListed: true,
   openingAction: 'I walk the pier.',
   drawnOpening: { ownerId: null, openingId: 'dawn', locationId: 'pier' },
+  playthroughSeed: 'full-seed',
   entityImageIndex: { wren: 1 },
   locationImageIndex: { pier: 1 },
   selectedEntityId: 'wren',
