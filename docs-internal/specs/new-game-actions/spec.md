@@ -1,6 +1,7 @@
 # Spec: New Game Actions
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-22. Tickets 01 to 06 done, last landing 3a8946ba2. Review clean; house-rule fixes and the recording test removal are b91c41548. 4 gaps deferred to the backlog, all mutant survivors. Gates green on 2026-12-22: lint 0 errors, test 47,699 passed in 654 s.
 Spec session: new-game-actions — spec
 
 Starting a new game and redrawing page one's Opening move out of the game view into a seventh Game Actions family. Players see no change.
@@ -82,7 +83,7 @@ The turn actions and the turn reads keep their port members for the redraw and t
 2. Fold the opening under the world's defaults, with an id log.
 3. From the first fold, pick the starting location, resolve the opening pins, place the cast and write the log lines. Draw the Opening from the reads of step 1.
 4. Fold again under the drawn row, with the same ids.
-5. Build the whole playthrough state: the empty playthrough, the shared mapping of the second fold, and what only a new game sets (persona, starting location, positions, picked characters, books, Option values, Drawn Opening, authored hour and weather, log lines, avatar data). Only the mapped slices come from the second fold. The log lines, the opening pins, the opening text and the placement gates come from the first fold, as today.
+5. Build the whole playthrough state: the empty playthrough, the shared mapping of the second fold, and what only a new game sets (persona, starting location, positions, picked characters, books, Option values, Drawn Opening, authored hour and weather, log lines, avatar data, and the Playthrough Seed that Skill Uses added while this effort was open). Only the mapped slices come from the second fold. The log lines, the opening pins, the opening text and the placement gates come from the first fold, as today.
 6. Replace the store once. Then draw the placeholder rolls and write the Game View Store, the run-control handles and the port effects, with no wait between them.
 7. Resolve the opening text. Fill the input box with an Opening Action, or hand an Opening Narration to the port to send.
 
@@ -104,7 +105,7 @@ The turn actions and the turn reads keep their port members for the redraw and t
 
 **The Opening pool.** The start and the redraw build different pools today, and both stay. The start reads the cast and the locations as they stand before any write, so Enabled rows and locks do not see the player's setup. The redraw reads the game as it stands before the restore, with the stored opening placement and the picked characters in the save. The family holds both beside each other and shares the pool rules. F1 records the difference.
 
-**The port** holds only effects outside the stores: the start-weather mark and the Weather Change clear, the change dots rebase, the background pass session bump, and sending an Opening Narration after the render that carries the new rolls. The random source is a builder dependency. It reaches the Opening draw, the cast placement and the starting location, also when every starting location is closed. Wildcard rolls keep the global source, so a test that needs a fixed roll stubs it.
+**The port** holds only effects outside the stores: the start-weather mark and the Weather Change clear, the change dots rebase, the background pass session bump (at a start only; a load that succeeds bumps it itself), and sending an Opening Narration after the render that carries the new rolls. The random source is a builder dependency. It reaches the Opening draw, the cast placement and the starting location, also when every starting location is closed. The redraw and the cue draw from it too. Wildcard rolls keep the global source, so a test that needs a fixed roll stubs it.
 
 **The setup value (Q9).** One type holds the global trait picks, each owner's trait picks, the World Option values, the starting location, the books, the library characters, the persona and the avatar data. An absent field means what an absent argument means today: absent books read the world's own, and absent Option values read the defaults. The unread "is new game" argument goes. Enter World's three call sites build the value. The development fixture loader is a fourth builder: it sets only the picked characters. App holds the value as one piece of state, and the game view takes it as one prop. A start accepts an absent value. Only a save id selects a cold load.
 
@@ -161,7 +162,7 @@ The table holds at least:
 
 **Parity (mounted).** The GameViewer suites keep every step and assertion while the code moves. The test render helper keeps its option names and builds the setup value from them. The recording port cannot prove that an Opening Narration waits for the render with the new rolls. The mounted suites prove that.
 
-**Moved cases (Q8).** This is the last step. Each moved case keeps its assertions. Likely ones are the new-game case of the item seed suite, the opening placement cases of the routine gates suite and the start pick cases of the In-Play World suite. The ticket reads every suite that passes setup picks and lists what moved and what stayed. A state-only case found in a suite that passes no picks moves too, such as the start picks of the location gate and lock suites and the Playthrough Seed case. At least one mounted case stays for each of: a start with an Opening Action, a start with an Opening Narration, and a cold load. The mounted recording test stays through this step and goes when the spec closes. The setups and the stored recordings stay, because the unmounted tests read them. Only the mounted test can write a recording today, so the close first gives the unmounted tests a way to write one.
+**Moved cases (Q8).** This is the last step. Each moved case keeps its assertions. Likely ones are the new-game case of the item seed suite, the opening placement cases of the routine gates suite and the start pick cases of the In-Play World suite. The ticket reads every suite that passes setup picks and lists what moved and what stayed. A state-only case found in a suite that passes no picks moves too, such as the start picks of the location gate and lock suites and the Playthrough Seed case. At least one mounted case stays for each of: a start with an Opening Action, a start with an Opening Narration, and a cold load. The mounted recording test stays through this step. The close removes it, and the unmounted table test then writes the recordings as well as reads them. Written that way, all 33 recordings came out byte for byte as before.
 
 **The setup value's tests (Q9).** The Enter World and main menu suites read the start call by argument position today. They change to read fields. They check the same values as before.
 
