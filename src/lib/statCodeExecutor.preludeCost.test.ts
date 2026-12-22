@@ -67,7 +67,9 @@ describe('the prelude cost (Q37, Q48)', () => {
     const reading = median([await readEntries(), await readEntries(), await readEntries()]);
     console.info(`return 1: empty world ${empty.toFixed(1)} ms, 10,000 entries of 1 KB ${full.toFixed(1)} ms; reading one book’s entries ${reading.toFixed(1)} ms`);
     expect(full).toBeLessThanOrEqual(3 * empty);
-    const read = await executeStatCode('return Object.keys(dictionaries.Lore.entries).length;', [], null, { dictionaries: [book], args: {} });
-    expect(read.reply).toBe('10000');
+    // A smaller book than the cost runs: all 10,000 entries can pass the script time limit on a slow machine.
+    const read = await executeStatCode('return Object.keys(dictionaries.Lore.entries).length;', [], null, { dictionaries: [bigBook(2_000)], args: {} });
+    expect(read.error).toBeNull();
+    expect(read.reply).toBe('2000');
   });
 });

@@ -20,6 +20,7 @@ import {
 import { HelpButton } from "@/components/HelpButton";
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { statCodeName } from "@/lib/statCodeNames";
+import { followRename } from "@/lib/statDescriptors";
 import { useRenameField } from "@/lib/useCodeRename";
 import { ScriptsSection } from "./ScriptsSection";
 import { useScriptBoxContext } from "./useScriptBoxContext";
@@ -203,6 +204,11 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
     apply({ [field]: value } as EditingStat);
   };
 
+  // The draft carries the rebuilt descriptors itself. A key can land before the store's rebuild renders back.
+  const handleNameChange = (name: string) => {
+    apply((draft) => ({ name, descriptors: followRename(draft as Stat, { ...draft, name } as Stat) }));
+  };
+
   const handleTypeChange = (value: StatType) => {
     const raw = typeof editingStat.value === "number" ? editingStat.value : 0;
     // Percentage stats are pinned to 0–100: clamp the value and force the bounds so display and math agree.
@@ -374,7 +380,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
           <Label>{t(($) => $.editor.statManager.name)}</Label>
           <PlaceholderNameField
             value={editingStat.name || ""}
-            onChange={(v) => handleChange("name", v)}
+            onChange={handleNameChange}
             placeholders={placeholders}
             ariaLabel={t(($) => $.editor.statManager.name)}
             readOnly={!!link}

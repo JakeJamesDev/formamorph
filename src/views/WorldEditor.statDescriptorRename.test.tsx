@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { asMobile, benchEditorWorld, openEditorTab, renderWorldEditorBench } from '@/test/worldEditorBench';
 import type { Stat } from '@/types';
@@ -75,6 +75,18 @@ describe('World Editor — default descriptors follow a stat rename', () => {
     await user.keyboard('ea Change');
     await waitFor(() => expect(ctx().stats[0].name).toBe('Sea Change'));
     expect(texts(ctx().stats[0])).toEqual(['Sea Change is low', 'Sea Change is medium', 'Sea Change is high']);
+  });
+
+  it('rebuilds them when keys land before the editor renders the one before', async () => {
+    const user = userEvent.setup();
+    const { ctx } = renderWorldEditorBench(WORLD, 'simple');
+    await addStat();
+
+    selectName();
+    // One act() holds every render back, so each key builds its edit on the render before the first.
+    await act(async () => { await user.keyboard('Sea'); });
+    await waitFor(() => expect(ctx().stats[0].name).toBe('Sea'));
+    expect(texts(ctx().stats[0])).toEqual(['Sea is low', 'Sea is medium', 'Sea is high']);
   });
 
   it('follows the name into an empty one when the author clears the field', async () => {
