@@ -132,7 +132,7 @@ async function call(sys, c) {
         { role: "user", content: c.action },
       ],
       max_tokens: maxTokens,
-      stream: false,
+      reasoning_effort: "none", stream: false,
     }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);

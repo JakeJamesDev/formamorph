@@ -96,7 +96,7 @@ async function call(sys, user) {
     body: JSON.stringify({
       model: model.modelName,
       messages: [{ role: "system", content: sys }, { role: "user", content: user }],
-      max_tokens: 256, temperature: temp, ...extras, stream: false,
+      max_tokens: 256, temperature: temp, ...extras, reasoning_effort: "none", stream: false,
     }),
   });
   const j = await res.json();

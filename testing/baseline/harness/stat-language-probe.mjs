@@ -5,11 +5,12 @@
 // new form: nothing appended, for any language. The English arm was byte-identical either way, so this
 // probe only runs the arm the change actually moves.
 //
-// The point of the metric is the app's real contract: `parseStatUpdates` lowercases the name before the
-// colon and `applyAiStatChanges` matches it against the authored stat's own name. In a French world the
-// authored names ARE French, so a reply that answers "Vigor: -8" instead of "Vigueur: -8" parses fine and
+// The point of the metric is the app's real contract: `readStatResponse` matches each reply key against the
+// authored stat's own name. In a French world the authored names ARE French, so a reply that answers "Vigor": -8 instead of "Vigueur": -8 parses fine and
 // then applies to nothing at all — a silent no-op. So the headline number is APPLIED: did the stat the case
 // says moved actually come back under a name the app can match, in the right direction.
+//
+// The request carries the game's reply schema, so an endpoint that enforces it cannot translate a name.
 //
 // Fixture: ../stat-language-cases.json (French world, French stat names/descriptions, French narration).
 // The stats block is rendered exactly as the app's `<STATS DESCRIPTION|numbers.meaning.markdown>` token does.
@@ -31,6 +32,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fillPrompt, readPrompt } from "./promptFill.mjs";
+import { statReply } from "./statReply.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -73,25 +75,7 @@ const ARMS = {
 
 const AUTHORED = new Set(stats.map((s) => s.name.toLowerCase()));
 
-// Faithful mirror of lib/statChanges `parseStatUpdates` — keep in sync with it. Name-match on the text
-// before the colon, first number after it, value/max echoes skipped.
-function parse(text) {
-  const out = {};
-  (text || "").split("\n").forEach((line) => {
-    const sep = line.indexOf(":");
-    if (sep === -1) return;
-    const key = line.slice(0, sep).replace(/^[\s*_-]+/, "").replace(/[\s*_]+$/, "").toLowerCase();
-    if (!key) return;
-    const rest = line.slice(sep + 1);
-    const m = rest.match(/[+-]?\d+(?:\.\d+)?/);
-    if (!m) return;
-    if (/^\s*\//.test(rest.slice((m.index ?? 0) + m[0].length))) return;
-    const v = Math.round(parseFloat(m[0]));
-    if (Number.isNaN(v)) return;
-    out[key] = (out[key] || 0) + v;
-  });
-  return out;
-}
+const REPLY = statReply(stats);
 
 const dir = (n) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
 
@@ -105,9 +89,10 @@ async function call(sys, narration) {
     body: JSON.stringify({
       model,
       messages: [{ role: "system", content: sys }, { role: "user", content: fillPrompt(USER, { "<NARRATION>": narration }) }],
-      max_tokens: 200,
+      max_tokens: REPLY.maxTokens,
+      response_format: REPLY.responseFormat,
       temperature: 0.2,
-      stream: false,
+      reasoning_effort: "none", stream: false,
     }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
@@ -126,9 +111,9 @@ async function pool(jobs) {
 
 // Self-check: the scorer has to place a known-good French reply and reject a translated one, or the numbers
 // below mean nothing.
-const CHECK_GOOD = parse("Vigueur: -8");
-const CHECK_BAD = parse("Vigor: -8");
-const scorerOk = AUTHORED.has(Object.keys(CHECK_GOOD)[0]) && !AUTHORED.has(Object.keys(CHECK_BAD)[0]);
+const CHECK_GOOD = REPLY.read('{"Global Stats":{"Vigueur":-8}}');
+const CHECK_BAD = REPLY.read('{"Global Stats":{"Vigor":-8}}');
+const scorerOk = CHECK_GOOD.changes.vigueur === -8 && CHECK_BAD.unknown.includes("Vigor");
 console.log(`Scorer self-check: ${scorerOk ? "✓ authored name matched, translated name rejected" : "✗ BROKEN — numbers below are void"}`);
 
 console.log(`\nStat-language probe · ${endpoint} · model "${model}" · language "${language}" · ${runs} run(s)/case/arm · ${cases.length} cases\n`);
@@ -140,13 +125,11 @@ for (const [armName, arm] of Object.entries(ARMS)) {
     const results = await pool(Array.from({ length: runs }, () => () => call(sys, c.narration)));
     for (const raw of results) {
       if (raw && raw.error) { rows.push({ arm: armName, case: c.name, error: raw.error }); continue; }
-      const parsed = parse(raw);
+      const { changes: parsed, unknown: unmatched } = REPLY.read(raw);
       const allow = new Set((c.allow || []).map((x) => x.toLowerCase()));
       const expected = Object.entries(c.expect).map(([name, d]) => [name.toLowerCase(), d]);
       // APPLIED: the expected stat came back under a name the app can match, moving the right way.
       const applied = expected.every(([k, d]) => parsed[k] !== undefined && dir(parsed[k]) === d);
-      // UNMATCHED: at least one key the app would silently drop — the translation failure mode.
-      const unmatched = Object.keys(parsed).filter((k) => !AUTHORED.has(k));
       // SPURIOUS: a trap stat moved. The regression check — removing the rider must not loosen relevance.
       const spurious = Object.entries(parsed).filter(
         ([k, v]) => v !== 0 && AUTHORED.has(k) && !allow.has(k) && !expected.some(([e]) => e === k),
@@ -155,6 +138,7 @@ for (const [armName, arm] of Object.entries(ARMS)) {
         arm: armName,
         case: c.name,
         applied,
+        // At least one key the app would silently drop: the translation failure mode.
         unmatched: unmatched.length > 0,
         spurious: spurious.length > 0,
         empty: Object.keys(parsed).length === 0,

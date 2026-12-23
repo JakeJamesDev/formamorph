@@ -1,27 +1,14 @@
 // Prompt reading and chip filling for the probes that run on plain node. The render is the game's own, bundled from
 // src at startup; the probe supplies the chip values. A chip with no value throws, so no request carries a raw tag.
-import { build } from "esbuild";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { loadSrc } from "./loadSrc.mjs";
 
-const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
-
-const bundled = await build({
-  stdin: {
-    resolveDir: HARNESS_DIR, loader: "ts",
-    contents: `
-      export { parsePromptTemplate, renderPromptTemplate } from "@/lib/promptTemplate";
-      export { splitToken } from "@/lib/promptVariables";
-      export { PLAYER_NAME_HEADER_KEY } from "@/lib/builtinPlaceholders";
-      export { lengthGuidance } from "@/lib/outputLength";
-      export { markdownGuidance } from "@/components/game/GamePrompts";
-      export { leftoverTags } from "./promptTags";`,
-  },
-  bundle: true, format: "esm", write: false, platform: "node", logLevel: "error",
-  alias: { "@": path.join(REPO_ROOT, "src") }, loader: { ".json": "json" },
-});
-const game = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
+const game = await loadSrc(`
+  export { parsePromptTemplate, renderPromptTemplate } from "@/lib/promptTemplate";
+  export { splitToken } from "@/lib/promptVariables";
+  export { PLAYER_NAME_HEADER_KEY } from "@/lib/builtinPlaceholders";
+  export { lengthGuidance } from "@/lib/outputLength";
+  export { markdownGuidance } from "@/components/game/GamePrompts";
+  export { leftoverTags } from "./promptTags";`);
 
 const ESCAPES = { n: "\n", t: "\t", r: "\r", "\n": "" };
 

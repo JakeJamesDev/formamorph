@@ -132,7 +132,7 @@ async function call(sys, messages) {
     method: "POST",
     headers,
     // Narration and choices are both unpinned in the app — the endpoint's own sampler decides.
-    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...messages], max_tokens: maxTokens, stream: false }),
+    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...messages], max_tokens: maxTokens, reasoning_effort: "none", stream: false }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const j = await res.json();

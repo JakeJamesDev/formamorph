@@ -61,7 +61,7 @@ async function call(sys, messages) {
     body: JSON.stringify({
       model,
       messages: [{ role: "system", content: sys }, ...messages],
-      max_tokens: maxTokens, stream: false, // narration is unpinned — no temperature, endpoint decides
+      max_tokens: maxTokens, reasoning_effort: "none", stream: false, // narration is unpinned — no temperature, endpoint decides
     }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);

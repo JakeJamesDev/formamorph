@@ -2,10 +2,10 @@
 // under several native-reasoning arms and grades each reply two ways: the relevance score the stat-relevance
 // probe uses (hit / miss / spurious / clean), and the failure that motivated this probe — a reasoning model
 // told not to think that writes its reasoning into the answer instead, runs into the stat pass's output cap,
-// and never reaches a stat line ("spill"). The app applies nothing from a spilled reply.
+// and never finishes its JSON ("spill"). The app applies nothing from a spilled reply.
 //
 // Arms mirror what the app can send. `off` is the shipped default (budget 0). `low` is the shipped Low
-// (25% of the stat cap, which is only 16 × stats + 16 tokens — a few dozen tokens of thought). `think` gives
+// (25% of the stat cap, a few dozen tokens of thought). `think` gives
 // a real budget on top of the cap, to learn whether thinking helps the stat pass at all before deciding what
 // the shipped Low should be. A cloud model takes an effort literal instead and ignores the budget, so it can
 // only run `off` and `low`.
@@ -20,6 +20,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fillPrompt, readPrompt } from "./promptFill.mjs";
+import { statReply } from "./statReply.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -41,8 +42,8 @@ if (!model) { console.error(`no model labeled ${modelLabel} in profiles.json`); 
 const onEngine = Boolean(model.modelPath);
 const { world, stats, cases } = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../stat-relevance-cases.json"), "utf8"));
 
-// The app's stat cap: `statUpdatesCap` in src/lib/turnPipeline/turnPasses.ts.
-const CAP = 16 * stats.length + 16;
+const REPLY = statReply(stats);
+const CAP = REPLY.maxTokens;
 const ARMS = {
   off: { budget: 0, effort: "none", maxTokens: CAP },
   low: { budget: Math.round(0.25 * CAP), effort: "low", maxTokens: CAP },
@@ -76,25 +77,6 @@ const renderSys = () =>
 const renderUser = (narration) => fillPrompt(USER, { "<NARRATION>": narration });
 const NAMES = new Map(stats.map((s) => [s.name.toLowerCase(), s.name]));
 
-// Faithful mirror of parseStatUpdates (name-match, first number after colon, skip value/max echoes).
-function parse(text) {
-  const out = {};
-  (text || "").split("\n").forEach((line) => {
-    const sep = line.indexOf(":");
-    if (sep === -1) return;
-    const key = line.slice(0, sep).replace(/^[\s*_-]+/, "").replace(/[\s*_]+$/, "").toLowerCase();
-    if (!key) return;
-    const rest = line.slice(sep + 1);
-    const m = rest.match(/[+-]?\d+(?:\.\d+)?/);
-    if (!m) return;
-    if (/^\s*\//.test(rest.slice((m.index ?? 0) + m[0].length))) return;
-    const v = Math.round(parseFloat(m[0]));
-    if (Number.isNaN(v)) return;
-    out[key] = (out[key] || 0) + v;
-  });
-  return out;
-}
-
 // The app strips the think block before parsing; a reply that is only prose after that is a spill.
 const splitThink = (raw) => {
   const think = [...raw.matchAll(/<think>([\s\S]*?)(?:<\/think>|$)/g)].map((m) => m[1]).join("");
@@ -102,7 +84,8 @@ const splitThink = (raw) => {
   return { think, answer };
 };
 // Anything the app's parser reads as nothing counts as empty: blank, a "no stats" line, `{}`, or any reply
-// under a handful of words. A spill is prose — sentences of reasoning where the stat lines should be.
+// under a handful of words. A spill is prose (sentences of reasoning where the JSON should be) or JSON that the
+// cap cut off.
 const isEmptyAnswer = (t) => {
   const s = t.replace(/\s/g, "").toLowerCase();
   return s === "" || s.includes("nostat") || s === "none" || s.includes("nothing") || t.trim().split(/\s+/).length < 6;
@@ -128,6 +111,7 @@ async function call(narration, arm) {
     model: onEngine ? path.basename(model.modelPath) : model.modelName,
     messages: [{ role: "system", content: renderSys() }, { role: "user", content: renderUser(narration) }],
     max_tokens: arm.maxTokens,
+    response_format: REPLY.responseFormat,
     temperature: TEMP,
     stream: false,
   };
@@ -135,6 +119,7 @@ async function call(narration, arm) {
   else { body.reasoning_effort = arm.effort; if (arm.withBudget) body.thinking_budget_tokens = arm.budget; }
   const t0 = Date.now();
   const res = await fetch(endpointUrl, { method: "POST", headers, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
   const j = await res.json();
   const choice = j.choices?.[0];
   const raw = choice?.message?.content ?? "";
@@ -159,7 +144,7 @@ try {
       for (let r = 0; r < runs; r++) {
         const got = await call(c.narration, arm);
         const { think, answer } = splitThink(got.raw);
-        const parsed = parse(answer);
+        const { changes: parsed, unreadable } = REPLY.read(answer);
         const expect = c.expect || {};
         const allow = new Set((c.allow || []).map((x) => x.toLowerCase()));
         const expKeys = new Set(Object.keys(expect).map((x) => x.toLowerCase()));
@@ -170,7 +155,7 @@ try {
           if (v !== undefined && dir(v) === d) hits++; else misses.push(`${name} ${d}`);
         }
         for (const [k, v] of Object.entries(parsed)) if (v !== 0 && !expKeys.has(k) && !allow.has(k)) spur.push(`${NAMES.get(k) || k} ${dir(v)}`);
-        const spill = Object.keys(parsed).length === 0 && !isEmptyAnswer(answer);
+        const spill = unreadable && (/^[`{]/.test(answer) || !isEmptyAnswer(answer));
         const pass = misses.length === 0 && spur.length === 0 && !spill;
         agg.total++; if (pass) agg.pass++;
         agg.hit += hits; agg.miss += misses.length; agg.spurious += spur.length;
