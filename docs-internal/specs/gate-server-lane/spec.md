@@ -27,7 +27,7 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 |---|---|
 | Q1 | Prepare's full-suite runs ("no record of an earlier run") are another session's effort. Out of scope here. |
 | Q2 | Only self-runs may use the server lane. Main-checkout loose runs stay local. (Prepare amended by Q13.) |
-| Q3 | Local first. A self-run takes the server lane only when the local lane is busy and the server lane is free. |
+| Q3 | Local first. A self-run takes the server lane only when the local lane is busy and the server lane is free. (Amended 2026-12-23: formamorph asks the server first, with `"first": true`. The server sat idle while the main PC was full.) |
 | Q4 | formamorph first. FormamorphServer joins later through its own config entry. |
 | Q5 | One prepare at a time. With Q13, prepare runs only on the local lane, so today's lock already gives this. |
 | Q6 | A server-lane failure that is not a gate failure (ssh drop, reboot, sync failure) puts the self-run back in the local queue. A gate's own red exit is never retried this way. |
