@@ -70,7 +70,7 @@ Status: draft, 2026-10-28. Willow is the first Supporter Mascot. The client rele
 
 Post the Discord message after steps 2–4 are all live.
 
-Then watch the server for the first hour: `journalctl -u formamorph-api -f`, and `top` for CPU. Each Supporter's first install runs the watermark once, in a worker thread, so other routes keep answering. A failed entitlement check retries every minute.
+Then watch the server for the first hour: `journalctl -u formamorph-api -f`, and `top` for CPU. Each Supporter's first install runs the watermark once, in a worker thread, so other routes keep answering. A failed entitlement check retries every minute, or every 30 minutes after a 401 or a Privacy Policy 403.
 
 ## Rollback
 
