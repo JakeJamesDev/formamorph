@@ -286,6 +286,29 @@ describe('stack modes', () => {
   });
 });
 
+describe('a Hidden stat', () => {
+  const hiddenStats = () => statsOf(stat('strength', 5), { ...stat('health', 5), hidden: true });
+  const tonic = effect('tonic', { modifiers: [row('strength', 1), row('health', 2), row('health', 5, 'max')] });
+  const run = (state: Partial<ModifierSettleState> & Pick<ModifierSettleState, 'entityStats' | 'now'>, duration = tonic.duration) =>
+    settleModifiers({ ledger: undefined, ...state }, { effects: [{ ...tonic, duration }] }, noTraits);
+  const applications = [{ holderId: 'hero', effectId: 'tonic' }];
+
+  it('moves under a timed Effect and stays out of the player log, at its start and its end', () => {
+    const first = run({ entityStats: hiddenStats(), now: 0, applications });
+    expect(heroStat(first.entityStats, 'health')).toMatchObject({ value: 7, max: 15 });
+    expect(effectLog(first)).toEqual(['Tonic started', 'Tonic: Strength +1']);
+    const due = run({ entityStats: first.entityStats, ledger: first.ledger, now: 2, expire: true });
+    expect(heroStat(due.entityStats, 'health')).toMatchObject({ value: 5, max: 10 });
+    expect(effectLog(due)).toEqual(['Tonic ended', 'Tonic: Strength -1']);
+  });
+
+  it('stays out of the player log under an instant Effect', () => {
+    const landed = run({ entityStats: hiddenStats(), now: 0, applications }, { kind: 'instant' });
+    expect(heroStat(landed.entityStats, 'health')).toMatchObject({ value: 7, max: 15 });
+    expect(effectLog(landed)).toEqual(['Tonic: Strength +1']);
+  });
+});
+
 describe('a Hidden Effect', () => {
   const curse = effect('curse', { hidden: true, modifiers: [row('strength', -2), row('mana', 1), { id: 'ct', kind: 'trait', traitId: 'marked' }] });
   const mixed = { effects: [curse, blessed] };

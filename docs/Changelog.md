@@ -66,6 +66,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
+  - **Restoring a backup now finishes if you leave the main menu.** Before, the restore could stop partway and bring back only some of your items.
+  - **On desktop, merging your old profile now keeps a default world you edited or downloaded.** Before, an untouched copy added later could win over yours.
+  - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
+  - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
+  - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
 - **⚙️ Backend**

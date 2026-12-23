@@ -12,8 +12,8 @@ import type { World } from '@/types';
 // type:'module' — required in dev, where Vite serves the worker with bare ESM imports a classic worker rejects.
 const createWorker = () => new Worker(new URL('./jsonFileWorker.ts', import.meta.url), { type: 'module' });
 const client = createWorkerClient(createWorker);
-/** Its own worker: a closing dialog or editor terminates the shared one, which would cut a backup off. */
-const autoBackupClient = createWorkerClient(createWorker);
+/** Its own worker: a closing dialog or editor terminates the shared one, which would cut a backup or a restore off. */
+const backupClient = createWorkerClient(createWorker);
 
 /** Serialize `value` to a downloadable Blob off the main thread. `space` matches `JSON.stringify`'s. */
 export const serializeJsonBlob = (
@@ -31,11 +31,11 @@ export const buildBackupInWorker = (selection: BackupSelection, exportedAt: stri
 export const writeAutoBackupInWorker = (
   exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[],
 ): Promise<AutoBackupResult> =>
-  autoBackupClient.run({ op: 'writeAutoBackup', exportedAt, sink, leaveOut }, undefined, [sink]) as Promise<AutoBackupResult>;
+  backupClient.run({ op: 'writeAutoBackup', exportedAt, sink, leaveOut }, undefined, [sink]) as Promise<AutoBackupResult>;
 
 /** What an auto backup would find in the library. Rejects when a store fails. */
 export const probeAutoBackupInWorker = (): Promise<AutoBackupProbe> =>
-  autoBackupClient.run({ op: 'probeAutoBackup' }) as Promise<AutoBackupProbe>;
+  backupClient.run({ op: 'probeAutoBackup' }) as Promise<AutoBackupProbe>;
 
 /** Index a backup file for restore off the main thread. Rejects on a file that is not a backup. */
 export const indexBackupInWorker = (file: Blob): Promise<BackupIndex> =>
@@ -43,7 +43,7 @@ export const indexBackupInWorker = (file: Blob): Promise<BackupIndex> =>
 
 /** Restore a backup's ticked records off the main thread; `onProgress(done)` counts optimized images. */
 export const restoreBackupInWorker = (request: RestoreRequest, onProgress?: (done: number) => void): Promise<RestoreCounts> =>
-  client.run({ op: 'restoreBackup', request }, (done) => typeof done === 'number' && onProgress?.(done)) as Promise<RestoreCounts>;
+  backupClient.run({ op: 'restoreBackup', request }, (done) => typeof done === 'number' && onProgress?.(done)) as Promise<RestoreCounts>;
 
 /** Parse an imported file's text off the main thread. Rejects on malformed JSON. */
 export const parseJsonText = (text: string): Promise<unknown> =>

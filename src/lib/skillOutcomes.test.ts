@@ -154,6 +154,12 @@ describe('the Skills block', () => {
     if (landed.refusal) throw new Error('refused');
     expect(linesOf(blockOf(play, NAMES, [{ skillId: landed.use.skill.id, use: { ...landed.use, targets: [YOU, at('wren')] }, hidden: false }]))[3])
       .toBe('- Allies (on self, Wren): already used, it hit.');
+    // A use that reached everyone names them once someone has left.
+    const all = resolveSkillUse({ user: YOU, skill: skills[3] }, play, ROLL);
+    if (all.refusal) throw new Error('refused');
+    const sentAll = [{ skillId: all.use.skill.id, use: all.use, hidden: false }];
+    expect(linesOf(blockOf(play, NAMES, sentAll))[4]).toBe('- All (on everyone here): already used, it hit.');
+    expect(linesOf(blockOf({ ...play, present: [] }, NAMES, sentAll))[4]).toMatch(/^- All \(on self, .*Wren.*\): already used, it hit\.$/);
     // A One use names whom the player picked.
     const one = resolveSkillUse({ user: YOU, skill: skills[0], chosen: [at('wren')] }, play, ROLL);
     if (one.refusal) throw new Error('refused');

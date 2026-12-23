@@ -182,7 +182,7 @@ describe('a filled entity', () => {
       **Starting Items:** none
 
       ### Skills
-      Skills: Mend, lost
+      Skills: Mend, a deleted Skill
 
       ### Presence
       Unique · On Map: Never
@@ -267,7 +267,7 @@ describe('a filled entity', () => {
       **Starting Items:** none
 
       ### Skills
-      Skills: Mend, lost
+      Skills: Mend, a deleted Skill
 
       ### Presence
       Generic · On Map: Never
@@ -443,7 +443,7 @@ describe('a filled trait', () => {
       ### Modifiers
       - Grit: +5
       - Grit Regen: -48 per day
-      - Trait calm
+      - Trait a deleted trait
       - Effect Venom
       - Body None
 

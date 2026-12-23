@@ -185,7 +185,11 @@ function Inner({
     if (!viewport) return;
     const last = framed.current;
     const requested = !last || last.anchor !== anchorId || last.key !== reframeKey;
-    if (!requested && panned.current) return;
+    if (!requested && panned.current) {
+      // The pan stays, and is measured from the view the new size frames.
+      framed.current = { ...last, viewport };
+      return;
+    }
     // Only a camera that has somewhere to go glides: a reframe at the framed view moves nothing, so it blocks no click.
     const glide = last !== null && requested && !reducedMotion && (last.anchor !== anchorId || panned.current);
     framed.current = { anchor: anchorId, key: reframeKey, viewport };

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CANVAS_NODE_HEIGHT, CANVAS_NODE_WIDTH } from '@/lib/locationCanvas';
 import { frameLocalMap, localMapMinZoom } from '@/lib/localMapFrame';
@@ -13,17 +13,23 @@ import type { Connection, GameLocation } from '@/types';
 
 const VIEW = { width: 400, height: 200 };
 
+/** Tells every live observer that the page has a new size. */
+let resizeAll: (() => void)[] = [];
+
 class MeasuringObserver {
   constructor(private callback: ResizeObserverCallback) {}
   observe(target: Element) {
     const entry = { target, contentRect: { ...VIEW, x: 0, y: 0, top: 0, left: 0, right: VIEW.width, bottom: VIEW.height } };
-    queueMicrotask(() => this.callback([entry as ResizeObserverEntry], this as never));
+    const tell = () => this.callback([entry as ResizeObserverEntry], this as never);
+    resizeAll.push(tell);
+    queueMicrotask(tell);
   }
   unobserve() {}
   disconnect() {}
 }
 
 beforeEach(() => {
+  resizeAll = [];
   vi.stubGlobal('ResizeObserver', MeasuringObserver);
   vi.stubGlobal('DOMMatrixReadOnly', class {
     m22 = 1;
@@ -115,6 +121,30 @@ describe('LocalMap', () => {
       // A click event that reports a button other than the left one, as a script or an odd device may send.
       fireEvent.click(box, { button, detail: 1, clientX: 130, clientY: 110 });
       expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('measures a pan from the view the new size frames after a resize', async () => {
+      const onPannedChange = vi.fn();
+      show({ onSelect: vi.fn(), onPannedChange });
+      const box = await screen.findByRole('button', { name: 'Market' });
+      const home = (view: { width: number; height: number }) =>
+        frameLocalMap({ placeId: 'dock', locations, connections, view, minZoom: localMapMinZoom(false) })!;
+      await waitFor(() => expect(transform()).toContain(`translate(${home(VIEW).x}px`));
+      send(box, 'pointerdown', { buttons: 1, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 1, x: 130, y: 100 });
+      send(window, 'pointerup', { buttons: 0, x: 130, y: 100 });
+      expect(onPannedChange).toHaveBeenLastCalledWith(true);
+
+      const wide = { width: VIEW.width + 200, height: VIEW.height };
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(wide.width);
+      act(() => resizeAll.forEach((tell) => tell()));
+      expect(onPannedChange).toHaveBeenLastCalledWith(true);
+
+      // Dragged onto the wide view's own frame, the map is home again.
+      const back = home(wide).x - (home(VIEW).x + 30);
+      send(box, 'pointerdown', { buttons: 1, x: 100, y: 100 });
+      send(window, 'pointermove', { buttons: 1, x: 100 + back, y: 100 });
+      expect(onPannedChange).toHaveBeenLastCalledWith(false);
     });
 
     it('opens no context menu, and cancels the press of a button that is not the left one', async () => {

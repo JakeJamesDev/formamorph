@@ -38,6 +38,16 @@ beforeAll(async () => {
 });
 
 describe('AppData reader', () => {
+  it('tells an edited default world from an unchanged one', async () => {
+    const worlds = await open(SOURCE_STORES.worlds.db, SOURCE_STORES.worlds.store);
+    await put(worlds, SOURCE_STORES.worlds.store, { id: 'edited', dirty: true });
+    await put(worlds, SOURCE_STORES.worlds.store, { id: 'plain' });
+    worlds.close();
+    const { worlds: rows } = await pageSummaries([{ key: 'worlds', ...SOURCE_STORES.worlds }]);
+    expect(rows.find((row) => row.id === 'edited').dirty).toBe(true);
+    expect(rows.find((row) => row.id === 'plain').dirty).toBeUndefined();
+  });
+
   it('weighs a record by its file, not by its JSON', async () => {
     const out = await pageSummaries([
       { key: 'avatars', ...SOURCE_STORES.avatars },

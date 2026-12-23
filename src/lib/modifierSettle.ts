@@ -381,6 +381,8 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     return movement(stats, next);
   };
   const statName = (holderId: string, statId: string) => entityStats[holderId]?.find((s) => s.id === statId)?.name ?? statId;
+  /** A hidden stat's change goes unlogged, as a Hidden Effect's does. */
+  const hiddenStat = (holderId: string, statId: string) => !!entityStats[holderId]?.find((s) => s.id === statId)?.hidden && { hidden: true as const };
   const has = (holderId: string, statId: string) => !!entityStats[holderId]?.some((s) => s.id === statId);
   /** Logs `moved` and each bound row at `scale` times its amount, under `source`. */
   const logMoves = (
@@ -388,8 +390,12 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     ending = false,
   ) => {
     const face = { kind: 'change' as const, ...source, holderId, ...(ending && { ending: true as const }) };
-    for (const [statId, amount] of Object.entries(moved)) events.push({ ...face, statId, statName: statName(holderId, statId), facet: 'value', amount });
-    for (const row of bounds) events.push({ ...face, statId: row.statId, statName: statName(holderId, row.statId), facet: row.facet, amount: scale * row.amount });
+    for (const [statId, amount] of Object.entries(moved)) {
+      events.push({ ...face, ...hiddenStat(holderId, statId), statId, statName: statName(holderId, statId), facet: 'value', amount });
+    }
+    for (const row of bounds) {
+      events.push({ ...face, ...hiddenStat(holderId, row.statId), statId: row.statId, statName: statName(holderId, row.statId), facet: row.facet, amount: scale * row.amount });
+    }
   };
   const boundRows = (copy: ModifierCopy, holderId: string) =>
     copyStatRows(copy, lookup).rows.filter((row) => row.facet !== 'value' && has(holderId, row.statId));

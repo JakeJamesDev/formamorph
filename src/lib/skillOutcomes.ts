@@ -61,7 +61,9 @@ export const skillHolderName = (owner: SlotOwner, names: SkillNames): string => 
 function reachText(user: SlotOwner, skill: Skill, targets: readonly SlotOwner[], play: SkillPlay, names: SkillNames, used = false): string {
   if ((skill.target === 'one' && !used) || !targets.length) return '';
   if (targets.length === 1 && sameOwner(targets[0], user)) return fixedEnglish('on self');
-  if (presentOwners(play).every((owner) => targets.some((target) => sameOwner(target, owner)))) return fixedEnglish('on everyone here');
+  const present = presentOwners(play);
+  // A used Skill can have reached someone who has left since, and that one is named.
+  if (targets.length === present.length && present.every((owner) => targets.some((target) => sameOwner(target, owner)))) return fixedEnglish('on everyone here');
   return fixedEnglish(`on ${targets.map((target) => (sameOwner(target, user) ? fixedEnglish('self') : skillHolderName(target, names))).join(', ')}`);
 }
 

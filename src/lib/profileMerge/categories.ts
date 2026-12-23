@@ -6,6 +6,7 @@
 import { i18n } from '@/i18n/instance';
 import type { SaveRecord } from '@/types';
 import { getAllReadable } from '@/lib/idb';
+import { isUnchangedDefaultWorld } from '@/lib/defaultWorlds';
 import { libraryRevision } from '@/lib/linkedContent';
 import { STORE_TARGETS } from '@/lib/backupRestore';
 import { getAllSaveRecords, getOrder, getSaveRecord, copySaveRecord, setOrder } from '@/components/modals/dbUtils';
@@ -39,7 +40,14 @@ interface Stamped {
   editedAt?: string;
   downloadedAt?: string;
   createdAt?: string;
+  dirty?: boolean;
 }
+
+/** The stamp of a default world nobody changed: its seed time is no edit, so any edited or downloaded copy is newer. */
+const UNCHANGED_DEFAULT_STAMP = new Date(0).toISOString();
+
+const worldStamp = (record: Stamped): string | undefined =>
+  (isUnchangedDefaultWorld(record) ? UNCHANGED_DEFAULT_STAMP : libraryRevision(record) || undefined);
 
 const libraryItem = (record: Stamped): MergeItem => ({
   id: record.id,
@@ -62,7 +70,7 @@ async function withDb<T>(open: () => Promise<IDBDatabase>, task: (db: IDBDatabas
   }
 }
 
-const worldTargets = () => withDb(openWorldLibrary, async (db) => (await readAllWorldMeta(db)).meta.map(libraryItem));
+const worldTargets = () => withDb(openWorldLibrary, async (db) => (await readAllWorldMeta(db)).meta.map((meta) => ({ ...libraryItem(meta), stamp: worldStamp(meta) })));
 
 const storeTargets = (key: Exclude<LibraryKey, typeof MERGE_KEYS.worlds>) => withDb(STORE_TARGETS[key].open, async (db) =>
   (await getAllReadable<Stamped>(db, STORE_TARGETS[key].store)).filter((r) => typeof r.id === 'string').map(libraryItem));
@@ -76,7 +84,7 @@ function libraryCategory(bridge: ProfileMergeBridge, key: LibraryKey): MergeCate
     stamped: true,
     unit: 'items',
     target: () => (key === MERGE_KEYS.worlds ? worldTargets() : storeTargets(key)),
-    source: () => sourceItems(bridge, key, librarySummaryStamp),
+    source: () => sourceItems(bridge, key, key === MERGE_KEYS.worlds ? worldStamp : librarySummaryStamp),
     copy: async (item) => writeLibrary(key, await readRecord(bridge, key, item.id)),
   };
 }

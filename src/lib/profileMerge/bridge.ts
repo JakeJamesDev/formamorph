@@ -8,6 +8,8 @@ export interface SourceSummary {
   editedAt?: string;
   downloadedAt?: string;
   createdAt?: string;
+  /** Set on a default world the player edited. */
+  dirty?: boolean;
   /** A save's `currentState.timestamp`. */
   timestamp?: string;
   worldId?: string;
