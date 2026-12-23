@@ -18,8 +18,8 @@ import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '
 import { activeOwnedTraitIds, ownerPins, playedEntityId } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import type { PersonaPick } from '@/lib/persona';
-import { openingSeededOwners } from '@/lib/personaHandOver';
-import { firstDefaults, keptPersonaSlices, newlyPlayed, seatPersonaStarts, type PlayedBefore } from '@/lib/personaStarts';
+import { firstDefaults, openingSeededOwners } from '@/lib/personaHandOver';
+import { keptPersonaSlices, newlyPlayed, seatPersonaStarts, type PlayedBefore } from '@/lib/personaStarts';
 import { appendLogEntry } from '@/lib/playLog';
 import { pinBlueprintsFrom } from '@/lib/playPins';
 import { gateCastOf, inPlayGateOf, traitEntitiesOf, type PlayReads } from '@/lib/playReads';
@@ -372,7 +372,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     let first = foldOf(setupPicks, ids.newId, undefined, undefined, before);
     const fresh = before ? newlyPlayed(before, gameData.playEntities, persona.ref) : [];
     const defaults = before
-      ? { ...firstDefaults(before, fresh, first.gate), ...heldDefaults(before, setup.ownedTraits, first.state.ownerTraits.world) }
+      ? { ...firstDefaults(before.ownedTraits, fresh, first.gate), ...heldDefaults(before, setup.ownedTraits, first.state.ownerTraits.world) }
       : {};
     const picks = { ...setupPicks, ownedTraits: { ...setup.ownedTraits, ...defaults } };
     if (Object.keys(defaults).length) first = foldOf(picks, ids.replay(), undefined, undefined, before);
@@ -394,10 +394,10 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
           owner: openingOwner(drawn.ownerId, [...cast, ...picked], resolved, customPersona),
         }),
         write: () => {
-          if (!before) writeOpeningSlices(playStore, openingSlices(fold));
+          const slices = openingSlices(fold);
+          if (!before) writeOpeningSlices(playStore, slices);
           else {
-            const kept = keptPersonaSlices(openingSlices(fold), before, gameData.playEntities, persona.ref);
-            writeOpeningSlices(playStore, { ...openingSlices(fold), ...kept });
+            writeOpeningSlices(playStore, { ...slices, ...keptPersonaSlices(slices, before, gameData.playEntities, persona.ref) });
             if (fresh.length) playStore.set('seededOwnerIds', [...before.seededOwnerIds ?? [], ...fresh]);
           }
           // Placed from nothing, with the player where they are now. The player's Hides stay.

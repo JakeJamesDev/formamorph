@@ -123,7 +123,7 @@ export function idLog(mint: NewId = randomUUID): { newId: NewId; replay: () => N
 /** The state a new game opens with. Pure: the same inputs give the same state, its unrolled chips and its
  *  Item Instance ids aside. `drawn` is the Opening page one drew; absent, the world's defaults are the start.
  *  `drawnKey` is its key, which an Opening Condition reads; absent, no Opening was drawn. `switches` are the traits
- *  the player switched before the first send. `seat` adds to the starting Item Instances before they settle. */
+ *  the player switched before the first send. `seat` places the starting Item Instances before they settle. */
 export function openingFold(
   world: OpeningFoldWorld, picks: OpeningPicks = NO_OPENING_PICKS, persona?: OpeningPersona, newId: NewId = randomUUID,
   drawn?: Opening | null, drawnKey?: OpeningKey | null, switches: readonly PlayerSwitch[] = [],

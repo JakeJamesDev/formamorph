@@ -1,14 +1,14 @@
 /**
  * Page-one regenerate, after a persona switch before the first send. The opening fold settles one persona's start;
- * these add the start of every other persona the player has played, as the state before page one holds it. Pure.
+ * these settle what the state before page one says of the other personas, and of a persona new to page one. Pure.
  */
 import { playsOnlyWhenPicked } from './entityRelationships';
-import { putInstance, startingInstances, type NewId, type StartWorld } from './inventory';
+import { instancesAt, putInstance, startingInstances, type NewId, type StartWorld } from './inventory';
+import { splitRecordKey } from './ownedTraitState';
 import { playedEntityIds } from './scope';
-import { activeOf, settleDefaults, type GateInput } from './traitGates';
 import { optionPlacements } from './worldOptions';
 import type { PlaythroughState } from './playthroughState';
-import type { Entity, Item, ItemInstance, ModifierLedger, PersonaRef, Placement } from '@/types';
+import type { Entity, Item, ItemInstance, ItemInstanceWhere, ModifierLedger, PersonaRef, Placement } from '@/types';
 
 /** What the state from before page one says of the personas played up to the send. */
 export type PlayedBefore = Readonly<Pick<PlaythroughState, 'itemInstances' | 'seededOwnerIds' | 'playedLibraryPersonaIds'> & KeptSlices>;
@@ -28,18 +28,18 @@ function otherPersonas(before: PlayedBefore, entities: readonly Entity[], person
   return [...world.map((e) => e.id), ...before.playedLibraryPersonaIds].filter((id) => !current.has(id));
 }
 
-/** The item units `instances` hold on `ownerId`, or on the player for null. */
-const heldUnits = (instances: readonly ItemInstance[], ownerId: string | null, itemId: string) => instances.filter((c) =>
-  c.item.kind === 'item' && c.item.itemId === itemId
-  && (ownerId === null ? c.where.kind === 'you' : c.where.kind === 'entity' && c.where.id === ownerId));
+const YOU: ItemInstanceWhere = { kind: 'you' };
+const onEntity = (id: string): ItemInstanceWhere => ({ kind: 'entity', id });
+
+/** The Item Instances of `itemId` at `where`. */
+const heldUnits = (instances: readonly ItemInstance[], where: ItemInstanceWhere, itemId: string) =>
+  instancesAt(instances, where).filter((c) => c.item.kind === 'item' && c.item.itemId === itemId);
 
 const quantityOf = (instances: readonly ItemInstance[]) => instances.reduce((n, c) => n + c.quantity, 0);
 
-const onHolder = (ownerId: string | null) => (ownerId === null ? { kind: 'you' as const } : { kind: 'entity' as const, id: ownerId });
-
 /** `instances` with up to `take` units of `itemId` moved from `from` to `to`, and how many moved. */
 function moveUnits(
-  instances: ItemInstance[], itemId: string, from: string | null, to: string, take: number, items: ReadonlyMap<string, Item>, newId: NewId,
+  instances: ItemInstance[], itemId: string, from: ItemInstanceWhere, to: ItemInstanceWhere, take: number, items: ReadonlyMap<string, Item>, newId: NewId,
 ): { instances: ItemInstance[]; moved: number } {
   let next = instances;
   let moved = 0;
@@ -50,23 +50,36 @@ function moveUnits(
     next = split
       ? next.map((c) => (c.id === instance.id ? { ...c, quantity: c.quantity - quantity } : c))
       : next.filter((c) => c.id !== instance.id);
-    next = putInstance(next, { ...instance, ...(split && { id: newId() }), where: onHolder(to), quantity }, items);
+    next = putInstance(next, { ...instance, ...(split && { id: newId() }), where: to, quantity }, items);
     moved += quantity;
   }
   return { instances: next, moved };
 }
 
-/** Wears what `before` shows worn on `ownerId`, where the fold left it carried: it was equipped beside items that
- *  have since moved off that holder. */
-function wearAsBefore(
-  instances: ItemInstance[], before: PlayedBefore, ownerId: string | null, equippable: ReadonlySet<string>, newId: NewId,
+/** Takes off what `before` shows only carried by `holder`, so it frees its slot for what the switch left worn. */
+function carryAsBefore(
+  instances: ItemInstance[], before: PlayedBefore, holder: ItemInstanceWhere, items: ReadonlyMap<string, Item>,
 ): ItemInstance[] {
   let next = instances;
-  for (const { item, equipped, where } of before.itemInstances) {
+  for (const itemId of items.keys()) {
+    const was = heldUnits(before.itemInstances, holder, itemId);
+    if (!was.length) continue;
+    const worn = heldUnits(next, holder, itemId).filter((c) => c.equipped);
+    for (const instance of worn.slice(was.filter((c) => c.equipped).length)) next = putInstance(next, { ...instance, equipped: undefined }, items);
+  }
+  return next;
+}
+
+/** Wears what `before` shows worn by `holder`, where the fold left it carried: it was equipped beside items that
+ *  have since moved off that holder. */
+function wearAsBefore(
+  instances: ItemInstance[], before: PlayedBefore, holder: ItemInstanceWhere, equippable: ReadonlySet<string>, newId: NewId,
+): ItemInstance[] {
+  let next = instances;
+  for (const { item, equipped } of instancesAt(before.itemInstances, holder)) {
     if (!equipped || item.kind !== 'item' || !equippable.has(item.itemId)) continue;
-    if (ownerId === null ? where.kind !== 'you' : where.kind !== 'entity' || where.id !== ownerId) continue;
-    const held = heldUnits(next, ownerId, item.itemId);
-    const worn = heldUnits(before.itemInstances, ownerId, item.itemId).filter((c) => c.equipped).length;
+    const held = heldUnits(next, holder, item.itemId);
+    const worn = heldUnits(before.itemInstances, holder, item.itemId).filter((c) => c.equipped).length;
     if (held.filter((c) => c.equipped).length >= worn) continue;
     const carried = held.find((c) => !c.equipped);
     if (!carried) continue;
@@ -91,10 +104,12 @@ export function seatPersonaStarts(
   const others = otherPersonas(before, entities, persona);
   const pickedOnly = others.filter((id) => entities.some((e) => e.id === id && playsOnlyWhenPicked(e)));
 
-  // The units of each item that the world gives the player.
+  // The units of each item that the setup gives the player and a switch can leave with another persona: the world's,
+  // and the Custom Persona entity's, which stays played as the persona beside it changes.
+  const custom = entities.find((e) => e.customPersona && playedEntityIds(persona, entities).includes(e.id))?.id;
   const spare = new Map<string, number>();
   for (const { where, source, quantity } of placements) {
-    if (where.kind === 'you' && items.has(source.itemId) && quantity >= 1) {
+    if ((where.kind === 'you' || (where.kind === 'entity' && where.id === custom)) && items.has(source.itemId) && quantity >= 1) {
       spare.set(source.itemId, (spare.get(source.itemId) ?? 0) + Math.floor(quantity));
     }
   }
@@ -104,28 +119,30 @@ export function seatPersonaStarts(
   for (const ownerId of pickedOnly) {
     const own = placements.filter((p) => p.where.kind === 'entity' && p.where.id === ownerId);
     const given = startingInstances({ ...world, placements: own, options: undefined }, { source: 'world', entityId: ownerId }, newId);
-    for (const instance of given) seated = putInstance(seated, { ...instance, where: onHolder(ownerId) }, items);
+    for (const instance of given) seated = putInstance(seated, { ...instance, where: onEntity(ownerId) }, items);
   }
 
-  const heldBefore = (ownerId: string, itemId: string) => quantityOf(heldUnits(before.itemInstances, ownerId, itemId));
+  const heldBefore = (ownerId: string, itemId: string) => quantityOf(heldUnits(before.itemInstances, onEntity(ownerId), itemId));
   for (const ownerId of others) {
     for (const itemId of items.keys()) {
-      const wanted = () => heldBefore(ownerId, itemId) - quantityOf(heldUnits(seated, ownerId, itemId));
-      const fromPlayer = moveUnits(seated, itemId, null, ownerId, Math.min(spare.get(itemId) ?? 0, wanted()), items, newId);
+      const wanted = () => heldBefore(ownerId, itemId) - quantityOf(heldUnits(seated, onEntity(ownerId), itemId));
+      const fromPlayer = moveUnits(seated, itemId, YOU, onEntity(ownerId), Math.min(spare.get(itemId) ?? 0, wanted()), items, newId);
       seated = fromPlayer.instances;
       spare.set(itemId, (spare.get(itemId) ?? 0) - fromPlayer.moved);
       // A switch can leave one persona's own item on another, as a library Persona takes the Custom Persona's.
       for (const donor of pickedOnly) {
         if (donor === ownerId) continue;
-        const surplus = quantityOf(heldUnits(seated, donor, itemId)) - heldBefore(donor, itemId);
-        seated = moveUnits(seated, itemId, donor, ownerId, Math.min(surplus, wanted()), items, newId).instances;
+        const surplus = quantityOf(heldUnits(seated, onEntity(donor), itemId)) - heldBefore(donor, itemId);
+        seated = moveUnits(seated, itemId, onEntity(donor), onEntity(ownerId), Math.min(surplus, wanted()), items, newId).instances;
       }
     }
   }
 
   if (!others.length) return seated;
   const equippable = new Set(placements.filter((p) => p.equipped).map((p) => p.source.itemId));
-  return [null, ...others].reduce((list, ownerId) => wearAsBefore(list, before, ownerId, equippable, newId), seated);
+  const holders = others.map(onEntity);
+  seated = holders.reduce((list, holder) => carryAsBefore(list, before, holder, items), seated);
+  return [YOU, ...holders].reduce((list, holder) => wearAsBefore(list, before, holder, equippable, newId), seated);
 }
 
 /** The stat values of one holder's item rows, summed by stat. */
@@ -164,7 +181,10 @@ export function keptPersonaSlices(fold: KeptSlices, before: PlayedBefore, entiti
     const copies = (before.modifiers[id] ?? []).filter((c) => c.origin.kind === 'trait');
     return copies.length ? [[id, [...copies, ...(fold.modifiers[id] ?? []).filter((c) => c.origin.kind !== 'trait')]]] : [];
   });
-  const recordKeys = Object.keys(before.appliedTraitValues).filter((key) => ids.some((id) => key.startsWith(`${id}/`)));
+  const recordKeys = Object.keys(before.appliedTraitValues).filter((key) => {
+    const [owner] = splitRecordKey(key);
+    return owner !== null && ids.includes(owner);
+  });
   const offByGate = before.cascadeOffTraitIds.owners;
   return {
     ownedTraits: asBefore(fold.ownedTraits, before.ownedTraits),
@@ -182,14 +202,4 @@ export function keptPersonaSlices(fold: KeptSlices, before: PlayedBefore, entiti
 export function newlyPlayed(before: PlayedBefore, entities: readonly Entity[], persona: PersonaRef): string[] {
   const had = new Set(before.seededOwnerIds ?? []);
   return playedEntityIds(persona, entities).filter((id) => !had.has(id));
-}
-
-/** The default picks of `owners` that have none in `before`, settled against the gates as a first switch settles them. */
-export function firstDefaults(before: PlayedBefore, owners: readonly string[], gates: Omit<GateInput, 'active'>): Record<string, string[]> {
-  if (!owners.length) return {};
-  const { active } = settleDefaults(gates);
-  return Object.fromEntries(owners.flatMap((id) => {
-    const chosen = before.ownedTraits[id] ? [] : activeOf(active, id);
-    return chosen.length ? [[id, [...chosen]]] : [];
-  }));
 }

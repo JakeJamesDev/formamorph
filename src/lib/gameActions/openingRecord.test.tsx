@@ -1298,6 +1298,29 @@ describe('each persona’s start, on a page-one regenerate', () => {
     expect(holdings(game).items).toEqual(expected);
   });
 
+  it.each(HOWS)('leaves the Custom Persona’s item on that library persona when no persona is current, %s', async (_case, load) => {
+    const straight = gameOn(startsWorld());
+    straight.start({ persona: { ref: asWren, libraryEntity: WREN }, traits: ['steady'] });
+    await straight.render();
+    await straight.playAs(asNone);
+    await straight.send();
+    const expected = holdings(straight).items;
+    expect(expected).toContain('wren:charmx1@neck');
+    const game = await again(straight, load);
+    expect(holdings(game).items).toEqual(expected);
+  });
+
+  it.each(HOWS)('leaves carried what a switched-away persona carried, when two of its start items share a slot, %s', async (_case, load) => {
+    const world = startsWorld();
+    world.items = world.items!.map((i) => (i.id === 'net' ? { ...i, slotRule: { mode: 'either' as const, slotIds: ['belt'] } } : i));
+    world.placements = world.placements!.map((p) => (p.id === 'o-net' ? { ...p, where: { kind: 'entity', id: 'mira' }, equipped: true } : p));
+    const straight = await played(asMira, [asOdile], undefined, {}, world);
+    const expected = holdings(straight).items;
+    expect(expected.filter((line) => line.startsWith('mira:') && line.endsWith('@belt'))).toHaveLength(1);
+    const game = await again(straight, load, world);
+    expect(holdings(game).items).toEqual(expected);
+  });
+
   it('counts it the same for a world persona that left the world, after a load', async () => {
     const straight = gameOn(startsWorld());
     straight.start({ persona: { ref: asVera }, traits: ['steady'] });
