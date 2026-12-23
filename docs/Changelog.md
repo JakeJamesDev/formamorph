@@ -24,6 +24,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
     - **Use a Skill from the Skills tab, and it takes effect when you send your action.** Pick a target if it needs one. Until you send, **Cancel** takes it back. Then the Skill hits or misses, and the narrator writes what happened.
     - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
+    - **Emberwatch's classes now give Skills, such as Smite, Mend Wounds, Firebolt and Sneak Attack.** Nearly every entity there has Health, so a Skill can heal or hurt it. The barrow dead have a Skill too. A game you already started gets the Skills.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.

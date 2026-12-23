@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HELP_PICK_SYSTEM_PROMPT } from '@/lib/formaquestion/helpPrompt';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { WORLD_QUESTION_CONTROL_SHA } from '@/test/bundledRevisions';
 import { CONTROL_PASSES, controlBodies, packControl, readControl, sendControl, withRules, type AnswerBody } from './world-question-control';
 import { captureAnswerBody } from './world-question-open-ask';
 import { OPEN_CASES } from './world-question-open-cases';
@@ -19,6 +20,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the saved control', () => {
   it('names the commit it came from', () => {
     expect(saved.commit).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('comes from the commit whose worlds the cases read', () => {
+    expect(WORLD_QUESTION_CONTROL_SHA).toBe(saved.commit);
   });
 
   it('holds five requests for every case, and no case that is gone', () => {

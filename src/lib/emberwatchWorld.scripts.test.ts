@@ -17,7 +17,7 @@ import { clockReading } from './gameClock';
 import type { StatCodeTurnResult } from './statCodeTurn';
 import type { SandboxMemory } from './statCodeExecutor';
 import { applyInventoryOps } from './inventory';
-import type { Item, ItemInstance, ItemInstanceWhere, LoreToggles } from '@/types';
+import type { Item, ItemInstance, ItemInstanceWhere, LoreToggles, ModifierLedger } from '@/types';
 
 // The world as play reads it: each persona owns its copy of the Blueprint stats it links.
 const authored = migrateWorld(JSON.parse(raw));
@@ -252,5 +252,40 @@ describe('the Flask of Lamp Oil script', () => {
 
   it('refills nothing when the oil was poured into something that is not a lantern', async () => {
     expect(await afterPour(you, sword)).toEqual({ mine: 0, other: 0, spare: 1 });
+  });
+});
+
+describe('the Grave Chill Salve script', () => {
+  const items = world.items ?? [];
+  const salve = items.find((item) => item.name === 'Grave Chill Salve')!;
+  const chill = world.effects!.find((effect) => effect.name === 'Grave Chill')!;
+  const mara = entityNamed('Mara Venn').id;
+  const chilled = { copyId: 'chill', origin: { kind: 'effect' as const, effectId: chill.id }, startedAt: 0, endsAt: 24, values: {} };
+
+  /** The Effect writes after the last of the pot is used up at `usedAt`, with a chill on the player and on Mara. */
+  const effectWrites = async (usedAt: ItemInstanceWhere, ledger: ModifierLedger = { you: [chilled], [mara]: [chilled] }) => {
+    const was: ItemInstance = { id: 'pot', item: { kind: 'item', itemId: salve.id }, where: usedAt, quantity: 1, visibility: 'visible' };
+    const base = turnAt('The Boundary Wall', {});
+    const failures: (string | null)[] = [];
+    const out = await runItemScripts(
+      { ...base, onRun: (_run, outcome) => { failures.push(outcome.error); }, state: { ...base.state, items, itemInstances: [], effects: { authored: world.effects!, ledger, now: 0 } } },
+      [{ timing: 'used', itemId: salve.id, instanceId: 'pot', where: usedAt, quantity: 1, by: 'story', was }],
+      { items, apply: (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [] }), itemNameOf: (item) => item.name },
+    );
+    expect(failures).toEqual([null]);
+    return out.result?.worldWrites?.effects ?? [];
+  };
+
+  it('ends the Grave Chill on whoever used the pot, and on nobody else', async () => {
+    expect(await effectWrites({ kind: 'you' })).toEqual([{ kind: 'remove', effectId: chill.id, holder: { kind: 'you' } }]);
+    expect(await effectWrites({ kind: 'entity', id: mara })).toEqual([{ kind: 'remove', effectId: chill.id, holder: { kind: 'entity', id: mara } }]);
+  });
+
+  it('runs clean with no chill to end', async () => {
+    await effectWrites({ kind: 'you' }, {});
+  });
+
+  it('cures nobody when the pot lies at a location', async () => {
+    expect(await effectWrites({ kind: 'location', id: locationNamed('The Boundary Wall').id })).toEqual([]);
   });
 });

@@ -1715,6 +1715,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -1724,6 +1739,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -1737,14 +1767,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -1823,6 +1845,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -1832,6 +1869,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -1845,14 +1897,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -1937,6 +1981,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -1946,6 +2005,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -1959,20 +2033,384 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       }
     },
+    "Barrow Dead": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "e807ac49-e56f-4551-b209-e2c3b5747813",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How many of the barrow dead still stand. Holy light, cold iron and blunt blows break them; more rise within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly all broken. The last of them drag themselves forward on what limbs remain.",
+                      "id": "04a72153-b7e3-49b8-bea9-2eda5db05ff3",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Gaps show in the line, and bones lie underfoot.",
+                      "id": "787a1d44-f54c-43f7-acf1-791aa61906ef",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Battered. Some have fallen, and the rest close ranks.",
+                      "id": "fe5eccca-437e-4cde-9e3a-a49f344e6704",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Rank on rank, with cold light in every helm.",
+                      "id": "3dd15bdf-e14c-491e-8ffc-04172f22c587",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "e807ac49-e56f-4551-b209-e2c3b5747813",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How many of the barrow dead still stand. Holy light, cold iron and blunt blows break them; more rise within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly all broken. The last of them drag themselves forward on what limbs remain.",
+                      "id": "04a72153-b7e3-49b8-bea9-2eda5db05ff3",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Gaps show in the line, and bones lie underfoot.",
+                      "id": "787a1d44-f54c-43f7-acf1-791aa61906ef",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Battered. Some have fallen, and the rest close ranks.",
+                      "id": "fe5eccca-437e-4cde-9e3a-a49f344e6704",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Rank on rank, with cold light in every helm.",
+                      "id": "3dd15bdf-e14c-491e-8ffc-04172f22c587",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "e807ac49-e56f-4551-b209-e2c3b5747813",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How many of the barrow dead still stand. Holy light, cold iron and blunt blows break them; more rise within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly all broken. The last of them drag themselves forward on what limbs remain.",
+                      "id": "04a72153-b7e3-49b8-bea9-2eda5db05ff3",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Gaps show in the line, and bones lie underfoot.",
+                      "id": "787a1d44-f54c-43f7-acf1-791aa61906ef",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Battered. Some have fallen, and the rest close ranks.",
+                      "id": "fe5eccca-437e-4cde-9e3a-a49f344e6704",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Rank on rank, with cold light in every helm.",
+                      "id": "3dd15bdf-e14c-491e-8ffc-04172f22c587",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Bram Oakes": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2e3209ed-85b4-44aa-ac79-4357bea1a479",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2e3209ed-85b4-44aa-ac79-4357bea1a479",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2e3209ed-85b4-44aa-ac79-4357bea1a479",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Bryony Fenn": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "842cda5a-eb60-4a1f-8abc-ff73b27a915d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "842cda5a-eb60-4a1f-8abc-ff73b27a915d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "842cda5a-eb60-4a1f-8abc-ff73b27a915d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Captain Orrin Blackwell": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "44d58026-fd14-47f1-8413-13373b42cae1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "44d58026-fd14-47f1-8413-13373b42cae1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "44d58026-fd14-47f1-8413-13373b42cae1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
     "Corvin Vale": {
       "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "59ad16b4-8f29-4f1b-939a-3bfbdad5de95",
+            "kind": "stat",
+            "order": 2,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ],
         "stats": [
           {
             "description": "How widely Emberwatch knows Corvin Vale. Good stories and true rumors raise it; lies that unravel lower it.",
@@ -2081,6 +2519,16 @@
         ]
       },
       "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "59ad16b4-8f29-4f1b-939a-3bfbdad5de95",
+            "kind": "stat",
+            "order": 2,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ],
         "stats": [
           {
             "description": "How widely Emberwatch knows Corvin Vale. Good stories and true rumors raise it; lies that unravel lower it.",
@@ -2189,6 +2637,16 @@
         ]
       },
       "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "59ad16b4-8f29-4f1b-939a-3bfbdad5de95",
+            "kind": "stat",
+            "order": 2,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ],
         "stats": [
           {
             "description": "How widely Emberwatch knows Corvin Vale. Good stories and true rumors raise it; lies that unravel lower it.",
@@ -2296,6 +2754,368 @@
           }
         ]
       }
+    },
+    "Grave Hounds": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "ab0a413a-226f-4842-a692-ae48a6ab5134",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How much of the hunting pack still runs. Fire and cold iron break the hounds; the pack gathers again within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Scattered. One hound is left, limping at the edge of the dark.",
+                      "id": "c007cb39-786c-4af8-af74-03198b0c76c1",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. The hounds circle wide and no longer rush in.",
+                      "id": "d519ad78-1d74-4f5a-980e-f58a3bd56027",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. One is down, and the rest snap from the edges.",
+                      "id": "1a6a2687-591d-4da1-a5ab-b4981440097e",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Whole. The full pack, silent and hunting.",
+                      "id": "84f3084b-c5fc-4206-80f6-b7a897462b04",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "ab0a413a-226f-4842-a692-ae48a6ab5134",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How much of the hunting pack still runs. Fire and cold iron break the hounds; the pack gathers again within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Scattered. One hound is left, limping at the edge of the dark.",
+                      "id": "c007cb39-786c-4af8-af74-03198b0c76c1",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. The hounds circle wide and no longer rush in.",
+                      "id": "d519ad78-1d74-4f5a-980e-f58a3bd56027",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. One is down, and the rest snap from the edges.",
+                      "id": "1a6a2687-591d-4da1-a5ab-b4981440097e",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Whole. The full pack, silent and hunting.",
+                      "id": "84f3084b-c5fc-4206-80f6-b7a897462b04",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "ab0a413a-226f-4842-a692-ae48a6ab5134",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How much of the hunting pack still runs. Fire and cold iron break the hounds; the pack gathers again within hours."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Scattered. One hound is left, limping at the edge of the dark.",
+                      "id": "c007cb39-786c-4af8-af74-03198b0c76c1",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. The hounds circle wide and no longer rush in.",
+                      "id": "d519ad78-1d74-4f5a-980e-f58a3bd56027",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. One is down, and the rest snap from the edges.",
+                      "id": "1a6a2687-591d-4da1-a5ab-b4981440097e",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Whole. The full pack, silent and hunting.",
+                      "id": "84f3084b-c5fc-4206-80f6-b7a897462b04",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 10
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Hob Wainwright": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4c89f60c-72f7-4b8d-a80c-b8911dc8cf56",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4c89f60c-72f7-4b8d-a80c-b8911dc8cf56",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4c89f60c-72f7-4b8d-a80c-b8911dc8cf56",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Jory Pike": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2c2f4031-7ce7-458f-a5e1-e3907795a08d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2c2f4031-7ce7-458f-a5e1-e3907795a08d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2c2f4031-7ce7-458f-a5e1-e3907795a08d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Mara Venn": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "212945c2-d64c-49cd-85fa-ec1e66743e41",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "212945c2-d64c-49cd-85fa-ec1e66743e41",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "212945c2-d64c-49cd-85fa-ec1e66743e41",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
     },
     "Mother Hesk": {
       "boundStats": {
@@ -2647,6 +3467,88 @@
         ]
       }
     },
+    "Reeve Godric Holt": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "7ea9201c-83a8-4544-ae66-e835f50b791d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "7ea9201c-83a8-4544-ae66-e835f50b791d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "7ea9201c-83a8-4544-ae66-e835f50b791d",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Sergeant Ilsa Marr": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2bdc56c0-10fc-4818-8903-e685ea10618e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2bdc56c0-10fc-4818-8903-e685ea10618e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2bdc56c0-10fc-4818-8903-e685ea10618e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
     "Sylvie Thornwhistle": {
       "boundStats": {
         "statLinks": [
@@ -2725,14 +3627,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "88d82a82-3384-5d67-905d-44ebfa368b7a",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -2813,14 +3707,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "88d82a82-3384-5d67-905d-44ebfa368b7a",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -2907,17 +3793,499 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "88d82a82-3384-5d67-905d-44ebfa368b7a",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       }
+    },
+    "The Barrow Wight": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4591348e-2845-4d9a-8308-477bbd45260e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "What holds the Barrow Wight together. Holy light and cold iron wear it down, and each night restores it. It never falls to nothing while the king's crown lies broken."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. The mail hangs loose and the coals in its eyes gutter, but the oath keeps it standing.",
+                      "id": "de9905b0-dd1b-430c-999c-da48cf0a3ca9",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Broken. Bone shows through split mail, and each blow comes slower.",
+                      "id": "ad985cb8-1b19-467d-89c9-44010f860ce0",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scarred. It has felt the fight and begins to guard itself.",
+                      "id": "1a44f716-4564-4a89-9328-ca57a6ac7337",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Unbroken. Grave-cold and tireless.",
+                      "id": "fdebd3ce-c551-4f4a-ac93-24b07b9fdf24",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 150
+                },
+                "min": {
+                  "blueprint": 0,
+                  "value": 1
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 150
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4591348e-2845-4d9a-8308-477bbd45260e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "What holds the Barrow Wight together. Holy light and cold iron wear it down, and each night restores it. It never falls to nothing while the king's crown lies broken."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. The mail hangs loose and the coals in its eyes gutter, but the oath keeps it standing.",
+                      "id": "de9905b0-dd1b-430c-999c-da48cf0a3ca9",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Broken. Bone shows through split mail, and each blow comes slower.",
+                      "id": "ad985cb8-1b19-467d-89c9-44010f860ce0",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scarred. It has felt the fight and begins to guard itself.",
+                      "id": "1a44f716-4564-4a89-9328-ca57a6ac7337",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Unbroken. Grave-cold and tireless.",
+                      "id": "fdebd3ce-c551-4f4a-ac93-24b07b9fdf24",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 150
+                },
+                "min": {
+                  "blueprint": 0,
+                  "value": 1
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 150
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "4591348e-2845-4d9a-8308-477bbd45260e",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "What holds the Barrow Wight together. Holy light and cold iron wear it down, and each night restores it. It never falls to nothing while the king's crown lies broken."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. The mail hangs loose and the coals in its eyes gutter, but the oath keeps it standing.",
+                      "id": "de9905b0-dd1b-430c-999c-da48cf0a3ca9",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Broken. Bone shows through split mail, and each blow comes slower.",
+                      "id": "ad985cb8-1b19-467d-89c9-44010f860ce0",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scarred. It has felt the fight and begins to guard itself.",
+                      "id": "1a44f716-4564-4a89-9328-ca57a6ac7337",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Unbroken. Grave-cold and tireless.",
+                      "id": "fdebd3ce-c551-4f4a-ac93-24b07b9fdf24",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 150
+                },
+                "min": {
+                  "blueprint": 0,
+                  "value": 1
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 150
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "The Shade of Maelis": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "9991c5df-8de5-45ad-a2f2-cbaaac27fe16",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How firmly the Shade holds together. Holy light wears him thin; the quiet of his vault restores him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly gone. A whisper and the outline of a hand.",
+                      "id": "87773787-565a-4e34-8112-e5dcd8fea717",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thin. The far wall shows through him, and his words break off.",
+                      "id": "8decea8d-97c3-463e-bac7-c663b977e1cd",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Unsteady. His edges waver like smoke.",
+                      "id": "90831da3-5dab-4f17-9751-a51309f9b17d",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Clear. An old man in gray, every fold of the robe in place.",
+                      "id": "f35ea2c3-e020-4ecf-9ecb-a44d8971db18",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "9991c5df-8de5-45ad-a2f2-cbaaac27fe16",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How firmly the Shade holds together. Holy light wears him thin; the quiet of his vault restores him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly gone. A whisper and the outline of a hand.",
+                      "id": "87773787-565a-4e34-8112-e5dcd8fea717",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thin. The far wall shows through him, and his words break off.",
+                      "id": "8decea8d-97c3-463e-bac7-c663b977e1cd",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Unsteady. His edges waver like smoke.",
+                      "id": "90831da3-5dab-4f17-9751-a51309f9b17d",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Clear. An old man in gray, every fold of the robe in place.",
+                      "id": "f35ea2c3-e020-4ecf-9ecb-a44d8971db18",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "9991c5df-8de5-45ad-a2f2-cbaaac27fe16",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "The body's condition. Wounds, poison and cold take it away; rest and healing return it.",
+                  "value": "How firmly the Shade holds together. Holy light wears him thin; the quiet of his vault restores him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Dying. Barely conscious, bleeding out, one more blow from the end.",
+                      "id": "health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Every movement costs, and fighting on is a gamble.",
+                      "id": "health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Cuts and bruises, sore but able.",
+                      "id": "health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Hale. Whole and ready.",
+                      "id": "health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Nearly gone. A whisper and the outline of a hand.",
+                      "id": "87773787-565a-4e34-8112-e5dcd8fea717",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thin. The far wall shows through him, and his words break off.",
+                      "id": "8decea8d-97c3-463e-bac7-c663b977e1cd",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Unsteady. His edges waver like smoke.",
+                      "id": "90831da3-5dab-4f17-9751-a51309f9b17d",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Clear. An old man in gray, every fold of the robe in place.",
+                      "id": "f35ea2c3-e020-4ecf-9ecb-a44d8971db18",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
     },
     "Wanderer": {
       "boundStats": {
@@ -2997,14 +4365,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "9c0fcc18-bc84-5e86-93a0-9418119694e4",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -3085,14 +4445,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "9c0fcc18-bc84-5e86-93a0-9418119694e4",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -3179,17 +4531,50 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "9c0fcc18-bc84-5e86-93a0-9418119694e4",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       }
+    },
+    "Wenna Tallow": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a5088df3-ebb3-46d6-b48e-202d1456d31a",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a5088df3-ebb3-46d6-b48e-202d1456d31a",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a5088df3-ebb3-46d6-b48e-202d1456d31a",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
     }
   },
   "emberwatch-overlap": {
@@ -3269,6 +4654,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -3278,6 +4678,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -3291,14 +4706,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -3377,6 +4784,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -3386,6 +4808,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -3399,14 +4836,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       },
@@ -3499,6 +4928,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ],
                   "value": [
@@ -3508,6 +4952,21 @@
                       "id": "6289a54c-9886-5693-a0e2-0ef61f735109:0",
                       "kind": "stat",
                       "statId": "faith"
+                    },
+                    {
+                      "id": "05097588-73b9-4ef5-84bd-b5a6523cd335",
+                      "kind": "skill",
+                      "skillId": "5e2d6e9d-10fc-4255-852e-8b1b67d45947"
+                    },
+                    {
+                      "id": "8d8683d2-e8e0-4169-bdf3-8f832d89e7a3",
+                      "kind": "skill",
+                      "skillId": "525e3c63-f040-4b7f-8fa8-e0a2e296998a"
+                    },
+                    {
+                      "id": "b76f83ae-7ba5-49e7-8568-8fdff9737d3d",
+                      "kind": "skill",
+                      "skillId": "58d945c0-769a-4d21-953e-17209c9f9762"
                     }
                   ]
                 }
@@ -3521,14 +4980,6 @@
             "order": 2,
             "originalId": "dea4f1f1-9308-540b-bd4d-3e1c845d5a6c",
             "originalName": "Racial Abilities"
-          },
-          {
-            "groupId": null,
-            "id": "346ada1b-d245-50c2-983d-56085d311456",
-            "kind": "group",
-            "order": 3,
-            "originalId": "5ef8a6b9-d25f-50de-96c3-004fddd8df1b",
-            "originalName": "Class Abilities"
           }
         ]
       }

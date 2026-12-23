@@ -160,3 +160,5 @@ A Mage trait can give Fireball. A wand can give it only while it's equipped.
 - 1️⃣ A Skill that comes from two places shows once. It stays until the last one ends.
 - ⏱️ Losing a Skill and getting it back doesn't reset its cooldown.
 - ⚡ An **Instant** Effect gives no Skill, because it ends at once.
+
+The bundled world **Emberwatch** gives each class its Skills this way. To see a full setup, open it in the World Editor and read **How this world is built** in its readme.

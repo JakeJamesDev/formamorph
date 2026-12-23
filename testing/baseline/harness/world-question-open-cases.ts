@@ -14,7 +14,8 @@ import { regenPer } from '@/lib/regenUnits';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { escapeRegExp } from '@/lib/utils';
 import type { ChoiceWorldOption, ModifierRow, Placeholder, PresetWorldOption, World } from '@/types';
-import { bundledWorld, type WorldId } from './world-question-cases';
+import { WORLD_QUESTION_CONTROL_SHA, worldAt } from '@/test/bundledRevisions';
+import type { WorldId } from './world-question-cases';
 import { FIXTURE_IDS as ID, FIXTURE_WORLD } from './world-question-fixture';
 import type { Check, NotListed } from './world-question-score';
 
@@ -67,7 +68,17 @@ export interface OpenCase {
   notListed?: NotListed & { truthText: (world: World) => string };
 }
 
-export const openCaseWorld = (id: OpenCase['world']): World => (id === 'fixture' ? FIXTURE_WORLD : bundledWorld(id));
+const controlWorlds = new Map<WorldId, World>();
+/** A case's world. A bundled one is the control's own, so both arms and the answer keys read the same content. */
+export function openCaseWorld(id: OpenCase['world']): World {
+  if (id === 'fixture') return FIXTURE_WORLD;
+  let world = controlWorlds.get(id);
+  if (!world) {
+    world = worldAt(WORLD_QUESTION_CONTROL_SHA, id) as unknown as World; // the file's JSON is the world
+    controlWorlds.set(id, world);
+  }
+  return world;
+}
 
 export const surfaceOf = (c: OpenCase): Surface => ({ screen: 'mainMenu', dialog: c.editor, tabs: c.tabs });
 

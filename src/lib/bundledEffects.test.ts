@@ -40,7 +40,6 @@ describe.each(worlds)('the bundled %s world', (_id, world) => {
 describe('the emberwatch items that applied timed rows', () => {
   const world = worlds.find(([id]) => id === 'emberwatch')![1];
   const item = (name: string) => world.items!.find((candidate) => candidate.name === name)!;
-  const applied = (name: string) => item(name).modifiers.flatMap((row) => (row.kind === 'effect' ? [row.effectId] : []))[0];
   const hero = () => ({ hero: seedStatBases((world.stats ?? []).map((stat) => ({ ...stat, value: stat.min })) as PlayerStat[]) });
 
   it.each([['Ember Ash Tea', 'faith', 3, 8], ['Grave Chill Salve', 'health', 2, 24]] as const)(
@@ -56,8 +55,13 @@ describe('the emberwatch items that applied timed rows', () => {
     },
   );
 
-  it("still grants Maelis's Ward Scroll trait for eight hours", () => {
-    const [ward] = world.effects!.filter((effect) => effect.id === applied("Maelis's Ward Scroll"));
-    expect(ward).toMatchObject({ duration: { kind: 'time', hours: 8 }, modifiers: [{ kind: 'trait', traitId: 'b9a0e391-0b61-5a06-bff1-79949753d8a8' }] });
+  it("raises Maelis's Ward Scroll ward for eight hours, past the one hour the Skill gives", () => {
+    const [ward] = item("Maelis's Ward Scroll").modifiers.flatMap((row) => (row.kind === 'effect' ? [row] : []));
+    const read = (scroll: boolean) => {
+      const applications = [{ holderId: 'hero', effectId: ward.effectId, ...(scroll && ward.duration && { duration: ward.duration }) }];
+      const used = settleModifiers({ ledger: undefined, entityStats: hero(), now: 0, applications }, world, () => []);
+      return { max: used.entityStats!.hero.find((stat) => stat.id === 'health')!.max, endsAt: used.ledger.hero[0].endsAt };
+    };
+    expect([read(true), read(false)]).toEqual([{ max: 120, endsAt: 8 }, { max: 120, endsAt: 1 }]);
   });
 });

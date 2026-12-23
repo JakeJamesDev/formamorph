@@ -134,7 +134,7 @@ describe('the Emberwatch default world', () => {
     expect(readme).toContain('## How this world is built');
     for (const label of ['Blueprints', 'Group links', 'Trait links', 'Per-link defaults', 'Link overrides', 'Blueprint pins', 'Blueprint chips',
       'Custom Persona', 'Persona-only', 'Same-owner gates', 'Any-of gates', 'Named-scope gates', 'Gated defaults', 'Lorebook', 'Self openings',
-      'Script control of lore', 'Relationship labels', 'Rolled label', 'Known In', 'Random presence']) {
+      'Script control of lore', 'Relationship labels', 'Rolled label', 'Known In', 'Random presence', 'Skills from traits', 'Skills and Effects', 'One Effect, two sources']) {
       expect(readme, label).toContain(`**${label}`);
     }
   });
@@ -193,16 +193,16 @@ describe('owners on Emberwatch', () => {
 
   it("gives Albus's Paladin more Faith than the blueprint's, and nobody else's", () => {
     const faith = (persona: PersonaRef, owner: string) => resolveOwners(ownerWorld(world), persona).owners
-      .find((b) => b.name === owner)!.traits.find((t) => t.name === 'Paladin')!.modifiers;
+      .find((b) => b.name === owner)!.traits.find((t) => t.name === 'Paladin')!.modifiers.filter((row) => row.kind === 'stat');
     expect(faith(NONE, 'Albus')).toEqual([{ id: '6289a54c-9886-5693-a0e2-0ef61f735109:0', kind: 'stat', statId: 'faith', facet: 'max', amount: 40 }]);
     expect(faith(NONE, 'Sylvie Thornwhistle')).toEqual([{ id: '6289a54c-9886-5693-a0e2-0ef61f735109:0', kind: 'stat', statId: 'faith', facet: 'max', amount: 30 }]);
     expect(faith(NONE, 'Wanderer')).toEqual([{ id: '6289a54c-9886-5693-a0e2-0ef61f735109:0', kind: 'stat', statId: 'faith', facet: 'max', amount: 30 }]);
   });
 
-  it('starts Albus as a Human Paladin with his racial ability on', () => {
+  it('starts Albus as a Human Paladin', () => {
     const albus = entityNamed(world, 'Albus');
-    expect(names(world, settledDefaults(world, albus.id, NONE)).sort()).toEqual(['Human', 'Paladin', 'Stubborn Heart']);
-    expect(names(world, settledDefaults(world, albus.id, asEntity(world, 'Albus'))).sort()).toEqual(['Human', 'Paladin', 'Stubborn Heart']);
+    expect(names(world, settledDefaults(world, albus.id, NONE)).sort()).toEqual(['Human', 'Paladin']);
+    expect(names(world, settledDefaults(world, albus.id, asEntity(world, 'Albus'))).sort()).toEqual(['Human', 'Paladin']);
   });
 
   it("starts Hesk's and Corvin's race and class on their own stats, never the global ones", () => {
@@ -240,7 +240,7 @@ describe('owners on Emberwatch', () => {
     expect(custom.isPlayer).toBe(true);
     expect(custom.present).toBe(true);
     expect(none.cast.map((e) => e.id)).not.toContain(cp);
-    expect(custom.groups.map((g) => g.name)).toEqual(expect.arrayContaining(['Races', 'Classes', 'Racial Abilities', 'Class Abilities']));
+    expect(custom.groups.map((g) => g.name)).toEqual(expect.arrayContaining(['Races', 'Classes', 'Racial Abilities']));
     expect(custom.groups.map((g) => g.name)).not.toContain('Blueprints');
     expect(names(world, settledDefaults(world, cp, NONE)).sort()).toEqual(['Halfling', 'Lucky Step', 'Wizard']);
 
@@ -259,14 +259,13 @@ describe('owners on Emberwatch', () => {
     expect(names(world, asElf.active.owners[wanderer]).sort()).toEqual(['Elf', 'Keen Senses', 'Wizard']);
   });
 
-  it('unlocks a class ability only on an owner whose class it names', () => {
+  it('unlocks a racial ability only on an owner whose race it names', () => {
     const { gate } = resolveOwners(ownerWorld(world), asEntity(world, 'Albus'));
     const albus = entityNamed(world, 'Albus').id;
     const states = gateStates({ ...gate, active: settleDefaults(gate).active });
-    expect(gateOf(states, albus, traitId(world, 'Smite'))?.unlocked).toBe(true);
-    expect(gateOf(states, albus, traitId(world, 'Firebolt'))?.unlocked).toBe(false);
-    expect(gateOf(states, albus, traitId(world, 'Blessed Light'))?.unlocked).toBe(true);
-    expect(gateOf(states, entityNamed(world, 'Mother Hesk').id, traitId(world, 'Blessed Light'))).toBeUndefined();
+    expect(gateOf(states, albus, traitId(world, 'Darkvision'))?.unlocked).toBe(false);
+    expect(gateOf(states, entityNamed(world, 'Mother Hesk').id, traitId(world, 'Darkvision'))?.unlocked).toBe(true);
+    expect(gateOf(states, entityNamed(world, 'Mother Hesk').id, traitId(world, 'Lucky Step'))).toBeUndefined();
   });
 
   it('never offers Squire to Albus to Albus himself', () => {
