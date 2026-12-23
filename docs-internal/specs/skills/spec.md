@@ -160,6 +160,12 @@ A new world entry, the **Skill**: a named action a character can use.
 - R49. Ticket 04 can land with an NPC hit skew left, reported with counts by outcome. The user decides what follows.
 - R50. A stat re-roll skips a stored use whose Skill no longer exists.
 - R51. (The user, on ticket 04's numbers.) When a Skill moved a stat this turn, the engine drops a stat-pass change to that stat, on that holder, in the same direction. A second real change in that direction is lost for that turn. The stat-pass line stays. Ticket 10 builds it for story uses, and ticket 08 applies it to panel uses.
+- R52. (The user, closing R49.) The NPC hit skew left after ticket 04 is accepted: 77% of own picks hit, against 52% on offer. No more wording work is planned for it.
+- R53. (Refines R51.) Value and max are compared separately, and a value that moved because a use changed the max counts as a value movement. The movement is the stats after the turn's uses against the stats just before them, so a trait that a use switched counts too, and item changes do not. A dropped change is gone from the script asks and the saved turn; only the raw reply keeps it.
+- R54. A Skill's script is written on a Scripts tab after Results, in Advanced mode, as an Effect's is. The turn's item events run first, then each use's script in landing order, and each script's writes land before the next runs.
+- R55. In Test Code the author picks the user, a target for One only, and Hit or Missed; every other kind computes its targets. The Test Bench gets an Outcome choice of Roll, Hit or Miss. A chosen outcome replaces the roll only, so a refusal still refuses.
+- R56. Scripts read the player as the `persona` entry in `owner` and `args.targets`, and a miss still lists whom it was aimed at. A holder's `skills` is a read-only array of `{ name, usable, hoursLeft }`, granted Skills included, read when the script starts.
+- R57. An After the AI script reads a Skill used this turn as ready, because its cooldown starts at the turn's final end. The docs page says so in one sentence.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 

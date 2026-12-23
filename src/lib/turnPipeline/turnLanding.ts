@@ -21,6 +21,7 @@ import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
 import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
 import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
 import { withCooldown, withoutEndedCooldowns } from '@/lib/skillCooldowns';
+import { withoutRepeats } from '@/lib/skillRepeats';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -585,8 +586,12 @@ export async function landTurn<S>(
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
   target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, step.state.beforeBoxShare)));
 
-  const statResponse = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
+  const answered = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
   if (stopped()) return null;
+  // What the story's Skill Uses already moved does not move again (R51).
+  const statResponse = answered && withoutRepeats(answered, skills?.landed?.moves ?? []);
+  /** The stat changes the turn saves: what lands. */
+  const statRecord = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
 
   // One read for the whole landing, the extra hours included, so a render during it moves no tick (Q40).
   const gates = steps.liveStatGates || !saved ? at.context.statGates() : saved.gates;
@@ -616,7 +621,7 @@ export async function landTurn<S>(
   const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
   if (scriptedChoices) patchTurnRead({ choices: scriptedChoices });
   // What a stat re-roll changes on the stored turn.
-  let rerolled: Partial<AITurnResult> = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
+  let rerolled: Partial<AITurnResult> = statRecord;
   if (!steps.liveChoices) {
     // With choices off, no script wrote.
     if (at.context.choicesEnabled() && (scriptedChoices || commit.turn.aiChoices)) {
@@ -633,6 +638,8 @@ export async function landTurn<S>(
   }
   const storedTurn: AITurnResult = {
     ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord,
+    // The commit saved the reply as it came; rewrite it only when something was dropped.
+    ...(statResponse !== answered ? statRecord : {}),
     ...(skills?.kept.length ? { skillUses: skills.kept } : {}),
     ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
     ...(moveFrom !== undefined && moveFrom !== final.turn.locationId ? { startLocationId: moveFrom } : {}),

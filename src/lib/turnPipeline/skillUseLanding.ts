@@ -14,6 +14,7 @@ import type { PlayReads, PlayState, PlayWorld } from '@/lib/playReads';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import type { SkillCooldownStart } from '@/lib/skillCooldowns';
 import { skillStatIds, type FoundSkillUse, type SkillScene } from '@/lib/skillPass';
+import { statMoves, type StatMove } from '@/lib/skillRepeats';
 import { skillReasonText, worldStatIn } from '@/lib/skillRows';
 import { entityOwner, holderIdOf, landSkillUse, sameOwner, skillUseWrites, targetsOf, YOU, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
 import { appliedStatDeltas } from '@/lib/statChanges';
@@ -45,8 +46,9 @@ export interface LandedSkillUses<S> {
   /** The uses that landed, which the turn keeps for its re-roll. */
   kept: TurnSkillUse[];
   cooldowns: PendingCooldown[];
-  /** The state the stat deltas start from and the item events the caller fires; null when no use landed. */
-  landed: { state: S; events: ItemScriptEvent[] } | null;
+  /** The state the stat deltas start from, the item events the caller fires and what the uses moved; null when no
+   *  use landed. */
+  landed: { state: S; events: ItemScriptEvent[]; moves: StatMove[] } | null;
 }
 
 /** What a chain of uses left, with nothing committed. */
@@ -208,7 +210,7 @@ export function skillUsesOf(
     for (const line of settled.uses.flatMap(({ log }) => log)) port.log(line);
     port.callouts(settled.changes);
     port.switchRuns(before, left.traits, settled.world, totals);
-    return { kept: settled.uses.map(({ use }) => use), cooldowns: settled.cooldowns, landed: { state, events } };
+    return { kept: settled.uses.map(({ use }) => use), cooldowns: settled.cooldowns, landed: { state, events, moves: statMoves(before, left.traits) } };
   };
 
   return { over, land };

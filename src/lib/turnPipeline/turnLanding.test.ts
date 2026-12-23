@@ -374,7 +374,7 @@ describe('landTurn — stat re-roll mode', () => {
     const stored: TurnSkillUse = { user: { kind: 'you' }, skillId: 'mend', targets: [], hit: true };
     const over: FakePortOptions = {
       inventory: { kept: [], landed: { state: passed, events: [events[0]] } },
-      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]] } },
+      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], moves: [] } },
     };
     const found = [{ user: { kind: 'you' as const }, skill: {} as Skill, targets: [], outcome: { kind: 'rolled' as const, hit: true } }];
     const scene = { locationId: PIER.id, present: [] };

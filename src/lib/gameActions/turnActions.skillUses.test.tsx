@@ -47,9 +47,68 @@ const game = (reply = USED, scripts: Script[] = [], skill = mend) => {
 type Game = ReturnType<typeof game>;
 const systemsOf = (sent: Sent[], kind: string) => sent.filter((request) => request.kind === kind)
   .map(({ body }) => (JSON.parse(body) as { messages: { content: string }[] }).messages[0].content);
-const settled = (t: Game) => vi.waitFor(() => {
+const settled = (t: Pick<Game, 'playStore' | 'run'>) => vi.waitFor(() => {
   expect(t.playStore.get('isWaitingForAI')).toBe(false);
   expect(t.run.abortController.current).toBeNull();
+});
+
+/** A stat pass reply Skill probe 04 saved (run 2026-12-23T01-08-46-241Z), with the target's wound taken again. */
+const saved = (bram: [number, number], odette: [number, number]) => JSON.stringify(Object.fromEntries(
+  ([['Player Character', [0, 0]], ['Bram', bram], ['Odette', odette]] as const).map(([who, [health, focus]]) =>
+    [who, { Health: health, 'Health max': 0, Focus: focus, 'Focus max': 0, Guard: 0, 'Guard max': 0 }]),
+));
+const ember: Skill = {
+  id: 'ember', name: 'Ember Dart', description: 'A dart of fire.', target: 'one', cost: { statId: 'focus', amount: 10 },
+  rows: [{ id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: -20 }],
+};
+const wide = (id: string, name: string, value: number): PlayerStat => ({ ...statOf(id, name, value), max: 100 });
+const own = () => [wide('health', 'Health', 45), wide('focus', 'Focus', 55)];
+
+/** `caster` throws an Ember Dart at `target`, and the stat pass answers `reply`. Wren is the player's persona when
+ *  `played`, so those stats are the player's own. */
+const attack = (target: string, reply: string, { caster = 'Wren', played = false } = {}) => {
+  const cast = ['Wren', 'Bram', 'Odette'].map((name) =>
+    person(name.toLowerCase(), name, own(), { ...(name === caster && { skills: ['ember'] }), ...(name === 'Wren' && { persona: played }) }));
+  const t = setup({
+    skills: [ember], entities: cast,
+    reply: {
+      skillUses: () => sseResponse(sseReply(`{"uses":[{"skill":"${caster}/Ember Dart","targets":["${target}"]}]}`)),
+      narration: () => sseResponse(sseReply(`A dart of fire leaves ${caster} and catches ${target}, as Bram and Odette watch.`)),
+      stats: () => sseResponse(sseReply(reply)),
+    },
+  });
+  if (played) t.playStore.set('personaRef', { source: 'world', entityId: 'wren' });
+  t.playStore.set('entityStats', Object.fromEntries(cast.map(({ id }) => [id, own()])));
+  t.playStore.set('gameStates', [buildStateSnapshot(t.playStore.snapshot(), { timestamp: 'played', gameplayText: '', currentPage: 1 })]);
+  const read = (id: string) => t.playStore.get('entityStats')[id]?.map((s) => s.value);
+  const turn = () => parseTurnContent(t.playStore.get('fullMessageHistory').at(-1)?.content ?? '');
+  return { ...t, turn, read };
+};
+
+describe('a stat pass that repeats a Skill\'s change', () => {
+  it.each<[string, string, string]>([
+    ['bram', 'Bram', saved([-12, -5], [0, 0])],
+    ['odette', 'Odette', saved([0, 0], [-12, -5])],
+  ])('lands each of the Skill\'s changes once on %s, live and on a re-roll', async (id, name, reply) => {
+    const t = attack(name, reply);
+    // Health and Focus: the dart's wound alone, and the Focus loss no use made.
+    const once = () => {
+      expect([t.read('wren'), t.read(id)]).toEqual([[45, 45], [25, 50]]);
+      expect(t.turn()?.statAsks).toEqual([{ ownerId: id, id: 'focus', value: -5, max: 0 }]);
+    };
+    await t.actions.send('I wait.');
+    once();
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    once();
+  });
+
+  it('drops the repeat on the player, whose other change lands', async () => {
+    const t = attack('Wren', '{"Player Character": {"Health": -12, "Focus": -5}}', { caster: 'Bram', played: true });
+    await t.actions.send('I wait.');
+    expect(t.read('wren')).toEqual([25, 50]);
+    expect(t.turn()?.statAsks).toEqual([{ ownerId: 'wren', id: 'focus', value: -5, max: 0 }]);
+  });
 });
 
 describe('a Skill the story uses', () => {

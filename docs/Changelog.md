@@ -35,6 +35,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
   - **Skills:**
     - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
+    - **A Skill changes a stat only once, even when the story also describes that change.** An attack takes only the health the Skill says. If the stat update lowers or raises it again that turn, the game ignores that part.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same. Skills still do nothing in play.
