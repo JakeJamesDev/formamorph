@@ -3,7 +3,7 @@ import { DOUBLE_CLICK_GUARD_MS } from '../src/lib/useLingering';
 import { openApp } from './app';
 
 /**
- * The effort's whole path on a fresh profile: the intro, Play Emberwatch, five turns on a stubbed Demo AI, the
+ * The effort's whole path on a fresh profile: the intro, Play Emberwatch, eight turns on a stubbed Demo AI, the
  * card and the scene. Nothing is seeded, so every step a new player meets is on the way.
  */
 
@@ -80,7 +80,12 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
   await mentions.getByRole('button', { name: 'Not Now' }).click();
   await expect(mentions).toHaveCount(0);
 
-  await playTurn(page, 'Action 5');
+  // The Demo AI card is due at turn 5 and waits 5 turns after the Character Mentions card of turn 3.
+  for (let turn = 5; turn <= 7; turn += 1) {
+    await playTurn(page, `Action ${turn}`);
+    await expect(card(page)).toHaveCount(0);
+  }
+  await playTurn(page, 'Action 8');
   await expect(card(page)).toBeVisible();
   // The card sits between the narration and the choices, in view, and leaves play usable.
   const cardBox = (await card(page).boundingBox())!;
@@ -108,7 +113,7 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
   await scene(page).getByRole('button', { name: 'Keep Playing' }).click();
   await expect(scene(page)).toHaveCount(0);
 
-  await playTurn(page, 'Action 6');
+  await playTurn(page, 'Action 9');
   await expect(card(page)).toHaveCount(0);
 });
 

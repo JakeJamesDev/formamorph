@@ -109,6 +109,19 @@ export function mentionsCardDue(facts: MentionsCardFacts): boolean {
   return earned(mentionsOfferAvailable(facts), facts, MENTIONS_CARD_TURNS);
 }
 
+/** Player turns between two offers: a story card or the like prompt. */
+const CARD_GAP_TURNS = 5;
+
+/** `turnsSinceCard` is null on a device where no offer showed yet. */
+export function cardGapPassed(turnsSinceCard: number | null): boolean {
+  return turnsSinceCard === null || turnsSinceCard >= CARD_GAP_TURNS;
+}
+
+/** The like prompt is last in line: it takes the slot only past the gap, when no card holds or claims it. */
+export function likePromptTakesSlot({ turnsSinceCard, cardHolds }: { turnsSinceCard: number | null; cardHolds: boolean }): boolean {
+  return !cardHolds && cardGapPassed(turnsSinceCard);
+}
+
 export interface AiSetupFacts {
   vramClass: VramClass;
   hostedAvailable: boolean;

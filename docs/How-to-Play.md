@@ -557,6 +557,8 @@ A card with Morphie appears once, under the latest narration and above the choic
 
 Each card shows once per device, and seeing one doesn't hide the other. You can still pick a choice or type your action while a card shows.
 
+Only one card shows at a time, and the next one waits at least 5 of your turns, across all your games. This also covers the Character Mentions card and [The Like Prompt](#the-like-prompt). An opening, a regenerate and a loaded save don't count as turns.
+
 | Button | What it does |
 |---|---|
 | **Not Now** | Closes the card. It doesn't come back on this device. |
@@ -585,7 +587,7 @@ The cards and **See Levels** don't show when your support already includes Forma
 <!-- keywords: enjoying popup, heart, rate this world, thumbs up, upvote, stop asking, favorite, review -->
 <!-- route: likePrompt -->
 
-After 15 turns in a world you downloaded from Community Creations, a card under the story asks *Enjoying …?*
+After 15 turns in a world you downloaded from Community Creations, a card under the latest narration asks *Enjoying …?* It also waits at least 5 turns after a card.
 
 | Button | What it does |
 |---|---|

@@ -96,6 +96,10 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D27.** (ticket 04 question) Ticket 04 adds no Retry or Resume button: the shared state holds the paused and failed facts, and tickets 05 and 06 add the controls. Opening a window clears an old failure for every reader, as today. A move between setup steps does not clear it.
 - **D28.** (ticket 01 question) A step with no panel content shows no panel, so the web step has none until ticket 02. The Emberwatch step takes the prototype's title and line, checked against the Writing Guide. With Emberwatch deleted, it keeps "Welcome to Formamorph" and today's browse line, over the same image. Morphie leaves this step (user, 2026-12-23), which replaces First-Time Flow's first run on that point.
 - **D29.** (ticket 07 evidence) The like prompt never moves the choices after they show. The app reads the listing while the turn that makes the prompt due still runs. The prompt takes its place as that turn settles, as a card does. If the answer comes later, the prompt waits for the next settled turn.
+- **D30.** (ticket 02 question) Cancel on the Semantic Model turns off every active use, whoever started the download. Cancel and Delete both answer Help's own question. Other downloads keep their own Cancel.
+- **D31.** (ticket 02 question) Only the four game settings trigger the automatic retry: Memory Priority, Scene Recall, Semantic Lore and Diary Priority. Help keeps its own try when its window opens.
+- **D32.** (ticket 02 question) When no active setting uses the model as setup opens, the line starts off and nothing downloads. On then sets Memory Priority and Semantic Lore to their defaults and starts the download.
+- **D33.** (ticket 02 question) One device record says that the player was told. The app sets it when the Semantic Model line or the notice is on screen, not when setup opens. So a desktop player who leaves setup before the last step gets the notice later.
 
 ## User Stories
 

@@ -95,7 +95,7 @@ import { useEntityVisualPreference } from '@/lib/useEntityVisualPreference';
 import { useEntityGallery } from '@/lib/useEntityGallery';
 import TtsPlaybackBar from './TtsPlaybackBar';
 import { MemoryPanel, type MemoriesRequest } from './MemoryPanel';
-import { ActionTray, EntryLineSlot, LikePromptSlot, LocationOffer, MemoryBar, StoryCardSlot } from './middleSlots';
+import { ActionTray, EntryLineSlot, LocationOffer, MemoryBar, StoryCardSlot } from './middleSlots';
 import { useProgressBar } from './useProgressBar';
 import { useEntryLineDue, useStoryCardState } from './useMiddleCards';
 import { DemoAIBadge } from './DemoAINotice';
@@ -1271,7 +1271,6 @@ export const MiddlePanelBody = ({
           <div className="relative flex flex-col gap-2">
           {progressBar && <RequestStatusStrip>{progressBar}</RequestStatusStrip>}
           <div className="flex flex-col items-center gap-2">
-            <LikePromptSlot />
             <LocationOffer />
             {/* Chat has no Pager: the scroll is the one way through the turns. */}
             {!chatLayout && (

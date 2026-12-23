@@ -17,7 +17,6 @@ import { useDevRoute } from '@/lib/devRouter';
 import { ActionListTray } from './ActionListTray';
 import { DemoAIEntryLine } from './DemoAINotice';
 import { LikePrompt } from './LikePrompt';
-import { useLikePrompt } from './useLikePrompt';
 import { ENGINE_CARD_COPY, StoryCard } from '../road/StoryCard';
 import { MentionsStoryCard } from '../road/MentionsStoryCard';
 import type { StoryCardState } from './useMiddleCards';
@@ -111,29 +110,6 @@ export function MemoryBar() {
   );
 }
 
-/** The once-only in-game like prompt. */
-export function LikePromptSlot() {
-  const { worldId, worldOverview } = useGameData();
-  const committedTurns = useGameView('committedTurns');
-  const history = usePlaythroughSlice('fullMessageHistory');
-  const likeAsk = useLikePrompt(worldId ? String(worldId) : null, committedTurns, history);
-  const devRoute = useDevRoute();
-  // DEV dev-router: `#dev?modal=likePrompt` asks about a canned listing, because a dev world has no
-  // listing and the card's answer comes from the server. Tree-shaken in prod.
-  const devLikePrompt = import.meta.env.DEV && devRoute?.modal === 'likePrompt';
-  return (
-    <LikePrompt
-      listingId={devLikePrompt ? 'dev-listing' : likeAsk.listingId}
-      worldName={worldOverview.name}
-      onClosed={likeAsk.closed}
-      readListing={devLikePrompt
-        ? async () => ({ status: 'ok' as const, liked: false, ownListing: false, anonymousLikes: true })
-        : undefined}
-      className="w-full max-w-xl"
-    />
-  );
-}
-
 /** The AI's offer to move the player. */
 export function LocationOffer() {
   const { t } = useTranslation('play');
@@ -179,30 +155,50 @@ export function EntryLineSlot({ due }: { due: boolean }) {
   return due ? <DemoAIEntryLine /> : null;
 }
 
-/** The one story card on screen, or none. `hidden` shows none while its state stays with the caller. */
+/** The one story card or like prompt on screen, or none. `hidden` shows none while its state stays with the caller. */
 export function StoryCardSlot({ cards, onOpenRoadScene, hidden = false }: { cards: StoryCardState; onOpenRoadScene: (scene: 'engine' | 'demo') => void; hidden?: boolean }) {
-  const { demo, engine, mentions } = cards;
+  const { demo, engine, mentions, like } = cards;
+  const { worldOverview } = useGameData();
   const devRoute = useDevRoute();
   // DEV dev-router: the story card `modal=storyCard&tab=…` forces, whatever the counts say.
   const devStoryCard = import.meta.env.DEV && devRoute?.modal === 'storyCard'
     // eslint-disable-next-line i18next/no-literal-string -- dev route tab ids, not text
     ? (devRoute.tab === 'engine' || devRoute.tab === 'mentions' || devRoute.tab === 'mentionsAsk' || devRoute.tab === 'mentionsPreview' ? devRoute.tab : 'demo')
     : null;
-  if (hidden) return null;
-  if (engine.showing || devStoryCard === 'engine') {
-    return <StoryCard className="my-4" testId="engine-story-card" {...ENGINE_CARD_COPY} onNotNow={engine.dismiss} onAction={() => { engine.dismiss(); onOpenRoadScene('engine'); }} />;
-  }
-  if (demo.showing || devStoryCard === 'demo') {
-    return <StoryCard className="my-4" onNotNow={demo.dismiss} onAction={() => { demo.dismiss(); onOpenRoadScene('demo'); }} />;
-  }
-  if (devStoryCard === 'mentionsAsk') {
-    return <MentionsStoryCard className="my-4" accepted asking onTurnOn={() => {}} onNotNow={() => {}} onAnswer={() => {}} />;
-  }
-  if (devStoryCard === 'mentionsPreview') {
-    return <MentionsStoryCard className="my-4" accepted={false} previewOpen onTurnOn={() => {}} onNotNow={() => {}} />;
-  }
-  if (mentions.showing || devStoryCard === 'mentions') {
-    return <MentionsStoryCard className="my-4" accepted={mentions.accepted} onTurnOn={mentions.accept} onNotNow={mentions.dismiss} asking={mentions.asking} onAnswer={mentions.answer} />;
-  }
-  return null;
+  // DEV dev-router: `#dev?modal=likePrompt` asks about a canned listing, because a dev world has no
+  // listing and the card's answer comes from the server. Tree-shaken in prod.
+  const devLikePrompt = import.meta.env.DEV && devRoute?.modal === 'likePrompt';
+  const storyCard = () => {
+    if (engine.showing || devStoryCard === 'engine') {
+      return <StoryCard className="my-4" testId="engine-story-card" {...ENGINE_CARD_COPY} onNotNow={engine.dismiss} onAction={() => { engine.dismiss(); onOpenRoadScene('engine'); }} />;
+    }
+    if (demo.showing || devStoryCard === 'demo') {
+      return <StoryCard className="my-4" onNotNow={demo.dismiss} onAction={() => { demo.dismiss(); onOpenRoadScene('demo'); }} />;
+    }
+    if (devStoryCard === 'mentionsAsk') {
+      return <MentionsStoryCard className="my-4" accepted asking onTurnOn={() => {}} onNotNow={() => {}} onAnswer={() => {}} />;
+    }
+    if (devStoryCard === 'mentionsPreview') {
+      return <MentionsStoryCard className="my-4" accepted={false} previewOpen onTurnOn={() => {}} onNotNow={() => {}} />;
+    }
+    if (mentions.showing || devStoryCard === 'mentions') {
+      return <MentionsStoryCard className="my-4" accepted={mentions.accepted} onTurnOn={mentions.accept} onNotNow={mentions.dismiss} asking={mentions.asking} onAnswer={mentions.answer} />;
+    }
+    return null;
+  };
+  const card = hidden ? null : storyCard();
+  // The like prompt stays mounted while hidden, so a send in flight keeps its state. A card that comes back
+  // after a change of AI covers it, so only one shows.
+  return (
+    <>
+      {card}
+      <LikePrompt
+        listingId={devLikePrompt ? 'dev-listing' : like.listingId}
+        worldName={worldOverview.name}
+        onClosed={like.close}
+        hidden={hidden || card !== null}
+        className="my-4"
+      />
+    </>
+  );
 }

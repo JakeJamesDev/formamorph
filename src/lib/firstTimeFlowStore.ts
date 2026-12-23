@@ -79,6 +79,17 @@ export const markMentionsCardSeen = (): void => mark(MENTIONS_CARD_SEEN_KEY);
 export const isMentionsOfferAccepted = (): boolean => isSet(MENTIONS_OFFER_ACCEPTED_KEY);
 export const markMentionsOfferAccepted = (): void => mark(MENTIONS_OFFER_ACCEPTED_KEY);
 
+const CARD_GAP_TURN_COUNT_KEY = 'FORMAMORPH_cardGapTurnCount';
+
+/** Player turns since a story card or the like prompt last showed; null with no record. */
+export const cardGapTurnCount = (): number | null => (isSet(CARD_GAP_TURN_COUNT_KEY) ? turnCount(CARD_GAP_TURN_COUNT_KEY) : null);
+export function startCardGap(): void {
+  try { localStorage.setItem(CARD_GAP_TURN_COUNT_KEY, '0'); } catch { /* private mode: the record stays unset */ }
+}
+export function recordCardGapTurn(): void {
+  if (isSet(CARD_GAP_TURN_COUNT_KEY)) recordTurn(CARD_GAP_TURN_COUNT_KEY);
+}
+
 // eslint-disable-next-line no-restricted-syntax -- storage key prefix
 const CONTRIBUTE_ASKED_PREFIX = 'FORMAMORPH_contributeAsked_';
 

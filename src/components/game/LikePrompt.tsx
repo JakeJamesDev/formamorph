@@ -16,18 +16,15 @@ interface LikePromptProps {
   listingId: string | null;
   /** The world's name, for the question. */
   worldName: string;
+  /** Draws nothing and keeps its state. */
+  hidden?: boolean;
   /** The card is finished with this listing, answered or not, so the caller can stop offering it. */
   onClosed?: () => void;
-  /** Where the listing's state comes from. The dev-router serves a canned one; play uses the server. */
-  readListing?: (listingId: string) => Promise<ListingLikeState>;
   className?: string;
 }
 
-/** What the server says about one listing and this reader. */
-type ListingLikeState = Awaited<ReturnType<typeof WorldStorageService.fetchListingLikeState>>;
-
-/** What the prompt is doing: reading the listing, asking, sending the like, or finished with it. */
-type PromptPhase = 'reading' | 'asking' | 'sending' | 'closed';
+/** What the prompt is doing: asking, sending the like, or finished with it. */
+type PromptPhase = 'asking' | 'sending' | 'closed';
 
 /**
  * The one card that asks a player whether they enjoy a downloaded world.
@@ -36,16 +33,18 @@ type PromptPhase = 'reading' | 'asking' | 'sending' | 'closed';
  * stops asking about that listing. The mark is the point. A prompt that returned after an answer would
  * be nagware, and a like the player never chose to give is worth nothing to the author.
  *
+ * `useLikePrompt` reads the listing first, so a listing that needs no question never gets here.
+ *
  * Every refusal the player cannot act on closes the card in silence. Some outcomes are not answers at
  * all: nothing reached the server, and this connection has already given the listing its share. Those
  * close the card with no mark, so a later turn asks again rather than lose a like the player meant to
  * give.
  */
 export function LikePrompt({
-  listingId, worldName, onClosed, readListing, className,
+  listingId, worldName, hidden = false, onClosed, className,
 }: LikePromptProps) {
   const { t } = useTranslation('play');
-  const [phase, setPhase] = useState<PromptPhase>('reading');
+  const [phase, setPhase] = useState<PromptPhase>('asking');
   // For the press handler, which outlives no effect of its own.
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
@@ -62,49 +61,18 @@ export function LikePrompt({
     close();
   };
 
-  // Read the listing before asking about it. A listing the player already likes, one they published, and
-  // one that has gone quiet are each answered without ever showing a card.
-  useEffect(() => {
-    if (!listingId) return;
-    setPhase('reading');
-    let current = true;
+  // A new offer of the same listing asks again.
+  useEffect(() => setPhase('asking'), [listingId]);
 
-    void (async () => {
-      const read = readListing ?? ((id: string) => WorldStorageService.fetchListingLikeState(id));
-      const state = await read(listingId);
-      if (!current) return;
-
-      if (state.status === 'unreachable') {
-        close();
-        return;
-      }
-      if (state.status === 'gone' || state.liked || state.ownListing) {
-        answer(listingId);
-        return;
-      }
-      // The heart's own rule (`mayPressHeart`) answers whether a press is allowed, including a press that
-      // empties a heart. This card only ever adds a like, so it asks the narrower question: a guest needs
-      // a server that takes one. The operator can switch that on, so it is not an answer either.
-      if (!AuthService.isAuthenticated() && !state.anonymousLikes) {
-        close();
-        return;
-      }
-
-      setPhase('asking');
-    })();
-
-    return () => { current = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks are stable for a given listing; re-reading on every render would loop the request
-  }, [listingId]);
-
-  if (!listingId || phase === 'reading' || phase === 'closed') return null;
+  if (hidden || !listingId || phase === 'closed') return null;
 
   const like = async () => {
     setPhase('sending');
     try {
       if (AuthService.isAuthenticated()) await WorldStorageService.setRemoteWorldLiked(listingId, true);
       else await WorldStorageService.setAnonymousWorldLiked(listingId, true);
-      if (mountedRef.current) answer(listingId);
+      // Unmounted too: a layout switch mid-send must still record the like.
+      answer(listingId);
       return;
     } catch (error) {
       if (!mountedRef.current) return;
@@ -149,7 +117,7 @@ export function LikePrompt({
         <Heart className="h-6 w-6" aria-hidden />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-label font-semibold truncate">{t(($) => $.play.like.enjoying, { world: worldName })}</span>
+        <span className="block text-label font-semibold break-words">{t(($) => $.play.like.enjoying, { world: worldName })}</span>
         <Meta className="block">{t(($) => $.play.like.hint)}</Meta>
       </span>
       <div className="flex shrink-0 gap-2">

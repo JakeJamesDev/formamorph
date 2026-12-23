@@ -83,17 +83,17 @@ afterEach(() => {
 
 // Pages: jsdom has no boxes for Chat's virtualized list, so `GamePanels.chatLayout.test.tsx` and the E2E run hold Chat.
 describe('the card', () => {
-  it('stays away through the fourth turn, then shows on the fifth', async () => {
+  it('is due on the fifth turn, and waits 5 turns behind the mentions card', async () => {
     await playFromStart(3);
     // The Character Mentions card comes first, at three turns, and holds the one card slot until answered (Q55).
     fireEvent.click(within(await screen.findByTestId('mentions-story-card')).getByRole('button', { name: 'Not Now' }));
-    await playTurn('Action 4');
+    for (let turn = 4; turn <= 7; turn += 1) await playTurn(`Action ${turn}`);
     expect(card()).toBeNull();
     expect(isDemoAICardSeen()).toBe(false);
-    await playTurn('Action 5');
+    await playTurn('Action 8');
     expect(await screen.findByTestId('story-card')).toBeInTheDocument();
     expect(isDemoAICardSeen()).toBe(true);
-  }, 30_000);
+  }, 45_000);
 
   it('sits under the narration and above the choices, takes no focus, and leaves play usable', async () => {
     await play(5);

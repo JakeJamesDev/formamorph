@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aiSetupLeadsWithHostedAi, cardDue, countsAsCardTurn, engineCardDue, engineOfferAvailable, entryLineDue,
   firstRunStepDue, mentionsCardDue, offerAvailable, type CardFacts, type CardTurnFacts, type EngineCardFacts,
-  type EngineOfferFacts, type MentionsCardFacts,
-} from './firstTimeFlow';
+  type EngineOfferFacts, type MentionsCardFacts, likePromptTakesSlot } from './firstTimeFlow';
 
 // Each card runs the one count rule with its own facts.
 const countsAsDemoAITurn = countsAsCardTurn;
@@ -192,5 +191,14 @@ describe('aiSetupLeadsWithHostedAi', () => {
 
   it('never leads for a pledged player', () => {
     expect(aiSetupLeadsWithHostedAi({ vramClass: 'low', hostedAvailable: true, pledged: true })).toBe(false);
+  });
+});
+
+describe('the like prompt taking the card slot', () => {
+  it('waits for the gap and yields to a card', () => {
+    expect(likePromptTakesSlot({ turnsSinceCard: null, cardHolds: false })).toBe(true);
+    expect(likePromptTakesSlot({ turnsSinceCard: 5, cardHolds: false })).toBe(true);
+    expect(likePromptTakesSlot({ turnsSinceCard: 4, cardHolds: false })).toBe(false);
+    expect(likePromptTakesSlot({ turnsSinceCard: 5, cardHolds: true })).toBe(false);
   });
 });
