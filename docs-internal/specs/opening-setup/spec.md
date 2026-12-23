@@ -191,7 +191,7 @@ One pool serves the start, the regenerate, the cue and the Test Bench. The two p
 - A follower stands where the player stands.
 - Play after the start keeps its own random source and its kept rolls, as today. So does the step that places the cast again after the AI sets the hour.
 - The Sample Placement takes the start hour and the locations that are off (D4). It leaves those locations out, as play does. The Test Bench gives it the row's hour. Every other reader gives it the Default Time, with one exception: the fallback for a save with no stored opening placement stays at 8 AM, because that game opened at 8 AM.
-- Test Code's clock on turn one starts at the Default Time (Q15). So does every other authored run that places with the Sample Placement. A run over a live playthrough keeps the live clock. (Ticket 06 question.)
+- Test Code's clock on turn one starts at the Default Time (Q15). So does every other authored run that places with the Sample Placement. A run over a live playthrough keeps the live clock. (Ticket 06 question.) When such a playthrough has nobody placed, the run places the cast at the Default Time and still keeps the live clock. (Ticket 06 landing.)
 
 ### The regenerate
 
@@ -207,14 +207,18 @@ A regenerate of page one has three steps. A live game and a loaded one run the s
 - **How the switches apply.** They run no scripts and write no log lines. The line that the switch wrote in play stays, so a switched-on trait gets no starting line. A switch-on joins the new start as a held trait and retires its exclusive siblings. The settle then decides it, as for a setup pick: a closed gate leaves it held and off, and it returns when the gate opens. A switch-off stays off, also when a gate opens later. (Ticket 05 question.)
 - A trait without Player Can Toggle that a script switched before the send is not kept, like a stat that such a script wrote. (Ticket 05 question.)
 - **The default traits of a switched persona** are part of the start. In play, the switch gave them to a persona played for the first time, and `setup` has no picks for that owner. The start takes the authored defaults that `before` holds, with or without Player Can Toggle. It does not pick the defaults again, because that could bring back one that the player removed at setup. (Ticket 05 question.)
+- **Each persona's start is given once,** and a regenerate neither loses nor repeats it. The start is the starting items and the default traits. A persona that had its start before the first send keeps it, also when the player has switched away from it. Its items stay with its entity, as the switch left them, and its traits are the ones that `before` holds. A current persona that stays because page one's persona is gone gets its start as a first switch gives it, unless `before` lists it. (Close review 2026-12-22; ticket 08.)
+- **Which items a persona switch keeps apart.** Only the items that the setup gives the player or a persona. Each of them exists once after the regenerate. When a switch before the first send left such an item with a persona who is no longer played, it stays with that persona. This includes an item that the world gives the player at the start. Every other item is settled from the setup: one that starts at a location or with a cast entity goes back there, and one that the player gained is gone. An item's effects follow its holder. One limit: the state cannot say whether a cast entity that can be a persona was ever played. So an item that the world gives the player stays with such an entity when `before` shows it there, also when the player moved it by hand. On an entity that cannot be a persona, it goes back to the player. (Ticket 08 questions.)
+- **When page one's persona is gone,** the items that the world gives the player go to the persona that stays. The state from before page one has no trace of the later switch, and nothing is kept on the persona that left. (Ticket 08 question.)
 - **The log.** The start's own lines are replaced. Lines that came after them, before the send, stay. The record's line count follows each redraw.
 - **The list** is judged at the starting location the game began in, also when the player moved before the send.
 - **The persona.** A library persona may need a read from the library first, and the regenerate waits for it. When the library no longer has that persona, the current persona stays. A world persona that left the world follows the same rule. The list, the text and the log lines read the persona that the regenerate ends with, never the live one.
 - **The missing persona is also the current one.** Nothing can settle, because its traits and stats cannot be read. The regenerate restores `before` and keeps its traits, items, places and log. The list and the text then read `before`, as a save without `setup` reads its current state. At Game Start scripts still run. (Ticket 01 landing.)
 - **The cue** is judged from the opening record too, once per session. It cannot wait for a library read, so it takes `before`'s persona only when play holds it, else the current one. Before the first send there is no `before`, and `setup` stands in with the current persona and World Options. (Ticket 03 question.)
-- **One Opening Narration that can draw** keeps page one (story 26), so the regenerate restores nothing, a switched persona included. (Ticket 01 landing.)
+- **One Opening Narration that can draw** keeps page one (story 26), so the regenerate restores nothing, a switched persona included. (Ticket 01 landing.) Page one stays whenever it was drawn from that Opening, so an author's later edit of its text does not replace it. (Ticket 03 landing.)
 - The settle reads the world as it is now, so an author's later edit applies on a regenerate.
 - **At Game Start scripts** run on an opening turn whenever the save has a `setup`, live or loaded (D5). A stat re-roll of page one follows the same rule. A save made before the first send now runs them after a load. Today it never does.
+- **A new game that opens on a narration as a library persona** waits for the library read before it runs its first scripts, as a regenerate does. (Ticket 01 landing.)
 - The redraw still answers its text before anything is written. The text comes from the start under the new row.
 
 ### The save
@@ -319,9 +323,10 @@ A good test starts a game or regenerates one, then reads what the player would s
 ## Out of Scope
 
 - The Test Bench's **Stats at Game Start** and **Active Traits** for the selected Opening. They keep showing the start before an Opening is drawn.
-- Item changes before the first send. A regenerate settles the items from the setup, as today.
+- Item changes before the first send. A regenerate settles the items from the setup, as today. A persona switch is not an item change: each persona keeps its starting items. (User ruling 2026-12-22; ticket 08.)
 - Stats that a When a Trait Switches script wrote before the first send. A regenerate keeps the switch and settles the stats, as today.
 - A roll that play loses later, when a Start's location goes off after page one. The engine rolls again, as today.
+- A Start set to the Player's Starting Location that uses an off location in play. The start and the regenerate leave it out. Play after the start still allows it, as today. (Ticket 04 landing.)
 - Test Bench chances over every Start and Wander place (Q14), and picking a starting location by its own Openings (Q13).
 - The draw rules: weights, priority, and showing every Opening before one repeats. A load still forgets which Openings were shown.
 - How the AI picks the hour or the Weather when neither is set.

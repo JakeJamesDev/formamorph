@@ -37,7 +37,7 @@ import type { OpeningKey } from './drawnOpening';
 import type { PlaythroughState } from './playthroughState';
 import { resolveEntityText, type PlaceholderMode } from './placeholders';
 import type {
-  BodyRuntime, Entity, EntityStatValues, PersonaRef, ItemEffectLedger, ModifierLedger, Opening, OwnedTraitPicks, Placeholder, Trait, World, WorldOptionValues,
+  BodyRuntime, Entity, EntityStatValues, PersonaRef, ItemEffectLedger, ItemInstance, ModifierLedger, Opening, OwnedTraitPicks, Placeholder, Trait, World, WorldOptionValues,
 } from '@/types';
 
 /** The authored slice the fold reads. An absent slice reads as empty, as an editor's half-built world can be. */
@@ -123,10 +123,11 @@ export function idLog(mint: NewId = randomUUID): { newId: NewId; replay: () => N
 /** The state a new game opens with. Pure: the same inputs give the same state, its unrolled chips and its
  *  Item Instance ids aside. `drawn` is the Opening page one drew; absent, the world's defaults are the start.
  *  `drawnKey` is its key, which an Opening Condition reads; absent, no Opening was drawn. `switches` are the traits
- *  the player switched before the first send. */
+ *  the player switched before the first send. `seat` adds to the starting Item Instances before they settle. */
 export function openingFold(
   world: OpeningFoldWorld, picks: OpeningPicks = NO_OPENING_PICKS, persona?: OpeningPersona, newId: NewId = randomUUID,
   drawn?: Opening | null, drawnKey?: OpeningKey | null, switches: readonly PlayerSwitch[] = [],
+  seat: (instances: ItemInstance[], newId: NewId) => ItemInstance[] = (instances) => instances,
 ): OpeningFold {
   const ref = persona?.ref ?? { source: 'none' as const };
   const { daypart, weather } = startRead(drawn, world.worldOverview);
@@ -138,7 +139,7 @@ export function openingFold(
   const startWorld = { ...world, entities, ...(picks.options ? { optionValues: picks.options } : {}) };
   // The trait picks read the start as Enter World showed it: equipped, before any requirement check (Q51).
   const traitWorld: TraitWorld = {
-    traits, groups: traitGroups, entities, persona: ref, items: world.items ?? [], itemInstances: startingInstances(startWorld, ref, newId),
+    traits, groups: traitGroups, entities, persona: ref, items: world.items ?? [], itemInstances: seat(startingInstances(startWorld, ref, newId), newId),
     options: world.options ?? [], ...(picks.options ? { optionValues: picks.options } : {}),
     daypart, weather, ...(drawnKey && { opening: drawnKey }),
     ...inPlayOwners(ownerWorld, ref, library),
@@ -154,7 +155,7 @@ export function openingFold(
   let traitState = opening.state;
   // A starting equip that fails its requirement stays carried; none logs, and no script fires (Q37, Q50).
   const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true, quietGateSwitches: true };
-  const itemInstances = startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld));
+  const itemInstances = seat(startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld)), newId);
   const itemWorld = { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } };
   // Seeded Item Instances apply their effects, On First Obtain included (Q59).
   const items = settleInventory({ instances: itemInstances, runtimeItems: [], traits: traitState, ledger: undefined }, itemWorld);

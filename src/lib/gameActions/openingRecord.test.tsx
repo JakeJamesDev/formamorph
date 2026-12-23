@@ -12,12 +12,13 @@ import type { SendOptions } from '@/lib/gameActions/turnActions';
 import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
 import { pageOneNarration, parseTurnContent } from '@/lib/turnDigest';
 import EntityStorageService from '@/services/EntityStorageService';
+import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld } from '@/test/harborWorld';
 import { lantern } from '@/test/itemSeedWorld';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { NEW_GAME_SETUPS, type NewGameSetup } from '@/test/newGameStart/setups';
 import { setupTurnActions } from '@/test/turnActionsFixture';
-import type { CharacterData, Entity, Opening, PersonaRef, PlayerStat, SaveRecord, Script, Trait, World } from '@/types';
+import type { CharacterData, Entity, Item, ItemInstanceWhere, Opening, PersonaRef, Placement, PlayerStat, SaveRecord, Script, Trait, World } from '@/types';
 
 // The opening record over a whole game: the start writes it, page one's send completes it, and a regenerate and a load
 // read it. The new-game start, the redraw, the save and the load are the app's own.
@@ -1016,5 +1017,298 @@ describe('a change before the first send, on a page-one regenerate', () => {
     expect(game.traits()).toContain('keen');
     expect(game.traits()).not.toContain('soaked');
     expect(game.playStore.get('disabledTraitIds')).toEqual([]);
+  });
+});
+
+/** A pier where each persona has its own start: two that play only when picked, the Custom Persona entity, one in the
+ *  cast, a cast entity that cannot be a persona, and an item on the ground. */
+const startsWorld = (over: Partial<World> = {}): World => {
+  const item = (id: string, over: Partial<Item> = {}): Item => ({ id, name: id, modifiers: [], equipRequires: [], ...over });
+  const place = (id: string, itemId: string, where: Placement['where'], over: Partial<Placement> = {}): Placement =>
+    ({ id, where, quantity: 1, source: { kind: 'item', itemId }, ...over });
+  const at = (id: string) => ({ kind: 'entity' as const, id });
+  const openings: Opening[] = [
+    { id: 'dawn', text: 'dawn {{ph:flag:world:a}}.', kind: 'action' }, { id: 'dusk', text: 'dusk {{ph:flag:world:a}}.', kind: 'action' },
+  ];
+  const traitsOf = (id: string): Trait[] => [
+    { id: `${id}-bold`, name: `Bold ${id}`, isDefault: true, playerToggle: true, modifiers: [...moves('nerve', 5), ...moves('vigor', 1)], placeholderPins: [{ placeholderId: 'flag', value: id }] },
+    { id: `${id}-born`, name: `Born ${id}`, isDefault: true, modifiers: moves('nerve', 1) },
+  ];
+  const mira = { ...MIRA, personaOnly: true, traits: traitsOf('mira') };
+  return pierWorld({
+    worldOverview: { ...pierWorld().worldOverview, openings },
+    placeholders: [{ id: 'flag', name: 'Flag', values: [{ id: 'flag-plain', text: 'plain' }] }] as World['placeholders'],
+    slots: [{ id: 'belt', name: 'Belt' }, { id: 'neck', name: 'Neck' }],
+    bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'belt' }, { slotId: 'neck' }] })],
+    items: [
+      item('lantern', { slotRule: { mode: 'either', slotIds: ['belt'] } }), item('rope'), item('charm', { slotRule: { mode: 'either', slotIds: ['neck'] } }),
+      item('net'), item('pole'), item('oar', { stackable: false }), item('hook'),
+    ],
+    placements: [
+      place('p-lantern', 'lantern', { kind: 'you' }, { equipped: true }), place('p-rope', 'rope', { kind: 'you' }, { quantity: 2 }),
+      place('m-rope', 'rope', at('mira'), { quantity: 3 }), place('s-charm', 'charm', at('self'), { equipped: true }),
+      place('o-net', 'net', at('odile')), place('v-pole', 'pole', at('vera')), place('f-hook', 'hook', at('ferry')),
+      place('h-oar', 'oar', { kind: 'location', id: 'harbor' }),
+    ],
+    entities: [
+      mira,
+      { ...ODILE, personaOnly: true, traits: traitsOf('odile') },
+      { ...person('self', 50), persona: false, customPersona: true },
+      person('vera', 70),
+      { ...person('ferry', 30), persona: false },
+      { id: 'lookout', name: 'lookout', locations: ['harbor'], knownIn: ['harbor'], openings: [{ id: 'spy', text: 'spy {{ph:flag:world:a}}.', kind: 'action' }],
+        enabledWhen: [{ all: [{ kind: 'trait', id: 'mira-bold', owner: { kind: 'entity', id: 'mira' } }] }] } as Entity,
+    ],
+    ...over,
+  });
+};
+const asVera: PersonaRef = { source: 'world', entityId: 'vera' };
+const asNone: PersonaRef = { source: 'none' };
+
+/** Who holds what: items by holder, the owned traits and the owners that had their start. Ids of items left out. */
+const holdings = (game: Game) => {
+  const { itemInstances, ownedTraits, seededOwnerIds } = game.playStore.snapshot();
+  return {
+    items: itemInstances.map((c) => `${c.where.kind === 'you' ? 'you' : c.where.id}:${c.item.kind === 'item' ? c.item.itemId : ''}x${c.quantity}${c.equipped ? `@${c.equipped.slotId}` : ''}`).sort(),
+    owned: Object.fromEntries(Object.entries(ownedTraits).map(([id, o]) => [id, { chosen: [...o.chosen].sort(), disabled: [...o.disabled ?? []].sort() }])),
+    seeded: [...seededOwnerIds ?? []].sort(),
+    nerve: Object.fromEntries(['mira', 'odile', 'self', 'vera']
+      .filter((id) => id !== (game.playStore.get('personaRef') as { entityId?: string }).entityId).map((id) => [id, game.nerve(id)])),
+  };
+};
+const itemsOn = (game: Game, holder: string) => holdings(game).items.filter((line) => line.startsWith(`${holder}:`));
+const total = (game: Game, itemId: string) => game.playStore.get('itemInstances')
+  .reduce((n, c) => n + (c.item.kind === 'item' && c.item.itemId === itemId ? c.quantity : 0), 0);
+/** Moves one item from the player or the ground to `to`, as the Items panel writes it. */
+const hand = (game: Game, itemId: string, to: ItemInstanceWhere) => game.playStore.set('itemInstances', (list) =>
+  list.map((c) => (c.item.kind === 'item' && c.item.itemId === itemId ? { ...c, where: to, equipped: undefined } : c)));
+
+describe('each persona’s start, on a page-one regenerate', () => {
+  /** A game started as `first`, then switched through `then` and sent. */
+  const played = async (first: PersonaRef, then: readonly PersonaRef[], before: (game: Game) => Promise<unknown> = async () => {}, picks: NewGamePicks = {}, world = startsWorld()) => {
+    const game = gameOn(world);
+    game.start({ persona: { ref: first }, traits: ['steady'], ownedTraits: first === asMira ? { mira: ['mira-bold', 'mira-born'] } : {}, ...picks });
+    await game.render();
+    await before(game);
+    for (const ref of then) await game.playAs(ref);
+    await game.send();
+    return game;
+  };
+  const again = (game: Game, load: boolean, world = startsWorld()) => afterRegenerate(game, load, world);
+
+  const chains: [string, PersonaRef, PersonaRef[]][] = [
+    ['a Persona-Only start', asMira, [asOdile]],
+    ['no persona, with a Custom Persona entity', asNone, [asOdile]],
+    ['two switches', asMira, [asOdile, asVera]],
+    ['a switch back before the send', asMira, [asOdile, asMira]],
+    ['a cast persona that keeps the lantern', asVera, [asOdile]],
+    ['no persona, then two switches', asNone, [asVera, asOdile]],
+  ];
+  describe.each(chains)('%s', (_name, first, then) => {
+    it.each(HOWS)('is as the same game without the regenerate, twice over, %s', async (_case, load) => {
+      const straight = await played(first, then);
+      const expected = holdings(straight);
+      let game = await again(straight, load);
+      await game.send();
+      expect(holdings(game)).toEqual(expected);
+      game = await again(game, load);
+      await game.send();
+      expect(holdings(game)).toEqual(expected);
+      await game.playAs(first);
+      await straight.playAs(first);
+      expect(itemsOn(game, 'you')).toEqual(itemsOn(straight, 'you'));
+      expect(holdings(game).owned).toEqual(holdings(straight).owned);
+    });
+  });
+
+  it.each(HOWS)('keeps a between persona’s own switch of its trait, %s', async (_case, load) => {
+    const straight = await played(asMira, [], async (game) => {
+      await game.playAs(asOdile);
+      await game.toggle('odile-bold', false, 'odile');
+      await game.playAs(asVera);
+    });
+    const expected = holdings(straight);
+    expect(expected.owned.odile.disabled).toEqual(['odile-bold']);
+    const game = await again(straight, load);
+    await game.send();
+    expect(holdings(game)).toEqual(expected);
+  });
+
+  it.each(HOWS)('does not bring back a default removed at setup, after the switch back, %s', async (_case, load) => {
+    const straight = await played(asMira, [asOdile], undefined, { ownedTraits: { mira: ['mira-born'] } });
+    const game = await again(straight, load);
+    await game.send();
+    await game.playAs(asMira);
+    expect(holdings(game).owned.mira?.chosen ?? []).toEqual(['mira-born']);
+    expect(game.nerve('mira')).toBe(41);
+  });
+
+  it.each(HOWS)('sends an item moved from the ground back there, and keeps the lantern where the switch left it, %s', async (_case, load) => {
+    const straight = await played(asMira, [asOdile], async (game) => hand(game, 'oar', { kind: 'you' }));
+    expect(itemsOn(straight, 'mira')).toContain('mira:oarx1');
+    const game = await again(straight, load);
+    expect(itemsOn(game, 'mira')).not.toContain('mira:oarx1');
+    expect(itemsOn(game, 'harbor')).toContain('harbor:oarx1');
+    expect(itemsOn(game, 'mira')).toEqual(itemsOn(straight, 'mira').filter((line) => !line.includes(':oar')));
+    expect(itemsOn(game, 'mira')).toContain('mira:lanternx1@belt');
+    expect(total(game, 'oar')).toBe(1);
+    expect(total(game, 'lantern')).toBe(1);
+  });
+
+  it.each(HOWS)('sends a cast entity’s item and a moved item on a non-persona back, %s', async (_case, load) => {
+    const straight = await played(asMira, [asOdile], async (game) => {
+      hand(game, 'hook', { kind: 'you' });
+      hand(game, 'lantern', { kind: 'entity', id: 'ferry' });
+    });
+    const game = await again(straight, load);
+    expect(itemsOn(game, 'ferry')).toEqual(['ferry:hookx1']);
+    expect(itemsOn(game, 'you')).toContain('you:lanternx1@belt');
+    expect(total(game, 'hook')).toBe(1);
+  });
+
+  it.each(HOWS)('counts a stackable item the world and the persona both give once each, %s', async (_case, load) => {
+    const straight = await played(asMira, [asOdile]);
+    expect(total(straight, 'rope')).toBe(5);
+    const game = await again(straight, load);
+    expect(total(game, 'rope')).toBe(5);
+    expect(itemsOn(game, 'mira')).toContain('mira:ropex5');
+  });
+
+  it.each(HOWS)('leaves a picked-up unit of a start item at its location, %s', async (_case, load) => {
+    const world = startsWorld();
+    world.placements = [...world.placements!, { id: 'h-rope', where: { kind: 'location', id: 'harbor' }, quantity: 1, source: { kind: 'item', itemId: 'rope' } },
+      // Odile's own rope is on the player too, and is not the world's to move.
+      { id: 'o-rope', where: { kind: 'entity', id: 'odile' }, quantity: 1, source: { kind: 'item', itemId: 'rope' } }];
+    const straight = await played(asMira, [asOdile], async (game) => {
+      // The pickup moves the harbor's rope onto the player's stack, as the Items panel writes it.
+      game.playStore.set('itemInstances', (list) => list.flatMap((c) => {
+        if (c.item.kind !== 'item' || c.item.itemId !== 'rope') return [c];
+        return c.where.kind === 'location' ? [] : [{ ...c, quantity: c.quantity + 1 }];
+      }));
+    }, {}, world);
+    expect(itemsOn(straight, 'mira')).toContain('mira:ropex6');
+    const game = await again(straight, load, world);
+    expect(itemsOn(game, 'mira')).toContain('mira:ropex5');
+    expect(itemsOn(game, 'you')).toContain('you:ropex1');
+    expect(itemsOn(game, 'harbor')).toContain('harbor:ropex1');
+    expect(total(game, 'rope')).toBe(7);
+  });
+
+  it.each(HOWS)('settles a used unit from the setup, the persona’s own first, %s', async (_case, load) => {
+    const straight = await played(asMira, [asOdile], async (game) => {
+      // One rope used before the switch, as the Items panel writes it.
+      game.playStore.set('itemInstances', (list) => list.map((c) =>
+        (c.item.kind === 'item' && c.item.itemId === 'rope' ? { ...c, quantity: c.quantity - 1 } : c)));
+    });
+    expect(itemsOn(straight, 'mira')).toContain('mira:ropex4');
+    const game = await again(straight, load);
+    expect(itemsOn(game, 'mira')).toContain('mira:ropex4');
+    expect(itemsOn(game, 'you')).toContain('you:ropex1');
+    expect(total(game, 'rope')).toBe(5);
+  });
+
+  it.each(HOWS)('counts a trait of a persona page one is redrawn without, and gives its start once, %s', async (_case, load) => {
+    await EntityStorageService.storeEntity({ id: WREN.id, name: WREN.name, data: WREN });
+    const straight = gameOn(startsWorld());
+    straight.start({ persona: { ref: asWren, libraryEntity: WREN }, traits: ['steady'] });
+    await sendPageOne(straight);
+    await straight.playAs(asMira);
+    await EntityStorageService.deleteEntity('wren');
+    straight.host.holdPersona(null);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const game = await again(straight, load);
+    expect(game.playStore.get('personaRef')).toEqual(asMira);
+    expect(holdings(game).owned.mira.chosen).toEqual(['mira-bold', 'mira-born']);
+    expect(holdings(game).seeded).toContain('mira');
+    expect(game.nerve('mira')).toBe(46);
+    expect(game.vigor()).toBe(56);
+    expect(game.viewStore.get('playerInput')).toContain('mira.');
+    expect(itemsOn(game, 'you')).toEqual(expect.arrayContaining(['you:lanternx1@belt', 'you:ropex5']));
+    expect(game.playStore.get('logEntries').map((e) => e.text)).toContain('Applied trait: Bold mira');
+    expect(await listedBy(game, 8)).toContain('spy');
+    const once = holdings(game).items;
+    await game.playAs(asOdile);
+    await game.send('I wait.');
+    await game.playAs(asMira);
+    await game.send('I wait more.');
+    expect(holdings(game).items.filter((l) => l.includes(':rope'))).toEqual(once.filter((l) => l.includes(':rope')));
+  });
+
+  it.each([
+    ['a third persona takes over', asVera, ['mira:lanternx1@belt', 'mira:ropex5']],
+    ['the first persona takes over again, and has its start already', asMira, []],
+  ] as const)('keeps one start each when page one’s persona left the world and %s, after a load', async (_case, next, held) => {
+    const straight = await played(asMira, [asOdile]);
+    await straight.playAs(next);
+    const gone = startsWorld();
+    gone.entities = gone.entities!.filter((e) => e.id !== 'odile');
+    const game = await again(straight, true, gone);
+    expect(game.playStore.get('personaRef')).toEqual(next);
+    expect(itemsOn(game, 'mira')).toEqual(held);
+    expect(total(game, 'rope')).toBe(5);
+    expect(total(game, 'lantern')).toBe(1);
+  });
+
+  it.each(HOWS)('wears what the switch left worn, when a persona’s item shares a slot with the world’s, %s', async (_case, load) => {
+    const world = startsWorld();
+    world.items = world.items!.map((i) => (i.id === 'net' ? { ...i, slotRule: { mode: 'either' as const, slotIds: ['belt'] } } : i));
+    world.placements = world.placements!.map((p) => (p.id === 'o-net' ? { ...p, equipped: true } : p));
+    const straight = await played(asMira, [asOdile], undefined, {}, world);
+    expect(holdings(straight).items).toEqual(expect.arrayContaining(['mira:lanternx1@belt', 'you:netx1@belt']));
+    const expected = holdings(straight).items;
+    const game = await again(straight, load, world);
+    expect(holdings(game).items).toEqual(expected);
+  });
+
+  it.each(HOWS)('moves a switched-away persona’s stats with the items the setup leaves it, %s', async (_case, load) => {
+    const world = startsWorld();
+    world.items = world.items!.map((i) => (i.id === 'oar' ? { ...i, modifiers: moves('nerve', 7).map((row) => ({ ...row, when: 'owned' as const })) } : i));
+    const straight = await played(asMira, [asOdile], async (game) => {
+      await game.host.rendered();
+      hand(game, 'oar', { kind: 'you' });
+    }, {}, world);
+    // The settle of the send gives the oar's holder its row.
+    expect(straight.nerve('mira')).toBe(46 + 7);
+    const game = await again(straight, load, world);
+    expect(game.nerve('mira')).toBe(46);
+  });
+
+  it.each(HOWS)('keeps a switched-away persona’s trait a gate holds off, %s', async (_case, load) => {
+    const world = startsWorld();
+    world.entities = world.entities!.map((e) => (e.id === 'mira'
+      ? { ...e, traits: e.traits!.map((t) => (t.id === 'mira-bold' ? { ...t, requires: [{ all: [{ kind: 'time' as const, dayparts: ['morning' as const] }] }] } : t)) }
+      : e));
+    const straight = await played(asMira, [asOdile], (game) => game.setClock(14), {}, world);
+    const expected = straight.playStore.get('cascadeOffTraitIds').owners?.mira;
+    expect(expected).toEqual(['mira-bold']);
+    const game = await again(straight, load, world);
+    expect(game.playStore.get('cascadeOffTraitIds').owners?.mira).toEqual(expected);
+    expect(game.nerve('mira')).toBe(straight.nerve('mira'));
+  });
+
+  it.each(HOWS)('leaves the Custom Persona’s item on the library persona the switch left it with, %s', async (_case, load) => {
+    const straight = gameOn(startsWorld());
+    straight.start({ persona: { ref: asWren, libraryEntity: WREN }, traits: ['steady'] });
+    await straight.render();
+    await straight.playAs(asOdile);
+    await straight.send();
+    const expected = holdings(straight).items;
+    expect(expected).toContain('wren:charmx1@neck');
+    const game = await again(straight, load);
+    expect(holdings(game).items).toEqual(expected);
+  });
+
+  it('counts it the same for a world persona that left the world, after a load', async () => {
+    const straight = gameOn(startsWorld());
+    straight.start({ persona: { ref: asVera }, traits: ['steady'] });
+    await sendPageOne(straight);
+    await straight.playAs(asMira);
+    const gone = startsWorld();
+    gone.entities = gone.entities!.filter((e) => e.id !== 'vera');
+    const game = await again(straight, true, gone);
+    expect(game.playStore.get('personaRef')).toEqual(asMira);
+    expect(holdings(game).owned.mira.chosen).toEqual(['mira-bold', 'mira-born']);
+    expect(holdings(game).seeded).toContain('mira');
+    expect(total(game, 'rope')).toBe(5);
   });
 });

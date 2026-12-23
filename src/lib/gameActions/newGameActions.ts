@@ -19,6 +19,7 @@ import { activeOwnedTraitIds, ownerPins, playedEntityId } from '@/lib/ownedTrait
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import type { PersonaPick } from '@/lib/persona';
 import { openingSeededOwners } from '@/lib/personaHandOver';
+import { firstDefaults, keptPersonaSlices, newlyPlayed, seatPersonaStarts, type PlayedBefore } from '@/lib/personaStarts';
 import { appendLogEntry } from '@/lib/playLog';
 import { pinBlueprintsFrom } from '@/lib/playPins';
 import { gateCastOf, inPlayGateOf, traitEntitiesOf, type PlayReads } from '@/lib/playReads';
@@ -112,13 +113,16 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
 
   const foldOf = (
     picks: StartPicks, newId: () => string, drawn?: Pick<DrawnOpening, 'opening' | 'ownerId' | 'locationId'>,
-    switches?: readonly PlayerSwitch[],
-  ): OpeningFold => openingFold(
-    play.read().gameData.getWorldData(),
-    { traits: picks.traits, owned: picks.ownedTraits, options: picks.options },
-    { ...(picks.persona ?? noPersona), characters: picks.characters },
-    newId, drawn?.opening, drawn && drawnOpeningKey(drawn), switches,
-  );
+    switches?: readonly PlayerSwitch[], playedBefore?: PlayedBefore | null,
+  ): OpeningFold => {
+    const world = play.read().gameData.getWorldData();
+    const persona = { ...(picks.persona ?? noPersona), characters: picks.characters };
+    return openingFold(
+      world, { traits: picks.traits, owned: picks.ownedTraits, options: picks.options }, persona,
+      newId, drawn?.opening, drawn && drawnOpeningKey(drawn), switches,
+      playedBefore ? (instances, mint) => seatPersonaStarts(instances, playedBefore, { ...world, optionValues: picks.options }, persona.ref, mint) : undefined,
+    );
+  };
 
   /** `authored` as the location play stands in, its names resolved under `at`. */
   const placeOf = (authored: GameLocation, at: PlayReads): StartPlace => {
@@ -180,7 +184,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
    */
   const startsUnder = (
     picks: StartPicks, at: PlayReads, ids: ReturnType<typeof idLog>, first: OpeningFold, place: StartPlace | null, seed: string,
-    switches?: readonly PlayerSwitch[],
+    switches?: readonly PlayerSwitch[], playedBefore?: PlayedBefore | null,
   ) => {
     const { gameData } = play.read();
     const { playEntities, worldOverview: overview } = gameData;
@@ -192,7 +196,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const { resolveOpening } = at.resolvers();
 
     return startsByRead(overview, conditioned, (row, isDefault) => {
-      const fold = isDefault ? first : foldOf(picks, ids.replay(), row, switches);
+      const fold = isDefault ? first : foldOf(picks, ids.replay(), row, switches, playedBefore);
       const off = switchedOff(source, personaRef, fold.gate);
       const now = startMinute(row?.opening, overview);
       /** The cast's places with the player at `playerAt`. Every authored entity is placed; Routine gates read the fold. */
@@ -348,7 +352,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const drawn = resolved ? { opening: resolved.opening, ownerId: resolved.key.ownerId, locationId: resolved.key.locationId } : undefined;
     return playerSwitches(
       { ...before, traits: before.globalTraits },
-      foldOf(picks, ids.replay(), drawn).traitState,
+      foldOf(picks, ids.replay(), drawn, undefined, before).traitState,
     );
   };
 
@@ -365,17 +369,20 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     });
     const at = readsAsStarted(persona.libraryEntity ?? null, setupPicks.characters);
     const ids = idLog(replayIds(setup.mintedIds));
-    let first = foldOf(setupPicks, ids.newId);
-    const defaults = before ? heldDefaults(before, setup.ownedTraits, first.state.ownerTraits.world) : {};
+    let first = foldOf(setupPicks, ids.newId, undefined, undefined, before);
+    const fresh = before ? newlyPlayed(before, gameData.playEntities, persona.ref) : [];
+    const defaults = before
+      ? { ...firstDefaults(before, fresh, first.gate), ...heldDefaults(before, setup.ownedTraits, first.state.ownerTraits.world) }
+      : {};
     const picks = { ...setupPicks, ownedTraits: { ...setup.ownedTraits, ...defaults } };
-    if (Object.keys(defaults).length) first = foldOf(picks, ids.replay());
+    if (Object.keys(defaults).length) first = foldOf(picks, ids.replay(), undefined, undefined, before);
     const switches = before ? switchesBefore(picks, ids, before) : [];
-    if (switches.length) first = foldOf(picks, ids.replay(), undefined, switches);
+    if (switches.length) first = foldOf(picks, ids.replay(), undefined, switches, before);
     const startId = source.playerStartLocationId;
     const authored = locations.find((l) => l.id === startId);
     const place = authored ? placeOf(authored, at) : null;
     const picked = place ? picks.characters : [];
-    const startUnder = startsUnder(picks, at, ids, first, place, playStore.get('playthroughSeed') ?? '', switches);
+    const startUnder = startsUnder(picks, at, ids, first, place, playStore.get('playthroughSeed') ?? '', switches, before);
     const { persona: resolved, cast, customPersona, pool } = poolOf(persona, startId, picked, startUnder);
     const drawing = (drawn: DrawnOpening) => {
       const { fold, placedFor, written } = startUnder(drawn);
@@ -387,7 +394,12 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
           owner: openingOwner(drawn.ownerId, [...cast, ...picked], resolved, customPersona),
         }),
         write: () => {
-          writeOpeningSlices(playStore, openingSlices(fold));
+          if (!before) writeOpeningSlices(playStore, openingSlices(fold));
+          else {
+            const kept = keptPersonaSlices(openingSlices(fold), before, gameData.playEntities, persona.ref);
+            writeOpeningSlices(playStore, { ...openingSlices(fold), ...kept });
+            if (fresh.length) playStore.set('seededOwnerIds', [...before.seededOwnerIds ?? [], ...fresh]);
+          }
           // Placed from nothing, with the player where they are now. The player's Hides stay.
           const book = placedFor(source.currentLocation?.id ?? startId);
           playStore.set('entityPositions', book.positions);
