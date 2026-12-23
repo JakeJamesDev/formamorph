@@ -239,7 +239,7 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 
 ### Lore
 
-**Advanced.** **Semantic Lore** activates [dictionary](World-Editor-Dictionary) entries by meaning, not only by keyword. Keyword activation doesn't change.
+**Advanced.** **Semantic Lore**, on by default, activates [dictionary](World-Editor-Dictionary) entries by meaning as well as by keyword.
 
 ### Characters
 

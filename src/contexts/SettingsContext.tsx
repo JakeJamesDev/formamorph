@@ -5,7 +5,7 @@ import { readHostedDevice, writeHostedDevice } from '@/lib/hostedAi/hostedAllowa
 import { isHostedChatUrl } from '@/lib/hostedAi/hostedUrls';
 import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
 import { EXPERIMENTAL_PROMPT_VALUES } from '../components/game/ExperimentalPrompts';
-import { DEFAULT_LIMIT_MEMORIES, DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_AUTO_BACKUPS_KEPT, clampAutoBackupsKept, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
+import { DEFAULT_LIMIT_MEMORIES, DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, DEFAULT_SEMANTIC_LORE, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_AUTO_BACKUPS_KEPT, clampAutoBackupsKept, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
 import { isDesktop, setDesktopComfyEndpoint } from '../lib/imageGen/desktop';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
@@ -368,7 +368,8 @@ function migrateDisabledPrompts() {
 }
 
 /** Gives the current memory defaults once to an install that stored 3.12.0's: no limit, 12 and all newest. A number the
- *  player changed stays. Where Semantic Memory worked, 3.12.0 took all three from it, so they are the player's. */
+ *  player changed stays. Where Semantic Memory worked, 3.12.0 took all three from it, so they are the player's.
+ *  Semantic Lore turns on once for every install, since a stored off can be the old default or a choice. */
 function migrateMemoryDefaults() {
   const MARK = `${APP_ID}_memoryDefaultsMigrated`;
   if (localStorage.getItem(MARK)) return;
@@ -379,6 +380,7 @@ function migrateMemoryDefaults() {
       if (Number(localStorage.getItem(`${APP_ID}_memoryPriority`)) === 0) localStorage.removeItem(`${APP_ID}_memoryPriority`);
     }
   }
+  localStorage.removeItem(`${APP_ID}_semanticLore`);
   localStorage.setItem(MARK, '1');
 }
 
@@ -388,7 +390,7 @@ function useProvideSettings() {
     migrateDisabledPrompts(); // runs before the prompt/flag state below seeds from localStorage
     migratePromptTuning(); // folds legacy global tuning onto user presets before presetStore seeds
     migrateEngineToPreset(); // turns the desktop engine checkbox into a preset selection, before the store seeds
-    migrateMemoryDefaults(); // runs before the memory settings seed
+    migrateMemoryDefaults(); // runs before the memory and lore settings seed
     migrated.current = true;
   }
 
@@ -479,10 +481,10 @@ function useProvideSettings() {
   const [limitMemories, setLimitMemories] = usePersistentState<boolean>(`${APP_ID}_limitMemories`, olderMemory.limited, boolCodec);
   const [memoryLimit, setMemoryLimit] = usePersistentState<number>(`${APP_ID}_memoryLimit`, olderMemory.limit, memoryLimitCodec);
   const [memoryPriority, setMemoryPriority] = usePersistentState<number>(`${APP_ID}_memoryPriority`, olderMemory.priority, shareCodec);
-  // EXPERIMENTAL semantic lore: dictionary entries also activate on meaning-similarity to the player's
+  // Semantic lore: dictionary entries also activate on meaning-similarity to the player's
   // action (additive over keyword matching, never replacing it). Uses the local embedding model, and is
-  // independent of memoryDigests — lore has no digest dependency. Default off.
-  const [semanticLore, setSemanticLore] = usePersistentState<boolean>(`${APP_ID}_semanticLore`, false, boolCodec);
+  // independent of memoryDigests — lore has no digest dependency.
+  const [semanticLore, setSemanticLore] = usePersistentState<boolean>(`${APP_ID}_semanticLore`, DEFAULT_SEMANTIC_LORE, boolCodec);
   // Scene Recall: when the action returns to an old scene, that turn's full narration rides back as a framed
   // remembered-scene exchange (near-duplicate and temporal-framing guards). Requires
   // memoryDigests and the embedding model. Default off.

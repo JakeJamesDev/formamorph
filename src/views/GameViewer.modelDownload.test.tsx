@@ -58,6 +58,7 @@ const fail = (message: string) => act(async () => device.fail(message));
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('FORMAMORPH_memoryDefaultsMigrated', '1');
   localStorage.setItem('FORMAMORPH_semanticLore', 'true');
   device = stubEmbeddingDevice();
 });

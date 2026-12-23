@@ -201,7 +201,7 @@ describe('the narration request without Scene Recall', () => {
   });
 
   it('holds no memory and no scene with Memory Summaries off, and play leaves the model alone', async () => {
-    store({ sceneRecall: 'true', memoryDigests: 'false' });
+    store({ sceneRecall: 'true', memoryDigests: 'false', memoryDefaultsMigrated: '1', semanticLore: 'false' });
     expect(await play({ indexed: false })).toMatchObject({ scenes: [], memories: [] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();
@@ -210,7 +210,7 @@ describe('the narration request without Scene Recall', () => {
 
 describe('Limit Memories and Memory Priority', () => {
   it('send the opening and the newest of the rest at Newest, with no model', async () => {
-    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0' });
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0', memoryDefaultsMigrated: '1', semanticLore: 'false' });
     expect(await play({ indexed: false })).toMatchObject({ memories: [1, ...OLDER.slice(-4)] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();

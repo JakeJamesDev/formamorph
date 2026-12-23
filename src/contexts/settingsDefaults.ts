@@ -349,6 +349,8 @@ export const clampMemoryLimit = (count: number) => Math.max(MIN_MEMORY_LIMIT, co
 // The share of the memories that goes to the ones most relevant to the action. 0 is all newest. Above 0, the game
 // downloads the embedding model when a story opens.
 export const DEFAULT_MEMORY_PRIORITY = 0.5;
+// Whether dictionary entries also activate by meaning. Uses the same model.
+export const DEFAULT_SEMANTIC_LORE = true;
 // How many entries of its own diary a character's motivation request carries.
 export const DEFAULT_DIARY_ENTRY_LIMIT = 5;
 export const MIN_DIARY_ENTRY_LIMIT = 1;

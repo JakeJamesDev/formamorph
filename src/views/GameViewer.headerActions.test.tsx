@@ -38,7 +38,9 @@ const openMenuItems = async () => {
 beforeEach(() => {
   device.mobile = false;
   // No setting uses the on-device model, so no download adds a row to the menu.
+  localStorage.setItem('FORMAMORPH_memoryDefaultsMigrated', '1');
   localStorage.setItem('FORMAMORPH_memoryPriority', '0');
+  localStorage.setItem('FORMAMORPH_semanticLore', 'false');
 });
 afterEach(() => {
   AuthService.token = null;

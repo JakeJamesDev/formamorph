@@ -32,7 +32,7 @@ function Settings() {
 
 /** Opens the section over these stored settings. Memory Priority starts at Newest, so that no setting uses the model. */
 function mount(stored: Record<string, string | boolean | number> = {}) {
-  for (const [key, value] of Object.entries({ memoryPriority: 0, memoryLimit: 20, ...stored })) localStorage.setItem(`FORMAMORPH_${key}`, String(value));
+  for (const [key, value] of Object.entries({ memoryDefaultsMigrated: 1, semanticLore: false, memoryPriority: 0, memoryLimit: 20, ...stored })) localStorage.setItem(`FORMAMORPH_${key}`, String(value));
   render(<ThemeProvider><SettingsProvider><Settings /></SettingsProvider></ThemeProvider>);
 }
 

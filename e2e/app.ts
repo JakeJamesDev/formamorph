@@ -25,6 +25,10 @@ const BASE_SEED: Record<string, string> = {
   FORMAMORPH_endpointUrl: 'http://127.0.0.1:9/v1/chat/completions',
   FORMAMORPH_apiToken: 'e2e',
   FORMAMORPH_modelName: 'e2e-model',
+  // No setting uses the on-device model, so opening a game downloads nothing. A spec about it turns one on.
+  FORMAMORPH_memoryDefaultsMigrated: '1',
+  FORMAMORPH_memoryPriority: '0',
+  FORMAMORPH_semanticLore: 'false',
   // Every tutorial pre-dismissed, read from the registry so a new one can't start covering a control.
   // A spec that wants one back clears it through `openApp`'s `extra`.
   'formamorph.tutorialsSeen': JSON.stringify(TUTORIALS.map((t) => t.id)),

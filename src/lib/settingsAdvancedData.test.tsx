@@ -30,7 +30,7 @@ describe('settingsUseAdvancedValues', () => {
     ['time in memory on', { timeContext: true }],
     ['the measured clock on', { aiClock: true }],
     ['a different time per turn', { fixedTurnHours: 0 }],
-    ['semantic lore on', { semanticLore: true }],
+    ['semantic lore off', { semanticLore: false }],
     ['character descriptions on', { describeCharacters: true }],
     ['diaries on', { characterDiaries: true }],
     ['no limit on the diary entries', { limitDiaryEntries: false }],

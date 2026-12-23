@@ -465,6 +465,18 @@ describe('Output section', () => {
   });
 
   it.each([
+    ['a new install', {}, 'true'],
+    ["3.12.0's stored off", { semanticLore: 'false' }, 'true'],
+    ['Semantic Memory on and lore off', { semanticMemory: 'true', memoryDigests: 'true', semanticLore: 'false' }, 'true'],
+    ['an off chosen after the one-time change', { memoryDefaultsMigrated: '1', semanticLore: 'false' }, 'false'],
+  ])('starts %s: %o at Semantic Lore %s', (_, old, lore) => {
+    Object.entries(old).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+    mount('output');
+    expect(screen.getByRole('checkbox', { name: 'Semantic Lore' })).toHaveAttribute('aria-checked', lore);
+    expect(localStorage.getItem('FORMAMORPH_semanticLore')).toBe(lore);
+  });
+
+  it.each([
     [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'true' }, 'true'],
     [{ semanticRehydration: 'true', semanticMemory: 'false', memoryDigests: 'true' }, 'false'],
     [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'false' }, 'false'],
