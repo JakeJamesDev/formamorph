@@ -59,12 +59,13 @@ const kindOf = (system: string) => {
   if (system.includes('location router')) return 'router';
   if (system.includes('inventory keeper')) return 'inventory';
   if (system.includes('skill spotter')) return 'skillUses';
+  if (system.includes('stat picker')) return 'statPick';
   if (system.includes('stat tracker')) return 'stats';
   if (system.includes('recording what one turn of an interactive story changed')) return 'summary';
   return 'narration';
 };
 const REPLIES: Record<string, string> = {
-  choices: '1. Walk on\n2. Wait', entityMoves: '{}', router: 'NONE', inventory: '{"operations": []}', stats: '{}', skillUses: '{"uses": []}',
+  choices: '1. Walk on\n2. Wait', entityMoves: '{}', router: 'NONE', inventory: '{"operations": []}', stats: '{}', statPick: '', skillUses: '{"uses": []}',
   summary: 'The ferry bell rang.', narration: 'The ferry bell rings twice.',
 };
 

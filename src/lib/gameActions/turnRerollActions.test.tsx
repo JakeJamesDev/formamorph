@@ -6,6 +6,7 @@ import { buildStateSnapshot } from '@/lib/saveCodec';
 import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
+import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { strength } from '@/test/scriptLandingFixture';
 import { committedTurn, hanging, setupTurnActions as setup } from '@/test/turnActionsFixture';
 import type { ChatMessage, Entity, GameState, PersonaRef } from '@/types';
@@ -254,6 +255,30 @@ describe('regenerate stats', () => {
     expect(t.effects.filter((e) => e.startsWith('autosave'))).toEqual(['autosave:2']);
     expect(t.run.rerollDraft.current).toBeNull();
     expect(t.run.reroll.current).toBeNull();
+  });
+
+  it('re-asks the player\'s stats as text when the pick names only an entity\'s and the endpoint refuses the schema', async () => {
+    const vigor = { ...strength(2), id: 'vigor', name: 'Vigor' };
+    const bram = { id: 'bram', name: 'Bram', locations: ['harbor'], stats: [vigor] } as unknown as Entity;
+    const answers = [
+      () => new Response('{"error":{"message":"bad request"}}', { status: 400 }),
+      () => sseResponse(sseReply('Strength: +3')),
+    ];
+    const t = setup({
+      history: pagesOf('t0', 't1'), stats: [strength(6)], entities: [bram],
+      reply: { statPick: () => sseResponse(sseReply('{"stats":["Bram/Vigor"]}')), stats: () => answers.shift()!() },
+    });
+    t.playStore.set('entityStats', { bram: [vigor] });
+    // Bram took part in the turn, so the re-roll asks about Bram's stats.
+    t.playStore.set('fullMessageHistory', t.playStore.get('fullMessageHistory').map((message, i, all) => (i === all.length - 1
+      ? { ...message, content: JSON.stringify({ ...JSON.parse(message.content as string) as object, entities: ['Bram'] }) } : message)));
+    t.playStore.set('gameStates', [snapshotNow(t, { globalStats: [strength(4)] }), snapshotNow(t)]);
+    t.actions.handleRegenerateStats();
+    await settled(t);
+
+    const asked = t.sent.filter((s) => s.kind === 'stats').map((s) => JSON.parse(s.body) as { response_format?: { json_schema: { schema: { required: string[] } } } });
+    expect(asked.map((body) => body.response_format?.json_schema.schema.required)).toEqual([['Bram'], undefined]);
+    expect(strengthNow(t)).toBe(7);
   });
 
   it('leaves the turn as it was on a Stop and snapshots nothing', async () => {

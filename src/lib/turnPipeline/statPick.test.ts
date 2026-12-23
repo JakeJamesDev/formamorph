@@ -4,7 +4,8 @@ import { runTurn, type TurnRequestAdapter } from './turnRunner';
 import { readStatPick, statsAfterPick } from './turnPasses';
 import { testInput, TEST_PROMPTS } from './turnTestInputs';
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassRequest, type TurnSettings } from './turnPlan';
-import { createStatRequest, keyedScene, statAddress, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
+import { createStatRequest, keyedScene, readStatResponse, statAddress, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
+import { SchemaRefused, withTextFallback } from '@/lib/aiRequest/responseSchema';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { ownerStatParts } from '@/lib/statContext';
 import { testScene } from '@/lib/storyPlanning/testScene';
@@ -168,6 +169,42 @@ describe('the stat request after a pick across owners', () => {
     expect(request.systemPrompt).toContain('Physical condition.');
     expect(request.systemPrompt).toContain('Wren mood.');
     for (const unpicked of ['Coins carried.', 'Dunn mood.', 'Mira mood.']) expect(request.systemPrompt).not.toContain(unpicked);
+  });
+
+  /** The endpoint refuses the stat schema, and answers the text fallback with `answer`. */
+  const refused = async (request: TurnPassRequest, answer: string) => {
+    const sent: TurnPassRequest[] = [];
+    const refusals: string[] = [];
+    const raw = await withTextFallback<TurnPassRequest>(request, async (args) => {
+      sent.push(args);
+      if (args.responseSchema) throw new SchemaRefused({ url: 'http://endpoint', model: 'm' }, new Error('400'));
+      return answer;
+    }, (target) => refusals.push(target.model));
+    return { retry: sent[1], refusals, response: readStatResponse(raw, request.statRequest!) };
+  };
+
+  it.each([true, false])('falls back to the full text pass when it picks only entity stats and the schema is refused (concurrent %s)', async (concurrent) => {
+    const request = await runAcross([`${wren.name}/Mood`], concurrent);
+    expect(request.statRequest?.targets.map((target) => target.ownerId)).toEqual(['wren']);
+    const { retry, refusals, response } = await refused(request, 'Health: -5\nGold: +3');
+    for (const reading of ['Physical condition.', 'Coins carried.', 'Mira mood.']) expect(retry.systemPrompt).toContain(reading);
+    expect(response.updates.map(({ ownerId, id, value }) => [ownerId, id, value])).toEqual([[null, 'health', -5], [null, 'gold', 3]]);
+    expect(response.requestId).toBe(request.statRequest?.id);
+    // The endpoint is remembered, so later turns go straight to the text pass.
+    expect(refusals).toEqual(['m']);
+  });
+
+  it('keeps the fallback to the picked stats when one of them is the player\'s', async () => {
+    const { retry } = await refused(await runAcross(['Global Stats/Health', `${wren.name}/Mood`], true), '');
+    expect(retry.systemPrompt).toContain('Physical condition.');
+    expect(retry.systemPrompt).not.toContain('Coins carried.');
+  });
+
+  it('still reads a schema reply to an entity pick, and never gives the player a line that may be the entity\'s', async () => {
+    const { statRequest } = await runAcross([`${wren.name}/Mood`], true);
+    const read = (raw: string) => readStatResponse(raw, statRequest!).updates.map(({ ownerId, value }) => [ownerId, value]);
+    expect(read(JSON.stringify({ [wren.name]: { Mood: -4, 'Mood max': 0 } }))).toEqual([['wren', -4]]);
+    expect(read('Mood: -4')).toEqual([]);
   });
 
   it('keeps the full readings when the pick cannot be read', async () => {

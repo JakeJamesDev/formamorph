@@ -50,6 +50,8 @@ export interface StatRequestSnapshot {
   textPass?: boolean;
   /** The request holds only the stats a Stat Pick named, so its readings leave every other owned stat out. */
   picked?: boolean;
+  /** The full request the text fallback asks about, where the picked stats are all entities' and the text pass skips those. */
+  textRequest?: StatRequestSnapshot;
 }
 
 /** An entity whose stats join the global stats in one request. */
@@ -269,10 +271,13 @@ export function readStatResponse(raw: string, snapshot: StatRequestSnapshot): St
   if (reply === null) return { requestId: snapshot.id, updates: [], diagnostics: [{ name: raw.trim(), reason: 'invalid' }] };
   const updates = new Map<string, ResolvedStatUpdate>();
   // A refused schema, or a server that ignored one, leaves the text pass's lines; an empty reply is one too.
+  const asked = snapshot.textRequest ?? snapshot;
   const diagnostics: StatUpdateDiagnostic[] = [
-    { name: '', reason: 'textPass' }, ...snapshot.entityKeys.map((name) => ({ name, reason: 'skipped' as const })),
+    { name: '', reason: 'textPass' }, ...asked.entityKeys.map((name) => ({ name, reason: 'skipped' as const })),
   ];
-  const targets = textPassTargets(snapshot);
+  const targets = textPassTargets(asked);
+  // A server that ignored the schema answers about the picked entity stats, so a name they share is nobody's.
+  const pickedNames = new Set(snapshot.textRequest && snapshot.targets.flatMap((target) => [target.key, target.plainName].map(nameKey)));
   for (const line of raw.split('\n').filter((text) => text.trim())) {
     const plain = stripMarkdown(line);
     const separator = plain.lastIndexOf(':');
@@ -292,7 +297,7 @@ export function readStatResponse(raw: string, snapshot: StatRequestSnapshot): St
     if (!matches.length && symbolKey(name)) {
       matches = targets.filter((target) => symbolKey(target.plainName) === symbolKey(name));
     }
-    if (matches.length !== 1) {
+    if (matches.length !== 1 || pickedNames.has(nameKey(name))) {
       diagnostics.push({ name, reason: matches.length ? 'ambiguous' : 'unknown' });
       continue;
     }

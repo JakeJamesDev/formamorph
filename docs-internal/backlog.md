@@ -15,7 +15,6 @@ One line per gap:
 ### Fix next: lost progress, wrong results or privacy
 
 - 2026-12-23 · skills · spec, Turn Pipeline (stat re-roll) · After a persona switch, a stat re-roll replays the turn's story uses on the new persona, which pays the cost and takes the cooldown. After Use item effects resolve the player the same way (`src/lib/inventory/settle.ts`), so fix both together.
-- 2026-12-16 · stat-pick · Q5 (fails open) · When an endpoint takes the pick's schema but refuses the stat schema and the pick names only entity stats, the narrowed stat request carries no text fallback, so that turn's stat pass is lost.
 - 2026-12-16 · running-turn · R10 · A thrown derivation failure ends the Running Turn as dropped, not discarded, so stats the before box moved stay; the same as before the record.
 - 2026-12-22 · opening-setup · an item from a location goes back there on a page-one regenerate · When an in-between persona picks up an item that the start also gives another persona, a page-one regenerate can move one unit to the wrong persona. The count stays right, and the state cannot tell the units apart.
 - 2026-12-22 · opening-setup · the cue judges a loaded save · Between a page-one regenerate and its send, the kept state describes the old row, so a save made then could show the wrong Regenerate cue (inferred from the code, not reproduced).

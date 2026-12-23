@@ -145,4 +145,4 @@ The pick costs one extra serial call before the stat pass, about 2.6 s median on
 
 - Tokens per turn count every call, the pick included. Paired exact, picked − full: cloud bundled −5.3 [−9.3, −1.4], 31B bundled +2.4 [−0.1, +4.9].
 - Cloud losses are mostly entity stats the pick never names (Bram Vigor, Odette Stock, Wick Trust). Landed per Q10.
-- On the turn an endpoint first refuses the schema, the stat pass's text fallback goes out narrowed. Later turns take the text pass with no pick (Q7).
+- On the turn an endpoint first refuses the schema, the stat pass's text fallback goes out narrowed. When the pick names only entity stats, which the text pass skips, the fallback is the full text pass instead (Q5). Later turns take the text pass with no pick (Q7).

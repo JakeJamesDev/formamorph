@@ -941,9 +941,7 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
   // Entities join once the narration names who is present, and the text pass skips them. An empty pick sends none.
   isReady: (material) => statRequestReady(material.statRequest) && material.statPick?.length !== 0,
   buildRequest: (input, turn) => {
-    // A pick narrows the request to the stats it named.
-    const material = turn.statPick?.length && turn.pickedStatRequest ? { ...turn, ...turn.pickedStatRequest(turn.statPick) } : turn;
-    return statUpdatesRequest(
+    const requestOver = (material: TurnMaterial) => statUpdatesRequest(
       { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
       { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
       {
@@ -951,6 +949,13 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
         ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
       },
     );
+    if (!turn.statPick?.length || !turn.pickedStatRequest) return requestOver(turn);
+    // A pick narrows the request to the stats it named.
+    const picked = requestOver({ ...turn, ...turn.pickedStatRequest(turn.statPick) });
+    if (picked.textFallback || !picked.statRequest) return picked;
+    // The text pass skips entity stats, so a pick of only those falls back to the full text pass.
+    const { textFallback } = requestOver(turn);
+    return textFallback ? { ...picked, statRequest: { ...picked.statRequest, textRequest: turn.statRequest }, textFallback } : picked;
   },
   parseResponse: (raw) => parseStatUpdates(raw),
 };
