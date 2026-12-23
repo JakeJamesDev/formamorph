@@ -15,6 +15,13 @@ export function money(micros: number | null): string {
 
 export const whole = (value: number | null): string => (value === null ? NO_VALUE : formatNumber(Math.round(value)));
 
+/** A mean count: whole from 10 up, else to one place. A small mean never rounds down to a false zero. */
+export function average(value: number | null): string {
+  if (value === null) return NO_VALUE;
+  if (value >= 10) return whole(value);
+  return value > 0 && value < 0.05 ? '<0.1' : formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
 /** A whole percent. A small share never rounds down to a false zero. */
 export function percent(share: number | null): string {
   if (share === null) return NO_VALUE;

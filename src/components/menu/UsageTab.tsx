@@ -9,24 +9,25 @@ import { CollapsingToggleGroup } from "@/components/ui/collapsing-toggle-group";
 import { Tabs } from "@/components/ui/tabs";
 import { Hint, Meta } from "@/components/ui/typography";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { SMALL_SHARE, useSmallRowFold } from "@/lib/useSmallRowFold";
 import { compareSemver } from "@/lib/updates/semver";
 import { useDevRoute } from "@/lib/devRouter";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { useTierName } from "@/lib/tierNames";
 import {
-  FUNNEL_COLUMN_LABELS, NO_VALUE, axisTop, clientLabel, dayLabel, daysCsv, endingLabel, failureLabel, funnelCellLabel, funnelRows,
+  FUNNEL_COLUMN_LABELS, NO_VALUE, average, axisTop, clientLabel, dayLabel, daysCsv, endingLabel, failureLabel, funnelCellLabel, funnelRows,
   instantLabel, languageLabel, money, percent, platformLabel, promptTypeLabel, promptTypesCsv, refusalLabel, seconds, share, whole,
 } from "@/lib/usageReport";
 import type { FunnelRow } from "@/lib/usageReport";
 import { FUNNEL_STAGES } from "@/lib/funnel";
 import HostedAiAdminService, {
-  type HostedActiveFigures, type HostedAiAdminApi, type HostedInstallBuild, type HostedInstallMonth, type HostedLanguageCount,
-  type HostedPromptTypeUsage, type HostedUsageDay, type HostedUsageReport,
+  type HostedActiveFigures, type HostedAiAdminApi, type HostedPromptTypeUsage, type HostedRangeBuild,
+  type HostedRangeLanguage, type HostedUsageDay, type HostedUsageReport,
 } from "@/services/HostedAiAdminService";
 
 // scroll-guard: allow horizontal: wide tables scroll sideways inside the panel's vertical ScrollArea
 
-type UsageApi = Pick<HostedAiAdminApi, 'fetchUsageReport' | 'fetchInstallMonths'>;
+type UsageApi = Pick<HostedAiAdminApi, 'fetchUsageReport'>;
 
 const RANGES = [
   { value: '7', label: '7 Days' },
@@ -35,6 +36,8 @@ const RANGES = [
 ] as const;
 type Range = (typeof RANGES)[number]['value'];
 
+/** Ranked lists side by side, as many as fit. */
+const LIST_GRID = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] content-start gap-8';
 const CHART_HEIGHT = 120;
 const CHART_FILL = 'bg-primary';
 /** A day still in progress is drawn faint, so a low bar does not read as a drop. */
@@ -58,6 +61,15 @@ export function Tile({ label, value, meta }: { label: string; value: string; met
       <Meta as="div">{label}</Meta>
       <div className="text-display font-semibold tabular-nums">{value}</div>
       <Meta as="div">{meta}</Meta>
+    </div>
+  );
+}
+
+/** A section's headline figures, four or six across on a wide panel. */
+function Tiles({ label, count, children }: { label: string; count: 4 | 6; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className={`grid grid-cols-2 gap-2 ${count === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3 min-[1000px]:grid-cols-6'}`}>
+      {children}
     </div>
   );
 }
@@ -120,16 +132,24 @@ export function DayChart<Day extends { day: string }>({ days, partialDay, valueO
   );
 }
 
+interface RankedRow { label: string; amount: number; value: string }
+
 /** One bar per row on a shared baseline, longest first as the caller orders them. */
-function RankedBars({ rows, empty, wideLabels = false }: { rows: readonly { label: string; amount: number; value: string }[]; empty: string; wideLabels?: boolean }) {
-  const columns = wideLabels ? 'grid-cols-[11.5rem_minmax(0,1fr)_auto]' : 'grid-cols-[8.5rem_minmax(0,1fr)_auto]';
+function RankedBars({ rows, rest, empty }: {
+  rows: readonly RankedRow[];
+  /** The rows folded out of the list, as one last row. */
+  rest?: RankedRow;
+  empty: string;
+}) {
+  const columns = 'grid-cols-[8.5rem_minmax(0,1fr)_auto]';
   if (rows.length === 0) return <Meta>{empty}</Meta>;
-  const longest = Math.max(...rows.map((row) => row.amount), 1);
+  const drawn = rest ? [...rows, rest] : rows;
+  const longest = Math.max(...drawn.map((row) => row.amount), 0) || 1;
   return (
     <div className="grid gap-2">
-      {rows.map((row) => (
+      {drawn.map((row) => (
         <div key={row.label} className={`grid ${columns} items-center gap-2 text-label`}>
-          <span className="min-w-0 truncate">{row.label}</span>
+          <span className={`min-w-0 truncate ${row === rest ? 'text-muted-foreground' : ''}`}>{row.label}</span>
           <div aria-hidden="true" className="h-3">
             {row.amount > 0 && <div className={`h-3 min-w-0.5 rounded-r ${CHART_FILL}`} style={{ width: `${(row.amount / longest) * 100}%` }} />}
           </div>
@@ -138,6 +158,19 @@ function RankedBars({ rows, empty, wideLabels = false }: { rows: readonly { labe
       ))}
     </div>
   );
+}
+
+/** Shows or folds a list's small rows. It sits on the section's heading, so a second click undoes the first. */
+function FoldButton({ title, count, folded, compact, onClick }: {
+  title: string;
+  count: number;
+  folded: boolean;
+  /** Adds no height to its heading, for lists side by side whose headings must line up. */
+  compact?: boolean;
+  onClick: () => void;
+}) {
+  const label = folded ? `Show All ${count}` : 'Show Fewer';
+  return <Button type="button" size="sm" variant="ghost" className={compact ? '-my-1.5 h-7 px-2' : ''} aria-label={`${label}, ${title}`} onClick={onClick}>{label}</Button>;
 }
 
 interface Column<Row> {
@@ -198,6 +231,24 @@ interface SortableColumn<Row> extends Column<Row> {
 const byText = <Row,>(key: (row: Row) => string) => (a: Row, b: Row) => key(a).localeCompare(key(b));
 const byFigure = <Row,>(key: (row: Row) => number | null) => (a: Row, b: Row) => (key(a) ?? -1) - (key(b) ?? -1);
 
+/** A section with one sortable table. Rows whose every share is small stay hidden until the reader asks for them. */
+function FoldingTableSection<Row>({ title, rows, sharesOf, action, empty, ...table }: Omit<Parameters<typeof SortableTable<Row>>[0], 'label'> & {
+  title: string;
+  /** The row's shares of its lists' totals. The largest decides. */
+  sharesOf: (row: Row) => readonly (number | null)[];
+  action?: ReactNode;
+  empty: string;
+}) {
+  const fold = useSmallRowFold(rows, (row) => Math.max(...sharesOf(row).map((value) => value ?? 0)));
+  const button = fold.canFold && <FoldButton title={title} count={rows.length} folded={fold.folded} onClick={fold.toggle} />;
+  return (
+    <UsageSection title={title} action={(button || action) && <div className="flex items-center gap-2">{button}{action}</div>}>
+      {rows.length === 0 ? <Meta>{empty}</Meta> : <SortableTable {...table} label={title} rows={fold.shown} />}
+      {fold.hidden.length > 0 && <Meta>{`${whole(fold.hidden.length)} Rows Under 1% Hidden`}</Meta>}
+    </UsageSection>
+  );
+}
+
 /** A figures table the reader sorts by clicking a column header. */
 function SortableTable<Row>({ columns, initialSort, ...table }: Omit<Parameters<typeof FiguresTable<Row>>[0], 'columns' | 'header'> & {
   columns: readonly SortableColumn<Row>[];
@@ -243,14 +294,6 @@ const PROMPT_COLUMNS: readonly SortableColumn<HostedPromptTypeUsage>[] = [
   { label: 'Failed', cell: (row) => whole(row.failed), compare: byFigure((row) => row.failed) },
 ];
 
-const BUILD_COLUMNS: readonly SortableColumn<HostedInstallBuild>[] = [
-  { label: 'Platform', left: true, cell: (row) => platformLabel(row.platform), compare: byText((row) => platformLabel(row.platform)) },
-  { label: 'Version', left: true, descendingFirst: true, cell: (row) => row.version, compare: (a, b) => compareSemver(a.version, b.version) },
-  { label: TODAY, cell: (row) => whole(row.today), compare: byFigure((row) => row.today) },
-  { label: 'Yesterday', cell: (row) => whole(row.yesterday), compare: byFigure((row) => row.yesterday) },
-  { label: 'This Month', cell: (row) => whole(row.month), compare: byFigure((row) => row.month) },
-];
-
 const exportCsv = (text: string, name: string) => downloadBlob(new Blob([text], { type: 'text/csv' }), name);
 
 function ExportButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -281,7 +324,7 @@ const activeRow = (name: string, figures: HostedActiveFigures) => ({
   today: whole(figures.today),
   yesterday: whole(figures.yesterday),
   month: whole(figures.month),
-  averageDay: figures.averageDay === null ? NO_VALUE : figures.averageDay.toFixed(1),
+  averageDay: average(figures.averageDay),
   stickiness: percent(stickiness(figures)),
 });
 
@@ -340,18 +383,16 @@ function OverviewSection({ report, days }: { report: HostedUsageReport; days: Ra
 
   return (
     <div className="grid gap-8">
-      <ActiveUsers installs={report.activeUsers.installs} accounts={report.activeUsers.accounts} />
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[1000px]:grid-cols-6">
+      <Tiles label="Overview Figures" count={6}>
         <Tile label="Spend" value={money(totals.costMicros)} meta={`${money(totals.providerMicros)} Provider`} />
-        <Tile label="Turns" value={whole(totals.turns)} meta={`${whole(totals.calls)} Calls`} />
         <Tile label="Cost Per Turn" value={money(costPerTurn)} meta={totals.turns > 0 ? `${(totals.calls / totals.turns).toFixed(1)} Calls Per Turn` : NO_VALUE} />
+        <Tile label="Turns" value={whole(totals.turns)} meta={`${whole(totals.calls)} Calls`} />
         <Tile label="AI Users" value={whole(totals.accounts)} meta={`${whole(entitled)} Entitled`} />
-        <Tile label="Failed Calls" value={percent(totals.calls > 0 ? totals.failed / totals.calls : null)} meta={`${whole(totals.failed)} Calls`} />
-        <Tile label="Cached Tokens" value={percent(totals.cachedShare)} meta="Of Prompt Tokens" />
-      </div>
+        <Tile label="Active Installs" value={average(report.installs.averageDay)} meta="Average Day" />
+        <Tile label="Failed Calls" value={percent(share(totals.failed, totals.calls))} meta={`${whole(totals.failed)} Calls`} />
+      </Tiles>
 
-      <UsageSection title="Per Day" action={<ExportButton label="Export Per Day As CSV" onClick={() => exportCsv(daysCsv(report.days), `usage-days-${days}.csv`)} />}>
+      <UsageSection title="Per Day">
         <div className="w-full sm:w-[30rem]">
           <CollapsingToggleGroup aria-label="Chart" value={metric} onValueChange={setMetric} options={DAY_METRICS} />
         </div>
@@ -365,8 +406,13 @@ function OverviewSection({ report, days }: { report: HostedUsageReport; days: Ra
           <Meta className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${CHART_FILL} ${PARTIAL_OPACITY}`} />{TODAY}</Meta>
         </div>
         <DayChart days={report.days} partialDay={today} {...chart} />
+      </UsageSection>
+
+      <ActiveUsers installs={report.activeUsers.installs} accounts={report.activeUsers.accounts} />
+
+      <UsageSection title="Day By Day" action={<ExportButton label="Export Day By Day As CSV" onClick={() => exportCsv(daysCsv(report.days), `usage-days-${days}.csv`)} />}>
         <FiguresTable
-          label="Per Day"
+          label="Day By Day"
           minWidth="44rem"
           rows={[...report.days].reverse()}
           rowKey={(day) => day.day}
@@ -388,25 +434,18 @@ function OverviewSection({ report, days }: { report: HostedUsageReport; days: Ra
 
 function AccountsSection({ report }: { report: HostedUsageReport }) {
   const tierName = useTierName();
+  const entitled = report.tiers.reduce((sum, tier) => sum + tier.entitled, 0);
+  const costMicros = report.tiers.reduce((sum, tier) => sum + tier.costMicros, 0);
+  const heaviestTier = report.tiers.filter((tier) => tier.topBudgetShare !== null)
+    .sort((x, y) => (y.topBudgetShare ?? 0) - (x.topBudgetShare ?? 0))[0];
   return (
     <div className="grid gap-8">
-      <UsageSection title="Heaviest Accounts">
-        {report.heaviest.length === 0 ? <Meta>No calls this week</Meta> : (
-          <FiguresTable
-            label="Heaviest Accounts"
-            minWidth="24rem"
-            rows={report.heaviest.map((row, index) => ({ ...row, rank: index + 1 }))}
-            rowKey={(row) => String(row.rank)}
-            columns={[
-              { label: 'Rank', left: true, cell: (row) => row.rank },
-              { label: 'Tier', left: true, cell: (row) => tierName(row.tier) },
-              { label: 'Turns', cell: (row) => whole(row.turns) },
-              { label: 'Cost', cell: (row) => money(row.costMicros) },
-              { label: 'Budget Used', cell: (row) => percent(row.budgetShare) },
-            ]}
-          />
-        )}
-      </UsageSection>
+      <Tiles label="Accounts Figures" count={4}>
+        <Tile label="Entitled" value={whole(entitled)} meta="Accounts" />
+        <Tile label="Active" value={whole(report.week.accounts)} meta={`${percent(share(report.week.accounts, entitled))} Of Entitled`} />
+        <Tile label="Spend" value={money(costMicros)} meta="This Week" />
+        <Tile label="Most Budget Used" value={percent(heaviestTier?.topBudgetShare ?? null)} meta={heaviestTier ? tierName(heaviestTier.tier) : NO_VALUE} />
+      </Tiles>
 
       <UsageSection title="Tiers">
         <FiguresTable
@@ -425,6 +464,24 @@ function AccountsSection({ report }: { report: HostedUsageReport }) {
           ]}
         />
       </UsageSection>
+
+      <UsageSection title="Heaviest Accounts">
+        {report.heaviest.length === 0 ? <Meta>No calls this week</Meta> : (
+          <FiguresTable
+            label="Heaviest Accounts"
+            minWidth="24rem"
+            rows={report.heaviest.map((row, index) => ({ ...row, rank: index + 1 }))}
+            rowKey={(row) => String(row.rank)}
+            columns={[
+              { label: 'Rank', left: true, cell: (row) => row.rank },
+              { label: 'Tier', left: true, cell: (row) => tierName(row.tier) },
+              { label: 'Turns', cell: (row) => whole(row.turns) },
+              { label: 'Cost', cell: (row) => money(row.costMicros) },
+              { label: 'Budget Used', cell: (row) => percent(row.budgetShare) },
+            ]}
+          />
+        )}
+      </UsageSection>
     </div>
   );
 }
@@ -436,33 +493,30 @@ const refusalRows = (report: HostedUsageReport) => {
   return [...byCode].sort((a, b) => b[1] - a[1]).map(([code, count]) => ({ label: refusalLabel(code), amount: count, value: whole(count) }));
 };
 
+const RESERVATION_COLUMNS: readonly SortableColumn<HostedUsageReport['reservations']['promptTypes'][number]>[] = [
+  { label: 'Type', left: true, cell: (row) => promptTypeLabel(row.promptType), compare: byText((row) => promptTypeLabel(row.promptType)) },
+  { label: 'Calls', cell: (row) => whole(row.calls), compare: byFigure((row) => row.calls) },
+  { label: 'Reserved', cell: (row) => money(row.reserveMicros), compare: byFigure((row) => row.reserveMicros) },
+  { label: 'Settled', cell: (row) => money(row.costMicros), compare: byFigure((row) => row.costMicros) },
+  { label: 'Settled / Reserved', cell: (row) => percent(row.ratio), compare: byFigure((row) => row.ratio) },
+];
+
 function PerformanceSection({ report, days }: { report: HostedUsageReport; days: Range }) {
-  const { reservations } = report;
+  const { reservations, totals } = report;
+  const narration = report.promptTypes.find((row) => row.promptType === 'narration');
+  const refusals = refusalRows(report);
   return (
     <div className="grid gap-8">
-      <UsageSection title="Prompt Types" action={<ExportButton label="Export Prompt Types As CSV" onClick={() => exportCsv(promptTypesCsv(report.promptTypes), `usage-prompt-types-${days}.csv`)} />}>
-        {report.promptTypes.length === 0 ? <Meta>No calls in this range</Meta> : <SortableTable label="Prompt Types" columns={PROMPT_COLUMNS} rows={report.promptTypes} rowKey={(row) => row.promptType ?? 'none'} minWidth="52rem" initialSort={{ column: 2, descending: true }} />}
-      </UsageSection>
+      <Tiles label="Performance Figures" count={6}>
+        <Tile label="Failed Calls" value={percent(share(totals.failed, totals.calls))} meta={`${whole(totals.failed)} Of ${whole(totals.calls)}`} />
+        <Tile label="Refusals" value={whole(refusals.reduce((sum, row) => sum + row.amount, 0))} meta={`${whole(report.refusals.budgetExhaustedAccounts)} Accounts Out Of Budget`} />
+        <Tile label="First Token" value={seconds(narration?.firstTokenP50Ms ?? null)} meta="Narration, Median" />
+        <Tile label="Tokens/Sec" value={whole(narration?.tokensPerSecondP50 ?? null)} meta="Narration, Median" />
+        <Tile label="Cached Tokens" value={percent(totals.cachedShare)} meta="Of Prompt Tokens" />
+        <Tile label="Settled / Reserved" value={percent(reservations.overall.ratio)} meta={`${money(reservations.overall.reserveMicros)} Reserved`} />
+      </Tiles>
 
-      <UsageSection title="Reservations">
-        {reservations.promptTypes.length === 0 ? <Meta>No settled calls in this range</Meta> : (
-          <FiguresTable
-            label="Reservations"
-            minWidth="30rem"
-            rows={[...reservations.promptTypes.map((row) => ({ ...row, name: promptTypeLabel(row.promptType) })), { ...reservations.overall, name: 'All Types' }]}
-            rowKey={(row) => row.name}
-            columns={[
-              { label: 'Type', left: true, cell: (row) => row.name },
-              { label: 'Calls', cell: (row) => whole(row.calls) },
-              { label: 'Reserved', cell: (row) => money(row.reserveMicros) },
-              { label: 'Settled', cell: (row) => money(row.costMicros) },
-              { label: 'Settled / Reserved', cell: (row) => percent(row.ratio) },
-            ]}
-          />
-        )}
-      </UsageSection>
-
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className={LIST_GRID}>
         <UsageSection title="How Calls Ended">
           <RankedBars
             empty="No calls in this range"
@@ -475,12 +529,22 @@ function PerformanceSection({ report, days }: { report: HostedUsageReport; days:
             rows={report.failures.map((row) => ({ label: failureLabel(row.failure), amount: row.calls, value: whole(row.calls) }))}
           />
         </UsageSection>
+        <UsageSection title="Refusals">
+          <RankedBars empty="No refusals in this range" rows={refusals} />
+        </UsageSection>
       </div>
 
-      <UsageSection title="Refusals">
-        <RankedBars empty="No refusals in this range" rows={refusalRows(report)} />
-        <Meta>{`${whole(report.refusals.budgetExhaustedAccounts)} Accounts Used Up Their Budget`}</Meta>
-      </UsageSection>
+      <FoldingTableSection
+        title="Prompt Types"
+        columns={PROMPT_COLUMNS}
+        rows={report.promptTypes}
+        rowKey={(row) => row.promptType ?? 'none'}
+        sharesOf={(row) => [share(row.calls, totals.calls), share(row.costMicros, totals.costMicros)]}
+        minWidth="52rem"
+        initialSort={{ column: 2, descending: true }}
+        empty="No calls in this range"
+        action={<ExportButton label="Export Prompt Types As CSV" onClick={() => exportCsv(promptTypesCsv(report.promptTypes), `usage-prompt-types-${days}.csv`)} />}
+      />
 
       <UsageSection title="Slowest Calls">
         {report.slowest.length === 0 ? <Meta>No timed calls in this range</Meta> : (
@@ -500,88 +564,135 @@ function PerformanceSection({ report, days }: { report: HostedUsageReport; days:
           />
         )}
       </UsageSection>
+
+      <FoldingTableSection
+        title="Reservations"
+        columns={RESERVATION_COLUMNS}
+        rows={reservations.promptTypes}
+        rowKey={(row) => row.promptType ?? 'none'}
+        sharesOf={(row) => [share(row.reserveMicros, reservations.overall.reserveMicros), share(row.costMicros, reservations.overall.costMicros)]}
+        minWidth="30rem"
+        initialSort={{ column: 2, descending: true }}
+        empty="No settled calls in this range"
+      />
     </div>
   );
 }
 
-/** Ranked rows in the order given, each with its share of the rows' total. */
-const shareRows = (counts: readonly { label: string; count: number }[]) => {
-  const total = counts.reduce((sum, row) => sum + row.count, 0);
-  return counts.map(({ label, count }) => ({ label, amount: count, value: `${whole(count)} (${percent(count / total)})` }));
-};
+interface MeanRow { label: string; mean: number }
 
-/** This month's active installs per platform, most first. */
-const platformRows = (builds: readonly HostedInstallBuild[]) => {
+const meanValue = (mean: number, total: number) => `${average(mean)} (${percent(share(mean, total))})`;
+
+/** Ranked means as bars, each with its share of the rows' total. Small rows fold into one last row. */
+function MeanBarsSection({ title, rows }: { title: string; rows: readonly MeanRow[] }) {
+  const total = rows.reduce((sum, row) => sum + row.mean, 0);
+  const fold = useSmallRowFold(rows, (row) => share(row.mean, total) ?? 0);
+  const rest = fold.hidden.reduce((sum, row) => sum + row.mean, 0);
+  const bar = (label: string, mean: number) => ({ label, amount: mean, value: meanValue(mean, total) });
+  return (
+    <UsageSection title={title} action={fold.canFold && <FoldButton compact title={title} count={rows.length} folded={fold.folded} onClick={fold.toggle} />}>
+      <RankedBars
+        empty={NO_INSTALLS}
+        rows={fold.shown.map((row) => bar(row.label, row.mean))}
+        rest={fold.hidden.length > 0 ? bar(`${whole(fold.hidden.length)} Under 1% Each`, rest) : undefined}
+      />
+    </UsageSection>
+  );
+}
+
+/** The range's mean day per platform, most first. */
+const platformRows = (builds: readonly HostedRangeBuild[]): MeanRow[] => {
   const byPlatform = new Map<string, number>();
-  for (const build of builds) byPlatform.set(build.platform, (byPlatform.get(build.platform) ?? 0) + build.month);
-  return shareRows([...byPlatform].filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])
-    .map(([platform, count]) => ({ label: platformLabel(platform), count })));
+  for (const build of builds) byPlatform.set(build.platform, (byPlatform.get(build.platform) ?? 0) + build.averageDay);
+  return [...byPlatform].filter(([, mean]) => mean > 0).sort((a, b) => b[1] - a[1]).map(([platform, mean]) => ({ label: platformLabel(platform), mean }));
 };
 
-const languageRows = (counts: readonly HostedLanguageCount[]) => shareRows(counts.map(({ language, count }) => ({ label: languageLabel(language), count })));
+const languageRows = (languages: readonly HostedRangeLanguage[]): MeanRow[] => languages.map(({ language, averageDay }) => ({ label: languageLabel(language), mean: averageDay }));
 
-const NO_INSTALLS = 'No active installs counted this month';
+const NO_INSTALLS = 'No active installs counted in this range';
 
-function ClientsSection({ report, installMonths }: { report: HostedUsageReport; installMonths: readonly HostedInstallMonth[] }) {
-  const { builds } = report.activeUsers;
-  // Matched by name, not position: a month with no send yet is not listed, so the newest can be last month.
-  const thisMonth = report.days[report.days.length - 1]?.day.slice(0, 7);
-  const languages = installMonths.find((entry) => entry.month === thisMonth)?.languages;
+const todayTotal = (builds: readonly HostedRangeBuild[]) => builds.reduce((sum, build) => sum + build.today, 0);
+
+/** The newest version with a real share of today's installs, so one stray test build never takes the place of a release. */
+const newestVersion = (builds: readonly HostedRangeBuild[]) => {
+  const total = todayTotal(builds);
+  const byVersion = new Map<string, number>();
+  for (const build of builds) byVersion.set(build.version, (byVersion.get(build.version) ?? 0) + build.today);
+  const [newest] = [...byVersion].map(([version, count]) => ({ version, share: share(count, total) ?? 0 }))
+    .filter((row) => row.share >= SMALL_SHARE).sort((a, b) => compareSemver(b.version, a.version));
+  return newest;
+};
+
+/** The device languages with each one's regions together, most first. */
+const mergeRegions = (languages: readonly HostedRangeLanguage[]): HostedRangeLanguage[] => {
+  const byLanguage = new Map<string, number>();
+  for (const row of languages) {
+    const [base] = row.language.split('-');
+    byLanguage.set(base, (byLanguage.get(base) ?? 0) + row.averageDay);
+  }
+  return [...byLanguage].map(([language, averageDay]) => ({ language, averageDay })).sort((a, b) => b.averageDay - a.averageDay);
+};
+
+const CLIENT_COLUMNS: readonly SortableColumn<HostedUsageReport['clients'][number]>[] = [
+  // A call with no header sorts under every version.
+  { label: 'Version', left: true, descendingFirst: true, cell: (row) => clientLabel(row.clientVersion), compare: (a, b) => compareSemver(a.clientVersion ?? '0.0.0', b.clientVersion ?? '0.0.0') },
+  { label: 'Calls', cell: (row) => whole(row.calls), compare: byFigure((row) => row.calls) },
+  { label: 'Turns', cell: (row) => whole(row.turns), compare: byFigure((row) => row.turns) },
+  { label: 'Cost', cell: (row) => money(row.costMicros), compare: byFigure((row) => row.costMicros) },
+  { label: 'Turns Without Narration', cell: (row) => whole(row.turnsWithoutNarration), compare: byFigure((row) => row.turnsWithoutNarration) },
+];
+
+function ClientsSection({ report }: { report: HostedUsageReport }) {
+  const { installs, totals } = report;
+  const offerRows = funnelRows(report.offer);
+  const stageTotal = (stage: (typeof FUNNEL_STAGES)[number]) => offerRows.reduce((sum, row) => sum + (row.cells[FUNNEL_STAGES.indexOf(stage)].count ?? 0), 0);
+  const newest = newestVersion(installs.builds);
+  const deviceLanguages = mergeRegions(installs.languages.device);
+  const otherLanguage = deviceLanguages.find(({ language }) => language !== 'en' && language !== 'unknown');
+  const installsToday = todayTotal(installs.builds);
+  const buildColumns: readonly SortableColumn<HostedRangeBuild>[] = [
+    { label: 'Platform', left: true, cell: (row) => platformLabel(row.platform), compare: byText((row) => platformLabel(row.platform)) },
+    { label: 'Version', left: true, descendingFirst: true, cell: (row) => row.version, compare: (a, b) => compareSemver(a.version, b.version) },
+    { label: TODAY, cell: (row) => whole(row.today), compare: byFigure((row) => row.today) },
+    { label: 'Average Day', cell: (row) => average(row.averageDay), compare: byFigure((row) => row.averageDay) },
+    { label: 'Share', cell: (row) => percent(share(row.averageDay, installs.averageDay)), compare: byFigure((row) => row.averageDay) },
+  ];
   return (
     <div className="grid gap-8">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] content-start gap-8">
-        <UsageSection title="Active Installs This Month">
-          <RankedBars empty={NO_INSTALLS} rows={platformRows(builds)} />
-        </UsageSection>
-        {languages && (
-          <>
-            <UsageSection title="Device Language This Month">
-              <RankedBars wideLabels empty={NO_INSTALLS} rows={languageRows(languages.device)} />
-            </UsageSection>
-            <UsageSection title="AI Language This Month">
-              <RankedBars empty={NO_INSTALLS} rows={languageRows(languages.ai)} />
-            </UsageSection>
-          </>
-        )}
+      <Tiles label="Clients And Offer Figures" count={4}>
+        <Tile label="Active Installs" value={average(installs.averageDay)} meta="Average Day" />
+        <Tile label="On Newest Version" value={percent(newest?.share ?? null)} meta={newest ? `${newest.version}, ${TODAY}` : NO_VALUE} />
+        <Tile label="Top Language After English" value={otherLanguage ? languageLabel(otherLanguage.language) : NO_VALUE} meta={otherLanguage ? `${percent(share(otherLanguage.averageDay, installs.averageDay))} Of Devices` : NO_VALUE} />
+        <Tile label="Patreon Clicks" value={whole(stageTotal('patreon_click'))} meta={`${whole(stageTotal('checklist_finished'))} Checklists Finished`} />
+      </Tiles>
+
+      <div className="grid gap-3">
+        <Hint>Active installs on an average full day, with today left out</Hint>
+        <div className={LIST_GRID}>
+          <MeanBarsSection title="Platforms" rows={platformRows(installs.builds)} />
+          <MeanBarsSection title="Device Language" rows={languageRows(deviceLanguages)} />
+          <MeanBarsSection title="AI Language" rows={languageRows(installs.languages.ai)} />
+        </div>
       </div>
 
-      {builds.length > 0 && (
-        <UsageSection title="Active Installs By Build">
-          <SortableTable
-            label="Active Installs By Build"
-            minWidth="30rem"
-            rows={builds}
-            rowKey={(row) => `${row.platform} ${row.version}`}
-            columns={BUILD_COLUMNS}
-            initialSort={{ column: 1, descending: true }}
-          />
-        </UsageSection>
-      )}
-
-      <UsageSection title="Client Versions">
-        {report.clients.length === 0 ? <Meta>No versioned calls in this range</Meta> : (
-          <FiguresTable
-            label="Client Versions"
-            minWidth="32rem"
-            rows={report.clients}
-            rowKey={(row) => row.clientVersion ?? 'none'}
-            columns={[
-              { label: 'Version', left: true, cell: (row) => clientLabel(row.clientVersion) },
-              { label: 'Calls', cell: (row) => whole(row.calls) },
-              { label: 'Turns', cell: (row) => whole(row.turns) },
-              { label: 'Cost', cell: (row) => money(row.costMicros) },
-              { label: 'Turns Without Narration', cell: (row) => whole(row.turnsWithoutNarration) },
-            ]}
-          />
-        )}
-      </UsageSection>
+      <FoldingTableSection
+        title="Active Installs By Build"
+        columns={buildColumns}
+        rows={installs.builds}
+        rowKey={(row) => `${row.platform} ${row.version}`}
+        // Today counts too, so a build released today shows before it has a full day.
+        sharesOf={(row) => [share(row.averageDay, installs.averageDay), share(row.today, installsToday)]}
+        minWidth="30rem"
+        initialSort={{ column: 1, descending: true }}
+        empty={NO_INSTALLS}
+      />
 
       <UsageSection title="Offer Steps">
         {report.offer.every((row) => row.count === 0) ? <Meta>No offer steps in this range</Meta> : (
           <FiguresTable
             label="Offer Steps"
             minWidth="34rem"
-            rows={funnelRows(report.offer)}
+            rows={offerRows}
             rowKey={(row) => row.key}
             columns={[
               { label: 'Source', left: true, cell: (row) => row.label },
@@ -590,14 +701,25 @@ function ClientsSection({ report, installMonths }: { report: HostedUsageReport; 
           />
         )}
       </UsageSection>
+
+      <FoldingTableSection
+        title="Client Versions"
+        columns={CLIENT_COLUMNS}
+        rows={report.clients}
+        rowKey={(row) => row.clientVersion ?? 'none'}
+        sharesOf={(row) => [share(row.calls, totals.calls)]}
+        minWidth="32rem"
+        initialSort={{ column: 0, descending: true }}
+        empty="No versioned calls in this range"
+      />
     </div>
   );
 }
 
-function ReportView({ report, installMonths, days, section }: { report: HostedUsageReport; installMonths: readonly HostedInstallMonth[]; days: Range; section: Section }) {
+function ReportView({ report, days, section }: { report: HostedUsageReport; days: Range; section: Section }) {
   if (section === 'accounts') return <AccountsSection report={report} />;
   if (section === 'performance') return <PerformanceSection report={report} days={days} />;
-  if (section === 'clients') return <ClientsSection report={report} installMonths={installMonths} />;
+  if (section === 'clients') return <ClientsSection report={report} />;
   return <OverviewSection report={report} days={days} />;
 }
 
@@ -607,18 +729,7 @@ export function UsagePanel({ active, api }: { active: boolean; api: UsageApi }) 
   const [section, setSection] = useState<Section>('overview');
   const [report, setReport] = useState<{ range: Range; data: HostedUsageReport } | null>(null);
   const [unreadable, setUnreadable] = useState(false);
-  const [installMonths, setInstallMonths] = useState<HostedInstallMonth[]>([]);
   const mounted = useMountedRef();
-
-  useEffect(() => {
-    if (!active) return;
-    let current = true;
-    // A failed read only hides the language lists, so it stays silent.
-    api.fetchInstallMonths()
-      .then((months) => { if (current && mounted.current) setInstallMonths(months); })
-      .catch(() => { if (current && mounted.current) setInstallMonths([]); });
-    return () => { current = false; };
-  }, [active, api, mounted]);
 
   useEffect(() => {
     if (!active) return;
@@ -635,13 +746,17 @@ export function UsagePanel({ active, api }: { active: boolean; api: UsageApi }) 
   }, [active, api, range, mounted]);
 
   const week = report?.data.week;
+  /** The figures on screen are for another range than the one picked. */
+  const stale = report !== null && report.range !== range;
 
   return (
     <div className="py-4 min-w-0 grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-title font-semibold">Formamorph AI Usage</h2>
-          <Hint>All days and times are UTC</Hint>
+          <Hint aria-live="polite">
+            {!stale ? 'All days and times are UTC' : unreadable ? `Still showing ${report.range} days` : `Loading ${range} days…`}
+          </Hint>
         </div>
         {section === 'accounts' ? (
           <Meta as="p" className="tabular-nums">
@@ -656,7 +771,11 @@ export function UsagePanel({ active, api }: { active: boolean; api: UsageApi }) 
       <Tabs value={section} onValueChange={(value) => setSection(value as Section)}>
         <CollapsingTabsList aria-label="Usage Sections" tabs={SECTIONS} value={section} />
       </Tabs>
-      {report ? <ReportView report={report.data} installMonths={installMonths} days={report.range} section={section} /> : unreadable ? <Meta>The usage report could not be read</Meta> : <Skeleton className="h-32 w-full" />}
+      {report ? (
+        <div aria-busy={stale && !unreadable} className={stale ? 'opacity-50' : ''}>
+          <ReportView report={report.data} days={report.range} section={section} />
+        </div>
+      ) : unreadable ? <Meta>The usage report could not be read</Meta> : <Skeleton className="h-32 w-full" />}
     </div>
   );
 }

@@ -1298,10 +1298,12 @@ The mark shows only inside that tab. The entity panel's Routine tab and the full
 
 | Part | Treatment |
 | --- | --- |
-| Figure tile | Label, one large figure, and one line of context. Six across on a wide panel. |
+| Section | Each section tab opens with its own tiles, so its main figures read without a scroll. The rest follows by importance. |
+| Figure tile | Label, one large figure, and one line of context. Four or six across on a wide panel. |
 | Day chart | One column per day on a round axis, with a line at the top and at the midpoint. The readout above names the day under the pointer. A day with no value draws no column. Above 60 days, the columns touch. |
 | Second figure | A 2px `muted-foreground` tick across the column, named in a legend. One axis only. |
 | Ranked bars | Label, a 12px bar, and the figure. Rows sort longest first. |
+| Small rows | Rows under 1% of a list's total fold. Bars add them up in one muted last row, and a table says how many it hides. **Show All** on the section's heading brings them back, and **Show Fewer** takes the same spot. One small row alone never folds. |
 | Table | Figures align right and words align left. A wide table scrolls sideways inside its own frame. |
 
 ### Production mapping
@@ -1309,6 +1311,7 @@ The mark shows only inside that tab. The entity panel's Routine tab and the full
 | Need | Component |
 | --- | --- |
 | The report, its charts and tables | `UsagePanel` and `DayChart` in [`UsageTab.tsx`](../src/components/menu/UsageTab.tsx) |
+| The fold for small rows | `useSmallRowFold` in [`useSmallRowFold.ts`](../src/lib/useSmallRowFold.ts) |
 | Figure formats and CSV export | [`usageReport.ts`](../src/lib/usageReport.ts) |
 | Isolated reference | [`UsageReportReference.tsx`](../src/components/design-system/UsageReportReference.tsx) |
 
@@ -1323,6 +1326,7 @@ Tiles drop to three columns, then two. Paired sections stack on mobile. Charts k
 | Column under the pointer | Full opacity, and the readout names its day. |
 | Other columns | 75% opacity. The latest day stays full while the pointer is away. |
 | Before the first answer | A `Skeleton` block. |
+| Another range is loading | The last figures stay at 50% opacity, and the line under the title says which range loads. |
 | Report cannot be read | One `Meta` line, and an error toast. |
 | No rows in a section | One `Meta` line in place of the bars or table. |
 | A figure has no value | An em dash. A share under 1% reads `<1%`, never `0%`. |
