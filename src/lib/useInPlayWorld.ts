@@ -54,12 +54,12 @@ export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
 
 /** The entities in play beyond the world's own, and every holder with a gated stat. */
 function useGateCast() {
-  const { playEntities, traits, traitGroups, playStats } = useGameData();
+  const { playEntities, traits, traitGroups, items, options, playStats } = useGameData();
   const { libraryPersona } = useLibraryPersona();
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const library = useMemo(
-    () => gateLibraryOf({ traits, traitGroups, playEntities }, libraryPersona, discoveredEntities),
-    [traits, traitGroups, playEntities, libraryPersona, discoveredEntities],
+    () => gateLibraryOf({ traits, traitGroups, playEntities, items, options }, libraryPersona, discoveredEntities),
+    [traits, traitGroups, playEntities, items, options, libraryPersona, discoveredEntities],
   );
   const others = useMemo(() => gateOthersOf(library, discoveredEntities), [library, discoveredEntities]);
   const statHolders = useMemo(() => statHoldersOf({ playEntities, playStats }, others), [playStats, playEntities, others]);

@@ -490,7 +490,7 @@ describe('activeOwnedTraitIds', () => {
 });
 
 describe('the library entities in play', () => {
-  const world = { traits: [trait('w-paladin', [], { name: 'Paladin' })], traitGroups: [], entities: [] };
+  const world = { traits: [trait('w-paladin', [], { name: 'Paladin' })], traitGroups: [], entities: [], items: [], options: [] };
   const persona: Entity = {
     id: 'lib-wren', name: 'Wren', persona: true,
     traits: [trait('t-oath', [], { requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }] })],

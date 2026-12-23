@@ -6,6 +6,7 @@ import { conditionsOf } from './requirementRows';
 import { entryDefaults, entryGateInput, emptyEntryDraft } from './entryDraft';
 import { gateOf, gateStates } from './traitGates';
 import { gateLine } from './traitGateLine';
+import { entryWorldOf } from '@/test/setupWorld';
 
 const S = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...extra });
@@ -98,7 +99,7 @@ describe('a stat Condition on a character card', () => {
 
 describe('a stat Condition at setup (Q23)', () => {
   const berserk = T('Berserk', { isDefault: true, requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '>=', value: 80, unit: 'raw' }] }] });
-  const world = (rage: Partial<Stat>) => ({ traits: [berserk], traitGroups: [], entities: [], library: [], stats: [S('rage', 'Rage', rage)], statGroups: [] });
+  const world = (rage: Partial<Stat>) => entryWorldOf({ traits: [berserk], stats: [S('rage', 'Rage', rage)] });
 
   it('starts a stat-gated default against the stat’s authored value, never `starting` (Q8)', () => {
     expect(entryDefaults(world({ value: 85 }), { source: 'none' }).traitIds).toEqual(['Berserk']);

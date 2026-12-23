@@ -31,7 +31,7 @@ describe('playing a library persona', () => {
   });
 
   it('keeps its pick through the snapshot Enter World builds for the save', () => {
-    const world = { traits: [], traitGroups: [], entities: [custom], stats: [], statGroups: [], blueprints: [], placeholders: [] };
+    const world = { traits: [], traitGroups: [], entities: [custom], stats: [], statGroups: [], blueprints: [], placeholders: [], items: [], options: [] };
     const snapshot = bindLibraryEntity(
       playLibraryStats({ id: 'lib-w', name: 'Wren', vrmPick: { kind: 'library', id: 'heron' } } as Entity, world), world,
     );

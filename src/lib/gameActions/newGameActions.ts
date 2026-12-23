@@ -7,7 +7,7 @@ import { positionsIn } from '@/lib/entityPlaces';
 import { positionedCast } from '@/lib/entityPresence';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { gatePick } from '@/lib/inPlayGates';
-import { playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
+import { setupGates } from '@/lib/setupGates';
 import { libraryPlaceholderSet } from '@/lib/libraryPlaceholders';
 import { drawNewGameOpening, newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
 import type { NewGamePicks } from '@/lib/newGamePicks';
@@ -15,7 +15,7 @@ import { heldDefaults, playerSwitches, type PlayerSwitch } from '@/lib/openingSw
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startMinute, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
 import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
-import { activeOwnedTraitIds, ownerPins, playedEntityId } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import type { PersonaPick } from '@/lib/persona';
 import { firstDefaults, openingSeededOwners } from '@/lib/personaHandOver';
@@ -134,10 +134,9 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
   const startPlaceOf = (picks: StartPicks, at: PlayReads, fold: OpeningFold): StartPlace | null => {
     const { gameData } = play.read();
     const authoredLocations = gameData.locations;
-    const open = startLocationIdsOpen(
-      gameData.getWorldData(), playedEntityIdOf(picks.persona?.ref, gameData.playEntities), picks.options,
-      scoped(picks.traits, picks.ownedTraits), libraryOf(fold),
-    );
+    const open = setupGates(gameData, {
+      persona: picks.persona?.ref ?? noPersona.ref, optionValues: picks.options, library: libraryOf(fold), opening: null,
+    }).openStartIds(scoped(picks.traits, picks.ownedTraits));
     const authored = startingLocationIn(authoredLocations, (id) => open.has(id), picks.locationId, random);
     return authored ? placeOf(authored, at) : null;
   };
@@ -421,7 +420,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
    *  stands, under the row's own Time, Weather and Drawn Opening. */
   const statePool = (persona: PersonaPick | null, ref: PersonaRef, source: Readonly<PlaythroughState>): JudgedPool => {
     const { gameData, playWorld } = play.read();
-    const { playEntities, worldOverview: overview, locations, connections, traits, traitGroups, stats, statGroups, options } = gameData;
+    const { playEntities, worldOverview: overview, locations, connections } = gameData;
     const libraryEntity = persona?.libraryEntity ?? null;
     const picked = pickedAtStart(source.discoveredEntities);
     const at = playReadsFrom({ ...source, personaRef: ref }, play, run, { libraryPersona: libraryEntity });
@@ -429,12 +428,10 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
       ?? pageOneLocationId(playStore.get('fullMessageHistory'));
     const { library, others } = gateCastOf(playWorld, libraryEntity, source.discoveredEntities);
     const { codeEntities } = at.cast();
-    const placesOf = openingPlacesOf(source.openingPlacement, positionedCast(playEntities, ref), at.places(), startId ?? undefined, startRoutinePick(
-      { entities: playEntities, locations, connections, traits, traitGroups, stats, statGroups, options, worldOverview: overview },
-      playedEntityId(ref), source.worldOptionValues,
-      scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(source.ownedTraits)),
-      codeEntities.library,
-    ));
+    const routine = setupGates({ ...gameData, entities: playEntities }, {
+      persona: ref, optionValues: source.worldOptionValues, library: codeEntities.library, opening: null,
+    }).routinePick(scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(source.ownedTraits)));
+    const placesOf = openingPlacesOf(source.openingPlacement, positionedCast(playEntities, ref), at.places(), startId ?? undefined, routine);
     const conditioned = readsDrawnOpening([gameData.getWorldData(), picked, libraryEntity]);
     const under = startsByRead(overview, conditioned, (row) => {
       const { daypart, weather } = startRead(row?.opening, overview);

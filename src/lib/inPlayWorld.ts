@@ -82,15 +82,6 @@ export function playedEntityIdOf(persona: PersonaRef | undefined, entities: read
 export const startTravelGate = (world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive) =>
   startInPlay(world, playedEntityId, optionValues, picks).canEnter;
 
-/** The ids of the locations a new game may open in under `playedEntityId`, the picked `optionValues` and the start
- *  `picks`: on and unlocked (Q12, Q43, Q55). `library` holds the library persona and added characters. */
-export function startLocationIdsOpen(
-  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
-): Set<string> {
-  const inPlay = startInPlay(world, playedEntityId, optionValues, picks, library);
-  return new Set(inPlay.locations.filter((l) => inPlay.canEnter(null, l.id)).map((l) => l.id));
-}
-
 /** Drops what `keep` refuses; the same array when it refuses nothing, so readers see no new identity. */
 const kept = <T>(list: readonly T[], keep: (item: T) => boolean): T[] => {
   const out = list.filter(keep);
@@ -182,10 +173,10 @@ export function inPlayWorldOf<W extends StartWorld>(
 
 /** The In-Play World at a world's start, for a reader with no playthrough. */
 function startInPlay(
-  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
+  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive,
 ): InPlayWorld {
   const source = { entities: world.entities, locations: world.locations, connections: world.connections ?? [] };
-  const gate = worldHasGates(world.entities, world.locations) ? startGateInput(world, playedEntityId, optionValues, picks, library) : undefined;
+  const gate = worldHasGates(world.entities, world.locations) ? startGateInput(world, playedEntityId, optionValues, picks) : undefined;
   return resolveInPlayWorld(source, { playedEntityId, gate });
 }
 

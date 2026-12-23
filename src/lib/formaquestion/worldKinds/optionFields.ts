@@ -127,7 +127,8 @@ const checkWorlds = new WeakMap<PageContext, PresetCheckWorld>();
 function presetCheckWorld(page: PageContext): PresetCheckWorld {
   const { world } = page;
   const checked = checkWorlds.get(page) ?? {
-    worldOverview: world.worldOverview, entities: world.entities, locations: world.locations, traits: world.traits,
+    worldOverview: world.worldOverview, entities: world.entities, locations: world.locations,
+    connections: world.connections ?? [], traits: world.traits,
     traitGroups: world.traitGroups ?? [], stats: world.stats, statGroups: world.statGroups ?? [], items: world.items ?? [],
     placements: world.placements ?? [], slots: world.slots ?? [], bodies: world.bodies ?? [], options: world.options ?? [],
   };

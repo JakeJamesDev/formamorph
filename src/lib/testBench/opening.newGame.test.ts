@@ -40,6 +40,7 @@ const gameRows = (raw: World, personaId: string | null, locationId: string | und
   }));
 };
 
+// The setup-gate rows (`gateRows.ts`) stay out until the Test Bench reads Setup Gates (setup-gates ticket 03).
 const needsNoLibrary = NEW_GAME_SETUPS.filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
 
 /** The night cast, each with an Opening: the Owl leaves the harbor at night, and the Hider's night place is off. */

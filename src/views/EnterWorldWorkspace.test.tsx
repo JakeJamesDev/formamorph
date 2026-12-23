@@ -8,6 +8,7 @@ import {
   emptyEntryDraft, entryDefaults, entryGateInput, withLocationPick, withPersonaPick, withSettledTraits,
   type EntryDraft, type EntryTraitWorld,
 } from '@/lib/entryDraft';
+import { entryWorldOf } from '@/test/setupWorld';
 import { gateStates, gateTreeOf, settle, switchTrait, type SettleResult } from '@/lib/traitGates';
 import { scoped } from '@/lib/scope';
 import { cascadeOffInput } from '@/lib/traitRuntime';
@@ -1323,7 +1324,7 @@ describe('EnterWorldWorkspace cast pages', () => {
     traits: [owned('tamed', { isDefault: true }), owned('guard', { requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] })],
   };
   const bob: Entity = { id: 'bob', name: 'Bob', persona: true, traits: [owned('gruff')] };
-  const castWorld: EntryTraitWorld = { traits, traitGroups: groups, entities: [ash, bob], library: [] };
+  const castWorld: EntryTraitWorld = entryWorldOf({ traits, traitGroups: groups, entities: [ash, bob], library: [] });
   const optionOf = (e: Entity) => ({ id: e.id, name: e.name });
 
   function CastHarness({ persona: initialPersona = { source: 'world', entityId: 'ash' } as PersonaRef, cast = castWorld }: {
@@ -1500,7 +1501,7 @@ describe('EnterWorldWorkspace cast pages', () => {
     const classes = { id: 'classes', name: 'Classes', parentId: 'blueprints', order: 0, maxPicks: 1 };
     const link = (id: string, originalId: string, kind: 'trait' | 'group') =>
       ({ id, originalId, kind, originalName: originalId, groupId: null, order: 5 });
-    const linked: EntryTraitWorld = {
+    const linked: EntryTraitWorld = entryWorldOf({
       traits: [
         ...traits,
         owned('paladin', { groupId: 'classes', order: 0, isDefault: true, playerDescription: '{{char}} keeps an oath.' }),
@@ -1513,7 +1514,7 @@ describe('EnterWorldWorkspace cast pages', () => {
         { id: 'you', name: 'Wanderer', customPersona: true, traitLinks: [link('l-you', 'wizard', 'trait')] },
       ],
       library: [],
-    };
+    });
     const NONE: PersonaRef = { source: 'none' };
 
     it("shows an owner's linked group as its own page under the owner, defaults picked, and never at the top level", async () => {

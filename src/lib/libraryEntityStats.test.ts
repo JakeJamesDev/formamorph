@@ -27,7 +27,7 @@ const card = parseEntityCardData(JSON.parse(JSON.stringify(
 
 // The world the character joins names the same Blueprint with ids of its own.
 const receiving = {
-  traits: [], traitGroups: [], entities: [] as Entity[], placeholders: [], blueprints: [],
+  traits: [], traitGroups: [], entities: [] as Entity[], placeholders: [], blueprints: [], items: [], options: [],
   stats: [stat('w-trust', { name: 'Trust', groupId: 'bp', value: 7 })], statGroups: [bp],
 };
 

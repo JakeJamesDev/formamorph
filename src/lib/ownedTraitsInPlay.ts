@@ -11,7 +11,7 @@ import { bindBlueprintPins, bindStatPins, collectPins, type EntityPinStats, type
 import { blueprintIds } from './placeholderBlueprints';
 import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { statBlueprintIds, type StatLinkWorld } from './statLinks';
-import { bindOwnedTraits, type TraitWorld } from './portableTraits';
+import { bindOwnedTraits, type LibraryJoinWorld } from './portableTraits';
 import { INITIAL_SOURCE_TURN_ID } from './runtimeCharacters';
 import { withRecordedModifiers } from './ownedTraitState';
 import { defaultPicks, exclusiveSiblings, inAuthoredOrder, statsOffFor, traitOrderIndex, type StatGatesOff } from './traitEffects';
@@ -57,7 +57,7 @@ export const laterDiscovered = (discovered: readonly DiscoveredEntity[]): Entity
 /** The library entities a playthrough holds, whose nodes sit last in the one tree: the library persona, then
  *  the added characters, with their owned trait requirements bound to the world. */
 export const inPlayLibrary = (
-  world: TraitWorld, libraryPersona: Entity | null | undefined, added: readonly Entity[] = [],
+  world: LibraryJoinWorld, libraryPersona: Entity | null | undefined, added: readonly Entity[] = [],
 ): Entity[] => [...(libraryPersona ? [libraryPersona] : []), ...added].map((e) => bindOwnedTraits(e, world));
 
 /** `library` without `from`'s library persona unless `to` still plays it; `library` itself when none leaves. */

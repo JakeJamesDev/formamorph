@@ -59,7 +59,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     traits = [], traitGroups = [], stats: worldStats = [], statGroups = [], placeholders: shared = [], items = [], locations = [], connections = [],
   } = world;
   const { stats: authoredStats, entities } = playStatWorld({ stats: worldStats, statGroups, entities: world.entities ?? [] });
-  const library = inPlayLibrary({ traits, traitGroups, entities }, persona?.libraryEntity, persona?.characters ?? []);
+  const library = inPlayLibrary({ traits, traitGroups, entities, items, options: world.options ?? [] }, persona?.libraryEntity, persona?.characters ?? []);
   // Pins read only the entities that are on, as play's do.
   const inPlay = resolveInPlayWorld({ entities, locations, connections }, {
     playedEntityId: playedEntityIdOf(ref, entities), playerAt: opened.places?.location?.id, gate: fold.gate,

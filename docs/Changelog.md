@@ -77,6 +77,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The app now tells you when your sign-in expires while it's open.** Before, it still showed you as signed in, but your messages stopped updating. A publish window you have open keeps what you entered.
   - **Community Creations pictures now load once on devices that can't show saved copies.** Before, some Android devices and headsets downloaded each picture twice. After two such pictures, the app stops saving copies until you restart it.
   - **On AI servers that refuse JSON replies, Stat Updates no longer fails when Stat Pick names only other entities' stats.** The game now asks about your stats as text instead. **Regenerate Stats** does the same.
+  - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
 - **⚙️ Backend**

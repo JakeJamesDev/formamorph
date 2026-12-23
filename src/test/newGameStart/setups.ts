@@ -34,7 +34,7 @@ const action = (id: string, text: string, over: Partial<Opening> = {}): Opening 
 const narration = (id: string, text: string, over: Partial<Opening> = {}): Opening => ({ id, text, kind: 'narration', ...over });
 const place = (id: string, name: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name, ...over });
 // eslint-disable-next-line formamorph/no-raw-entity-places -- an authored fixture, written as a world file holds it
-const person = (id: string, over: Partial<Entity> = {}): Entity => ({ id, name: id, locations: ['harbor'], knownIn: ['harbor'], ...over });
+export const person = (id: string, over: Partial<Entity> = {}): Entity => ({ id, name: id, locations: ['harbor'], knownIn: ['harbor'], ...over });
 const wildcard = (id: string, values: string[]) =>
   ({ id, name: id, roll: true, values: values.map((text) => ({ id: `${id}-${text}`, text })) });
 const chip = (id: string, at: string) => `{{ph:${id}:world:${at}}}`;

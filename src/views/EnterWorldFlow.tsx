@@ -10,7 +10,6 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
 import { ownerPins, inPlayOwners, pinBlueprintsOf, playedEntityId } from '@/lib/ownedTraitsInPlay';
-import { playedEntityIdOf, startLocationIdsOpen } from '@/lib/inPlayWorld';
 import { cascadeOffInput, startingTraitState, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
 import { playStatWorld } from '@/lib/statLinks';
@@ -32,7 +31,7 @@ import { buildInitialSelection, finalizeSelection, shouldShowDictionaryChoices }
 import { libraryLines } from '@/lib/librarySources';
 import { followedLibraryId } from '@/lib/publishLinks';
 import {
-  applyPreset, castOwnedTraits, emptyEntryDraft, entryDefaults, entryGateInput, entryTrees, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
+  applyPreset, castOwnedTraits, emptyEntryDraft, entryGateInput, entryOpenStartIds, entryTrees, firstEntryDraft, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
   withLibraryDefaults, withLocationPick, withPersonaPick, withSettledEntry, type EntryDraft, type EntryTraitWorld, type PresetPlaces,
 } from '@/lib/entryDraft';
 import { presetRowTrait, presetTraitTrees } from '@/lib/presetCheck';
@@ -123,7 +122,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   const {
     traits: rawTraits, traitGroups: rawTraitGroups, stats: rawStats, statGroups: rawStatGroups, locations: rawLocations, placeholders,
     dictionaries: worldBooks, entities: worldEntities, worldPlaceholders, placeholderGroups, worldOverview, items: worldItems, placements: worldPlacements,
-    slots: worldSlots, bodies: worldBodies, options: worldOptions,
+    slots: worldSlots, bodies: worldBodies, options: worldOptions, connections: worldConnections,
   } = useGameData();
   const { beginSession, endSession, rolls } = usePlaceholderSession();
   const setupOptions = useMemo(() => shownOptions(worldOptions), [worldOptions]);
@@ -182,9 +181,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   const rawTraitWorld = useMemo(
     () => ({
       traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, stats: rawStats, statGroups: rawStatGroups,
+      items: worldItems, options: worldOptions,
       ...blueprintBindWorld({ placeholders: worldPlaceholders, placeholderGroups }),
     }),
-    [rawTraits, rawTraitGroups, worldEntities, rawStats, rawStatGroups, worldPlaceholders, placeholderGroups],
+    [rawTraits, rawTraitGroups, worldEntities, rawStats, rawStatGroups, worldItems, worldOptions, worldPlaceholders, placeholderGroups],
   );
   // The library entities in the cast, loaded in full on pick so their owned traits join the tree.
   const [libraryCastData, setLibraryCastData] = useState<ReadonlyMap<string, Entity>>(() => new Map());
@@ -267,19 +267,20 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
 
   // The starting selection's gates, and the banner naming what the last change turned off.
   const [traitCascade, setTraitCascade] = useState<TraitCascade | null>(null);
-  // Every owner in the cast: the player, the world's entities, and the library entities.
-  const entryWorld = useMemo<EntryTraitWorld>(
+  // The authored world, which defaults and open starts read.
+  const rawEntryWorld = useMemo<EntryTraitWorld>(
     () => ({
-      traits, traitGroups, entities: resolvedWorldEntities, library: libraryCast, stats: rawStats, statGroups: rawStatGroups,
-      items: worldItems, placements: worldPlacements, slots: worldSlots, bodies: worldBodies, locations: rawLocations, options: worldOptions,
-      overview: worldOverview,
+      traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, library: libraryCast, stats: rawStats, statGroups: rawStatGroups,
+      items: worldItems, placements: worldPlacements, slots: worldSlots, bodies: worldBodies, locations: rawLocations,
+      connections: worldConnections, options: worldOptions, worldOverview,
     }),
-    [traits, traitGroups, resolvedWorldEntities, libraryCast, rawStats, rawStatGroups, worldItems, worldPlacements, worldSlots, worldBodies, rawLocations, worldOptions, worldOverview],
+    [rawTraits, rawTraitGroups, worldEntities, libraryCast, rawStats, rawStatGroups, worldItems, worldPlacements, worldSlots, worldBodies, rawLocations, worldConnections, worldOptions, worldOverview],
   );
-  const rawEntryWorld: EntryTraitWorld = {
-    traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, library: libraryCast, stats: rawStats, statGroups: rawStatGroups,
-    options: worldOptions, overview: worldOverview,
-  };
+  // Every owner in the cast, in resolved text: the player, the world's entities, and the library entities.
+  const entryWorld = useMemo<EntryTraitWorld>(
+    () => ({ ...rawEntryWorld, traits, traitGroups, entities: resolvedWorldEntities }),
+    [rawEntryWorld, traits, traitGroups, resolvedWorldEntities],
+  );
   // A library entity that joins the cast starts on its own defaults.
   useEffect(() => {
     setEntryDraft((draft) => withLibraryDefaults(draft, entryWorld));
@@ -429,17 +430,13 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     [worldPersonaOptions, personaOptions, customPersonaOption],
   );
   // The locations the gates leave on and unlocked at the start under the picked persona and Options (Q12, Q43).
-  const openStartIds = useCallback((draft: EntryDraft) => startLocationIdsOpen(
-    {
-      entities: worldEntities, locations: rawLocations, traits: rawTraits, traitGroups: rawTraitGroups,
-      stats: rawStats, statGroups: rawStatGroups, options: worldOptions, worldOverview,
-    },
-    playedEntityIdOf(draft.persona, worldEntities), draft.optionValues, scoped(draft.traitIds, draft.ownedTraitIds), libraryCast,
-  ), [worldEntities, rawLocations, rawTraits, rawTraitGroups, rawStats, rawStatGroups, worldOptions, worldOverview, libraryCast]);
+  const openStartIds = useCallback((draft: EntryDraft) => entryOpenStartIds(rawEntryWorld, draft), [rawEntryWorld]);
   const startLocations = useMemo(() => {
     const open = openStartIds(entryDraft);
     return open.size === locations.length ? locations : locations.filter((l) => open.has(l.id));
   }, [openStartIds, entryDraft, locations]);
+  // Every location, for the first draft's persona pick.
+  const startPlaces: PersonaPickContext = { worldEntities: resolvedWorldEntities, locations };
   const personaPickContext: PersonaPickContext = {
     worldEntities: resolvedWorldEntities,
     locations: startLocations,
@@ -609,9 +606,8 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
       selectedWorld!.id, buildInitialSelection(worldBooks, dictionaries, signedInId), additionEntities);
     const persona = personaPreselect(selectedWorld!.id);
     // The persona wins a tie with a remembered character, and a persona with start places preselects its location.
-    const draft = withPersonaPick(
-      // Library entities join with their own defaults once loaded, so the last visit's cast starts no picks.
-      { ...emptyEntryDraft(), ...entryDefaults({ ...rawEntryWorld, library: [] }, persona), ...additions }, persona, personaPickContext);
+    // Library entities join with their own defaults once loaded, so the last visit's cast starts no picks.
+    const draft = firstEntryDraft({ ...rawEntryWorld, library: [] }, persona, startPlaces, additions);
     cancelEntryResolution();
     setLibraryCastData(new Map());
     entryStarted.current = false;
@@ -634,10 +630,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     // Skip the setup steps but honor the author's default trait choices.
     const persona = personaPreselect(selectedWorld!.id);
     // A persona with start places starts at its own; any other start keeps the current location.
-    const draft = withPersonaPick({
-      ...emptyEntryDraft(), ...entryDefaults({ ...rawEntryWorld, library: [] }, persona),
-      dictionaryItems: buildInitialSelection(worldBooks, dictionaries, signedInId),
-    }, persona, personaPickContext);
+    const draft = firstEntryDraft(
+      { ...rawEntryWorld, library: [] }, persona, startPlaces,
+      { dictionaryItems: buildInitialSelection(worldBooks, dictionaries, signedInId) },
+    );
     if (entryStarted.current) return;
     cancelEntryResolution();
     entryStarted.current = true;

@@ -134,7 +134,7 @@ export function openingFold(
   const traits = world.traits ?? [];
   const traitGroups = world.traitGroups ?? [];
   const { stats: authored, entities } = playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
-  const ownerWorld = { traits, traitGroups, entities };
+  const ownerWorld = { traits, traitGroups, entities, items: world.items ?? [], options: world.options ?? [] };
   const library = inPlayLibrary(ownerWorld, persona?.libraryEntity, persona?.characters ?? []);
   const startWorld = { ...world, entities, ...(picks.options ? { optionValues: picks.options } : {}) };
   // The trait picks read the start as Enter World showed it: equipped, before any requirement check (Q51).

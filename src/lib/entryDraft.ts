@@ -4,20 +4,18 @@ import {
 } from './personaPick';
 import { customPersonaEntity } from './blueprints';
 import { resolveOwners } from './owners';
-import { setupStatsOf, type SetupStatsOf } from './setupGateStats';
+import { setupGates, type SetupWorld } from './setupGates';
 import {
-  NO_ACTIVE, activeOf, gateTreeOf, gateTrees, groupPickState, settle, settleDefaults, switchTrait,
-  type GateInput, type GateScopeTree, type GateTraitRef, type SettleResult,
+  activeOf, gateTreeOf, gateTrees, groupPickState, settle, switchTrait,
+  type GateActive, type GateInput, type GateScopeTree, type GateTraitRef, type SettleResult,
 } from './traitGates';
 import { isAlwaysOn, traitOrderIndex } from './traitEffects';
 import { cascadeOffInput, settledCascadeOff } from './traitRuntime';
 import { scoped, type OwnerId } from './scope';
-import { startingInstances } from './inventory';
 import { acceptsValue, optionValue, valuedOptions } from './worldOptions';
-import { startRead } from './openings';
 import type {
-  Body, CascadeOffTraitIds, Entity, GameLocation, Item, OwnedTraitPicks, PersonaRef, Placement, PresetRow, PresetValue,
-  PresetWorldOption, Slot, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues, WorldOverview,
+  CascadeOffTraitIds, Entity, GameLocation, OwnedTraitPicks, PersonaRef, PresetRow, PresetValue,
+  PresetWorldOption, WorldOptionValues,
 } from '@/types';
 
 /** Choices retained for one visit to Enter World. */
@@ -57,72 +55,14 @@ export const withLocationPick = (draft: EntryDraft, locationId: string | null): 
   ({ ...draft, locationId, locationChosen: true });
 
 /** The traits Enter World shows: the world's, its entities', and those of the library entities in the cast. */
-export interface EntryTraitWorld {
-  traits: readonly Trait[];
-  traitGroups: readonly TraitGroup[];
-  entities: readonly Entity[];
+export type EntryTraitWorld = SetupWorld & {
   /** The library persona and the added library entities, in the order added. */
   library: readonly Entity[];
-  /** The world's stats, which stat Conditions read at their authored start. Absent, those stay unresolved. */
-  stats?: readonly Stat[];
-  statGroups?: readonly StatGroup[];
-  /** The authored items and their starting placements: item Conditions read the instances the new game seeds. */
-  items?: readonly Item[];
-  placements?: readonly Placement[];
-  /** The slots and Bodies that starting equips fill. */
-  slots?: readonly Slot[];
-  bodies?: readonly Body[];
-  locations?: readonly Pick<GameLocation, 'id'>[];
-  /** The world's Options, which Option Conditions read at the draft's picks (Q43). */
-  options?: readonly WorldOption[];
-  /** The world's overview, whose Default Weather and Default Time a Condition reads at the start (Q31). */
-  overview?: WorldOverview | null;
-}
+};
 
-/** The Item Instances a new game would hold under `persona` and `optionValues`, so an item Condition reads the start. The ids only tell instances apart. */
-function seededInstances(world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues) {
-  let n = 0;
-  return startingInstances({ ...world, entities: [...world.entities, ...world.library], optionValues }, persona, () => `seed-${n++}`);
-}
-
-/** Persona and Option value pairs a world keeps a setup for; an older pair rebuilds when asked again. */
-const KEPT_SETUPS = 8;
-
-/** `build` kept per world, persona and Option values. A world is never edited in place. */
-function keptPerSetup<T>(build: (world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues) => T) {
-  const worlds = new WeakMap<EntryTraitWorld, Map<string, T>>();
-  return (world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues): T => {
-    const kept = worlds.get(world) ?? new Map<string, T>();
-    worlds.set(world, kept);
-    const key = JSON.stringify([persona, optionValues ?? null]);
-    const hit = kept.get(key);
-    if (hit !== undefined) return hit;
-    const made = build(world, persona, optionValues);
-    const oldest = kept.size >= KEPT_SETUPS ? kept.keys().next().value : undefined;
-    if (oldest !== undefined) kept.delete(oldest);
-    kept.set(key, made);
-    return made;
-  };
-}
-
-/** The stats a new game under `persona` and `optionValues` starts with per set of picks. */
-const entryStatsOf = keptPerSetup((world, persona, optionValues) => setupStatsOf(world, persona, world.library, optionValues));
-
-/** The gate input over every present owner under `persona` and `optionValues`, without the active sets. Stat
- *  Conditions read the stats the picks start the game with (Q26). */
-const entryGateBase = keptPerSetup((world, persona, optionValues): Omit<GateInput, 'active'> & { statsOf: SetupStatsOf } => {
-  const statsOf = entryStatsOf(world, persona, optionValues);
-  return {
-    ...resolveOwners(world, persona, world.library).gate,
-    ...startRead(null, world.overview),
-    ...(world.options ? { worldOptions: world.options } : {}),
-    ...(optionValues ? { optionValues } : {}),
-    statsOf,
-    stats: statsOf(NO_ACTIVE),
-    reader: 'player',
-    ...(world.items ? { worldItems: world.items, itemInstances: seededInstances(world, persona, optionValues) } : {}),
-  };
-});
+/** The Setup Gates answers for the cast of `world` under `persona` and `optionValues`. */
+const entrySetup = (world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues) =>
+  setupGates(world, { persona, optionValues, library: world.library, opening: null });
 
 /** Global scope's tree and every present entity owner under `persona`: the world's entities, then the library
  *  entities. */
@@ -131,14 +71,21 @@ export const entryTrees = (world: EntryTraitWorld, persona: PersonaRef): Pick<Ga
   return { global, owners };
 };
 
+/** The parts of a draft that its gates read. */
+type DraftPicks = Pick<EntryDraft, 'traitIds' | 'ownedTraitIds' | 'persona'> & Partial<Pick<EntryDraft, 'optionValues'>>;
+
 /** The gates of the draft's picks: every present owner, under the draft's persona and Option values. */
 export const entryGateInput = (
-  world: EntryTraitWorld, draft: Pick<EntryDraft, 'traitIds' | 'ownedTraitIds' | 'persona'> & Partial<Pick<EntryDraft, 'optionValues'>>,
-): GateInput => {
-  const base = entryGateBase(world, draft.persona, draft.optionValues);
-  const active = scoped(draft.traitIds, draft.ownedTraitIds);
-  return { ...base, active, stats: base.statsOf(active) };
-};
+  world: EntryTraitWorld, draft: DraftPicks,
+): GateInput => ({
+  ...entrySetup(world, draft.persona, draft.optionValues).gate(scoped(draft.traitIds, draft.ownedTraitIds)),
+  reader: 'player',
+});
+
+/** The ids of the locations the draft may open in. */
+export const entryOpenStartIds = (
+  world: EntryTraitWorld, draft: DraftPicks,
+): Set<string> => entrySetup(world, draft.persona, draft.optionValues).openStartIds(scoped(draft.traitIds, draft.ownedTraitIds));
 
 /** The draft with settled picks and cascade-off lists. An owner the settle did not cover keeps both. */
 export function withSettledTraits(draft: EntryDraft, result: Pick<SettleResult, 'active' | 'cascadeOff'>): EntryDraft {
@@ -190,12 +137,34 @@ export function withShortGroupsFilled(
 export const withSettledEntry = (draft: EntryDraft, result: Pick<SettleResult, 'active' | 'cascadeOff' | 'turnedOff'>, world: EntryTraitWorld): EntryDraft =>
   withShortGroupsFilled(withSettledTraits(draft, result), world, result.turnedOff);
 
+/** A draft's own copy of kept picks. */
+const draftPicks = ({ global, owners }: GateActive): Pick<EntryDraft, 'traitIds' | 'ownedTraitIds'> => ({
+  traitIds: [...global], ownedTraitIds: Object.fromEntries(Object.entries(owners).map(([id, ids]) => [id, [...ids]])),
+});
+
 /** Every scope's default picks under `persona` and the picked `optionValues`. */
 export function entryDefaults(
   world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues,
 ): Pick<EntryDraft, 'traitIds' | 'ownedTraitIds'> {
-  const { global, owners } = settleDefaults(entryGateBase(world, persona, optionValues)).active;
-  return { traitIds: global, ownedTraitIds: { ...owners } };
+  return draftPicks(entrySetup(world, persona, optionValues).defaultPicks());
+}
+
+/** What a persona pick reads: the locations open under the new persona and that persona's default picks (Q9). */
+export function entryPickContext(
+  world: EntryTraitWorld, persona: PersonaRef, optionValues: WorldOptionValues | undefined, places: PersonaPickContext,
+): PersonaPickContext {
+  const open = entryOpenStartIds(world, { persona, optionValues, ...entryDefaults(world, persona, optionValues) });
+  return { worldEntities: places.worldEntities, locations: places.locations.filter((l) => open.has(l.id)) };
+}
+
+/** The draft Start and Quick Start open on: `persona`'s default picks, then its persona pick. `places` holds
+ *  every location; `additions` holds what the device remembers. */
+export function firstEntryDraft(
+  world: EntryTraitWorld, persona: PersonaRef, places: PersonaPickContext,
+  additions?: Partial<Pick<EntryDraft, 'entityIds' | 'dictionaryItems'>>,
+): EntryDraft {
+  const draft = { ...emptyEntryDraft(), ...entryDefaults(world, persona), ...additions };
+  return withPersonaPick(draft, persona, entryPickContext(world, persona, undefined, places));
 }
 
 /** The library entities in the cast, by library id: the library persona, then the added characters as picked. */
@@ -412,8 +381,8 @@ export function applyPreset(
   }
   const trees = entryTrees(world, target.persona);
   if (preset.mode === 'snapshot') {
-    const { global, owners } = settleDefaults(entryGateBase(world, target.persona, optionValues)).active;
-    target = { ...target, traitIds: global, ownedTraitIds: { ...target.ownedTraitIds, ...owners }, cascadeOffTraitIds: { global: [], owners: {} } };
+    const { traitIds, ownedTraitIds } = draftPicks(entrySetup(world, target.persona, optionValues).defaultPicks());
+    target = { ...target, traitIds, ownedTraitIds: { ...target.ownedTraitIds, ...ownedTraitIds }, cascadeOffTraitIds: { global: [], owners: {} } };
   }
   const listed = new Set<string>();
   const laid: TraitRow[] = [];

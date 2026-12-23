@@ -32,7 +32,7 @@ async function readAlone(): Promise<Entity> {
 
 /** Mira as play holds her: read alone, then a copy with its own id bound to `world`, as the enter-world flow does. */
 async function boundFromLibrary(world: { entities: Entity[] }): Promise<Entity> {
-  return bindLibraryEntity({ ...await readAlone(), id: randomUUID() }, { traits: [], traitGroups: [], entities: world.entities, blueprints: [], placeholders: [] });
+  return bindLibraryEntity({ ...await readAlone(), id: randomUUID() }, { traits: [], traitGroups: [], entities: world.entities, blueprints: [], placeholders: [], items: [], options: [] });
 }
 
 /** Mira as her world's migration leaves her, beside Tom. */

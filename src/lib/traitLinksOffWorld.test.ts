@@ -98,7 +98,7 @@ describe.each(carriers)('links through %s', (_name, carry) => {
 
   it('bind at enter-world for a library persona, and resolve as the player', async () => {
     const persona = { ...await carry(mira), id: 'lib-mira' };
-    const library = inPlayLibrary(elsewhere, persona);
+    const library = inPlayLibrary({ ...elsewhere, items: [], options: [] }, persona);
     const { owners, playedIds } = resolveOwners(elsewhere, { source: 'library', entityId: 'lib-mira' }, library);
     const owner = owners.find((b) => b.id === 'lib-mira')!;
     expect(playedIds).toContain('lib-mira');

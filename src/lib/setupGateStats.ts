@@ -31,10 +31,12 @@ const signature = (active: GateActive): string =>
 /**
  * The stats a new game under `persona` starts with for each set of picks: the Option values' starting rows, the
  * global picks in authored order, then each owner's picks, through the opening's own steps, each stat clamped
- * by the bounds the same picks set. `library` holds the library entities in the cast.
+ * by the bounds the same picks set. `library` holds the library entities in the cast. `startingItems` holds the starting
+ * items the gates inside these stats read.
  */
 export function setupStatsOf(
   world: SetupStatWorld, persona: PersonaRef, library: readonly Entity[] = [], optionValues?: WorldOptionValues,
+  startingItems?: Pick<TraitWorld, 'items' | 'itemInstances'>,
 ): SetupStatsOf {
   const traits = [...(world.traits ?? [])];
   const traitGroups = [...(world.traitGroups ?? [])];
@@ -47,6 +49,7 @@ export function setupStatsOf(
     traits, groups: traitGroups, entities, persona, options: [...(world.options ?? [])], ...(optionValues && { optionValues }),
     ...startRead(null, world.overview),
     ...inPlayOwners({ traits, traitGroups, entities }, persona, cast),
+    ...startingItems,
   };
   const entityStats = seedEntityStats(resolved.entities);
   const order = traitOrderIndex(traits, traitGroups);

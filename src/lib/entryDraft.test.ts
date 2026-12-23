@@ -4,6 +4,7 @@ import {
   castOwnedTraits, emptyEntryDraft, entryDefaults, entryGateInput, libraryCastIds, rekeyOwnedPicks, withLibraryDefaults,
   withLocationPick, withPersonaPick, withSettledEntry, withSettledTraits, type EntryDraft, type EntryTraitWorld,
 } from './entryDraft';
+import { entryWorldOf } from '@/test/setupWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { cascadeOffInput } from './traitRuntime';
 import type { PersonaPickContext } from './personaPick';
@@ -84,7 +85,7 @@ describe('withSettledEntry', () => {
   };
   // Wren's group starts empty and is never touched by a lock.
   const wren: Entity = { id: 'wren', name: 'Wren', traitGroups: [sex], traits: [t('female'), t('male')] };
-  const w: EntryTraitWorld = { traits: [], traitGroups: [], entities: [sadie, rapi, mud, wren], library: [] };
+  const w: EntryTraitWorld = entryWorldOf({ traits: [], traitGroups: [], entities: [sadie, rapi, mud, wren], library: [] });
   const flip = (draft: EntryDraft, ownerId: string, traitId: string) =>
     withSettledEntry(draft, switchTrait(entryGateInput(w, draft), ownerId, traitId, cascadeOffInput(draft.cascadeOffTraitIds))!, w);
   const start = (): EntryDraft => ({ ...emptyEntryDraft(), ...entryDefaults(w, { source: 'none' }) });
@@ -119,7 +120,7 @@ describe('owned trait picks in the draft', () => {
   };
   const bob: Entity = { id: 'bob', name: 'Bob', persona: true };
   const wren: Entity = { id: 'wren', name: 'Wren', traits: [trait('brave', { isDefault: true })] };
-  const castWorld = (library: Entity[] = []): EntryTraitWorld => ({
+  const castWorld = (library: Entity[] = []): EntryTraitWorld => entryWorldOf({
     traits: [trait('paladin', { isDefault: true })], traitGroups: [], entities: [ash, bob], library,
   });
   const repick = (draft: EntryDraft, ref: PersonaRef, w = castWorld()) =>
@@ -186,7 +187,7 @@ describe('library entities in the cast', () => {
   const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const wren: Entity = { id: 'wren', name: 'Wren', traits: [trait('brave', { isDefault: true }), trait('shy')] };
   const moss: Entity = { id: 'moss', name: 'Moss', traits: [trait('calm', { isDefault: true })] };
-  const castWorld = (library: Entity[]): EntryTraitWorld => ({ traits: [], traitGroups: [], entities: [], library });
+  const castWorld = (library: Entity[]): EntryTraitWorld => entryWorldOf({ traits: [], traitGroups: [], entities: [], library });
 
   it('lists the library persona first, then the added characters in the order picked', () => {
     const draft = { ...emptyEntryDraft(), persona: library('wren'), entityIds: new Set(['moss', 'wren', 'fern']) };
@@ -204,7 +205,7 @@ describe('library entities in the cast', () => {
       id: 'knight', name: 'Knight',
       traits: [trait('crest', { isDefault: true, requires: [{ all: [{ kind: 'trait', id: 'paladin', owner: { kind: 'you' } }] }] })],
     };
-    const w: EntryTraitWorld = { traits: [trait('paladin', { isDefault: true })], traitGroups: [], entities: [], library: [knight] };
+    const w: EntryTraitWorld = entryWorldOf({ traits: [trait('paladin', { isDefault: true })], traitGroups: [], entities: [], library: [knight] });
     expect(withLibraryDefaults({ ...emptyEntryDraft(), traitIds: ['paladin'] }, w).ownedTraitIds.knight).toEqual(['crest']);
     const unpicked = withLibraryDefaults(emptyEntryDraft(), w);
     expect(unpicked.ownedTraitIds.knight).toEqual([]);
@@ -228,14 +229,14 @@ describe('Blueprints at Enter World', () => {
       { id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'classes', isDefault: true },
       { id: 'brave', name: 'Brave', modifiers: [], groupId: null, isDefault: true },
     ];
-    const lists: EntryTraitWorld = {
+    const lists: EntryTraitWorld = entryWorldOf({
       traits,
       traitGroups: [
         { id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },
         { id: 'classes', name: 'Classes', parentId: 'blueprints' },
       ],
       entities: [], library: [],
-    };
+    });
     expect(entryDefaults(lists, { source: 'none' }).traitIds).toEqual(['brave']);
   });
 });
@@ -244,12 +245,12 @@ describe('entryGateInput — starting equips', () => {
   // Q51: an item Condition at Enter World reads an Equipped placement as equipped, under the Body rules.
   it('reads an Equipped placement as equipped, and one the Body refuses as carried', () => {
     const curse: Trait = { id: 'curse', name: 'Curse', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'ring', status: 'equipped' }] }] };
-    const unlocked = (bodies: Body[]) => gateOf(gateStates(entryGateInput({
+    const unlocked = (bodies: Body[]) => gateOf(gateStates(entryGateInput(entryWorldOf({
       traits: [curse], traitGroups: [], entities: [], library: [],
       items: [{ id: 'ring', name: 'Ring', slotRule: { mode: 'either', slotIds: ['finger'] }, modifiers: [], equipRequires: [] }],
       placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'ring' } }],
       slots: [{ id: 'finger', name: 'Finger' }], bodies,
-    }, emptyEntryDraft())), null, 'curse')?.unlocked;
+    }), emptyEntryDraft())), null, 'curse')?.unlocked;
     expect(unlocked([bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })])).toBe(true);
     expect(unlocked([bodyFixture({ id: 'dog', name: 'Dog', entries: [] })])).toBe(false);
   });

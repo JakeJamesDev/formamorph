@@ -104,6 +104,8 @@ Only **Optional** traits use **Starts** and **In Game**. Under **Automatic** and
 | **Starts** | **Off** or **On** | **On** selects the trait when a new game starts. The player can still clear it. |
 | **In Game** | **Fixed** or **Toggleable** | **Toggleable** lets the player turn the trait on or off from the **Traits** tab during the game |
 
+Starting items count for a default trait. If the trait requires an item and the player starts with it, the trait is already selected.
+
 ### Curses
 
 A curse is an **Automatic** trait that requires the cursed item. The player picks the item, and the curse comes with it. The player drops the item, and the curse lifts. The player sees the curse only when it takes effect.
@@ -396,7 +398,7 @@ Before the game starts, a stat condition reads the stat as the game will start i
 - A trait's own stat changes never count toward its own condition. *Berserker* requires *Strength >= 7* and gives -2 Strength, so the player can pick it at 7. It stays on once the game starts.
 - Two traits can't open each other. If each needs the other's +3, neither opens from 4.
 - Taking away a pick turns off the traits it opened, and the dialog names them.
-- Starting items don't count.
+- Starting items count as owned. Their stat changes and the traits they give don't count yet.
 
 This applies to Starting Location conditions and Presets too.
 

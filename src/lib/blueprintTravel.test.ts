@@ -263,7 +263,7 @@ describe('a library update', () => {
 });
 
 describe('a library persona at play', () => {
-  const world = (w: typeof elsewhere) => ({ traits: w.traits, traitGroups: w.traitGroups, entities: [], ...blueprintBindWorld(w) });
+  const world = (w: typeof elsewhere) => ({ traits: w.traits, traitGroups: w.traitGroups, entities: [], items: [], options: [], ...blueprintBindWorld(w) });
 
   it('binds its copies and links to the world it enters', async () => {
     const there = bindLibraryEntity(await carriers[2][1](mira), world(elsewhere));

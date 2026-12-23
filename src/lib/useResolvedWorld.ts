@@ -222,7 +222,7 @@ export function usePersonaName(rolls: PlaceholderRolls, pins: Record<string, str
 export function useResolvedWorld(): ResolvedWorld {
   const {
     traits: rawTraits, traitGroups: rawTraitGroups, locations: rawLocations, playEntities: rawEntities,
-    worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, options: worldOptions,
+    worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, items: worldItems, options: worldOptions,
   } = useGameData();
   const { rolls, placeholders } = usePlaceholderSession();
   const { libraryPersona, personaPending } = useLibraryPersona();
@@ -251,9 +251,10 @@ export function useResolvedWorld(): ResolvedWorld {
   // Pins, scripts and the trait tree read only the entities that are on.
   const libraryOn = useMemo(
     () => inPlay.entitiesOn(inPlayLibrary(
-      { traits: rawTraits, traitGroups: rawTraitGroups, entities: rawEntities }, libraryPersona, addedCharacters(discoveredEntities),
+      { traits: rawTraits, traitGroups: rawTraitGroups, entities: rawEntities, items: worldItems, options: worldOptions }, libraryPersona,
+      addedCharacters(discoveredEntities),
     )),
-    [inPlay, rawTraits, rawTraitGroups, rawEntities, libraryPersona, discoveredEntities],
+    [inPlay, rawTraits, rawTraitGroups, rawEntities, worldItems, worldOptions, libraryPersona, discoveredEntities],
   );
   const pinWorld = useMemo<PinWorld>(() => ({
     traits: rawTraits, traitGroups: rawTraitGroups, locations: rawLocations, stats: authoredStats, statGroups, worldPlaceholders,

@@ -223,6 +223,9 @@ export function portableOwnedTraits(entity: Entity, world?: TraitWorld): Portabl
   };
 }
 
+/** The world a library entity joins. Its item and Option Conditions bind to these lists. */
+export type LibraryJoinWorld = TraitWorld & Required<Pick<TraitWorld, 'items' | 'options'>>;
+
 /** One of the entity's Conditions bound to `world`: see {@link bindOwnedTraits}. */
 function ruleBinder(entity: Entity, world: TraitWorld): (req: TraitRequirement) => TraitRequirement {
   const inside = ownIds(entity);

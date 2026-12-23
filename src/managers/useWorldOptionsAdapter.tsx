@@ -379,13 +379,13 @@ function PresetFields({ option, world, placeholders, onChange }: {
   onChange: (next: WorldOption) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { worldOverview, entities, locations, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options } = world;
+  const { worldOverview, entities, locations, connections, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options } = world;
   const trees = useMemo(() => presetTraitTrees({ traits, traitGroups, entities }), [traits, traitGroups, entities]);
   const targets = useMemo(() => rowTargets({ options, entities, locations }, trees), [options, entities, locations, trees]);
   // Keyed on the slices the check reads, so an edit elsewhere in the world does not rerun it.
   const issues = useMemo(() => checkPreset(option, {
-    worldOverview, entities, locations, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options,
-  }), [option, worldOverview, entities, locations, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options]);
+    worldOverview, entities, locations, connections, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options,
+  }), [option, worldOverview, entities, locations, connections, traits, traitGroups, stats, statGroups, items, placements, slots, bodies, options]);
   const setValues = (values: PresetValue[]) => onChange({ ...option, values });
   const setValue = (id: string, patch: Partial<PresetValue>) => setValues(option.values.map((v) => (v.id === id ? { ...v, ...patch } : v)));
   return (

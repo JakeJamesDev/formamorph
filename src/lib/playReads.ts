@@ -136,10 +136,10 @@ export interface GateCast {
 }
 
 export const gateLibraryOf = (
-  world: Pick<PlayWorld, 'traits' | 'traitGroups' | 'playEntities'>,
+  world: Pick<PlayWorld, 'traits' | 'traitGroups' | 'playEntities' | 'items' | 'options'>,
   libraryPersona: Entity | null, discoveredEntities: readonly DiscoveredEntity[],
 ): Entity[] => inPlayLibrary(
-  { traits: world.traits, traitGroups: world.traitGroups, entities: world.playEntities }, libraryPersona,
+  { traits: world.traits, traitGroups: world.traitGroups, entities: world.playEntities, items: world.items, options: world.options }, libraryPersona,
   addedCharacters(discoveredEntities),
 );
 
@@ -153,7 +153,7 @@ export const statHoldersOf = (world: Pick<PlayWorld, 'playEntities' | 'playStats
   statGateHolders(world.playStats, [...world.playEntities, ...others]);
 
 export function gateCastOf(
-  world: Pick<PlayWorld, 'traits' | 'traitGroups' | 'playEntities' | 'playStats'>,
+  world: Pick<PlayWorld, 'traits' | 'traitGroups' | 'playEntities' | 'playStats' | 'items' | 'options'>,
   libraryPersona: Entity | null, discoveredEntities: readonly DiscoveredEntity[],
 ): GateCast {
   const library = gateLibraryOf(world, libraryPersona, discoveredEntities);

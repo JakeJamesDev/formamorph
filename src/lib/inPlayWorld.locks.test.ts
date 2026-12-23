@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { accentText } from '../../electron/generatedLanguage.cjs';
 import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
-import { lockLinePlain, resolveInPlayWorld, startLocationIdsOpen, type InPlayWorld } from './inPlayWorld';
+import { lockLinePlain, resolveInPlayWorld, type InPlayWorld } from './inPlayWorld';
 import { walkableDestinationEntries } from './locationContext';
 import { startingLocationIn } from './startingLocation';
 import { evaluateGates, sameVerdicts } from './inPlayGates';
 import { scoped } from './scope';
 import type { GateInput } from './traitGates';
 import type { Connection, GameLocation, OptionRequirement, TraitRequirementRow, WorldOption } from '@/types';
+import { openStartsOf } from '@/test/setupWorld';
 
 /**
  * Lock gates in the In-Play World: a failing gate locks its location and every location below it (Q53), the
@@ -157,7 +158,7 @@ describe('the new-game start pick (Q12, Q55)', () => {
     options: [{ ...GATE, default: gate }], worldOverview: undefined,
   });
   const startOf = (gate: boolean) => {
-    const open = startLocationIdsOpen(world(gate), 'ash');
+    const open = new Set(openStartsOf(world(gate), { source: 'world', entityId: 'ash' }));
     return startingLocationIn(world(gate).locations, (id) => open.has(id))?.id;
   };
 

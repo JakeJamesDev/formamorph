@@ -1240,3 +1240,38 @@ describe('a UI Language change', () => {
     expect(screen.queryByText('Requires: Extra trait is active.')).toBeNull();
   });
 });
+
+describe('a starting item that gates world entry', () => {
+  const needsKey = [{ all: [{ kind: 'item' as const, id: 'key', status: 'owned' as const }] }];
+  beforeEach(async () => {
+    const record = world();
+    Object.assign(record.data, {
+      items: [{ id: 'key', name: 'Brass Key', modifiers: [], equipRequires: [] }],
+      placements: [{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }],
+      traits: [{ id: 'bearer', name: 'Key bearer', isDefault: true, modifiers: [], requires: needsKey }],
+      traitGroups: [],
+      locations: [{ id: 'harbor', name: 'Harbor', isStarting: true }, { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: needsKey }],
+    });
+    await WorldStorageService.storeWorld(record);
+  });
+
+  it('preselects the default trait and offers the gated start', async () => {
+    const onStartGame = vi.fn();
+    renderEnterWorld({ onStartGame });
+    await enter();
+    fireEvent.click(screen.getByRole('button', { name: 'Starting Location' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Vault' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
+    expect(onStartGame.mock.calls[0][0]).toMatchObject({ traits: ['bearer'], locationId: 'vault' });
+  });
+
+  it('starts Quick Start with the gated default trait', async () => {
+    const onStartGame = vi.fn();
+    renderEnterWorld({ onStartGame });
+    fireEvent.click(await screen.findByText('Entry World'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
+    expect(onStartGame.mock.calls[0][0].traits).toEqual(['bearer']);
+  });
+});

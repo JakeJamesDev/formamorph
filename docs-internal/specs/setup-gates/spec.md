@@ -15,6 +15,7 @@ Seven places work out what a new game starts with. Each one lists the inputs by 
 - **A default trait that needs a starting item is never preselected.** Enter World and Quick Start read no starting items when they pick the defaults. This holds for "owns" and "does not own". A snapshot Preset does read them, so it picks a trait that a fresh setup leaves off. *(Run.)*
 - **A persona's own start is judged under the previous persona.** A start that only Mira can use is not preselected when the player picks Mira. A start that is closed only to Mira is preselected, and the game then starts somewhere else. *(Run.)*
 - **A picked start can close without a word.** The player picks a start, then changes a trait or an Option that closes it. The start leaves the list, no row is selected, and the game starts somewhere else. *(Run at the function level, read in the screen.)*
+- **A library character's trait that needs an item or a World Option stays off.** The player holds the item, and the trait is still off when the game starts and in play. The library character joins the world without the world's items and Options, so the Condition loses its target. *(Run for the join, reported by ticket 01's new row for the game.)*
 - **The Test Bench does not check the gates of world default traits.** It keeps every one on, whatever the trait needs. In Emberwatch it keeps Lucky Step on for both world personas, and Enter World does not. *(Run.)*
 - **The Test Bench ignores Default Time and Default Weather for a character's own default traits.** The world starts at Night and the trait needs Night. Enter World picks it. The Test Bench does not. *(Run for time, read for weather.)*
 - **The Test Bench ignores starting items when it builds the cast.** A character that needs a starting item is on in the game and off in the Test Bench. *(Run.)*
@@ -123,12 +124,13 @@ Q9 to Q11 come from the review of 2026-12-23.
 - The world keeps one shape for all callers. The current differences between callers in the name of the overview and in how the library cast is passed go away.
 - The gates read absent picks as the default picks. The Opening fold still reads absent picks as none. Both are as today.
 - The setup stats move inside the module. Nothing else imports them.
-- Answers are kept per world object and setup, with the same small limit as Enter World's today. The library cast counts by object identity. Enter World and the Test Bench put the world into the shared shape once per world change, with empty lists for what the world leaves out. A new game asks once per start and needs no kept answer.
+- Answers are kept per world object and setup, with the same small limit as Enter World's today. The library cast counts by object identity, so an edited copy with the same id gets a new answer. Enter World and the Test Bench put the world into the shared shape once per world change, with empty lists for what the world leaves out. A new game asks once per start and needs no kept answer.
+- A library persona or character joins the world with the world's items and Options, in Enter World, at the start and in play. Both are required keys of that join. Play is included because a trait that is on at setup must not turn off on the next page. This does not change what else play reads.
 - A world with no gates keeps its cheap path: no stats and no starting items are built.
 
 ### The readers
 
-- **Enter World** keeps what a pick, a cascade, a Preset and a short group do to the draft. It asks Setup Gates for the gates and the defaults, and no longer builds its own gate input. Its open starts and its placeholder pins ask the same setup. Start and Quick Start get their first draft from one pure function, so a test can call it without mounting the screen. That function applies Q9.
+- **Enter World** keeps what a pick, a cascade, a Preset and a short group do to the draft. It asks Setup Gates for the gates and the defaults, and no longer builds its own gate input. Its open starts and its placeholder pins ask the same setup. Start and Quick Start get their first draft from one pure function, so a test can call it without mounting the screen. That function applies Q9 from the first ticket on, because it cannot read the screen's previous draft.
 - **New Game Actions** ask Setup Gates which starts are open and which Routine applies. The random pick and the fallback rule stay where they are.
 - **The Opening fold** takes its starting facts from the module: the setup's owners, items, Options, time and weather. See D7. It makes and seats its own starting Item Instances, as today, and passes them in. An answer for passed-in items is not kept. A second settle for a Drawn Opening replaces only the time, the weather and the Drawn Opening.
 - **The Test Bench** asks for its default picks, its In-Play World and its start list. All its tabs build the setup from the lens in the same way, and take every default pick from the module, the world's own included. The Opening tab still leaves out the shared Opening pick (Drawn Opening Q22) and keeps its own Starting Location. The Bench has no library cast.
@@ -149,6 +151,7 @@ Q9 to Q11 come from the review of 2026-12-23.
 ### Order of work
 
 - The module lands first, with Enter World and the start gates on it. This fixes the player faults, Q9 and Q10 included.
+- A reader that has not moved yet keeps its behavior exactly, also where it shares code with the module.
 - The Test Bench, with Q11, World Doctor and the Opening fold can follow in any order after that.
 - No world or save file changes shape. The version does not change.
 

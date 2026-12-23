@@ -38,7 +38,7 @@ const presetOf = (...values: PresetRow[][]): PresetWorldOption => ({
 });
 const worldOf = (overview: Partial<WorldOverview> = {}): PresetCheckWorld => ({
   worldOverview: { ...overview } as WorldOverview,
-  entities: [knight, rogue, npc], locations: [place('town', true), place('keep'), place('cave')],
+  entities: [knight, rogue, npc], locations: [place('town', true), place('keep'), place('cave')], connections: [],
   traits, traitGroups, stats: [], statGroups: [], items: [], placements: [], slots: [], bodies: [],
   options: [LIT, SIZE, SECRET, OTHER],
 });
