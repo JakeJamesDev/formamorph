@@ -626,6 +626,10 @@ _Avoid_: load handler, save manager
 The **Game Actions** family that opens a playthrough. A start takes the player's setup picks, builds the whole state with the drawn Opening settled in, then replaces the playthrough once. A start that throws while it builds changes nothing. It fills the input box with an Opening Action, or sends an Opening Narration as page one. The family also redraws page one's Opening, in a new game and on a loaded save, from the same list and with the same result as the first draw. See ADR-0026.
 _Avoid_: start handler, game init
 
+**Setup Gates**:
+What every gate reads before turn one, under the player's setup picks: the persona, the trait picks, the **World Option** values, the cast, the stats those picks start with, the starting **Item Instances**, and the world's Default Time and Default Weather. A starting equip counts as worn, even when the item's own requirement then leaves it carried. The stat effects of starting items do not count. Enter World, the start of a new game and the **Test Bench** read the same Setup Gates, so they agree on which traits, characters and **Starting Locations** are open. A new game draws its **Drawn Opening** later, so these gates read none; the Test Bench can add the one the author picked.
+_Avoid_: start gates, setup state, starting world
+
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
