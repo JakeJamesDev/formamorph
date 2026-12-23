@@ -1,7 +1,7 @@
 # Trailer
 
-Status: done
-Status note: 2026-12-01, tickets 01–17, last change 8d36032c4. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Status: ready-for-agent
+Status note: reopened 2026-12-23 for tickets 18 and 19 (Q71 to Q74). Tickets 01–17 are done; their last change is 8d36032c4.
 Spec session: trailer — spec
 
 ## Problem Statement
@@ -42,7 +42,7 @@ Gameplay is text. Watching someone read is not a trailer. The video is a showcas
 | Q6 | The proof is 20 seconds: one title card, two UI frames with motion, one transition, rendered at both sizes. The pipeline is proven before the storyboard is written. |
 | Q7 | The trailer package uses React 19. `@remotion/transitions` 4.0.534 bundles a React DOM 19 copy and reads React 19 internals, so it fails to bundle against React 18 despite its declared peer range. The package is standalone (Q5), so the app stays on React 18. Ruled 2026-10-08 on ticket 01's evidence. |
 | Q8 | The storyboard lives at `docs-internal/specs/trailer/storyboard.md` and lands in ticket 03's commit. It holds its own capture table in the spec's field list (view, modal or tab, viewport, theme, scale, world, seed). Ticket 05 copies that table into ticket 02's capture list, so 02 and 03 never race on one file. The user approves the storyboard in the 03 session; its rulings come here as numbered Q-lines and fold into this spec. |
-| Q9 | The storyboard is approved (2026-10-08, ticket 03): wide cut 20 shots, tall cut 14 shots; lengths after Q69: wide 82.67 s (4,960 frames, 14 shots), tall 67.07 s (4,024 frames, 11 shots); frames 0 to 359 loop on the bare blob stage (Q28). |
+| Q9 | The storyboard is approved (2026-10-08, ticket 03): wide cut 20 shots, tall cut 14 shots. `npm run check` prints the current lengths. Frames 0 to 359 loop on the bare blob stage (Q28). |
 | Q10 | Feature cut: Morphie help, contests and 3D avatars stay in the wide cut. Memory is cut. Scene images, character cards and ST import, themes, TTS and authoring tools are not in the trailer. |
 | Q11 | The end card's call-to-action line is "formamorph.ai". |
 | Q12 | Gameplay shots use the Drone world on the landing page's site-game fixture. |
@@ -104,6 +104,10 @@ Gameplay is text. Watching someone read is not a trailer. The video is a showcas
 | Q68 | The Blueprint card (W12) joins the build stack as its fourth card: map, profile, travel, traits, inventory. Inventory stays last. The traits title card (W12a, T10a) is cut. |
 | Q69 | A title card "Join the community." sits before the world grid (W14, T11) in both cuts. |
 | Q70 | Every text element (headline, caption pill, typed panel, end-card lines) stays whole inside the frame on every frame of both cuts, at least 4% of the frame height from every edge; the render check fails one that leaves. On review the chat caption in the play stack sat below the frame. The check sweeps both cuts and the ticket fixes every offender by moving the text, not the crop. The 4% margin is the spec session's proposal; the user may change it. |
+| Q71 | Refresh cadence (user, 2026-12-23): the trailer does not go live soon. It gets a refresh when new features warrant one, not on a schedule. Expect about one a month while big changes land, and fewer as the feature list settles. |
+| Q72 | Shot order, copy and new motion are settled in the Remotion studio, before a ticket and before a full render. New motion gets a prototype of about 10 s first. Proposed by the spec session after the workflow review of 2026-12-23. |
+| Q73 | One full render per round, on main, by the spec session. Ticket sessions run `npm run check` and `npm run sheet`. The spec session looks at the contact sheets before it hands a cut over. Copy, order and timing notes are batched and edited on main; new scenes and captures get a ticket. Proposed by the spec session. |
+| Q74 | Capture gets a full repair now, because of Q71. New captures wait for the refresh that uses them. Proposed by the spec session. |
 
 ### Facts the design rests on
 
