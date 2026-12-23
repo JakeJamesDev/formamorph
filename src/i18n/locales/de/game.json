@@ -1245,9 +1245,13 @@
     "exitWithoutSaving": "Ohne Speichern beenden",
     "saveAndExit": "Speichern & beenden"
   },
+  "setup": {
+    "step": "Schritt {{step, number}} von {{steps, number}}"
+  },
   "firstRun": {
-    "title": "Willkommen bei Formamorph",
-    "canPlay": "Emberwatch ist eine Fantasywelt, die bereit zum Spielen ist. Fang dort an oder sieh dir zuerst die anderen Welten an.",
+    "title": "Emberwatch",
+    "canPlay": "Eine Fantasywelt, die bereit zum Spielen ist. Fang hier an oder sieh dir zuerst die anderen Welten an.",
+    "browseOnlyTitle": "Willkommen bei Formamorph",
     "browseOnly": "Sieh dir die Welten an und finde eine zum Spielen.",
     "browse": "Welten ansehen",
     "play": "Emberwatch spielen"

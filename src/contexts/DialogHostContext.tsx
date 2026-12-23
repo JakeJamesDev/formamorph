@@ -456,12 +456,6 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
               initialTab={nav.tab('profile') ?? (devRoute?.modal === 'profile' ? (devRoute.tab as ProfileTab | undefined) : undefined)}
               requestKey={nav.key}
             />
-            <FirstRunStep
-              open={startup.firstRunOpen}
-              canPlay={!readDeletedDefaultWorlds().has(FIRST_RUN_WORLD_ID)}
-              onPlay={() => { startup.closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
-              onBrowse={startup.closeFirstRun}
-            />
             {/* One-time poster for an event that has just started or ended, after the startup steps. */}
             <EventAckModal
               events={announceable}
@@ -480,6 +474,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             <CudaNoticeHost held={startup.cudaHeld || !!translationNotice} />
           </>
         )}
+        <FirstRunStep
+          open={startup.firstRunOpen}
+          canPlay={!readDeletedDefaultWorlds().has(FIRST_RUN_WORLD_ID)}
+          onPlay={() => { startup.closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
+          onBrowse={startup.closeFirstRun}
+        />
         <BackupReminderHost held={startup.cudaHeld || translationOwed} onBackUp={() => openBackup({ kind: 'backup' })} />
         <FeedbackHubDialog
           open={feedbackOpen}

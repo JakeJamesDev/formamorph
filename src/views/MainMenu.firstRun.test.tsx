@@ -8,6 +8,7 @@ import { tombstoneDefaultWorld } from '@/lib/defaultWorlds';
 import { isFirstRunStepSeen, markFirstRunStepSeen } from '@/lib/firstTimeFlowStore';
 import { resetTutorials, TUTORIAL_APPEAR_DELAY_MS } from '@/lib/tutorials';
 import { useGameData } from '@/contexts/GameDataContext';
+import { pastClickGuard } from '@/test/clickGuard';
 import { toast } from 'react-toastify';
 
 vi.mock('react-toastify', () => ({
@@ -44,7 +45,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const step = () => screen.queryByRole('dialog', { name: 'Welcome to Formamorph' });
+const step = () => screen.queryByRole('dialog', { name: 'Emberwatch' });
 const poster = () => screen.queryByRole('dialog', { name: /Winter World-Building Contest/ });
 
 /** Reads the world id the game data holds, the id a save of the game would carry. */
@@ -54,7 +55,7 @@ describe('the first-run step', () => {
   it('offers Browse Worlds on the left and Play Emberwatch on the right, in that DOM order', async () => {
     renderMainMenu({ introSeenAtLaunch: false });
 
-    const dialog = await screen.findByRole('dialog', { name: 'Welcome to Formamorph' });
+    const dialog = await screen.findByRole('dialog', { name: 'Emberwatch' });
     const labels = within(dialog).getAllByRole('button').map((button) => button.textContent);
 
     expect(labels).toEqual(['Browse Worlds', 'Play Emberwatch']);
@@ -84,12 +85,13 @@ describe('the first-run step', () => {
 
   it.each([
     ['Browse Worlds', () => fireEvent.click(screen.getByRole('button', { name: 'Browse Worlds' }))],
-    ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'Welcome to Formamorph' }), { key: 'Escape' })],
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'Emberwatch' }), { key: 'Escape' })],
   ])('closes on %s, stays on the main menu and records the step as seen', async (_name, close) => {
     const onStartGame = vi.fn();
     renderMainMenu({ introSeenAtLaunch: false, onStartGame });
-    await screen.findByRole('dialog', { name: 'Welcome to Formamorph' });
+    await screen.findByRole('dialog', { name: 'Emberwatch' });
 
+    await pastClickGuard();
     close();
 
     await waitFor(() => expect(step()).not.toBeInTheDocument());
@@ -101,7 +103,9 @@ describe('the first-run step', () => {
     const onStartGame = vi.fn();
     renderMainMenu({ introSeenAtLaunch: false, onStartGame }, { children: <LoadedWorld /> });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Play Emberwatch' }));
+    const play = await screen.findByRole('button', { name: 'Play Emberwatch' });
+    await pastClickGuard();
+    fireEvent.click(play);
 
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce(), { timeout: 15000 });
     expect(screen.getByTestId('loaded-world')).toHaveTextContent('emberwatch');
@@ -114,7 +118,9 @@ describe('the first-run step', () => {
     const onStartGame = vi.fn();
     renderMainMenu({ introSeenAtLaunch: false, onStartGame }, { children: <LoadedWorld /> });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Play Emberwatch' }));
+    const play = await screen.findByRole('button', { name: 'Play Emberwatch' });
+    await pastClickGuard();
+    fireEvent.click(play);
 
     await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce(), { timeout: 15000 });
     expect(stored).toHaveBeenCalledWith('emberwatch');
@@ -128,7 +134,9 @@ describe('the first-run step', () => {
     const onStartGame = vi.fn();
     renderMainMenu({ introSeenAtLaunch: false, onStartGame });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Play Emberwatch' }));
+    const play = await screen.findByRole('button', { name: 'Play Emberwatch' });
+    await pastClickGuard();
+    fireEvent.click(play);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
 
     expect(onStartGame).not.toHaveBeenCalled();
@@ -146,8 +154,8 @@ describe('the first-run step', () => {
   it('holds an event dialog until the step closes', async () => {
     running = [serverEvent()];
     renderMainMenu({ introSeenAtLaunch: false });
-    await screen.findByRole('dialog', { name: 'Welcome to Formamorph' });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await screen.findByRole('dialog', { name: 'Emberwatch' });
+    await pastClickGuard();
     expect(poster()).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Browse Worlds' }));
@@ -157,7 +165,7 @@ describe('the first-run step', () => {
 
   it('starts the main menu tutorial only after the step closes, with its own appear delay', async () => {
     renderMainMenu({ introSeenAtLaunch: false });
-    await screen.findByRole('dialog', { name: 'Welcome to Formamorph' });
+    await screen.findByRole('dialog', { name: 'Emberwatch' });
     // Longer than the appear delay: a tutorial that kept running behind the step would be ready by now.
     await act(() => new Promise((resolve) => setTimeout(resolve, TUTORIAL_APPEAR_DELAY_MS + 400)));
     const tutorialShown = () => /Create a free account to like and comment/.test(document.body.textContent ?? '');

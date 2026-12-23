@@ -16588,9 +16588,13 @@
       "state": "draft",
       "hash": "d3190438965cea7e"
     },
+    "firstRun.browseOnlyTitle": {
+      "state": "draft",
+      "hash": "38d1fcb6ce58b79b"
+    },
     "firstRun.canPlay": {
       "state": "draft",
-      "hash": "6368c71613bb9744"
+      "hash": "cf76391db54c8067"
     },
     "firstRun.play": {
       "state": "draft",
@@ -16598,7 +16602,7 @@
     },
     "firstRun.title": {
       "state": "draft",
-      "hash": "38d1fcb6ce58b79b"
+      "hash": "86a51090c7839aa8"
     },
     "fontTune.boldWeight": {
       "state": "draft",
@@ -24623,6 +24627,10 @@
     "settingsRows.recommended": {
       "state": "draft",
       "hash": "d70604e843046137"
+    },
+    "setup.step": {
+      "state": "draft",
+      "hash": "23ab3565cdefd4e0"
     },
     "setupOptions.hint": {
       "state": "draft",

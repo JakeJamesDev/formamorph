@@ -95,6 +95,7 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D26.** (ticket 07 question) The like prompt moves out of the footer into the story cards' place, in Pages and in Chat, and hides on a past page as a card does. It starts a gap only when it shows its question. A listing that is already liked, the player's own, gone or unreachable starts none.
 - **D27.** (ticket 04 question) Ticket 04 adds no Retry or Resume button: the shared state holds the paused and failed facts, and tickets 05 and 06 add the controls. Opening a window clears an old failure for every reader, as today. A move between setup steps does not clear it.
 - **D28.** (ticket 01 question) A step with no panel content shows no panel, so the web step has none until ticket 02. The Emberwatch step takes the prototype's title and line, checked against the Writing Guide. With Emberwatch deleted, it keeps "Welcome to Formamorph" and today's browse line, over the same image. Morphie leaves this step (user, 2026-12-23), which replaces First-Time Flow's first run on that point.
+- **D29.** (ticket 07 evidence) The like prompt never moves the choices after they show. The app reads the listing while the turn that makes the prompt due still runs. The prompt takes its place as that turn settles, as a card does. If the answer comes later, the prompt waits for the next settled turn.
 
 ## User Stories
 

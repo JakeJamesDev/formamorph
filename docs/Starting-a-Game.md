@@ -236,14 +236,14 @@ The first time you open Formamorph, a short animation spells out the name, then 
 <!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first -->
 <!-- route: firstRun -->
 
-The first time the animation ends, **Welcome to Formamorph** opens over the main menu. It shows once on a device.
+The first time the animation ends, **Emberwatch** fills the screen. This is a fantasy world that is ready to play. The step shows once on a device.
 
 | Button | What it does |
 |---|---|
 | **Browse Worlds** | Closes the step and leaves you on the main menu. **Escape** does the same. |
 | **Play Emberwatch** | Starts Emberwatch at once, with no **Enter World** steps. Its readme still shows in the game. |
 
-If you deleted Emberwatch, only **Browse Worlds** shows. On the desktop app with no AI ready, **Set up your AI** opens first. Event news waits until the step closes.
+If you deleted Emberwatch, the step is named **Welcome to Formamorph** and only **Browse Worlds** shows. On the desktop app with no AI ready, **Set up your AI** opens first. Event news waits until the step closes.
 
 ## Related
 

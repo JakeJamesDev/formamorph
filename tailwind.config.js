@@ -53,6 +53,8 @@ module.exports = {
       // Each role's line height rides --fm-line-height (the Customize dialog's per-font line-height
       // slider, 1 = the stock value), so tuning a font's rhythm reaches every role at once.
       fontSize: {
+        hero: ["clamp(2.25rem, 5.9vw, 3.75rem)", { lineHeight: "calc(1.25em * var(--fm-line-height, 1))" }],    // a world's name over its full-screen image
+        banner: ["clamp(1.875rem, 4.7vw, 3rem)", { lineHeight: "calc(1.25em * var(--fm-line-height, 1))" }],    // any other title over a full-screen image
         display: ["1.5rem", { lineHeight: "calc(2rem * var(--fm-line-height, 1))" }],      // card titles, page headers
         heading: ["1.25rem", { lineHeight: "calc(1.75rem * var(--fm-line-height, 1))" }],  // section headers
         title: ["1.125rem", { lineHeight: "calc(1.75rem * var(--fm-line-height, 1))" }],   // dialog/modal titles

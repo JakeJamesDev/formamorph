@@ -15,6 +15,7 @@ import { PatreonMarkReference } from '@/components/design-system/PatreonMarkRefe
 import { PresetHeaderReference } from '@/components/design-system/PresetHeaderReference';
 import { LandingPulseReference } from '@/components/design-system/LandingPulseReference';
 import { PanelCrashCardReference } from '@/components/design-system/PanelCrashCardReference';
+import { SetupWindowReference } from '@/components/design-system/SetupWindowReference';
 import { TranslationNoticeReference } from '@/components/design-system/TranslationNoticeReference';
 import { ChipOptionsReference } from '@/components/design-system/ChipOptionsReference';
 import { CodeCardReference } from '@/components/design-system/CodeCardReference';
@@ -588,6 +589,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Preset Header',
     description: 'Preset select, actions, reachability, and Reset and Compare',
     Component: PresetHeaderReference,
+  },
+  {
+    id: 'setup-window',
+    label: 'Setup Window',
+    description: 'One question per step over a full-screen world image',
+    Component: SetupWindowReference,
   },
   {
     id: 'landing-pulse',

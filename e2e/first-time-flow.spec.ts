@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DOUBLE_CLICK_GUARD_MS } from '../src/lib/useLingering';
 import { openApp } from './app';
 
 /**
@@ -49,6 +50,10 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
 
   const play = page.getByRole('button', { name: 'Play Emberwatch' });
   await expect(play).toBeVisible({ timeout: 60_000 });
+  // The step fills the screen, and its buttons ignore a click right after it opens.
+  const step = page.getByRole('dialog', { name: 'Emberwatch' });
+  expect(await step.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+  await page.waitForTimeout(DOUBLE_CLICK_GUARD_MS);
   await play.click();
 
   // The world's readme still queues in the game.

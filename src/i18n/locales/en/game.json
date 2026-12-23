@@ -1248,9 +1248,13 @@
     "exitWithoutSaving": "Exit Without Saving",
     "saveAndExit": "Save & Exit"
   },
+  "setup": {
+    "step": "Step {{step, number}} of {{steps, number}}"
+  },
   "firstRun": {
-    "title": "Welcome to Formamorph",
-    "canPlay": "Emberwatch is a fantasy world that is ready to play. Start there, or look through the other worlds first.",
+    "title": "Emberwatch",
+    "canPlay": "A fantasy world that is ready to play. Start here, or look through the other worlds first.",
+    "browseOnlyTitle": "Welcome to Formamorph",
     "browseOnly": "Look through the worlds to find one to play.",
     "browse": "Browse Worlds",
     "play": "Play Emberwatch"

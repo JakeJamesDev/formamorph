@@ -86,7 +86,7 @@ const ENTRIES: [string, string][] = [
   ['cantFitEndpoint', 'Endpoint'],
   ['export', 'Export story'],
   ['intro', 'Introduction'],
-  ['firstRun', 'Welcome to Formamorph'],
+  ['firstRun', 'Emberwatch'],
   ['location', 'Change Location'],
   ['menu', 'Load Game'],
   ['backup', 'Backup & Restore'],

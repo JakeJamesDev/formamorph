@@ -1293,9 +1293,13 @@
     "exitWithoutSaving": "Выйти без сохранения",
     "saveAndExit": "Сохранить и выйти"
   },
+  "setup": {
+    "step": "Шаг {{step, number}} из {{steps, number}}"
+  },
   "firstRun": {
-    "title": "Добро пожаловать в Formamorph",
-    "canPlay": "Emberwatch — фэнтезийный мир, готовый к игре. Начните с него или сначала посмотрите другие миры.",
+    "title": "Emberwatch",
+    "canPlay": "Фэнтезийный мир, готовый к игре. Начните с него или сначала посмотрите другие миры.",
+    "browseOnlyTitle": "Добро пожаловать в Formamorph",
     "browseOnly": "Посмотрите миры и выберите, в какой играть.",
     "browse": "Смотреть миры",
     "play": "Играть в Emberwatch"

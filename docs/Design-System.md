@@ -13,7 +13,7 @@ Use semantic values from the app. Do not sample colors from screenshots; HDR and
 | Foundation | Approved source | Use |
 | --- | --- | --- |
 | Color | [`src/index.css`](../src/index.css) | Use `background`, `foreground`, `card`, `muted`, `accent`, `border`, `input`, `ring`, and semantic status tokens. Palettes override every value except the semantic status tokens, which come from the base light and dark blocks and stay constant across palettes. |
-| Typography | [`tailwind.config.js`](../tailwind.config.js) and [`typography.tsx`](../src/components/ui/typography.tsx) | Choose the role: `display`, `heading`, `title`, `body`, `label`, `helper`, or `meta`. Use `Hint`, `FieldError`, `SectionTitle`, and `Meta` for secondary text. |
+| Typography | [`tailwind.config.js`](../tailwind.config.js) and [`typography.tsx`](../src/components/ui/typography.tsx) | Choose the role: `hero` or `banner` (over a full-screen image only), `display`, `heading`, `title`, `body`, `label`, `helper`, or `meta`. Use `Hint`, `FieldError`, `SectionTitle`, and `Meta` for secondary text. |
 | Font | [`src/index.css`](../src/index.css) defines `--app-font`, [`SettingsContext.tsx`](../src/contexts/SettingsContext.tsx) sets it, and [`tailwind.config.js`](../tailwind.config.js) puts it in the sans stack. The font registry stays in [`settingsDefaults.ts`](../src/contexts/settingsDefaults.ts). | Inherit `--app-font`. Production font choices and per-font tuning remain authoritative. |
 | Borders and radius | [`src/index.css`](../src/index.css) | Use `border`, `input`, and `--radius`; use `h-hairline` or `w-hairline` for dividers. |
 | Spacing | Production component classes | Compose the existing 4-unit rhythm: 1rem between rows and 1.5rem between sections in settings surfaces. |
@@ -1492,7 +1492,7 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 **Rule:**
 
 - 🌅 **Corner gradient.** In game, a soft gradient in the theme's background color sits in the top-right corner. It's above the location art and behind the panels and buttons, and it has no hard edge.
-- 🧱 Other screens get no gradient, because each has a solid background under the corner.
+- 🧱 The [Setup Window](#pattern-setup-window) gets the same gradient over its image. Other screens get none, because each has a solid background under the corner.
 - 🌫️ **Dimming.** While a dimming layer reaches the window buttons, their symbols fade to white at 25%, in step with the page. They return to the theme color when the popup closes.
 - 🪟 A full-window dialog covers its own dimming layer, so the symbols keep full color over it. While a nested dialog closes, its parent's layer keeps them dim.
 - 🪟 Both apply only in the Windows desktop app. A dimming layer carries `data-dim-layer`; the dialog, alert dialog and drawer overlays already do.
@@ -1502,8 +1502,44 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 | Piece | Where |
 |---|---|
 | The dimming check and fade | [`windowChrome.ts`](../src/lib/windowChrome.ts) |
-| The gradient | `.window-corner-gradient` in [`index.css`](../src/index.css), placed by [`GameViewer.tsx`](../src/views/GameViewer.tsx) |
+| The gradient | `.window-corner-gradient` in [`index.css`](../src/index.css), placed by [`GameViewer.tsx`](../src/views/GameViewer.tsx) and [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
 | The live reference | [`WindowCornerReference.tsx`](../src/components/design-system/WindowCornerReference.tsx) |
+
+## Pattern: Setup Window
+
+**Purpose:** Ask a new player one question at a time, over the image of the world they are about to play.
+
+> ✅ **Approved.** The user approved the look from a prototype (2026-12-23). Production: the first-run step.
+
+**Density:** Spacious. A step holds one title, one line, at most one panel and its buttons.
+
+### Composition
+
+- 🖼️ **Image.** A world's image fills the window and crops to fit. Each step sets the part that stays in view, and the image slides there when the step changes.
+- 🌑 **Dark in both themes.** The text sits on dark art, so the stage uses the dark colors of the player's theme. A black gradient darkens the bottom on narrow screens and the left side from `lg`.
+- 📐 **Column.** The content sits at the bottom left and takes no more than 36rem.
+- 🔤 **Text.** The title and one line are white, in that order. The step that names a world takes the `hero` size, and any other step takes `banner`. Both grow with the window width.
+- 🪟 **Panel.** Controls sit on one glass panel: the background color at 85%, a thin white border and a blur. A step with no controls has no panel.
+- 🔘 **Buttons.** The app's standard footer with stock buttons, as in [Paired Footer Actions](#pattern-paired-footer-actions). The main button is far right, and on top on mobile. **Back** sits apart on the left.
+- 📶 **Step bars.** One short bar for each step, above the title. The bars and **Back** show only when there is more than one step.
+
+### Behavior
+
+- 🖱️ **Double clicks.** A step ignores clicks for 700ms after it opens, so the second click of a double click never answers it.
+- ⌨️ **Focus** starts on the title of each step and stays in the window. A screen reader reads the title and the line, and Enter presses nothing.
+- ⎋ **Escape** is the way out that changes nothing, such as **Browse Worlds**.
+- 📏 **Short screens.** The text and the panel scroll. The buttons stay in view.
+- 🧘 **Reduced motion.** The image changes place at once.
+
+### Production mapping
+
+| Need | Component |
+| --- | --- |
+| The window, its steps and its click guard | `SetupWindow` in [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
+| The first-run step | `FirstRunStep` in [`FirstRunStep.tsx`](../src/components/FirstRunStep.tsx) |
+| Isolated reference | [`SetupWindowReference.tsx`](../src/components/design-system/SetupWindowReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for the first-run step.
 
 ## Pattern: Two-Segment Button
 

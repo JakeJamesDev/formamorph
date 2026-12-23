@@ -1,5 +1,6 @@
 // The harness mocks the main menu, so it is imported before anything that imports the App.
 import { renderAppShell, type AppShellOptions } from '@/test/appShell';
+import { pastClickGuard } from '@/test/clickGuard';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AiReachable } from '@/lib/useAiReachable';
@@ -213,6 +214,7 @@ describe('the startup sequence', () => {
     await shell.settle();
     expect(poster()).toBeNull();
 
+    await pastClickGuard();
     fireEvent.click(browse);
     expect(await screen.findByRole('dialog', { name: /Winter World-Building Contest/ })).toBeInTheDocument();
   }, 20000);
@@ -225,7 +227,9 @@ describe('the startup sequence', () => {
     await waitFor(() => expect(intro).toBeEnabled());
     fireEvent.click(intro);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Play Emberwatch' }));
+    const play = await screen.findByRole('button', { name: 'Play Emberwatch' });
+    await pastClickGuard();
+    fireEvent.click(play);
     await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     expect(poster()).toBeNull();

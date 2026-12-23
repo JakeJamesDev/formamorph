@@ -1,6 +1,7 @@
 import { act, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
+import { pastClickGuard } from '@/test/clickGuard';
 import { serverEvent } from '@/test/serverEvents';
 import AuthService from '@/services/AuthService';
 import { resetReleaseFetch } from '@/services/UpdateService';
@@ -175,7 +176,9 @@ describe('What\'s New on launch', () => {
 
   it('records the version without opening on a fresh install', async () => {
     renderMainMenu({ introSeenAtLaunch: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse Worlds' }));
+    const browse = await screen.findByRole('button', { name: 'Browse Worlds' });
+    await pastClickGuard();
+    fireEvent.click(browse);
     await settle();
 
     expect(whatsNew()).not.toBeInTheDocument();
