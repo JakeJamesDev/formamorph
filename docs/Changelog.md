@@ -80,6 +80,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
+  - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.

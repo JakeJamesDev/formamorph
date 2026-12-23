@@ -73,7 +73,7 @@ import { startingGateStats } from '@/lib/gateStats';
 import { locationRuleStates } from '@/lib/imageVisibility';
 import { mediaEntry } from '@/lib/mediaList';
 import { allowedWeatherKinds, weatherChanges, WEATHER_LABELS } from '@/lib/weather';
-import { setupStatsOf } from '@/lib/setupGateStats';
+import { setupGates, type SetupWorld } from '@/lib/setupGates';
 import { ruleText, rowText } from '@/lib/traitGateLine';
 import { conditionsOf } from '@/lib/requirementRows';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -2590,11 +2590,15 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const everOff = new Set<string>();
   const everOn = new Set<string>();
   const overridden = new Map<string, GateTraitRef>();
-  // Defaults settle on the stats a new game starts with: the picks' rows count, each Option at its default.
-  const setupGate = (gate: Omit<GateInput, 'active'>, persona: PersonaRef): Omit<GateInput, 'active'> => {
-    const statsOf = setupStatsOf({ ...world, entities: world.entities ?? [] }, persona);
-    return { ...gate, statsOf, stats: statsOf(NO_ACTIVE) };
+  // Defaults settle as a new game settles them: Setup Gates, each Option at its default, no Drawn Opening.
+  const setupWorld: SetupWorld = {
+    worldOverview: world.worldOverview, entities: world.entities ?? [], locations: world.locations ?? [],
+    connections: world.connections ?? [], traits: world.traits ?? [], traitGroups: world.traitGroups ?? [],
+    stats: world.stats ?? [], statGroups: world.statGroups ?? [], items: world.items ?? [], placements: world.placements ?? [],
+    slots: world.slots ?? [], bodies: world.bodies ?? [], options: world.options ?? [],
   };
+  const setupGate = (gate: Omit<GateInput, 'active'>, persona: PersonaRef) =>
+    setupGates(setupWorld, { persona, optionValues: undefined, library: [], opening: null }).over(gate);
   const settleInto = (gate: Omit<GateInput, 'active'>, linkOf: (ownerId: OwnerId, traitId: string) => TraitLink | undefined) => {
     const settled = settleDefaults(gate);
     const keyOf = (ownerId: OwnerId, traitId: string) => {
@@ -2611,7 +2615,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   };
   const settledByPass = passes.map((pass) => settleInto(setupGate(pass.gate, pass.persona), (ownerId, traitId) =>
     (ownerId === null ? undefined : pass.owners.get(ownerId)?.linkOf.get(traitId))).active);
-  for (const persona of personaChoices(world)) settleInto(setupGate({ ...input, persona }, persona), (ownerId, traitId) => linksOf.get(ownerId)?.get(traitId));
+  for (const persona of personaChoices(world)) settleInto(setupGate(input, persona), (ownerId, traitId) => linksOf.get(ownerId)?.get(traitId));
   const isOff = (key: string) => !stuckIds.has(key) && everOff.has(key) && !everOn.has(key);
   const offDefaults: OffDefault[] = [
     ...traits.filter((t) => isOff(t.id)).map((t) => ({ traitId: t.id, requirements: requirementTexts.get(t.id) ?? '' })),

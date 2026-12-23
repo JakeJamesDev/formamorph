@@ -411,6 +411,7 @@ src/lib/servedModel.ts
 src/lib/serverAssets.ts
 src/lib/serverDate.ts
 src/lib/setupGateStats.ts
+src/lib/setupGates.ts
 src/lib/skillCooldowns.ts
 src/lib/skillGrants.ts
 src/lib/skillGroupTree.ts

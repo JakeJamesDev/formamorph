@@ -3340,6 +3340,40 @@ describe('trait gate rules', () => {
       expect(only(w, rule)).toEqual([]);
     });
 
+    describe('reads what a new game starts with (Setup Gates Q1)', () => {
+      const key = { items: [{ ...blankItem('key'), name: 'Key' }] };
+      const holding = { ...key, placements: [{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }] } as Partial<RuleWorld>;
+      const owns: TraitRequirement = { kind: 'item', id: 'key', status: 'owned' };
+      const overview = (over: Partial<WorldOverview>) => ({ worldOverview: { ...base().worldOverview, ...over } });
+      const flagged = (requires: TraitRequirement, over: Partial<RuleWorld>) => ids(only(gates([gated('a', [requires], def)], over), rule));
+
+      it.each([
+        ['a starting item', owns, holding, key],
+        ['the Default Time', { kind: 'time', dayparts: ['night'] } as TraitRequirement, overview({ defaultTime: 'night' }), {}],
+        ['the Default Weather', { kind: 'weather', kinds: ['rain'] } as TraitRequirement,
+          overview({ weather: { allowed: ['clear', 'rain'], defaultWeather: 'rain' } }), {}],
+      ])('passes a default that %s opens, and flags one that it closes', (_name, requires, withIt, without) => {
+        expect(flagged(requires, withIt)).toEqual([]);
+        expect(flagged(requires, without)).toEqual([['a']]);
+        expect(flagged(not(requires), without)).toEqual([]);
+        expect(flagged(not(requires), withIt)).toEqual([['a']]);
+      });
+
+      it('counts a group as met when its only default needs the Default Time', () => {
+        const short = (over: Partial<RuleWorld>) => only(gates([gated('a', [{ kind: 'time', dayparts: ['night'] }], { ...def, groupId: 'g1' })],
+          { traitGroups: [{ id: 'g1', name: 'Origin', parentId: null, minPicks: 1 }], ...over }), 'trait-group-defaults-below-min');
+        expect(short(overview({ defaultTime: 'night' }))).toEqual([]);
+        expect(short({})).toHaveLength(1);
+      });
+
+      it('flags an Opening-gated default, whatever Opening the Test Bench picked', () => {
+        const pick = { ownerId: null, openingId: 'o1' };
+        const w = gates([gated('a', [{ kind: 'opening', openings: [pick] }], def)],
+          overview({ openings: [{ id: 'o1', text: 'Ambush!', kind: 'action' }] }));
+        expect(ids(only({ ...w, benchOpening: pick } as RuleWorld, rule))).toEqual([['a']]);
+      });
+    });
+
     describe('stat Conditions read the stats a new game starts with (Q26, Q36)', () => {
       const luck = stat({ id: 'luck', name: 'Luck', min: 0, max: 10, starting: 0 });
       const needsLuck = (value: number): TraitRequirement =>

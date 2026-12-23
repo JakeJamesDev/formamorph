@@ -50,6 +50,8 @@ export interface SetupGates {
   /** The ids of the locations a new game may open in: on and unlocked. */
   openStartIds: (picks?: GateActive) => Set<string>;
   routinePick: (picks?: GateActive) => RoutinePick;
+  /** `targets` under this setup: for a caller that judges other trees than the ones the game offers. */
+  over: (targets: Omit<GateInput, 'active'>) => Omit<GateInput, 'active'>;
 }
 
 /** Setups a world keeps; an older one rebuilds when asked again. */
@@ -87,24 +89,30 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
   const gated = worldHasGates(entities, world.locations)
     || [world.traits, owned.global.traits, ...(owned.owners ?? []).map((o) => o.traits)].some(requiring);
 
-  const reads = () => {
+  let built: Pick<GateInput, 'statsOf' | 'stats' | 'itemInstances'> | undefined;
+  const reads = () => (built ??= (() => {
     let seeded = 0;
     const itemInstances = startingInstances({ ...world, entities, optionValues }, persona, () => `seed-${seeded++}`);
     const statsOf = setupStatsOf(
       { ...world, overview: world.worldOverview }, persona, library, optionValues, { items: [...world.items], itemInstances },
     );
     return { statsOf, stats: statsOf(NO_ACTIVE), itemInstances };
-  };
+  })());
+  const facts = () => ({
+    ...startRead(null, world.worldOverview),
+    worldOptions: [...world.options],
+    ...(optionValues ? { optionValues } : {}),
+  });
   let base: Omit<GateInput, 'active'> | undefined;
   const readBase = () => (base ??= {
     ...owned,
     entities,
-    ...startRead(null, world.worldOverview),
-    worldOptions: [...world.options],
-    ...(optionValues ? { optionValues } : {}),
+    ...facts(),
     ...(opening ? { opening } : {}),
     ...(gated ? reads() : {}),
   });
+  // Other trees can gate what the game's own do not, so the stats and items are always built here.
+  const over = (targets: Omit<GateInput, 'active'>) => ({ ...targets, persona: owned.persona, ...facts(), opening, ...reads() });
 
   let defaults: GateActive | undefined;
   const defaultPicks = () => (defaults ??= settleDefaults(readBase()).active);
@@ -119,6 +127,7 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
   });
   return {
     gate,
+    over,
     defaultPicks,
     inPlay,
     openStartIds: (picks) => {

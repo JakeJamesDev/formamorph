@@ -59,12 +59,20 @@ Q9 to Q11 come from the review of 2026-12-23.
 **Derived, not asked.** These follow from the rulings, from earlier rulings, or from what the code does today.
 
 - **D1.** The stat effects of starting items do not count at setup (Option Stat Rows Q31). Traits that a starting item grants do not count either, as today. The *gates* inside the setup stats do read the starting items, such as a stat whose Enabled gate needs one.
-- **D2.** The start picks the Starting Location first, under the world's Default Time and Default Weather. The Opening is drawn after that (Opening Setup D1). Setup Gates read no Drawn Opening in a new game. The Test Bench can give the one the author picked, as today.
+- **D2.** The start picks the Starting Location first, under the world's Default Time and Default Weather. The Opening is drawn after that (Opening Setup D1). Setup Gates read no Drawn Opening in a new game. The Test Bench can give the one the author picked, as today. World Doctor reads none, because its report is about the world and not about a Bench pick.
 - **D3.** Enter World still hides locked starts (World Options Q55).
 - **D4.** When every flagged start is closed, the game still starts somewhere (World Options Q52, Q55). The Test Bench shows what the game would use as usable. See "The Test Bench start list".
 - **D5.** Editor previews and the Present row of a code hover card place characters by the same Setup Gates, so they read starting items too. This narrows Option Stat Rows Q31, which kept authored starts for code hover cards. The Requires text keeps them.
 - **D6.** A game whose setup was not recorded redraws page one from its current picks, as today. Its Routine picks read the starting items, because they describe the start.
 - **D7.** The Opening fold keeps its own later steps: it checks equip requirements, settles item effects, applies the player's early switches, and settles again for the Drawn Opening. It takes only its starting facts from Setup Gates. So the cast on page one can differ from Setup Gates when an equip fails, an item changes a stat or grants a trait, or the Drawn Opening sets another time or weather.
+- **D8.** When a persona pick meets a start the player picked by hand (Q9, Q10):
+  - The new persona lists the start and it is open: it stays, as today.
+  - The new persona lists the start but a gate closes it: Enter World shows Random and keeps the pick, also when the pick was already closed. The persona's own start does not replace it.
+  - The new persona does not list the start at all, because it belonged to the previous persona: the persona's own open start replaces it, else Random. The pick is forgotten, as today.
+  - A start that was only preselected gives way to the new persona's own open start. An own start that is closed counts as none. A trait or Option that closes a preselected start shows Random, and the start returns when it opens.
+  - A Preset's persona row follows the same rule. Its match and its notice compare the start that the screen shows.
+- **D9.** The Authoring Tour's picked trait stays on, also when its own requirement fails, because the step shows that trait. The other default picks are those that Enter World leaves after a player switches that trait on.
+- **D10.** An editor preview takes its default traits and stats from Setup Gates as well as its cast, under the persona and Option values its caller gives. A caller that passes its own traits, stats or placement keeps them. A code hover card changes only its Present row (D5).
 
 ## User Stories
 
@@ -190,6 +198,7 @@ Q9 to Q11 come from the review of 2026-12-23.
 - The random start of an editor preview that has no start given, and the sample start of an authoring run. Both ignore gates today.
 - Script test runs, which start with no default traits.
 - The Test Bench's lens location in the tabs other than Opening. The author picks it, and it ignores gates.
+- Adding a library entity to a world in the editor or from the library. That join also leaves out the world's items and Options, so the world stores the Condition without its target. Ticket 01 found it. It waits for the triage at the close.
 - Restored autosaves that Autosaves Kept deletes. The same review found this, and it needs its own ruling.
 
 ## Further Notes
