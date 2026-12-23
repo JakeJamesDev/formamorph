@@ -92,6 +92,9 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D23.** The gap adds to each card's own rule and replaces none. The like prompt still needs 15 turns in its playthrough. The Built-In Engine card still needs 10 turns on that engine.
 - **D24.** When two are due on one turn, a Formamorph AI card goes first, then Character Mentions, then the like prompt. A card on screen keeps its place (Character Mentions Q55).
 - **D25.** A device with no record of a last card has no gap to wait for.
+- **D26.** (ticket 07 question) The like prompt moves out of the footer into the story cards' place, in Pages and in Chat, and hides on a past page as a card does. It starts a gap only when it shows its question. A listing that is already liked, the player's own, gone or unreachable starts none.
+- **D27.** (ticket 04 question) Ticket 04 adds no Retry or Resume button: the shared state holds the paused and failed facts, and tickets 05 and 06 add the controls. Opening a window clears an old failure for every reader, as today. A move between setup steps does not clear it.
+- **D28.** (ticket 01 question) A step with no panel content shows no panel, so the web step has none until ticket 02. The Emberwatch step takes the prototype's title and line, checked against the Writing Guide. With Emberwatch deleted, it keeps "Welcome to Formamorph" and today's browse line, over the same image. Morphie leaves this step (user, 2026-12-23), which replaces First-Time Flow's first run on that point.
 
 ## User Stories
 

@@ -39,6 +39,7 @@ Each area of the Catalog Move writes into one namespace:
 |---|---|---|
 | UI primitives, the confirm dialog, drag and drop, the toast, import and storage helpers | 04 | `shared` |
 | Files directly in `src/components/` | 05 | `game` |
+| `src/components/aiSetup/` | 05 | `game` |
 | Settings files in `src/components/modals/` | 06 | `settings` |
 | Every other file in `src/components/modals/` | 07 | `game` |
 | `src/components/game/`, `src/components/aiContext/` | 08 | `play` |
@@ -620,7 +621,7 @@ export const groupNameTakenMessage = (): string => i18n.t(($) => $.game.library.
 
 A component that shows such text calls `useTranslation()`, so it renders again when the language changes.
 
-- ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. `AiSetupGate` is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
+- ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. The AI setup window (`useAiSetupNotices`) is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
 - 🏷️ A default name that the app writes into stored data reads the catalog when the record is made (Q8): a function (`newWorldName()`, `autosaveName(turn)`), or a getter field on a typed constant (`fallbackName` in `defaultAvatar.ts`). A test that compared to the old constant compares to the English literal. Where a worker also builds the record, it keeps a fixed English twin (`firstRoutine` beside `newFirstRoutine` in `entityKind.ts`).
 
 ### A table of copy
