@@ -7,6 +7,8 @@ import UserService from '@/services/UserService';
 import ReportService from '@/services/ReportService';
 import ReviewService from '@/services/ReviewService';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
+import { DetailedError } from '@/lib/errorDetails';
+import { RETRY_REFUSED_MS } from '@/lib/supporterContent/supporterContent';
 import { isAgeAttested } from '@/lib/ageGate';
 import { isStaff } from '@/lib/roles';
 import { useActiveEvents } from '@/lib/useActiveEvents';
@@ -79,9 +81,14 @@ export function CommunityCountsProvider({ children, announcementHeld = false }: 
 
   // Counted: the session effect and the events poll both read, so a stale account's reply must lose.
   const unreadReadId = useRef(0);
+  // A token the server refused is not sent again on every poll.
+  const refusedRef = useRef<{ token: string; until: number } | null>(null);
   const refreshUnreadCount = useCallback(() => {
     // Read from the flag, not the context: the events poll holds this callback.
     if (!COMMUNITY_ENABLED || !isAgeAttested() || !AuthService.isAuthenticated()) return;
+    const { token } = AuthService;
+    const refused = refusedRef.current;
+    if (refused && refused.token === token && Date.now() < refused.until) return;
     const read = (unreadReadId.current += 1);
 
     MessageService.fetchUnreadCount()
@@ -94,7 +101,12 @@ export function CommunityCountsProvider({ children, announcementHeld = false }: 
           setPendingAnnouncement(unread);
         }
       })
-      .catch((error: unknown) => console.error('Failed to load unread message count:', error));
+      .catch(async (error: unknown) => {
+        console.error('Failed to load unread message count:', error);
+        if (!token || !(error instanceof DetailedError) || error.status !== 401) return;
+        refusedRef.current = { token, until: Date.now() + RETRY_REFUSED_MS };
+        if (await AuthService.endIfExpired(token)) toast.info(i18n.t(($) => $.game.communityCounts.sessionExpired));
+      });
   }, []);
 
   // Retires a read still in flight at unmount.

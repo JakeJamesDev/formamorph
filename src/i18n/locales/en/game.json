@@ -3240,6 +3240,7 @@
   },
   "communityCounts": {
     "newMessage": "You have a new message",
+    "sessionExpired": "You were signed out because your sign-in expired. Sign in again to use your account.",
     "unreadMessages_one": "You have {{count, number}} unread messages",
     "unreadMessages_other": "You have {{count, number}} unread messages"
   },

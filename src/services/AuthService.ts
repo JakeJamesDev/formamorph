@@ -89,6 +89,10 @@ class AuthService {
   private sessionAdoptedListeners = new Set<() => void>();
   /** Told whenever the held identity changes, including local writes and foreign avatar updates. */
   private sessionChangedListeners = new Set<() => void>();
+  /** The profile read in flight, so {@link endIfExpired} joins it instead of asking twice. */
+  private profileRead: Promise<unknown> | null = null;
+  /** The last token a profile read ended the session over. */
+  private expiredToken: string | null = null;
 
   constructor() {
     this.API_URL = API_BASE_URL;
@@ -312,9 +316,40 @@ class AuthService {
    *  stored one differs (a restored session). A `401` triggers `logout()` and returns `null`.
    *  On other errors falls back to any stored/known user rather than clearing it. */
   async fetchUserProfile() {
-    const user = await this.loadProfile();
-    if (user) void this.reportIfAccountDiffers(user.language);
-    return user;
+    const read = this.loadProfile();
+    this.profileRead = read;
+    try {
+      const user = await read;
+      if (user) void this.reportIfAccountDiffers(user.language);
+      return user;
+    } finally {
+      if (this.profileRead === read) this.profileRead = null;
+    }
+  }
+
+  /**
+   * Check a session after the server answered another request `401`, and end it when the profile read is
+   * refused too. One refusal is not enough: the token may already be replaced.
+   *
+   * @param token - The token the refused request carried
+   * @returns Whether this check ended the session. False when a profile read in flight settled it instead.
+   */
+  async endIfExpired(token: string): Promise<boolean> {
+    if (this.profileRead) {
+      await this.profileRead.catch(() => null);
+      return false;
+    }
+    if (!this.holds(token)) return false;
+    this.expiredToken = null;
+    await this.fetchUserProfile().catch(() => null);
+    return this.expiredToken === token;
+  }
+
+  /** Whether `token` is still the session in use. Another tab's sign-in shows in storage before its event
+   *  arrives; an empty storage is not a newer session. */
+  private holds(token: string): boolean {
+    const stored = this.readStoredSession().token;
+    return this.token === token && (stored === null || stored === token);
   }
 
   /** Reports the applied UI Language once it applies, when the account holds another. */
@@ -326,17 +361,21 @@ class AuthService {
   /** The profile read behind `fetchUserProfile`, without the language report. */
   private async loadProfile() {
     try {
-      if (!this.token) return null;
+      const { token } = this;
+      if (!token) return null;
 
       const response = await fetch(`${this.API_URL}/auth/me`, {
         headers: {
-          'Authorization': `Bearer ${this.token}`
+          'Authorization': `Bearer ${token}`
         }
       });
+      // A reply about a session that has since ended or been replaced says nothing about the one held now.
+      if (!this.holds(token)) return this.currentUser;
 
       if (!response.ok) {
         if (response.status === 401) {
           // Token expired or invalid
+          this.expiredToken = token;
           this.logout();
           return null;
         }
@@ -344,6 +383,7 @@ class AuthService {
       }
 
       const userData = await response.json();
+      if (!this.holds(token)) return this.currentUser;
 
       // Handle different possible response structures
       let userObject = userData;

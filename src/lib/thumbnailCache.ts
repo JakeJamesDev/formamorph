@@ -95,9 +95,14 @@ export const touchThumb = (file: string): void => {
   session.set(file, entry);
 };
 
-/** Resolve a blob to an object URL and remember it for the session. Answers the URL. */
+/** Resolve a blob to an object URL and remember it for the session. Answers the URL. A URL at least as
+ *  new is kept: another card may be showing it, and revoking it would break that card's picture. */
 export const rememberThumb = (file: string, blob: Blob, updatedAt: number): string => {
   const previous = session.get(file);
+  if (previous && previous.updatedAt >= updatedAt) {
+    touchThumb(file);
+    return previous.url;
+  }
   if (previous) {
     URL.revokeObjectURL(previous.url); // a newer upload replaces the picture the old URL pointed at
     session.delete(file);
@@ -114,6 +119,38 @@ export const rememberThumb = (file: string, blob: Blob, updatedAt: number): stri
   return url;
 };
 
+/* Some devices cannot show pictures from blobs. A file whose blob failed loads from the server for the
+   rest of the session. Once enough of those loaded there, the blobs are at fault, and every file does. */
+
+/** How many files must fail as a blob and then load from the server before the session stops using blobs. */
+export const BLOB_FAILURES_BEFORE_LIVE = 2;
+const failedBlobs = new Set<string>();
+const loadedLive = new Set<string>();
+
+/** Whether `file` should load straight from the server. */
+export const servesLive = (file: string): boolean =>
+  loadedLive.size >= BLOB_FAILURES_BEFORE_LIVE || failedBlobs.has(file);
+
+/** Record that `file` could not be read as a blob. */
+export const noteBlobFailed = (file: string): void => { failedBlobs.add(file); };
+
+/** Drop a remembered picture that would not load, on disk too. A URL the session no longer owns was
+ *  revoked, which says nothing about the blob. */
+export const forgetBrokenThumb = (file: string, url: string): void => {
+  if (session.get(file)?.url !== url) return;
+  URL.revokeObjectURL(url);
+  session.delete(file);
+  noteBlobFailed(file);
+  openDB()
+    .then((db) => promisifyRequest(db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME).delete(file)))
+    .catch((error: unknown) => console.warn('Thumbnail cache delete failed:', error));
+};
+
+/** Record that `file` loaded from the server. It counts only after its blob failed. */
+export const noteLoadedLive = (file: string): void => {
+  if (failedBlobs.has(file)) loadedLive.add(file);
+};
+
 // Files a batch read is currently covering. A card that mounts while one is in flight waits on that
 // single transaction instead of opening a read of its own.
 const pending = new Map<string, Promise<void>>();
@@ -126,7 +163,7 @@ export const pendingThumb = (file: string): Promise<void> | undefined => pending
  * remembered are skipped, so paging back over seen cards reads nothing at all.
  */
 export const preloadThumbs = async (items: { file: string; updatedAt: number }[]): Promise<void> => {
-  const wanted = items.filter((i) => i.file && !peekThumb(i.file, i.updatedAt) && !pending.has(i.file));
+  const wanted = items.filter((i) => i.file && !servesLive(i.file) && !peekThumb(i.file, i.updatedAt) && !pending.has(i.file));
   if (!wanted.length) return;
 
   const read = (async () => {
@@ -148,10 +185,12 @@ export const preloadThumbs = async (items: { file: string; updatedAt: number }[]
   return read;
 };
 
-/** Forget every remembered URL, revoking each. */
+/** Forget every remembered URL, revoking each, and every blob failure. */
 export const clearSessionThumbs = (): void => {
   session.forEach((entry) => URL.revokeObjectURL(entry.url));
   session.clear();
+  failedBlobs.clear();
+  loadedLive.clear();
 };
 
 /** Empty the thumbnail cache, on disk and in memory. */
