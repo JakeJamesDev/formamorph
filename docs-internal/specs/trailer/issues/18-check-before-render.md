@@ -1,6 +1,6 @@
 # 18: Check Before Render
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -25,9 +25,21 @@ Update the docs this makes stale:
 
 ## Acceptance criteria
 
-- [ ] With a caption made too short to read, `npm run render` exits 1 with that FAIL line, and no encode starts. Record the time it took.
-- [ ] With one cut failing, the output still lists the check lines of both cuts.
-- [ ] With the loop's first and last frames made different, the render stops before the encode.
-- [ ] A clean run reaches the encode. Stop it there: a full render is not part of this ticket.
-- [ ] The checks after the encode still run and still fail on a wrong file. Show it on a short frame range or an existing file in `out/`, not a full render.
-- [ ] No typed cut length is left in the README or in the storyboard's totals.
+- [x] With a caption made too short to read, `npm run render` exits 1 with that FAIL line, and no encode starts. Record the time it took. (W16 made too long, 31.3 cps: exit 1 in 10 s, no encode line)
+- [x] With one cut failing, the output still lists the check lines of both cuts. (same run: TrailerWide and TrailerTall blocks, plus both loop lines)
+- [x] With the loop's first and last frames made different, the render stops before the encode. (`STAGE_PERIOD` 300: both loop lines FAIL, exit 1 in 14 s)
+- [x] A clean run reaches the encode. Stop it there: a full render is not part of this ticket. (encode started at 7.2 s, then stopped)
+- [x] The checks after the encode still run and still fail on a wrong file. Show it on a short frame range or an existing file in `out/`, not a full render. (tall MP4 copied over `TrailerWide.mp4`, encode skipped: FAIL on size, frames and bitrate, exit 1)
+- [x] No typed cut length is left in the README or in the storyboard's totals. (grep of both files; Start columns also removed)
+
+## Landed
+
+`npm run check` printed the same output before and after the change.
+
+**Not verified**
+
+- None.
+
+**For you**
+
+- None.

@@ -4,10 +4,12 @@ Parent: [Trailer spec](spec.md) · Ticket: [03 Storyboard](issues/03-storyboard.
 
 **At a glance**
 
-| Cut | Size | Length | Shots |
-|---|---|---|---|
-| Wide (Steam) | 1920x1080, 60 fps | 82.67 s (4,960 frames) | 14 |
-| Tall (social) | 1080x1920, 60 fps | 67.07 s (4,024 frames) | 11 |
+| Cut | Size | Shots |
+|---|---|---|
+| Wide (Steam) | 1920x1080, 60 fps | 14 |
+| Tall (social) | 1080x1920, 60 fps | 11 |
+
+`npm run check` (in `marketing/trailer`) prints each cut's length.
 
 The first 6 seconds (frames 0–359) are a standalone silent loop in both cuts.
 
@@ -49,26 +51,26 @@ Ranked by what sells the app to a Steam visitor who reads the copy without sound
 
 **Scene types:** `kinetic` headline · `frame` card over a captured PNG · `stack` cards that land in turn, each on the one before; a turn card is the captured narration reveal, with the typed player line on a panel below it · `title` wordmark or end card.
 
-**Joins (Q29):** `overlap` (30 f) inside a section, `section` (36 f) between sections, `cut` (0 f) inside the loop. A join is a plain overlap: the outgoing scene leaves by its own exit while the next one springs in. It overlaps the end of its shot, so a shot's start is the previous start plus its duration minus its outgoing join.
+**Joins (Q29):** `overlap` (30 f) inside a section, `section` (36 f) between sections, `cut` (0 f) inside the loop. A join is a plain overlap: the outgoing scene leaves by its own exit while the next one springs in. It overlaps the end of its shot.
 
-| Shot | Start | Frames | Dense | Type | Copy | Source frame | Camera | Out |
-|---|---|---|---|---|---|---|---|---|
-| W03 | 0.00 s | 360 |  | title | goo wordmark only | stage only | none; starts and ends on the bare stage | cut |
-| W04 | 6.00 s | 300 |  | frame | An AI text RPG. / Play any world you can imagine. | C01 | full frame | section |
-| W05 | 10.40 s | 543 |  | stack | Type any action. / The narrator continues the story. / Every turn updates your stats. | C02c, a clip of the live narration reveal; C02b, a clip of the live stat-bar animation | static crops on the narration and the stat bars | section |
-| W07 | 18.85 s | 415 |  | stack | Talk to anyone you meet. / Chat with anyone in your library. | C03, C04 | static crop on the entity card; full frame on the chat | section |
-| W09 | 25.17 s | 175 |  | kinetic | Build your own world. | stage only | none | overlap |
-| W10 | 27.58 s | 1,102 |  | stack | Place locations on a map. / Write who lives there. / Then travel there and meet them. / Define your world and everyone in it, your way. / Give them items to carry, wear and use. | C05, C06, C13, C07, C14 | full frame on the map and the Blueprint; static crops on the profile, the dialog and the Inventory panel | overlap |
-| W13a | 45.45 s | 176 |  | kinetic | Need help? Just ask. | stage only | none | overlap |
-| W13 | 47.88 s | 380 |  | frame | Ask your AI guide Morphie for help at any time. | C08, a clip: Morphie thinks, then the answer streams in | static crop on Morphie and the answer | section |
-| W14a | 53.62 s | 175 |  | kinetic | Join the community. | stage only | none | overlap |
-| W14 | 56.03 s | 305 |  | frame | Download hundreds of worlds from the community. | C09 | full frame | overlap |
-| W15 | 60.62 s | 383 | ✅ | frame | Share your ideas with the community. / Compete with other creators. | C10 | slight crop that keeps the whole podium callout | section |
-| W16 | 66.40 s | 350 |  | kinetic | Use any AI model. / Run it fully local, with no extra software to install. | stage only | none | overlap |
-| W17 | 71.73 s | 310 |  | frame | Play in your browser or offline on your desktop. | C11 | static crop on the engine panel | overlap |
-| W19 | 76.40 s | 376 |  | title | wordmark, then its pop · AI text RPG · Play free at formamorph.ai | C01 and C02b on two depth cards | full frames; everything holds to the last frame | end |
+| Shot | Frames | Dense | Type | Copy | Source frame | Camera | Out |
+|---|---|---|---|---|---|---|---|
+| W03 | 360 |  | title | goo wordmark only | stage only | none; starts and ends on the bare stage | cut |
+| W04 | 300 |  | frame | An AI text RPG. / Play any world you can imagine. | C01 | full frame | section |
+| W05 | 543 |  | stack | Type any action. / The narrator continues the story. / Every turn updates your stats. | C02c, a clip of the live narration reveal; C02b, a clip of the live stat-bar animation | static crops on the narration and the stat bars | section |
+| W07 | 415 |  | stack | Talk to anyone you meet. / Chat with anyone in your library. | C03, C04 | static crop on the entity card; full frame on the chat | section |
+| W09 | 175 |  | kinetic | Build your own world. | stage only | none | overlap |
+| W10 | 1,102 |  | stack | Place locations on a map. / Write who lives there. / Then travel there and meet them. / Define your world and everyone in it, your way. / Give them items to carry, wear and use. | C05, C06, C13, C07, C14 | full frame on the map and the Blueprint; static crops on the profile, the dialog and the Inventory panel | overlap |
+| W13a | 176 |  | kinetic | Need help? Just ask. | stage only | none | overlap |
+| W13 | 380 |  | frame | Ask your AI guide Morphie for help at any time. | C08, a clip: Morphie thinks, then the answer streams in | static crop on Morphie and the answer | section |
+| W14a | 175 |  | kinetic | Join the community. | stage only | none | overlap |
+| W14 | 305 |  | frame | Download hundreds of worlds from the community. | C09 | full frame | overlap |
+| W15 | 383 | ✅ | frame | Share your ideas with the community. / Compete with other creators. | C10 | slight crop that keeps the whole podium callout | section |
+| W16 | 350 |  | kinetic | Use any AI model. / Run it fully local, with no extra software to install. | stage only | none | overlap |
+| W17 | 310 |  | frame | Play in your browser or offline on your desktop. | C11 | static crop on the engine panel | overlap |
+| W19 | 376 |  | title | wordmark, then its pop · AI text RPG · Play free at formamorph.ai | C01 and C02b on two depth cards | full frames; everything holds to the last frame | end |
 
-Total: **4,960 frames, 82.67 s**, under the 90 s target. W01, W02 and W18 are cut (Q30, Q40, Q60). W06 and W08 are now cards of the stacks W05 and W07 (Q67). W11, W10b and W12 are cards of the stack W10 (Q61, Q68). W12a is cut (Q68). A title card with the letter `a` sits before the shot it introduces (W13a, W14a).
+The wide cut's target is under 90 s. W01, W02 and W18 are cut (Q30, Q40, Q60). W06 and W08 are now cards of the stacks W05 and W07 (Q67). W11, W10b and W12 are cards of the stack W10 (Q61, Q68). W12a is cut (Q68). A title card with the letter `a` sits before the shot it introduces (W13a, W14a).
 
 **Camera (Q22, Q32):** no card zooms or pans. Each card holds one crop for its whole shot; the card's spring, bob and exit drift are the motion.
 
@@ -119,21 +121,21 @@ Derived shot by shot from the wide cut. Four treatments:
 | **pair** | Two wide captures on two cards, one above the other. Both caption pills show. |
 | **column** | The wide cut's stack, with each card below the one before. The turn card is a native 540x960 recapture at scale 2 (1080x1920) in the app's mobile layout, above the typed panel. |
 
-| Tall | Start | From | Frames | Dense | Treatment | Notes | Out |
-|---|---|---|---|---|---|---|---|
-| T03 | 0.00 s | W03 | 360 |  | relayout | The whole loop, as in the wide cut. | cut |
-| T04 | 6.00 s | W04 | 300 |  | crop | Window on the center tile column. | section |
-| T05 | 10.40 s | W05 | 543 |  | column | C02c-tall, the reveal clip, with its typed panel. Then the stat bars land over the panel, static crop. | section |
-| T06 | 18.85 s | W07 | 415 |  | column | The entity card, static crop. Then the chat column, on a squarer card so the whole column fits. | section |
-| T08 | 25.17 s | W09 | 175 |  | relayout |  | overlap |
-| T09 | 27.58 s | W10 | 1,107 |  | column | The build stack as a column: map, profile, travel, traits, inventory. | section |
-| T11a | 45.43 s | W14a | 175 |  | relayout |  | overlap |
-| T11 | 47.85 s | W14 + W15 | 403 | ✅ | pair | World grid above, podium below. Both hold. | section |
-| T12 | 53.97 s | W16 | 160 |  | relayout | "Use any AI model." alone: the second line does not hold on mobile (Q58). | overlap |
-| T13 | 56.13 s | W17 | 310 |  | crop | The engine panel, on a squarer card. | overlap |
-| T14 | 60.80 s | W19 | 376 |  | relayout |  | end |
+| Tall | From | Frames | Dense | Treatment | Notes | Out |
+|---|---|---|---|---|---|---|
+| T03 | W03 | 360 |  | relayout | The whole loop, as in the wide cut. | cut |
+| T04 | W04 | 300 |  | crop | Window on the center tile column. | section |
+| T05 | W05 | 543 |  | column | C02c-tall, the reveal clip, with its typed panel. Then the stat bars land over the panel, static crop. | section |
+| T06 | W07 | 415 |  | column | The entity card, static crop. Then the chat column, on a squarer card so the whole column fits. | section |
+| T08 | W09 | 175 |  | relayout |  | overlap |
+| T09 | W10 | 1,107 |  | column | The build stack as a column: map, profile, travel, traits, inventory. | section |
+| T11a | W14a | 175 |  | relayout |  | overlap |
+| T11 | W14 + W15 | 403 | ✅ | pair | World grid above, podium below. Both hold. | section |
+| T12 | W16 | 160 |  | relayout | "Use any AI model." alone: the second line does not hold on mobile (Q58). | overlap |
+| T13 | W17 | 310 |  | crop | The engine panel, on a squarer card. | overlap |
+| T14 | W19 | 376 |  | relayout |  | end |
 
-**Dropped:** W01 and W02 (Q30, Q40), Morphie with its title card (W13a, W13); the avatar (W18) left both cuts (Q60). T07, T10a and T10b are gone: the chat and the Blueprint are cards of T06 and T09, and the traits title card is cut (Q67, Q68). Total: **4,024 frames, 67.07 s** (Q66).
+**Dropped:** W01 and W02 (Q30, Q40), Morphie with its title card (W13a, W13); the avatar (W18) left both cuts (Q60). T07, T10a and T10b are gone: the chat and the Blueprint are cards of T06 and T09, and the traits title card is cut (Q67, Q68).
 
 Every crop window, pair card, column card and recapture holds one crop for the whole shot (Q32).
 

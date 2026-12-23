@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Renders each trailer composition (default: both) to out/<id>.mp4, then checks every file against its composition,
-// every line of copy against the reading bar, every text element against the frame's margin, every camera move, and proves its 6 s loop. The wide cut is also checked against the
-// Steam spec and writes its poster frame.
+// Checks each composition's copy, cards, camera and 6 s loop (default: both), renders it to out/<id>.mp4, then checks
+// the file. The wide cut is also checked against the Steam spec and writes its poster frame.
 //
 //   npm run render                 both cuts
 //   npm run render -- TrailerWide  one cut
-//   npm run check                  the copy, on-screen and camera checks alone, with no render
+//   npm run check                  the copy, on-screen, card hold and camera checks alone, with no render
 import { bundle } from '@remotion/bundler';
 import { parseMedia } from '@remotion/media-parser';
 import { nodeReader } from '@remotion/media-parser/node';
@@ -46,32 +45,8 @@ const HOLD_PERCENT = 1e-6;
 console.log('Bundling…');
 const serveUrl = await bundle({ entryPoint: path.join(root, 'src/index.ts'), publicDir: path.join(root, 'public') });
 
-const rendered = [];
-for (const id of ids) {
-  const composition = await selectComposition({ serveUrl, id });
-  if (CHECK_ONLY) {
-    rendered.push({ composition, outputLocation: null });
-    continue;
-  }
-  const outputLocation = path.join(outDir, `${id}.mp4`);
-  let lastStep = -1;
-  await renderMedia({
-    composition,
-    serveUrl,
-    codec: 'h264',
-    outputLocation,
-    jpegQuality: 95,
-    videoBitrate: CHECKS[id]?.videoBitrate,
-    onProgress: ({ progress }) => {
-      const step = Math.floor(progress * 10);
-      if (step !== lastStep) {
-        lastStep = step;
-        console.log(`${id}: ${step * 10}%`);
-      }
-    },
-  });
-  rendered.push({ composition, outputLocation });
-}
+const compositions = [];
+for (const id of ids) compositions.push(await selectComposition({ serveUrl, id }));
 
 const still = async (composition, frame, output) => {
   await renderStill({ composition, serveUrl, frame, output, imageFormat: 'png' });
@@ -135,12 +110,49 @@ const reportCopyAndCamera = (composition) => {
   }
 };
 
-for (const { composition, outputLocation } of rendered) {
-  if (CHECK_ONLY) {
-    console.log(`${composition.id}: ${composition.durationInFrames} frames, ${(composition.durationInFrames / composition.fps).toFixed(2)} s`);
-    reportCopyAndCamera(composition);
-    continue;
+// Checks that need no encode run for every cut before the first encode.
+for (const composition of compositions) {
+  console.log(`${composition.id}: ${composition.durationInFrames} frames, ${(composition.durationInFrames / composition.fps).toFixed(2)} s`);
+  reportCopyAndCamera(composition);
+}
+
+if (!CHECK_ONLY) {
+  // The microtrailer loops when its last frame is its first frame, so the replay has no jump.
+  for (const composition of compositions) {
+    const spec = CHECKS[composition.id];
+    if (!spec) continue;
+    const first = await still(composition, 0, path.join(outDir, `${composition.id}-loop-first.png`));
+    const last = await still(composition, spec.loopFrames - 1, path.join(outDir, `${composition.id}-loop-last.png`));
+    report(first.equals(last), `${composition.id} first ${spec.loopFrames / composition.fps} s loop: frame 0 and frame ${spec.loopFrames - 1} are identical`);
   }
+}
+
+if (CHECK_ONLY || failed) process.exit(failed ? 1 : 0);
+
+const rendered = [];
+for (const composition of compositions) {
+  const { id } = composition;
+  const outputLocation = path.join(outDir, `${id}.mp4`);
+  let lastStep = -1;
+  await renderMedia({
+    composition,
+    serveUrl,
+    codec: 'h264',
+    outputLocation,
+    jpegQuality: 95,
+    videoBitrate: CHECKS[id]?.videoBitrate,
+    onProgress: ({ progress }) => {
+      const step = Math.floor(progress * 10);
+      if (step !== lastStep) {
+        lastStep = step;
+        console.log(`${id}: ${step * 10}%`);
+      }
+    },
+  });
+  rendered.push({ composition, outputLocation });
+}
+
+for (const { composition, outputLocation } of rendered) {
   const media = await parseMedia({
     src: outputLocation,
     reader: nodeReader,
@@ -168,15 +180,8 @@ for (const { composition, outputLocation } of rendered) {
   if (spec?.minKbps && (kbps === null || kbps < spec.minKbps)) problems.push(`bitrate: ${kbps} Kbps is under ${spec.minKbps} Kbps`);
   const summary = `${path.relative(root, outputLocation)}  ${actual.size}  ${actual.fps} fps  ${seconds?.toFixed(2) ?? '?'} s  ${kbps ?? '?'} Kbps  ${actual.videoCodec}  audio: ${actual.audioCodec ?? 'none'}`;
   report(problems.length === 0, summary, problems);
-  reportCopyAndCamera(composition);
 
-  if (!spec) continue;
-
-  // The microtrailer loops when its last frame is its first frame, so the replay has no jump.
-  const first = await still(composition, 0, path.join(outDir, `${composition.id}-loop-first.png`));
-  const last = await still(composition, spec.loopFrames - 1, path.join(outDir, `${composition.id}-loop-last.png`));
-  report(first.equals(last), `first ${spec.loopFrames / composition.fps} s loop: frame 0 and frame ${spec.loopFrames - 1} are identical`);
-  if (!spec.poster) continue;
+  if (!spec?.poster) continue;
 
   // The poster is a frame of the encoded video, so it is the frame a viewer sees. Seek by time, to the frame's start.
   const posterFrame = composition.durationInFrames - spec.poster.fromEnd;

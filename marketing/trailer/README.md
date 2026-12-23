@@ -21,13 +21,25 @@ npm run studio
 
 The studio opens in the browser. Pick **TrailerWide** or **TrailerTall** and scrub the timeline. Edits reload live.
 
+Review shot order, copy and new motion in the studio, before a full render.
+
 ## Render
 
 ```bash
 npm run render
 ```
 
-This renders both cuts to `out/` and checks each file:
+This checks both cuts, then renders them to `out/`:
+
+1. 🔎 The copy, on-screen, card hold and camera checks run for every requested cut. They need no encode.
+2. 🔁 The loop check compares two stills of each cut: frame 0 and frame 359.
+3. 🛑 If a line prints `FAIL`, the command exits with code 1 and encodes nothing.
+4. 🎬 The command encodes each cut, then checks each file.
+
+A full render takes minutes and loads the CPU, so split the work:
+
+- 🎫 While you build one change (a ticket), run `npm run check` and `npm run sheet`.
+- 🖥️ Do the full render once per round, on the main branch, after the changes land.
 
 | Composition | File | Size | Rate |
 |---|---|---|---|
@@ -36,9 +48,9 @@ This renders both cuts to `out/` and checks each file:
 
 The wide cut also writes its poster frame, `out/TrailerWide-poster.png`.
 
-Each line reports size, frame rate, length, bitrate and codecs. A mismatch prints `FAIL` and the command exits with code 1. To render one cut, name it: `npm run render -- TrailerWide`, or `npm run render:wide`.
+Each file's line reports size, frame rate, length, bitrate and codecs. A mismatch prints `FAIL` and the command exits with code 1. To render one cut, name it: `npm run render -- TrailerWide`, or `npm run render:wide`.
 
-The command also checks every line of copy against the reading bar. Each line reports its shot, the seconds it takes to enter, the seconds it is fully legible, the seconds it takes to leave, and its characters per second. It prints `FAIL` for a line that:
+The command checks every line of copy against the reading bar. Each line reports its shot, the seconds it takes to enter, the seconds it is fully legible, the seconds it takes to leave, and its characters per second. It prints `FAIL` for a line that:
 
 - holds under 1.5 s or reads over 12 characters per second
 - enters or leaves in under 0.5 s
@@ -78,7 +90,8 @@ Notes:
 
 - 🎯 Each shot in `captures.json` has a `subject`: the part of the screen that carries its point, in 0–1 fractions of the shot. A new shot needs one.
 - 🃏 The check skips the dimmed depth cards and ignores a card's tilt. In a growing stack it checks each card as the newest, against its own caption alone, since a later card may cover it.
-- ⚡ `npm run check` runs the copy, on-screen and camera checks alone, in about 20 s, with no render.
+- ⚡ `npm run check` runs the copy, on-screen, card hold and camera checks alone, in about 20 s. It prints each cut's frames and length.
+- ⏭️ `npm run check` skips the loop check and renders nothing.
 
 The render leaves its files in `out/`:
 
@@ -98,9 +111,9 @@ This writes each cut's contact sheet to `out/sheets/`, for example `wide-1.png`.
 - 🎞️ A sheet shows a clip on its first frame. To see a clip play, open the studio or the render.
 - 🎬 The studio's **Sheets** folder shows the same pages live; set `page` in the props.
 
-## Re-render after a release
+## Refresh the trailer
 
-Run these steps from `marketing/trailer` after each release, before you upload a new cut.
+Refresh the trailer when new features warrant one, not after each release. Run these steps from `marketing/trailer`.
 
 1. **Check the frames.** Run `npm run capture:diff`. A `CHANGED` line means the app's UI moved since the last capture.
 2. **Update the frames.** For each changed shot, run `npm run capture -- --only <id>`. Open the new PNG in `public/shots/` and check it. Commit the PNGs you keep.
@@ -124,7 +137,7 @@ All on-screen copy is in `src/timeline.tsx`, plus the end card's tagline in `src
 npm run render:wide
 ```
 
-The wide cut plays the storyboard's 14 shots (`docs-internal/specs/trailer/storyboard.md`, §2) in 82.67 s. The command encodes it for Steam and checks the result:
+The wide cut plays the storyboard's shots (`docs-internal/specs/trailer/storyboard.md`, §2). `npm run render:wide` encodes it for Steam and checks the result. `npm run check` prints its length.
 
 | Check | Limit |
 |---|---|
@@ -146,7 +159,7 @@ Edit the shot list, copy and camera moves in `src/timeline.tsx`. The studio's **
 npm run render:tall
 ```
 
-The tall cut plays the storyboard's 11 shots (§4) in 67.07 s at 1080x1920, 60 fps. It comes from the same scene list as the wide cut and has its own shot order. `npm run render` renders both.
+The tall cut plays the storyboard's shots (§4) at 1080x1920, 60 fps. `npm run check` prints its length. It comes from the same scene list as the wide cut and has its own shot order. `npm run render` renders both.
 
 | Treatment | Shots | How |
 |---|---|---|
