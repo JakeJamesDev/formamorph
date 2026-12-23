@@ -28,6 +28,10 @@ export interface WorldCalendar {
 export const DEFAULT_START_HOUR = 8;
 export const DEFAULT_HOURS_PER_DAY = 24;
 
+/** The calendar of a story that opens at `startHour`; null is the default hour. */
+export const calendarFrom = (startHour: number | null): WorldCalendar | undefined =>
+  (startHour === null ? undefined : { startHour });
+
 /** Hours the game charges per turn while the clock is flat — also the fallback whenever the measuring
  *  pass is off, fails, or replies with something unparseable. Falling back to the pre-feature constant
  *  means a broken clock plays exactly like the old game rather than freezing or lurching. */

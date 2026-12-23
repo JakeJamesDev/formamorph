@@ -254,17 +254,17 @@ function lensStats(world: AiContextWorld, lens: BenchLens): PlayerStat[] {
   return enabledStats(stats, lens.statEnabled);
 }
 
-/** The world's opening under the lens: its location, traits and stats, every chip read through its pins. */
 /** What the lens's picks place the cast with. */
 const lensSample = (world: AiContextWorld, lens: BenchLens) => startSample(
   { ...world, entities: world.entities ?? [], locations: world.locations ?? [] }, lens.persona?.id ?? null, lens.state.optionValues, lensStartPicks(world, lens),
 );
 
+/** The world's opening under the lens: its location, traits and stats, every chip read through its pins. */
 function lensScene(world: AiContextWorld, lens: BenchLens, sample = lensSample(world, lens)) {
   const placeholders = allPlaceholders(world);
   const scopeOf = lensOwnerScopes(world, lens);
   const scene = authoredChipScene(world, {
-    sampleStart: sample.at,
+    sample,
     location: lens.location,
     activeTraitIds: activeTraitIds(world, lens),
     stats: lensStats(world, lens),

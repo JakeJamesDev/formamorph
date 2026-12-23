@@ -1,7 +1,7 @@
 import { flattenEnabledBookEntries } from '../dictionaryUtils';
 import { ownerStatParts, statPlacementOf } from '../statContext';
-import { idsAt, samplePlacement, type SampleStart } from '../entityPlaces';
-import { startSample } from '../inPlayWorld';
+import { idsAt, samplePlacement } from '../entityPlaces';
+import { startSample, type StartSample } from '../inPlayWorld';
 import { allPlaceholders } from '../placeholderHomes';
 import { inCast, playsAs, resolveOwners, type Owner } from '../owners';
 import { characterAsPlayer } from '../builtinPlaceholders';
@@ -72,10 +72,9 @@ export interface AuthoredSceneOptions {
   persona?: OpeningPersona;
   /** A playthrough's frozen placeholder rolls, in place of a fresh roll. */
   rolls?: PlaceholderRolls;
-  /** The start hour and off locations under the caller's picks. Absent, the world's own. */
-  sampleStart?: SampleStart;
+  /** What places the cast under the caller's picks. Absent, the world's own defaults. */
+  sample?: StartSample;
 }
-
 
 /**
  * The world being edited as a Chip Scene: its own opening. The scene is at the starting location with the
@@ -96,8 +95,8 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
   const rolls = options.rolls ?? {};
   // A world with no locations yet previews as "nowhere" rather than failing.
   const location = options.location !== undefined ? options.location : resolveStartingLocation(locations, null) ?? null;
-  const sample = startSample({ ...world, entities, locations, traits, traitGroups, stats });
-  const placesOf = samplePlacement(entities, { locations, connections }, location?.id, sample.pick, options.sampleStart ?? sample.at);
+  const sample = options.sample ?? startSample({ ...world, entities, locations, traits, traitGroups, stats });
+  const placesOf = samplePlacement(entities, { locations, connections }, location?.id, sample.pick, sample.at);
   // Chips resolve against the given rolls, else a fresh roll, since a world has no playthrough of its own.
   const resolve = options.resolve
     ?? ((text: string) => resolvePlaceholders(text, { placeholders, rolls }));

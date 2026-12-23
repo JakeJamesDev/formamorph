@@ -48,17 +48,16 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
     - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
   - **Openings:**
+    - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
+    - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
+    - **Regenerating page one restores the persona you started it with, and a loaded save runs At Game Start scripts again.** Script changes from the first try no longer stay. Page one also waits for a library persona to load. Saves from older versions keep the start they had.
     - **A new game now places entities by the hour the story starts at, not 8 AM.** A page-one regenerate places them again. In worlds that start at another hour, some openings will start to draw and others will stop.
     - **The No Starting Location badge and opening chances now follow entity schedules at each opening's start time.** An entity that only visits a starting location at night counts for Night openings, not Morning ones.
-    - **The Test Bench, previews and Test Code now place entities at the hour the story starts.** They leave out locations that are off, and Test Code's clock reads that hour. The Test Bench says when a game's opening chances can differ.
+    - **The Test Bench, previews and Test Code now place entities at the hour the story starts.** They leave out locations that are off, and Test Code's clock reads that hour. The Test Bench says when a game's opening chances can differ, and places entities by the trait and persona you pick.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
-  - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
-  - **Regenerating page one restores the persona you started it with, and a loaded save runs At Game Start scripts again.** Script changes from the first try no longer stay. Page one also waits for a library persona to load. Saves from older versions keep the start they had.
-  - **Regenerating page one now draws from the same openings as when you started.** Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
-  - **Regenerating page one keeps the traits you switched on or off before your first action.** The openings it draws from follow those switches too.
 - **🛠️ Developer tooling**
   - **The dialogue, bold and choices probes send the same prompts as the game again.** Before, two stopped at start and one sent the choices prompt without its scene. They now stop if a chip is left unfilled, and save run records.
 

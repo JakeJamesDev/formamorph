@@ -104,7 +104,6 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
       await runner.act({ kind: 'trait', trait: { id, name: id }, owner: owner ? { id: owner, name: owner } : null, enabled });
       await listIdle();
     },
-    /** Sets the story clock to `to` elapsed hours. */
     /** Switches persona as the sidebar does, which hands over the new one's default traits. */
     playAs: async (ref: PersonaRef) => {
       const fact = (of: PersonaRef) => ({ id: personaKey(of), name: of.source === 'none' ? null : of.entityId });
@@ -114,6 +113,7 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
       runner.personaLoaded(personaKey(ref));
       await listIdle();
     },
+    /** Sets the story clock to `to` elapsed hours. */
     setClock: async (to: number) => { await runner.act({ kind: 'clock', from: playStore.get('gameTime') / 60, to }); await listIdle(); },
     setOption: async (id: string, from: string, to: string) => {
       await runner.act({ kind: 'option', option: { id, name: id }, from: { id: from, name: from }, to: { id: to, name: to } });

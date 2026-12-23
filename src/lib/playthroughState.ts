@@ -128,7 +128,7 @@ export interface PlaythroughState {
   openingAction: string | null;
   /** The Drawn Opening's key; null for the default opening. */
   drawnOpening: OpeningKey | null;
-  /** What every Skill Use's roll comes from; null until a playthrough opens. */
+  /** What the cast's opening places and every Skill Use's roll come from; null until a playthrough opens. */
   playthroughSeed: string | null;
   /** The setup picks and the state from before page one; no restore of a turn touches it. */
   openingRecord: OpeningRecord;

@@ -32,7 +32,7 @@ import { genericInstancesOf, sandboxMediaOf } from './sandboxMedia';
 import type { OwnerId } from './scope';
 import { allowedWeatherKinds } from './weather';
 import { authoredStartHour, startMinute, startRead } from './openings';
-import type { WorldCalendar } from './gameClock';
+import { calendarFrom, type WorldCalendar } from './gameClock';
 import type { OpeningKey } from './drawnOpening';
 import type { PlaythroughState } from './playthroughState';
 import { resolveEntityText, type PlaceholderMode } from './placeholders';
@@ -268,10 +268,8 @@ export const openingStateOf = (world: OpeningFoldWorld, picks?: OpeningPicks, pe
   openingFold(world, picks, persona).state;
 
 /** The clock calendar of an authored run: it starts at the world's Default Time. Absent, the 8 AM start. */
-export function defaultCalendar(overview: OpeningFoldWorld['worldOverview']): WorldCalendar | undefined {
-  const startHour = authoredStartHour(null, overview);
-  return startHour === null ? undefined : { startHour };
-}
+export const defaultCalendar = (overview: OpeningFoldWorld['worldOverview']): WorldCalendar | undefined =>
+  calendarFrom(authoredStartHour(null, overview));
 
 /** The `SandboxState` an authoring run reads: turn one with the cast at the Sample Placement (Q210), its clock at
  *  the Default Time. Play never reads it, since New Game rolls its own book (Q215). */

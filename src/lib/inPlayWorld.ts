@@ -152,11 +152,16 @@ export const startRoutinePick = (
 ): RoutinePick =>
   (world.entities.some(hasRoutineGate) ? gatePick(startGateInput(world, playedEntityId, optionValues, picks, library)) : ungatedPick);
 
-/** What a reader with no playthrough places the cast with: the Routine pick, the start hour of the world's Default
- *  Time, and the locations off at its start under `playedEntityId`, `optionValues` and the start `picks`. */
+/** What a reader with no playthrough places the cast with: the Routine pick, the start hour and the off locations. */
+export interface StartSample {
+  pick: RoutinePick;
+  at: SampleStart;
+}
+
+/** The start sample at the world's Default Time under `playedEntityId`, `optionValues` and the start `picks`. */
 export function startSample(
   world: StartWorld, playedEntityId: string | null = null, optionValues?: WorldOptionValues, picks?: GateActive,
-): { pick: RoutinePick; at: SampleStart } {
+): StartSample {
   const { isLocationOn } = startInPlay(world, playedEntityId, optionValues, picks);
   return {
     pick: startRoutinePick(world, playedEntityId, optionValues, picks),

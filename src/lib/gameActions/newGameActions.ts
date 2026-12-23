@@ -15,7 +15,7 @@ import { heldDefaults, playerSwitches, type PlayerSwitch } from '@/lib/openingSw
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 import { applyResolvedStart, drawPoolEntry, drawUnseenOpening, openingOwner, startMinute, startRead, startValues, type DrawnOpening, type PoolEntry } from '@/lib/openings';
 import { idLog, openingFold, replayIds, openingSlices, type OpeningFold } from '@/lib/openingState';
-import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins, playedEntityId } from '@/lib/ownedTraitsInPlay';
 import { withPlayedLibraryPersonas } from '@/lib/ownedTraitState';
 import type { PersonaPick } from '@/lib/persona';
 import { openingSeededOwners } from '@/lib/personaHandOver';
@@ -419,7 +419,7 @@ export const newGameActionsOver = ({ playStore, viewStore, play, run, random, po
     const { codeEntities } = at.cast();
     const placesOf = openingPlacesOf(source.openingPlacement, positionedCast(playEntities, ref), at.places(), startId ?? undefined, startRoutinePick(
       { entities: playEntities, locations, connections, traits, traitGroups, stats, statGroups, options, worldOverview: overview },
-      ref.source === 'world' || ref.source === 'library' ? ref.entityId : null, source.worldOptionValues,
+      playedEntityId(ref), source.worldOptionValues,
       scoped(at.activeTraits().map((t) => t.id), activeOwnedTraitIds(source.ownedTraits)),
       codeEntities.library,
     ));

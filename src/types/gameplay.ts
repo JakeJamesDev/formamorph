@@ -755,7 +755,7 @@ export interface SaveObject {
   /** The Drawn Opening's key, set at New Game and on a page-one re-roll that draws another row. Read live
    *  against the cast in play, so a deleted Opening reads as none. Absent ⇒ none, as for the default opening. */
   drawnOpening?: OpeningKey;
-  /** The Playthrough Seed, which every Skill Use's roll comes from. Absent ⇒ a load makes one. */
+  /** The Playthrough Seed, which the cast's opening places and every Skill Use's roll come from. Absent ⇒ a load makes one. */
   playthroughSeed?: string;
   /** The setup picks and the state from before page one. Absent ⇒ neither was recorded. */
   openingRecord?: OpeningRecord;

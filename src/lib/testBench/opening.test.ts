@@ -285,6 +285,24 @@ describe('the assembled first prompt', () => {
     expect(opening.user).toContain(OPENING_SCENE_CUE);
   });
 
+  it('holds an entity where the picked trait’s Routine starts it', () => {
+    const stands = (place: string) => [{ id: `s-${place}`, place, weight: 1, schedule: [] }];
+    const warden: Entity = {
+      id: 'warden', name: 'Tide Warden', kind: 'unique', aiDescription: 'Keeps the tide bell.',
+      routines: [
+        { id: 'r-reach', name: 'Reach', requires: [{ all: [{ kind: 'trait', id: 't-reach' }] }], starts: stands('harbor') },
+        { id: 'r-other', name: 'Other', starts: stands('market') },
+      ],
+    };
+    const w = world({ entities: [...entities, warden] });
+    const prompt = (pickedTraitId: string | null) => {
+      const { system, user } = openingFor(w, pickedTraitId);
+      return `${system}\n${user}`;
+    };
+    expect(prompt('t-reach')).toContain('Keeps the tide bell.');
+    expect(prompt(null)).not.toContain('Keeps the tide bell.');
+  });
+
   it('sends the world’s first drawable opening, chips and all resolved', () => {
     const cue = `You wake with ${chip('ph-hair', 'world', 'pl-h9')} hair and the tide already climbing.`;
     const w = world({

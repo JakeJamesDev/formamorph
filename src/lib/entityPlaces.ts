@@ -1,4 +1,4 @@
-import type { Connection, Entity, EntityHides, EntityStart, GameLocation, GenericStates } from "@/types";
+import type { Connection, Entity, EntityHides, EntityRoutine, EntityStart, GameLocation, GenericStates } from "@/types";
 import { PLAYER_START } from "@/lib/playerStart";
 import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, withBeginsFollowing, type RoutinePick } from "@/lib/entityKind";
 import type { Standings } from "@/lib/entityPresence";
@@ -197,13 +197,17 @@ export function startPlacesOf(entity: PlacedEntity, world: Pick<PlacesWorld, "lo
   return unique(everyStart(entity).flatMap((start) => beginsAt(start, world)));
 }
 
+/** The Starts of `routine` a new game can place `entity` from: each one a roll can give, or all of a Generic entity's.
+ *  A Generic entity never follows, whatever a Start kept from before it was Generic. */
+export const startsInGame = (entity: Pick<Entity, "kind">, routine: Pick<EntityRoutine, "starts">): readonly EntityStart[] =>
+  (isGeneric(entity) ? routine.starts.map((start) => withBeginsFollowing(start, false)) : rollable(routine.starts));
+
 /** Whether `entity` can stand at `place` when a new game begins there at `now`, over every Routine and every Start a
  *  roll can give. No gate is read. An entity with no kind stands at its membership at any time. */
 export function canStartAt(entity: PlacedEntity, world: PlacesWorld, place: string, now: number): boolean {
   if (!hasKind(entity)) return membership(entity).includes(place);
   return (entity.routines ?? [])
-    // A Generic entity never follows, whatever a Start kept from before it was Generic.
-    .flatMap((routine) => (isGeneric(entity) ? routine.starts.map((start) => withBeginsFollowing(start, false)) : rollable(routine.starts)))
+    .flatMap((routine) => startsInGame(entity, routine))
     .some((start) => placesAtStart(start, now, place, world).includes(place));
 }
 

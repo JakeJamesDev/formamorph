@@ -98,6 +98,28 @@ const block = (data: ReturnType<typeof context>, id: ContextBlockId) => data.blo
 const roster = (data: ReturnType<typeof context>, scope: RosterScope) =>
   data.rosters.find((r) => r.scope === scope)!;
 
+describe('an entity whose Routine follows a trait', () => {
+  const stands = (place: string) => [{ id: `s-${place}`, place, weight: 1, schedule: [] }];
+  const warden: Entity = {
+    id: 'e-warden', name: 'Tide Warden', kind: 'unique', aiDescription: 'Keeps the tide bell.',
+    routines: [
+      { id: 'r-sedge', name: 'Sedge', requires: [{ all: [{ kind: 'trait', id: 't-sedge' }] }], starts: stands('loc-harbor') },
+      { id: 'r-other', name: 'Other', starts: stands('loc-market') },
+    ],
+  };
+
+  it('stands where the lens trait puts it, in the roster and in the entity block', () => {
+    const seen = (data: ReturnType<typeof context>) => ({
+      here: roster(data, 'here').entities.some((e) => e.name === 'Tide Warden'),
+      block: block(data, 'entities').text.includes('Tide Warden'),
+    });
+    const over = { entities: [...entities, warden] };
+    expect(seen(context(at('loc-harbor', 't-sedge'), over))).toEqual({ here: true, block: true });
+    expect(seen(context(at('loc-harbor'), over))).toEqual({ here: false, block: false });
+    expect(seen(context(at('loc-market', 't-sedge'), over))).toEqual({ here: false, block: false });
+  });
+});
+
 describe('the world as play sees it', () => {
   const marketText = (data: ReturnType<typeof context>) =>
     JSON.stringify([data.blocks.map((b) => b.text), data.destinations, data.rosters.map((r) => r.entities)]);

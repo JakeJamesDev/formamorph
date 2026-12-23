@@ -32,7 +32,7 @@ import { estimateTokens } from '@/lib/memoryUtils';
 import { newGamePool, readsDrawnOpening, rowPasses, startsByRead, switchedOff } from '@/lib/newGameOpening';
 import { drawnOpeningKey } from '@/lib/drawnOpening';
 import { gatePick } from '@/lib/inPlayGates';
-import { samplePlacement } from '@/lib/entityPlaces';
+import { samplePlacement, startsInGame } from '@/lib/entityPlaces';
 import { startingLocationIds } from '@/lib/locationGraph';
 import { placesAtStart, rollable } from '@/lib/positionEngine';
 import { openingFold, openingPersonaOf, type OpeningPicks } from '@/lib/openingState';
@@ -408,12 +408,9 @@ function gameCanPlaceElsewhere(world: OpeningWorld): boolean {
     const others = entity.openings?.filter((opening) => !opening.self) ?? [];
     if (!others.length || !entity.kind) return false;
     const routines = entity.routines ?? [];
-    const unique = entity.kind === 'unique';
-    if (unique && routines.some((routine) => rollable(routine.starts).some((start) => start.id !== routine.starts[0].id))) return true;
+    if (entity.kind === 'unique' && routines.some((routine) => rollable(routine.starts).some((start) => start.id !== routine.starts[0].id))) return true;
     const minutes = [...new Set(others.map((opening) => startMinute(opening, world.worldOverview)))];
-    // A Generic body does not follow at the start, so its row places it.
-    const starts = routines.flatMap((routine) => (unique
-      ? rollable(routine.starts) : routine.starts.map(({ beginsFollowing: _follows, ...start }) => start)));
+    const starts = routines.flatMap((routine) => startsInGame(entity, routine));
     return starts.some((start) => minutes.some((now) => playerStarts.some((at) => placesAtStart(start, now, at, graph).length > 1)));
   });
 }
@@ -543,7 +540,7 @@ export function buildOpening(
       resolve,
       resolveEntity,
       persona: openingPersonaOf(personaRef),
-      sampleStart: startSample(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks).at,
+      sample: startSample(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks),
     }),
     canEnter: (id) => canEnter(location?.id, id),
   });

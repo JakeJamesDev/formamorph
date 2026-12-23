@@ -1,6 +1,6 @@
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
-import { daypartAt, daypartStartHour, storyMinute } from '@/lib/gameClock';
+import { calendarFrom, daypartAt, daypartStartHour, storyMinute } from '@/lib/gameClock';
 import { authoredStartWeather, fallbackWeather, type ResolvedStart } from '@/lib/weather';
 import { canStartAt, idsAt, type PlacesOf } from '@/lib/entityPlaces';
 import { playsOnlyWhenPicked } from '@/lib/entityRelationships';
@@ -36,7 +36,7 @@ export function resolveStart(opening: Opening | null | undefined, overview: Over
  *  defaults, else the shipped start hour and the world's fallback weather (Q31). */
 export function startRead(opening: Opening | null | undefined, overview: Overview): { daypart: Daypart; weather: WeatherKind } {
   const { startHour, weather } = startValues(opening, overview);
-  return { daypart: daypartAt(0, startHour === null ? undefined : { startHour }), weather };
+  return { daypart: daypartAt(0, calendarFrom(startHour)), weather };
 }
 
 /** The start as the game holds it. An unauthored hour is null, and an unauthored weather is the world's fallback until
@@ -50,8 +50,7 @@ export function startValues(
 
 /** The story minute a game drawn from `opening` starts at. */
 export function startMinute(opening: Opening | null | undefined, overview: Overview): number {
-  const { startHour } = startValues(opening, overview);
-  return storyMinute(0, startHour === null ? undefined : { startHour });
+  return storyMinute(0, calendarFrom(authoredStartHour(opening, overview)));
 }
 
 /** Writes the start of `opening` into the game. */
