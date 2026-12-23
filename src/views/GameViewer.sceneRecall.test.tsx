@@ -87,13 +87,13 @@ const store = (settings: Record<string, string>) =>
   Object.entries(settings).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
 
 /** Plays one turn and returns what its narration request holds of the old turns, and the memories in its Planning request. */
-async function play({ memory, indexed = true }: { memory?: Parameters<typeof seed>[0]; indexed?: boolean } = {}) {
+async function play({ memory, indexed = true, action = ACTION }: { memory?: Parameters<typeof seed>[0]; indexed?: boolean; action?: string } = {}) {
   renderGameViewer(harborWorld({ stats: [vigor] }), { inGameplay: <Seed /> });
   const box = await screen.findByPlaceholderText(/Type your action/);
   const { narrations, plans } = stubEndpoint();
   act(() => seed(memory));
   if (indexed) await waitFor(() => numbers.forEach((n) => expect(putVector).toHaveBeenCalledWith(vectorKey(memory?.rewrite?.includes(n) ? REWRITE : digest(n)), expect.anything())));
-  fireEvent.change(box, { target: { value: ACTION } });
+  fireEvent.change(box, { target: { value: action } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(narrations).toHaveLength(1));
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)).toBeEnabled());
@@ -187,6 +187,14 @@ describe('the narration request without Scene Recall', () => {
     expect(memories).toEqual([1, ...OLDER.slice(1 - memories.length)]);
     expect(memories.length).toBeLessThan(OLDER.length);
     expect(memories).not.toContain(TARGET);
+  });
+
+  it('leaves out more memories for a long action, and stays inside the context', async () => {
+    contextOf(FULL);
+    const action = `I tell Morrow all of it. ${'Then the boat turned and we lost the oar. '.repeat(24)}`.trim();
+    const { memories, tokens } = await play({ indexed: false, action });
+    expect(tokens).toBeLessThanOrEqual(FULL - ANSWER);
+    expect(memories.length).toBeLessThan(OLDER.length);
   });
 
   it('holds no memory and no scene with Memory Summaries off, and play leaves the model alone', async () => {

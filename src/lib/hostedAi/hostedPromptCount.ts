@@ -1,3 +1,4 @@
+import { CHARS_PER_TOKEN } from '@/lib/memoryUtils';
 import { recordOf, type HostedState } from './hostedState';
 
 /** Characters per token when the hosted state names no ratio. */
@@ -71,7 +72,21 @@ export type CantFit =
 /** How far a body is over the hosted window, or null when it fits or no window is known. */
 export function overHostedWindow(body: CountedBody, hosted: HostedState | null): OverWindow | null {
   if (hosted?.window == null) return null;
-  const ratio = hosted.tokenRatio ?? DEFAULT_TOKEN_RATIO;
+  return overWindow(body, hosted.window, hosted.tokenRatio ?? DEFAULT_TOKEN_RATIO, hosted.largerTier === true);
+}
+
+/** The estimated tokens a prompt may hold on the player's own endpoint: the most that fits, and the size a trim aims for. */
+export interface PromptRoom {
+  limit: number;
+  target: number;
+}
+
+/** How far a body is over its target on the player's own endpoint, or null while it is within the limit. */
+export function overPromptRoom(body: CountedBody, { limit, target }: PromptRoom): OverWindow | null {
+  return overWindow(body, limit, CHARS_PER_TOKEN, false) && overWindow(body, target, CHARS_PER_TOKEN, false);
+}
+
+function overWindow(body: CountedBody, window: number, ratio: number, largerTier: boolean): OverWindow | null {
   const estimate = hostedPromptEstimate(body, ratio);
-  return estimate > hosted.window ? { estimate, window: hosted.window, ratio, largerTier: hosted.largerTier === true } : null;
+  return estimate > window ? { estimate, window, ratio, largerTier } : null;
 }

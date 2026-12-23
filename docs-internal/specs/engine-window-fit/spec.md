@@ -21,7 +21,7 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
 
 - **Q1.** Any endpoint whose 400 carries `exceed_context_size_error` with numeric `n_prompt_tokens` and `n_ctx` gets the fit. That covers the built-in engine and a player's own llama-server. No endpoint check.
 - **Q2.** The engine's Context Overflow policy cuts first. The player's setting is unchanged. (Refined by Q9.)
-- **Q3.** No count before sending. A refusal costs a local send and count.
+- **Q3.** No count before sending. A refusal costs a local send and count. (Replaced by Q12 for game turns.)
 - **Q4.** On the built-in engine the can't-fit toast offers Open engine settings, which lands on the panel that holds Context Size and Max Output Tokens. Open in World Editor stays for a game turn. The Patreon tier button never shows here.
 - **Q5.** The built-in engine's toast uses exact numbers, with no "~", and names Context Size and Max Output Tokens. (Wording replaced by Q10.)
 - **Q6.** On a player's own llama-server the toast says the endpoint's context holds the room in tokens. Open in World Editor is its only button, for a game turn.
@@ -30,6 +30,7 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
 - **Q9.** Q2 reopened on review evidence. The game resends only when the rebuild changes a message the engine keeps: the system turn, the first user turn, or the last user turn and what follows it. A rebuild that changes only middle messages can't help, so the can't-fit toast shows at once. This makes the retry pay for the planner band and Help's story so far. In narration, where the trimmed history is all in the middle, a refusal goes straight to the toast.
 - **Q10.** Q5's arithmetic is not always true: the answer's room can come from a pass's own cap or Thinking Room, the engine caps it at half the context, and parallel requests split the context. The toast names both settings without the subtraction. Direction: "The opening turn for this world needs 6,787 tokens. With your Context Size and Max Output Tokens, the built-in engine has room for 5,632." Final wording follows the Writing Guide. Open engine settings shows on every built-in engine can't-fit.
 - **Q11.** A background pass that can't fit on the engine is sent and refused every turn. The cost is accepted. Its toast still shows once per pass per session.
+- **Q12.** Q3 reopened on new evidence, 2026-12-22. A sample prompt 50 tokens over made Truncate Middle drop the whole memory block. The game now counts a turn request that has a fit before it sends, on every endpoint of the player's own, the built-in engine included. Over the context, it trims the history first. A request that still can't fit is sent, and the refusal path above applies. Help keeps Q3.
 - **Seams.** The request stream against a fake fetch, the engine proxy test with the fake llama-server, and the can't-fit toast test. All exist today.
 
 ## User Stories
@@ -113,7 +114,7 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
 
 ## Out of Scope
 
-- Counting before sending on the engine (Q3).
+- Counting a Help request before sending (Q3, Q12).
 - Carrying the measured ratio into later budgets (Q8).
 - Skipping a background pass that keeps failing (Q11).
 - LM Studio's and cloud providers' context errors, which carry no counts.

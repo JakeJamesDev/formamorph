@@ -16,7 +16,7 @@ import { HostedTurn, type HostedTurnClaim } from '@/lib/hostedAi/hostedTurn';
 import { parseHostedUsage } from '@/lib/hostedAi/hostedState';
 import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
 import { cantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
-import { hostedPromptEstimate, overHostedWindow, type CantFit, type CountedBody, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { hostedPromptEstimate, overHostedWindow, overPromptRoom, type CantFit, type CountedBody, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { LOCAL_CONTEXT_OVERFLOW_POLICIES, type LocalContextOverflow } from '@/contexts/settingsDefaults';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
@@ -256,6 +256,19 @@ function exactCantFitFailure(spec: AiStreamSpec, over: CantFit, serverLines: str
   });
 }
 
+/** Rebuilds a request smaller until `overOf` finds it fits or its fit has nothing left to trim. */
+function fitBeforeSend(built: AiStreamSpec, overOf: (body: AiStreamSpec['body']) => OverWindow | null): { spec: AiStreamSpec; over: OverWindow | null } {
+  let spec = built;
+  let over = overOf(spec.body);
+  while (over && spec.fit) {
+    const body = spec.fit(over);
+    if (!body) break;
+    spec = { ...spec, body };
+    over = overOf(body);
+  }
+  return { spec, over };
+}
+
 /** The body to resend after a window refusal, rebuilt to the server's own estimate; null unless it counts smaller. */
 function windowRetryBody(spec: AiStreamSpec, refusal: HostedRefusal | undefined, session: HostedSession | null): AiStreamSpec['body'] | null {
   if (!spec.fit || refusal?.code !== 'window_exceeded') return null;
@@ -435,7 +448,7 @@ export type AiStreamSpec = AiRequestSpec<WireMessage>;
  * HTTP failures and a missing body throw `AiStreamError`.
  */
 export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOptions = {}): AsyncGenerator<AiStreamEvent, void, void> {
-  // A request over the Formamorph AI window is rebuilt smaller before it is sent.
+  // A request over its window is rebuilt smaller before it is sent.
   let spec = built;
   const doFetch = options.fetchImpl ?? fetch;
   const now = options.now ?? (() => performance.now());
@@ -506,16 +519,15 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
     if (before) throw hostedStateFailure(spec, before);
     // Checked before the turn claim, so a request that can't fit holds nothing.
     const hosted = session.getSnapshot().hosted;
-    let over = overHostedWindow(spec.body, hosted);
-    while (over && spec.fit) {
-      const body = spec.fit(over);
-      if (!body) break;
-      spec = { ...spec, body };
-      over = overHostedWindow(body, hosted);
-    }
-    if (over) throw cantFitFailure(spec, over);
-    if (spec !== built) yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
+    const fitted = fitBeforeSend(spec, (body) => overHostedWindow(body, hosted));
+    spec = fitted.spec;
+    if (fitted.over) throw cantFitFailure(spec, fitted.over);
+  } else if (spec.promptRoom !== undefined) {
+    // The count and the window can both be wrong here, so a request still over is sent and the endpoint decides.
+    const room = spec.promptRoom;
+    spec = fitBeforeSend(spec, (body) => overPromptRoom(body, room)).spec;
   }
+  if (spec !== built) yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
 
   // One send, and at most one resend after a window or context refusal.
   let response: Response;

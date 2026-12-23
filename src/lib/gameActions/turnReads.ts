@@ -56,7 +56,7 @@ export interface HistoryTurnView {
   picks?: HistoryPicks;
   /** The lore the turn's code left in play. */
   dictionary?: DictionaryEntry[];
-  /** The most tokens the history may hold, when a fit rebuilds it for the Formamorph AI window. */
+  /** The most tokens the history may hold, when a fit rebuilds it for the window. */
   budgetCap?: number;
 }
 

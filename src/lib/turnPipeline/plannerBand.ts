@@ -82,7 +82,7 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
   };
 }
 
-/** Rebuilds the planner band within a smaller budget when the planner is over the Formamorph AI window. */
+/** Rebuilds the planner band within a smaller budget when the planner is over its window. */
 export function plannerBandFit(input: PlannerBandInput, band: PlannerBand): NonNullable<TurnMaterial['refitPlanner']> {
   const fit = budgetFit((budgetCap) => buildPlannerBand({ ...input, budgetCap }), (built) => built.tokens, band);
   return (over) => {

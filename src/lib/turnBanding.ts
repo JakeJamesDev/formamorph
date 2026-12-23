@@ -305,11 +305,16 @@ export function historyReserve(hosted: boolean, reserve: number): { maxTokens: n
   return hosted ? { maxTokens: 0, margin: 0 } : { maxTokens: reserve };
 }
 
+/** Tokens held back from a window, because the count is an estimate. */
+const windowMargin = (contextWindow: number): number => Math.max(256, Math.round(contextWindow * 0.05));
+
+/** The tokens a whole prompt may hold under its window, beside the output and the margin. */
+export const promptTokensWithin = (contextWindow: number, maxTokens: number, margin = windowMargin(contextWindow)): number =>
+  Math.max(0, contextWindow - maxTokens - margin);
+
 /** The tokens a history may hold under its window. */
-function historyBudget(contextWindow: number, promptTokens: number, maxTokens: number, margin: number | undefined): number {
-  const held = margin ?? Math.max(256, Math.round(contextWindow * 0.05));
-  return Math.max(0, contextWindow - promptTokens - maxTokens - held);
-}
+const historyBudget = (contextWindow: number, promptTokens: number, maxTokens: number, margin: number | undefined): number =>
+  Math.max(0, promptTokensWithin(contextWindow, maxTokens, margin) - promptTokens);
 
 /** Legacy assembly: pack recent turns verbatim newest-first until the budget runs out, dropping the
  *  rest. Returned chronological. Used when banding is off — kept here so the off path is testable too.
