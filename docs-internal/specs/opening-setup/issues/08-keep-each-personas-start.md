@@ -1,6 +1,6 @@
 # 08: Keep Each Persona's Start on a Regenerate
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-22: after a persona switch, a page-one regenerate loses or doubles a persona's starting items and default traits
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
