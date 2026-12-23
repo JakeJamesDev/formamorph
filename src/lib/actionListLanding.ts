@@ -7,6 +7,7 @@ import type { ActionSnapshot } from '@/lib/actionList';
 import type { ActionHandlers, ActionListRunnerPort } from '@/lib/actionListRunner';
 import { inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
 import { cascadeReason, type CascadeReason } from '@/lib/cascadeReason';
+import { withJoinedStats } from '@/lib/entityStats';
 import { applyFollowerState } from '@/lib/followerBook';
 import { hidesAfterUndo, withStateHides } from '@/lib/entityHides';
 import { storyMinute } from '@/lib/gameClock';
@@ -40,7 +41,7 @@ import { landedWeatherChange } from '@/lib/weather';
 import { midGameOptions, optionValue, optionValueOfRef, optionValueRef } from '@/lib/worldOptions';
 import type { OwnerId } from '@/lib/scope';
 import type { OutsideActions } from '@/lib/gameActions/outsideActions';
-import type { GameLocation, GameState, ItemInstance, PersonaRef, ValuedWorldOption, WorldOptionValueOf } from '@/types';
+import type { Entity, GameLocation, GameState, ItemInstance, PersonaRef, ValuedWorldOption, WorldOptionValueOf } from '@/types';
 
 /** The list's own effects outside the playthrough; the shared ones come with the Script Landing's port. */
 export interface ActionListEffects {
@@ -58,6 +59,8 @@ export interface ActionListEffects {
 /** The play inputs outside the playthrough the list reads. */
 export interface ActionListContext {
   world: PlayWorld;
+  /** The library persona as play reads it, null until it has loaded or when another kind is played. */
+  libraryPersona(): Entity | null;
   /** The player pages through the past, where the list refuses. */
   viewingPast(): boolean;
   /** The Turn Landing a clock edit lands through, under `play` when given. */
@@ -159,7 +162,10 @@ export function actionListOver(at: ActionListLanding): { port: ActionListRunnerP
       step.set('playedLibraryPersonaIds', (ids) => withPlayedLibraryPersonas(ids, was, ref));
     });
     const to: TraitWorld = { ...gatesTo, itemInstances: handed.instances };
-    const moved = switchPersonaStats({ ...traits, ownedTraits: handed.ownedTraits }, from, to, r.names().traitName);
+    // Its stats join here: this settle can land before the render that adds them to the store.
+    const library = context.libraryPersona();
+    const joined = library && ref.source === 'library' && library.id === ref.entityId ? withJoinedStats(traits, library) : traits;
+    const moved = switchPersonaStats({ ...joined, ownedTraits: handed.ownedTraits }, from, to, r.names().traitName, traits.ownedTraits);
     // The `you` Item Instances' effects and grants move onto the new played entity (Q107, Q117).
     const settled = settleWithItems(moved.state, to, from.persona, handed.instances, r);
     if (!settled.items && handed.instances !== s.itemInstances) write((step) => step.set('itemInstances', [...handed.instances]));

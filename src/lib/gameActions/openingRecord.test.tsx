@@ -1335,3 +1335,143 @@ describe('each persona’s start, on a page-one regenerate', () => {
     expect(total(game, 'rope')).toBe(5);
   });
 });
+
+/** A pier whose personas each have a default trait on their own stat and the world's: one that plays only when picked, one
+ *  in the cast, and the Custom Persona entity. */
+const slyWorld = (sly: Partial<Trait> = {}): World => {
+  const trait = (id: string): Trait =>
+    ({ id: `${id}-sly`, name: 'Sly', isDefault: true, playerToggle: true, modifiers: [...moves('nerve', 7), ...moves('vigor', 3)], ...sly });
+  return pierWorld({
+    scripts: [], traits: [],
+    entities: [
+      MIRA, { ...person('odile', 40, [trait('odile')]), personaOnly: true }, person('vera', 40, [trait('vera')]),
+      { ...person('self', 40, [trait('self')]), persona: false, customPersona: true },
+    ],
+  });
+};
+
+/** A send between two actions keeps both: an action that reverses one of the same page only undoes it. */
+describe('a persona’s own stats on its first switch in play', () => {
+  const startedAs = async (ref: PersonaRef, picks: NewGamePicks = {}, world = slyWorld()) => {
+    const game = gameOn(world);
+    game.start({ persona: { ref }, ...picks });
+    await game.render();
+    return game;
+  };
+  /** One persona's stats, traits and records, with the world's stat. */
+  const stood = (game: Game, id: string) => {
+    const { appliedTraitValues, ownedTraits, entityStats } = game.playStore.snapshot();
+    return {
+      vigor: game.vigor(), stats: entityStats[id], chosen: ownedTraits[id]?.chosen,
+      records: Object.fromEntries(Object.entries(appliedTraitValues).filter(([key]) => key.startsWith(`${id}/`))),
+    };
+  };
+  const inPlay = [['a persona that plays only when picked', asOdile, 'odile'], ['the Custom Persona entity', asNone, 'self']] as const;
+
+  it.each(inPlay)('stand as a new game leaves them, for %s', async (_name, ref, id) => {
+    const straight = await startedAs(ref, { ownedTraits: { [id]: [`${id}-sly`] } });
+    expect(straight.nerve(id)).toBe(47);
+    expect(Object.keys(stood(straight, id).records).sort()).toEqual([`${id}/${id}-sly`, `${id}/${id}-sly/stats`]);
+    const game = await startedAs(asMira);
+    await game.playAs(ref);
+    expect(stood(game, id)).toEqual(stood(straight, id));
+  });
+
+  it('stand as a new game leaves them for a library persona whose stats have not joined the game yet', async () => {
+    const wren = { ...WREN, traits: [{ id: 'wren-sly', name: 'Sly', isDefault: true, playerToggle: true, modifiers: [...moves('nerve', 7), ...moves('vigor', 3)] }] };
+    await EntityStorageService.storeEntity({ id: wren.id, name: wren.name, data: wren });
+    const game = await startedAs(asMira);
+    expect(game.playStore.get('entityStats').wren).toBeUndefined();
+    const before = game.vigor()!;
+    await game.playAs(asWren);
+    expect(game.nerve('wren')).toBe(87);
+    // The Custom Persona entity joins with it.
+    expect(game.nerve('self')).toBe(47);
+    expect(game.vigor()).toBe(before + 6);
+    await game.toggle('wren-sly', false, 'wren');
+    expect(game.nerve('wren')).toBe(80);
+  });
+
+  it.each(inPlay)('return to their base when the trait is switched off, and move once on each switch back, for %s', async (_name, ref, id) => {
+    const game = await startedAs(asMira);
+    const vigor = game.vigor()!;
+    await game.playAs(ref);
+    await game.send();
+    await game.toggle(`${id}-sly`, false, id);
+    expect([game.nerve(id), game.vigor()]).toEqual([40, vigor]);
+    await game.send();
+    await game.toggle(`${id}-sly`, true, id);
+    expect([game.nerve(id), game.vigor()]).toEqual([47, vigor + 3]);
+  });
+
+  it.each(inPlay)('move once however often the player switches away and back, for %s', async (_name, ref, id) => {
+    const game = await startedAs(asMira);
+    const vigor = game.vigor()!;
+    for (let i = 0; i < 3; i++) {
+      await game.playAs(ref);
+      expect([game.nerve(id), game.vigor()]).toEqual([47, vigor + 3]);
+      await game.send();
+      await game.playAs(asMira);
+      expect([game.nerve(id), game.vigor()]).toEqual([47, vigor]);
+      await game.send();
+    }
+  });
+
+  it('stay as the new game left them for a persona already in the cast', async () => {
+    const game = await startedAs(asMira, { ownedTraits: { vera: ['vera-sly'] } });
+    const before = stood(game, 'vera');
+    expect(before.stats[0].value).toBe(47);
+    await game.playAs(asVera);
+    expect(stood(game, 'vera')).toEqual(before);
+  });
+
+  it('stand as a new game leaves them for a cast persona the world gained after the game started', async () => {
+    const straight = await startedAs(asVera, { ownedTraits: { vera: ['vera-sly'] } });
+    const game = await startedAs(asMira);
+    game.playStore.set('seededOwnerIds', (ids) => (ids ?? []).filter((id) => id !== 'vera'));
+    await game.playAs(asVera);
+    expect(stood(game, 'vera')).toEqual(stood(straight, 'vera'));
+  });
+
+  it('take nothing from a trait its gate holds off', async () => {
+    const game = await startedAs(asMira, {}, slyWorld({ requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] }));
+    const vigor = game.vigor();
+    await game.playAs(asOdile);
+    expect([game.nerve('odile'), game.vigor()]).toEqual([40, vigor]);
+    expect(stood(game, 'odile').records).toEqual({});
+  });
+
+  /** A game as 3.12.0 left it after a first switch: the trait on, with no record of the persona's own stat. */
+  const unrecorded = async (load: boolean) => {
+    const game = await startedAs(asMira);
+    await game.playAs(asOdile);
+    await game.send();
+    game.playStore.set('entityStats', (all) => ({ ...all, odile: all.odile.map((s) => ({ ...s, value: 40 })) }));
+    game.playStore.set('appliedTraitValues', ({ 'odile/odile-sly/stats': _unwritten, ...rest }) => rest);
+    return load ? reloaded(await game.save(), slyWorld()) : game;
+  };
+
+  it.each(HOWS)('lose nothing they were never given, in a save without the record, %s', async (_case, load) => {
+    const game = await unrecorded(load);
+    expect(game.nerve('odile')).toBe(40);
+    await game.toggle('odile-sly', false, 'odile');
+    expect(game.nerve('odile')).toBe(40);
+    await game.send();
+    await game.toggle('odile-sly', true, 'odile');
+    expect(game.nerve('odile')).toBe(47);
+    await game.send();
+    await game.toggle('odile-sly', false, 'odile');
+    expect(game.nerve('odile')).toBe(40);
+  });
+
+  it.each(HOWS)('get what they were never given once on a switch away and back, in a save without the record, %s', async (_case, load) => {
+    const game = await unrecorded(load);
+    for (let i = 0; i < 2; i++) {
+      await game.playAs(asMira);
+      await game.send();
+      await game.playAs(asOdile);
+      expect(game.nerve('odile')).toBe(47);
+      await game.send();
+    }
+  });
+});

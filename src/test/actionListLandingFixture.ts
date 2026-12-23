@@ -123,6 +123,7 @@ export function listFixture(over: Partial<PlaythroughState> = {}, { outsideActio
     scripts: { target, reads, context: scriptContext, port: scriptPort },
     context: {
       world,
+      libraryPersona: () => null,
       ...(outsideActions && { outsideActions }),
       viewingPast: () => flags.viewingPast,
       clockLanding: (play) => {

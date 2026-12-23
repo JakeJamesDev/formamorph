@@ -605,6 +605,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     scripts: { ...scriptLanding, target, reads: readsOf },
     context: {
       get world() { return world(); },
+      libraryPersona: () => play.read().libraryPersona.libraryPersona,
       viewingPast: () => {
         const state = playStore.snapshot();
         return viewedSnapshotOf(state.fullMessageHistory.length, state.gameStates, viewStore.get('userPage')) !== null;

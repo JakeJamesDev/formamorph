@@ -4,7 +4,9 @@
 import type { Entity, EntityStatChanges, EntityStatValues, LegacyCodeBoundsStat, PersonaRef, PlayerStat, StatGroup } from '@/types';
 import { inCast, playsAs } from './owners';
 import { backfillPlayerStats } from './statBackfill';
+import { ownStatsRecordKey, recordKeyTrait } from './ownedTraitState';
 import { activeStatEnabled, enabledStats } from './traitEffects';
+import type { TraitRuntimeState } from './traitRuntime';
 import { regenOwners, statsOf, type OwnerStats, type OwnerStatsOff, type OwnerStatTraits, type StatOwner } from './statOwners';
 import { statPlacementOf } from './statContext';
 import { applyStatResponse, type StatRequestOwner, type StatResponse, type StatUpdateDiagnostic } from './statRequest';
@@ -31,6 +33,20 @@ export function backfillEntityStats(saved: EntityStatValues | undefined, entitie
     if (next !== held || !(entity.id in base)) (out ??= { ...base })[entity.id] = next;
   }
   return out ?? base;
+}
+
+/** `state` with the stats `entity` lacks added at their start values. An entity that held none drops its own-stat
+ *  records, which measured values the state no longer has. */
+export function withJoinedStats(state: TraitRuntimeState, entity: StatEntity): TraitRuntimeState {
+  const entityStats = backfillEntityStats(state.entityStats, [entity]);
+  if (entityStats === state.entityStats) return state;
+  if (state.entityStats?.[entity.id]) return { ...state, entityStats };
+  const stale = (key: string) => {
+    const [ownerId, traitId] = recordKeyTrait(key);
+    return ownerId === entity.id && key === ownStatsRecordKey(ownerId, traitId);
+  };
+  const appliedValues = Object.fromEntries(Object.entries(state.appliedValues).filter(([key]) => !stale(key)));
+  return { ...state, entityStats, appliedValues };
 }
 
 /** `values` with `ownerId`'s stat `statId` set to `value`; the same map when the owner lacks that stat. */

@@ -227,3 +227,51 @@ describe('a player owner’s traits', () => {
     expect(away.entityStats).toEqual(played.entityStats);
   });
 });
+
+describe('own-stat rows a persona switch gives', () => {
+  const tough = trait('tough', [{ statId: 'stock', value: 20, type: 'max' }, { statId: 'stock', value: 5, type: 'starting' }], { name: 'Tough' });
+  const lucky = trait('lucky', [{ statId: 'stock', value: 4, type: 'starting' }], { name: 'Lucky' });
+  const away: TraitWorld = { ...world(), owners: [bram] };
+  const played: TraitWorld = { ...asAlbus, owners: [bram, { ...albus, traits: [tough, lucky] }] };
+  const full = state({ ownedTraits: { albus: { chosen: ['tough', 'lucky'] } }, entityStats: { albus: [stat('stock', { value: 100 })] } });
+
+  it('are what a new game gives, with a full stat following its raised cap', () => {
+    const { state: joined, log } = switchPersonaStats(full, away, played, name);
+    expect(joined).toEqual(applyOwnedStatTraits(full, played));
+    expect(own(joined, 'albus', 'stock')).toMatchObject({ max: 120, value: 120 });
+    expect(log).toEqual([]);
+  });
+
+  it('add a missing one under the bounds of the recorded ones', () => {
+    const recorded = { ...full, entityStats: { albus: [stat('stock', { value: 110, max: 120, baseMin: 0, baseMax: 100, baseRegen: 0 })] }, appliedValues: { 'albus/tough/stats': { stock: 10 } } };
+    const joined = switchPersonaStats(recorded, away, played, name).state;
+    expect(own(joined, 'albus', 'stock')).toMatchObject({ max: 120, value: 114 });
+    expect(joined.appliedValues).toEqual({ 'albus/tough/stats': { stock: 10 }, 'albus/lucky/stats': { stock: 4 } });
+  });
+
+  it('leave an entity in play under both personas alone, recorded or not', () => {
+    const unrecorded = { ...full, ownedTraits: { bram: { chosen: ['hardy'] } }, entityStats: { bram: [stat('vigor')] } };
+    expect(switchPersonaStats(unrecorded, away, played, name).state).toBe(unrecorded);
+  });
+});
+
+describe('a switch-off with no record of what the trait moved on its entity’s own stats', () => {
+  it('drops the bounds, takes no value back, and leaves the next switch-on to give the change', () => {
+    const unrecorded = state({
+      ownedTraits: { bram: { chosen: ['hardy'] } },
+      entityStats: { bram: [stat('vigor', { max: 110, baseMin: 0, baseMax: 100, baseRegen: 0 }), stat('trust')] },
+    });
+    const off = flip(unrecorded, 'bram', 'hardy', false);
+    expect(own(off, 'bram', 'vigor')).toMatchObject({ max: 100, value: 50 });
+    expect(off.appliedValues).toEqual({});
+    expect(own(flip(off, 'bram', 'hardy', true), 'bram', 'vigor')).toMatchObject({ max: 110, value: 55 });
+  });
+
+  it('drops the bounds when a gate turns the trait off', () => {
+    const gated = { ...hardy, requires: [{ all: [{ kind: 'trait' as const, id: 'grim', owner: { kind: 'entity' as const, id: 'bram' } }] }] };
+    const unrecorded = state({ ownedTraits: { bram: { chosen: ['hardy'] } }, entityStats: { bram: [stat('vigor', { max: 110 }), stat('trust')] } });
+    const settled = settleTraits(unrecorded, { ...world(), owners: [{ ...bram, traits: [gated, boast, grim] }, albus] }, name).state;
+    expect(settled.ownedTraits?.bram.disabled).toEqual(['hardy']);
+    expect(own(settled, 'bram', 'vigor')).toMatchObject({ max: 100, value: 50 });
+  });
+});

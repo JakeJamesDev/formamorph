@@ -544,14 +544,17 @@ const changesAny = (trait: Trait, stats: readonly PlayerStat[]): boolean =>
   traitStatRows(trait).some((row) => stats.some((s) => s.id === row.statId));
 
 /** {@link settleSwitch} on an entity's own stats, its lists already moved; the same state when the entity
- *  holds no stats, or the trait changes none of them and has nothing to reverse. */
+ *  holds no stats, or the trait changes none of them and has nothing to reverse. Every own-stat change ever given has
+ *  a record, so a switch-off without one takes no value back and leaves none: the next switch-on gives the change. */
 function moveOwnStats(state: TraitRuntimeState, ownerId: string, ownerTrait: Trait, on: boolean, world: TraitWorld): TraitRuntimeState {
   const trait = withoutGlobalRows(ownerTrait);
   const stats = state.entityStats?.[ownerId];
   const key = ownStatsRecordKey(ownerId, trait.id);
   const record = state.appliedValues[key];
   if (!stats || (record === undefined && !changesAny(trait, stats))) return state;
-  const moved = settleSwitch(stats, record, trait, on, entityStatTraitsInForce(state.ownedTraits, world, ownerId));
+  const active = entityStatTraitsInForce(state.ownedTraits, world, ownerId);
+  if (record === undefined && !on) return { ...state, entityStats: { ...state.entityStats, [ownerId]: rebounded(stats, active) } };
+  const moved = settleSwitch(stats, record, trait, on, active);
   return {
     ...state,
     entityStats: { ...state.entityStats, [ownerId]: moved.stats },
@@ -607,54 +610,71 @@ export function applyGlobalRowTraits(
   return { state: next, applied: appliedRows.map((row) => row.trait), appliedRows };
 }
 
+/** `state` with each of `joining` applied to `ownerId`'s own stats in turn and recorded, beside the sources in `active`. */
+function applyOwnRows(state: TraitRuntimeState, ownerId: string, active: readonly Trait[], joining: readonly Trait[]): TraitRuntimeState {
+  let stats = state.entityStats?.[ownerId];
+  if (!stats) return state;
+  const records: AppliedTraitValues = {};
+  const on = [...active];
+  for (const trait of joining) {
+    on.push(trait);
+    if (!changesAny(trait, stats)) continue;
+    const moved = settleSwitch(stats, undefined, trait, true, on);
+    stats = moved.stats;
+    records[ownStatsRecordKey(ownerId, trait.id)] = moved.record;
+  }
+  if (!Object.keys(records).length) return state;
+  return { ...state, entityStats: { ...state.entityStats, [ownerId]: stats }, appliedValues: { ...state.appliedValues, ...records } };
+}
+
 /**
  * Apply each entity owner's traits in force to its own stats, owner by owner in tree order, as creation
  * picks apply for the player. For a new game, whose entity stats are freshly seeded.
  */
 export function applyOwnedStatTraits(state: TraitRuntimeState, world: TraitWorld): TraitRuntimeState {
-  let next = state;
-  for (const owner of entityOwners(world)) {
-    let stats = next.entityStats?.[owner.id];
-    if (!stats) continue;
-    const records: AppliedTraitValues = {};
-    // Each trait's settle derives bounds with the Option rows; their starting rows applied earlier.
-    const on: Trait[] = optionStatTraits(world, owner.id);
-    for (const trait of ownTreeStatTraits(next.ownedTraits, world, owner.id)) {
-      on.push(trait);
-      if (!changesAny(trait, stats)) continue;
-      const moved = settleSwitch(stats, undefined, trait, true, on);
-      stats = moved.stats;
-      records[ownStatsRecordKey(owner.id, trait.id)] = moved.record;
-    }
-    if (!Object.keys(records).length) continue;
-    next = { ...next, entityStats: { ...next.entityStats, [owner.id]: stats }, appliedValues: { ...next.appliedValues, ...records } };
-  }
-  return next;
+  // Each trait's settle derives bounds with the Option rows; their starting rows applied earlier.
+  return entityOwners(world).reduce((next, owner) =>
+    applyOwnRows(next, owner.id, optionStatTraits(world, owner.id), ownTreeStatTraits(next.ownedTraits, world, owner.id)), state);
+}
+
+/** `state` with the own-stat rows of each trait in force under `to` and not under `from` applied, once ever: a trait
+ *  with a record has moved its owner's stats already. */
+function applyJoiningOwnRows(
+  state: TraitRuntimeState, from: TraitWorld, to: TraitWorld, heldBefore: OwnedTraitStates | undefined,
+): TraitRuntimeState {
+  return entityOwners(to).reduce((next, { id }) => {
+    const before = new Set(ownTreeStatTraits(heldBefore, from, id).map((t) => t.id));
+    const joins = (t: Trait) => !before.has(t.id) && next.appliedValues[ownStatsRecordKey(id, t.id)] === undefined;
+    const inForce = ownTreeStatTraits(state.ownedTraits, to, id);
+    return applyOwnRows(next, id, [...optionStatTraits(to, id), ...inForce.filter((t) => !joins(t))], inForce.filter(joins));
+  }, state);
 }
 
 /**
  * The stat side of a persona switch during the game: every stat trait in force under the old persona and not the
  * new one reverses through its record, then every one in force only under the new persona applies, each
  * logged as a switch. That covers the Custom Persona picks a world persona leaves dormant and the owners
- * that join or leave the world with the persona; an entity's global rows stay put. The lists themselves do not move, so a return to a persona the playthrough still holds
- * finds its picks. Nothing moves when both name the same persona.
+ * that join or leave the world with the persona; an entity's global rows stay put. An entity keeps what its traits
+ * moved on its own stats while it is away, so those rows apply only the first time. The lists themselves do not move,
+ * so a return to a persona the playthrough still holds finds its picks. Nothing moves when both name the same persona.
+ * `heldBefore` is the owned trait state before the switch gave a first-played owner its default picks.
  */
 export function switchPersonaStats(
   state: TraitRuntimeState,
   from: TraitWorld,
   to: TraitWorld,
   nameOf: (trait: Trait) => string = (trait) => trait.name,
+  heldBefore: OwnedTraitStates | undefined = state.ownedTraits,
 ): { state: TraitRuntimeState; log: string[] } {
-  const before = keyedStatTraits(state, from);
+  const before = keyedStatTraits({ ...state, ownedTraits: heldBefore }, from);
   const after = keyedStatTraits(state, to);
   const afterKeys = new Set(after.map(([key]) => key));
   const beforeKeys = new Set(before.map(([key]) => key));
   const off = before.filter(([key]) => !afterKeys.has(key));
   const on = after.filter(([key]) => !beforeKeys.has(key));
-  if (!off.length && !on.length) return { state, log: [] };
   // The set in force moves one trait at a time, so each record measures its own switch alone.
   const inForce = new Map(before);
-  let next = state;
+  let next = applyJoiningOwnRows(state, from, to, heldBefore);
   const log: string[] = [];
   for (const [key, trait] of off) {
     inForce.delete(key);
