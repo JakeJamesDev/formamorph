@@ -4,7 +4,7 @@ import { formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { cooldownLeft } from '@/lib/skillCooldowns';
-import { holderIdOf, skillConditionStates, skillCostStat, usableSkills, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
+import { heldSkills, holderIdOf, skillConditionStates, skillCostStat, usableSkills, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
 import { requiresLine } from '@/lib/traitGateLine';
 import type { Entity, Skill, Stat } from '@/types';
 
@@ -16,8 +16,12 @@ export interface SkillRowView {
   cost: string | null;
   /** Story hours until the Skill is ready; 0 = ready. */
   hoursLeft: number;
-  /** Why it can't be used; null when it can. */
+  /** Why it can't be used; null when it can, and while it waits. */
   reason: string | null;
+  /** Its use asks for a target. */
+  picksTarget: boolean;
+  /** The player queued it. */
+  waiting: boolean;
 }
 
 export interface SkillRowOptions {
@@ -27,6 +31,8 @@ export interface SkillRowOptions {
   worldStat: (statId: string) => Pick<Stat, 'name' | 'hidden'> | undefined;
   /** An unmet stranger's card: a Condition reason names nothing. */
   stranger?: boolean;
+  /** The Skills the player queued, whose costs read as spent (R14). */
+  waiting?: readonly string[];
 }
 
 /** The world's own definition of each stat, so no one's live stats are named. A hidden definition wins. */
@@ -66,10 +72,24 @@ const nameable = (skill: Skill, { worldStat }: SkillRowOptions): Skill => (skill
   requires: skill.requires.map((row) => ({ ...row, all: row.all.filter((req) => req.kind !== 'stat' || !worldStat(req.id)?.hidden) })),
 } : skill);
 
+/** `play` with the cost of each Skill in `waiting` taken from the stat `user` pays it from. */
+function withWaitingCosts(user: SlotOwner, play: SkillPlay, waiting: readonly string[]): SkillPlay {
+  const entityStats = { ...play.entityStats };
+  for (const { cost } of heldSkills(user, play).filter((skill) => waiting.includes(skill.id))) {
+    if (!cost) continue;
+    const { holderId } = skillCostStat(user, cost.statId, play);
+    entityStats[holderId] = (entityStats[holderId] ?? []).map((stat) => (stat.id === cost.statId ? { ...stat, value: stat.value - cost.amount } : stat));
+  }
+  return { ...play, entityStats };
+}
+
 /** Every Skill `user` holds, as a panel lists it. */
-export function skillRows(user: SlotOwner, play: SkillPlay, options: SkillRowOptions): SkillRowView[] {
+export function skillRows(user: SlotOwner, live: SkillPlay, options: SkillRowOptions): SkillRowView[] {
+  const waiting = options.waiting ?? [];
+  const play = waiting.length ? withWaitingCosts(user, live, waiting) : live;
   const holderId = holderIdOf(user, play);
   return usableSkills(user, play).map(({ skill, refusal }) => {
+    const waits = waiting.includes(skill.id);
     const statName = skill.cost ? costStatName(user, skill.cost.statId, play, options) : null;
     return {
       key: skill.id,
@@ -79,7 +99,9 @@ export function skillRows(user: SlotOwner, play: SkillPlay, options: SkillRowOpt
         ? i18n.t(($) => $.play.skills.costs, { amount: formatNumber(skill.cost.amount), stat: statName })
         : null,
       hoursLeft: cooldownLeft(play.cooldowns, holderId, skill.id, play.now),
-      reason: refusal && skillReasonText(refusal, user, skill, play, options),
+      reason: refusal && !waits ? skillReasonText(refusal, user, skill, play, options) : null,
+      picksTarget: skill.target === 'one',
+      waiting: waits,
     };
   });
 }

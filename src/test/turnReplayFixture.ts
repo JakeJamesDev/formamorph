@@ -56,7 +56,7 @@ export function fakeReplayPort(scripts: Script[] = WORLD, over: Partial<TurnRepl
     heldMemory: () => ({ pins: {}, textEdits: {}, notes: [] }) as unknown as ReturnType<TurnReplayPort['heldMemory']>,
     scriptMemories: () => [], metEntities: () => [], metIdsOf: () => [], discovered: () => [], cast: () => [],
     currentLocation: () => null, choicesEnabled: () => true, hasOpeningSetup: () => true,
-    rerolledAction: (action) => action, inSceneBeforeTurn: () => [], strangerLabels: () => new Map() as never,
+    rerolledAction: (action) => action, queuedMoves: () => [], inSceneBeforeTurn: () => [], strangerLabels: () => new Map() as never,
     positionWorldAt: (now, playerAt) => positionWorld([], now, playerAt, [], []),
     worldTools: () => [], statGatesOffAt: () => ({ global: new Set(), owners: {} }),
     gatedWorld: playthrough.gatedWorld,

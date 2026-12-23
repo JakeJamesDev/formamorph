@@ -29,7 +29,13 @@
     "requirementsNotMet": "Requirements not met",
     "onCooldown": "On cooldown",
     "notEnough": "Not enough {{stat}}",
-    "cannotPay": "Can't pay"
+    "cannotPay": "Can't pay",
+    "use": "Use",
+    "useNamed": "Use {{name}}",
+    "useOn": "Use {{name}} on",
+    "cancel": "Cancel",
+    "cancelNamed": "Cancel {{name}}",
+    "waiting": "Waits for Send"
   },
   "turn": "Turn {{number}}",
   "actionList": {
@@ -43,6 +49,7 @@
     "hide": "Hide from the AI",
     "undoOne": "Undo One",
     "undo": "Undo",
+    "cancel": "Cancel",
     "forTheAiHidden_one": "{{count, number}} for the AI · {{hidden, number}} hidden",
     "forTheAiHidden_other": "{{count, number}} for the AI · {{hidden, number}} hidden"
   },

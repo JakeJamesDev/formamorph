@@ -6,7 +6,7 @@
 
 A Skill is a named action an entity can take: Heal, Drain Life, Shield Wall. Each one is defined once on the **Skills** tab, in the **Combat** section, and any number of entities can have it.
 
-> 🎲 In play, the story uses Skills. Write that you use one, or let another entity use one, and its cost and changes happen after the narration. See [How a Skill Works in Play](#how-a-skill-works-in-play).
+> 🎲 In play, you can use a Skill from the **Skills** tab, or write that you use one. Other entities use theirs in the story. See [How a Skill Works in Play](#how-a-skill-works-in-play).
 
 ## Why it exists
 <!-- keywords: fixed rules, same every time, spell cost, stat cost, narrator decides, consistent abilities -->
@@ -24,6 +24,7 @@ Written only in a description, "she can heal" leaves the cost and the result to 
 - The **Logs** tab shows each use, whether it missed, and what changed. If the story uses a Skill that can't be used, the log says so and nothing changes.
 - One entity can use the same Skill once per turn.
 - Regenerating a turn's stats keeps its Skill uses and their outcomes.
+- A Skill used from the **Skills** tab hits or misses when the player sends their action. The AI then writes the result into the story. See [Use a Skill from the Skills tab](How-to-Play#use-a-skill-from-the-skills-tab).
 
 ## How to Add a Skill
 <!-- keywords: create skill, new skill, make skill, add spell, add ability, add move -->
@@ -114,9 +115,10 @@ The **Scripts** tab runs code **When Used**, for a result no row can make, like 
 
 - 🧑 `self` is the Skill. `owner` is whoever used it.
 - 🎯 `args.targets` lists the entities the use was aimed at. `args.hit` is `false` on a miss, and the script runs then too.
-- ⏱️ The script runs after the turn's other changes and reads their result.
-- 🔁 Regenerating a turn's stats runs it again, with the same targets and outcome.
-- ⏳ An **After the AI** script still reads a Skill used this turn as ready.
+- 🙋 `args.by` is `'player'` for a Skill used from the **Skills** tab, and `'story'` for one the story used.
+- ⏱️ For a Skill the story used, the script runs after the turn's other changes and reads their result. For one used from the **Skills** tab, it runs before the AI writes.
+- 🔁 For a Skill the story used, regenerating the turn's stats runs it again, with the same targets and outcome.
+- ⏳ An **After the AI** script still reads a Skill the story used this turn as ready.
 - ✏️ Renaming a Skill offers to update the scripts that read it as `skills.Mend`. Text such as `skill.name === "Mend"` stays as written.
 - 📜 The World Editor's **Scripts** tab lists every Skill's scripts in its **Owners** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
 

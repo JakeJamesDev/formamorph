@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
-  relandEntries, reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
+  addAction, cancelWaiting, clockOffsetOf, closeList, entryLine, mergingClockFrom, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, queueSkill, recordSent, reopenSent, restoreLive, restoreSent,
+  relandEntries, reversalOf, sendsEmptyBox, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts, type SkillFacts,
 } from './actionList';
 
 const potion = { key: 'item:potion', name: 'Healing Potion' };
@@ -230,7 +230,7 @@ describe('stat edits in the Action List', () => {
 
   it('undoes to the snapshot before the first edit', () => {
     const { list } = play([statEdit(45), statEdit(50, 45)]);
-    expect(undoNewest(list)).toEqual({ list: [], restore: 's0' });
+    expect(undoNewest(list)).toEqual({ list: [], restore: 's0', undone: statEdit(50) });
   });
 });
 
@@ -523,7 +523,7 @@ describe('clock edits in the Action List', () => {
   it('merges back-to-back edits into the newest clock entry, from its first clock and first snapshot', () => {
     const { list } = play([wait(10, 11), wait(11, 13)]);
     expect(list).toEqual([{ id: 'e0', facts: wait(10, 13), count: 1, hidden: false, snapshots: ['s0'] }]);
-    expect(undoNewest(list)).toEqual({ list: [], restore: 's0' });
+    expect(undoNewest(list)).toEqual({ list: [], restore: 's0', undone: wait(10, 13) });
   });
 
   it('keeps a hidden entry hidden through a merge, and tells the AI nothing of it', () => {
@@ -678,5 +678,88 @@ describe('live entries landing again after a stat re-roll (Q14, Q16)', () => {
 
   it('stops when the player leaves', async () => {
     expect((await reland(play([clock(10, 12), use, clock(12, 13)]).list, 10, 1)).next).toBeNull();
+  });
+});
+
+describe('a queued Skill in the Action List', () => {
+  const heal = (over: Partial<SkillFacts> = {}): SkillFacts => ({
+    kind: 'skill', skill: { id: 'heal', name: 'Heal' }, user: { kind: 'you' }, targets: [{ owner: { kind: 'entity', id: 'mara' }, name: 'Mara' }], ...over,
+  });
+  const burn = heal({ skill: { id: 'burn', name: 'Burn' }, targets: [] });
+  const sentSkill = (outcome: SkillFacts['outcome'], over: object = {}) => ({ id: 'w', facts: heal({ outcome }), count: 1, hidden: false, ...over });
+
+  it('waits once, with no snapshot', () => {
+    const list = queueSkill(queueSkill<string>([], heal(), 'w1'), heal(), 'w2');
+    expect(list).toEqual([{ id: 'w1', facts: heal(), count: 1, hidden: false, snapshots: [] }]);
+    expect(queueSkill(list, burn, 'w3').map(({ id }) => id)).toEqual(['w1', 'w3']);
+  });
+
+  it('leaves by its id from any place, and no landed entry leaves that way', () => {
+    const list = queueSkill(queueSkill(play([drop()]).list, heal(), 'w1'), burn, 'w2');
+    expect(cancelWaiting(list, 'w1').map(({ id }) => id)).toEqual(['e0', 'w2']);
+    expect(cancelWaiting(list, 'e0')).toEqual(list);
+  });
+
+  it('is passed over by undo, a reversal and a collapse, which act on the newest landed entry', () => {
+    const list = queueSkill(play([drop()]).list, heal(), 'w1');
+    expect(undoNewest(list)).toMatchObject({ list: [{ id: 'w1' }], restore: 's0' });
+    expect(reversalOf(list, pickup())).toMatchObject({ list: [{ id: 'w1' }], restore: 's0' });
+    expect(addAction(list, drop(), 's9', 'e9')).toMatchObject([{ id: 'e0', count: 2, snapshots: ['s0', 's9'] }, { id: 'w1' }]);
+    expect(undoNewest(queueSkill<string>([], heal(), 'w1'))).toBeNull();
+  });
+
+  it('shows its result on screen once sent, and names the target', () => {
+    const line = (facts: SkillFacts) => entryLine({ facts, count: 1 });
+    expect([undefined, 'hit' as const, 'miss' as const, 'unused' as const].map((outcome) => line(heal({ outcome })))).toEqual([
+      'Use Heal on Mara', 'Used Heal on Mara: hit', 'Used Heal on Mara: missed', 'Heal on Mara: not used',
+    ]);
+    expect(line(burn)).toBe('Use Burn');
+  });
+
+  it('sends an empty box when shown with thinking off, and not when hidden', () => {
+    const list = queueSkill<string>([], heal(), 'w1');
+    expect(sendsEmptyBox(list, 'off')).toBe(true);
+    expect(sendsEmptyBox(toggleHidden(list, 'w1'), 'off')).toBe(false);
+  });
+
+  it('keeps waiting in its place while the landed entries land again after a stat re-roll', async () => {
+    const list = queueSkill(queueSkill<string>([], heal(), 'w1').concat(play([drop()]).list), burn, 'w2');
+    const relanded = await relandEntries(list, 0, {
+      snapshot: () => 'again', landClock: () => Promise.resolve(true), land: ({ facts }) => Promise.resolve(facts), dropped: () => {},
+    });
+    expect(relanded?.map(({ id, snapshots }) => [id, snapshots])).toEqual([['w1', []], ['e0', ['again']], ['w2', []]]);
+  });
+
+  it('waits again when its turn reopens, from the state before it landed', () => {
+    const sent = { told: true, entries: [{ ...play([drop()]).list[0] }, sentSkill('miss', { hidden: true })], after: 'after', before: 'before', moves: [] };
+    const reopened = reopenSent(sent);
+    expect(reopened?.restore).toBe('before');
+    expect(reopened?.list[1]).toEqual({ id: 'w', facts: heal(), count: 1, hidden: true, snapshots: [] });
+    // Landed uses with no state from before them cannot go back.
+    expect(reopenSent({ ...sent, before: undefined })).toBeNull();
+  });
+
+  it('reads back from a save while it waits, and drops the list when its facts are malformed', () => {
+    const isText = (value: unknown): value is string => typeof value === 'string';
+    const list = queueSkill(play([drop()]).list, heal(), 'w1');
+    expect(restoreLive(JSON.parse(JSON.stringify(list)), isText)).toEqual(list);
+    const broken: object[] = [
+      heal({ outcome: 'hit' }), { ...heal(), targets: [{ name: 'Mara' }] }, { ...heal(), skill: { name: 'Heal' } }, { ...heal(), user: { kind: 'entity' } }, { ...heal(), targets: undefined },
+    ];
+    for (const facts of broken) expect(restoreLive([{ ...list[1], facts }], isText)).toEqual([]);
+  });
+
+  it('reads a sent use back with its result, its state from before and its moves', () => {
+    const isText = (value: unknown): value is string => typeof value === 'string';
+    const move = { ownerId: 'mara', id: 'health', value: 5, max: 0 };
+    const sent = { t1: { told: true, entries: [sentSkill('hit')], after: 'after', before: 'before', moves: [move] } };
+    expect(restoreSent(JSON.parse(JSON.stringify(sent)), isText)).toEqual(sent);
+    const damaged = restoreSent({ t1: { ...sent.t1, before: 7, moves: [move, { id: 'health' }] }, t2: { told: true, entries: [sentSkill('won' as never)] } }, isText);
+    expect(damaged).toEqual({ t1: { told: true, entries: sent.t1.entries, after: 'after', moves: [move] } });
+  });
+
+  it('leaves an older turn no state from before its uses', () => {
+    const first = recordSent<string>({}, 't1', [sentSkill('hit')], true, 'after', { before: 'before', moves: [] });
+    expect(recordSent(first, 't2', [], true).t1).toEqual({ told: true, entries: [sentSkill('hit')] });
   });
 });

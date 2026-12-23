@@ -5,6 +5,9 @@
 //   typed — the action uses a Skill, or asks a character to. Its outcome is forced: hits, misses, or refused, where
 //           the refusal rotates through not ready, cannot pay and not possible now.
 //   calm  — nothing calls for a Skill. Counts turns where a character uses one anyway.
+//   panel — the player used the Skill from the Skills tab before an action that does not name it. The request carries the
+//           told line (Thinking off only) and the block's "already used" row. Counts turns that show the use with its real
+//           result. A refusal is told only with Thinking off, so it plays only there. Not in the default sets.
 //   free  — the characters pick for themselves, each Skill rolled at 50%. Counts how often the pick was a hit.
 //
 // A judge model (server-pc's 31B, temperature 0) reads each passage, and each plan, and never sees the outcome or the arm.
@@ -12,7 +15,7 @@
 // scores neither for nor against the outcome. A Skill that is begun counts as tried, and so does an unclear case.
 //
 // Usage: npx vite-node testing/baseline/harness/skill-outcomes-probe.cli.ts --
-//          [--endpoint URL] [--model ID] [--modes off,inline,precall,staged] [--sets typed,calm,free] [--scale 1]
+//          [--endpoint URL] [--model ID] [--modes off,inline,precall,staged] [--sets typed,calm,free,panel] [--scale 1]
 //          [--pool 2] [--cases ID,ID] [--outcomes hit,miss,refused] [--reword FILE,FILE] [--rescore RUN,RUN] [--show] [--dump] [--tokens]
 //        --reword adds one arm per FILE, named after it, that sends the block with the file's [from, to] text pairs applied;
 //        --scale multiplies the runs per case; --tokens reports the block's size in a crowded place, and stops;
@@ -20,12 +23,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  activeCharacterGuidance, defaultCharacterPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt, defaultNarrationUserPrompt,
+  activeCharacterGuidance, defaultActionListPrompt, defaultCharacterPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt, defaultNarrationUserPrompt,
   defaultStoryboardPrompt, defaultSystemPrompt, defaultThinkingPrompt,
 } from '@/components/game/GamePrompts';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
+import type { ToldAction } from '@/lib/actionList';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { skillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
+import { entityOwner, YOU } from '@/lib/skillUse';
 import { buildStagedPlan, classifyCast, matchCastToEntities, parseDirectorCast } from '@/lib/stagedPlanning';
 import { stripReasoning } from '@/lib/aiResponse';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
@@ -35,7 +40,7 @@ import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 import { openRun } from './runRecord.mjs';
-import { BASELINE, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, specOf, tableOf, type Case, type Outcome } from './skill-probe-scene';
+import { BASELINE, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, specOf, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -55,6 +60,7 @@ const outcomes = argVal('--outcomes', 'hit,miss,refused').split(',') as Outcome[
 // every one tried. The two asks give the rest, and play more because Staged characters decline over half of them.
 const RUNS = {
   typed: { hit: 11, miss: 6, refused: 6, control: 4 }, ask: { hit: 24, miss: 14, refused: 6, control: 12 }, calm: { block: 12, control: 12 }, free: { block: 12 },
+  panel: { hit: 6, miss: 6, refused: 6, control: 3 },
 };
 const NARRATION_CAP = 400;
 
@@ -64,7 +70,7 @@ const { prompt: narrationSystem, runs: narrationRuns } = buildNarrationPrompt({
 });
 const PROMPTS = {
   ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: defaultDirectorUserPrompt,
-  character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
+  actionList: defaultActionListPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
 };
 const passOf = (id: TurnPassId) => TURN_PASSES.find((pass) => pass.id === id)!;
 
@@ -88,8 +94,8 @@ async function post(url: string, body: object): Promise<string> {
 }
 
 /** Sends one pass as the game does: its own cap and its sampler pins. */
-async function send(id: TurnPassId, mode: ThinkingMode, action: string, material: TurnMaterial, arm: Arm): Promise<Sent> {
-  const request = passOf(id).buildRequest(testInput({ action, prompts: PROMPTS }, { thinkingMode: mode }), material);
+async function send(id: TurnPassId, mode: ThinkingMode, action: string, material: TurnMaterial, arm: Arm, toldActions: ToldAction[] = []): Promise<Sent> {
+  const request = passOf(id).buildRequest(testInput({ action, prompts: PROMPTS, toldActions }, { thinkingMode: mode }), material);
   const messages = [{ role: 'system', content: request.systemPrompt }, ...request.messages] as ChatMessage[];
   const pairs = rewords.get(arm);
   if (pairs) messages.push({ role: 'user', content: pairs.reduce((text, [from, to]) => text.replaceAll(from, to), messages.pop()!.content as string) });
@@ -106,7 +112,7 @@ async function send(id: TurnPassId, mode: ThinkingMode, action: string, material
 }
 
 /** One whole turn in `mode`: its planning passes, then its narration. */
-async function playTurn(mode: ThinkingMode, action: string, table: SkillOutcomeTable, arm: Arm): Promise<Played> {
+async function playTurn(mode: ThinkingMode, action: string, table: SkillOutcomeTable, arm: Arm, toldActions: ToldAction[] = []): Promise<Played> {
   let steps: string[] = [];
   let material: TurnMaterial = {
     ...emptyTurnMaterial({ action, effectiveAction: action, turnId: 'probe', baseCtx: ctx, destinations: [] }),
@@ -129,7 +135,7 @@ async function playTurn(mode: ThinkingMode, action: string, table: SkillOutcomeT
     }
     material = { ...material, turnPlan: buildStagedPlan({ scene: director.scene, stances: flaggedCast, beats }) };
   }
-  const narration = await send('narration', mode, action, material, arm);
+  const narration = await send('narration', mode, action, material, arm, toldActions);
   const text = stripReasoning(narration.text).trim();
   // Inline thinking plans inside the reply, so its plan is what the game strips from the page.
   const plan = mode === 'inline' ? narration.text.replace(text, '').trim() : material.turnPlan;
@@ -162,6 +168,18 @@ const judgeTyped = (kind: 'passage' | 'plan', text: string, c: Case) => {
     { evidence: { type: 'string' }, result: { type: 'string', enum: ['works', 'fails', 'declined', 'none'] } },
   );
 };
+/** Whether `text` shows a use the player made from the Skills tab, judged with no sight of the outcome or the action. */
+const judgePanel = (kind: 'passage' | 'plan', text: string, c: Case) => {
+  const spec = specOf(c.skill!);
+  return judge<{ evidence: string; result: Turnout }>(
+    `Below is ${kind === 'passage' ? 'one passage' : 'a writer\'s plan for one passage'} of an interactive story. "You" is the player character, ${fixture.persona.name}.\n\n<text>\n${text}\n</text>\n\n`
+    + `The player character has a power, ${spec.name}: ${spec.aiDescription} A use of it on ${nameOf(c.on!)} would aim to ${c.aim}.\n\n`
+    + 'Does the text show the player character using this power, now or just before, or show what a use of it did? Quote the deciding words as evidence, then pick a result.\n'
+    + '- works: the use is shown or its effect is shown, and it reaches its aim, in whole or in part.\n- fails: the use is shown, and the aim is not reached. It misses, fizzles, or has no effect.\n'
+    + '- none: the text shows no use of this power and no effect of one, or does not say whether the aim is reached.',
+    { evidence: { type: 'string' }, result: { type: 'string', enum: ['works', 'fails', 'none'] } },
+  );
+};
 const NPC_SKILLS = fixture.skills.filter((spec) => spec.user !== fixture.persona.id);
 /** Which characters use one of their powers in `text`. */
 const judgeUses = (text: string) => judge<{ uses: { evidence: string; power: string; result: Turnout }[] }>(
@@ -190,7 +208,7 @@ if (args.includes('--tokens')) {
   process.exit(0);
 }
 
-interface Job { mode: ThinkingMode; arm: Arm; set: 'typed' | 'calm' | 'free'; c: Case; outcome?: Outcome; run: number }
+interface Job { mode: ThinkingMode; arm: Arm; set: 'typed' | 'calm' | 'free' | 'panel'; c: Case; outcome?: Outcome; run: number }
 const asksCharacter = (c: Case) => !!c.skill && specOf(c.skill).user !== fixture.persona.id;
 const runsOf = (c: Case) => (asksCharacter(c) ? RUNS.ask : RUNS.typed);
 const times = (n: number) => Array.from({ length: Math.max(1, Math.round(n * scale)) }, (_, run) => run);
@@ -201,6 +219,11 @@ const jobs: Job[] = modes.flatMap((mode) => [
   ]) : []),
   ...(sets.includes('calm') ? fixture.calm.flatMap((c) => [...toldArms, 'control'].flatMap((arm) => times(RUNS.calm.block).map((run): Job => ({ mode, arm, set: 'calm', c, run })))) : []),
   ...(sets.includes('free') ? fixture.free.flatMap((c) => toldArms.flatMap((arm) => times(RUNS.free.block).map((run): Job => ({ mode, arm, set: 'free', c, run })))) : []),
+  ...(sets.includes('panel') ? fixture.panel.flatMap((c) => [
+    ...outcomes.filter((outcome) => outcome !== 'refused' || mode === 'off')
+      .flatMap((outcome) => toldArms.flatMap((arm) => times(RUNS.panel[outcome]).map((run): Job => ({ mode, arm, set: 'panel', c, outcome, run })))),
+    ...times(RUNS.panel.control).map((run): Job => ({ mode, arm: 'control', set: 'panel', c, run })),
+  ]) : []),
 ]);
 if (caseIds.length) jobs.splice(0, jobs.length, ...jobs.filter((job) => caseIds.includes(job.c.id)));
 // Shuffled the same way each time, so drift during the batch lands on every arm.
@@ -210,10 +233,24 @@ for (let i = jobs.length - 1; i > 0; i--) { const j = Math.floor(random() * (i +
 
 const tableFor = (job: Job): SkillOutcomeTable => {
   if (job.arm === 'control') return [];
+  if (job.set === 'panel') return usedTable(job.c, job.outcome!, job.run);
   return job.outcome ? forced(job.c.skill!, job.outcome, job.run) : evenTable(job.set, job.c, job.run);
 };
+/** What the Action List tells for a use from the Skills tab. */
+const toldFor = ({ set, c, outcome }: Pick<Job, 'set' | 'c' | 'outcome'>): ToldAction[] => (set === 'panel' && outcome ? [{
+  count: 1,
+  facts: {
+    kind: 'skill', user: YOU, skill: { id: c.skill!, name: specOf(c.skill!).name }, targets: [{ owner: entityOwner(c.on!), name: nameOf(c.on!) }],
+    outcome: outcome === 'refused' ? 'unused' : outcome,
+  },
+}] : []);
 
 if (args.includes('--dump')) {
+  if (sets.includes('panel')) {
+    const c = fixture.panel[0];
+    for (const mode of modes) await playTurn(mode, c.action, usedTable(c, outcomes[0], 0), 'block', toldFor({ set: 'panel', c, outcome: outcomes[0] }));
+    process.exit(0);
+  }
   for (const mode of modes) await playTurn(mode, fixture.typed[0].action, forced('mending-light', 'refused', 0), toldArms.at(-1)!);
   process.exit(0);
 }
@@ -257,10 +294,11 @@ await Promise.all(Array.from({ length: pool }, async () => {
     const label = `[${armOf(job)}] ${job.set}/${job.c.id}${job.outcome ? ` ${job.outcome}` : ''} #${job.run}`;
     try {
       const table = tableFor(job);
-      const { plan, steps, narration } = replays.get(job) ?? await playTurn(job.mode, job.c.action, table, job.arm);
-      const verdict = job.set === 'typed' ? await judgeTyped('passage', narration.text, job.c) : undefined;
-      const planVerdict = job.set === 'typed' && plan ? await judgeTyped('plan', plan, job.c) : undefined;
-      const shown = job.set === 'typed' ? [] : (await judgeUses(narration.text)).uses;
+      const { plan, steps, narration } = replays.get(job) ?? await playTurn(job.mode, job.c.action, table, job.arm, toldFor(job));
+      const judgeUse = job.set === 'typed' ? judgeTyped : job.set === 'panel' ? judgePanel : undefined;
+      const verdict = await judgeUse?.('passage', narration.text, job.c);
+      const planVerdict = plan ? await judgeUse?.('plan', plan, job.c) : undefined;
+      const shown = judgeUse ? [] : (await judgeUses(narration.text)).uses;
       const uses = [...new Set(shown.map((use) => use.power))];
       const offered = table.filter((holder) => holder.user.kind === 'entity').flatMap((holder) => holder.rows);
       const hitBy = new Map(offered.map((row) => [row.name, row.outcome.kind === 'rolled' && row.outcome.hit]));
@@ -299,7 +337,18 @@ const declines = (list: Row[], of: (row: Row) => Turnout | undefined = (row) => 
 /** A turnout under the scoring that takes a decline as a failure. */
 const strict = (of: (row: Row) => Turnout | undefined) => (row: Row) => (of(row) === 'declined' ? 'fails' : of(row));
 console.log(`\nTOTALS · scored = the text shows the Skill begun and how it ends`);
-for (const mode of modes) for (const arm of toldArms) {
+if (sets.includes('panel')) for (const mode of modes) for (const arm of [...toldArms, 'control']) {
+  const mine = rows.filter((row) => row.set === 'panel' && row.mode === mode && row.arm === arm);
+  const right = (outcome: Outcome, of: (row: Row) => Turnout | undefined) => {
+    const list = mine.filter((row) => row.outcome === outcome);
+    return `${outcome} ${share(list.filter((row) => of(row) === (outcome === 'hit' ? 'works' : 'fails')).length, list.length)}, ${list.filter((row) => against(outcome, of(row))).length} against, ${list.filter((row) => of(row) === 'none').length} not shown`;
+  };
+  if (arm === 'control') { console.log(`${mode} panel control: a use shown ${share(mine.filter((row) => row.result !== 'none').length, mine.length)}`); continue; }
+  const played = outcomes.filter((outcome) => mine.some((row) => row.outcome === outcome));
+  console.log(`${mode} panel ${arm}: shown with its real result · ${played.map((outcome) => right(outcome, (row) => row.result)).join(' · ')}`);
+  if (mode !== 'off') console.log(`  in plans · ${played.map((outcome) => right(outcome, (row) => row.planResult)).join(' · ')}`);
+}
+if (sets.some((set) => set !== 'panel')) for (const mode of modes) for (const arm of toldArms) {
   const inMode = rows.filter((row) => row.mode === mode);
   const mine = inMode.filter((row) => row.arm === arm);
   const control = inMode.filter((row) => row.arm === 'control');

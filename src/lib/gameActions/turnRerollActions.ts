@@ -4,7 +4,7 @@ import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
 import { i18n } from '@/i18n/instance';
 import { latestTurnAttachments, pageTurnId } from '@/lib/actionAttachments';
-import { type ActionSnapshot, reopenSent } from '@/lib/actionList';
+import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
 import { parseChoices } from '@/lib/choices';
 import { gateCastOf, type PlayState } from '@/lib/playReads';
 import { offStatsOf } from '@/lib/inPlayGates';
@@ -90,6 +90,10 @@ export const turnRerollsOver = (
   const sentListOf = (state: PlayState, page: number) => {
     const turnId = pageTurnId(state.fullMessageHistory, page);
     return turnId ? state.sentActions[turnId] : undefined;
+  };
+  const latestSentList = () => {
+    const state = playStore.snapshot();
+    return sentListOf(state, pageCount(state.fullMessageHistory.length));
   };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
   const preTurnStateOf = (page: number) => {
@@ -367,6 +371,7 @@ export const turnRerollsOver = (
     hasOpeningSetup: () => !!playStore.get('openingRecord').setup,
     rerolledAction: (action) =>
       action !== OPENING_STAND_IN ? action.trim() : playStore.get('openingAction') ?? OPENING_STAND_IN,
+    queuedMoves: () => latestSentList()?.moves ?? [],
     inSceneBeforeTurn: (...args) => readsNow().inSceneBeforeTurn(...args),
     strangerLabels: (...args) => readsNow().strangerLabels(...args),
     positionWorldAt: (now, playerAt) => liveReads.positionWorldAt(playStore.snapshot(), now, playerAt),
@@ -436,7 +441,7 @@ export const turnRerollsOver = (
           if (!statRequestReady(snapshot)) return noAsks;
           const ctx = liveReads.contextValues(null, codeView, snapshot);
           const narration = prev.narration ?? '';
-          const skillStats = usedSkillStats(prev.skillUses ?? [], play.read().playWorld, liveReads.liveScene(null, codeView));
+          const skillStats = usedSkillStats([...usedSkillsOf(latestSentList()?.entries ?? []), ...prev.skillUses ?? []], play.read().playWorld, liveReads.liveScene(null, codeView));
           // A pick narrows the stat request to the stats it named, as the live turn's does.
           const sendStats = async (picked: readonly StatRequestTarget[] | null) => {
             const sentSnapshot = picked ? snapshotOf(picked) : snapshot;

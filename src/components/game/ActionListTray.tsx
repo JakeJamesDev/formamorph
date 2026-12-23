@@ -1,18 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type Ref } from 'react';
-import { ChevronRight, Clock, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Clock, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, X, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { entryLine, listCounts, neverTold, type ListedAction, type ListedActionKind, type SentActionList } from '@/lib/actionList';
-import { ItemIcon, LocationIcon, PersonaIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
+import { entryLine, isWaiting, listCounts, neverTold, newestLanded, type ListedAction, type ListedActionKind, type SentActionList } from '@/lib/actionList';
+import { ItemIcon, LocationIcon, PersonaIcon, SkillIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
 
 /** Each entry wears the icon of the panel tab it came from (Q27). */
 const SOURCE_ICON: Record<ListedActionKind, LucideIcon> = {
   use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, delete: ItemIcon, edit: ItemIcon, stat: StatIcon,
-  trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal, clock: Clock,
+  trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal, clock: Clock, skill: SkillIcon,
 };
 
 function RowButton({ tip, icon: Icon, disabled, onClick }: { tip: string; icon: LucideIcon; disabled: boolean; onClick: () => void }) {
@@ -113,13 +113,16 @@ function useNewestInView(newest: ListedAction<unknown> | undefined) {
 }
 
 /** The Action List above the action box: a header that counts and folds, then one row per entry. */
-export function ActionListTray({ ref, entries, disabled, onUndo, onToggleHidden }: {
+export function ActionListTray({ ref, entries, disabled, onUndo, onCancel, onToggleHidden }: {
   /** The tray's own element. */
   ref?: Ref<HTMLElement>;
   entries: readonly ListedAction<unknown>[];
   /** Off while a turn runs. */
   disabled: boolean;
+  /** Undoes the newest action that landed. */
   onUndo: () => void;
+  /** Takes a queued Skill out of the list. */
+  onCancel: (id: string) => void;
   onToggleHidden: (id: string) => void;
 }) {
   const { t } = useTranslation('play');
@@ -128,6 +131,7 @@ export function ActionListTray({ ref, entries, disabled, onUndo, onToggleHidden 
   const rows = useNewestInView(entries.at(-1));
   if (entries.length === 0) return null;
   const { shown, hidden } = listCounts(entries);
+  const undoable = newestLanded(entries)?.entry.id;
   return (
     <section ref={ref} className="rounded-md border bg-card" aria-label={t(($) => $.play.actionList.title)} data-testid="action-list-tray">
       <button
@@ -161,9 +165,8 @@ export function ActionListTray({ ref, entries, disabled, onUndo, onToggleHidden 
             {/* Five rows, or a third of the app's height, which the on-screen keyboard shrinks. */}
             <ScrollArea className="max-h-[min(10rem,calc(var(--app-h,100dvh)/3))]" viewportRef={rows.ref} viewportProps={{ onScroll: rows.onScroll }}>
               <ul>
-                {entries.map((entry, i) => {
+                {entries.map((entry) => {
                   const Icon = SOURCE_ICON[entry.facts.kind];
-                  const isNewest = i === entries.length - 1;
                   const onlyYou = entry.hidden || neverTold(entry.facts.kind);
                   return (
                     <li key={entry.id} className={cn('flex min-h-8 items-center gap-2 rounded-sm px-1.5 text-label', onlyYou && 'text-muted-foreground')}>
@@ -177,7 +180,9 @@ export function ActionListTray({ ref, entries, disabled, onUndo, onToggleHidden 
                           disabled={disabled} onClick={() => onToggleHidden(entry.id)}
                         />
                       )}
-                      {isNewest
+                      {isWaiting(entry)
+                        ? <RowButton tip={t(($) => $.play.actionList.cancel)} icon={X} disabled={disabled} onClick={() => onCancel(entry.id)} />
+                        : entry.id === undoable
                         ? <RowButton tip={entry.count > 1 ? t(($) => $.play.actionList.undoOne) : t(($) => $.play.actionList.undo)} icon={Undo2} disabled={disabled} onClick={onUndo} />
                         : <span className="w-7 shrink-0" aria-hidden />}
                     </li>

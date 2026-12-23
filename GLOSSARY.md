@@ -223,7 +223,7 @@ A row on a trait, an **Effect** or an **item** that gives its holder a **Skill**
 _Avoid_: skill modifier, learned skill
 
 **Skill Use**:
-One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same.
+One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same. A use the player queues in the Skills tab waits in the **Action List** and lands at Send, before the Before the AI scripts.
 _Avoid_: cast, activation, skill check
 
 **Skill Outcomes**:
@@ -250,7 +250,7 @@ What a second application of an **Effect** does to a holder who has it. **Refres
 _Avoid_: stacking rule, reapply mode
 
 **Action List**:
-The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest entry can be undone.
+The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest landed entry can be undone. A queued **Skill Use** waits in the list instead of landing: Undo, reversal and merge skip it, and it can be canceled anywhere in the list.
 _Avoid_: action queue, pending actions, history
 
 **Listed Action**:

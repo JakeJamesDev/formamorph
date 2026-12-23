@@ -3339,7 +3339,15 @@
     "option": "{{option}} {{from}} → {{to}}",
     "waited": "Waited {{span}}",
     "setBack": "Set the clock back {{span}}",
-    "repeated": "{{line}} ×{{times, number}}"
+    "repeated": "{{line}} ×{{times, number}}",
+    "skill": {
+      "onTarget": "{{skill}} on {{target}}",
+      "yourself": "yourself",
+      "waiting": "Use {{skill}}",
+      "hit": "Used {{skill}}: hit",
+      "missed": "Used {{skill}}: missed",
+      "unused": "{{skill}}: not used"
+    }
   },
   "componentUpdateRun": {
     "goneFromLibrary": "\"{{name}}\" is no longer in your library.",
@@ -5167,7 +5175,7 @@
     },
     "skillArgs": {
       "by": {
-        "info": "What used the Skill: the story"
+        "info": "What used the Skill: story in the narration, player from the Skills tab"
       },
       "targets": {
         "info": "Whom the Skill was used on, as entities entries or the persona. A miss lists them too."
@@ -6047,7 +6055,8 @@
     "reasons": {
       "notReady": "Not ready",
       "cannotPay": "Can't pay",
-      "notPossible": "Not possible now"
+      "notPossible": "Not possible now",
+      "gone": "You no longer have it"
     }
   },
   "modifierSettle": {

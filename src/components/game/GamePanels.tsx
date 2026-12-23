@@ -132,7 +132,7 @@ import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
 import { EffectsTab } from './modifiers/EffectsTab';
 import { SkillsTab } from './skills/SkillsTab';
-import { useSkillRows } from './useSkillRows';
+import { useSkillRows, useSkillUseControls } from './useSkillRows';
 import { visibleWorn } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
 import { StatRow } from './StatRow';
@@ -1584,6 +1584,7 @@ export const RightPanelBody = ({
   );
   const { rowsOf: skillRowsOf, holdsSkills } = useSkillRows();
   const playerSkills = skillRowsOf(null);
+  const skillUse = useSkillUseControls();
   const entitiesShowSkills = otherOptions.some((option) => holdsSkills(option.id));
   // Only listed entities follow the pick, as the Effects card does.
   const skillsEntity = entitiesShowSkills ? entitySection?.entity : undefined;
@@ -1880,7 +1881,7 @@ export const RightPanelBody = ({
             <div className="min-h-0 flex-grow">
               <SkillsTab
                 owners={[
-                  { key: 'you', ownerName: null, rows: playerSkills },
+                  { key: 'you', ownerName: null, rows: playerSkills, use: skillUse },
                   ...(entitiesShowSkills && shownEntity && entitySection
                     ? [{ key: shownEntity.id, ownerName: shownEntity.label, rows: shownEntitySkills }] : []),
                 ]}

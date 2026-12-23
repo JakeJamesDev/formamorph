@@ -5,6 +5,8 @@
 
 **Amended 2026-12-16:** The Runner will write the Playthrough Store directly, and its port will hold only effects outside the playthrough. The list moves into the store with the rest of the playthrough state (see "The Runner holds the list" below), and the handler table and restore move out of the view. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
+**Amended 2026-12-22:** A queued Skill has no handler. It joins the list through the Runner's `queue` and leaves through `cancel`, and nothing lands until the send lands it.
+
 ## Context
 
 A panel action between turns runs one sequence: refuse while busy, undo the newest entry when the action reverses it, take a snapshot, land the action, add the **Listed Action**. The pure list operations live in their own module. The sequence does not.

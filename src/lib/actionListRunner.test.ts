@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createActionListRunner, type ActionListRunner, type Relanding } from '@/lib/actionListRunner';
+import { createActionListRunner, type ActionInput, type ActionListRunner, type Relanding } from '@/lib/actionListRunner';
 import { fakeRunnerPort, recordingHandler, type FakeRunnerPort } from '@/lib/actionListRunnerFakePort';
-import { entryLine, type ListedAction, type ListedActionFacts, type ListedActionKind } from '@/lib/actionList';
+import { entryLine, type ListedAction, type ListedActionFacts, type ListedActionKind, type SkillFacts } from '@/lib/actionList';
 import { i18n } from '@/i18n/instance';
 import { personaKey } from '@/lib/personaPick';
 import type { GameState, PersonaRef } from '@/types';
@@ -20,7 +20,7 @@ const B = { id: 'b', name: 'B' };
 const C = { id: 'c', name: 'C' };
 
 /** Each kind with an action and the action that exactly reverses it. */
-const KINDS: { kind: 'clock' | 'trait' | 'option' | 'travel'; act: ListedActionFacts; back: ListedActionFacts }[] = [
+const KINDS: { kind: 'clock' | 'trait' | 'option' | 'travel'; act: ActionInput; back: ActionInput }[] = [
   { kind: 'clock', act: { kind: 'clock', from: 8, to: 10 }, back: { kind: 'clock', from: 10, to: 8 } },
   {
     kind: 'trait',
@@ -31,7 +31,7 @@ const KINDS: { kind: 'clock' | 'trait' | 'option' | 'travel'; act: ListedActionF
 ];
 const X = { id: 'x', name: 'X' };
 const Y = { id: 'y', name: 'Y' };
-const OPTION: ListedActionFacts = { kind: 'option', option: { id: 'o', name: 'O' }, from: X, to: Y };
+const OPTION: ActionInput = { kind: 'option', option: { id: 'o', name: 'O' }, from: X, to: Y };
 const ALL = [...KINDS, { kind: 'option' as const, act: OPTION }];
 
 function setup(kind?: (typeof ALL)[number]['kind'], options: Parameters<typeof recordingHandler>[2] = {}) {
@@ -247,9 +247,9 @@ describe('dispose', () => {
 describe('a re-land after a stat re-roll', () => {
   const ASH: PersonaRef = { source: 'world', entityId: 'ash' };
   const MIRA: PersonaRef = { source: 'world', entityId: 'mira' };
-  const BOLD: ListedActionFacts = { kind: 'trait', trait: { id: 'bold', name: 'Bold' }, owner: null, enabled: true };
-  const TO_MIRA: ListedActionFacts = { kind: 'persona', from: { id: personaKey(ASH), name: 'Ash' }, to: { id: personaKey(MIRA), name: 'Mira' } };
-  const TRAVEL: ListedActionFacts = { kind: 'travel', from: A, to: B };
+  const BOLD: ActionInput = { kind: 'trait', trait: { id: 'bold', name: 'Bold' }, owner: null, enabled: true };
+  const TO_MIRA: ActionInput = { kind: 'persona', from: { id: personaKey(ASH), name: 'Ash' }, to: { id: personaKey(MIRA), name: 'Mira' } };
+  const TRAVEL: ActionInput = { kind: 'travel', from: A, to: B };
   /** Only the fields the re-land and the page reads touch. */
   const state = (fields: Partial<GameState>) => fields as unknown as GameState;
   const entry = (id: string, facts: ListedActionFacts, snapshots: string[]): ListedAction<string> =>
@@ -421,5 +421,37 @@ describe('the page reads', () => {
   it('leave the live state as it is with no list, or no clock entry for the choices page', () => {
     expect(pages([]).statRerollPage(live)).toBe(live);
     expect(pages([entry('e1', { kind: 'travel', from: A, to: B }, 'b1')]).choicesRerollPage(live)).toBe(live);
+  });
+});
+
+describe('a Skill queued through the Runner', () => {
+  const HEAL: SkillFacts = { kind: 'skill', skill: { id: 'heal', name: 'Heal' }, user: { kind: 'you' }, targets: [] };
+
+  it('is listed with no landing and no snapshot, and leaves by its id', () => {
+    const { fake, runner } = setup();
+    runner.queue(HEAL);
+    expect(fake.calls).toEqual(['write']);
+    expect(entries(fake)).toEqual([{ facts: HEAL, snapshots: [] }]);
+    runner.act(KINDS[1].act);
+    runner.cancel(fake.list()[0].id);
+    expect(entries(fake)).toEqual([{ facts: KINDS[1].act, snapshots: ['s1'] }]);
+  });
+
+  it.each([['the AI runs', 'aiRuns'], ['a past page is open', 'viewingPast']] as const)('neither queues nor leaves while %s', (_, flag) => {
+    const { fake, runner } = setup();
+    runner.queue(HEAL);
+    fake.flags[flag] = true;
+    runner.cancel(fake.list()[0].id);
+    runner.queue({ ...HEAL, skill: { id: 'burn', name: 'Burn' } });
+    expect(fake.list().map(({ facts }) => facts)).toEqual([HEAL]);
+  });
+
+  it('stays listed when Undo takes back the action before it', () => {
+    const { fake, runner } = setup('travel', { extras: true });
+    runner.act(KINDS[2].act);
+    runner.queue(HEAL);
+    expect(runner.undo()).toEqual(KINDS[2].act);
+    expect(fake.calls).toContain('undo:travel');
+    expect(entries(fake)).toEqual([{ facts: HEAL, snapshots: [] }]);
   });
 });

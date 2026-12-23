@@ -37,9 +37,11 @@ export interface SkillHolder {
 /** Every holder with a Skill to tell, the player first. */
 export type SkillOutcomeTable = readonly SkillHolder[];
 
-/** A Skill Use that landed this turn before the narration. A hidden one leaves its Skill out of the table. */
-export interface LandedUse {
-  use: SkillUse;
+/** A queued Skill the player sent this turn. A hidden one leaves its Skill out of the table. */
+export interface SentUse {
+  skillId: string;
+  /** Null when it could not land. */
+  use: SkillUse | null;
   hidden: boolean;
 }
 
@@ -55,9 +57,9 @@ export const skillHolderName = (owner: SlotOwner, names: SkillNames): string => 
   return (names.strangerLabels?.[owner.id] ?? names.entities.find((entity) => entity.id === owner.id)?.name ?? '').trim();
 };
 
-/** Whom a use by `user` reaches, in words. The One kind stays bare: the story picks. */
-function reachText(user: SlotOwner, skill: Skill, targets: readonly SlotOwner[], play: SkillPlay, names: SkillNames): string {
-  if (skill.target === 'one' || !targets.length) return '';
+/** Whom a use by `user` reaches, in words. The One kind stays bare until it is used: the story picks. */
+function reachText(user: SlotOwner, skill: Skill, targets: readonly SlotOwner[], play: SkillPlay, names: SkillNames, used = false): string {
+  if ((skill.target === 'one' && !used) || !targets.length) return '';
   if (targets.length === 1 && sameOwner(targets[0], user)) return fixedEnglish('on self');
   if (presentOwners(play).every((owner) => targets.some((target) => sameOwner(target, owner)))) return fixedEnglish('on everyone here');
   return fixedEnglish(`on ${targets.map((target) => (sameOwner(target, user) ? fixedEnglish('self') : skillHolderName(target, names))).join(', ')}`);
@@ -69,16 +71,21 @@ function reachText(user: SlotOwner, skill: Skill, targets: readonly SlotOwner[],
  * table.
  */
 export function rollSkillOutcomes(
-  play: SkillPlay, roll: { seed: string; turn: number }, names: SkillNames, landed: readonly LandedUse[] = [],
+  play: SkillPlay, roll: { seed: string; turn: number }, names: SkillNames, sent: readonly SentUse[] = [],
 ): SkillOutcomeTable {
   return presentOwners(play).flatMap((user): SkillHolder[] => {
-    const rows = heldSkills(user, play).flatMap((skill): SkillOutcomeRow[] => {
+    const mine = user.kind === 'you' ? sent : [];
+    const held = heldSkills(user, play);
+    // A use can end what granted its Skill, and the use is still told.
+    const spent = mine.flatMap(({ use }) => (use && !held.some(({ id }) => id === use.skill.id) ? [use.skill] : []));
+    const rows = [...held, ...spent].flatMap((skill): SkillOutcomeRow[] => {
       const name = names.resolve(skill.name).trim();
-      const past = landed.find(({ use }) => use.skill.id === skill.id && sameOwner(use.user, user));
-      if (!name || past?.hidden) return [];
+      const entry = mine.find(({ skillId }) => skillId === skill.id);
+      if (!name || entry?.hidden) return [];
+      const past = entry?.use;
       const text = { skill, name, description: names.resolve(skill.aiDescription ?? '').trim() };
-      const reach = (targets: readonly SlotOwner[]) => reachText(user, skill, targets, play, names);
-      if (past) return [{ ...text, reach: reach(past.use.targets), outcome: { kind: 'used', hit: past.use.hit } }];
+      const reach = (targets: readonly SlotOwner[]) => reachText(user, skill, targets, play, names, !!past);
+      if (past) return [{ ...text, reach: reach(past.targets), outcome: { kind: 'used', hit: past.hit } }];
       // A One Skill can always reach its user, so whom the story picks changes neither the refusal nor the roll.
       const result = resolveSkillUse({ user, skill, chosen: [user] }, play, roll);
       if (!result.refusal) return [{ ...text, reach: reach(result.use.targets), outcome: { kind: 'rolled', hit: result.use.hit } }];
@@ -112,7 +119,14 @@ const rowLine = ({ name, description, reach, outcome }: SkillOutcomeRow): string
   `- ${name}${reach && ` (${reach})`}: ${outcomeWords(outcome)}.${description && ` ${description}`}`;
 
 /** The words around a block's rows. When a Skill is used at all comes last, since a rule above the rows is lost under them. */
-interface BlockText { opening: string; unused: string; rules: string; close: string }
+interface BlockText {
+  opening: string;
+  unused: string;
+  rules: string;
+  close: string;
+  /** Replaces `unused` and `close` once a row is used. Only the player's Skills land before the narration. */
+  used?: { opening: string; close: string };
+}
 
 /** What the narrator and the scene-wide planning calls read around the table. */
 const SCENE_TEXT: BlockText = {
@@ -120,6 +134,10 @@ const SCENE_TEXT: BlockText = {
   unused: fixedEnglish('Nobody has used one yet.'),
   rules: fixedEnglish('When one is used, the one that would hit works, the one that would miss is tried and fails, and the one that can\'t be used comes to nothing. Nobody here knows how their own will turn out: each reaches for the Skill that suits the moment, and its result shows only then.'),
   close: fixedEnglish('These Skills stay unused this turn unless the player\'s action uses one or asks for one, or sudden danger strikes. Any trouble that was already there waits.'),
+  used: {
+    opening: fixedEnglish('The player character used each Skill marked already used just before this action, so this turn opens by showing that use and its result on the page.'),
+    close: fixedEnglish('The other Skills stay unused this turn unless the player\'s action uses one or asks for one, or sudden danger strikes. Any trouble that was already there waits.'),
+  },
 };
 
 /** What one character's own planning call reads around its Skills. */
@@ -130,9 +148,11 @@ const OWN_TEXT: BlockText = {
   close: fixedEnglish('I leave my Skills unused this turn unless the player asks for one or sudden danger strikes. Any trouble that was already there waits.'),
 };
 
-/** `lines` between their opening and closing words; the line that nothing is used yet drops once a row is. */
-const framed = ({ opening, unused, rules, close }: BlockText, rows: readonly SkillOutcomeRow[], lines: readonly string[]): string =>
-  [[opening, ...(rows.some(({ outcome }) => outcome.kind === 'used') ? [] : [unused]), rules].join(' '), ...lines, close].join('\n');
+/** `lines` between their opening and closing words, which change once a row is used. */
+const framed = (text: BlockText, rows: readonly SkillOutcomeRow[], lines: readonly string[]): string => {
+  const used = rows.some(({ outcome }) => outcome.kind === 'used') ? text.used : undefined;
+  return [[text.opening, used?.opening ?? text.unused, text.rules].join(' '), ...lines, used?.close ?? text.close].join('\n');
+};
 
 /** The Skills block over the whole table; empty when nobody present has a Skill to tell. */
 export const skillsBlock = (table: SkillOutcomeTable | undefined): string =>

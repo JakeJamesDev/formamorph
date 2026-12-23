@@ -3,6 +3,7 @@
  * before the stat deltas. It reads the store through the play reads; the log, callouts and switch runs are effects.
  */
 import { i18n } from '@/i18n/instance';
+import type { SkillFacts } from '@/lib/actionList';
 import type { SlotOwner } from '@/lib/bodies';
 import { idsNamed } from '@/lib/idNames';
 import { ownerNamed, passOwners } from '@/lib/inventory/passRun';
@@ -16,7 +17,10 @@ import type { SkillCooldownStart } from '@/lib/skillCooldowns';
 import { skillStatIds, type FoundSkillUse, type SkillScene } from '@/lib/skillPass';
 import { statMoves, type StatMove } from '@/lib/skillRepeats';
 import { skillReasonText, worldStatIn } from '@/lib/skillRows';
-import { entityOwner, holderIdOf, landSkillUse, sameOwner, skillUseWrites, targetsOf, YOU, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
+import {
+  entityOwner, heldSkills, holderIdOf, landSkillUse, resolveSkillUse, sameOwner, skillUseWrites, targetsOf, YOU,
+  type SkillPlay, type SkillRefusal, type SkillUse,
+} from '@/lib/skillUse';
 import { appliedStatDeltas } from '@/lib/statChanges';
 import type { ActionTotals } from '@/lib/statCodeTurn';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
@@ -165,6 +169,20 @@ export function skillUsesOf(
     });
   };
 
+  /** A waiting use as it turns out now, by whoever the player plays now. Null logs why it can't be used. */
+  const resolveWaiting = ({ skill: named, targets }: SkillFacts, present: readonly string[], roll: { seed: string; turn: number }): SkillUse | null => {
+    const play = reads().skillPlay(present);
+    const skill = heldSkills(YOU, play).find(({ id }) => id === named.id);
+    if (!skill) {
+      port.log(i18n.t(($) => $.game.skillLog.youRefused, { skill: naming().resolvePH(named.name), reason: i18n.t(($) => $.game.skillLog.reasons.gone) }));
+      return null;
+    }
+    const resolvedUse = resolveSkillUse({ user: YOU, skill, chosen: targets.map(({ owner }) => owner) }, play, roll);
+    if (!resolvedUse.refusal) return resolvedUse.use;
+    port.log(refusedLine(YOU, skill, resolvedUse.refusal, play));
+    return null;
+  };
+
   /** `uses` through the Skill Use module, one over what the last left, with nothing committed. Null when none can land. */
   const over = (
     uses: readonly TurnSkillUse[], base: TurnCodeState | null, from: InventoryPassFrom, gated?: TraitWorld, arrivals?: readonly InventoryOwner[],
@@ -213,5 +231,5 @@ export function skillUsesOf(
     return { kept: settled.uses.map(({ use }) => use), cooldowns: settled.cooldowns, landed: { state, events, moves: statMoves(before, left.traits) } };
   };
 
-  return { over, land };
+  return { over, land, resolveWaiting };
 }

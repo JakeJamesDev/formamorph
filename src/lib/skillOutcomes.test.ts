@@ -4,7 +4,7 @@ import { scoped } from '@/lib/scope';
 import { skillRoll } from '@/lib/skillRoll';
 import type { GateInput } from '@/lib/traitGates';
 import type { Entity, EntityStatValues, PlayerStat, Skill } from '@/types';
-import { ownSkillsBlock, rollSkillOutcomes, skillsBlock, type LandedUse, type SkillNames } from './skillOutcomes';
+import { ownSkillsBlock, rollSkillOutcomes, skillsBlock, type SentUse, type SkillNames } from './skillOutcomes';
 import { resolveSkillUse, type SkillPlay } from './skillUse';
 
 const YOU: SlotOwner = { kind: 'you' };
@@ -39,7 +39,7 @@ const ROLL = { seed: 'seed', turn: 3 };
 const turnThat = (hits: boolean, chance: number, userId: string, skillId: string) => {
   for (let turn = 1; ; turn += 1) if ((skillRoll({ seed: 'seed', turn, userId, skillId }) < chance) === hits) return turn;
 };
-const blockOf = (play: SkillPlay, names = NAMES, landed: LandedUse[] = []) => skillsBlock(rollSkillOutcomes(play, ROLL, names, landed));
+const blockOf = (play: SkillPlay, names = NAMES, sent: SentUse[] = []) => skillsBlock(rollSkillOutcomes(play, ROLL, names, sent));
 /** The rows of a block, between its opening line and its closing one. */
 const linesOf = (block: string) => block.split('\n').slice(1, -1);
 
@@ -71,13 +71,34 @@ describe('the outcome table', () => {
     const result = resolveSkillUse({ user: YOU, skill: mend, chosen: [at('bram')] }, play, ROLL);
     if (result.refusal) throw new Error('refused');
     const after = { ...play, cooldowns: { hero: { mend: 15 } } };
-    const rows = (hidden: boolean) => rollSkillOutcomes(after, ROLL, NAMES, [{ use: result.use, hidden }])
+    const rows = (hidden: boolean) => rollSkillOutcomes(after, ROLL, NAMES, [{ skillId: 'mend', use: result.use, hidden }])
       .map((holder) => holder.rows.map((row) => `${row.name} ${row.outcome.kind}`));
     expect(rows(false)).toEqual([['Mend used', 'Spark rolled'], ['Mend rolled']]);
     expect(rows(true)).toEqual([['Spark rolled'], ['Mend rolled']]);
-    const lead = (landed: LandedUse[]) => blockOf(after, NAMES, landed).split('\n')[0];
-    expect(lead([])).toContain('Nobody has used one yet.');
-    expect(lead([{ use: result.use, hidden: false }])).not.toContain('Nobody has used one yet.');
+    // A shown use is asked for on the page, and the closing rule leaves it out; a hidden one says neither.
+    const frame = (sent: SentUse[]) => { const lines = blockOf(after, NAMES, sent).split('\n'); return [lines[0], lines.at(-1)!]; };
+    const [shownLead, shownClose] = frame([{ skillId: 'mend', use: result.use, hidden: false }]);
+    expect(shownLead).toContain('opens by showing that use and its result');
+    expect(shownLead).not.toContain('Nobody has used one yet.');
+    expect(shownClose).toMatch(/^The other Skills stay unused/);
+    for (const [lead, close] of [frame([]), frame([{ skillId: 'mend', use: result.use, hidden: true }])]) {
+      expect(lead).toContain('Nobody has used one yet.');
+      expect(lead).not.toContain('opens by showing');
+      expect(close).toMatch(/^These Skills stay unused/);
+    }
+  });
+
+  it('tells a use that ended what granted its Skill, and leaves out a hidden Skill that could not land', () => {
+    const mend = skill('mend');
+    const before = playOf([mend, skill('spark')], { hero: ['mend', 'spark'], wren: ['spark'] });
+    const result = resolveSkillUse({ user: YOU, skill: mend, chosen: [at('bram')] }, before, ROLL);
+    if (result.refusal) throw new Error('refused');
+    const after = playOf([mend, skill('spark')], { hero: ['spark'], wren: ['spark'] });
+    const rows = (sent: SentUse[]) => rollSkillOutcomes(after, ROLL, NAMES, sent).map((holder) => holder.rows.map((row) => `${row.name} ${row.outcome.kind}`));
+    expect(rows([{ skillId: 'mend', use: result.use, hidden: false }])).toEqual([['Spark rolled', 'Mend used'], ['Spark rolled']]);
+    expect(rows([{ skillId: 'mend', use: result.use, hidden: true }])).toEqual([['Spark rolled'], ['Spark rolled']]);
+    expect(rows([{ skillId: 'spark', use: null, hidden: true }])).toEqual([['Spark rolled']]);
+    expect(rows([{ skillId: 'spark', use: null, hidden: false }])).toEqual([['Spark rolled'], ['Spark rolled']]);
   });
 });
 
@@ -124,8 +145,12 @@ describe('the Skills block', () => {
     // A use that reached some of those present names them.
     const landed = resolveSkillUse({ user: YOU, skill: skills[2] }, play, ROLL);
     if (landed.refusal) throw new Error('refused');
-    expect(linesOf(blockOf(play, NAMES, [{ use: { ...landed.use, targets: [YOU, at('wren')] }, hidden: false }]))[3])
+    expect(linesOf(blockOf(play, NAMES, [{ skillId: landed.use.skill.id, use: { ...landed.use, targets: [YOU, at('wren')] }, hidden: false }]))[3])
       .toBe('- Allies (on self, Wren): already used, it hit.');
+    // A One use names whom the player picked.
+    const one = resolveSkillUse({ user: YOU, skill: skills[0], chosen: [at('wren')] }, play, ROLL);
+    if (one.refusal) throw new Error('refused');
+    expect(linesOf(blockOf(play, NAMES, [{ skillId: one.use.skill.id, use: one.use, hidden: false }]))[1]).toBe('- One (on Wren): already used, it hit.');
   });
 
   it('gives one character its own Skills alone', () => {

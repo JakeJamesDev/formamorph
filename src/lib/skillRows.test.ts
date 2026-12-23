@@ -89,3 +89,22 @@ describe('the other reasons and the time left', () => {
     expect(rowOf(skill({ where: 'combat' }), cooling)).toMatchObject({ hoursLeft: 3, reason: 'Only in combat' });
   });
 });
+
+describe('a queued Skill', () => {
+  const [first, second] = [{ ...costing('mana', 2), id: 'first' }, { ...costing('mana', 2), id: 'second' }];
+  const both = { skills: [first, second], entities: [{ id: 'hero', skills: ['first', 'second'] }] };
+  const rows = (waiting: readonly string[], over: Partial<SkillPlay> = {}) => skillRows(YOU, play(first, { ...both, ...over }), { ...OPTIONS, waiting });
+
+  it('takes its cost from what the other Skills can pay, and stays free of a reason itself', () => {
+    expect(rows([]).map(({ reason }) => reason)).toEqual([null, null]);
+    expect(rows(['first'])).toMatchObject([{ waiting: true, reason: null }, { waiting: false, reason: 'Not enough Mana' }]);
+  });
+
+  it('counts no cost for a waiting Skill the player lost', () => {
+    expect(rows(['gone']).map(({ reason }) => reason)).toEqual([null, null]);
+  });
+
+  it('asks for a target only for a Skill used on one', () => {
+    expect((['self', 'one', 'enemies'] as const).map((target) => rowOf(skill({ target })).picksTarget)).toEqual([false, true, false]);
+  });
+});

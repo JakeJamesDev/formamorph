@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { ListedAction, ListedActionFacts } from '@/lib/actionList';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ActionListTray } from './ActionListTray';
@@ -13,7 +13,7 @@ const row = (over: Partial<ListedAction<unknown>> = {}): ListedAction<unknown> =
 
 const tray = (newest: ListedAction<unknown>) => (
   <TooltipProvider>
-    <ActionListTray entries={[newest]} disabled={false} onUndo={() => {}} onToggleHidden={() => {}} />
+    <ActionListTray entries={[newest]} disabled={false} onUndo={() => {}} onCancel={() => {}} onToggleHidden={() => {}} />
   </TooltipProvider>
 );
 
@@ -41,5 +41,24 @@ describe('ActionListTray scroll', () => {
 
   it('stays put when the newest row is hidden', () => {
     expect(scrollAfter(before, { ...before, hidden: true })).toBe(0);
+  });
+});
+
+describe('a queued Skill in the tray', () => {
+  it('cancels by its own row, while Undo stays on the newest action that landed', () => {
+    const waiting = (id: string, name: string) => row({ id, facts: { kind: 'skill', skill: { id, name }, user: { kind: 'you' }, targets: [] } });
+    const onCancel = vi.fn();
+    const onUndo = vi.fn();
+    render(
+      <TooltipProvider>
+        <ActionListTray entries={[waiting('heal', 'Heal'), row(), waiting('burn', 'Burn')]} disabled={false} onUndo={onUndo} onCancel={onCancel} onToggleHidden={() => {}} />
+      </TooltipProvider>,
+    );
+    fireEvent.click(screen.getAllByLabelText('Cancel')[0]);
+    expect(onCancel.mock.calls).toEqual([['heal']]);
+    const undo = screen.getByLabelText('Undo');
+    expect(undo.closest('li')?.textContent).toContain('Coin');
+    fireEvent.click(undo);
+    expect(onUndo).toHaveBeenCalledOnce();
   });
 });

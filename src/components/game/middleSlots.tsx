@@ -161,13 +161,14 @@ export function ActionTray({ trayRef }: { trayRef?: Ref<HTMLElement> }) {
   const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
   const listBusy = useGameView('listBusy');
   const { isViewingPast } = usePlayPage();
-  const { undoNewestAction, toggleActionHidden } = useGameActions().clockPanel;
+  const { undoNewestAction, cancelSkill, toggleActionHidden } = useGameActions().clockPanel;
   return (
     <ActionListTray
       ref={trayRef}
       entries={actionList}
       disabled={isWaitingForAI || isViewingPast || !!listBusy}
       onUndo={undoNewestAction}
+      onCancel={cancelSkill}
       onToggleHidden={toggleActionHidden}
     />
   );

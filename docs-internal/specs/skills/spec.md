@@ -165,7 +165,11 @@ A new world entry, the **Skill**: a named action a character can use.
 - R54. A Skill's script is written on a Scripts tab after Results, in Advanced mode, as an Effect's is. The turn's item events run first, then each use's script in landing order, and each script's writes land before the next runs.
 - R55. In Test Code the author picks the user, a target for One only, and Hit or Missed; every other kind computes its targets. The Test Bench gets an Outcome choice of Roll, Hit or Miss. A chosen outcome replaces the roll only, so a refusal still refuses.
 - R56. Scripts read the player as the `persona` entry in `owner` and `args.targets`, and a miss still lists whom it was aimed at. A holder's `skills` is a read-only array of `{ name, usable, hoursLeft }`, granted Skills included, read when the script starts.
-- R57. An After the AI script reads a Skill used this turn as ready, because its cooldown starts at the turn's final end. The docs page says so in one sentence.
+- R57. An After the AI script reads a Skill used this turn as ready, because its cooldown starts at the turn's final end. The docs page says so in one sentence. This is for story uses only: a panel use starts its cooldown at Send.
+- R58. Undo and merge skip waiting entries and act on the newest landed one. A waiting Skill follows the Action List's rules for an empty action box and for a page-one regenerate, which clears the list.
+- R59. A One Skill always opens its target pick, with You in it. Every other kind finds its targets at Send. The user "you" is whoever is played at Send. A Skill the player lost while it waited is not used, and the log says the player no longer has it.
+- R60. A shown use that was not possible at Send is told to the narrator with no reason. The told lines ship with probe numbers, and the probe covers the Thinking Modes where the Skills block alone carries the result.
+- R61. The stat-pass line and the R51 rule cover landed panel uses, hidden ones too, because the player can still type a hidden use and the story then tells it. A panel use's movement is read after its rows and before its script, and adds to the turn's story uses.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 

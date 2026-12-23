@@ -21,7 +21,7 @@ import { inSceneIdsOf } from '@/lib/playScene';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
 import { scriptPlaces } from '@/lib/positionPlay';
-import { playedEntityIds } from '@/lib/scope';
+import { partOf, playedEntityIds } from '@/lib/scope';
 import { pruneScriptPins } from '@/lib/scriptPins';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import { addTell, NO_SHOWS, pruneTells } from '@/lib/scriptTells';
@@ -40,7 +40,7 @@ import type { LandTarget } from '@/lib/turnPipeline/landTarget';
 import type { PlayEffects } from '@/lib/turnPipeline/playEffects';
 import { skillUsesOf } from '@/lib/turnPipeline/skillUseLanding';
 import {
-  discardRunningTurn, endRunningTurn, NOTHING_BACK, optionFollowingTarget, turnLandTarget,
+  discardRunningTurn, endRunningTurn, isDiscarded, NOTHING_BACK, optionFollowingTarget, turnLandTarget,
   type RunningTurn, type RunningTurnEnd, type TurnPutBack,
 } from '@/lib/turnPipeline/runningTurn';
 import {
@@ -48,7 +48,7 @@ import {
   type AuthoredData, type LandedScriptRun, type PlaythroughRead, type PreTurnCodeState, type ScriptAssembly,
   type ScriptLandingContext, type ScriptLandingMode, type TurnCodeState,
 } from '@/lib/turnPipeline/scriptLanding';
-import { fireSwitchRuns, type BetweenTurnsEffects } from '@/lib/turnPipeline/scriptLandingBetweenTurns';
+import { fireSwitchRuns, runItemEventRuns, runSkillUseRuns, type BetweenTurnsEffects } from '@/lib/turnPipeline/scriptLandingBetweenTurns';
 import {
   turnScripts as turnScriptsOver, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts, type TurnScriptsLanding,
   type TurnScriptsPort,
@@ -58,7 +58,10 @@ import { landTurn, type TurnLanding } from '@/lib/turnPipeline/turnLanding';
 import { underChoicesSetting, type LandingRunReads, type ReplayRunReads } from '@/lib/turnPipeline/turnReplay';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import { randomUUID } from '@/lib/uuid';
-import type { ToldAction } from '@/lib/actionList';
+import { isWaiting, outcomeOf, type ActionList, type ListedAction, type ToldAction } from '@/lib/actionList';
+import { withCooldown } from '@/lib/skillCooldowns';
+import type { SentUse } from '@/lib/skillOutcomes';
+import type { StatMove } from '@/lib/skillRepeats';
 import type { EntityStatValues, GameLocation, PlayerStat } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -114,6 +117,8 @@ export interface CommitTurn {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
+  /** What the queued Skills moved before the narration, which the stat changes must not repeat (R51). */
+  queuedMoves?: readonly StatMove[];
   /** The action as the Inventory pass was sent it. */
   action: string;
   /** What the turn's On Call runs wrote. */
@@ -123,6 +128,15 @@ export interface CommitTurn {
   start: PlayState;
   /** The turn's snapshot step, once its landing's last write is down and before its scene image. */
   landed: () => void;
+}
+
+/** What the queued Skills did at Send. */
+export interface LandedQueue<S> {
+  /** The list with each queued Skill's outcome. */
+  list: ListedAction<S>[];
+  uses: SentUse[];
+  /** What the uses' own rows moved, their scripts' writes left out (R51). */
+  moves: StatMove[];
 }
 
 /** The effects the landing needs outside the stores. */
@@ -438,6 +452,55 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
   });
 
 
+  /**
+   * The queued Skills of `list` at Send, in list order: each one's cost, cooldown and rows, then its script. Each reads
+   * the state the last one left. A Skill that can't be used anymore lands nothing. Null once the turn stopped.
+   */
+  const landQueuedSkills = async <S>(
+    running: RunningTurn, list: ActionList<S>, roll: { seed: string; turn: number }, presentNow: () => readonly string[], signal: AbortSignal,
+  ): Promise<LandedQueue<S> | null> => {
+    const own = turnLandTarget(scriptLanding.target, running);
+    // A stopped turn already put its writes back, so a script that ends late lands nothing.
+    const at: TurnScriptsLanding = { ...scriptLanding, target: { ...own, land: (fn) => (isDiscarded(running) ? undefined : own.land(fn)) } };
+    let switches: Promise<void>[] = [];
+    const queue = skillUsesOf(at.target, readsOf, world(), passInputs, {
+      ...passEffects,
+      switchRuns: (before, after, traitWorld, totals) => { switches.push(fireSwitchRuns(at, before, after, traitWorld, totals)); },
+    });
+    const playAt = playSignal();
+    const stopped = () => signal.aborted || playAt.aborted || !port.mounted();
+    const done: LandedQueue<S> = { list: [], uses: [], moves: [] };
+    for (const entry of list) {
+      if (!isWaiting(entry)) {
+        done.list.push(entry);
+        continue;
+      }
+      const use = queue.resolveWaiting(entry.facts, presentNow(), roll);
+      done.list.push({ ...entry, facts: { ...entry.facts, outcome: outcomeOf(use) } });
+      done.uses.push({ skillId: entry.facts.skill.id, use, hidden: entry.hidden });
+      if (!use) continue;
+      const totals = startTotals();
+      switches = [];
+      const stored = [{ user: use.user, skillId: use.skill.id, targets: use.targets, hit: use.hit }];
+      const { kept, cooldowns, landed } = queue.land(
+        { stored }, null, { ...readsNow().liveItems(), runtimeItems: target.state().runtimeItems }, totals,
+      );
+      at.target.land((step) => step.set('skillCooldowns', (held) => cooldowns.reduce(
+        (all, { hours, ...start }) => withCooldown(all, { ...start, readyAt: step.state.gameTime + hours }), held,
+      )));
+      done.moves.push(...landed?.moves ?? []);
+      await Promise.all(switches);
+      if (stopped()) return null;
+      await runItemEventRuns(at, landed?.events ?? [], totals);
+      if (stopped()) return null;
+      await runSkillUseRuns(at, kept, 'player', totals);
+      if (stopped()) return null;
+    }
+    // The bars keep what the uses and their scripts moved when the turn's own changes land.
+    at.target.land((step) => step.set('beforeBoxShare', partOf(step.state.statDeltas.held, null) ?? {}));
+    return done;
+  };
+
   /** The Turn Landing over the store: the play inputs and effects, for the landing to call in its order. */
   const landingOf = (
     /** The turn the landing writes: its cast and its turn read. Null for a clock edit, which starts none. */
@@ -519,7 +582,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     const r = readsOf(start);
     const landedTurn = await landTurn({
       mode: 'live', commit: turnCommit, signal, location: turn.location, thresholdStats: playedSideAt(r, start), context: turn.context,
-      entityMove: turn.entityMove, prose: turn.prose, told: turn.told, action: turn.action, onCallWorld: turn.onCallWorld,
+      entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedMoves: turn.queuedMoves, action: turn.action, onCallWorld: turn.onCallWorld,
       entities: r.cast().entities, allEntities: r.allEntities(), locations: r.places().locations,
     }, landingOf(running, () => toolCalls?.armed('after') ?? [], start.runtimeItems, undefined, start),
     turnScripts({}, { live: liveOutputSource(running) }, optionFollowingTarget(scriptLanding.target, running)));
@@ -616,7 +679,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
   return {
     scriptLanding, landingOf, commit, playthroughRead, authored, prepareStatCode, runStatCode, prepareTurnStartCode, runBeforeAI,
     fireSwitchScripts, inventoryPass, skillUses, turnScripts, ownRuns, liveOutputSource, currentTurnRead, betweenTurnsRead, scriptPlacesNow,
-    cleanupBetweenTurns, listLanding, endTurn, discardTurn, startTotals,
+    landQueuedSkills, cleanupBetweenTurns, listLanding, endTurn, discardTurn, startTotals,
   };
 };
 

@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
 import { personaKey } from '@/lib/personaPick';
 import { applyInventoryOps, type InventoryOp } from '@/lib/inventory';
-import { createActionListRunner } from '@/lib/actionListRunner';
+import { createActionListRunner, type ActionInput } from '@/lib/actionListRunner';
 import { fakeRunnerPort } from '@/lib/actionListRunnerFakePort';
-import type { ListedActionFacts } from '@/lib/actionList';
 import type { EntityStatValues, GameState, Item, ItemInstance, PersonaRef, PlayerStat, RuntimeItem } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
@@ -41,10 +40,10 @@ function setup({ stale = false } = {}) {
   };
 }
 
-const calmTo = (from: number, to: number): ListedActionFacts => ({ kind: 'stat', stat: { id: 'calm', name: 'Calm' }, from, to });
-const nerveTo = (from: number, to: number): ListedActionFacts =>
+const calmTo = (from: number, to: number): ActionInput => ({ kind: 'stat', stat: { id: 'calm', name: 'Calm' }, from, to });
+const nerveTo = (from: number, to: number): ActionInput =>
   ({ kind: 'stat', stat: { id: 'nerve', name: 'Nerve' }, owner: { id: 'ash', name: 'Ash' }, from, to });
-const describeGlove = (from: string, to: string, key = 'runtime:glove'): ListedActionFacts =>
+const describeGlove = (from: string, to: string, key = 'runtime:glove'): ActionInput =>
   ({ kind: 'edit', item: { key, name: 'Glove' }, description: { from, to } });
 
 describe('a stat edit', () => {

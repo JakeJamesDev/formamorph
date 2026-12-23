@@ -68,7 +68,7 @@ import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 type MiddleActionProps = TurnActions & SceneImageActions & PageHistoryActions
   & Pick<NarrationToolActions, 'onRegenerateTTS' | 'onDismissCommandPreview' | 'onRescanNarration' | 'runSlashCommand'>;
 type LeftActionProps = Pick<NarrationToolActions, 'onRegenerateMemory' | 'onRegenerateDiary'>;
-type RightActionProps = Partial<Pick<ClockPanelActions, 'onSetClock'>> & Pick<ClockPanelActions, 'onToggleTrait' | 'onChangeWorldOption' | 'onPersonaChange' | 'onDismissTraitCascade'>
+type RightActionProps = Partial<Pick<ClockPanelActions, 'onSetClock' | 'queueSkill' | 'cancelSkill'>> & Pick<ClockPanelActions, 'onToggleTrait' | 'onChangeWorldOption' | 'onPersonaChange' | 'onDismissTraitCascade'>
   & { onRegenerateStats: (page: number) => void };
 type ActionSpies = Partial<MiddleActionProps & LeftActionProps> & Partial<RightActionProps>;
 

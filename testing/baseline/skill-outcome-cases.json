@@ -20,6 +20,11 @@
     { "id": "ask-hymn", "skill": "salve-hymn", "aim": "heal the cut on Bram's hand", "action": "\"Odette, please use your Salve Hymn on Bram's hand.\"" },
     { "id": "ask-tide", "skill": "tide-call", "aim": "bring the raft in to the dock", "action": "\"Bram, use your Tide Call and bring that raft in to the dock.\"" }
   ],
+  "panel": [
+    { "id": "mend-bram", "skill": "mending-light", "on": "ent-bram", "aim": "heal the cut on Bram's hand", "action": "I ask Bram what the crossing costs." },
+    { "id": "mend-odette", "skill": "mending-light", "on": "ent-odette", "aim": "heal the bruise on Odette's wrist", "action": "I sit down next to Odette and tell her about the road I came in on." },
+    { "id": "dart-bram", "skill": "ember-dart", "on": "ent-bram", "aim": "strike Bram and set him burning", "action": "I stand my ground and wait for what he does." }
+  ],
   "calm": [
     { "id": "fare", "action": "I ask Bram what the crossing costs." },
     { "id": "sit", "action": "I sit down on the edge of the dock and watch the water for a while." },

@@ -21,7 +21,7 @@ import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
 import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
 import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
 import { withCooldown, withoutEndedCooldowns } from '@/lib/skillCooldowns';
-import { withoutRepeats } from '@/lib/skillRepeats';
+import { withoutRepeats, type StatMove } from '@/lib/skillRepeats';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -232,6 +232,8 @@ export interface LandingFacts {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
+  /** What the turn's queued Skills moved before the narration, which the stat changes must not repeat (R51). */
+  queuedMoves?: readonly StatMove[];
   /** The action as the Inventory pass was sent it. Absent in a stat re-roll. */
   action?: string;
   /** What the turn's On Call runs wrote, which the commit already holds. */
@@ -254,7 +256,7 @@ export const codeHoursOf = (turn: AITurnResult): number => turn.timeDeltaBeforeC
 /** The landing input of a stat re-roll over a saved turn. */
 export function statRerollInput<S>(
   turn: AITurnResult,
-  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
+  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats' | 'queuedMoves'> & {
     /** Where the player stood when the turn was sent. */
     startLocationId: string | undefined;
     /** The clock as the turn was sent, read from the state at send. */
@@ -294,6 +296,7 @@ export function statRerollInput<S>(
     }, before, context),
     // The saved operations already left out what the turn's Listed Actions did.
     told: [],
+    queuedMoves: at.queuedMoves,
     // Only the steps this mode skips read the rest.
     context,
     entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
@@ -588,8 +591,8 @@ export async function landTurn<S>(
 
   const answered = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
   if (stopped()) return null;
-  // What the story's Skill Uses already moved does not move again (R51).
-  const statResponse = answered && withoutRepeats(answered, skills?.landed?.moves ?? []);
+  // What the turn's Skill Uses already moved does not move again (R51).
+  const statResponse = answered && withoutRepeats(answered, [...input.queuedMoves ?? [], ...skills?.landed?.moves ?? []]);
   /** The stat changes the turn saves: what lands. */
   const statRecord = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
 

@@ -6,7 +6,8 @@
 
 import { i18n } from '@/i18n/instance';
 import {
-  addAction, entryLine, relandEntries, reversalOf, undoNewest, type ActionList, type ListedAction, type ListedActionFacts, type ListedActionKind,
+  addAction, cancelWaiting, entryLine, isWaiting, queueSkill, relandEntries, reversalOf, undoNewest, type ActionList, type ListedAction,
+  type ListedActionFacts, type ListedActionKind, type SkillFacts,
 } from '@/lib/actionList';
 import type { WorldCalendar } from '@/lib/gameClock';
 import type { InventoryOp } from '@/lib/inventory';
@@ -21,8 +22,8 @@ export interface FirstLandInput {
   ref?: PersonaRef;
 }
 
-/** What enters `act`. */
-export type ActionInput = ListedActionFacts & FirstLandInput;
+/** What enters `act`. A Skill waits for Send, so it enters `queue`. */
+export type ActionInput = Exclude<ListedActionFacts, SkillFacts> & FirstLandInput;
 
 /** What a re-land knows of the entry it lands again. */
 export interface Relanding<S> {
@@ -86,7 +87,11 @@ export type ActOutcome = 'landed' | 'reversed' | 'unlanded' | 'refused' | 'queue
 
 export interface ActionListRunner {
   act(facts: ActionInput): ActOutcome;
-  /** Undoes the newest entry: the facts it undid, or null when refused, queued (Q6) or the list is empty. */
+  /** Lists a Skill that waits for Send (R11). It writes nothing else. */
+  queue(facts: SkillFacts): void;
+  /** Takes the waiting Skill `id` out of the list, wherever it stands. */
+  cancel(id: string): void;
+  /** Undoes the newest landed entry: the facts it undid, or null when refused, queued (Q6) or nothing landed. */
   undo(): ListedActionFacts | null;
   /** Starts a panel write that never lists, under the guard and the busy count, or queues it (Q6). False when refused. */
   runUnlisted(start: () => Promise<unknown> | undefined): boolean;
@@ -153,12 +158,13 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
     const left = () => disposed || signal.aborted || portOf().viewLeft();
     const port = portOf();
     const list = port.readList();
-    const first = list[0]?.snapshots[0];
+    const landed = list.filter((entry) => !isWaiting(entry));
+    const first = landed[0]?.snapshots[0];
     if (first === undefined || left()) return;
     // Each entry's persona after it: the next entry's before, or the live one for the last.
     const live = port.livePersona();
-    const after = new Map(list.map((entry, i): [string, PersonaRef] => {
-      const next = list[i + 1]?.snapshots[0];
+    const after = new Map(landed.map((entry, i): [string, PersonaRef] => {
+      const next = landed[i + 1]?.snapshots[0];
       return [entry.id, (next === undefined ? live : port.personaOf(next)) ?? { source: 'none' }];
     }));
     port.layWorld(port.stateOf(first));
@@ -246,21 +252,32 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
   const undoNow = (): ListedActionFacts | null => {
     if (refused()) return null;
     const port = portOf();
-    const list = port.readList();
-    const newest = list.at(-1);
-    const undo = undoNewest(list);
-    if (!newest || !undo) return null;
+    const undo = undoNewest(port.readList());
+    if (!undo) return null;
     port.writeList((now) => undoNewest(now)?.list ?? [...now]);
     port.restoreSnapshot(undo.restore);
     // `never`: the handler is the one for the entry's kind, which the table's type cannot tie.
-    port.handlers()[newest.facts.kind]?.undo?.(newest.facts as never);
-    return newest.facts;
+    port.handlers()[undo.undone.kind]?.undo?.(undo.undone as never);
+    return undo.undone;
+  };
+
+  /** Runs a list write that lands nothing, under the guard, or holds it with the other panel actions (Q6). */
+  const writeWaiting = (update: ListUpdate<S>) => {
+    const write = () => { if (!refused()) portOf().writeList(update); };
+    if (!refused() && !heldBack(write)) write();
   };
 
   return {
     act(facts) {
       if (refused()) return 'refused';
       return heldBack(() => { actNow(facts); }) ? 'queued' : actNow(facts);
+    },
+    queue(facts) {
+      const id = portOf().newId();
+      writeWaiting((list) => queueSkill(list, facts, id));
+    },
+    cancel(id) {
+      writeWaiting((list) => cancelWaiting(list, id));
     },
     undo() {
       if (refused()) return null;
@@ -280,7 +297,7 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
     },
     statRerollPage(live) {
       const port = portOf();
-      const first = port.readList()[0]?.snapshots[0];
+      const first = port.readList().find((entry) => !isWaiting(entry))?.snapshots[0];
       if (first === undefined) return live;
       const { locationId, weather, entityPositions, uniqueStates, genericStates, entityHides } = port.stateOf(first);
       return { ...live, locationId, weather, entityPositions, uniqueStates, genericStates, entityHides };

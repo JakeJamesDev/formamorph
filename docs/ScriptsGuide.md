@@ -451,11 +451,11 @@ An item's scripts use five timings of their own. Each one runs once for each eve
 
 #### When Used on a Skill
 
-A Skill's script runs once for each use of the Skill, on a hit and on a miss. It runs last in the turn, after the item scripts the turn set off. When a turn has several uses, their scripts run in the order of the uses, and each one reads what the one before it wrote.
+A Skill's script runs once for each use of the Skill, on a hit and on a miss. For a Skill the story used, it runs last in the turn, after the item scripts the turn set off. For one the player used from the **Skills** tab, it runs before the **Before the AI** scripts. When a turn has several uses, their scripts run in the order of the uses, and each one reads what the one before it wrote.
 
 - `self` is the Skill. `owner` is the entity that used it, or `persona` for the player.
-- `args.targets` and `args.hit` tell whom the use was aimed at and whether it hit (see [Args](Scripts-Reference#args)).
-- Regenerating a turn's stats runs the script again, on the same targets and outcome.
+- `args.targets` and `args.hit` tell whom the use was aimed at and whether it hit. `args.by` tells who chose it: `'story'` or `'player'` (see [Args](Scripts-Reference#args)).
+- For a Skill the story used, regenerating the turn's stats runs the script again, on the same targets and outcome.
 
 ### When Your Code Runs
 

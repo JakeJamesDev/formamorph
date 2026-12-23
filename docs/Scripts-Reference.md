@@ -942,7 +942,7 @@ const mend = entities.Healer.skills.find((skill) => skill.name === skills.Mend.n
 if (mend && mend.hoursLeft !== null) player.tell(`Mend is ready in ${mend.hoursLeft} hours.`);
 ```
 
-A Skill's own script runs **When Used**, after the turn's other changes. `self` is the Skill's entry and `owner` is whoever used it. See [Args](#args) for `args.targets` and `args.hit`. Of two targets that share a code name, `args.targets` lists only the later one. The user is always listed when it is a target.
+A Skill's own script runs **When Used**. For a Skill the story used, that's after the turn's other changes. For one the player used from the **Skills** tab, it's before the **Before the AI** scripts. `self` is the Skill's entry and `owner` is whoever used it. See [Args](#args) for `args.targets` and `args.hit`. Of two targets that share a code name, `args.targets` lists only the later one. The user is always listed when it is a target.
 
 ```javascript
 // When Used, on Drain Life: a miss tires the user, and a hit poisons each target.
@@ -952,7 +952,7 @@ else args.targets.forEach((target) => effects.Poisoned.apply(target, 2));
 
 - **A script can't write to Skills.** Both lists are read-only. To give an entity a Skill, switch on a trait or apply an Effect that has it.
 - **`skills` on an entity reads the start of the script.** A change in the same script doesn't update it.
-- **An After the AI script reads a Skill used this turn as ready.** The cooldown starts after that timing.
+- **An After the AI script reads a Skill the story used this turn as ready.** That cooldown starts after the timing. A Skill used from the **Skills** tab is already on cooldown.
 - **Scripts see every Skill an entity has**, those a Hidden Effect gives included.
 - **Test Code** runs the script as the **Test User**, on a hit or a miss. A Skill with the target **One Entity** has **Test Target** too. Every other Skill reaches the entities it would at the start of the story. **All Enemies** reaches none.
 
@@ -1295,7 +1295,7 @@ A Skill script's `args`:
 
 | Field | What it is |
 | --- | --- |
-| `by` | `'story'`: the story used the Skill |
+| `by` | `'story'`: the story used the Skill. `'player'`: the player used it from the **Skills** tab |
 | `targets` | The entities the use was aimed at, as a list of entries. The player is the `persona` entry. A miss lists them too |
 | `hit` | True on a hit, false on a miss |
 

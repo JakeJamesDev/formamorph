@@ -10,9 +10,8 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { randomUUID } from '@/lib/uuid';
 import { instanceName } from '@/lib/items';
-import type { ListedActionFacts } from '@/lib/actionList';
 import { itemKey, YOU } from '@/lib/inventory/panelOp';
-import type { ActionListRunner } from '@/lib/actionListRunner';
+import type { ActionInput, ActionListRunner } from '@/lib/actionListRunner';
 import type { ItemInstance } from '@/types';
 import type { InventoryTabProps } from './InventoryTab';
 import { useRuntimeItemEditing } from './useRuntimeItemEditing';
@@ -35,7 +34,7 @@ export interface InventoryPanelSettle {
 }
 
 /** What a panel `op` does, before it runs; null for an op the panel never lists. */
-function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name: (instance: ItemInstance) => string, entityName: (id: string) => string): ListedActionFacts | null {
+function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name: (instance: ItemInstance) => string, entityName: (id: string) => string): ActionInput | null {
   if (op.kind === 'gain') return null;
   const instance = instances.find((c) => c.id === op.instanceId);
   if (!instance) return null;

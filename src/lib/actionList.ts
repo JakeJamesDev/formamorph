@@ -4,9 +4,11 @@
  */
 
 import type { ThinkingMode } from '@/contexts/SettingsContext';
-import type { GameState, ItemRef, PersonaRef } from '@/types';
+import type { GameState, ItemRef, PersonaRef, TurnSkillUse } from '@/types';
 import { i18n } from '@/i18n/instance';
+import type { SlotOwner } from '@/lib/bodies';
 import { fixedEnglish } from '@/lib/fixedEnglish';
+import type { StatMove } from '@/lib/skillRepeats';
 import { booleanValueLabel } from '@/lib/worldOptions';
 import { clampClockEdit, daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
 
@@ -71,7 +73,24 @@ export type ListedActionFacts =
   /** A mid-game World Option change. `from` and `to` name the values by id and display name. */
   | { kind: 'option'; option: ActionRef; from: ActionRef; to: ActionRef }
   /** A story clock edit: `from` and `to` are the clock before and after, in elapsed story hours. */
-  | { kind: 'clock'; from: number; to: number };
+  | { kind: 'clock'; from: number; to: number }
+  /** A Skill the player queued. `targets` is empty unless the Skill has a target pick. No `outcome` ⇒ it waits for Send (R11). */
+  | { kind: 'skill'; skill: ActionRef; user: SlotOwner; targets: SkillTarget[]; outcome?: SkillUseOutcome };
+
+/** Whom the player aimed a Skill at, with the name shown then (Q30). */
+export interface SkillTarget {
+  owner: SlotOwner;
+  name: string;
+}
+
+/** What a queued Skill came to at Send. `unused`: it was no longer possible. */
+export type SkillUseOutcome = 'hit' | 'miss' | 'unused';
+
+/** What a queued Skill came to; null is a use that could not land. */
+export const outcomeOf = (use: { hit: boolean } | null): SkillUseOutcome => {
+  if (!use) return 'unused';
+  return use.hit ? 'hit' : 'miss';
+};
 
 /** A persona: `id` matches exactly when the persona does; `name` is null for None without a name. */
 export interface PersonaFact {
@@ -100,6 +119,39 @@ export interface ListedAction<S> {
 }
 
 export type ActionList<S> = readonly ListedAction<S>[];
+
+export type SkillFacts = Extract<ListedActionFacts, { kind: 'skill' }>;
+export type WaitingUse<S> = ListedAction<S> & { facts: SkillFacts };
+
+/** A queued Skill that has landed nothing yet. It holds no snapshot, and any order of undo leaves it alone. */
+export const isWaiting = <E extends { facts: ListedActionFacts }>(entry: E): entry is E & { facts: SkillFacts } =>
+  entry.facts.kind === 'skill' && entry.facts.outcome === undefined;
+
+/** The newest entry that landed, and its index; undefined when none did. */
+export function newestLanded<S>(list: ActionList<S>): { entry: ListedAction<S>; index: number } | undefined {
+  const index = list.findLastIndex((entry) => !isWaiting(entry));
+  return index < 0 ? undefined : { entry: list[index], index };
+}
+
+/** `list` with the entry at `index` replaced by `entry`, or taken out. */
+const withEntryAt = <S>(list: ActionList<S>, index: number, entry?: ListedAction<S>): ListedAction<S>[] =>
+  [...list.slice(0, index), ...(entry ? [entry] : []), ...list.slice(index + 1)];
+
+/** `list` with a Skill queued. One Skill waits once, so a second use of it changes nothing. */
+export const queueSkill = <S>(list: ActionList<S>, facts: SkillFacts, id: string): ListedAction<S>[] =>
+  (list.some((entry) => isWaiting(entry) && entry.facts.skill.id === facts.skill.id)
+    ? [...list] : [...list, { id, facts, count: 1, hidden: false, snapshots: [] }]);
+
+/** `list` without the waiting entry `id`. An entry that landed stays. */
+export const cancelWaiting = <S>(list: ActionList<S>, id: string): ListedAction<S>[] =>
+  list.filter((entry) => entry.id !== id || !isWaiting(entry));
+
+/** The ids of the Skills that wait for Send. */
+export const waitingSkillIds = <S>(list: ActionList<S>): string[] => list.flatMap((entry) => (isWaiting(entry) ? [entry.facts.skill.id] : []));
+
+/** The Skills a sent list used, a miss included. */
+export const usedSkillsOf = (entries: readonly { facts: ListedActionFacts }[]): Pick<TurnSkillUse, 'user' | 'skillId'>[] =>
+  entries.flatMap(({ facts }) => (facts.kind === 'skill' && (facts.outcome === 'hit' || facts.outcome === 'miss') ? [{ user: facts.user, skillId: facts.skill.id }] : []));
 
 const reverseKind: Partial<Record<ListedActionKind, ListedActionKind>> = { equip: 'unequip', unequip: 'equip', drop: 'pickup', pickup: 'drop' };
 const collapses: readonly ListedActionKind[] = ['use', 'give', 'drop', 'pickup', 'delete'];
@@ -162,22 +214,24 @@ const repeats = (newest: ListedActionFacts, next: ListedActionFacts): boolean =>
   collapses.includes(next.kind) && newest.kind === next.kind && itemKeyOf(newest) === itemKeyOf(next)
   && targetOf(newest) === targetOf(next) && quantityOf(newest) === quantityOf(next);
 
-/** The list without its newest repeat, and the snapshot to restore. Null on an empty list (Q2, Q16). */
-export function undoNewest<S>(list: ActionList<S>): { list: ListedAction<S>[]; restore: S } | null {
-  const newest = list.at(-1);
+/** An undo: the list it leaves, the snapshot to restore and the facts it undid. */
+interface ListUndo<S> { list: ListedAction<S>[]; restore: S; undone: ListedActionFacts }
+
+/** The list without its newest landed repeat. Null when nothing landed (Q2, Q16). */
+export function undoNewest<S>(list: ActionList<S>): ListUndo<S> | null {
+  const newest = newestLanded(list);
   if (!newest) return null;
-  const restore = newest.snapshots[newest.snapshots.length - 1];
-  const rest = list.slice(0, -1);
-  if (newest.count === 1) return { list: rest, restore };
-  return { list: [...rest, { ...newest, count: newest.count - 1, snapshots: newest.snapshots.slice(0, -1) }], restore };
+  const { entry, index } = newest;
+  const rest = entry.count === 1 ? undefined : { ...entry, count: entry.count - 1, snapshots: entry.snapshots.slice(0, -1) };
+  return { list: withEntryAt(list, index, rest), restore: entry.snapshots[entry.snapshots.length - 1], undone: entry.facts };
 }
 
 /**
- * The undo `facts` triggers when it exactly reverses the newest single entry (Q17), or null. Call it before the
+ * The undo `facts` triggers when it exactly reverses the newest landed single entry (Q17), or null. Call it before the
  * action runs: on a hit the caller restores the snapshot and does not run the action.
  */
-export function reversalOf<S>(list: ActionList<S>, facts: ListedActionFacts): { list: ListedAction<S>[]; restore: S } | null {
-  const newest = list.at(-1);
+export function reversalOf<S>(list: ActionList<S>, facts: ListedActionFacts): ListUndo<S> | null {
+  const newest = newestLanded(list)?.entry;
   if (!newest || newest.count !== 1 || !reverses(newest.facts, facts)) return null;
   return undoNewest(list);
 }
@@ -186,40 +240,37 @@ export function reversalOf<S>(list: ActionList<S>, facts: ListedActionFacts): { 
  * `list` with the action `facts` added after it ran, `snapshot` being the state just before it.
  * A stat edit of the newest entry's stat merges into it (Q37): the entry keeps its first old value, first snapshot and
  * hidden flag, and goes when the stat is back at the old value. A new stat entry arrives hidden (Q1). An edit of the
- * newest entry's item merges field by field the same way.
+ * newest entry's item merges field by field the same way. The newest entry is the newest that landed.
  */
 export function addAction<S>(list: ActionList<S>, facts: ListedActionFacts, snapshot: S, id: string): ListedAction<S>[] {
-  const newest = list.at(-1);
+  const { entry: newest, index = -1 } = newestLanded(list) ?? {};
+  const onto = (entry?: ListedAction<S>) => withEntryAt(list, index, entry);
   // A new Option entry arrives hidden (Q42), and a change of the newest entry's Option merges into it as a stat edit does.
   if (facts.kind === 'option') {
     if (newest?.facts.kind === 'option' && newest.facts.option.id === facts.option.id) {
-      const rest = list.slice(0, -1);
-      if (facts.to.id === newest.facts.from.id) return rest;
-      return [...rest, { ...newest, facts: { ...newest.facts, to: facts.to } }];
+      return onto(facts.to.id === newest.facts.from.id ? undefined : { ...newest, facts: { ...newest.facts, to: facts.to } });
     }
     return facts.from.id === facts.to.id ? [...list] : [...list, { id, facts, count: 1, hidden: true, snapshots: [snapshot] }];
   }
   // A clock edit merges into the newest clock entry, which keeps its first `from`, snapshot and hidden flag.
   if (facts.kind === 'clock') {
-    if (newest?.facts.kind === 'clock') return [...list.slice(0, -1), { ...newest, facts: { ...newest.facts, to: facts.to } }];
+    if (newest?.facts.kind === 'clock') return onto({ ...newest, facts: { ...newest.facts, to: facts.to } });
     return [...list, { id, facts, count: 1, hidden: false, snapshots: [snapshot] }];
   }
   if (facts.kind === 'stat') {
     if (newest && sameStat(newest.facts, facts)) {
-      const rest = list.slice(0, -1);
-      if (facts.to === newest.facts.from) return rest;
-      return [...rest, { ...newest, facts: { ...newest.facts, to: facts.to } }];
+      return onto(facts.to === newest.facts.from ? undefined : { ...newest, facts: { ...newest.facts, to: facts.to } });
     }
     return facts.from === facts.to ? [...list] : [...list, { id, facts, count: 1, hidden: true, snapshots: [snapshot] }];
   }
   if (facts.kind === 'edit') {
-    const onto = newest?.facts.kind === 'edit' && newest.facts.item.key === facts.item.key ? newest.facts : null;
-    const merged = mergeEdits(onto, facts);
-    if (newest && onto) return merged ? [...list.slice(0, -1), { ...newest, facts: merged }] : list.slice(0, -1);
+    const held = newest?.facts.kind === 'edit' && newest.facts.item.key === facts.item.key ? newest.facts : null;
+    const merged = mergeEdits(held, facts);
+    if (newest && held) return onto(merged ? { ...newest, facts: merged } : undefined);
     return merged ? [...list, { id, facts: merged, count: 1, hidden: false, snapshots: [snapshot] }] : [...list];
   }
   if (newest && repeats(newest.facts, facts)) {
-    return [...list.slice(0, -1), { ...newest, count: newest.count + 1, snapshots: [...newest.snapshots, snapshot] }];
+    return onto({ ...newest, count: newest.count + 1, snapshots: [...newest.snapshots, snapshot] });
   }
   return [...list, { id, facts, count: 1, hidden: false, snapshots: [snapshot] }];
 }
@@ -262,6 +313,10 @@ export interface SentActionList<S> {
   entries: SentAction<S>[];
   /** The state at send, after the newest entry, which a regenerate restores (Q52). Newest turn only. */
   after?: S;
+  /** The state before the queued Skills landed, which a regenerate restores in place of `after`. Newest turn only. */
+  before?: S;
+  /** What the queued Skills' own rows moved, which a stat re-roll does not count again (R51). Newest turn only. */
+  moves?: StatMove[];
 }
 
 /** Sent lists by turn id. */
@@ -269,42 +324,54 @@ export type SentActionMap<S> = Record<string, SentActionList<S>>;
 
 /**
  * `map` with `turnId`'s sent list recorded, `after` being the state at send, and every other turn's snapshots
- * dropped (Q34). An empty list records nothing.
+ * dropped (Q34). `uses` is what the queued Skills' landing leaves. An empty list records nothing.
  */
-export function recordSent<S>(map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S): SentActionMap<S> {
+export function recordSent<S>(
+  map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S, uses?: { before: S; moves: StatMove[] },
+): SentActionMap<S> {
   const next: SentActionMap<S> = {};
   for (const [id, sent] of Object.entries(map)) {
     next[id] = sent.after !== undefined || sent.entries.some((entry) => entry.snapshots)
       ? { told: sent.told, entries: sent.entries.map(({ snapshots: _dropped, ...entry }) => entry) }
       : sent;
   }
-  if (list.length > 0) next[turnId] = { told, entries: [...list], ...(after !== undefined ? { after } : {}) };
+  if (list.length > 0) next[turnId] = { told, entries: [...list], ...(after !== undefined ? { after } : {}), ...(uses && { before: uses.before, moves: uses.moves }) };
   return next;
 }
 
 /**
  * The live list a regenerate of the turn `sent` went with reopens, and the state to restore (Q14, Q51). Null when
- * the record lacks a snapshot the list needs: an older turn's record, or one a save dropped.
+ * the record lacks a snapshot the list needs: an older turn's record, or one a save dropped. A queued Skill waits again.
  */
 export function reopenSent<S>(sent: SentActionList<S> | undefined): { list: ListedAction<S>[]; restore: S } | null {
   if (!sent || sent.after === undefined) return null;
   const list: ListedAction<S>[] = [];
   for (const { snapshots, ...entry } of sent.entries) {
+    if (entry.facts.kind === 'skill') {
+      if (sent.before === undefined && entry.facts.outcome !== undefined) return null;
+      const { outcome: _landed, ...facts } = entry.facts;
+      list.push({ ...entry, facts, snapshots: [] });
+      continue;
+    }
     if (!snapshots || snapshots.length !== entry.count) return null;
     list.push({ ...entry, snapshots });
   }
-  return { list, restore: sent.after };
+  return { list, restore: sent.before ?? sent.after };
 }
 
 /** Every kind a saved entry may carry; a new kind fails to compile until it is added here. */
 const KINDS: Record<ListedActionKind, true> = {
-  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, edit: true, stat: true, trait: true, travel: true, persona: true, option: true, clock: true,
+  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, edit: true, stat: true, trait: true, travel: true, persona: true, option: true, clock: true, skill: true,
 };
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 const isFieldEdit = <T>(value: FieldEdit<T> | undefined, is: (v: unknown) => v is T): boolean =>
   value === undefined || (!!value && typeof value === 'object' && is(value.from) && is(value.to));
+
+const isOwner = (value: SlotOwner | undefined): boolean => value?.kind === 'you' || (value?.kind === 'entity' && isText(value.id));
+// eslint-disable-next-line no-restricted-syntax -- outcome ids, not text
+const OUTCOMES: readonly unknown[] = [undefined, 'hit', 'miss', 'unused'] satisfies (SkillUseOutcome | undefined)[];
 
 /** The facts name the subject their line reads. */
 const namesSubject = (facts: ListedActionFacts): boolean => {
@@ -317,6 +384,8 @@ const namesSubject = (facts: ListedActionFacts): boolean => {
     // A later edit merges into the fields.
     case 'edit': return typeof facts.item?.name === 'string' && isFieldEdit(facts.description, isText) && isFieldEdit(facts.slotIds, isTextList);
     case 'clock': return Number.isFinite(facts.from) && Number.isFinite(facts.to);
+    case 'skill': return isText(facts.skill?.id) && isText(facts.skill.name) && isOwner(facts.user) && OUTCOMES.includes(facts.outcome)
+      && Array.isArray(facts.targets) && facts.targets.every((target) => isText(target?.name) && isOwner(target.owner));
     default: return typeof facts.item?.name === 'string';
   }
 };
@@ -326,6 +395,11 @@ const isListedEntry = (value: unknown): value is SentAction<unknown> => {
   return !!v && typeof v.id === 'string' && typeof v.count === 'number' && v.count >= 1 && typeof v.hidden === 'boolean'
     && !!v.facts && typeof v.facts === 'object' && Object.hasOwn(KINDS, v.facts.kind) && namesSubject(v.facts)
     && (v.snapshots === undefined || Array.isArray(v.snapshots));
+};
+
+const isStatMove = (value: unknown): value is StatMove => {
+  const v = value as Partial<StatMove> | null;
+  return !!v && (v.ownerId === null || isText(v.ownerId)) && isText(v.id) && Number.isFinite(v.value) && Number.isFinite(v.max);
 };
 
 /** The sent lists a save holds, read back. A save is a file the player can edit, so malformed entries are
@@ -339,8 +413,12 @@ export function restoreSent<S>(raw: unknown, isSnapshot?: (value: unknown) => va
     const entries = (v.entries as unknown[]).filter(isListedEntry).map(({ snapshots, ...entry }) => (
       snapshots && (!isSnapshot || snapshots.every(isSnapshot)) ? { ...entry, snapshots } : entry
     )) as SentAction<S>[];
-    const after = v.after !== undefined && (!isSnapshot || isSnapshot(v.after)) ? { after: v.after } : {};
-    if (entries.length) restored[turnId] = { told: v.told, entries, ...after };
+    const kept = (state: S | undefined) => state !== undefined && (!isSnapshot || isSnapshot(state));
+    if (!entries.length) continue;
+    restored[turnId] = {
+      told: v.told, entries, ...(kept(v.after) && { after: v.after }), ...(kept(v.before) && { before: v.before }),
+      ...(Array.isArray(v.moves) && { moves: v.moves.filter(isStatMove) }),
+    };
   }
   return restored;
 }
@@ -353,12 +431,13 @@ export const isActionSnapshot = (value: unknown): value is ActionSnapshot => {
 
 /**
  * The live list a save holds, read back. Any malformed entry drops the whole list, since each snapshot assumes
- * the entries after it (Q49). Absent ⇒ empty.
+ * the entries after it (Q49). A queued Skill holds none. Absent ⇒ empty.
  */
 export function restoreLive<S>(raw: unknown, isSnapshot: (value: unknown) => value is S): ListedAction<S>[] {
   if (!Array.isArray(raw)) return [];
   const whole = raw.every((entry: unknown) => isListedEntry(entry) && Array.isArray(entry.snapshots)
-    && entry.snapshots.length === entry.count && entry.snapshots.every(isSnapshot));
+    && (entry.facts.kind === 'skill' ? isWaiting(entry) && entry.count === 1 && !entry.snapshots.length
+      : entry.snapshots.length === entry.count && entry.snapshots.every(isSnapshot)));
   return whole ? (raw as ListedAction<S>[]) : [];
 }
 
@@ -373,6 +452,8 @@ export function mapSentSnapshots<S, T>(sent: SentActionMap<S>, map: (snapshot: S
     next[turnId] = {
       told: list.told,
       ...(list.after !== undefined ? { after: map(list.after) } : {}),
+      ...(list.before !== undefined ? { before: map(list.before) } : {}),
+      ...(list.moves && { moves: list.moves }),
       entries: list.entries.map(({ snapshots, ...entry }) => (snapshots ? { ...entry, snapshots: snapshots.map(map) } : entry)),
     };
   }
@@ -416,9 +497,22 @@ function toldLine(entry: ToldAction, calendar?: WorldCalendar): string {
       case 'clock': return facts.to >= facts.from
         ? fixedEnglish(`${spanWords(facts.to - facts.from)} passed`)
         : correctionLine(facts.to, facts.to - (entry.scene ?? facts.from), calendar);
+      case 'skill': return toldUse(facts);
     }
   })();
   return entry.count > 1 ? `${text} ×${entry.count}` : text;
+}
+
+/** A queued Skill's line, with what it came to. */
+function toldUse({ skill, targets: [target], outcome }: SkillFacts): string {
+  const onto = target ? fixedEnglish(` on ${target.owner.kind === 'you' ? fixedEnglish('themselves') : target.name}`) : '';
+  switch (outcome) {
+    case 'miss': return fixedEnglish(`Used ${skill.name}${onto}, and it missed`);
+    case 'unused': return fixedEnglish(`Tried to use ${skill.name}${onto}, but it did not work`);
+    case 'hit': return fixedEnglish(`Used ${skill.name}${onto}, and it hit`);
+    // A send tells no waiting use.
+    case undefined: return '';
+  }
 }
 
 /**
@@ -442,9 +536,9 @@ function spanWords(hours: number): string {
   return named.length > 1 ? fixedEnglish(`${named.slice(0, -1).join(', ')} and ${named.at(-1)}`) : named[0] ?? fixedEnglish('0 minutes');
 }
 
-/** The `from` of the newest entry when it is a clock edit, which the next clock edit merges into. */
+/** The `from` of the newest landed entry when it is a clock edit, which the next clock edit merges into. */
 export function mergingClockFrom<S>(list: ActionList<S>): number | undefined {
-  const facts = list.at(-1)?.facts;
+  const facts = newestLanded(list)?.entry.facts;
   return facts?.kind === 'clock' ? facts.from : undefined;
 }
 
@@ -468,7 +562,8 @@ export interface ListRelanding<S> {
  * `list` after every entry lands again in order on top of the re-rolled turn (Q16). Each keeps its place and hidden
  * flag, and its snapshots become the states before its new landings. Clock entries chain their spans from `end`, the
  * re-rolled turn's end, clamped at the opening (Q14); one that comes out at the same minute lands nothing. A repeat
- * that cannot land leaves the count, and an entry with none left leaves the list. Null when the player left.
+ * that cannot land leaves the count, and an entry with none left leaves the list. A queued Skill goes on waiting. Null
+ * when the player left.
  */
 export async function relandEntries<S>(
   list: ActionList<S>, end: number, steps: ListRelanding<S>, calendar?: WorldCalendar,
@@ -476,6 +571,10 @@ export async function relandEntries<S>(
   const next: ListedAction<S>[] = [];
   let now = end;
   for (const entry of list) {
+    if (isWaiting(entry)) {
+      next.push(entry);
+      continue;
+    }
     if (entry.facts.kind === 'clock') {
       const from = now;
       const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
@@ -504,6 +603,18 @@ export async function relandEntries<S>(
 /** An item with its quantity, as a line shows it. */
 const countedLabel = (quantity: number, name: string): string =>
   (quantity > 1 ? i18n.t(($) => $.game.actionList.counted, { quantity, name }) : name);
+
+/** A queued Skill's line on screen, with what it came to once sent. */
+function useLine({ skill, targets: [target], outcome }: SkillFacts): string {
+  const name = !target ? skill.name
+    : i18n.t(($) => $.game.actionList.skill.onTarget, { skill: skill.name, target: target.owner.kind === 'you' ? i18n.t(($) => $.game.actionList.skill.yourself) : target.name });
+  switch (outcome) {
+    case undefined: return i18n.t(($) => $.game.actionList.skill.waiting, { skill: name });
+    case 'hit': return i18n.t(($) => $.game.actionList.skill.hit, { skill: name });
+    case 'miss': return i18n.t(($) => $.game.actionList.skill.missed, { skill: name });
+    case 'unused': return i18n.t(($) => $.game.actionList.skill.unused, { skill: name });
+  }
+}
 
 /** The entry's line on screen, written from its facts. A repeat adds ×N. */
 export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string {
@@ -547,6 +658,7 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
         const span = formatSpan(facts.to - facts.from);
         return facts.to >= facts.from ? i18n.t(($) => $.game.actionList.waited, { span }) : i18n.t(($) => $.game.actionList.setBack, { span });
       }
+      case 'skill': return useLine(facts);
     }
   })();
   return entry.count > 1 ? i18n.t(($) => $.game.actionList.repeated, { line: text, times: entry.count }) : text;

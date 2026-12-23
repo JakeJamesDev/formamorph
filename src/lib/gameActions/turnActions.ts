@@ -4,7 +4,7 @@ import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import type { RunControl } from './runControl';
-import { type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
+import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
 import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationBudgetOf, presentEntitiesOf, turnReadsOver } from './turnReads';
 import { type OpeningRedraw, turnRerollsOver } from './turnRerollActions';
 import { type TurnStart, type TurnStartValues, frozenPlay, withPort } from './turnStart';
@@ -12,7 +12,7 @@ import type { TurnTransport } from './turnTransport';
 import { activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
 import { setTurnAttachments } from '@/lib/actionAttachments';
-import { type ActionSnapshot, clockOffsetOf, closeList, recordSent, sendsEmptyBox, tellsList, toldActions } from '@/lib/actionList';
+import { type ActionSnapshot, clockOffsetOf, closeList, isWaiting, recordSent, sendsEmptyBox, tellsList, toldActions, usedSkillsOf } from '@/lib/actionList';
 import { narrationOf } from '@/lib/aiResponse';
 import { entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneWrites } from '@/lib/chipValues/liveScene';
@@ -45,7 +45,7 @@ import { scriptsChangeChoices } from '@/lib/scriptedChoices';
 import { selectDiary } from '@/lib/semanticDiary';
 import { rollSkillOutcomes, skillHolderName } from '@/lib/skillOutcomes';
 import { entityOwner } from '@/lib/skillUse';
-import { rolledSkillStats } from '@/lib/skillPass';
+import { rolledSkillStats, usedSkillStats } from '@/lib/skillPass';
 import { type DirectorCastMember, type ParsedDirector, buildStagedPlan, classifyCast, matchCastToEntities, sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { EMPTY_REPLY, type WorldWrites } from '@/lib/statCodeExecutor';
 import type { RunTiming } from '@/lib/statCodeTiming';
@@ -54,7 +54,7 @@ import { snapshotToolExecutor } from '@/lib/tools/toolOffer';
 import { type ToolMemorySource, type ToolScriptSource, buildToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { openWorldToolTurn } from '@/lib/tools/worldToolTurn';
 import { enabledStats } from '@/lib/traitEffects';
-import { collectCharacterDiary, parseTurnContent, recentParticipants } from '@/lib/turnDigest';
+import { collectCharacterDiary, parseTurnContent, recentParticipants, survivingTurnIds } from '@/lib/turnDigest';
 import { MESSAGES_PER_PAGE, placeSnapshot, snapshotPageIndex } from '@/lib/turnHistory';
 import { type TurnCommitContext, computeTurnCommit, entityMovesOf } from '@/lib/turnPipeline/computeTurnCommit';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
@@ -179,6 +179,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   const readsFrom = (state: PlayState, over: PlayContext) => playReadsFrom(state, over, run);
   // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
   const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  // The game's reads over the store as it stands when called.
+  const liveReads = turnReadsOver(deps.reads);
   const logSystem = (line: string) => logTo(playStore, line, 'system', playStore.get('gameTime'));
 
   /** The send's start: the store, the play inputs and the settings, with reads and a landing bound to them. */
@@ -214,11 +216,112 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   };
 
   /**
-   * Runs one turn: plans it, executes the plan through the Turn Pipeline, and applies what it produced. The
-   * pipeline owns the turn's control flow; the `advance` derivations below feed it and the Turn Commit receives it.
+   * Opens the turn a send starts, over the store as `state` holds it: its record and controller, the last turn's
+   * leftovers cleared, and the box and list taken in. `box` is what a turn that never lands gives back.
    */
+  const openTurn = (state: PlayState, action: string, box: { text: string; images: ImageAttachment[] } | null, keepsAttachments: boolean, hides?: Readonly<EntityHides>) => {
+    // One AbortController for the whole turn, so Stop aborts every sub-request — not just the active one.
+    const controller = new AbortController();
+    run.abortController.current = controller;
+    // The turn's runs read this record until its landing ends or it is discarded.
+    const turn = startRunningTurn('live');
+    run.runningTurn.current = turn;
+    playStore.set('isWaitingForAI', true);
+    // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
+    // committed narration, never the stale last-turn text (which would otherwise animate all at once
+    // during setup, most visibly on regenerate). The live reasoning is cleared for the same reason: the
+    // last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
+    // committed turn keeps its own instance in its saved message.
+    viewStore.set('isRevealingNarration', false);
+    run.turnReasoning.current = { text: "", ms: 0 };
+    setLiveReasoning({ text: "", ms: 0, active: false });
+    // A new turn end to land: its action row stays closed and its choices wait until then.
+    run.turnSeq.current++;
+    run.landing.current = null;
+    run.choicesHeld.current = true;
+    run.heldChoices.current = null;
+    run.choicesScripted.current = false;
+    viewStore.set('narrationSettled', false);
+    // Drain last turn's stat-bar colors and fade any lingering delta text now (they clear during the AI
+    // wait), so this turn's changes animate onto clean bars.
+    port.drainStatDeltas();
+    playStore.set('beforeBoxShare', NO_BOX_SHARE);
+    // This turn's entity deltas count from here, before a queued Skill or the before box moves anything.
+    playStore.set('entityStatBaseline', playStore.get('entityStats'));
+    // Clear the box now (the action is captured in `action`), so anything the player types
+    // after choices unlock the box isn't wiped when the turn finishes.
+    viewStore.set('playerInput', "");
+    playStore.set('choices', []);
+    viewStore.set('choicesReady', false);
+    viewStore.set('suggestedLocation', null);
+    run.entityOffer.current = NO_ENTITY_OFFER;
+    playStore.set('earlyGo', NO_EARLY_GO);
+    // Stamp a stable id for this turn, written into its assistant JSON (powers the digest apply-guard).
+    const turnId = randomUUID();
+    run.currentTurnId.current = turnId;
+    run.tellTurn.current = turnId;
+    // In one render with the new id, so no earlier reply's images ever show on this turn.
+    viewStore.set('liveTurnId', turnId);
+    viewStore.set('liveShows', NO_SHOWS);
+    // The attachments leave the action box with the text. A regenerate leaves the box alone.
+    if (!keepsAttachments) viewStore.set('pendingAttachments', []);
+    run.unlandedList.current = { turnId, list: state.actionList, sent: state.sentActions, box, hides };
+    run.redoTurn.current = turnId;
+    playStore.set('actionList', (list) => closeList(list).live);
+    // This turn hasn't entered history yet; an abort before the user message is added (the up-front
+    // location request) must not be mistaken for "narration came through" (see abortGeneration).
+    run.userTurnAdded.current = false;
+    // Start a new turn in the AI-context history (cap to the last 50 turns).
+    run.pendingDictionaryDebug.current = null;
+    viewStore.set('debugTurns', (prev) => [...prev, { action, requests: [], turnId }].slice(-50));
+    return { controller, turn, turnId };
+  };
+
+  type OpenedTurn = ReturnType<typeof openTurn>;
+  /** What the send hands the turn it runs. `opened` and `queued` are set when queued Skills landed first. */
+  interface SentTurn {
+    box: { text: string; images: ImageAttachment[] } | null;
+    stateAtSend: () => GameState;
+    opened?: OpenedTurn;
+    queued?: LandedQueue<ActionSnapshot> & { before: ActionSnapshot };
+  }
+
+  /** Closes a turn that landed, failed or was stopped. */
+  const closeTurn = (controller: AbortController, turn: RunningTurn) => {
+    // A turn that neither landed nor was stopped puts nothing back.
+    endTurn(turn, 'dropped');
+    if (run.landingController.current === controller) run.landingController.current = null;
+    // A turn the player stopped or loaded over ends late, and a newer turn can hold these by then.
+    if (run.abortController.current === null || run.abortController.current === controller) {
+      playStore.set('effectTime', null);
+      playStore.set('isWaitingForAI', false);
+      viewStore.set('isRevealingNarration', false);
+      // A turn that ended without landing (stopped, failed) still opens its row and lets choices through.
+      viewStore.set('narrationSettled', true);
+      transport.releaseChoices();
+      viewStore.set('aiRequestType', null);
+    }
+    // Release the turn's controller (unless a newer turn already replaced it).
+    if (run.abortController.current === controller) {
+      run.abortController.current = null;
+      run.tellTurn.current = null;
+      viewStore.set('liveTurnId', undefined);
+      viewStore.set('liveShows', NO_SHOWS);
+    }
+    if (!playStore.get('isWaitingForAI') && !run.abortController.current) family.cleanupBetweenTurns();
+  };
+
+  /** Lands the queued Skills of the turn `opened`, over the store as `state` holds it. Null when the turn was stopped. */
+  const landQueue = ({ controller, turn, turnId }: OpenedTurn, { actionList, fullMessageHistory, playthroughSeed }: PlayState) => {
+    const number = closedTurns(fullMessageHistory) + 1;
+    turn.reads.turn = { action: '', number, id: turnId, ...EMPTY_REPLY };
+    const presentNow = () => liveReads.liveScene(readsFrom(target.state(), play).location(), null).presentIds;
+    return family.landQueuedSkills(turn, actionList, { seed: playthroughSeed ?? '', turn: number }, presentNow, controller.signal);
+  };
+
+  /** Sends a turn: shows whom the action names, lands the queued Skills, then runs the turn over the state they left (R11). */
   const sendNow = async (action: string, options: SendOptions = {}): Promise<void> => {
-    const { writtenNarration, attachments, resentAttachments, regenerate = false, script, hidesBefore } = options;
+    const { writtenNarration, attachments, resentAttachments, script, hidesBefore } = options;
     // A named entity is shown first, and the turn is sent again over the Hides that shows it.
     const atNamed = playStore.snapshot();
     const namedReads = readsFrom(atNamed, play);
@@ -232,13 +335,48 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     }
     viewStore.set('userPage', null); // taking an action resumes following, so the player sees their new turn land
     port.dismissCommandPreview(); // a real turn supersedes any command preview
+    // A state kept for a restore holds the Hides from before the action's names ended some.
+    const stateAtSend = () => (hidesBefore ? withStateHides(port.saveGameState(), hidesBefore) : port.saveGameState());
+    const recordOpening = () => {
+      const before = openingBeforeOf(stateAtSend(), playStore.get('personaRef') ?? null);
+      playStore.set('openingRecord', (record) => ({ ...record, before }));
+    };
+    // A written page one was never the player's text, and a scripted turn's action is canned.
+    const box = !writtenNarration?.trim() && !script ? { text: action, images: resentAttachments ?? attachments ?? [] } : null;
+    // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
+    const atSend = playStore.snapshot();
+    if (atSend.fullMessageHistory.length === 0) recordOpening();
+    if (!atSend.actionList.some(isWaiting)) return runSent(action, options, { box, stateAtSend });
+    const before = { state: stateAtSend(), persona: atSend.personaRef ?? null };
+    const opened = openTurn(atSend, action, box, !!resentAttachments, hidesBefore);
+    const playStop = playSignal();
+    try {
+      const landed = await landQueue(opened, atSend);
+      if (landed) await runSent(action, options, { box, stateAtSend, opened, queued: { ...landed, before } });
+    } catch (error) {
+      if (!playStop.aborted) {
+        transport.reportTurnFailure(classifyTurnError(error), error, false, !atSend.isGameStarted, () => discardUnpaired(opened.turn, atSend.fullMessageHistory));
+      }
+    } finally {
+      // Closing twice changes nothing: a turn that ran closed itself.
+      closeTurn(opened.controller, opened.turn);
+    }
+  };
+
+  /**
+   * Runs one turn: plans it, executes the plan through the Turn Pipeline, and applies what it produced. The
+   * pipeline owns the turn's control flow; the `advance` derivations below feed it and the Turn Commit receives it.
+   */
+  const runSent = async (action: string, options: SendOptions, { box, stateAtSend, opened, queued }: SentTurn): Promise<void> => {
+    const { writtenNarration, attachments, resentAttachments, regenerate = false, script, hidesBefore } = options;
     // Every build of the turn reads the store, the play inputs and the settings as the send found them.
     const start = startTurn();
     const { state: sentStore, turnReads, landing } = start;
     const startReads = readsFrom(sentStore, start.play);
+    const actionList = queued?.list ?? sentStore.actionList;
     const {
-      actionList, discoveredEntities, fullMessageHistory, gameTime, isGameStarted, metEntities, personaRef,
-      playerNotes, sentActions, startHour, strangerAliases, suppressedCharacterNames,
+      discoveredEntities, fullMessageHistory, gameTime, isGameStarted, metEntities, personaRef,
+      playerNotes, startHour, strangerAliases, suppressedCharacterNames,
     } = sentStore;
     const { settings, aiSnapshot, declinedWorldPrompts } = start.reads;
     const {
@@ -301,13 +439,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const addMessageToHistory = (role: ChatRole, content: string) => playStore.set('fullMessageHistory', (prev) => [...prev, { role, content }]);
     // A written page one that stands after a later failure is snapshot once the turn's resets are down.
     let pageOneSnapshot = false;
-    // A state kept for a restore holds the Hides from before the action's names ended some.
-    const stateAtSend = () => (hidesBefore ? withStateHides(port.saveGameState(), hidesBefore) : port.saveGameState());
-    // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
-    if (fullMessageHistory.length === 0) {
-      const before = openingBeforeOf(stateAtSend(), personaRef ?? null);
-      playStore.set('openingRecord', (record) => ({ ...record, before }));
-    }
     // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
     const sentState: ActionSnapshot | undefined =
       actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined;
@@ -346,33 +477,18 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       run.openingAction.current = plan.writtenNarration === null ? action : "";
     }
 
-    // One AbortController for the whole turn, so Stop aborts every sub-request — not just the active one.
-    const controller = new AbortController();
-    run.abortController.current = controller;
+    const { controller, turn, turnId } = opened ?? openTurn(sentStore, effectiveAction, box, !!resentAttachments, hidesBefore);
     const { signal } = controller;
     const playStop = playSignal();
-    // The turn's runs read this record until its landing ends or it is discarded.
     const sentOptions = playStore.get('worldOptionValues');
-    const turn = startRunningTurn('live', { options: { over: sentOptions, sent: sentOptions } });
-    run.runningTurn.current = turn;
+    turn.reads.options = { over: sentOptions, sent: sentOptions };
     /** Drops the failed turn's unpaired user message, with the choices of the history it was sent from. */
-    const discardSent = () => discardUnpaired(turn, fullMessageHistory);
-    playStore.set('isWaitingForAI', true);
-    // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
-    // committed narration, never the stale last-turn text (which would otherwise animate all at once
-    // during setup, most visibly on regenerate). The live reasoning is cleared for the same reason: the
-    // last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
-    // committed turn keeps its own instance in its saved message.
-    viewStore.set('isRevealingNarration', false);
-    run.turnReasoning.current = { text: "", ms: 0 };
-    setLiveReasoning({ text: "", ms: 0, active: false });
-    // A new turn end to land: its action row stays closed and its choices wait until then.
-    run.turnSeq.current++;
-    run.landing.current = null;
-    run.choicesHeld.current = true;
-    run.heldChoices.current = null;
+    const discardSent = () => {
+      // A partial reply keeps its page, which says what the queued Skills came to, so what they did stays too.
+      if (queued && survivingTurnIds(playStore.get('fullMessageHistory')).has(turnId)) family.endTurn(turn, 'kept');
+      discardUnpaired(turn, fullMessageHistory);
+    };
     run.choicesScripted.current = worldScriptsChangeChoices && planHasPass(plan, "choices");
-    viewStore.set('narrationSettled', false);
 
     // What the turn's own derivations carry between passes. The pipeline's material holds everything the
     // requests render from; these are the view-side reads that outlive a single pass.
@@ -428,50 +544,19 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       transport.reportTurnFailure(classifyTurnError(error), error, false, isOpeningTurn, discardSent);
 
     try {
-      // Drain last turn's stat-bar colors and fade any lingering delta text now (they clear during the AI
-      // wait), so this turn's changes animate onto clean bars.
-      port.drainStatDeltas();
-      // This turn's entity deltas count from here, before the before box moves anything.
-      playStore.set('entityStatBaseline', playStore.get('entityStats'));
-      // Clear the box now (the action is captured in `action`), so anything the player types
-      // after choices unlock the box isn't wiped when the turn finishes.
-      viewStore.set('playerInput', "");
-      playStore.set('choices', []);
-      viewStore.set('choicesReady', false);
-      viewStore.set('suggestedLocation', null);
-      run.entityOffer.current = NO_ENTITY_OFFER;
-      playStore.set('earlyGo', NO_EARLY_GO);
-      // Stamp a stable id for this turn, written into its assistant JSON (powers the digest apply-guard).
-      run.currentTurnId.current = randomUUID();
-      // The attachments leave the action box with the text, and the turn keeps the ones it may carry.
-      // A regenerate keeps its turn's attachments and leaves the box alone.
-      const turnId = run.currentTurnId.current;
-      run.tellTurn.current = turnId;
-      // In one render with the new id, so no earlier reply's images ever show on this turn.
-      viewStore.set('liveTurnId', turnId);
-      viewStore.set('liveShows', NO_SHOWS);
+      // The turn keeps the attachments it may carry; a regenerate keeps its turn's own.
       const carried = resentAttachments ?? plan.attachments;
       playStore.set('actionAttachments', (prev) => setTurnAttachments(prev, turnId, carried));
-      if (!resentAttachments) viewStore.set('pendingAttachments', []);
-      // A written page one was never the player's text, and a scripted turn's action is canned.
-      const box = plan.writtenNarration === null && !script ? { text: action, images: resentAttachments ?? attachments ?? [] } : null;
-      run.unlandedList.current = { turnId, list: actionList, sent: sentActions, box, hides: hidesBefore };
-      run.redoTurn.current = turnId;
-      playStore.set('actionList', (list) => closeList(list).live);
-      playStore.set('sentActions', (map) => recordSent(map, turnId, actionList, tellsActionList && !script, sentState));
-      // This turn hasn't entered history yet; an abort before the user message is added (the up-front
-      // location request) must not be mistaken for "narration came through" (see abortGeneration).
-      run.userTurnAdded.current = false;
-      // Start a new turn in the AI-context history (cap to the last 50 turns).
-      run.pendingDictionaryDebug.current = null;
-      viewStore.set('debugTurns', (prev) => [...prev, { action: effectiveAction, requests: [], turnId: run.currentTurnId.current }].slice(-50));
+      playStore.set('sentActions', (map) => recordSent(map, turnId, actionList, tellsActionList && !script, sentState, queued));
+      if (opened) {
+        viewStore.set('debugTurns', (prev) => prev.map((one) => (one.turnId === turnId ? { ...one, action: effectiveAction } : one)));
+      }
       // Open this turn in the Turn Pipeline parity recording (inert unless the harness armed it).
       recordParityTurn(effectiveAction, run.currentTurnId.current);
 
       // The before-the-AI box, on the turn's starting state: no asks and no regen yet, and the clock still
       // reading turn start. Its writes reach live state at once and ride into every prompt below through
       // `codeView`, which React has not re-rendered for.
-      playStore.set('beforeBoxShare', NO_BOX_SHARE);
       const ownRuns = landing.ownRuns(turn);
       // The At Game Start scripts shape the opening of a playthrough that recorded its setup, ahead of the before box.
       const turnRead = { action: scriptActionFor(planInput), number: closedTurns(fullMessageHistory) + 1, id: turnId, ...EMPTY_REPLY };
@@ -567,7 +652,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         if (plan.writtenNarration !== null) return {};
         const roll = { seed: sentStore.playthroughSeed ?? '', turn: turnRead.number };
         return {
-          skillOutcomes: rollSkillOutcomes(readsLive().skillPlay(scene.presentIds, codeView?.elapsed), roll, scene),
+          skillOutcomes: rollSkillOutcomes(readsLive().skillPlay(scene.presentIds, codeView?.elapsed), roll, scene, queued?.uses),
           skillScene: {
             ...(turnLocation && { locationId: turnLocation.id }), present: scene.presentIds.map((id) => ({ id, name: skillHolderName(entityOwner(id), scene) })),
           },
@@ -878,8 +963,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
                 return { statRequest: narrowed, statCtx: turnReads.contextValues(statPlace, statBox, narrowed) };
               },
               statItemNames: statItemNames(turnLocation),
-              // With no pass to find the uses, the game changes nothing itself.
-              ...(planHasPass(plan, "skillUses") && { skillStats: rolledSkillStats(material.skillOutcomes, gameData.effects ?? []) }),
+              // With no pass to find the story's uses, the game changes nothing for them itself.
+              skillStats: [
+                ...usedSkillStats(usedSkillsOf(actionList), start.inputs.playWorld, turnReads.liveScene(turnLocation, statBox)),
+                ...(planHasPass(plan, "skillUses") ? rolledSkillStats(material.skillOutcomes, gameData.effects ?? []) : []),
+              ],
             };
           }
           return;
@@ -1059,6 +1147,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         entityMove: { start: moveStart, from: moveFrom, applied: turnJoin ?? moveStart },
         prose: turnProse,
         told,
+        ...(queued && { queuedMoves: queued.moves }),
         action: effectiveAction,
         onCallWorld,
         start: sentStore,
@@ -1075,27 +1164,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       // throwing — context assembly, the read-aloud pass, or applying the commit.
       if (!playStop.aborted) reportFailure(error);
     } finally {
-      // A turn that neither landed nor was stopped puts nothing back.
-      endTurn(turn, 'dropped');
-      if (run.landingController.current === controller) run.landingController.current = null;
-      // A turn the player stopped or loaded over ends late, and a newer turn can hold these by then.
-      if (run.abortController.current === null || run.abortController.current === controller) {
-        playStore.set('effectTime', null);
-        playStore.set('isWaitingForAI', false);
-        viewStore.set('isRevealingNarration', false);
-        // A turn that ended without landing (stopped, failed) still opens its row and lets choices through.
-        viewStore.set('narrationSettled', true);
-        transport.releaseChoices();
-        viewStore.set('aiRequestType', null);
-      }
-      // Release the turn's controller (unless a newer turn already replaced it).
-      if (run.abortController.current === controller) {
-        run.abortController.current = null;
-        run.tellTurn.current = null;
-        viewStore.set('liveTurnId', undefined);
-        viewStore.set('liveShows', NO_SHOWS);
-      }
-      if (!playStore.get('isWaitingForAI') && !run.abortController.current) family.cleanupBetweenTurns();
+      closeTurn(controller, turn);
       if (pageOneSnapshot) snapshotTurn();
     }
   };

@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n/instance';
-import { mergingClockFrom, toggleHidden } from '@/lib/actionList';
+import { mergingClockFrom, toggleHidden, type SkillFacts } from '@/lib/actionList';
 import { hasEntityOffer, moveWithPlayer, NO_ENTITY_OFFER } from '@/lib/entityFollowing';
 import * as followerBook from '@/lib/followerBook';
 import { clampClockEdit, sameStoryMinute, storyMinute } from '@/lib/gameClock';
@@ -30,11 +30,15 @@ export interface ClockPanelActions {
   dismissSuggestedLocation: () => void;
   undoNewestAction: () => void;
   toggleActionHidden: (id: string) => void;
+  queueSkill: (facts: SkillFacts) => void;
+  /** Takes the queued Skill `id` out of the Action List. */
+  cancelSkill: (id: string) => void;
 }
 
 export const CLOCK_PANEL_SHAPE: FamilyShape<ClockPanelActions> = {
   onSetClock: true, onToggleTrait: true, onChangeWorldOption: true, onPersonaChange: true, onDismissTraitCascade: true,
   goToSuggestedLocation: true, dismissSuggestedLocation: true, undoNewestAction: true, toggleActionHidden: true,
+  queueSkill: true, cancelSkill: true,
 };
 
 /** The effects the family needs outside the stores. */
@@ -131,6 +135,8 @@ export const clockPanelOver = (deps: ClockPanelDeps): ClockPanelActions => {
     dismissSuggestedLocation: dismissOffer,
     undoNewestAction: () => { runner()?.undo(); },
     toggleActionHidden: (id) => playStore.set('actionList', (list) => toggleHidden(list, id)),
+    queueSkill: (facts) => { runner()?.queue(facts); },
+    cancelSkill: (id) => { runner()?.cancel(id); },
   };
 };
 

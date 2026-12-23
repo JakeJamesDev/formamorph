@@ -151,9 +151,9 @@ export const rolledSkillStats = (table: SkillOutcomeTable | undefined, effects: 
   (table ?? []).flatMap(({ name: holder, rows }) => rows.flatMap(({ name, skill, outcome }) => (
     outcome.kind === 'rolled' ? [{ holder, skill: name, ...skillStatIds(skill, effects) }] : [])));
 
-/** The Skills a saved turn's story used, with the stats each changes: what a stat re-roll's line names. */
+/** Skills a turn used, with the stats each changes: what the stat request's line names. */
 export const usedSkillStats = (
-  uses: readonly TurnSkillUse[], world: { skills?: readonly Skill[]; effects?: readonly Effect[] }, names: SkillNames,
+  uses: readonly Pick<TurnSkillUse, 'user' | 'skillId'>[], world: { skills?: readonly Skill[]; effects?: readonly Effect[] }, names: SkillNames,
 ): SkillStats[] => uses.flatMap(({ user, skillId }) => {
   const skill = world.skills?.find(({ id }) => id === skillId);
   return skill ? [{ holder: skillHolderName(user, names), skill: names.resolve(skill.name).trim(), ...skillStatIds(skill, world.effects ?? []) }] : [];

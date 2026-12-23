@@ -399,6 +399,19 @@ Type that you use a Skill, such as "I cast Heal on Mara". Other entities can use
 - 🚫 A Skill that can't be used changes nothing, even when the story says it worked. The log says why.
 - One entity can use the same Skill once per turn.
 
+### Use a Skill from the Skills tab
+<!-- keywords: use button, cancel a skill, pick a target, skill waits, waits for send, queue a skill, skills tab in play -->
+
+1. In play, open the **Skills** tab and select **Use** next to one of your Skills.
+2. If the Skill reaches one entity, pick it. You can pick yourself.
+3. The Skill waits, and **Use** becomes **Cancel**. **Since Last Turn**, above the action box, lists it too.
+4. Send your action. The Skill pays its cost and makes its changes, then the AI writes what happened.
+
+- 🎯 You see a hit or a miss only after you send.
+- 💧 The cost of a waiting Skill counts at once, so you can't spend the same points twice.
+- 🚫 If you can't use the Skill anymore when you send, it costs nothing. The **Logs** tab says why.
+- 🔁 Regenerating the turn makes the Skill wait again, with the same outcome if nothing else changed. On page one, it clears your waiting Skills.
+
 ## The Entity Dialog
 <!-- keywords: npc profile, character sheet, portrait, bio, unknown name, who is this, click a name, cast details -->
 <!-- route: entity -->
