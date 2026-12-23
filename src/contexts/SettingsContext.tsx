@@ -213,10 +213,12 @@ const memoryLimitCodec = clampedIntCodec(clampMemoryLimit);
 const diaryEntryLimitCodec = clampedIntCodec(clampDiaryEntryLimit);
 const shareCodec = { parse: (raw: string): number => clampShare(floatCodec.parse(raw)), serialize: floatCodec.serialize };
 const storedOn = (...keys: string[]) => keys.every((key) => localStorage.getItem(`${APP_ID}_${key}`) === 'true');
+/** Whether Semantic Memory was stored as on and working. */
+const hadRankedMemories = () => storedOn('semanticMemory', 'memoryDigests');
 /** The memory settings an install starts with, from the older Semantic Memory and Memory Cap. Semantic Memory also needed
  *  Memory Summaries, and without both the cap did nothing, so the defaults apply. A working cap of 0 was no cap. */
 function memorySettingsFromOlder(): { limited: boolean; limit: number; priority: number } {
-  const ranked = storedOn('semanticMemory', 'memoryDigests');
+  const ranked = hadRankedMemories();
   const cap = parseInt(localStorage.getItem(`${APP_ID}_semanticBandCap`) ?? '');
   const storedCap = Number.isNaN(cap) ? DEFAULT_MEMORY_LIMIT : cap;
   if (!ranked) return { limited: DEFAULT_LIMIT_MEMORIES, limit: DEFAULT_MEMORY_LIMIT, priority: DEFAULT_MEMORY_PRIORITY };
@@ -365,12 +367,22 @@ function migrateDisabledPrompts() {
   }
 }
 
+/** Turns Limit Memories on once for an install that stored 3.12.0's default of off. Where Semantic Memory worked,
+ *  3.12.0 took the limit from Memory Cap instead, so an off there is the player's choice. */
+function migrateLimitMemoriesDefault() {
+  const MARK = `${APP_ID}_limitMemoriesDefaultMigrated`;
+  if (localStorage.getItem(MARK)) return;
+  if (!hadRankedMemories()) localStorage.removeItem(`${APP_ID}_limitMemories`); // re-seeds to the default
+  localStorage.setItem(MARK, '1');
+}
+
 function useProvideSettings() {
   const migrated = useRef(false);
   if (!migrated.current) {
     migrateDisabledPrompts(); // runs before the prompt/flag state below seeds from localStorage
     migratePromptTuning(); // folds legacy global tuning onto user presets before presetStore seeds
     migrateEngineToPreset(); // turns the desktop engine checkbox into a preset selection, before the store seeds
+    migrateLimitMemoriesDefault(); // runs before limitMemories seeds
     migrated.current = true;
   }
 

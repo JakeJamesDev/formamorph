@@ -220,7 +220,7 @@ describe('Limit Memories and Memory Priority', () => {
   });
 
   it('keep every memory that fits while Limit Memories is off, whatever number it has', async () => {
-    store({ limitMemories: 'false', memoryLimit: '5' });
+    store({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1', memoryLimit: '5' });
     expect(await play({ indexed: false })).toMatchObject({ memories: OLDER });
   });
 

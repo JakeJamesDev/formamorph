@@ -46,7 +46,7 @@ Numbers are this effort's own. Replaced rulings are left out: Q4's first form, Q
 | Q6 | When memories fill the context, a recalled scene replaces the memories that would go first, up to a quarter of the space. |
 | Q7 | Limit Memories is on for a new player, at 12. Changed 2026-12-22, after 3.12.0 shipped it off: the selector that kept the count down is gone, so no limit sent every memory that fit. |
 | Q9 | A disabled setting gives its reason in its description line. |
-| Q10 | Existing players keep what works today. A stored setting that does nothing today becomes off. Since the Q7 change, an update from 3.11.1 or older with Semantic Memory off gets the default limit. |
+| Q10 | Existing players keep what works today. A stored setting that does nothing today becomes off. Since the Q7 change, an update from 3.11.1 or older with Semantic Memory off gets the default limit. An install that stored 3.12.0's off turns on once, except where Semantic Memory worked before, because there an off came from the player. |
 | Q13 | No probe. Same release as LEAF if ready. |
 | Q14 | The rewrite of a discovered character's description follows Q4's rule. |
 | Q15 | Download progress and Retry show only in the row the player used, in place of its description line. |

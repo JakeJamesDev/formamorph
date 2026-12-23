@@ -360,7 +360,7 @@ describe('Output section', () => {
     });
 
     it('move in steps of 10% without a limit', async () => {
-      install({ limitMemories: 'false' });
+      install({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1' });
       const user = userEvent.setup();
       mount('output');
       slider().focus();
@@ -373,7 +373,7 @@ describe('Output section', () => {
       ['Memory Summaries is off', { memoryDigests: false }, 'Needs “Memory Summaries”'],
       ['the limit is 3', { limitMemories: true, memoryLimit: 3 }, 'A limit of 3 sends only the opening and the newest two'],
     ])('disable Memory Priority with the reason while %s, and keep its share', (_, overrides, reason) => {
-      install({ limitMemories: 'false', memoryPriority: '0.5' });
+      install({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1', memoryPriority: '0.5' });
       const view = mount('output', overrides);
       expect(slider()).toHaveAttribute('data-disabled');
       expect(reasonShown(slider()).getByText(reason)).toBeInTheDocument();
@@ -415,13 +415,35 @@ describe('Output section', () => {
       ['Memory Summaries off', { ...RANKED, memoryDigests: 'false', semanticBandCap: '20' }, 'true', '12', '0'],
       ['only the stored cap', { semanticBandCap: '20' }, 'true', '12', '0'],
       ['nothing stored', {}, 'true', '12', '0'],
-      ['no limit from 3.12.0', { limitMemories: 'false', memoryLimit: '12', memoryPriority: '0' }, 'false', '12', '0'],
+      ["3.12.0's default of no limit", { memoryDigests: 'true', limitMemories: 'false', memoryLimit: '12', memoryPriority: '0' }, 'true', '12', '0'],
+      ["3.12.0's no limit and another number", { limitMemories: 'false', memoryLimit: '30', memoryPriority: '0.2' }, 'true', '30', '0.2'],
+      ['no limit from an older cap of 0', { ...RANKED, semanticBandCap: '0', limitMemories: 'false', memoryLimit: '12', memoryPriority: '1' }, 'false', '12', '1'],
       // The player's own choices in the new keys come before the older keys.
       ['new keys beside the older ones', { ...RANKED, limitMemories: 'false', memoryLimit: '30', memoryPriority: '0.2' }, 'false', '30', '0.2'],
     ])('start an install with %s: %o at limit %s, %s, share %s', (_, old, limited, number, share) => {
       install(old);
       mount('output');
       expect([stored('limitMemories'), stored('memoryLimit'), stored('memoryPriority')]).toEqual([limited, number, share]);
+    });
+
+    it('keep no limit that the player chose after the one-time change', async () => {
+      install({ memoryDigests: 'true', limitMemories: 'false', memoryLimit: '12', memoryPriority: '0' });
+      const user = userEvent.setup();
+      const view = mount('output');
+      expect(limit()).toBeChecked();
+      await user.click(limit());
+      view.unmount();
+      mount('output');
+      expect(limit()).not.toBeChecked();
+    });
+
+    it('keep no limit that the player of a new install chose', async () => {
+      const user = userEvent.setup();
+      const view = mount('output');
+      await user.click(limit());
+      view.unmount();
+      mount('output');
+      expect(limit()).not.toBeChecked();
     });
 
     it('show 12 when an install with a cap that did nothing starts', () => {
