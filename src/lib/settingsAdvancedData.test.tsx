@@ -25,7 +25,7 @@ describe('settingsUseAdvancedValues', () => {
     ['memory summaries off', { memoryDigests: false }],
     ['no memory limit', { limitMemories: false }],
     ['a different memory limit', { memoryLimit: 20 }],
-    ['relevant memories', { memoryPriority: 0.5 }],
+    ['another share of relevant memories', { memoryPriority: 0 }],
     ['scene recall on', { sceneRecall: true }],
     ['time in memory on', { timeContext: true }],
     ['the measured clock on', { aiClock: true }],

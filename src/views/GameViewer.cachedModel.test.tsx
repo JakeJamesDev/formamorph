@@ -110,7 +110,7 @@ beforeEach(async () => {
   device.vectorOf = (text) => Float32Array.from(CLOSE.has(text) ? [1, 0] : [0, 1]);
   storeSettings({
     endpointUrl: ENDPOINT, modelName: MODEL, thinkingMode: 'off', memoryDigests: 'true', toolsEnabled: 'true',
-    semanticLore: 'false', reasoningSupport: endpointTakesTools(true), promptPresets: presetWithRecall(true),
+    semanticLore: 'false', memoryPriority: '0', reasoningSupport: endpointTakesTools(true), promptPresets: presetWithRecall(true),
   });
 });
 afterEach(async () => {

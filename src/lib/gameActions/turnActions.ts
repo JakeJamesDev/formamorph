@@ -704,6 +704,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           pinnedIds: turnReads.pinnedMemories(sentStore, plannerTurns),
           recapPrompt: recapUserPrompt,
           relevanceScores,
+          minorIds: relevanceScores && turnReads.minorMemoryIds(plannerTurns),
           memoryLimit,
           memoryPriority,
           memoryFloor: narrationVerbatimTurns,

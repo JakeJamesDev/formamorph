@@ -12,6 +12,7 @@ import { personaStatOwners, statOwnerEntities, statRequestOwners } from '@/lib/e
 import { buildStamper, hoursByPosition } from '@/lib/gameClock';
 import { planHistoryRecall, type HistoryPicks } from '@/lib/historyRecall';
 import { loreEntries, playthroughBooks } from '@/lib/loreToggles';
+import { minorMemories } from '@/lib/memoryFilter';
 import { buildRelevanceScores, EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import { activeNotes, applyMemoryOverrides } from '@/lib/memoryOverrides';
 import { agedMilestoneCandidates, memoryEligibility } from '@/lib/milestoneMemory';
@@ -247,6 +248,10 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   const pinnedMemories = (at: Pick<PlayState, 'memoryPins'>, turns: ReturnType<typeof parseTurns>) =>
     memoryEligible(at, turns)?.pinned ?? null;
 
+  /** The passing moments, which Limit Memories leaves out first. Null without a limit, or until every memory has its vector. */
+  const minorMemoryIds = (turns: ReturnType<typeof parseTurns>) =>
+    (settingsNow().settings.limitMemories ? minorMemories(turns, book.embedVectors.current) : null);
+
   /** The history sent to the model. `liveRecall` marks the real turn's call, which records what fired. */
   const trimmedHistory = (
     at: PlayState, promptTokens = 0, action = '', relevanceScores: Map<string, number> | null = null,
@@ -300,6 +305,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
         recapPrompt: recapUserPrompt,
         nowLine,
         relevanceScores,
+        minorIds: relevanceScores && minorMemoryIds(turns),
         memoryLimit,
         memoryPriority: settings.memoryPriority,
         stickyIds: recall.stickyIds,
@@ -506,7 +512,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
 
   return {
     dictionaryAt, liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop, pinnedMemories,
-    trimmedHistory, embedQuery, embedActionVec, relevanceScores, requestStatCount, turnPrompts, turnSettings, standalonePassInput,
+    trimmedHistory, embedQuery, embedActionVec, relevanceScores, minorMemoryIds, requestStatCount, turnPrompts, turnSettings, standalonePassInput,
     statRequestFor, positionWorldAt, worldStatPromptApplies,
   };
 };

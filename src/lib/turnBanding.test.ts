@@ -464,6 +464,37 @@ describe('buildBandedHistory memory limit', () => {
   });
 });
 
+describe('buildBandedHistory passing moments', () => {
+  const base = { contextWindow: 32000, promptTokens: 0, maxTokens: 0, verbatimFloor: 1, rehydrateCap: 0, keywords: [], actionEntities: [], recapPrompt: 'Recap.' };
+  const turns = Array.from({ length: 9 }, (_, i) => bandTurn(i + 1));
+  const relevanceScores = new Map(turns.map((t, i) => [t.turnId!, 1 - i / 10]));
+  const minorIds = new Set(['t1', 't2', 't3', 't5', 't8']);
+  const limited = { ...base, turns, memoryLimit: 100, memoryPriority: 0.5, relevanceScores, minorIds };
+
+  it('leave below the limit, and the opening, the newest two and the pins stay', () => {
+    const { bandTurnIds, counts } = buildBandedHistory({ ...limited, pinnedIds: new Set(['t3']) });
+    expect(bandTurnIds).toEqual(['t1', 't3', 't4', 't6', 't7', 't8']);
+    expect(counts.turnsRelevanceDropped).toBe(2);
+  });
+
+  it('give their places to other memories', () => {
+    expect(buildBandedHistory({ ...limited, memoryLimit: 5 }).bandTurnIds).toEqual(['t1', 't4', 't6', 't7', 't8']);
+  });
+
+  it.each([
+    ['no limit', { memoryLimit: null }],
+    ['all newest', { memoryPriority: 0 }],
+    ['no scores yet', { relevanceScores: null }],
+  ])('stay with %s', (_, over) => {
+    expect(buildBandedHistory({ ...limited, ...over }).bandTurnIds).toHaveLength(8);
+  });
+
+  it('leave Planning with the same memories as narration', () => {
+    const planning = buildBandedHistory({ ...limited, memoryFloor: 1, verbatimFloor: 0 });
+    expect(planning.bandTurnIds).toEqual([...buildBandedHistory(limited).bandTurnIds, 't9']);
+  });
+});
+
 describe('importanceFactors', () => {
   it('spreads by RANK, not by raw value — so a model-relative scale still orders correctly', () => {
     // Cydonia rates in a compressed band (2 vs 3), the cloud tier in a wide one (1 vs 3). Ranking

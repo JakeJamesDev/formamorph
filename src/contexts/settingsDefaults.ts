@@ -343,11 +343,12 @@ export const clampEditorAutoSaveIdle = (seconds: number) =>
   Math.min(MAX_EDITOR_AUTO_SAVE_IDLE_S, Math.max(MIN_EDITOR_AUTO_SAVE_IDLE_S, seconds));
 // Whether a request limits its memories, and to how many. The opening and the newest two always go in.
 export const DEFAULT_LIMIT_MEMORIES = true;
-export const DEFAULT_MEMORY_LIMIT = 12;
+export const DEFAULT_MEMORY_LIMIT = 100;
 export const MIN_MEMORY_LIMIT = 3;
 export const clampMemoryLimit = (count: number) => Math.max(MIN_MEMORY_LIMIT, count);
-// The share of the memories that goes to the ones most relevant to the action. 0 is all newest.
-export const DEFAULT_MEMORY_PRIORITY = 0;
+// The share of the memories that goes to the ones most relevant to the action. 0 is all newest. Above 0, the game
+// downloads the embedding model when a story opens.
+export const DEFAULT_MEMORY_PRIORITY = 0.5;
 // How many entries of its own diary a character's motivation request carries.
 export const DEFAULT_DIARY_ENTRY_LIMIT = 5;
 export const MIN_DIARY_ENTRY_LIMIT = 1;

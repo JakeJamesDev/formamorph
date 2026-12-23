@@ -7,6 +7,8 @@ import { serializeTurnContent } from '@/lib/turnDigest';
 import { embedTexts, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
 import { vectorKey } from '@/lib/memoryRelevance';
+import trained from '@/lib/memoryFilterWeights.json';
+import { decodeVector } from '@/lib/vectorBase64';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import type { ChatMessage, PlayerStat } from '@/types';
@@ -182,6 +184,7 @@ describe('the narration request without Scene Recall', () => {
 
   it('holds the opening and the newest memories in a full context', async () => {
     contextOf(FULL);
+    store({ memoryPriority: '0' });
     const { scenes, memories } = await play({ indexed: false });
     expect(scenes).toEqual([]);
     expect(memories).toEqual([1, ...OLDER.slice(1 - memories.length)]);
@@ -207,7 +210,7 @@ describe('the narration request without Scene Recall', () => {
 
 describe('Limit Memories and Memory Priority', () => {
   it('send the opening and the newest of the rest at Newest, with no model', async () => {
-    store({ limitMemories: 'true', memoryLimit: '5' });
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0' });
     expect(await play({ indexed: false })).toMatchObject({ memories: [1, ...OLDER.slice(-4)] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();
@@ -228,7 +231,7 @@ describe('Limit Memories and Memory Priority', () => {
   });
 
   it('keep every memory that fits while Limit Memories is off, whatever number it has', async () => {
-    store({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1', memoryLimit: '5' });
+    store({ limitMemories: 'false', memoryDefaultsMigrated: '1', memoryLimit: '5' });
     expect(await play({ indexed: false })).toMatchObject({ memories: OLDER });
   });
 
@@ -237,5 +240,35 @@ describe('Limit Memories and Memory Priority', () => {
     const { memories, planned } = await play();
     expect(memories).toEqual([1, TARGET, ...OLDER.slice(-3)]);
     expect(planned).toEqual([[...memories, 13, 14, 15]]);
+  });
+
+  describe('with a passing moment', () => {
+    const MINOR = 10;
+    /** The minor memory points away from the filter's weights. The others lie across them, so they tie above it. */
+    beforeEach(() => {
+      const weights = decodeVector(trained.weights);
+      vi.mocked(embedTexts).mockImplementation(async (texts) => texts.map((text) => {
+        const n = numbers.find((number) => text === digest(number));
+        if (n === MINOR) return weights.map((w) => -w);
+        const v = new Float32Array(weights.length);
+        const at = 2 * (n ?? 0);
+        const length = Math.hypot(weights[at], weights[at + 1]);
+        v[at] = weights[at + 1] / length;
+        v[at + 1] = -weights[at] / length;
+        return v;
+      }));
+    });
+
+    it('leave it out of narration and Planning at the default settings, with room to spare', async () => {
+      store({ thinkingMode: 'precall' });
+      const { memories, planned } = await play();
+      expect(memories).toEqual(OLDER.filter((n) => n !== MINOR));
+      expect(planned).toEqual([[...memories, 13, 14, 15]]);
+    });
+
+    it('send it with no limit', async () => {
+      store({ limitMemories: 'false', memoryDefaultsMigrated: '1' });
+      expect(await play()).toMatchObject({ memories: OLDER });
+    });
   });
 });

@@ -19,6 +19,7 @@ export interface PlannerBandInput {
   pinnedIds?: ReadonlySet<string> | null;
   recapPrompt: string;
   relevanceScores: Map<string, number> | null;
+  minorIds?: ReadonlySet<string> | null;
   /** Narration's memory settings. The planner applies them to the same memories. */
   memoryLimit: number | null;
   memoryPriority: number;
@@ -67,6 +68,7 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     pinnedIds: input.pinnedIds,
     recapPrompt: input.recapPrompt,
     relevanceScores: input.relevanceScores,
+    minorIds: input.minorIds,
     memoryLimit: input.memoryLimit,
     memoryPriority: input.memoryPriority,
     memoryFloor: input.memoryFloor,

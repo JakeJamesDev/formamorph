@@ -4,9 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultNarrationUserPrompt, defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
-import { DEFAULT_MEMORY_LIMIT } from '@/contexts/settingsDefaults';
 import { buildBandedHistory, historyReserve, type BandTurn } from '@/lib/turnBanding';
 import type { Pins } from './memory-frozen-selector';
+
+/** The limit that the ranked arms measured, the app's default at the time. */
+export const RANKED_LIMIT = 12;
 
 export interface Check {
   key: string; question: string; accept: string; reject?: string;
@@ -115,7 +117,7 @@ export function storyRequest(system: string, turns: BandTurn[], drop: Set<string
   const bandWithout = (out: Set<string>) => buildBandedHistory({
     turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + current.length), ...historyReserve(hosted, MAX_TOKENS),
     verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: out,
-    relevanceScores: ranking?.scores ?? null, memoryLimit: ranking ? DEFAULT_MEMORY_LIMIT : null, memoryPriority: ranking ? 1 : 0, stickyIds: ranking?.sticky ?? null,
+    relevanceScores: ranking?.scores ?? null, memoryLimit: ranking ? RANKED_LIMIT : null, memoryPriority: ranking ? 1 : 0, stickyIds: ranking?.sticky ?? null,
   });
   const out = new Set(drop);
   let band = bandWithout(out);

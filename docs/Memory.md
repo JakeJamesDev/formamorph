@@ -16,7 +16,7 @@ An AI model can only hold so much text at once. A story that runs 50 turns doesn
 | 📌 **Memories** | Everything older, compressed to a sentence each. The story writes these itself, one per turn. |
 | 🗑️ **Let Go** | Memories you forgot. The story never sends them. |
 
-**Every memory stays until you forget it.** When a long story has more memories than **Limit Memories** allows, or more than fit, unpinned ones sit out before pinned ones. **Memory Priority** sets which go first: the oldest, or the ones furthest from your action.
+**Every memory stays until you forget it.** When a long story has more memories than **Limit Memories** allows, or more than fit, unpinned ones sit out before pinned ones. Minor moments such as small talk sit out first. **Memory Priority** sets which go next: the oldest, or the ones furthest from your action.
 
 > [!NOTE]
 > Most memory settings are in Settings → **Output**, in the **Memory**, **Time**, **Lore** and **Characters** sections. Those sections show only in **Advanced** mode. Select **Advanced** next to the **Settings** title to see them.
@@ -179,7 +179,7 @@ A character acts on its diary. Change an entry, and the character acts on your v
 Being **kept** and being **sent** are different things.
 
 - *Kept* means you haven't forgotten this memory.
-- *Sent* is about one turn. **Limit Memories**, or a full context, can leave some kept memories out. **Memory Priority** sets whether the newest ones go to the AI or the ones closest to what you just did. Unpinned memories leave first, then pinned ones. The story's opening and the newest two leave last.
+- *Sent* is about one turn. **Limit Memories**, or a full context, can leave some kept memories out. Minor moments such as small talk stay out even below the limit. **Memory Priority** sets whether the newest ones go to the AI or the ones closest to what you just did. Unpinned memories leave first, then pinned ones. The story's opening and the newest two leave last.
 
 A long story keeps far more memories than any single turn sends.
 
@@ -210,8 +210,8 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | Setting | Section | Default | What It Does |
 |---|---|---|---|
 | **Memory Summaries** | Memory | On | Condenses older turns into memories. One extra request per turn. |
-| **Limit Memories** | Memory | On, 12 | Sends at most this many memories each turn, at least 3. Off sends as many as fit. A scene that **Scene Recall** sends doesn't count. Needs **Memory Summaries** on. |
-| **Memory Priority** | Memory | All newest | Splits the memories between the newest ones and the older ones closest to your action. Drag left to send more of the older ones. With a limit, each side shows its count. Without one, each side shows a percentage. The story's opening and the newest two go in first. Unless it's all newest, it runs a small model on your device, a one-time download of about 23 MB. Newer memories go in until the model is ready. Needs **Memory Summaries** on, and a limit of 4 or more if there is one. |
+| **Limit Memories** | Memory | On, 100 | Sends at most this many memories each turn, at least 3. It also leaves out minor moments such as small talk, unless **Memory Priority** is all newest. The opening, the newest two and pinned memories never count as minor. Off sends as many as fit. A scene that **Scene Recall** sends doesn't count. Needs **Memory Summaries** on. |
+| **Memory Priority** | Memory | Half newest | Splits the memories between the newest ones and the older ones closest to your action. Drag left to send more of the older ones. With a limit, each side shows its count. Without one, each side shows a percentage. The story's opening and the newest two go in first. Unless it's all newest, it runs a small model on your device, a one-time download of about 23 MB. Newer memories go in until the model is ready. Needs **Memory Summaries** on, and a limit of 4 or more if there is one. |
 | **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. It can find any kept memory, even one left out this turn. In a full context, the scene goes in and some memories stay out. Runs the same on-device model as **Memory Priority**. Needs **Memory Summaries** on. |
 | **Measured Clock** | Time | Off | Measures how much story time each turn takes. See [When Each Memory Happened](#when-each-memory-happened). |
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
@@ -222,7 +222,7 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 
 **Semantic Lore**, in the **Lore** section, uses the same on-device model as **Memory Priority**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
 
-The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). You can download it there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
+The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). **Memory Priority** uses it by default, so it downloads by itself when you first open a story. You can also download it there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
 
 ## When Each Memory Happened
 <!-- keywords: day counter, wrong time of day, starts in morning, starting hour, two days ago, flat hour, relative time, time system, stamp, evening -->

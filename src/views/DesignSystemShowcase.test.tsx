@@ -118,6 +118,9 @@ describe('settings design reference', () => {
     const user = userEvent.setup();
     renderShowcase();
 
+    // Memory Priority uses the model by default. At Newest it doesn't, so each box below is the only use.
+    screen.getByRole('slider', { name: settingsCopy().memoryPriority.label }).focus();
+    await user.keyboard('{End}');
     const status = screen.getByRole('status');
     for (const label of [settingsCopy().semanticLore.label, settingsCopy().sceneRecall.label]) {
       await user.click(screen.getByRole('checkbox', { name: label }));

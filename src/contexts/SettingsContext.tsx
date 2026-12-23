@@ -220,7 +220,7 @@ const hadRankedMemories = () => storedOn('semanticMemory', 'memoryDigests');
 function memorySettingsFromOlder(): { limited: boolean; limit: number; priority: number } {
   const ranked = hadRankedMemories();
   const cap = parseInt(localStorage.getItem(`${APP_ID}_semanticBandCap`) ?? '');
-  const storedCap = Number.isNaN(cap) ? DEFAULT_MEMORY_LIMIT : cap;
+  const storedCap = Number.isNaN(cap) ? 12 : cap; // Memory Cap's own default
   if (!ranked) return { limited: DEFAULT_LIMIT_MEMORIES, limit: DEFAULT_MEMORY_LIMIT, priority: DEFAULT_MEMORY_PRIORITY };
   const limited = storedCap > 0;
   return { limited, limit: limited ? clampMemoryLimit(storedCap) : DEFAULT_MEMORY_LIMIT, priority: 1 };
@@ -367,12 +367,18 @@ function migrateDisabledPrompts() {
   }
 }
 
-/** Turns Limit Memories on once for an install that stored 3.12.0's default of off. Where Semantic Memory worked,
- *  3.12.0 took the limit from Memory Cap instead, so an off there is the player's choice. */
-function migrateLimitMemoriesDefault() {
-  const MARK = `${APP_ID}_limitMemoriesDefaultMigrated`;
+/** Gives the current memory defaults once to an install that stored 3.12.0's: no limit, 12 and all newest. A number the
+ *  player changed stays. Where Semantic Memory worked, 3.12.0 took all three from it, so they are the player's. */
+function migrateMemoryDefaults() {
+  const MARK = `${APP_ID}_memoryDefaultsMigrated`;
   if (localStorage.getItem(MARK)) return;
-  if (!hadRankedMemories()) localStorage.removeItem(`${APP_ID}_limitMemories`); // re-seeds to the default
+  if (!hadRankedMemories()) {
+    localStorage.removeItem(`${APP_ID}_limitMemories`); // a removed key re-seeds to the default
+    if (localStorage.getItem(`${APP_ID}_memoryLimit`) === '12') {
+      localStorage.removeItem(`${APP_ID}_memoryLimit`);
+      if (Number(localStorage.getItem(`${APP_ID}_memoryPriority`)) === 0) localStorage.removeItem(`${APP_ID}_memoryPriority`);
+    }
+  }
   localStorage.setItem(MARK, '1');
 }
 
@@ -382,7 +388,7 @@ function useProvideSettings() {
     migrateDisabledPrompts(); // runs before the prompt/flag state below seeds from localStorage
     migratePromptTuning(); // folds legacy global tuning onto user presets before presetStore seeds
     migrateEngineToPreset(); // turns the desktop engine checkbox into a preset selection, before the store seeds
-    migrateLimitMemoriesDefault(); // runs before limitMemories seeds
+    migrateMemoryDefaults(); // runs before the memory settings seed
     migrated.current = true;
   }
 

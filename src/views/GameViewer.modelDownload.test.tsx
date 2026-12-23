@@ -153,10 +153,11 @@ describe('the model download that a session starts', () => {
   });
 
   it.each([
-    ['starts for Diary Priority away from Newest', { diaryPriority: '0.5' }, 1],
-    ['does not start for Diary Priority at Newest', { diaryPriority: '0' }, 0],
-    ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false' }, 0],
-    ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off' }, 0],
+    ['starts for Diary Priority away from Newest', { diaryPriority: '0.5', memoryPriority: '0' }, 1],
+    ['does not start for Diary Priority at Newest', { diaryPriority: '0', memoryPriority: '0' }, 0],
+    ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false', memoryPriority: '0' }, 0],
+    ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off', memoryPriority: '0' }, 0],
+    ['starts at the default settings, for Memory Priority', {}, 1],
     ['starts for Memory Priority away from Newest', { memoryPriority: '0.5' }, 1],
     ['does not start for Memory Priority at Newest', { memoryPriority: '0', limitMemories: 'true' }, 0],
     ['does not start for a share with no effect at a limit of 3', { memoryPriority: '1', limitMemories: 'true', memoryLimit: '3' }, 0],
@@ -172,6 +173,7 @@ describe('the model download that a session starts', () => {
 
   it('never starts with every semantic feature off', async () => {
     localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    localStorage.setItem('FORMAMORPH_memoryPriority', '0');
     await play();
     act(() => addTurn('t1'));
     await idle();

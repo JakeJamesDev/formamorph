@@ -5,7 +5,6 @@
 // Usage: npx vite-node testing/baseline/harness/memory-cost-gate.cli.ts -- --data <dir> --private <json> [--out path]
 //        [--stories 4] [--rates 0.5,0.6,0.7,0.8] [--fq 0.2]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT_MEMORY_LIMIT } from '@/contexts/settingsDefaults';
 import {
   IN_CHARS, LONG_NARRATION, OUT_CHARS, arg, buildTurn, loadWorld, markCached, mean, medianWorld, selectorChars,
   storedTurns, type Config, type Turn, type World,
@@ -29,7 +28,7 @@ const STORY_LENGTH = 3000;
 const MAX_BREAK_EVEN = 1000;
 /** The mean summary the selector's prompt lists, in tokens. */
 const SUMMARY_TOKENS = 31.5;
-const LIMIT_ON = DEFAULT_MEMORY_LIMIT;
+const LIMIT_ON = 12;
 
 type Cap = 'off' | 'on' | 'mix';
 type Arm = 'today' | 'keep';

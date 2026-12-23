@@ -35,7 +35,11 @@ const openMenuItems = async () => {
   return within(items).getAllByRole('button').map((item) => item.textContent?.trim());
 };
 
-beforeEach(() => { device.mobile = false; });
+beforeEach(() => {
+  device.mobile = false;
+  // No setting uses the on-device model, so no download adds a row to the menu.
+  localStorage.setItem('FORMAMORPH_memoryPriority', '0');
+});
 afterEach(() => {
   AuthService.token = null;
   localStorage.clear();

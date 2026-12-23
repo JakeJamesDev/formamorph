@@ -28,6 +28,8 @@ vi.mock('@/lib/embeddingCache', () => ({ getVectors: vi.fn(async () => new Map()
 const ENDPOINT = 'http://127.0.0.1:5190/v1/chat/completions';
 const MODEL = 'm';
 const NARRATOR = 'NARRATOR. <DICTIONARY>';
+/** Every text sent to be indexed. A batch can hold memories beside lore. */
+const indexed = () => vi.mocked(embedTexts).mock.calls.filter(([, role]) => role === 'document').flatMap(([texts]) => texts);
 
 const LORE: Dictionary = {
   id: 'lore', name: 'Lore', entries: [
@@ -151,10 +153,10 @@ describe('lore writes in play', () => {
     renderGameViewer(world([script('before', 'if (turn.number === 2) dictionaries.Lore.entries.Sealed.enabled = true;')]), { inGameplay: <Probe /> });
     const narration = stubEndpoint();
     await playTurn('I wait.');
-    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], 'document', expect.any(Number));
+    expect(indexed()).not.toContain(sealedText);
     await playTurn('I open the vault.');
     expect(narration[1]).toContain('SEALED-LORE');
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], 'document', expect.any(Number)));
+    await waitFor(() => expect(indexed()).toContain(sealedText));
   });
 
   it('queues an entry switched on while another drain runs, once that drain ends (Q28)', async () => {
@@ -169,12 +171,12 @@ describe('lore writes in play', () => {
     });
     renderGameViewer(world([script('before', 'if (turn.number === 2) dictionaries.Lore.entries.Sealed.enabled = true;')]), { inGameplay: <Probe /> });
     stubEndpoint();
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([beaconText], 'document', expect.any(Number)));
+    await waitFor(() => expect(indexed()).toContain(beaconText));
     await playTurn('I wait.');
     await playTurn('I open the vault.');
-    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], 'document', expect.any(Number));
+    expect(indexed()).not.toContain(sealedText);
     releaseBeacon();
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], 'document', expect.any(Number)));
+    await waitFor(() => expect(indexed()).toContain(sealedText));
   });
 
   describe('in the chat layout', () => {

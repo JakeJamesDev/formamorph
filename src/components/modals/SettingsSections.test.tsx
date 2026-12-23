@@ -184,7 +184,7 @@ describe('Output section', () => {
   it('disposes through the source when the last semantic feature turns off', async () => {
     const user = userEvent.setup();
     const embeddingModel = idleDownload();
-    mount('output', { embeddingModel, memoryDigests: true, semanticLore: true });
+    mount('output', { embeddingModel, memoryDigests: true, memoryPriority: 0, semanticLore: true });
     await user.click(screen.getByRole('checkbox', { name: 'Semantic Lore' }));
     expect(embeddingModel.dispose).toHaveBeenCalledTimes(1);
     expect(disposeEmbeddingModel).not.toHaveBeenCalled();
@@ -335,16 +335,16 @@ describe('Output section', () => {
     const install = (keys: Record<string, string>) =>
       Object.entries(keys).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
 
-    it('start at a limit of 12 and all newest, and the limit can go off', async () => {
+    it('start at a limit of 100 and half newest, and the limit can go off', async () => {
       const user = userEvent.setup();
       mount('output');
       expect(limit()).toBeChecked();
       expect(count()).toBeEnabled();
-      expect(count().value).toBe('12');
-      expect(split()).toBe('Newest 11, Most Relevant 0');
+      expect(count().value).toBe('100');
+      expect(split()).toBe('Newest 51, Most Relevant 48');
       await user.click(limit());
       expect(count()).toBeDisabled();
-      expect(split()).toBe('Newest 100%, Most Relevant 0%');
+      expect(split()).toBe('Newest 50%, Most Relevant 50%');
     });
 
     it('keep the number and the share through no limit', async () => {
@@ -360,7 +360,7 @@ describe('Output section', () => {
     });
 
     it('move in steps of 10% without a limit', async () => {
-      install({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1' });
+      install({ limitMemories: 'false', memoryDefaultsMigrated: '1', memoryPriority: '0' });
       const user = userEvent.setup();
       mount('output');
       slider().focus();
@@ -373,7 +373,7 @@ describe('Output section', () => {
       ['Memory Summaries is off', { memoryDigests: false }, 'Needs “Memory Summaries”'],
       ['the limit is 3', { limitMemories: true, memoryLimit: 3 }, 'A limit of 3 sends only the opening and the newest two'],
     ])('disable Memory Priority with the reason while %s, and keep its share', (_, overrides, reason) => {
-      install({ limitMemories: 'false', limitMemoriesDefaultMigrated: '1', memoryPriority: '0.5' });
+      install({ limitMemories: 'false', memoryDefaultsMigrated: '1', memoryPriority: '0.5' });
       const view = mount('output', overrides);
       expect(slider()).toHaveAttribute('data-disabled');
       expect(reasonShown(slider()).getByText(reason)).toBeInTheDocument();
@@ -410,12 +410,14 @@ describe('Output section', () => {
       ['another cap', { ...RANKED, semanticBandCap: '20' }, 'true', '20', '1'],
       ['a cap under the lowest limit', { ...RANKED, semanticBandCap: '1' }, 'true', '3', '1'],
       ['a cap that cannot be read', { ...RANKED, semanticBandCap: 'x' }, 'true', '12', '1'],
-      ['ranking and no cap', { ...RANKED, semanticBandCap: '0' }, 'false', '12', '1'],
-      ['Semantic Memory off', { ...RANKED, semanticMemory: 'false', semanticBandCap: '20' }, 'true', '12', '0'],
-      ['Memory Summaries off', { ...RANKED, memoryDigests: 'false', semanticBandCap: '20' }, 'true', '12', '0'],
-      ['only the stored cap', { semanticBandCap: '20' }, 'true', '12', '0'],
-      ['nothing stored', {}, 'true', '12', '0'],
-      ["3.12.0's default of no limit", { memoryDigests: 'true', limitMemories: 'false', memoryLimit: '12', memoryPriority: '0' }, 'true', '12', '0'],
+      ['ranking and no cap', { ...RANKED, semanticBandCap: '0' }, 'false', '100', '1'],
+      ['Semantic Memory off', { ...RANKED, semanticMemory: 'false', semanticBandCap: '20' }, 'true', '100', '0.5'],
+      ['Memory Summaries off', { ...RANKED, memoryDigests: 'false', semanticBandCap: '20' }, 'true', '100', '0.5'],
+      ['only the stored cap', { semanticBandCap: '20' }, 'true', '100', '0.5'],
+      ['nothing stored', {}, 'true', '100', '0.5'],
+      ["3.12.0's default of no limit", { memoryDigests: 'true', limitMemories: 'false', memoryLimit: '12', memoryPriority: '0' }, 'true', '100', '0.5'],
+      ["3.12.0's number and another share", { limitMemories: 'true', memoryLimit: '12', memoryPriority: '0.2' }, 'true', '100', '0.2'],
+      ['another number at all newest', { limitMemories: 'true', memoryLimit: '30', memoryPriority: '0' }, 'true', '30', '0'],
       ["3.12.0's no limit and another number", { limitMemories: 'false', memoryLimit: '30', memoryPriority: '0.2' }, 'true', '30', '0.2'],
       ['no limit from an older cap of 0', { ...RANKED, semanticBandCap: '0', limitMemories: 'false', memoryLimit: '12', memoryPriority: '1' }, 'false', '12', '1'],
       // The player's own choices in the new keys come before the older keys.
@@ -437,6 +439,14 @@ describe('Output section', () => {
       expect(limit()).not.toBeChecked();
     });
 
+    it('keep 12 and all newest that the player chose after the one-time change', () => {
+      mount('output').unmount();
+      install({ memoryLimit: '12', memoryPriority: '0' });
+      mount('output');
+      expect(count().value).toBe('12');
+      expect(split()).toBe('Newest 11, Most Relevant 0');
+    });
+
     it('keep no limit that the player of a new install chose', async () => {
       const user = userEvent.setup();
       const view = mount('output');
@@ -446,11 +456,11 @@ describe('Output section', () => {
       expect(limit()).not.toBeChecked();
     });
 
-    it('show 12 when an install with a cap that did nothing starts', () => {
+    it('show 100 when an install with a cap that did nothing starts', () => {
       install({ ...RANKED, semanticMemory: 'false', semanticBandCap: '20' });
       mount('output');
       expect(limit()).toBeChecked();
-      expect(count().value).toBe('12');
+      expect(count().value).toBe('100');
     });
   });
 
