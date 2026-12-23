@@ -109,7 +109,7 @@ const benchProps = (groups: FindingGroup[], over: BenchOver = {}): TestBenchProp
   aiContext: over.aiContext ?? buildAiContext(defective, buildLens(defective, EMPTY_LENS)),
   opening: { data: EMPTY_OPENING, onReroll: vi.fn(), onStartChange: vi.fn(), onOpeningChange: vi.fn(), ...over.opening },
   skills: {
-    data: EMPTY_SKILL_BENCH, onUserChange: vi.fn(), onSkillChange: vi.fn(), onTargetChange: vi.fn(), onUse: vi.fn(), onStartOver: vi.fn(),
+    data: EMPTY_SKILL_BENCH, prompts: null, onUserChange: vi.fn(), onSkillChange: vi.fn(), onTargetChange: vi.fn(), onOutcomeChange: vi.fn(), onUse: vi.fn(), onStartOver: vi.fn(),
   },
 });
 

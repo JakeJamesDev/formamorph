@@ -232,13 +232,13 @@ Each stat is a number the game tracks. A stat in the top-level `stats` is global
 ### Scripts
 <!-- keywords: scripts, beforeCode, code field, before the ai, after the ai, during ai output, at game start, when a trait switches, run order, timing -->
 
-A script is one box of code with a timing. A stat, a trait, an item and the world each hold a `scripts` list.
+A script is one box of code with a timing. A stat, a trait, an item, an Effect, a Skill and the world can each hold a `scripts` list.
 
 | Field | Req. | Type | Meaning |
 |---|---|---|---|
 | `id` | ✓ | String | Unique id |
 | `name` | | String | The script's name. Absent = the owner and timing name it |
-| `timing` | ✓ | `"before"` \| `"after"` \| `"output"` \| `"start"` \| `"switch"` | When it runs. `"before"` runs before the AI's turn, and its changes reach that turn's prompt. `"after"` runs after the AI's changes and regen. `"output"` runs on each completed narration sentence. `"start"` runs once on a new game's opening turn. `"switch"` runs when a trait turns on or off. An item takes [its own timings](#items) |
+| `timing` | ✓ | `"before"` \| `"after"` \| `"output"` \| `"start"` \| `"switch"` | When it runs. `"before"` runs before the AI's turn, and its changes reach that turn's prompt. `"after"` runs after the AI's changes and regen. `"output"` runs on each completed narration sentence. `"start"` runs once on a new game's opening turn. `"switch"` runs when a trait turns on or off. An item takes [its own timings](#items), and a Skill takes `"used"` |
 | `code` | ✓ | String | The JavaScript |
 | `order` | | Number | Run position within the timing. Scripts with an `order` run first, lowest first. The rest run after them, world scripts first, then each stat's in stat order |
 
@@ -850,7 +850,7 @@ A Skill is a named action an entity can take. See [World Editor: Skills](World-E
 | `where` | | `"combat"` \| `"outOfCombat"` | When it can be used. Absent = both |
 | `successChance` | | Number | The chance to hit, in percent, from 0. Absent = always hits |
 | `rows` | ✓ | Object[] | What a hit does, as [Skill rows](#skill-rows) in the author's order |
-| `scripts` | | [Script](#scripts)[] | Code with the timing `"used"` |
+| `scripts` | | [Script](#scripts)[] | Code that runs after each use, on a hit and on a miss. The timing is `"used"`. Absent = none |
 | `groupId` | | String \| `null` | Editor-only. The [Skill group's](#skill-groups) `id`. Absent or `null` = the top level |
 | `order` | | Number | Editor-only. The order among the Skills and groups in the same place |
 

@@ -102,7 +102,7 @@ import { useWorldEffectsAdapter } from '../managers/useWorldEffectsAdapter';
 import { useWorldSkillsAdapter } from '../managers/useWorldSkillsAdapter';
 import { ITEM_PANEL_TABS, itemPanelTabsFor, type ItemPanelTab } from './itemPanelTabs';
 import { EFFECT_PANEL_TABS, effectPanelTabsFor, type EffectPanelTab } from './effectPanelTabs';
-import { SKILL_PANEL_TABS, type SkillPanelTab } from './skillPanelTabs';
+import { SKILL_PANEL_TABS, skillPanelTabsFor, type SkillPanelTab } from './skillPanelTabs';
 import { useWorldEntitiesAdapter } from '../managers/useWorldEntitiesAdapter';
 import { useWorldLocationsAdapter } from '../managers/useWorldLocationsAdapter';
 import { useEntityPick } from '../managers/useEntityPick';
@@ -327,6 +327,7 @@ const WorldEditorInner = ({
       entityTabs: entityPanelTabsFor(advanced),
       itemTabs: itemPanelTabsFor(advanced),
       effectTabs: effectPanelTabsFor(advanced),
+      skillTabs: skillPanelTabsFor(advanced),
       locationTabs: locationPanelTabsFor(advanced),
       statTabs: statPanelTabsFor(advanced),
       traitTabs: traitPanelTabsFor(advanced),
@@ -389,8 +390,10 @@ const WorldEditorInner = ({
   const [effectTab, setEffectTab] = useState<EffectPanelTab>('profile');
   const effectTabs = tabTables.effectTabs;
   const shownEffectTab: EffectPanelTab = effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
-  // The Skill panel's tab, held the same way. Both modes show every tab.
+  // The Skill panel's tab, held and derived the same way.
   const [skillTab, setSkillTab] = useState<SkillPanelTab>('profile');
+  const skillTabs = tabTables.skillTabs;
+  const shownSkillTab: SkillPanelTab = skillTabs.some((t) => t.value === skillTab) ? skillTab : 'profile';
   // The location panel's own tabs, held here for the same reason and answered the same way.
   const [locationTab, setLocationTab] = useState<LocationPanelTab>('details');
   const locationTabs = tabTables.locationTabs;
@@ -749,15 +752,16 @@ const WorldEditorInner = ({
   }, [getWorldData, addEntity, navigateToBenchItem]);
   useHelpWorldSource(editorToolWorld, getWorldData, { lean: 'editor', world: getWorldData, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
   // A Find All Uses row: select the box's stat or trait; its panel opens the Scripts tab and the box takes the caret.
-  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, timing, scriptId, line }: CodeUse) => {
+  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, skill, timing, scriptId, line }: CodeUse) => {
     requestCodeUseReveal({
       entityId, rowId, ...(trait && { trait }), ...(world && { world }), ...(tool && { tool }), ...(item && { item }), ...(effect && { effect }),
-      timing, scriptId, line,
+      ...(skill && { skill }), timing, scriptId, line,
     });
     // A world script's one place is its row on the Scripts tab, and a World Tool's is its row on the Tools tab.
     if (world) return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, scriptId));
     if (tool) return navigateToBenchItem('tools', rowId);
     if (effect) return navigateToBenchItem('effects', rowId);
+    if (skill) return navigateToBenchItem('skills', rowId);
     if (item) return navigateToBenchItem('items', rowId);
     const tab: RevealTab = trait ? 'traits' : 'stats';
     if (!entityId) return navigateToBenchItem(tab, rowId);
@@ -963,7 +967,7 @@ const WorldEditorInner = ({
       case 'entities': setEntityTab(offered(entityTabs, 'profile')); break;
       case 'items': setItemTab(offered(itemTabs, 'profile')); break;
       case 'effects': setEffectTab(offered(effectTabs, 'profile')); break;
-      case 'skills': setSkillTab(offered(SKILL_PANEL_TABS, 'profile')); break;
+      case 'skills': setSkillTab(offered(skillTabs, 'profile')); break;
       case 'locations': setLocationTab(offered(locationTabs, 'details')); break;
       case 'stats': setStatTab(offered(statTabs, 'details')); break;
       case 'traits': setTraitTab(offered(traitTabs, 'details')); break;
@@ -978,7 +982,7 @@ const WorldEditorInner = ({
         break;
       }
     }
-  }, [entityTabs, itemTabs, effectTabs, locationTabs, statTabs, traitTabs, placeholderTabs, entryTabs, bookTabs]);
+  }, [entityTabs, itemTabs, effectTabs, skillTabs, locationTabs, statTabs, traitTabs, placeholderTabs, entryTabs, bookTabs]);
   // A folded Connection row has no field to land on, so a reveal into one, or the tour's example, opens it.
   const [connectionOpen, setConnectionOpen] = useState<ConnectionOpen | null>(null);
   const clearConnectionOpen = useCallback(() => setConnectionOpen(null), []);
@@ -1181,7 +1185,7 @@ const WorldEditorInner = ({
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
   const selectSkill = useCallback((id: string | null) => select('skills', id), [select]);
   const skillsAdapter = useWorldSkillsAdapter({
-    selectedId: selections.skills ?? null, onSelect: selectSkill, collapse: collapseFor('skills'), tab: skillTab, onTabChange: setSkillTab,
+    selectedId: selections.skills ?? null, onSelect: selectSkill, collapse: collapseFor('skills'), tab: shownSkillTab, onTabChange: setSkillTab,
     onOpenEffects: openEffectsTab, focusField: findField,
   });
   const skillsParts = useListEditor(skillsAdapter, { selectedId: selections.skills ?? null, onSelect: selectSkill, search });
@@ -1320,7 +1324,7 @@ const WorldEditorInner = ({
     entities: shownEntityTab,
     items: shownItemTab,
     effects: shownEffectTab,
-    skills: skillTab,
+    skills: shownSkillTab,
     locations: shownLocationTab,
     stats: shownStatTab,
     traits: shownTraitTab,

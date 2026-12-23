@@ -33,6 +33,7 @@ import { statsOffFor } from '@/lib/traitEffects';
 import type { CausedSwitch, TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import { parseTurnContent, pruneTurnMap, survivingTurnIds } from '@/lib/turnDigest';
 import { viewedSnapshotOf } from '@/lib/turnHistory';
+import { authoredDataOf } from '@/lib/turnPipeline/authoredData';
 import type { TurnCommit, TurnCommitContext } from '@/lib/turnPipeline/computeTurnCommit';
 import { inventoryPassOf, type InventoryPassEffects } from '@/lib/turnPipeline/inventoryPassLanding';
 import type { LandTarget } from '@/lib/turnPipeline/landTarget';
@@ -55,7 +56,6 @@ import {
 import { turnReply } from '@/lib/turnPipeline/storedTurn';
 import { landTurn, type TurnLanding } from '@/lib/turnPipeline/turnLanding';
 import { underChoicesSetting, type LandingRunReads, type ReplayRunReads } from '@/lib/turnPipeline/turnReplay';
-import { statOwnerEntities } from '@/lib/entityStats';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import { randomUUID } from '@/lib/uuid';
 import type { ToldAction } from '@/lib/actionList';
@@ -237,24 +237,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
   };
 
   /** The authored slice every run reads, under the pins in force now. */
-  const authored = (): AuthoredData => {
-    const r = sent ? readsOf(sent) : readsNow();
-    const w = world();
-    const scripts = play.read().gameData.worldScripts;
-    const names = r.names();
-    const held = r.cast();
-    const { locations, connections } = r.places();
-    return {
-      traits: names.traits(w.traits), stats: w.playStats, statEntities: statOwnerEntities(held.codeEntities), entities: held.codeEntities,
-      scripts, scriptTab: {
-        scripts, stats: w.stats, statGroups: w.statGroups, traits: w.traits, traitGroups: w.traitGroups,
-        entities: held.codeEntities.world, placeholders: w.placeholders,
-      },
-      placeholders: r.statCodePlaceholders(), locations, connections, mediaList: w.worldOverview?.mediaList, music: w.worldOverview?.bgm,
-      weather: w.worldOverview?.weather, items: w.items, slots: w.slots, effects: w.effects,
-      currencies: w.currencies ?? [], placements: w.placements ?? [], inventoryWorld: r.inventoryWorld(held),
-    };
-  };
+  const authored = (): AuthoredData => authoredDataOf(sent ? readsOf(sent) : readsNow(), world(), play.read().gameData.worldScripts);
 
   /** Every value one run reads, taken now: the store as it stands, and the pins, presence and places it holds. */
   const playthroughRead = (
@@ -293,6 +276,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     reroll: () => run.reroll.current,
     get items() { return world().items; },
     get effects() { return world().effects; },
+    get skills() { return world().skills; },
     holderOf: (holderId) => {
       const personaRef = (sent ?? playStore.snapshot()).personaRef;
       const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, (sent ? readsOf(sent) : readsNow()).cast().traitEntities).includes(holderId));

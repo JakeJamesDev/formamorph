@@ -266,21 +266,21 @@ To save your own, select **New Template** or **Duplicate** in a world script's m
 Item script templates share the library and the pack file with the other templates. To save your own, select **New Template** or **Duplicate** in an item's menu.
 
 ## How to Review Every Script in One Place
-<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, add a script from the scripts tab, add an item script, add an effect script, add a stat script, add a trait script, find a script, scripts by timing, scripts by owner, owners view, turn view, each turn view, items view -->
+<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, add a script from the scripts tab, add an item script, add an effect script, add a skill script, add a stat script, add a trait script, find a script, scripts by timing, scripts by owner, owners view, turn view, each turn view, items view -->
 <!-- route: worldEditor.scripts -->
 
 1. In the World Editor, select **Advanced** in the mode switch. Open the **Scripts** tab in the **Logic** group.
 2. Pick a view in the control above the list. **Turn** lists scripts by timing. **Each Turn** lists Effects' Each Turn scripts. **Items** lists items' scripts. **Owners** groups scripts by what holds them. The tab opens on the view you picked last.
 3. In **Turn**, read the tree. It has one group for each timing, in the order a turn reaches them: At Game Start, Before the AI, During AI Output, After the AI, When a Trait Switches. Each script is a row. A row's place is where it runs. A Blueprint script is one row that runs for each owner that uses it. A World Tool's script is pinned at the top of its timing and can't be dragged. It runs when the AI calls the Tool.
 4. In **Items**, each item timing is a group, with one subgroup per item that has a script at it. In **Each Turn**, Effects' scripts are listed in the order they run. Drag a script to change which Effect runs first. An Effect's scripts move together. Drag a script within its own Effect to change the order of that Effect's scripts.
-5. In **Owners**, the groups follow the editor's tabs: World, Stats, Traits, Entities, Blueprints, Items, Effects and Tools. Each group holds one subgroup per owner. An entity's own stats' and traits' scripts are under that entity. A named script's row shows its timing. You can't drag rows in this view.
+5. In **Owners**, the groups follow the editor's tabs: World, Stats, Traits, Entities, Blueprints, Items, Effects, Skills and Tools. Each group holds one subgroup per owner. An entity's own stats' and traits' scripts are under that entity. A named script's row shows its timing. You can't drag rows in this view.
 6. Select a row to edit its script, in the same box its owner shows. A Tool's row edits its code only. **Open** followed by the owner's name opens the owner with the script shown. A world script has no owner to open.
 7. To change when a script runs in its timing, drag its row in **Turn**. A drop sets the **order** of the scripts in that timing. The tree refuses a drag to another timing. To change a script's timing, use its **Timing** menu.
 8. To change the order of an item's scripts within one timing, drag a row in **Items** within its item. The scripts run in that order. The tree refuses a drag to another item or another timing.
-9. To add a script, select **Add Script**. Pick **World**, **Stat**, **Trait**, **Item** or **Effect**, then the owner, then a timing. A world script needs no owner. The text in the search box becomes the script's name.
+9. To add a script, select **Add Script**. Pick **World**, **Stat**, **Trait**, **Item**, **Effect** or **Skill**, then the owner, then a timing. A world script needs no owner. The text in the search box becomes the script's name.
    - **Stat** and **Trait** list the world's own first, then each entity that has its own. Open an entity to pick one of its stats or traits.
    - **Stat** lists number and percentage stats only. To add a Blueprint script, open the stat or trait on its own tab.
-   - A world, stat or trait script goes to the bottom of its timing. An item's or Effect's script goes after that owner's other scripts.
+   - A world, stat or trait script goes to the bottom of its timing. An item's, Effect's or Skill's script goes after that owner's other scripts.
 
 ## How to Debug Scripts
 <!-- keywords: error, console, log, fix, broken, not working, test, script, print values, devtools, f12, trace, inspect, wrong number, canceled prompt -->
@@ -448,6 +448,14 @@ An item's scripts use five timings of their own. Each one runs once for each eve
 - The script's own timing tells it which event ran. `args` has no timing field.
 - The item timings are skipped for a reveal of an Item Instance, a write to its uses, a write to its State, and starting items.
 - Their writes apply when each script ends, not when the turn ends. A script's inventory write runs the item timings it causes, to a depth of 3. Past that depth, the write still applies, no timing runs, and the turn log says so.
+
+#### When Used on a Skill
+
+A Skill's script runs once for each use of the Skill, on a hit and on a miss. It runs last in the turn, after the item scripts the turn set off. When a turn has several uses, their scripts run in the order of the uses, and each one reads what the one before it wrote.
+
+- `self` is the Skill. `owner` is the entity that used it, or `persona` for the player.
+- `args.targets` and `args.hit` tell whom the use was aimed at and whether it hit (see [Args](Scripts-Reference#args)).
+- Regenerating a turn's stats runs the script again, on the same targets and outcome.
 
 ### When Your Code Runs
 

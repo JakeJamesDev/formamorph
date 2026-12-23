@@ -27,7 +27,7 @@ import { placeholderPathMap } from './statCodePaths';
 import { codeDictionaries } from './statCodePlaceholders';
 import type { StatOwner, TraitOwner } from './statCodeResolver';
 import {
-  blueprintTraitRunners, overridesScripts, statCodeOwners, type CodeOwner, type CodeOwners, type EffectScriptsSource, type WorldScriptsSource,
+  blueprintTraitRunners, overridesScripts, statCodeOwners, type CodeOwner, type CodeOwners, type EffectScriptsSource, type SkillScriptsSource, type WorldScriptsSource,
   type WorldToolsSource,
 } from './statCodeTargets';
 import { entityTraitNames, worldTraitPlaces } from './statCodeTraits';
@@ -178,6 +178,9 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   /** The Effects whose scripts Find All Uses reads. Absent ⇒ none. */
   effects?: EffectScriptsSource['effects'];
   effectGroups?: EffectScriptsSource['effectGroups'];
+  /** The Skills whose scripts Find All Uses reads. Absent ⇒ none. */
+  skills?: SkillScriptsSource['skills'];
+  skillGroups?: SkillScriptsSource['skillGroups'];
   /** The World Options a Requires line can name. Absent ⇒ none. */
   options?: OwnerWorld['options'];
   /** The world's own Openings, which an Opening Condition's line names. Absent ⇒ none. */

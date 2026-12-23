@@ -30,6 +30,8 @@ const WORLD: StatCodeRunOptions = {
   ...BASE,
   effects: [poisoned, blessed],
   heldEffects: { 'entity:rook': [{ name: 'Poisoned', tags: ['poison'], hoursLeft: 2, copies: 1 }], you: [] },
+  skills: [{ id: 'sk-mend', name: 'Mend', description: 'Closes a wound.' }],
+  heldSkills: () => ({ 'entity:rook': [{ name: 'Mend', usable: false, hoursLeft: 3 }] }),
   media,
   memories: [memory('t1', 1), memory('t2', 2, { pinned: true })],
   opening: { id: 'o-dock', name: 'Dock', kind: 'narration', self: false, time: null, weather: null, text: 'Wet planks.', owner: { category: 'entity', id: 'rook' } },
@@ -63,7 +65,7 @@ const world = (name: string, code: string, over?: Partial<StatCodeRunOptions>): 
 const CASES: readonly Case[] = [
   // Every global read whole, so each of its getters runs.
   ...['placeholders', 'traits', 'entities', 'persona', 'locations', 'location', 'opening', 'dictionaries', 'items', 'currencies',
-    'effects', 'world', 'memories', 'clock', 'stats', 'self', 'turn', 'options', 'args', 'notes', 'typeof discover']
+    'effects', 'skills', 'world', 'memories', 'clock', 'stats', 'self', 'turn', 'options', 'args', 'notes', 'typeof discover']
     .map((global) => world(`reads ${global}`, `return ${global};`)),
   world('reads owner', 'return owner;', { owner: rook }),
   // Enumerating one entry reaches the groups its getters call, with none of their names in the code.
@@ -117,6 +119,9 @@ const CASES: readonly Case[] = [
     args: undefined, itemEvent: { itemId: 'wand', timing: 'lost', instanceId: 'c-wand', args: { quantity: 1, to: { kind: 'location', id: 'mill' } } },
   }),
   world('an Effect script', 'return self.name;', { selfEffect: 'fx-poison' }),
+  world('a Skill script', 'return [self.name, args.targets[0].name, args.hit];', {
+    args: undefined, skillUse: { skillId: 'sk-mend', args: { by: 'story', targets: [{ kind: 'entity', id: 'rook' }], hit: true } },
+  }),
   world('an opening at a location', 'return opening.owner.name;', { opening: { ...WORLD.opening!, owner: { category: 'location', id: 'mill' } } }),
   // The stat diet: a stat named in the code stays, and a reach the scan cannot read by name keeps them all.
   world('reads a stat by a quoted name', "return stats['Gold'].value;"),

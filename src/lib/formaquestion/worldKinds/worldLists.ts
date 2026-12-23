@@ -35,7 +35,7 @@ export const WORLD_LISTS = {
   currencies: { page: 'equipment' },
   effects: { page: 'effect' },
   skills: { page: 'skill' },
-  skillGroups: skip('The folders of the Skills tab; a Skill’s page skips its folder'),
+  skillGroups: { readFor: 'the row order of the Scripts tab' },
   slots: { page: 'equipment' },
   bodies: { page: 'equipment' },
   placements: { page: 'equipment' },

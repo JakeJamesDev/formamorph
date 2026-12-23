@@ -1173,6 +1173,7 @@ describe('the Skill page', () => {
       - On the user: remove Effect Venom
       - On the target: remove every Effect tagged poison
 
+      ### Scripts
       **Script Glow (used):**
       \`\`\`js
       return 3;

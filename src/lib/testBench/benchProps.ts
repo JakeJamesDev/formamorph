@@ -9,7 +9,7 @@ import type { TriggerReport } from '@/lib/testBench/triggers';
 import type { SemanticStatus } from '@/lib/testBench/useTriggerSemantics';
 import type { AiContextData } from '@/lib/testBench/aiContext';
 import type { OpeningData } from '@/lib/testBench/opening';
-import type { SkillBenchData } from '@/lib/testBench/skillBench';
+import type { SkillBenchData, SkillBenchOutcome } from '@/lib/testBench/skillBench';
 import type { BenchTab } from './benchTabs';
 import type { BenchPlacement } from './benchPlacement';
 import type { MissingSource, RepairAction } from '@/lib/sourceChecks';
@@ -123,9 +123,12 @@ export interface OpeningProps {
 /** The Skills instrument's bundle: who uses which Skill on whom, and each use so far. */
 export interface SkillBenchProps {
   data: SkillBenchData;
+  /** The running use's script prompts. Null while no use runs. */
+  prompts: ScriptPromptStore | null;
   onUserChange: (userId: string) => void;
   onSkillChange: (skillId: string) => void;
   onTargetChange: (targetId: string) => void;
+  onOutcomeChange: (outcome: SkillBenchOutcome) => void;
   /** Use the picked Skill once, as a new turn. */
   onUse: () => void;
   /** Go back to the fresh game. */

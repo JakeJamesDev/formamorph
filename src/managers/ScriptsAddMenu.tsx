@@ -7,7 +7,7 @@ import { MENU_ROW } from '@/components/menuRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
 import { i18n } from '@/i18n/instance';
-import { EffectIcon, ItemIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
+import { EffectIcon, ItemIcon, SkillIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
 import { scriptOwners, type ScriptAddKind } from '@/lib/scriptAddChoices';
 import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import { timingsOfHome, type ScriptHomeRef } from '@/lib/worldScripts';
@@ -22,6 +22,7 @@ const KINDS: { kind: Kind; readonly label: string; Icon: typeof WorldIcon }[] = 
   { kind: 'trait', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.trait); }, Icon: TraitIcon },
   { kind: 'item', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.item); }, Icon: ItemIcon },
   { kind: 'effect', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.effect); }, Icon: EffectIcon },
+  { kind: 'skill', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.skill); }, Icon: SkillIcon },
 ];
 
 /** The owner picked: its home, its authored name, and the owner list level the Timing level goes back to. */
@@ -41,10 +42,10 @@ export function ScriptsAddMenu({ onPick }: {
 }) {
   const { t } = useTranslation('editor');
   const { add } = useListAdd();
-  const { stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, placeholders } = useGameData();
+  const { stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups, placeholders } = useGameData();
   const owners = useMemo(
-    () => scriptOwners({ stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups }),
-    [stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups],
+    () => scriptOwners({ stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups }),
+    [stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups],
   );
   const [kind, setKind] = useState<Kind | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);

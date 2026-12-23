@@ -4,6 +4,8 @@
  * raw JSON of any age, before `migrateWorld`, so each one tests only the new shape its release wrote.
  */
 
+import { codeOnly } from './codeOnly';
+
 /** What one walk of a raw world collects for the signals. */
 export interface WorldShape {
   /** Every object in the tree, with the key that holds it (an array item takes its array's key). */
@@ -70,6 +72,19 @@ const someCondition = (shape: WorldShape, test: (c: Record<string, unknown>) => 
 const conditionKind = (...kinds: string[]) => (shape: WorldShape) => someCondition(shape, (c) => kinds.includes(c.kind as string));
 const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const someCode = (pattern: RegExp) => (shape: WorldShape) => shape.code.some((text) => pattern.test(text.replace(COMMENTS, '')));
+/** An entry that holds Skills, by one of the names every script has. */
+const HOLDER = /(?<![.\w$])(?:owner|persona|args\s*\??\.\s*targets\s*(?:\?\.\s*)?\[[^\]]*\]|entities\s*(?:\??\.\s*[^\s.?[\]()]+|(?:\?\.\s*)?\[[^\]]*\]))/.source;
+/** A holder's own list, read by path or taken out by name. */
+const HELD_SKILLS_READ = new RegExp(String.raw`${HOLDER}\s*\??\.\s*skills\b|\{[^{}]*(?<![.\w$])skills\b[^{}]*\}\s*=\s*${HOLDER}(?!\s*[.[?]|[\w$])`);
+/** `skills` as code reads the world's table. */
+const SKILLS_READ = /(?<![.\w$])skills\s*(?:\?\.\s*)?[.[]|\bObject\s*\.\s*(?:keys|values|entries)\s*\(\s*skills\s*\)/;
+/** A `skills` the script makes itself: a declaration, a plain write, or a parameter. */
+const OWN_SKILLS = /\b(?:const|let|var)\b(?:(?!\b(?:of|in)\b)(?:[^=;\n]|(?<=[,{[]\s*)\n))*(?<![.\w$])skills\b|(?<![.\w$])skills\s*=(?!=)|(?<!\bObject\s*\.\s*(?:keys|values|entries)\s*)\([^()]*(?<![.\w$])skills\s*[,)=}\]](?:[^()]*\))?\s*(?:=>|\{)/;
+const readsSkills = (text: string): boolean => {
+  if (!text.includes('skills')) return false;
+  const code = codeOnly(text);
+  return HELD_SKILLS_READ.test(code) || (SKILLS_READ.test(code) && !OWN_SKILLS.test(code));
+};
 const listOf = (record: Record<string, unknown>, key: string): unknown[] => (Array.isArray(record[key]) ? record[key] as unknown[] : []);
 /** The lists a placeholder sits in: a world's or record's own, and an off-world record's carried shared ones. */
 // eslint-disable-next-line no-restricted-syntax -- world field names
@@ -205,6 +220,7 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
       { name: 'entity Skills', test: (s) => someObject(s, (o, key) => key === 'entities' && nonEmpty(o.skills)) },
       // A row's array is `modifiers`, or a side of a Link's override; only a Grant Skill row holds this pair.
       { name: 'Grant Skill Rows', test: (s) => someObject(s, (o) => o.kind === 'skill' && typeof o.skillId === 'string') },
+      { name: 'script Skill reads', test: (s) => s.code.some(readsSkills) },
     ],
   },
 ];

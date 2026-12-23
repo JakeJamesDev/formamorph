@@ -19,14 +19,14 @@ import type { GateStats } from '@/lib/traitGates';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { EffectTickCopy } from './turnEffects';
-import { runEffectTickRuns, runItemEventRuns, runTurnSettleRuns } from './scriptLandingBetweenTurns';
+import { runEffectTickRuns, runItemEventRuns, runSkillUseRuns, runTurnSettleRuns } from './scriptLandingBetweenTurns';
 import type { PlayLanding } from './playEffects';
 import type { LandTarget } from './landTarget';
 import {
   executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
   type ScriptLandingContext, type TurnCodeState,
 } from './scriptLanding';
-import type { EntityStatValues, PlayerStat } from '@/types';
+import type { EntityStatValues, PlayerStat, TurnSkillUse } from '@/types';
 import { landsNothing } from '@/lib/chainFailure';
 
 /** What one stat-code run left for the Turn Landing. */
@@ -61,6 +61,8 @@ export interface TurnScripts<S> {
   ): PromiseLike<StatCodeLanding | null>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
+  /** The When Used scripts of the Skill Uses the turn landed. */
+  runSkillUses(uses: readonly TurnSkillUse[], totals: ActionTotals): Promise<void>;
   /** The switch runs a settle fired from `from` to `to`, then the committed item events. */
   runSettleRuns(
     events: readonly ItemScriptEvent[], from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals,
@@ -213,6 +215,7 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     },
     runEffectTicks: (...args) => runEffectTickRuns(landing, ...args),
     runItemEvents: (...args) => runItemEventRuns(landing, ...args),
+    runSkillUses: (uses, totals) => runSkillUseRuns(landing, uses, 'story', totals),
     runSettleRuns: (...args) => runTurnSettleRuns(landing, ...args),
   };
 }

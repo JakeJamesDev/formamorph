@@ -44,6 +44,7 @@ return Math.min(me.max, health + clock.deltaHours);`)).toEqual([]);
       world: ['“bogusName” isn’t available in a world script.'],
       item: ['“bogusName” isn’t available in an item script.'],
       effect: ['“bogusName” isn’t available in an Effect script.'],
+      skill: ['“bogusName” isn’t available in a Skill script.'],
     });
   });
 

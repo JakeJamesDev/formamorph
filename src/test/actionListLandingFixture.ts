@@ -104,6 +104,7 @@ export function listFixture(over: Partial<PlaythroughState> = {}, { outsideActio
     reroll: () => null,
     items: world.items,
     effects: [],
+    skills: [],
     holderOf: () => ({ kind: 'you' }),
     resolvePH: (text) => text,
     itemRunGeneration: () => 0,

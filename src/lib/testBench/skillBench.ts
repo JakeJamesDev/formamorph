@@ -1,6 +1,6 @@
 /**
  * The Skills instrument's data: a fresh game under the lens in which the author uses Skills one after another. Each
- * use resolves and lands through the Skill Use module and the item settle, as play lands one.
+ * use resolves and lands through the Skill Use module and the item settle, then runs its scripts, as play does.
  *
  * Pure: a use returns the next session, and nothing here writes the world.
  */
@@ -8,7 +8,7 @@ import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { statOwnerEntities } from '@/lib/entityStats';
-import { idsAt, samplePlacement } from '@/lib/entityPlaces';
+import { idsAt, positionsIn, sampleBook } from '@/lib/entityPlaces';
 import { idsNamed } from '@/lib/idNames';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
 import { startSample } from '@/lib/inPlayWorld';
@@ -18,27 +18,35 @@ import { openingFold, openingPersonaOf, type OpeningFold } from '@/lib/openingSt
 import { inCast } from '@/lib/owners';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { playedEntityIds, scoped } from '@/lib/scope';
-import { filledScriptsAt } from '@/lib/scripts';
+import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import { withCooldown } from '@/lib/skillCooldowns';
 import { skillChance } from '@/lib/skills';
 import { heldSkills, landSkillUse, presentOwners, resolveSkillUse, type SkillPlay, type SkillRefusal, type SkillUse } from '@/lib/skillUse';
 import { statValueLabel } from '@/lib/statContext';
+import { codeReportOf } from '@/lib/statCodeTestRun';
 import { playStatWorld } from '@/lib/statLinks';
 import { durationLabel } from '@/lib/timedRowMigration';
-import { traitForceScope, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { BodyRuntime, Effect, ItemEffectLedger, ItemInstance, ModifierLedger, Skill, SkillCooldowns, SkillTargetKind } from '@/types';
+import { traitForceScope, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import type { PositionBook } from '@/lib/positionEngine';
+import type { Effect, ScriptTiming, Skill, SkillTargetKind } from '@/types';
 import { lensPersonaRef, resolveLensText, type BenchLens, type LensOption } from './lens';
-import { lensOpeningPicks, type OpeningWorld } from './opening';
-import type { OwnerSource } from './rules';
+import { lensOpeningPicks } from './opening';
+import { runBenchScripts, type BenchGame, type BenchScriptHost, type BenchScriptRun, type SkillBenchWorld } from './skillBenchScripts';
 
-/** The world as the lens plays it, with the shared Opening pick. */
-export type SkillBenchWorld = OpeningWorld & Pick<OwnerSource, 'benchOpening'>;
+export type { SkillBenchWorld } from './skillBenchScripts';
+
+/** How a use turns out: by its roll, or as the author picked. */
+// eslint-disable-next-line no-restricted-syntax -- outcome ids
+export const SKILL_OUTCOMES = ['roll', 'hit', 'miss'] as const;
+export type SkillBenchOutcome = (typeof SKILL_OUTCOMES)[number];
 
 /** What the author picked. An id the lens no longer offers reads as the first one it does. */
 export interface SkillBenchPick {
   userId?: string;
   skillId?: string;
   targetId?: string;
+  /** Absent = by its roll. */
+  outcome?: SkillBenchOutcome;
 }
 
 /** What one use did, for the list of uses. */
@@ -47,13 +55,24 @@ export interface SkillBenchUse {
   turn: number;
   title: string;
   hit: boolean;
-  /** What it rolled, and the success chance it had to roll under. */
-  roll: number;
-  chance: number;
+  /** What it rolled, and the success chance it had to roll under. Absent when the author picked the outcome. */
+  rolled?: { roll: number; chance: number };
   /** What changed, by the entity it changed. */
   changes: { holderId: string; name: string; lines: string[] }[];
   /** Everything else the log says: traits, Bodies and rows that could not land. */
   notes: string[];
+  /** Each script the use ran that left something `changes` and `notes` don't show. */
+  scripts: SkillBenchScript[];
+}
+
+/** One script a use ran. */
+export interface SkillBenchScript {
+  /** What holds the script, and its timing. */
+  title: string;
+  /** Its writes the next use doesn't build on, as Test Code words them. */
+  unkept: string[];
+  /** Its error, or the writes it made that did nothing. */
+  problems: string[];
 }
 
 export interface SkillBenchData {
@@ -73,28 +92,18 @@ export interface SkillBenchData {
   targetId: string;
   targetName: string;
   targetStats: string;
+  outcome: SkillBenchOutcome;
   /** Why the picked Skill can't be used now, or null when it can. */
   refusal: string | null;
-  /** The picked Skill has a When Used script, which the Bench doesn't run. */
-  scriptSkipped: boolean;
   /** Every use so far, newest first. */
   uses: SkillBenchUse[];
 }
 
 export const EMPTY_SKILL_BENCH: SkillBenchData = {
   users: [], userId: '', userName: '', userStats: '', skills: [], skillFacts: '', skillId: null, targetKind: null, targets: [], targetId: '', targetName: '', targetStats: '',
-  refusal: null, scriptSkipped: false, uses: [],
+  // eslint-disable-next-line no-restricted-syntax -- an outcome id
+  outcome: 'roll', refusal: null, uses: [],
 };
-
-/** The game the uses so far left. */
-interface BenchGame {
-  traits: TraitRuntimeState;
-  modifiers: ModifierLedger;
-  items: ItemEffectLedger;
-  instances: readonly ItemInstance[];
-  bodies: BodyRuntime;
-  cooldowns: SkillCooldowns;
-}
 
 /** One run of uses from a fresh game. */
 export interface SkillBenchSession {
@@ -103,6 +112,8 @@ export interface SkillBenchSession {
   seed: string;
   /** The played world's trait world, for the gates. */
   traitWorld: TraitWorld;
+  /** The place of each entity, fixed for the whole session. */
+  book: PositionBook;
   present: string[];
   game: BenchGame;
   uses: SkillBenchUse[];
@@ -120,11 +131,11 @@ export function startSkillBench(world: SkillBenchWorld, lens: BenchLens, seed: s
   const locations = world.locations ?? [];
   const cast = entities.filter((entity) => inCast(entity, persona));
   const sample = startSample({ ...world, entities, locations }, lens.persona?.id ?? null, lens.state.optionValues, scoped(picks.traits, picks.owned));
-  const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, lens.location?.id, sample.pick, sample.at);
+  const book = sampleBook(cast, { locations, connections: world.connections ?? [] }, lens.location?.id, sample.pick, sample.at);
   return {
     world, lens, seed, uses: [],
     traitWorld: fold.state.ownerTraits.world,
-    present: idsAt(lens.location?.id, cast, placesOf),
+    book, present: idsAt(lens.location?.id, cast, positionsIn(book)),
     game: {
       traits: fold.traitState, modifiers: fold.itemEffects.modifiers, items: fold.itemEffects.ledger,
       instances: fold.state.itemInstances ?? [], bodies: fold.bodies, cooldowns: {},
@@ -230,30 +241,40 @@ function resolvePick(session: SkillBenchSession, pick: SkillBenchPick) {
   const targets = skill?.target === 'one' ? users : [];
   // A One Entity Skill starts on its user, whom it can always reach.
   const targetId = targets.length ? offered(targets, targets.some((one) => one.id === pick.targetId) ? pick.targetId : userId) : '';
+  const outcome = pick.outcome ?? 'roll';
   const result = skill && resolveSkillUse(
-    { user, skill, chosen: targetId ? [ownerOf(targetId)] : [] }, play, { seed: session.seed, turn: session.uses.length + 1 },
+    { user, skill, chosen: targetId ? [ownerOf(targetId)] : [], ...(outcome !== 'roll' && { outcome }) }, play, { seed: session.seed, turn: session.uses.length + 1 },
   );
-  return { play, names, users, userId, user, held, skill, targets, targetId, result };
+  return { play, names, users, userId, user, held, skill, targets, targetId, outcome, result };
 }
 
 /** Everything the instrument shows for `pick`. */
 export function buildSkillBench(session: SkillBenchSession, pick: SkillBenchPick): SkillBenchData {
-  const { play, names, users, userId, user, held, skill, targets, targetId, result } = resolvePick(session, pick);
+  const { play, names, users, userId, user, held, skill, targets, targetId, outcome, result } = resolvePick(session, pick);
   return {
     users, userId, userName: names.nameOf(userId), userStats: statsLine(user, play, names),
     skills: held.map((one) => ({ id: one.id, name: names.skillName(one) })),
     skillFacts: skill ? factsOf(skill, names) : '',
     skillId: skill?.id ?? null, targetKind: skill?.target ?? null,
     targets, targetId, targetName: targetId && names.nameOf(targetId), targetStats: targetId ? statsLine(ownerOf(targetId), play, names) : '',
-    refusal: result?.refusal ? refusalText(result.refusal, names.nameOf(userId), names) : null,
-    scriptSkipped: !!skill && filledScriptsAt(skill, 'used').length > 0,
+    outcome, refusal: result?.refusal ? refusalText(result.refusal, names.nameOf(userId), names) : null,
     uses: session.uses,
   };
 }
 
-/** The session after one use of `pick`. The same session when the Skill can't be used. */
-export function sessionAfterUse(session: SkillBenchSession, pick: SkillBenchPick): SkillBenchSession {
-  const { play, names, result } = resolvePick(session, pick);
+/** What `run` left that the game doesn't show, or nothing when it has nothing to say. */
+function scriptOf({ home, timing, outcome }: BenchScriptRun, world: SkillBenchWorld, names: Names): SkillBenchScript[] {
+  const { error, unkept, dropped } = codeReportOf(outcome, home, world);
+  const problems = error ? [i18n.t(($) => $.editor.scriptBox.error, { error })] : dropped;
+  if (!unkept.length && !problems.length) return [];
+  const owner = 'skill' in home ? home.skill.name : 'item' in home ? home.item.name : 'trait' in home ? home.trait.name : '';
+  const label = timing in SCRIPT_TIMING_LABEL ? SCRIPT_TIMING_LABEL[timing as ScriptTiming] : '';
+  return [{ title: owner ? i18n.t(($) => $.game.scripts.ownerAndTiming, { owner: names.resolve(owner), timing: label }) : label, unkept, problems }];
+}
+
+/** The session after one use of `pick` and the scripts it fires. The same session when the Skill can't be used. */
+export async function sessionAfterUse(session: SkillBenchSession, pick: SkillBenchPick, host: BenchScriptHost): Promise<SkillBenchSession> {
+  const { play, names, outcome, result } = resolvePick(session, pick);
   if (!result || result.refusal) return session;
   const { use } = result;
   const { world, game } = session;
@@ -267,17 +288,23 @@ export function sessionAfterUse(session: SkillBenchSession, pick: SkillBenchPick
     },
   );
   const turn = session.uses.length + 1;
-  return {
-    ...session,
+  const { user, targets, hit } = use;
+  const scripts = await runBenchScripts(session, {
+    use: { user, skillId: use.skill.id, targets, hit }, events: landed.events, from: game.traits,
     game: {
       traits: landed.traits, modifiers: landed.modifiers, items: landed.ledger, instances: landed.instances, bodies: landed.bodies,
       cooldowns: use.cooldown ? withCooldown(game.cooldowns, use.cooldown) : game.cooldowns,
     },
+  }, host);
+  return {
+    ...session,
+    game: scripts.game,
     uses: [
       {
-        turn, title: titleOf(use, names), hit: use.hit, roll: use.roll, chance: skillChance(use.skill),
-        changes: changesOf(landed.changes, renewedLines(use, world.effects ?? [], landed, names), names),
-        notes: [...landed.notes.map(names.named), ...landed.bodyLog],
+        turn, title: titleOf(use, names), hit, ...(outcome === 'roll' && { rolled: { roll: use.roll, chance: skillChance(use.skill) } }),
+        changes: changesOf([...landed.changes, ...scripts.events], renewedLines(use, world.effects ?? [], landed, names), names),
+        notes: [...[...landed.notes, ...scripts.log].map(names.named), ...landed.bodyLog],
+        scripts: scripts.runs.flatMap((run) => scriptOf(run, world, names)),
       },
       ...session.uses,
     ],

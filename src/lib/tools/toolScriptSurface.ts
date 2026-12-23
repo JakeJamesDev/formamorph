@@ -29,7 +29,7 @@ export function argEntry(param: ToolParam): SurfaceEntry {
 /** The script globals a user Tool reads, in the order an author meets them (spec: Surface). */
 /* eslint-disable no-restricted-syntax -- script global names */
 const USER_TOOL_GLOBALS = [
-  'stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'options', 'world', 'console',
+  'stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'skills', 'options', 'world', 'console',
 ];
 /* eslint-enable no-restricted-syntax */
 
@@ -45,6 +45,7 @@ const USER_TOOL_GLOBAL: Readonly<Record<string, Partial<SurfaceEntry>>> = {
   notes: { get info() { return i18n.t(($) => $.game.toolScriptSurface.globals.notes); } },
   items: { get info() { return i18n.t(($) => $.game.toolScriptSurface.globals.items); } },
   effects: { get info() { return i18n.t(($) => $.game.toolScriptSurface.globals.effects); } },
+  skills: { get info() { return i18n.t(($) => $.game.toolScriptSurface.globals.skills); } },
   currencies: { get info() { return i18n.t(($) => $.game.toolScriptSurface.globals.currencies); } },
   options: {
     access: 'readOnly',

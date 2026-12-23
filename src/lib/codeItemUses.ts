@@ -12,11 +12,10 @@ import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from './statCodeBoxOptions';
 import { parseCode, resolveCodeName } from './statCodeResolver';
 import {
-  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
+  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, SKILL_SCRIPT_SURFACE, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
 } from './statCodeSurface';
 import {
-  effectScriptBoxes, itemScriptBoxes, statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners, type EffectScriptBox,
-  type ItemScriptBox,
+  effectScriptBoxes, itemScriptBoxes, skillScriptBoxes, statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners, type HeldScriptBox,
 } from './statCodeTargets';
 import { worldToolSurface } from './tools/worldToolSurface';
 import { toolTimingOf } from './tools/worldTools';
@@ -114,8 +113,8 @@ export function itemUses(
     });
     return boxUses(owners, box, matchingOffsets(box.code, options, matches));
   });
-  // An item's or Effect's box reads as its editor reads it: no owner, and `self` the item or Effect, which no lookup holds.
-  const heldUses = (surface: CodeSurface) => (box: ItemScriptBox | EffectScriptBox) => {
+  // An item's, Effect's or Skill's box reads as its editor reads it: no owner, and `self` the record, which no lookup holds.
+  const heldUses = (surface: CodeSurface) => (box: HeldScriptBox) => {
     const options = statBoxAnalysisOptions(names, {
       selfName: '', surface: scriptSurface(surface, box.timing),
       lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
@@ -124,5 +123,6 @@ export function itemUses(
   };
   const itemBoxUses = itemScriptBoxes(world).flatMap(heldUses(ITEM_SCRIPT_SURFACE));
   const effectBoxUses = effectScriptBoxes(world).flatMap(heldUses(EFFECT_SCRIPT_SURFACE));
-  return [...worldBoxUses, ...statBoxUses, ...traitBoxUses, ...toolBoxUses, ...itemBoxUses, ...effectBoxUses];
+  const skillBoxUses = skillScriptBoxes(world).flatMap(heldUses(SKILL_SCRIPT_SURFACE));
+  return [...worldBoxUses, ...statBoxUses, ...traitBoxUses, ...toolBoxUses, ...itemBoxUses, ...effectBoxUses, ...skillBoxUses];
 }

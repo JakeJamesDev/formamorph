@@ -88,6 +88,7 @@ src/lib/codeBoxOwner.ts
 src/lib/codeCards.ts
 src/lib/codeGuideLinks.ts
 src/lib/codeItemUses.ts
+src/lib/codeOnly.ts
 src/lib/codeRenameChains.ts
 src/lib/codeStatUses.ts
 src/lib/codeSurface.ts
@@ -387,6 +388,7 @@ src/lib/runtimeCharacters.ts
 src/lib/sandboxMedia.ts
 src/lib/sandboxRules.ts
 src/lib/sandboxRunner.ts
+src/lib/sandboxSkills.ts
 src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
 src/lib/sceneImages.ts
@@ -413,6 +415,7 @@ src/lib/serverDate.ts
 src/lib/setupGateStats.ts
 src/lib/skillCooldowns.ts
 src/lib/skillGrants.ts
+src/lib/skillGroupTree.ts
 src/lib/skillOutcomes.ts
 src/lib/skillPass.ts
 src/lib/skillPlay.ts

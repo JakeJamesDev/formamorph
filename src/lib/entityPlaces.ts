@@ -4,7 +4,7 @@ import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, withBegins
 import type { Standings } from "@/lib/entityPresence";
 import { startingLocationIds } from "@/lib/locationGraph";
 import { NO_HIDES } from "@/lib/entityHides";
-import { placesAtStart, placesOf, rollable, startReach } from "@/lib/positionEngine";
+import { placesAtStart, placesOf, rollable, startReach, type PositionBook } from "@/lib/positionEngine";
 import { openingBook, withoutOffLocations } from "@/lib/positionPlay";
 
 /**
@@ -84,15 +84,18 @@ export interface SampleStart {
 
 /** The Sample Placement of `cast` for a story that begins at `playerStart`: from the Routine `pick` applies at the
  *  authored start, a Unique entity from its first Start and a Generic entity from all of them, as a new game opens (Q18). */
-export function samplePlacement(
+export const samplePlacement = (...args: Parameters<typeof sampleBook>): PlacesOf => positionsIn(sampleBook(...args));
+
+/** The Position Book behind {@link samplePlacement}. */
+export function sampleBook(
   cast: readonly Entity[], world: PlacesWorld, playerStart: string | undefined, pick: RoutinePick = ungatedPick,
   { now, offLocationIds }: SampleStart = {},
-): PlacesOf {
+): PositionBook {
   // A reader of the In-Play World has no off location in `world`, so a place it lacks counts as off.
   const known = new Set([...world.locations.map((l) => l.id), PLAYER_START]);
   const off = new Set([...offLocationIds ?? [], ...cast.filter(hasKind).flatMap(namedPlacesOf).filter((id) => !known.has(id))]);
   const on = withoutOffLocations(cast, world.locations, world.connections, off, playerStart);
-  return positionsIn(openingBook(on.cast, on.locations, on.connections, playerStart, pick, now));
+  return openingBook(on.cast, on.locations, on.connections, playerStart, pick, now);
 }
 
 /** Why an entity can be at a place, each with the Routine it comes from (Q18). `begins`: the Routine's Starts that

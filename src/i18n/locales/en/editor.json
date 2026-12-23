@@ -224,6 +224,8 @@
       "items_other": "{{count, number}} items",
       "effects_one": "{{count, number}} Effect",
       "effects_other": "{{count, number}} Effects",
+      "skills_one": "{{count, number}} Skill",
+      "skills_other": "{{count, number}} Skills",
       "and": "{{first}} and {{second}}"
     },
     "question": {
@@ -239,6 +241,8 @@
       "worldOption_other": "The code of {{owners}} names the World Option “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "effect_one": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
       "effect_other": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "skill_one": "The code of {{owners}} names the Skill “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "skill_other": "The code of {{owners}} names the Skill “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "mediaEntry_one": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
       "mediaEntry_other": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "layer_one": "The code of {{owners}} names the Layer “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
@@ -264,6 +268,8 @@
       "itemScript": "Item “{{name}}” script {{number}}",
       "effect": "Effect “{{name}}”",
       "effectScript": "Effect “{{name}}” script {{number}}",
+      "skill": "Skill “{{name}}”",
+      "skillScript": "Skill “{{name}}” script {{number}}",
       "entityTrait": "{{entity}}’s trait “{{name}}”",
       "entityStat": "{{entity}}’s stat “{{name}}”",
       "trait": "Trait “{{name}}”",
@@ -275,7 +281,9 @@
       "opening": "Another owner may also have an Opening named “{{oldName}}”",
       "statOnItemHolder": "Another entity that can hold the item also has a stat named “{{oldName}}”",
       "statOnItemOrEffectHolder": "Another entity that can hold the item or Effect also has a stat named “{{oldName}}”",
-      "statOnEffectHolder": "Another entity that can hold the Effect also has a stat named “{{oldName}}”"
+      "statOnEffectHolder": "Another entity that can hold the Effect also has a stat named “{{oldName}}”",
+      "statOnSkillUser": "Another entity that can use the Skill also has a stat named “{{oldName}}”",
+      "statOnScriptOwner": "Another entity these scripts can run for also has a stat named “{{oldName}}”"
     },
     "unsureAfterSure_one": "{{sharedName}}. This reference may name it instead. Check it to update it too.",
     "unsureAfterSure_other": "{{sharedName}}. These references may name it instead. Check the ones to update too.",
@@ -509,6 +517,9 @@
     "alwaysUsable": "Always usable",
     "results": "Results",
     "resultsInfo": "**Results** happen once, each time a use hits\n\n- Each result changes the target or the user\n- For a change that wears off, add an Effect with a duration\n- **Remove Effects** doesn't end an Effect that an item or a trait gives"
+  },
+  "skillScripts": {
+    "scripts": "Scripts"
   },
   "skillRows": {
     "noResultsYet": "No results yet",
@@ -1547,7 +1558,12 @@
     "statsOf": "{{name}}: {{stats}}",
     "noStats": "{{name}} has no stats",
     "noSkills": "{{name}} has no Skills",
-    "scriptSkipped": "The Test Bench skips this Skill’s When Used script",
+    "outcome": "Outcome",
+    "outcomes": {
+      "roll": "Roll",
+      "hit": "Hit",
+      "miss": "Miss"
+    },
     "use": "Use Skill",
     "startOver": "Start Over",
     "uses": "Uses",
@@ -1556,6 +1572,7 @@
     "hit": "Hit",
     "missed": "Missed",
     "rolled": "Rolled {{roll, number}}. A roll under {{chance, number}} hits.",
+    "unkept": "Not kept for the next use",
     "nothingChanged": "Nothing changed"
   },
   "openingPickSelect": {
@@ -2116,6 +2133,13 @@
     "templates": "Templates",
     "templatesNamed": "Templates {{label}}",
     "error": "Error: {{error}}",
+    "testUser": "Test User",
+    "testTarget": "Test Target",
+    "testUserNamed": "Test User {{label}}",
+    "testTargetNamed": "Test Target {{label}}",
+    "testOutcomeNamed": "Test Outcome {{label}}",
+    "hit": "Hit",
+    "missed": "Missed",
     "testOpening": "Test Opening",
     "testOpeningNamed": "Test Opening {{label}}",
     "reportJoin": "{{before}} · {{after}}"
@@ -2126,7 +2150,8 @@
       "stat": "Stat",
       "trait": "Trait",
       "item": "Item",
-      "effect": "Effect"
+      "effect": "Effect",
+      "skill": "Skill"
     },
     "timings": "Timings"
   },
@@ -2691,6 +2716,7 @@
       "blueprint": "Blueprints",
       "item": "Items",
       "effect": "Effects",
+      "skill": "Skills",
       "tool": "Tools"
     },
     "codeNamed": "Code {{label}}",

@@ -47,7 +47,7 @@ import { chainedTurn, holdingActions } from './landingChain';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
-  MediaOverrides, ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem, Trait, WeatherKind, WorldOptionValues,
+  MediaOverrides, ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem, Skill, SkillCooldowns, Trait, WeatherKind, WorldOptionValues,
 } from '@/types';
 import type { PinState } from '@/lib/statCodePlaceholders';
 
@@ -211,6 +211,8 @@ export interface PlaythroughRead extends RunReads {
   generics: Parameters<typeof sandboxMediaOf>[0]['generics'];
   /** Live-only: the story time the Effects read. */
   effectNow: number;
+  /** The Skill cooldowns that run. */
+  skillCooldowns: SkillCooldowns;
   /** The runtime characters in play; a replay's are those the turn started with (Q15). */
   discovered: Entity[];
   /** Live-only: the render's World Option values, which decide whether text reads the render's pins. */
@@ -280,7 +282,7 @@ export function playthroughReadOf(
       ownedTraits: state.ownedTraits, statTraits: reads.statTraits(),
     },
     liveItems: reads.liveItems(), traitState: reads.traitState(),
-    weather: state.weather, metIds: reads.metIds(), worldOptionValues: state.worldOptionValues, persona: state.personaRef,
+    skillCooldowns: state.skillCooldowns, weather: state.weather, metIds: reads.metIds(), worldOptionValues: state.worldOptionValues, persona: state.personaRef,
     ...seen,
     optionsNow: () => reads.optionValues(),
     gatedWorld: () => reads.gatedWorld(),
@@ -306,6 +308,7 @@ export interface AuthoredData {
   items: Item[];
   slots: SandboxState['slots'];
   effects: Effect[] | undefined;
+  skills: Skill[] | undefined;
   currencies: NonNullable<SandboxState['money']>['currencies'];
   placements: NonNullable<SandboxState['money']>['placements'];
   inventoryWorld: InventoryWorld;
@@ -492,6 +495,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     weather: scriptWeather,
     ...(world.currencies.length ? { money: { currencies: world.currencies, placements: world.placements } } : {}),
     ...(world.effects?.length ? { effects: { authored: world.effects, ledger: itemsNow.modifierCopies, now: read.effectNow } } : {}),
+    ...(world.skills?.length ? { skills: { authored: world.skills, cooldowns: read.skillCooldowns, now: read.effectNow } } : {}),
     bodies: {
       world: {
         ...world.inventoryWorld, modifierPicks: bodyPicksInPlay(itemsNow.bodies, read.traitState, runWorld, { items: world.items, effects: world.effects }),

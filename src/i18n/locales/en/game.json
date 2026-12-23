@@ -1852,7 +1852,8 @@
     "skill": {
       "profile": "Profile",
       "use": "Use",
-      "results": "Results"
+      "results": "Results",
+      "scripts": "Scripts"
     },
     "item": {
       "profile": "Profile",
@@ -3047,6 +3048,7 @@
       "notes": "The player’s notes. It’s empty in the World Editor and with no world open.",
       "items": "Every item in the world by name, with its own placeholders and every Item Instance of it. Use items[\"Two Words\"] for a name with a space.",
       "effects": "Every Effect in the world by name. Use effects[\"Two Words\"] for a name with a space.",
+      "skills": "Every Skill in the world by name. Use skills[\"Two Words\"] for a name with a space.",
       "currencies": "Every Currency in the world by name. Call currencies.Gold.balance to read what an entity or the persona has. A Tool can’t pay. Use currencies[\"Two Words\"] for a name with a space.",
       "options": "Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number."
     },
@@ -4121,6 +4123,7 @@
       "instances": "A Generic entity’s copies, one per Start in order, each with its own image, sound and layers",
       "heldEffects": "The Effects it has as the script starts, soonest end first, each with its name, tags, hoursLeft and copies",
       "removeEffects": "Ends every Effect it has with this tag, in any letter case, when the script ends",
+      "heldSkills": "The Skills it has as the script starts, given ones included, each with its name, usable and hoursLeft",
       "itemArgs": "What the item event passed this script"
     },
     "locationEntry": {
@@ -4337,6 +4340,9 @@
       "effects": {
         "info": "Every Effect in the world by name. Call effects.Poisoned.apply to give one to an entity or the persona, and effects.Poisoned.remove to end it. Use effects[\"Two Words\"] for a name with a space."
       },
+      "skills": {
+        "info": "Every Skill in the world by name. Use skills[\"Two Words\"] for a name with a space."
+      },
       "options": {
         "info": "Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number. Set one to change it. Use options[\"Two Words\"] for a name with a space."
       },
@@ -4366,6 +4372,9 @@
       },
       "eachTurnArgs": {
         "info": "What the turn passed this script"
+      },
+      "skillArgs": {
+        "info": "What the use of the Skill passed this script"
       },
       "instance": {
         "info": "The Item Instance the event happened to. Once it’s gone, it holds its fields from before the event."
@@ -4841,6 +4850,20 @@
         "info": "Ends every copy of the Effect that an entity or the persona has, by entry or by name"
       }
     },
+    "skill": {
+      "id": {
+        "info": "Unique id of the Skill"
+      },
+      "category": {
+        "info": "Always \"skill\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the Skill"
+      },
+      "description": {
+        "info": "Description of the Skill"
+      }
+    },
     "dictionaryEntry": {
       "id": {
         "info": "Unique id of the entry"
@@ -5142,6 +5165,17 @@
         "info": "Story minutes the turn took. A 3-hour rest reads 180."
       }
     },
+    "skillArgs": {
+      "by": {
+        "info": "What used the Skill: the story"
+      },
+      "targets": {
+        "info": "Whom the Skill was used on, as entities entries or the persona. A miss lists them too."
+      },
+      "hit": {
+        "info": "True on a hit, false on a miss"
+      }
+    },
     "selfTrait": {
       "enabled": {
         "info": "True when the trait is held and on"
@@ -5175,6 +5209,14 @@
       "owner": {
         "info": "The entity or persona that has the Effect, with the fields of an entities entry"
       }
+    },
+    "skillScript": {
+      "self": {
+        "info": "The Skill this script belongs to, as its skills entry"
+      },
+      "owner": {
+        "info": "The entity or persona that used the Skill, with the fields of an entities entry"
+      }
     }
   },
   "statCodeVariableTree": {
@@ -5203,6 +5245,7 @@
       "items": "Items",
       "currencies": "Currencies",
       "effects": "Effects",
+      "skills": "Skills",
       "worldOptions": "World Options",
       "locations": "Locations",
       "music": "Music",
@@ -5217,6 +5260,7 @@
       "itemsInWorld": "No items in this world",
       "currenciesInWorld": "No currencies in this world",
       "effectsInWorld": "No Effects in this world",
+      "skillsInWorld": "No Skills in this world",
       "worldOptionsInWorld": "No World Options in this world",
       "locationsInWorld": "No locations in this world"
     },
@@ -5599,6 +5643,7 @@
         "unknownEntities": "Unknown entity names. Writes ignored: {{writes}}.",
         "unknownLore": "Unknown dictionary entries. Writes ignored: {{writes}}.",
         "unknownMemories": "Unknown memory names. Writes ignored: {{writes}}.",
+        "unknownOptions": "Unknown World Option names. Writes ignored: {{writes}}.",
         "readOnly": "Read-only fields. Writes ignored: {{writes}}."
       }
     },
@@ -5661,6 +5706,7 @@
         "world": "“{{name}}” isn’t available in a world script.",
         "item": "“{{name}}” isn’t available in an item script.",
         "effect": "“{{name}}” isn’t available in an Effect script.",
+        "skill": "“{{name}}” isn’t available in a Skill script.",
         "tool": "“{{name}}” isn’t available in a Tool script.",
         "worldTool": "“{{name}}” isn’t available in a World Tool script."
       },

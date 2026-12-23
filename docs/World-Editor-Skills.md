@@ -106,6 +106,24 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 - 🛡️ **Remove Effects** doesn't end an Effect that an item or a trait gives.
 - 🗑️ Deleting an Effect also removes every row that applies or removes it. A row that removes a tag stays.
 
+## Scripts
+<!-- keywords: skill scripts, when used, code on a skill, summon, teleport, spell code, on hit, on miss -->
+<!-- route: worldEditorSkill.scripts -->
+
+The **Scripts** tab runs code **When Used**, for a result no row can make, like a spell that calls an entity to you. It shows in Advanced mode.
+
+- 🧑 `self` is the Skill. `owner` is whoever used it.
+- 🎯 `args.targets` lists the entities the use was aimed at. `args.hit` is `false` on a miss, and the script runs then too.
+- ⏱️ The script runs after the turn's other changes and reads their result.
+- 🔁 Regenerating a turn's stats runs it again, with the same targets and outcome.
+- ⏳ An **After the AI** script still reads a Skill used this turn as ready.
+- ✏️ Renaming a Skill offers to update the scripts that read it as `skills.Mend`. Text such as `skill.name === "Mend"` stays as written.
+- 📜 The World Editor's **Scripts** tab lists every Skill's scripts in its **Owners** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
+
+To try a script, pick its user, its target and **Hit** or **Missed** under **Test Code**. The Test Bench's [Skills](Test-Bench#skills) tab runs it as part of a whole use.
+
+The [Scripts Guide](Scripts-Reference#skills) lists what a script can read about Skills.
+
 ## Give a Skill to an Entity
 <!-- keywords: teach skill, learn skill, entity has skill, npc ability, player skill, persona skill, unknown skill, remove skill from entity -->
 <!-- route: worldEditorEntity.skills -->

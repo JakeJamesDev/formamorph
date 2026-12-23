@@ -170,18 +170,20 @@ The bench places entities as a new game does, at each opening's **Time**, else y
 A game picks one of a Unique entity's several starts, and rolls where a start that wanders begins. Chances can differ for those entities, and the **Opening** tab says so.
 
 ## Skills
-<!-- keywords: skill result, skill refused, not enough mana, on cooldown, missed, spent cost, reset the test, entities here -->
+<!-- keywords: skill result, skill script, force a hit, force a miss, skill refused, not enough mana, on cooldown, missed, spent cost, reset the test, entities here -->
 <!-- route: worldEditorBench.skills -->
 
 The **Skills** tab uses your world's [Skills](World-Editor-Skills) in a new game and shows what each use does.
 
 - **User** lists the player and every entity at the **at** location. **Skill** lists the Skills that user has, with the cost, success chance and cooldown of the one you pick.
 - **Stats Now** shows the stats of the user and the target after the uses so far.
-- **Uses** lists each use, newest first: **Hit** or **Missed**, the roll, then the changes under the entity they changed. Hidden Effects show here too.
+- **Uses** lists each use, newest first: **Hit** or **Missed**, the roll if there was one, then the changes under the entity they changed. Hidden Effects show here too.
 - Each use builds on the one before. The spent cost and the cooldown persist, since no story time passes.
 - Each use counts as a new turn, so a Skill with a **Success Chance** under 100% rolls again.
 - **Start Over** goes back to a new game. An edit to the world, or another pick in the bar, does the same.
-- The tab skips a Skill's **When Used** script, and says so when the Skill has one.
+- **Outcome** sets how the next use turns out. **Roll** goes by the success chance. **Hit** and **Miss** skip the roll. A Skill that can't be used stays refused.
+- A Skill's **When Used** script runs too, with the item and trait scripts its changes set off. The next use builds on the stats, traits, Effects, items and Bodies it changed.
+- Its other changes, such as the clock or the location, are listed under **Not kept for the next use**. Errors and ignored writes show there in the warning color.
 
 A use never changes your world.
 

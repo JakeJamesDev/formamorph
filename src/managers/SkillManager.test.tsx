@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { openSkillFieldsTab, renderSkillsTab, selectSkillRow, skillTreeRow, skillTreeRows } from '@/test/skillsTabBench';
 import { panelWorld, renderPanelBench } from '@/test/panelBench';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -108,6 +108,19 @@ describe('a drag in the Skills list', () => {
 });
 
 describe('the Skill panel', () => {
+  it('edits a script on the Scripts tab, which only Advanced mode has', () => {
+    renderSkillsTab(world({ skills: [drain] }), 'simple');
+    selectSkillRow('Drain Life');
+    expect(screen.queryByRole('tab', { name: 'Scripts' })).not.toBeInTheDocument();
+    cleanup();
+    const bench = renderSkillsTab(world({ skills: [drain] }), 'advanced');
+    selectSkillRow('Drain Life');
+    openSkillFieldsTab('Scripts');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Script' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect('scripts' in bench.ctx().getWorldData().skills![0]).toBe(false);
+  });
+
   it('writes the Profile fields, and drops an emptied AI Description', () => {
     const stored = openSkill(drain, 'Profile');
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Takes Vigor.' } });

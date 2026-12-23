@@ -43,7 +43,7 @@ import type {
 /** The authored slice the fold reads. An absent slice reads as empty, as an editor's half-built world can be. */
 export type OpeningFoldWorld = Partial<Pick<World,
   'stats' | 'statGroups' | 'traits' | 'traitGroups' | 'entities' | 'entityGroups' | 'placeholders' | 'placeholderGroups' | 'dictionaries' | 'locations'
-  | 'connections' | 'worldOverview' | 'items' | 'placements' | 'slots' | 'bodies' | 'currencies' | 'options' | 'effects'
+  | 'connections' | 'worldOverview' | 'items' | 'placements' | 'slots' | 'bodies' | 'currencies' | 'options' | 'effects' | 'skills'
 >>;
 
 /** What the player picked at the entry step: the global trait ids, each owner's trait ids, and the World
@@ -199,6 +199,7 @@ export function openingFold(
     ...(world.currencies?.length ? { money: { currencies: world.currencies, placements: world.placements ?? [] } } : {}),
     // A new game holds only the Effect Copies its starting items hold.
     ...(world.effects?.length ? { effects: { authored: world.effects, ledger: switched.modifiers, now: 0 } } : {}),
+    ...(world.skills?.length ? { skills: { authored: world.skills, cooldowns: undefined, now: 0 } } : {}),
     media: sandboxMediaOf({
       list: world.worldOverview?.mediaList, overrides: {}, entities, personaId: played?.id, locations, items: world.items ?? [],
       itemInstances: playWorld.itemInstances ?? [], music: world.worldOverview?.bgm, gate: () => gate,

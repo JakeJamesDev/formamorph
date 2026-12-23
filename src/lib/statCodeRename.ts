@@ -27,17 +27,18 @@ import {
 import { openingNameReferences, type OwnerGuard } from './openingNameCode';
 import { statCodeName } from './statCodeNames';
 import type { TraitOwnerMaps } from './statCodeTraits';
-import type { EffectScriptHome } from './worldScripts';
+import type { EffectScriptHome, SkillScriptHome } from './worldScripts';
 import { effectsInTabOrder } from './effectGroupTree';
+import { skillsInTabOrder } from './skillGroupTree';
 import { filledScripts } from './scripts';
 import { worldScriptOwner } from './codeUses';
 import {
-  boxReferences, effectScriptBoxes, isEffectScriptBox, isItemScriptBox, itemScriptBoxes, nameHomeOf, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
-  type CodeHome, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
+  boxReferences, effectScriptBoxes, isHeldScriptBox, itemScriptBoxes, nameHomeOf, skillScriptBoxes, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
+  type CodeHome, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type SkillScriptsSource, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
 } from './statCodeTargets';
 
 /** The name-keyed maps a rename can reach. */
-export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'media' | 'layers' | 'openings';
+export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'skills' | 'media' | 'layers' | 'openings';
 
 /** The roots that are maps code looks a name up in; a location, a Media Entry and an Opening are named by a literal
  *  instead, and a Layer by a key under any media owner's `layers`. */
@@ -250,7 +251,7 @@ export const codeNameReader = (
 /** One stat's or trait's code, rewritten. A script the rename does not touch is absent rather than rewritten to itself. */
 export interface CodeRenameEdit {
   /** Where the code is authored: the world's own scripts, a World Tool, a stat or a trait, an entity's own, or a link's override. */
-  home: WorldScriptHome | WorldToolHome | ItemScriptHome | EffectScriptHome | CodeHome | TraitCodeHome;
+  home: WorldScriptHome | WorldToolHome | ItemScriptHome | EffectScriptHome | SkillScriptHome | CodeHome | TraitCodeHome;
   /** The stat's or trait's own name, so the offer can say whose code it is about. */
   name: string;
   /** The new code of each script the rename moved something in, by script id. */
@@ -346,6 +347,9 @@ export interface CodeRenameInput {
   /** Every Effect, for the Each Turn scripts it holds. */
   effects?: EffectScriptsSource['effects'];
   effectGroups?: EffectScriptsSource['effectGroups'];
+  /** Every Skill, for the When Used scripts it holds. */
+  skills?: SkillScriptsSource['skills'];
+  skillGroups?: SkillScriptsSource['skillGroups'];
 }
 
 /** A named owner of image slots, as a Layer rename reads it. */
@@ -459,8 +463,8 @@ function treeRewrite(
  *
  * Routes resolve against the world as it read before the edit, with the renamed stat under its old name. A
  * key that also reaches another stat of that name, such as `persona.stats.X` where two entities that can be
- * played both hold an X, is left alone. An item's or Effect's script's `owner` is any entity that can hold it: its key
- * is sure where only the renamed stat answers, and the author's pick where another holder's stat does too.
+ * played both hold an X, is left alone. An item's, Effect's or Skill's script's `owner` is any entity that can have it: its
+ * key is sure where only the renamed stat answers, and the author's pick where another holder's stat does too.
  */
 function statRenameBoxes(input: CodeRenameInput, renamed: RenamedStat, from: string, to: string): PickBox[] {
   const named = (stat: Stat) => (stat.id === renamed.id ? { ...stat, name: from } : stat);
@@ -477,13 +481,13 @@ function statRenameBoxes(input: CodeRenameInput, renamed: RenamedStat, from: str
   const picks = pickBoxes(input);
   return renameBoxes(input, owners).flatMap(({ box, name }) => {
     const found = picks.start(box, name);
-    const item = isItemScriptBox(box) || isEffectScriptBox(box);
-    for (const reference of boxReferences(owners, item ? { ...box, runs: holders } : box)) {
+    const held = isHeldScriptBox(box);
+    for (const reference of boxReferences(owners, held ? { ...box, runs: holders } : box)) {
       const homes = reference.targets.map(nameHomeOf);
       if (!homes.some(isRenamed)) continue;
       const splice = rewrittenKey(reference.key, to);
       if (homes.every(isRenamed)) found.sure.push(splice);
-      else if (item && reference.route === 'owner') picks.pick(found, splice);
+      else if (held && reference.route === 'owner') picks.pick(found, splice);
     }
     return picks.kept(found);
   });
@@ -498,6 +502,7 @@ function renameBoxes(input: CodeRenameInput, owners: CodeOwners) {
     ...worldToolBoxes(input).map((box) => ({ box, name: box.tool.name })),
     ...itemScriptBoxes(input).map((box) => ({ box, name: box.item.name })),
     ...effectScriptBoxes(input).map((box) => ({ box, name: box.effect.name })),
+    ...skillScriptBoxes(input).map((box) => ({ box, name: box.skill.name })),
     ...statCodeBoxes(owners).map((box) => ({ box, name: box.stat.name })),
     ...traitCodeBoxes(owners, { traits, traitGroups: input.traitGroups ?? [] }).map((box) => ({ box, name: box.trait.name })),
   ];
@@ -508,9 +513,16 @@ type RenameBox = ReturnType<typeof renameBoxes>[number]['box'];
 /** Builds the boxes an offer shows, numbering the picks across the whole plan. */
 function pickBoxes(input: CodeRenameInput) {
   const entityNames = new Map((input.entities ?? []).map((entity) => [entity.id, entity.name]));
-  const scriptIds = (home: RenameBox['home']) => (home.kind === 'world' ? (input.worldScripts ?? []).map((script) => script.id)
-    : home.kind === 'item' ? (input.items?.find((item) => item.id === home.itemId)?.scripts ?? []).map((script) => script.id)
-      : home.kind === 'effect' ? (input.effects?.find((effect) => effect.id === home.effectId)?.scripts ?? []).map((script) => script.id) : []);
+  const scriptsAt = (home: RenameBox['home']): readonly Script[] | undefined => {
+    switch (home.kind) {
+      case 'world': return input.worldScripts;
+      case 'item': return input.items?.find((item) => item.id === home.itemId)?.scripts;
+      case 'effect': return input.effects?.find((effect) => effect.id === home.effectId)?.scripts;
+      case 'skill': return input.skills?.find((skill) => skill.id === home.skillId)?.scripts;
+      default: return undefined;
+    }
+  };
+  const scriptIds = (home: RenameBox['home']) => (scriptsAt(home) ?? []).map((script) => script.id);
   let picked = 0;
   return {
     start: (box: RenameBox, name: string): PickBox => {
@@ -699,7 +711,7 @@ export interface PickBox {
   name: string;
   /** The entity whose own or linked stat or trait holds the code. */
   entity?: string;
-  /** The script's place among the world's, the item's or the Effect's scripts, where it has several. */
+  /** The script's place among the world's, the item's, the Effect's or the Skill's scripts, where it has several. */
   scriptNumber?: number;
   /** The script's id. */
   id: string;
@@ -765,6 +777,7 @@ export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
     ...(input.items ?? []).flatMap(({ id, name, scripts }) => (id === undefined ? []
       : [{ home: { kind: 'item' as const, itemId: id }, name, scripts: filledScripts({ scripts }) }])),
     ...effectsInTabOrder(input.effectGroups, input.effects ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'effect' as const, effectId: id }, name, scripts: filledScripts({ scripts }) })),
+    ...skillsInTabOrder(input.skillGroups, input.skills ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'skill' as const, skillId: id }, name, scripts: filledScripts({ scripts }) })),
     ...stats.map((stat) => ({ home: { kind: 'stat' as const, statId: stat.id }, name: stat.name, scripts: filledScripts(stat) })),
     ...traits.flatMap((trait) => (trait.id === undefined ? []
       : [{ home: { kind: 'trait' as const, traitId: trait.id }, name: trait.name, scripts: filledScripts(trait) }])),

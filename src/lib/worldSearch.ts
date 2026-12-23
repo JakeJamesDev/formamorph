@@ -143,7 +143,7 @@ export interface SearchSources {
   updateSkill?: (skill: Skill) => void;
   skillGroups?: SkillGroup[];
   updateSkillGroup?: (group: SkillGroup) => void;
-  /** False in Simple mode, where the item and Effect panels hide their Scripts tabs and those script hits drop. */
+  /** False in Simple mode, where the item, Effect and Skill panels hide their Scripts tabs and those script hits drop. */
   advanced?: boolean;
   /** The world's own scripts; the Scripts tab also lists every stat's and trait's. */
   scripts?: Script[];
@@ -459,6 +459,7 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       // eslint-disable-next-line i18next/no-literal-string -- record field key
       add(plain, 'description', i18n.t(($) => $.editor.skillManager.description), skill.description, (r, v) => ({ ...r, description: v }));
       add(plain, 'aiDescription', i18n.t(($) => $.editor.skillManager.aiDescription), skill.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+      if (src.advanced !== false) (skill.scripts ?? []).forEach((script, i) => addScript(add, plain, script, { key: `scripts[${i}].`, nested: true }));
     });
   }
 

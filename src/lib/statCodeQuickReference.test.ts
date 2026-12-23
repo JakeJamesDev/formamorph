@@ -11,7 +11,7 @@ import { codeDiagnostics, statCodeDiagnostics, type AnalysisOptions } from './st
 import { executeStatCode, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
 import type { ScriptMoneyState } from './scriptMoney';
 import {
-  CLOCK_MEMBERS, CURRENCY_FIELDS, EFFECT_FIELDS, ITEM_FIELDS, OPENING_MEMBERS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, SELF_WRITABLE_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, PERSONA_FIELDS, placeholderEntryFields, SANDBOX_GLOBALS, STAT_FIELDS, WORLD_MEMBERS,
+  CLOCK_MEMBERS, CURRENCY_FIELDS, EFFECT_FIELDS, ITEM_FIELDS, OPENING_MEMBERS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, SELF_WRITABLE_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, PERSONA_FIELDS, placeholderEntryFields, SANDBOX_GLOBALS, SKILL_FIELDS, STAT_FIELDS, WORLD_MEMBERS,
   STAT_CODE_SURFACE, TRAIT_ENTRY_FIELDS, scriptSurface,
 } from './statCodeSurface';
 import type { SurfaceEntry } from './codeSurface';
@@ -172,6 +172,7 @@ const SURFACE_MEMBERS: Record<string, readonly SurfaceEntry[]> = {
   items: ITEM_FIELDS,
   currencies: CURRENCY_FIELDS,
   effects: EFFECT_FIELDS,
+  skills: SKILL_FIELDS,
   // Keyed by the world's Option names; no member of its own.
   options: [],
   world: WORLD_MEMBERS,

@@ -239,6 +239,7 @@ describe('a rename in each slice the index compares', () => {
     options: { options: first(input.options) },
     itemGroups: { itemGroups: [{ id: 'gear', name: renamed, parentId: null }] },
     effectGroups: { effectGroups: [{ id: 'ills', name: renamed, parentId: null }] },
+    skillGroups: { skillGroups: [{ id: 'spells', name: renamed, parentId: null }] },
     slots: { slots: first(input.slots) },
     traitGroups: { traitGroups: first(input.traitGroups) },
     statGroups: { statGroups: first(input.statGroups) },
@@ -258,8 +259,8 @@ describe('a rename in each slice the index compares', () => {
     expect(textOf(input)).not.toContain(shown);
     const edited = { ...input, ...edit };
     expect(worldIndexOf(edited)).not.toBe(before);
-    // No page prints the name of an entity, stat, item, effect or placeholder group.
-    if (!['entityGroups', 'statGroups', 'itemGroups', 'effectGroups', 'placeholderGroups'].includes(slice)) expect(textOf(edited)).toContain(shown);
+    // No page prints the name of an entity, stat, item, effect, skill or placeholder group.
+    if (!['entityGroups', 'statGroups', 'itemGroups', 'effectGroups', 'skillGroups', 'placeholderGroups'].includes(slice)) expect(textOf(edited)).toContain(shown);
   });
 });
 

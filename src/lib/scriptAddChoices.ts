@@ -8,7 +8,7 @@ import type { ScriptHomeRef, ScriptTreeWorld } from './worldScripts';
 import type { Entity, EntityGroup, Stat } from '@/types';
 
 /** The kinds that pick an owner before the timing. The world is its own owner. */
-export type ScriptAddKind = 'stat' | 'trait' | 'item' | 'effect';
+export type ScriptAddKind = 'stat' | 'trait' | 'item' | 'effect' | 'skill';
 
 /** Where a picked row's script goes, and the owner's authored name. */
 interface OwnerLeaf {
@@ -24,7 +24,7 @@ export interface ScriptOwners {
 }
 
 export type ScriptAddWorld = Pick<ScriptTreeWorld,
-  'stats' | 'statGroups' | 'traits' | 'traitGroups' | 'entities' | 'items' | 'itemGroups' | 'effects' | 'effectGroups'
+  'stats' | 'statGroups' | 'traits' | 'traitGroups' | 'entities' | 'items' | 'itemGroups' | 'effects' | 'effectGroups' | 'skills' | 'skillGroups'
 > & { entityGroups?: readonly EntityGroup[] };
 
 /** The stat types whose panel has a Scripts tab. */
@@ -123,5 +123,6 @@ export function scriptOwners(world: ScriptAddWorld): Record<ScriptAddKind, Scrip
     effect: ownersOf({
       groups: world.effectGroups ?? [], records: world.effects ?? [], homeOf: (effect) => ({ kind: 'effect', effectId: effect.id }),
     }),
+    skill: ownersOf({ groups: world.skillGroups ?? [], records: world.skills ?? [], homeOf: (skill) => ({ kind: 'skill', skillId: skill.id }) }),
   };
 }

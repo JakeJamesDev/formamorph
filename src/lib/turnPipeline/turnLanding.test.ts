@@ -115,7 +115,7 @@ describe('landTurn — live mode', () => {
       // Code move with the cast placed there, World Weather, follower placement.
       'set:currentLocation', 'set:uniqueStates', 'weatherChange', 'offerEntityMoves', 'set:uniqueStates',
       // Each Turn, settle with its callouts, item events.
-      'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents',
+      'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents', 'runSkillUses',
       'setScriptBook', 'armSnapshot', 'turnLanded',
     ]);
   });
@@ -152,7 +152,7 @@ describe('landTurn — live mode', () => {
     expect(fake.steps()).toEqual([
       'choicesHeldForScripts', 'turnSeq', 'patchTurnRead', 'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'statGates',
       'landInventoryPass', 'statGates', 'runStatCode', 'statCode:wait', 'turnSeq', 'set:uniqueStates',
-      'runEffectTicks', 'runItemEvents', 'setScriptBook', 'armSnapshot', 'turnLanded',
+      'runEffectTicks', 'runItemEvents', 'runSkillUses', 'setScriptBook', 'armSnapshot', 'turnLanded',
     ]);
     expect(fake.state()).toMatchObject({ gameTime: 11, weather: 'clear', metEntities: [], memoryNotes: [], discoveredEntities: [], startHour: null });
   });
@@ -273,7 +273,7 @@ describe('landTurn — stat re-roll mode', () => {
       'landOutputRun', 'afterTriggers', 'setScriptBook', 'startTotals', 'landInventoryPass',
       'requestStats', 'applyStatChanges', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled',
-      'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents', 'setScriptBook', 'armSnapshot',
+      'runEffectTicks', 'callouts', 'runSettleRuns', 'runItemEvents', 'runSkillUses', 'setScriptBook', 'armSnapshot',
     ]);
   });
 
@@ -320,7 +320,7 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.changesOf('fullMessageHistory')).toEqual([]);
   });
 
-  it.each(['runEffectTicks', 'runSettleRuns', 'runItemEvents'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {
+  it.each(['runEffectTicks', 'runSettleRuns', 'runItemEvents', 'runSkillUses'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {
     const stopAt = (controller: AbortController) => {
       const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
       const run = fake.scripts[step] as (...args: unknown[]) => Promise<void>;
@@ -389,6 +389,9 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.argsOf('applyStatChanges')?.[2]).toBe(used);
     if (mode === 'reroll') expect(fake.argsOf('requestStats')).toEqual([used]);
     expect(fake.argsOf('runItemEvents')?.[0]).toEqual(events);
+    // The uses' own scripts run once the turn's item events did.
+    expect(steps.indexOf('runSkillUses')).toBe(steps.indexOf('runItemEvents') + 1);
+    expect(fake.argsOf('runSkillUses')?.[0]).toEqual([stored]);
   });
 
   it('puts the AI list back over a saved scripted one, and leaves choices alone otherwise', async () => {
@@ -844,7 +847,7 @@ describe('the Each Turn step of a landing', () => {
     expect(fake.state().disabledTraitIds).toEqual(['bold']);
   });
 
-  it.each(['landOutputRun', 'statCode:wait', 'runEffectTicks', 'runSettleRuns', 'runItemEvents'] as const)(
+  it.each(['landOutputRun', 'statCode:wait', 'runEffectTicks', 'runSettleRuns', 'runItemEvents', 'runSkillUses'] as const)(
     'ends a live landing when the player leaves during %s', async (step) => {
       const fake: FakePort = fakeTurnLandingPort({
         ...HELD_POISON, traits: [gatedBold], state: { globalTraits: [gatedBold] }, hasLeft: () => fake.calls.some((call) => call.name === step),

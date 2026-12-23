@@ -163,7 +163,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     traits, stats: authoredStats, statEntities: statOwnerEntities({ world: entities, library }), entities: { world: entities, library },
     scripts: world.scripts, scriptTab, placeholders: { placeholders, owners: placeholderOwners(world), dictionaries: world.dictionaries ?? [], rolls },
     locations, connections, mediaList: world.worldOverview?.mediaList, music: world.worldOverview?.bgm,
-    weather: world.worldOverview?.weather, items, slots: world.slots ?? [], effects: world.effects,
+    weather: world.worldOverview?.weather, items, slots: world.slots ?? [], effects: world.effects, skills: world.skills,
     currencies: world.currencies ?? [], placements: world.placements ?? [], inventoryWorld,
   };
   return { read, authored };

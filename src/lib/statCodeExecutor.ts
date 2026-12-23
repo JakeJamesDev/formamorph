@@ -7,7 +7,7 @@ import { optionValue, snapNumber, valuedOptions } from './worldOptions';
 import type { SlotOwner } from './bodies';
 import type { EffectCodeWrite, HeldEffectRow } from './modifierSettle';
 import type { InventoryOp } from './inventory';
-import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
+import { itemArgsAt, type ItemEventArgs, type SkillUseArgs } from './triggerArgs';
 import { clamp } from './utils';
 import { activeDescriptor } from './statContext';
 import { isSandboxFailed, runInSandbox, type SandboxAnswer, type SandboxEngine, type SandboxHooks, type SandboxValue } from './scriptSandbox';
@@ -1149,7 +1149,7 @@ const ENTITY_VERBS = ['move', 'follow', 'unfollow', 'meet', 'diary'] as const;
 /** The fields on an entity entry that a write never reaches. */
 const ENTITY_READ_ONLY_FIELDS = [
   'id', 'category', 'name', 'type', 'pronouns', 'inScene', 'met', 'location', 'following', 'waiting', 'kind', 'action', 'held', 'knownIn', 'knownInPlaces', 'description', 'summary', 'aliases', 'traits', 'placeholders',
-  'stats', 'items', 'effects', 'removeEffects', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
+  'stats', 'items', 'effects', 'removeEffects', 'skills', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
 ] as const;
 
 /** Each Generic entity's Generic Entity Instances as its `instances` reads them: `[Start id, location code name]`. */
@@ -1392,6 +1392,8 @@ const entitiesPrelude = (
     // The effects prelude runs later, as the items prelude does.
     `  define(values, 'effects', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${EFFECTS_AT}(itemsKey)) });`,
     `  define(values, 'removeEffects', { enumerable: true, value: (tag) => ${REMOVE_EFFECTS}(who, tag) });`,
+    // The skills prelude runs later too.
+    `  define(values, 'skills', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${SKILLS_AT}(itemsKey)) });`,
     // `body` reads the Body in force, or the one this run assigned unless a trait forces its own (Q14).
     `  const held = data.body || { id: null, locked: false };`,
     `  let assigned;`,
@@ -1919,6 +1921,84 @@ const selfEffectPrelude = (effects: readonly SandboxEffect[], effectId: string |
   ];
 };
 
+/** One Skill as `skills` lists it, under the name code reads it by. */
+export interface SandboxSkill {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** One Skill a holder holds, as its `skills` lists it. */
+export interface SandboxHeldSkill {
+  name: string;
+  usable: boolean;
+  /** Hours of cooldown left; null when it is ready. */
+  hoursLeft: number | null;
+}
+
+/** A Skill script's use: the Skill `self` reads, and what `args` holds. */
+export interface SandboxSkillUse {
+  skillId: string;
+  args: SkillUseArgs;
+}
+
+// The reader an entity entry's `skills` calls, which the skills prelude binds.
+const SKILLS_AT = '__formamorphSkillsAt';
+
+/** The fields of a `skills` entry. */
+export const SKILL_ENTRY_FIELDS = ['id', 'category', 'name', 'description'] as const;
+
+/** The `skills` prelude, after the entity prelude. An unknown Skill name is a blank entry. */
+const skillsPrelude = (
+  skills: readonly SandboxSkill[], held: () => Readonly<Record<string, readonly SandboxHeldSkill[]>>, reads: HostReads,
+): string => {
+  const named = [...new Map(skills.map((skill) => [skill.name, skill]))];
+  const slots = lazyEntrySlots(reads, named, ([name, { id, description }]) => ({ id, description, path: `${memberPath('skills', name)}.` }));
+  const spec = { skills: named.map(([name], at) => [name, slots.slots[at], [], null]), all: slots.all, held: reads.deferred(held) };
+  return [
+    `const [skills, ${SKILLS_AT}] = ((spec, lock, note, read, entryMap) => {`,
+    `  const own = (target, key) => Object.prototype.hasOwnProperty.call(target, key);`,
+    `  const fields = ${JSON.stringify(SKILL_ENTRY_FIELDS)};`,
+    `  const noRows = () => [];`,
+    `  const build = (key, data, unknown) => {`,
+    `    const path = unknown ? (/^[A-Za-z_$][\\w$]*$/.test(key) ? 'skills.' + key : 'skills[' + JSON.stringify(key) + ']') + '.' : data.path;`,
+    `    const out = lock({ id: data.id, category: 'skill', name: unknown ? '' : key, description: data.description }, fields, path, note);`,
+    `    return [${B}.freeze(out), noRows, [], (${FORWARD_SETTERS})(out, fields)];`,
+    `  };`,
+    `  const table = entryMap(fields, spec.skills, { id: '', description: '' }, build, { all: spec.all })[0];`,
+    `  let held = null;`,
+    `  const lists = ${B}.create(null);`,
+    `  const row = (one) => ${B}.freeze({ name: one.name, usable: one.usable, hoursLeft: one.hoursLeft });`,
+    `  const at = (key) => {`,
+    `    if (lists[key]) return lists[key];`,
+    `    held = held || read(spec.held);`,
+    `    return (lists[key] = ${B}.freeze(${B}.map(own(held, key) ? held[key] : [], row)));`,
+    `  };`,
+    `  return [table, at];`,
+    `})(JSON.parse(${JSON.stringify(JSON.stringify(spec))}), ${LOCK_FIELDS}, ${LOOSE_NOTE}, ${HOST_READ}, ${ENTRY_MAP});`,
+  ].join('\n');
+};
+
+/** A Skill script's `self` and `args`: the `skills` entry of the Skill used, then the use, each target as its own entry.
+ *  A target with no entry is left out. */
+const selfSkillPrelude = (
+  skills: readonly SandboxSkill[], { byName }: KeyedEntities, use: SandboxSkillUse | undefined, ownerId: string | undefined,
+): string[] => {
+  if (!use) return [];
+  const name = skills.find((skill) => skill.id === use.skillId)?.name;
+  const nameById = new Map([...byName].map(([key, entity]) => [entity.id, key]));
+  const { by, hit } = use.args;
+  // Null is the persona. False is the owner, which has an entry even when a later entity takes its name.
+  const targets = use.args.targets.flatMap<string | null | false>((target) => (target.kind === 'you' ? [null] : target.id === ownerId ? [false] : nameById.get(target.id) ?? []));
+  return [
+    `const args = ((self, entry, use, define, freeze) => {`,
+    `  if (entry) for (const key of Reflect.ownKeys(entry)) define(self, key, Object.getOwnPropertyDescriptor(entry, key));`,
+    `  freeze(self);`,
+    `  return freeze({ by: use.by, targets: freeze(use.targets.map((name) => (name === null ? persona : name === false ? owner : entities[name]))), hit: use.hit });`,
+    `})(self, ${name === undefined ? 'null' : `skills[${JSON.stringify(name)}]`}, JSON.parse(${JSON.stringify(JSON.stringify({ by, targets, hit }))}), Object.defineProperty, Object.freeze);`,
+  ];
+};
+
 /** One Currency as `currencies` lists it, under the name code reads it by. */
 export interface SandboxCurrency {
   id: string;
@@ -2357,7 +2437,14 @@ export interface StatCodeRunOptions {
   heldEffects?: Readonly<Record<string, readonly SandboxHeldEffect[]>>;
   /** An Effect script's Effect, by id: `self` reads its `effects` entry. */
   selfEffect?: string;
-  /** `owner` is the player, so an Effect verb takes it as the persona even when no persona is played. */
+  /** The world's Skills, which `skills` lists. Absent, it lists none. */
+  skills?: readonly SandboxSkill[];
+  /** The Skills each holder holds, by `you` or `entity:<id>`, which a holder's `skills` reads. Absent, none holds one. */
+  heldSkills?: () => Readonly<Record<string, readonly SandboxHeldSkill[]>>;
+  /** A Skill script's use: `self` reads the Skill's entry and `args` the use. */
+  skillUse?: SandboxSkillUse;
+  /** `owner` is the player, so an Effect verb takes it as the persona even when no persona is played. A Skill script's
+   *  `owner` is then the persona's own entry. */
   ownerIsPlayer?: boolean;
   /** The state `currencies` reads and settles over. Absent, a call on an entry reads as untracked and refuses a payment. */
   money?: ScriptMoneyState;
@@ -2609,7 +2696,7 @@ const EMPTY_WORLD_WRITES = '{ location: null, minutes: 0, advanced: false, weath
 
 /** The globals a read-only run reads through its view, the surface of a user Tool (Q24). */
 const READ_ONLY_GLOBALS = [
-  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'options', 'world',
+  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'skills', 'options', 'world',
 ] as const;
 
 const READ_ONLY_VIEW_OF = '__formamorphReadOnlyView';
@@ -3112,6 +3199,8 @@ const DIET_STUBS: Readonly<Partial<Record<DroppableGroup, string>>> = {
 
 const EMPTY_PERSONA: SandboxEntity = { name: '', traits: [] };
 
+const NO_HELD_SKILLS = () => ({});
+
 /** The shape a world script's run marshals in place of a stat, for the blank entries a write may add. */
 const NO_SELF_STAT: Stat = { id: '', name: '', type: 'number', description: '', min: 0, max: 0, value: 0, regen: 0, descriptors: [] };
 
@@ -3132,7 +3221,7 @@ export const executeStatCode = async (
     clock, readings, turn = NO_TURN, choicesWritable = false, worldOptions = [], optionValues, enabled, placeholders = [], traits = [], entities = [], persona = EMPTY_PERSONA, owner,
     dictionaries = [], resolveEntryValue, narration, selfTrait, switchedTrait, prompts = scriptPrompts, places = NO_PLACES, discovered = [], args,
     openCast = false, memories = [], notes = '', readOnly = false, items = [], itemEvent, bodies = [], randomSeed,
-    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {}, selfEffect, ownerIsPlayer = false,
+    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {}, selfEffect, skills = [], heldSkills = NO_HELD_SKILLS, skillUse, ownerIsPlayer = false,
   }: StatCodeRunOptions = {},
 ): Promise<StatCodeResult> => {
   // If code is empty, return null (use the manually set value)
@@ -3144,7 +3233,7 @@ export const executeStatCode = async (
     const keyed = keyedEntities(entities, persona);
     const named = namedItems(items);
     const heldBy = itemHolders(named);
-    const place = ownerPlace(keyed, owner);
+    const place: OwnerPlace = skillUse && ownerIsPlayer && !owner ? { kind: 'persona' } : ownerPlace(keyed, owner);
     const standing = standingOf(places, keyed);
     // Only a script that may wait on an answer takes the async engine (Q45, Q18). During AI Output's `player` is
     // the stub that throws (Q14); a read-only run has none.
@@ -3152,7 +3241,10 @@ export const executeStatCode = async (
     const engine: SandboxEngine = playerRun && runsOnAsyncEngine(code) ? 'async' : 'sync';
     const oneWay = playerRun && engine === 'sync';
     const selfEffectSource = selfEffectPrelude(effects, selfEffect);
-    const present = [...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : [])];
+    const selfSkillSource = selfSkillPrelude(skills, keyed, skillUse, owner?.id);
+    const present = [
+      ...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : []), ...(selfSkillSource.length ? ['selfSkill'] : []),
+    ];
     const forced: DroppableGroup[] = itemEvent ? ['items'] : [];
     const ownerOnly = ownerOnlyReach(code, present, forced);
     const kept = ownerOnly?.kept ?? keptGroups(code, present, forced);
@@ -3319,8 +3411,8 @@ export const executeStatCode = async (
         `  ${JSON.stringify({ ...Object.values(traitData([switchedTrait]))[0], owner: switchedTrait.owner })});`)] : []),
       ...(playerRun ? [seg('player', playerPrelude(oneWay))] : []),
       // A JSON string parsed in the VM, so a `__proto__` argument stays a plain key.
-      // An item run's `args` comes with its event.
-      ...(itemEvent ? [] : [seg('args', `const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`)]),
+      // An item run's `args` comes with its event, and a Skill run's with its use.
+      ...(itemEvent || skillUse ? [] : [seg('args', `const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`)]),
       seg('placeholders', placeholdersPrelude(placeholderMap, readsOf('placeholders'))),
       seg('traits', trackedMapPrelude({ ...TRAIT_MAP, root: 'traits', reader: TRAIT_WRITES, data: traitData(traits) })),
       seg('entities', entitiesPrelude(
@@ -3336,7 +3428,9 @@ export const executeStatCode = async (
         readsOf('currencies'),
       )),
       seg('effects', effectsPrelude(effects, heldEffects, keyed, readsOf('effects'), ownerIsPlayer)),
+      seg('skills', skillsPrelude(skills, heldSkills, readsOf('skills'))),
       ...(selfEffectSource.length ? [seg('selfEffect', ...selfEffectSource)] : []),
+      ...(selfSkillSource.length ? [seg('selfSkill', ...selfSkillSource)] : []),
       // An accessor, so `notes = x` drops and lists the write as a locked field does.
       seg('notes', `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
         ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : [])),

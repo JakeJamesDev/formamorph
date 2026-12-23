@@ -240,9 +240,9 @@ export const DEV_MODAL_TABS = {
   // world with two Effects.
   worldEditorEffect: ['profile', 'changes', 'scripts'],
   // The Skill panel's own tabs, in the same `subtab=…` slot over the Skills tab
-  // (`#dev?modal=worldEditor&tab=skills&subtab=results`). `fixture=items` gives a world with two Skills, and an
-  // entity that has one (`tab=entities&subtab=skills`).
-  worldEditorSkill: ['profile', 'use', 'results'],
+  // (`#dev?modal=worldEditor&tab=skills&subtab=results`). `scripts` is Advanced only. `fixture=items` gives a world
+  // with two Skills, and an entity that has one (`tab=entities&subtab=skills`).
+  worldEditorSkill: ['profile', 'use', 'results', 'scripts'],
   // The library entity editor (`#dev?modal=entityEditor&tab=placeholders`). It opens on a blank draft and is
   // never in Simple mode, so every tab is reachable. `fixture=gallery` opens it on an entity whose images carry
   // Visibility rules (`#dev?modal=entityEditor&tab=entity&subtab=profile&fixture=gallery`).

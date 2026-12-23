@@ -122,6 +122,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
               },
             },
             "pronouns": "he/him",
+            "skills": [],
             "sound": null,
             "stats": {
               "Rage": {
@@ -359,6 +360,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                 },
               },
               "pronouns": "he/him",
+              "skills": [],
               "sound": null,
               "stats": {
                 "Rage": {
@@ -548,6 +550,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                 },
               },
               "pronouns": "she/her",
+              "skills": [],
               "sound": null,
               "stats": {},
               "summary": "Sailor.",
@@ -858,6 +861,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                     },
                   },
                   "pronouns": "she/her",
+                  "skills": [],
                   "sound": null,
                   "stats": {},
                   "summary": "Sailor.",
@@ -977,6 +981,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                     },
                   },
                   "pronouns": "he/him",
+                  "skills": [],
                   "sound": null,
                   "stats": {
                     "Rage": {
@@ -1212,6 +1217,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                     },
                   },
                   "pronouns": "she/her",
+                  "skills": [],
                   "sound": null,
                   "stats": {},
                   "summary": "Sailor.",
@@ -1331,6 +1337,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                     },
                   },
                   "pronouns": "he/him",
+                  "skills": [],
                   "sound": null,
                   "stats": {
                     "Rage": {
@@ -1508,6 +1515,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
                   "name": "Old Tom",
                   "placeholders": {},
                   "pronouns": "",
+                  "skills": [],
                   "sound": null,
                   "stats": {},
                   "summary": "",
@@ -1916,6 +1924,7 @@ describe('Lazy World Entries parity (eager-code pins)', () => {
             "name": "",
             "placeholders": {},
             "pronouns": "",
+            "skills": [],
             "sound": null,
             "stats": {},
             "summary": "",

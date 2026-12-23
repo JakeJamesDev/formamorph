@@ -11,6 +11,7 @@ import { useMountedRef } from "@/lib/useMountedRef";
 import { SquareFunction } from "lucide-react";
 import { migrateStatCodeRoutes } from "@/lib/statCodeRoutes";
 import { runTestCode } from "@/lib/statCodeTestRun";
+import { skillTestUse, type SkillTestPick } from "@/lib/skillTestUse";
 import { useOpeningPickContext } from "@/contexts/OpeningPickContext";
 import { OpeningPickSelect } from "@/components/editor/OpeningPickSelect";
 import { pickedOption } from "@/lib/testBench/openingPick";
@@ -27,6 +28,7 @@ import { useCodeCardNavigation } from "@/lib/codeCardNavigation";
 import { settleCodeUseReveal, type CodeUseReveal } from "@/lib/codeUseReveal";
 import type { HistoryFieldAttribute } from "@/lib/historyField";
 import type { Entity, Script, ScriptTiming, Stat } from "@/types";
+import { SkillTestRow } from "./SkillTestRow";
 
 export type { CodeBoxOwner as ScriptBoxOwner } from "@/lib/codeWorldLookup";
 
@@ -53,9 +55,9 @@ export interface ScriptBoxContext {
   home: UnitHome;
 }
 
-/** What `self` is in a box: a stat, a trait, an item, an Effect, or nothing on a world script. */
+/** What `self` is in a box: a stat, a trait, an item, an Effect, a Skill, or nothing on a world script. */
 const selfKindOf = (home: UnitHome): keyof typeof SCRIPT_SURFACES =>
-  ('stat' in home ? 'stat' : 'trait' in home ? 'trait' : home.kind === 'item' || home.kind === 'effect' ? home.kind : 'world');
+  ('stat' in home ? 'stat' : 'trait' in home ? 'trait' : home.kind === 'item' || home.kind === 'effect' || home.kind === 'skill' ? home.kind : 'world');
 
 /** `world` with an entity Owner holding the stats the panel holds, so a library entity, which no world has,
  *  still runs with its `owner.stats`. */
@@ -110,6 +112,8 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
   const openings = useOpeningPickContext()?.groups ?? [];
   const [openingKey, setOpeningKey] = useState<OpeningKey | null>(null);
   const openingId = useId();
+  /** Who uses the Skill in a test of its script, on whom, and whether it hits. */
+  const [skillPick, setSkillPick] = useState<SkillTestPick>({ hit: true });
   const mounted = useMountedRef();
 
   const { timing, code: value } = script;
@@ -182,8 +186,9 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
     const run = prompts.open();
     try {
       // A switch is reported here and never applied.
-      const report = await runTestCode(value, timing, home, withOwnerStats(world, owner, ownerStats), {
-        ...(isOutput && { sentence: sample }), prompts: run.host, opening: opening?.key ?? null,
+      const use = home.kind === 'skill' ? skillTestUse(home, skillPick, world) : { home };
+      const report = await runTestCode(value, timing, use.home, withOwnerStats(world, owner, ownerStats), {
+        ...('skillUse' in use && { skillUse: use.skillUse }), ...(isOutput && { sentence: sample }), prompts: run.host, opening: opening?.key ?? null,
       });
       // An edit or an unmount mid-run closed this run, and its report is stale.
       if (!prompts.isCurrent(run)) return;
@@ -234,6 +239,7 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           items={names.items}
           currencies={names.currencies}
           effects={names.effects}
+          skills={names.skills}
           lookup={analysis.lookup}
           navigation={navigation}
           revealLine={reveal?.line}
@@ -304,6 +310,10 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           {problems && <div className="text-warning text-label">{problems}</div>}
         </div>
       </div>
+
+      {home.kind === 'skill' && (
+        <SkillTestRow label={label} skillId={home.skill.id} world={world} pick={skillPick} setPick={(pick) => { clearReport(); setSkillPick(pick); }} />
+      )}
 
       {/* Below the Test Code row, so typing `opening` adds it without moving the button. */}
       {testsOpening && (

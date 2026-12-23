@@ -242,6 +242,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'worldEditorSkill.profile': { page: 'World-Editor-Skills', anchor: 'profile' },
   'worldEditorSkill.use': { page: 'World-Editor-Skills', anchor: 'use' },
   'worldEditorSkill.results': { page: 'World-Editor-Skills', anchor: 'results' },
+  'worldEditorSkill.scripts': { page: 'World-Editor-Skills', anchor: 'scripts' },
   'worldEditorLocation.details': { page: 'World-Editor-Locations', anchor: 'the-panel' },
   'worldEditorLocation.presence': { page: 'World-Editor-Locations', anchor: 'entities' },
   'worldEditorLocation.connections': { page: 'World-Editor-Locations', anchor: 'connections' },

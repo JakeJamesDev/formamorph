@@ -748,6 +748,8 @@ export async function landTurn<S>(
   readLatestOptions(at.context.turnReads, false);
   await scripts.runItemEvents([...inventory?.events ?? [], ...skills?.landed?.events ?? []], totals);
   if (stopped()) return null;
+  await scripts.runSkillUses(skills?.kept ?? [], totals);
+  if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
   setScriptBook(null);
   port.armSnapshot();

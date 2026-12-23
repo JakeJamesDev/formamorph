@@ -32,6 +32,7 @@
     { "format": 13, "signal": "15:Trait Modifier Rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } },
     { "format": 13, "signal": "15:stat Enabled gate", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "enabledWhen": [{ "all": [{ "kind": "time", "dayparts": ["night"] }] }] }] } },
     { "format": 14, "signal": "16:entity Skills", "entity": { "id": "e", "name": "Wren", "skills": ["k"] } },
-    { "format": 14, "signal": "16:Grant Skill Rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } }
+    { "format": 14, "signal": "16:Grant Skill Rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } },
+    { "format": 14, "signal": "16:script Skill reads", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "scripts": [{ "id": "c", "timing": "after", "code": "if (owner.skills.length) self.value = 1;" }] }] } }
   ]
 }

@@ -3,7 +3,7 @@
  */
 
 import {
-  isEffectScriptBox, isItemScriptBox, isWorldScriptBox, isWorldToolBox, type CodeOwners, type EffectScriptBox, type ItemScriptBox, type StatCodeBox,
+  isEffectScriptBox, isItemScriptBox, isSkillScriptBox, isWorldScriptBox, isWorldToolBox, type CodeOwners, type HeldScriptBox, type StatCodeBox,
   type TraitCodeBox, type WorldScriptBox, type WorldToolBox,
 } from './statCodeTargets';
 import { linkRowId } from './traitTree';
@@ -26,11 +26,13 @@ export interface CodeUse {
   item?: true;
   /** On an Effect's script, which the Effects tab shows; `rowId` is then the Effect's id. */
   effect?: true;
+  /** On a Skill's script, which the Skills tab shows; `rowId` is then the Skill's id. */
+  skill?: true;
   timing: ScriptTiming;
   /** The script the box edits. */
   scriptId: string;
   /** The box's stat or trait, by code name; the world's name for a world script; the Tool's name for a World Tool;
-   *  the item's or Effect's name for its script. */
+   *  the item's, Effect's or Skill's name for its script. */
   name: string;
   /** The entity an own or Link box sits on, by code name. */
   entity?: string;
@@ -65,7 +67,7 @@ export function rowIdOf(box: StatCodeBox | TraitCodeBox): string {
 }
 
 /** A box Find All Uses reads. */
-export type UseBox = StatCodeBox | TraitCodeBox | WorldScriptBox | WorldToolBox | ItemScriptBox | EffectScriptBox;
+export type UseBox = StatCodeBox | TraitCodeBox | WorldScriptBox | WorldToolBox | HeldScriptBox;
 
 /** One row per line of `box` that holds one of `offsets`, in line order. */
 export function boxUses(owners: CodeOwners, box: UseBox, offsets: readonly number[]): CodeUse[] {
@@ -78,6 +80,11 @@ export function boxUses(owners: CodeOwners, box: UseBox, offsets: readonly numbe
   if (isEffectScriptBox(box)) {
     return lines.map((line) => ({
       entityId: null, rowId: box.effect.id, effect: true as const, timing: box.timing, scriptId: box.id, name: box.effect.name, line, noOwners: false,
+    }));
+  }
+  if (isSkillScriptBox(box)) {
+    return lines.map((line) => ({
+      entityId: null, rowId: box.skill.id, skill: true as const, timing: box.timing, scriptId: box.id, name: box.skill.name, line, noOwners: false,
     }));
   }
   if (isWorldToolBox(box)) {

@@ -37,6 +37,7 @@ export const STAT_CODE_GUIDE_LINKS: Readonly<Record<string, DocTarget>> = {
   items: scripts('items'),
   currencies: scripts('currencies'),
   effects: scripts('effects'),
+  skills: scripts('skills'),
   options: scripts('world-options'),
   world: scripts('media'),
   narration: scripts('narration'),
@@ -56,7 +57,7 @@ export const ARGS_GUIDE_LINK: DocTarget = tools('args');
 export const TOOL_GUIDE_LINKS: Readonly<Record<string, DocTarget>> = {
   args: ARGS_GUIDE_LINK,
   // eslint-disable-next-line no-restricted-syntax -- script global names
-  ...Object.fromEntries((['stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'options', 'world'] as const)
+  ...Object.fromEntries((['stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'skills', 'options', 'world'] as const)
     .map((name) => [name, STAT_CODE_GUIDE_LINKS[name]])),
 };
 

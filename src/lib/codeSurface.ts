@@ -13,7 +13,7 @@ import { i18n } from '@/i18n/instance';
 export type CodeAccess = 'writable' | 'afterRun' | 'readOnly';
 
 /** Which kind of script a surface describes; a reader picks its whole sentences by it. */
-export type CodeSurfaceKind = 'stat' | 'trait' | 'world' | 'item' | 'effect' | 'tool' | 'worldTool';
+export type CodeSurfaceKind = 'stat' | 'trait' | 'world' | 'item' | 'effect' | 'skill' | 'tool' | 'worldTool';
 
 /** The badge label for each access, in the card's AP title case. */
 export function accessLabel(access: CodeAccess): string {

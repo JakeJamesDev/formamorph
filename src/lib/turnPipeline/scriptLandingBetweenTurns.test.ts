@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, landScriptRun, type ScriptRunInput } from './scriptLanding';
-import { fireSwitchRuns, landBetweenTurnsRun, runEffectTickRuns, runItemEventRuns, runPanelCommit } from './scriptLandingBetweenTurns';
+import { fireSwitchRuns, landBetweenTurnsRun, runEffectTickRuns, runItemEventRuns, runPanelCommit, runSkillUseRuns } from './scriptLandingBetweenTurns';
 import { fakeScriptLanding, type FakeLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
 import { authoredData, bold, instance, items, livePlaythrough, stat, strength, worn } from '@/test/scriptLandingFixture';
 import { liveItemsOf } from '@/lib/playReads';
@@ -13,7 +13,7 @@ import { discardRunningTurn, endRunningTurn, recordTurnWrites, startRunningTurn 
 import { createOutsideActions } from '@/lib/gameActions/outsideActions';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
-import type { Effect, Item, ItemScriptTiming, ModifierCopy, Script, Trait } from '@/types';
+import type { Effect, Item, ItemScriptTiming, ModifierCopy, Script, Skill, Trait, TurnSkillUse } from '@/types';
 
 const health = (value: number) => stat({ id: 'health', name: 'Health', value });
 const gemInstance = instance('c-gem', 'gem');
@@ -40,7 +40,7 @@ const traitsOf = (strengthValue: number, traits: Trait[] = []): TraitRuntimeStat
 
 /** A between-turns landing over its own store from Strength 6 with a gem, with the real sandbox behind `assemble`. */
 function betweenTurns(options: FakeLandingOptions = {}): FakeLanding {
-  const world = authoredData([], { items: options.items ?? items, traits: options.traits ?? [bold], effects: options.effects });
+  const world = authoredData([], { items: options.items ?? items, traits: options.traits ?? [bold], effects: options.effects, skills: options.skills });
   let fake: FakeLanding | null = null;
   const made = fakeScriptLanding({
     stats: [strength(6)], instances: [gemInstance], ...options,
@@ -324,6 +324,57 @@ describe('Effect ticks between turns', () => {
     const fake = betweenTurns({ effects: [rest], state: { modifiers: { you: [copy] } } });
     await runEffectTickRuns(fake.landing, [{ holderId: 'you', copyId: 'a', effectId: 'rest' }], 3, 3, actionTotals(() => {}));
     expect(strengthOf(fake)).toBe(13);
+  });
+});
+
+describe('Skill Uses between turns', () => {
+  const skillOf = (id: string, code: string): Skill =>
+    ({ id, name: id, description: '', target: 'one', rows: [], scripts: [{ id: `${id}-used`, timing: 'used', code }] });
+  const use = (skillId: string, over: Partial<TurnSkillUse> = {}): TurnSkillUse => ({ user: { kind: 'you' }, skillId, targets: [{ kind: 'you' }], hit: true, ...over });
+  const land = (fake: FakeLanding, uses: TurnSkillUse[]) => runSkillUseRuns(fake.landing, uses, 'story', actionTotals(() => {}));
+
+  it('runs each use in landing order over the writes the one before landed', async () => {
+    const fake = betweenTurns({ skills: [skillOf('mend', 'stats.Strength.value += 1;'), skillOf('double', 'stats.Strength.value *= 2;')] });
+    await land(fake, [use('mend'), use('double')]);
+    expect(strengthOf(fake)).toBe(14);
+    expect(fake.lands()).toBe(2);
+  });
+
+  it.each([[true, 16], [false, 5]])('runs the script with hit %s, which the script reads', async (hit, left) => {
+    const fake = betweenTurns({ skills: [skillOf('mend', 'stats.Strength.value += args.hit ? 10 : -1;')] });
+    await land(fake, [use('mend', { hit })]);
+    expect(strengthOf(fake)).toBe(left);
+  });
+
+  it('gives the script its Skill, its user, its targets and the story as the cause', async () => {
+    const code = "if (self.name === 'mend' && owner === entities.Rook && args.targets[0] === persona && args.by === 'story') stats.Strength.value = 1;";
+    const fake = betweenTurns({ skills: [skillOf('mend', code)] });
+    await land(fake, [use('mend', { user: { kind: 'entity', id: 'rook' } })]);
+    expect(strengthOf(fake)).toBe(1);
+  });
+
+  it('runs the item scripts its own writes cause', async () => {
+    const fake = betweenTurns({
+      items: scriptedItems([['gained', 'stats.Strength.value += 1;']]), skills: [skillOf('find', 'items.Gem.give(persona);')],
+    });
+    await land(fake, [use('find')]);
+    expect(gemsOf(fake)).toHaveLength(2);
+    expect(strengthOf(fake)).toBe(7);
+  });
+
+  it('keeps the other uses when one fails, and runs nothing for a Skill the world lost', async () => {
+    const fake = betweenTurns({ skills: [skillOf('mend', 'stats.Strength.value += 1;'), skillOf('bad', 'null.x;')] });
+    await land(fake, [use('mend'), use('gone'), use('bad'), use('mend')]);
+    expect(strengthOf(fake)).toBe(8);
+  });
+
+  it('lands nothing once the turn it started under is discarded', async () => {
+    const turn = startRunningTurn('live');
+    const fake = betweenTurns({ skills: [skillOf('mend', 'stats.Strength.value += 1;')], context: { runningTurn: () => turn } });
+    const running = land(fake, [use('mend')]);
+    discardRunningTurn(turn);
+    await running;
+    expect(fake.lands()).toBe(0);
   });
 });
 

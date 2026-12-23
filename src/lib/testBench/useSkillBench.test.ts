@@ -26,10 +26,10 @@ function setup() {
 }
 
 describe('the Skills instrument across changes', () => {
-  it('keeps its uses while another tab shows, and starts over on Start Over', () => {
+  it('keeps its uses while another tab shows, and starts over on Start Over', async () => {
     const at = setup();
-    at.use();
-    at.use();
+    await at.use();
+    await at.use();
     expect([at.uses(), at.mana()]).toEqual([2, 'Mana 4/10']);
     at.rerender([at.from, at.lens, false]);
     expect(at.uses()).toBe(0);
@@ -39,12 +39,12 @@ describe('the Skills instrument across changes', () => {
     expect([at.uses(), at.mana()]).toEqual([0, 'Mana 6/10']);
   });
 
-  it('starts over when the world or the lens changes', () => {
+  it('starts over when the world or the lens changes', async () => {
     const at = setup();
-    at.use();
+    await at.use();
     at.rerender([at.from, lensOf(at.from), true]);
     expect([at.uses(), at.mana()]).toEqual([0, 'Mana 6/10']);
-    at.use();
+    await at.use();
     const edited = world('Bram');
     at.rerender([edited, lensOf(edited), true]);
     expect([at.uses(), at.result.current.data.userName]).toEqual([0, 'Bram']);

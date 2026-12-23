@@ -226,6 +226,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     runStatCode: (...args) => statCode('runStatCode', args),
     runEffectTicks: async (...args) => record('runEffectTicks', args, undefined),
     runItemEvents: async (...args) => record('runItemEvents', args, undefined),
+    runSkillUses: async (...args) => record('runSkillUses', args, undefined),
     runSettleRuns: async (...args) => record('runSettleRuns', args, undefined),
   };
   return {

@@ -82,15 +82,16 @@ export interface SkillUse extends SkillUseWrites {
   roll: number;
 }
 
-/* eslint-disable no-restricted-syntax -- owner kind ids */
 export const YOU: SlotOwner = { kind: 'you' };
 export const entityOwner = (id: string): SlotOwner => ({ kind: 'entity', id });
-/* eslint-enable no-restricted-syntax */
 
-const playedOf = (play: SkillPlay): string[] => playedEntityIds(play.persona, play.entities);
+/** Who is present for a use, which decides whom it reaches. */
+export type SkillScene = Pick<SkillPlay, 'persona' | 'entities' | 'present'>;
+
+const playedOf = (play: Pick<SkillPlay, 'persona' | 'entities'>): string[] => playedEntityIds(play.persona, play.entities);
 
 /** `owner` as a Skill Use names it: a played entity is the player. */
-const ownerIn = (owner: SlotOwner, play: SkillPlay): SlotOwner =>
+const ownerIn = (owner: SlotOwner, play: Pick<SkillPlay, 'persona' | 'entities'>): SlotOwner =>
   (owner.kind === 'entity' && playedOf(play).includes(owner.id) ? YOU : owner);
 
 export const sameOwner = (a: SlotOwner, b: SlotOwner): boolean =>
@@ -118,13 +119,13 @@ export function heldSkills(user: SlotOwner, play: SkillPlay): Skill[] {
 }
 
 /** The player and everyone present, the player first. */
-export const presentOwners = (play: SkillPlay): SlotOwner[] => {
+export const presentOwners = (play: SkillScene): SlotOwner[] => {
   const played = playedOf(play);
   return [YOU, ...play.present.filter((id) => !played.includes(id)).map(entityOwner)];
 };
 
 /** Whom a use by `user` reaches out of combat; empty = no valid target. `chosen` is read for the One kind only. */
-export function targetsOf(user: SlotOwner, skill: Skill, chosen: readonly SlotOwner[], play: SkillPlay): SlotOwner[] {
+export function targetsOf(user: SlotOwner, skill: Pick<Skill, 'target'>, chosen: readonly SlotOwner[], play: SkillScene): SlotOwner[] {
   switch (skill.target) {
     // The party is empty, so the player's allies are the player, and anyone else's are that user.
     case 'self': case 'allies': return [user];
@@ -207,7 +208,6 @@ export function skillUseWrites(
 ): SkillUseWrites {
   const user = ownerIn(asked, play);
   const userId = holderIdOf(user, play);
-  // eslint-disable-next-line no-restricted-syntax -- an Instant source kind id
   const source: InstantSource = { kind: 'skill', name: skill.name };
   // A row on the user lands once, whatever the number of targets.
   const landing = hit ? skill.rows.flatMap((row) => (row.on === 'user' ? [user] : targets).map((owner) => ({ row, owner }))) : [];
@@ -239,9 +239,10 @@ export function skillUseWrites(
   };
 }
 
-/** What `user` using `skill` on `chosen` does, or why it can't. `roll` names the playthrough and the turn. */
+/** What `user` using `skill` on `chosen` does, or why it can't. `roll` names the playthrough and the turn. `outcome`,
+ *  the Test Bench's, decides the hit in place of the roll. */
 export function resolveSkillUse(
-  { user: asked, skill, chosen = [] }: { user: SlotOwner; skill: Skill; chosen?: readonly SlotOwner[] },
+  { user: asked, skill, chosen = [], outcome }: { user: SlotOwner; skill: Skill; chosen?: readonly SlotOwner[]; outcome?: 'hit' | 'miss' },
   play: SkillPlay, roll: { seed: string; turn: number },
 ): { refusal: SkillRefusal } | { refusal: null; use: SkillUse } {
   const user = ownerIn(asked, play);
@@ -249,7 +250,8 @@ export function resolveSkillUse(
   const refusal = refusalOf(user, skill, targets.length > 0, play);
   if (refusal) return { refusal };
   const rolled = skillRoll({ ...roll, userId: holderIdOf(user, play), skillId: skill.id });
-  return { refusal: null, use: { ...skillUseWrites({ user, skill, targets, hit: rolled < skillChance(skill) }, play), roll: rolled } };
+  const hit = outcome ? outcome === 'hit' : rolled < skillChance(skill);
+  return { refusal: null, use: { ...skillUseWrites({ user, skill, targets, hit }, play), roll: rolled } };
 }
 
 /** Lands `use` in its step order: the cost, then Remove Effects, then the other rows. So a cost comes off before a heal,

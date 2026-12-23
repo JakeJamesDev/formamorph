@@ -1085,6 +1085,7 @@ function notAvailable(surface: CodeSurface, name: string): string {
     case 'world': return tx(($) => $.game.codeReport.analysis.notAvailable.world, { name });
     case 'item': return tx(($) => $.game.codeReport.analysis.notAvailable.item, { name });
     case 'effect': return tx(($) => $.game.codeReport.analysis.notAvailable.effect, { name });
+    case 'skill': return tx(($) => $.game.codeReport.analysis.notAvailable.skill, { name });
     case 'tool': return tx(($) => $.game.codeReport.analysis.notAvailable.tool, { name });
     case 'worldTool': return tx(($) => $.game.codeReport.analysis.notAvailable.worldTool, { name });
   }

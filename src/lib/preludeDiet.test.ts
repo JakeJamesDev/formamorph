@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { codeOnly, dietProgram, dietSettings, keepsOwnerStats, keptGroups, ownerOnlyReach, statReach, type DroppableGroup } from './preludeDiet';
+import { codeOnly } from './codeOnly';
+import { dietProgram, dietSettings, keepsOwnerStats, keptGroups, ownerOnlyReach, statReach, type DroppableGroup } from './preludeDiet';
 import { MEDIA_NAME_MEMBERS } from './mediaOverrides';
 
 describe('codeOnly', () => {
@@ -86,13 +87,14 @@ describe('ownerOnlyReach', () => {
   });
 
   it('falls back for every member that reaches past the owner', () => {
-    for (const member of ['items', 'effects', 'removeEffects', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances']) {
+    for (const member of ['items', 'effects', 'removeEffects', 'skills', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances']) {
       expect(entityReach(`return owner.${member};`), member).toBe('full');
     }
   });
 
   it('falls back when the run’s other groups or its forced groups call the entities group', () => {
     expect(entityReach('return owner.name;', ['selfEffect'])).toBe('full');
+    expect(entityReach('return owner.name;', ['selfSkill'])).toBe('full');
     expect(entityReach('return owner.name;', [], ['items'])).toBe('full');
     expect(entityReach('return owner.name;', ['player'])).toBe('owner-only');
   });

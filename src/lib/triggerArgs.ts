@@ -3,6 +3,7 @@
  * sandbox's `args` global reads. A run that nothing fires reads an empty object.
  */
 import type { ItemInstanceWhere, ItemScriptTiming } from '@/types';
+import type { SlotOwner } from './bodies';
 
 /** Who caused an item event or a trait switch: the Inventory pass, the player, a script's write, or a rule. */
 export type TriggerCause = 'story' | 'player' | 'script' | 'rule';
@@ -24,6 +25,13 @@ export interface ItemEventArgs {
   purchase?: TriggerPurchase | null;
   /** The id of the Item Instance a use acted on. */
   target?: string | null;
+}
+
+/** What a Skill Use passes its When Used script. A miss still names whom the use was aimed at. */
+export interface SkillUseArgs {
+  by: TriggerCause;
+  targets: readonly SlotOwner[];
+  hit: boolean;
 }
 
 export type ItemArgsField = keyof ItemEventArgs;
@@ -53,6 +61,10 @@ export const SAMPLE_ITEM_ARGS: ItemEventArgs = { quantity: 1, by: 'story', from:
 
 /** The tick an editor run reads: a one-hour turn. */
 export const SAMPLE_EACH_TURN_ARGS = { minutes: 60 } as const;
+
+/** The use an editor run reads when it picks none: a hit on the user alone. */
+export const sampleSkillArgs = (user: SlotOwner): SkillUseArgs =>
+  ({ by: 'story', targets: [user], hit: true });
 
 /** `args` as `timing` reads it: the fields outside the timing's list dropped. */
 export const itemArgsAt = (timing: ItemScriptTiming, args: ItemEventArgs): Partial<ItemEventArgs> =>

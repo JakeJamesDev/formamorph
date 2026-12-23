@@ -6,7 +6,7 @@
 import { deltasAdded } from '@/lib/statDeltaState';
 import type { InventoryOp, ItemScriptEvent } from '@/lib/inventory';
 import {
-  runEffectTick, runItemScripts, runSwitchScripts, withoutBodies, withoutInventory, withPinWrites,
+  runEffectTick, runItemScripts, runSkillUse, runSwitchScripts, withoutBodies, withoutInventory, withPinWrites,
   type ActionTotals, type ChainedItems, type ItemRunsResult, type StatCodeTurn, type StatCodeTurnResult,
 } from '@/lib/statCodeTurn';
 import { causedSwitches, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
@@ -35,7 +35,8 @@ import { chainedTurn, holdingActions } from './landingChain';
 import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
 import type { MemoryRowChange } from '@/lib/memoryUndo';
 import type { WeatherChange } from '@/lib/weather';
-import type { BodyPick, Effect, Item, ItemInstance, PlayerStat } from '@/types';
+import type { TriggerCause } from '@/lib/triggerArgs';
+import type { BodyPick, Effect, Item, ItemInstance, PlayerStat, Skill, TurnSkillUse } from '@/types';
 
 /** A stat re-roll a run started in: its signal stops the run, and its changes shape what lands on the latest turn. */
 export interface RerollRun {
@@ -60,6 +61,8 @@ export interface BetweenTurnsContext {
   items: readonly Item[] | undefined;
   /** The world's Effects, whose Each Turn scripts tick. */
   effects: readonly Effect[] | undefined;
+  /** The world's Skills, whose When Used scripts a Skill Use fires. */
+  skills: readonly Skill[] | undefined;
   /** Who holds an Effect copy, as its run reads it. */
   holderOf: (holderId: string) => SlotOwner;
   resolvePH: (text: string) => string;
@@ -258,49 +261,72 @@ export const runCommittedEvents = (at: ScriptLanding, events: readonly ItemScrip
  * The Each Turn scripts of `ticks`, in order, over the committed state, at `now`, the turn's end, after a turn of
  * `hours`. A copy no longer held when its tick comes is skipped. Each tick's writes land before the next runs (R29).
  */
-export async function runEffectTickRuns(at: ScriptLanding, ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void> {
-  const { context } = at;
-  const generation = context.itemRunGeneration();
-  const captured = captureRun(context.runningTurn());
-  const reroll = context.reroll();
-  const play = context.playSignal();
-  const dropped = () => !context.mounted() || play.aborted || generation !== context.itemRunGeneration() || runDropped(captured) || !!reroll?.signal.aborted;
-  await holdingActions(context, [play, reroll?.signal], () => tickRuns(at, ticks, hours, now, totals, dropped, reroll));
-}
-
-/** `runEffectTickRuns`' ticks, each landed before the next, until `dropped`. */
-async function tickRuns(
-  at: ScriptLanding, ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals, dropped: () => boolean, reroll: RerollRun | null,
-): Promise<void> {
+export function runEffectTickRuns(at: ScriptLanding, ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void> {
   const { context } = at;
   const byId = new Map((context.effects ?? []).map((effect) => [effect.id, effect]));
-  for (const tick of ticks) {
-    // A discarded own turn, a discard that puts items back, or a stopped re-roll drops the ticks.
-    if (dropped()) return;
+  return landEachRun(at, ticks, totals, (error) => reportChainFailure("Error running Each Turn scripts:", error), (tick) => {
     const effect = byId.get(tick.effectId);
     const state = at.target.state();
     const held = state.modifiers[tick.holderId]?.some((copy) => copy.copyId === tick.copyId);
-    if (!effect || !held) continue;
+    if (!effect || !held) return null;
     const reads = at.reads(state);
     const live = reads.traitState();
     const run = context.assemble(
       live.stats, liveBaseOf(state, live), 'eachTurn', { deltaHours: hours, elapsedHours: now, calendar: clockOf(state).calendar }, reads.gatedWorld(),
     );
-    if (!run) continue;
-    try {
-      const turn = uncausedTurn(at, run, dropped);
-      const start = turn.state.itemInstances ?? [];
-      const tickRun = { effect, effectName: context.resolvePH(effect.name), holder: context.holderOf(tick.holderId), minutes: Math.round(hours * 60) };
-      const ran = await runEffectTick(turn, tickRun, turn.inventory, totals);
+    const tickRun = { effect, effectName: context.resolvePH(effect.name), holder: context.holderOf(tick.holderId), minutes: Math.round(hours * 60) };
+    return run && { run, execute: (turn) => runEffectTick(turn, tickRun, turn.inventory, totals) };
+  });
+}
+
+/** The When Used scripts of `uses`, in landing order, over the committed state. Each use's writes land before the next
+ *  runs. A Skill the world lost since runs nothing. */
+export function runSkillUseRuns(at: ScriptLanding, uses: readonly TurnSkillUse[], by: TriggerCause, totals: ActionTotals): Promise<void> {
+  const { context } = at;
+  const byId = new Map((context.skills ?? []).map((skill) => [skill.id, skill]));
+  const scripted = uses.filter(({ skillId }) => byId.get(skillId)?.scripts?.some(hasCode));
+  if (!scripted.length) return Promise.resolve();
+  return landEachRun(at, scripted, totals, (error) => reportChainFailure("Error running When Used scripts:", error), ({ user, skillId, targets, hit }) => {
+    const skill = byId.get(skillId)!;
+    const state = at.target.state();
+    const live = at.reads(state).traitState();
+    const run = context.assemble(live.stats, liveBaseOf(state, live), 'used', { deltaHours: 0, ...clockOf(state) });
+    const use = { skill, skillName: context.resolvePH(skill.name), user, args: { by, targets, hit } };
+    return run && { run, execute: (turn) => runSkillUse(turn, use, turn.inventory, totals) };
+  });
+}
+
+/** One run per item of `list`, each over the state the one before landed; `open` assembles it, or skips it with null. */
+async function landEachRun<T>(
+  at: ScriptLanding, list: readonly T[], totals: ActionTotals, onFailure: (error: unknown) => void,
+  open: (one: T) => { run: ScriptAssembly; execute: (turn: StatCodeTurn) => Promise<ItemRunsResult> } | null,
+): Promise<void> {
+  const { context } = at;
+  const generation = context.itemRunGeneration();
+  const captured = captureRun(context.runningTurn());
+  const reroll = context.reroll();
+  const play = context.playSignal();
+  // A discarded own turn, a discard that puts items back, or a stopped re-roll drops the runs left.
+  const dropped = () => !context.mounted() || play.aborted || generation !== context.itemRunGeneration() || runDropped(captured) || !!reroll?.signal.aborted;
+  await holdingActions(context, [play, reroll?.signal], async () => {
+    for (const one of list) {
       if (dropped()) return;
-      const unequips = await landItemRun(at, run, ran, start, totals, reroll);
-      if (unequips.length) await runItemEventRuns(at, unequips, totals);
-    } catch (error) {
-      reportChainFailure("Error running Each Turn scripts:", error);
-      // A stop or a failed sandbox lands no later tick.
-      if (landsNothingOn(error)) return;
+      const opened = open(one);
+      if (!opened) continue;
+      try {
+        const turn = uncausedTurn(at, opened.run, dropped);
+        const start = turn.state.itemInstances ?? [];
+        const ran = await opened.execute(turn);
+        if (dropped()) return;
+        const unequips = await landItemRun(at, opened.run, ran, start, totals, reroll);
+        if (unequips.length) await runItemEventRuns(at, unequips, totals);
+      } catch (error) {
+        onFailure(error);
+        // A stop or a failed sandbox lands no later run.
+        if (landsNothingOn(error)) return;
+      }
     }
-  }
+  });
 }
 
 /** What a run's inventory writes left, written in `step`. Its item events ran in the chain; Item Instances that moved

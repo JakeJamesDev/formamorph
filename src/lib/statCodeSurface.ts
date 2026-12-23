@@ -179,6 +179,7 @@ export const SANDBOX_GLOBALS: readonly SurfaceEntry[] = [
   { name: 'items', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.items.info); } },
   { name: 'currencies', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.currencies.info); } },
   { name: 'effects', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.effects.info); } },
+  { name: 'skills', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.skills.info); } },
   {
     name: 'options', detail: 'object',
     get info() { return i18n.t(($) => $.game.statCodeSurface.globals.options.info); },
@@ -319,6 +320,7 @@ export const PERSONA_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'stats', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.persona.stats.info); } },
   { name: 'items', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.persona.items.info); } },
   { name: 'effects', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.heldEffects); } },
+  { name: 'skills', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.heldSkills); } },
   { name: 'body', detail: 'object | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.body); } },
   { name: 'image', detail: 'string | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.entityImage); } },
   { name: 'sound', detail: 'string | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.entitySound); } },
@@ -354,6 +356,7 @@ export const ENTITY_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'stats', detail: 'object', get info() { return i18n.t(($) => $.game.statCodeSurface.entity.stats.info); } },
   { name: 'items', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.entity.items.info); } },
   { name: 'effects', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.heldEffects); } },
+  { name: 'skills', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.heldSkills); } },
   { name: 'body', detail: 'object | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.body); } },
   { name: 'image', detail: 'string | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.entityImage); } },
   { name: 'sound', detail: 'string | null', get info() { return i18n.t(($) => $.game.statCodeSurface.shared.entitySound); } },
@@ -425,6 +428,14 @@ export const EFFECT_FIELDS: readonly SurfaceEntry[] = readOnlyEntries([
   { name: 'tags', detail: 'string[]', get info() { return i18n.t(($) => $.game.statCodeSurface.effect.tags.info); } },
   { name: 'apply', detail: '(to, hours? | { hours?, power?, from? }) => void', get info() { return i18n.t(($) => $.game.statCodeSurface.effect.apply.info); } },
   { name: 'remove', detail: '(from) => void', get info() { return i18n.t(($) => $.game.statCodeSurface.effect.remove.info); } },
+]);
+
+/** The members of one entry in `skills`, and of a Skill script's `self`. */
+export const SKILL_FIELDS: readonly SurfaceEntry[] = readOnlyEntries([
+  { name: 'id', detail: 'string', get info() { return i18n.t(($) => $.game.statCodeSurface.skill.id.info); } },
+  { name: 'category', detail: 'string', get info() { return i18n.t(($) => $.game.statCodeSurface.skill.category.info); } },
+  { name: 'name', detail: 'string', get info() { return i18n.t(($) => $.game.statCodeSurface.skill.name.info); } },
+  { name: 'description', detail: 'string', get info() { return i18n.t(($) => $.game.statCodeSurface.skill.description.info); } },
 ]);
 
 /** The members of one entry in a dictionary's `entries`. Only `enabled` and `constant` take a write. */
@@ -683,6 +694,13 @@ const EACH_TURN_ARGS_MEMBERS: SurfaceEntry[] = [{
   name: 'minutes', detail: 'number', access: 'readOnly', get info() { return i18n.t(($) => $.game.statCodeSurface.eachTurnArgs.minutes.info); },
 }];
 const EACH_TURN_ARGS_GLOBAL: SurfaceEntry = { name: 'args', detail: '{}', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.eachTurnArgs.info); }, access: 'readOnly' };
+/** The `args` fields a Skill Use passes. */
+const SKILL_ARGS_MEMBERS: readonly SurfaceEntry[] = readOnlyEntries([
+  { name: 'by', detail: "'story'", get info() { return i18n.t(($) => $.game.statCodeSurface.skillArgs.by.info); } },
+  { name: 'targets', detail: 'array', get info() { return i18n.t(($) => $.game.statCodeSurface.skillArgs.targets.info); } },
+  { name: 'hit', detail: 'boolean', get info() { return i18n.t(($) => $.game.statCodeSurface.skillArgs.hit.info); } },
+]);
+const SKILL_ARGS_GLOBAL: SurfaceEntry = { name: 'args', detail: '{}', get info() { return i18n.t(($) => $.game.statCodeSurface.globals.skillArgs.info); }, access: 'readOnly' };
 
 /** `instance`, which an item timing's script reads. */
 export const INSTANCE_GLOBAL: SurfaceEntry = {
@@ -704,14 +722,15 @@ const timingObjects = (timing: ScriptTiming): { global: SurfaceEntry; members: r
 
 /** A script box's surface: its home's, with the names its timing adds. `narration` is During AI Output's, with a
  *  `player` that holds `show` alone; every other timing gets the full `player`. `trait` is When a Trait Switches's. After the AI's `turn.choices` takes a write.
- *  `args` lists the timing's own fields, and an item timing adds `instance`. */
+ *  `args` lists the timing's own fields, and an item timing adds `instance`. A Skill's When Used has no Item Instance. */
 export const scriptSurface = (surface: CodeSurface, timing: ScriptTiming): CodeSurface => {
   const objects = timingObjects(timing);
-  const item = isItemTiming(timing);
+  const skill = surface.kind === 'skill';
+  const item = !skill && isItemTiming(timing);
   const switched = timing === 'switch';
   const eachTurn = isEffectTiming(timing);
-  const args = item ? itemArgsMembers(timing) : switched ? SWITCH_ARGS_MEMBERS : eachTurn ? EACH_TURN_ARGS_MEMBERS : [];
-  const argsGlobal = item ? ITEM_ARGS_GLOBAL : switched ? SWITCH_ARGS_GLOBAL : eachTurn ? EACH_TURN_ARGS_GLOBAL : EMPTY_ARGS_GLOBAL;
+  const args = skill ? SKILL_ARGS_MEMBERS : item ? itemArgsMembers(timing) : switched ? SWITCH_ARGS_MEMBERS : eachTurn ? EACH_TURN_ARGS_MEMBERS : [];
+  const argsGlobal = skill ? SKILL_ARGS_GLOBAL : item ? ITEM_ARGS_GLOBAL : switched ? SWITCH_ARGS_GLOBAL : eachTurn ? EACH_TURN_ARGS_GLOBAL : EMPTY_ARGS_GLOBAL;
   return {
     ...surface,
     globals: [
@@ -765,9 +784,22 @@ export const EFFECT_SCRIPT_SURFACE: CodeSurface = {
       : entry)),
 };
 
+/** A Skill script's surface: a world script's, with `self` as the Skill and `owner` as its user (Q19). */
+export const SKILL_SCRIPT_SURFACE: CodeSurface = {
+  ...WORLD_SCRIPT_SURFACE,
+  kind: 'skill',
+  globals: SANDBOX_GLOBALS.map((entry) => (entry.name === 'self'
+    // eslint-disable-next-line no-restricted-syntax -- a script global name
+    ? { name: 'self', detail: shapeOf(SKILL_FIELDS), get info() { return i18n.t(($) => $.game.statCodeSurface.skillScript.self.info); }, access: 'readOnly' }
+    : entry.name === 'owner'
+      ? { ...entry, get info() { return i18n.t(($) => $.game.statCodeSurface.skillScript.owner.info); } }
+      : entry)),
+};
+
 /** Each home's surface, by the kind of home a script is on. */
 export const SCRIPT_SURFACES = {
   stat: STAT_CODE_SURFACE, trait: TRAIT_SCRIPT_SURFACE, world: WORLD_SCRIPT_SURFACE, item: ITEM_SCRIPT_SURFACE, effect: EFFECT_SCRIPT_SURFACE,
+  skill: SKILL_SCRIPT_SURFACE,
 } as const;
 
 /**

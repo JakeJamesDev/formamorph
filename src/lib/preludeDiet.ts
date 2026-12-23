@@ -1,5 +1,6 @@
 /** The prelude diet: a run's program holds only the prelude groups its code names, by a static scan. */
 
+import { codeOnly } from './codeOnly';
 import { registerDevHook } from './devRouter';
 import { awaitsPlayer, namesPlayer } from './scriptPrompts';
 
@@ -32,6 +33,7 @@ export const PRELUDE_REACH = {
   items: /\b(?:items|instance)\b/,
   currencies: /\bcurrencies\b/,
   effects: /\beffects\b/,
+  skills: /\bskills\b/,
   media: /\bworld\b/,
   world: /\b(?:discover|memories|clock)\b/,
 } as const satisfies Readonly<Record<string, RegExp>>;
@@ -45,17 +47,19 @@ export const groupOfGlobal = (name: string): DroppableGroup | undefined =>
 /** Every group a group calls, while it builds or later from a getter or verb; a kept group keeps them all. */
 /* eslint-disable no-restricted-syntax -- prelude group ids */
 export const PRELUDE_NEEDS: Readonly<Record<string, readonly DroppableGroup[]>> = {
-  entities: ['placeholders', 'world', 'media', 'items', 'effects'],
+  entities: ['placeholders', 'world', 'media', 'items', 'effects', 'skills'],
   locations: ['entities', 'world', 'media', 'items'],
   opening: ['entities', 'locations'],
   dictionaries: ['placeholders'],
   items: ['placeholders', 'world', 'media', 'entities', 'locations'],
   currencies: ['entities', 'world'],
   effects: ['entities', 'world'],
+  skills: ['entities'],
   media: ['world'],
   player: ['media'],
   narration: ['media'],
   selfEffect: ['effects'],
+  selfSkill: ['skills'],
 };
 /* eslint-enable no-restricted-syntax */
 
@@ -64,75 +68,6 @@ const DYNAMIC_REACH = /\b(?:eval|Function|constructor|globalThis)\b|__formamorph
 
 /** `this` as code: comments and string text never count, as authors write the word in both. */
 const THIS_KEYWORD = /\bthis\b/;
-
-/** `code` with comments, string text and regular expressions blanked; a template's `${}` stays code. A `/` after a
- *  value divides. */
-export function codeOnly(code: string): string {
-  let out = '';
-  const templates: number[] = [];
-  let braces = 0;
-  let last = '';
-  let at = 0;
-  const skipQuoted = (quote: string) => {
-    for (at += 1; at < code.length && code[at] !== quote && code[at] !== '\n'; at += 1) if (code[at] === '\\') at += 1;
-    at += 1;
-  };
-  const skipTemplateText = () => {
-    for (; at < code.length; at += 1) {
-      if (code[at] === '\\') { at += 1; continue; }
-      if (code[at] === '`') { at += 1; return; }
-      if (code[at] === '$' && code[at + 1] === '{') { at += 2; templates.push(braces); return; }
-    }
-  };
-  while (at < code.length) {
-    const char = code[at];
-    const next = code[at + 1];
-    if (char === '/' && next === '/') {
-      while (at < code.length && code[at] !== '\n') at += 1;
-    } else if (char === '/' && next === '*') {
-      const end = code.indexOf('*/', at + 2);
-      at = end < 0 ? code.length : end + 2;
-    } else if (char === '"' || char === "'") {
-      skipQuoted(char);
-      out += ' "" ';
-      last = '"';
-    } else if (char === '`') {
-      at += 1;
-      skipTemplateText();
-      out += ' "" ';
-      last = '"';
-    } else if (char === '/' && (/^$|[(,=:[!&|?{};~]/.test(last) || /\b(?:return|typeof|case|in|of|void|delete|new|instanceof|throw|yield|await)\s*$/.test(out.slice(-32)))) {
-      // A regular expression: its text is no code.
-      let inClass = false;
-      for (at += 1; at < code.length && code[at] !== '\n'; at += 1) {
-        if (code[at] === '\\') { at += 1; continue; }
-        if (code[at] === '[') inClass = true;
-        else if (code[at] === ']') inClass = false;
-        else if (code[at] === '/' && !inClass) break;
-      }
-      at += 1;
-      out += ' "" ';
-      last = '"';
-    } else {
-      if (char === '{') braces += 1;
-      if (char === '}') {
-        if (templates.length && templates[templates.length - 1] === braces) {
-          templates.pop();
-          at += 1;
-          skipTemplateText();
-          out += ' "" ';
-          last = '"';
-          continue;
-        }
-        braces -= 1;
-      }
-      out += char;
-      if (!/\s/.test(char)) last = char;
-      at += 1;
-    }
-  }
-  return out;
-}
 
 /** `read` over a code, read once per code: a world's Scripts run every turn with the same code. */
 const oncePerCode = <T>(read: (code: string) => T): ((code: string) => T) => {

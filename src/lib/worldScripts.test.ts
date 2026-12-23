@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Effect, Entity, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Script, Skill, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { blankItem } from './items';
 import {
-  editScripts, effectScriptEntries, itemScriptEntries, toolScriptEntries, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptOwnerGroups, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
+  editScripts, effectScriptEntries, itemScriptEntries, skillScriptEntries, toolScriptEntries, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptOwnerGroups, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
   type ScriptSlices, type ScriptTreeWorld,
 } from './worldScripts';
 import { patchScript, SCRIPT_TIMINGS, scriptsOf } from './scripts';
@@ -311,8 +311,9 @@ describe('editScripts', () => {
       id: 'surf', name: 'surf', description: '', params: [], emptyResult: '{}', offeredTo: ['narration'],
       handler: { kind: 'script', timing: 'after', code: '// surf' },
     };
-    const homes = { ...world, items: [sword, tonic], effects: [venom], tools: [surf], worldTools: [surf] };
-    const listed = [...itemScriptEntries(homes), ...effectScriptEntries(homes), ...toolScriptEntries(homes)];
+    const mend: Skill = { id: 'mend', name: 'Mend', description: '', target: 'self', rows: [], scripts: [s('glow', 'used')] };
+    const homes = { ...world, items: [sword, tonic], effects: [venom], skills: [mend], tools: [surf], worldTools: [surf] };
+    const listed = [...itemScriptEntries(homes), ...effectScriptEntries(homes), ...skillScriptEntries(homes), ...toolScriptEntries(homes)];
     const of = (id: string) => listed.find((entry) => entry.script.id === id)!;
 
     it('writes an item’s script on the item alone', () => {
@@ -327,6 +328,14 @@ describe('editScripts', () => {
       expect(next.effects![0].scripts![0].code).toBe('y');
       const emptied = editScripts(homes, [{ home: of('tick').home, edit: () => [] }]);
       expect('scripts' in emptied.effects![0]).toBe(false);
+    });
+
+    it('writes a Skill’s script, and drops its emptied list', () => {
+      const next = editScripts(homes, [{ home: of('glow').home, edit: (scripts) => patchScript(scripts, 'glow', { code: 'y' }) }]);
+      expect(Object.keys(next)).toEqual(['skills']);
+      expect(next.skills![0].scripts![0].code).toBe('y');
+      const emptied = editScripts(homes, [{ home: of('glow').home, edit: () => [] }]);
+      expect('scripts' in emptied.skills![0]).toBe(false);
     });
 
     it('writes a Tool’s code into its handler and leaves the rest of the Tool alone', () => {

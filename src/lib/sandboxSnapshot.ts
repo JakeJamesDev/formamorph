@@ -4,10 +4,10 @@
  * placeholders, the dictionaries, the places and the switched trait are assembled here and nowhere else.
  */
 import { heldEffectRows } from './modifierSettle';
-import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Stat, Trait } from '@/types';
+import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Skill, Stat, Trait } from '@/types';
 import {
   EMPTY_REPLY, executeStatCode, keyedEntities, type EntityTraitWrites, type KeyedEntities, type NarrationInput, type SandboxEntity, type SandboxPlace,
-  type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
+  type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxItemInstance, type SandboxLocationLinks, type SandboxHeldSkill, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxSkill, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
   type SandboxTurn, type SwitchedTrait, type TraitWrite,
 } from './statCodeExecutor';
 import { bodyDefsOf, bodyReadingOf, type SlotOwner } from './bodies';
@@ -29,7 +29,8 @@ import { activeStatEnabled } from './traitEffects';
 import type { GateStats } from './traitGates';
 import type { RunTiming } from './statCodeTiming';
 import { isItemTiming } from './scripts';
-import { SAMPLE_ITEM_ARGS, SAMPLE_SWITCH_ARGS, type ItemEventArgs, type SwitchEventArgs } from './triggerArgs';
+import { heldSkillReader } from './sandboxSkills';
+import { SAMPLE_ITEM_ARGS, SAMPLE_SWITCH_ARGS, type ItemEventArgs, type SkillUseArgs, type SwitchEventArgs } from './triggerArgs';
 import { instanceState, isUnidentified, occupiedSlots, slotRuleOf, usesLeft } from './items';
 import type { ScriptPromptHost } from './scriptPrompts';
 import type { ResolveText, SandboxState, StatePlaces } from './statCodeTurn';
@@ -51,7 +52,9 @@ export type UnitHome =
   /** An item's script, run on one Item Instance event at `where` (Q67). */
   | { kind: 'item'; item: Pick<Item, 'id' | 'name'>; where: ItemInstanceWhere }
   /** An Effect's script, run on one Effect Copy its holder holds (R28). */
-  | { kind: 'effect'; effect: Pick<Effect, 'id' | 'name'>; holder: SlotOwner };
+  | { kind: 'effect'; effect: Pick<Effect, 'id' | 'name'>; holder: SlotOwner }
+  /** A Skill's script, run on one Skill Use by `user`. */
+  | { kind: 'skill'; skill: Pick<Skill, 'id' | 'name'>; user: SlotOwner };
 
 /** Whose `owner` a Script runs under. */
 export type UnitOwner =
@@ -77,6 +80,7 @@ export function ownerOfHome(home: UnitHome): UnitOwner {
     }
     case 'tool': return home.entityId === undefined ? { kind: 'none' } : { kind: 'entity', entityId: home.entityId };
     case 'effect': return home.holder.kind === 'you' ? { kind: 'persona' } : { kind: 'entity', entityId: home.holder.id };
+    case 'skill': return home.user.kind === 'you' ? { kind: 'persona' } : { kind: 'entity', entityId: home.user.id };
     default: return { kind: 'none' };
   }
 }
@@ -103,6 +107,8 @@ export interface ScriptRunUnit {
   /** An item script's event: its Item Instance, as it stood before when gone, and its side fields. `sample` is an
    *  editor run's (Q11): one instance of the home item at the persona. */
   itemEvent?: { instanceId: string; was?: ItemInstance; args: ItemEventArgs } | 'sample';
+  /** A Skill script's use: who caused it, whom it was aimed at and whether it hit. */
+  skillUse?: SkillUseArgs;
 }
 
 /** Each scope's stat turn inputs: the global run's and each Owner's, by id. The caller leaves them empty at a
@@ -280,6 +286,8 @@ interface Board {
   currencies: SandboxCurrency[];
   effects: SandboxEffect[];
   heldEffects: Record<string, SandboxHeldEffect[]>;
+  skills: SandboxSkill[];
+  heldSkills: () => Record<string, SandboxHeldSkill[]>;
   /** The state a run's money settles over, as it stands at the start of the run. Absent, the world has no Currency. */
   money?: ScriptMoneyState;
 }
@@ -400,6 +408,8 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   return {
     stats: scopeStats(globalStats, globalEnabled, readings?.global),
     traits, inPlay, placeholderDefs, ownerStats, items, itemInstance, heldEffects,
+    skills: (state.skills?.authored ?? []).map((skill): SandboxSkill => ({ id: skill.id, name: statCodeName(skill.name, placeholderDefs), description: skill.description })),
+    heldSkills: heldSkillReader(state, before, readOwnerTraits.world),
     effects: authoredEffects.map((effect): SandboxEffect => ({ id: effect.id, name: effectName(effect), description: effect.description, tags: effect.tags ?? [] })),
     currencies: currencyList.map((currency): SandboxCurrency => ({ id: currency.id, name: statCodeName(currency.name, placeholderDefs), kind: currency.backing.kind })),
     ...(money ? { money } : {}),
@@ -518,6 +528,7 @@ export function snapshotOf(state: SandboxState, options: SnapshotOptions = {}): 
       ...(itemEvent ? { items: itemEvent.items } : read.items.length && { items: read.items }),
       ...(read.currencies.length && { currencies: read.currencies }),
       ...(read.effects.length && { effects: read.effects, heldEffects: read.heldEffects }),
+      ...(read.skills.length && { skills: read.skills, heldSkills: read.heldSkills }),
       ...(read.money && { money: read.money }),
       ...(read.bodyDefs.length && { bodies: read.bodyDefs }),
       ...(state.media && { media: state.media }),
@@ -525,6 +536,9 @@ export function snapshotOf(state: SandboxState, options: SnapshotOptions = {}): 
       ...(state.opening && { opening: state.opening }),
       ...(itemEvent && { itemEvent: itemEvent.event }),
       ...(unit.home.kind === 'effect' && { selfEffect: unit.home.effect.id, ...(unit.home.holder.kind === 'you' && { ownerIsPlayer: true }) }),
+      ...(unit.home.kind === 'skill' && unit.skillUse && {
+        skillUse: { skillId: unit.home.skill.id, args: unit.skillUse }, ...(unit.home.user.kind === 'you' && { ownerIsPlayer: true }),
+      }),
     };
   };
   const snapshot: SandboxSnapshot = {

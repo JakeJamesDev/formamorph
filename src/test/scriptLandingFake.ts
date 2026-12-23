@@ -9,7 +9,7 @@ import { asMira, fixtureLandReads, items as fixtureItems } from '@/test/scriptLa
 import { storeLandTarget, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import type { ScriptLandingContext } from '@/lib/turnPipeline/scriptLanding';
 import type { TurnScriptsLanding, TurnScriptsPort } from '@/lib/turnPipeline/scriptLandingTurn';
-import type { Effect, Item, ItemInstance, PlayerStat, Trait } from '@/types';
+import type { Effect, Item, ItemInstance, PlayerStat, Skill, Trait } from '@/types';
 
 export interface ScriptLandingCall {
   name: keyof TurnScriptsPort;
@@ -23,6 +23,7 @@ export interface FakeLandingOptions {
   instances?: readonly ItemInstance[];
   items?: Item[];
   effects?: Effect[];
+  skills?: Skill[];
   traits?: Trait[];
   mounted?: () => boolean;
   /** The play signal the context hands each run. */
@@ -77,6 +78,7 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
     reroll: () => null,
     items: options.items ?? fixtureItems,
     effects: options.effects,
+    skills: options.skills,
     holderOf: () => ({ kind: 'you' }),
     resolvePH: (text) => text,
     itemRunGeneration: () => 0,

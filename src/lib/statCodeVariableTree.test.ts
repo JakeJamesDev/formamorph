@@ -76,6 +76,7 @@ function editorNames(): VariableTreeNames {
     items: [{ id: 'lamp', name: 'Brass Lamp' }],
     currencies: [{ id: 'coin', name: 'Coin' }],
     effects: [{ id: 'poison', name: 'Poisoned' }],
+    skills: [{ id: 'mend', name: 'Mend' }],
     optionNames: ['Lanterns Lit'],
   };
 }
@@ -121,7 +122,7 @@ const asLevel = (entries: readonly { name: string }[]) => entries.map((entry) =>
 
 describe('the top level', () => {
   it('lists the sandbox’s globals in the order an author meets them, without console', () => {
-    expect(tree.map(labelOf)).toEqual(['This Stat', 'Stats', 'Traits', 'Entities', 'Persona', 'Placeholders', 'Dictionaries', 'Items', 'Currencies', 'Effects', 'World Options', 'Clock', 'Turn', 'Opening', 'Locations', 'Location', 'Memories', 'Music', 'Weather', 'notes', 'discover']);
+    expect(tree.map(labelOf)).toEqual(['This Stat', 'Stats', 'Traits', 'Entities', 'Persona', 'Placeholders', 'Dictionaries', 'Items', 'Currencies', 'Effects', 'Skills', 'World Options', 'Clock', 'Turn', 'Opening', 'Locations', 'Location', 'Memories', 'Music', 'Weather', 'notes', 'discover']);
   });
 
   it('keeps the in-group order of a stat’s fields', () => {
@@ -500,7 +501,7 @@ describe('array elements', () => {
   // The fields only: the persona has no verbs and stands first where the player is.
   const presentFields = [
     'id', 'category', 'name', 'type', 'pronouns', 'inScene', 'met', 'location', 'following', 'waiting', 'kind', 'action', 'held', 'knownIn', 'knownInPlaces',
-    'description', 'summary', 'aliases', 'traits', 'placeholders', 'stats', 'items', 'effects', 'body', 'image', 'sound', 'layers', 'instances',
+    'description', 'summary', 'aliases', 'traits', 'placeholders', 'stats', 'items', 'effects', 'skills', 'body', 'image', 'sound', 'layers', 'instances',
   ];
 
   it('lists the memory element’s group, then the memories calls, with the verbs last', () => {
@@ -607,6 +608,7 @@ describe('every leaf against the sandbox', () => {
     items: [{ id: 'lamp', name: 'Brass Lamp', placeholders: placeholders.owners.get('lamp'), instances: [] }],
     currencies: [{ id: 'coin', name: 'Coin', kind: 'name' }],
     effects: [{ id: 'poison', name: 'Poisoned', description: '', tags: [] }],
+    skills: [{ id: 'mend', name: 'Mend', description: '' }],
     // An Opening Mira owns, so `opening.owner` reaches her entry.
     opening: { id: 'o1', name: 'ambush', kind: 'action', self: false, time: null, weather: null, text: 'Arrows fly.', owner: { category: 'entity', id: 'mira' } },
   });
