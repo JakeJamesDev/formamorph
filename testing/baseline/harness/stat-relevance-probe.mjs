@@ -9,6 +9,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -37,14 +38,7 @@ const { world, stats, cases } = JSON.parse(await readFile(path.resolve(HARNESS_D
 
 // Pull the live prompts from source (no regex-backtick headaches — slice between the template backticks).
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultStatUpdatesPrompt");
 const USER = grab("defaultStatUpdatesUserPrompt");
 
@@ -55,11 +49,14 @@ const statsBlock = stats
   .map((s) => `- **${s.name}:** ${s.value}/${s.max}${s.description ? ` - ${s.description}` : ""}`)
   .join("\n");
 const renderSys = () =>
-  SYS.replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<STATS DESCRIPTION|numbers.meaning.markdown>", statsBlock)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "None")
-    .replaceAll("<NOTES>", "None");
-const renderUser = (narration) => USER.replaceAll("<NARRATION>", narration);
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<STATS DESCRIPTION|numbers.meaning.markdown>": statsBlock,
+    "<TRAITS DESCRIPTION|markdown>": "N/A",
+    "<NOTES>": "N/A",
+    "<ENTITIES>": "N/A",
+  });
+const renderUser = (narration) => fillPrompt(USER, { "<NARRATION>": narration });
 
 const NAMES = new Map(stats.map((s) => [s.name.toLowerCase(), s.name]));
 

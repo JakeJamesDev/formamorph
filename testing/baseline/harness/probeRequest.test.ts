@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { ALL_PROMPT_VARIABLES } from '@/lib/promptVariables';
-import { assertRendered, choicesRequest, leftoverTags, narrationRequest, type ProbeStage } from './probeRequest';
+import { choicesRequest, narrationRequest, type ProbeStage } from './probeRequest';
+import { assertRendered, leftoverTags } from './promptTags';
 
 const stage: ProbeStage = { world: 'A quiet river hamlet.', playerTrait: 'A travel-worn mapmaker.', location: 'The Landing - a rickety dock.' };
 const entities = [{ name: 'Tomas', description: 'The barkeep.', type: 'Person' }];

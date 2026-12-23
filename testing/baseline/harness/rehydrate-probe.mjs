@@ -14,6 +14,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -30,34 +31,27 @@ const token = argVal("--token", process.env.PROBE_TOKEN || "");
 const fx = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../semantic-rehydrate-cases.json"), "utf8"));
 
 const promptsSrc = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = promptsSrc.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = promptsSrc.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return promptsSrc.slice(from, promptsSrc.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(promptsSrc, name);
 const SYS = grab("defaultSystemPrompt");
 const RECAP = grab("defaultRecapUserPrompt");
 const RECALL = grab("defaultRehydrateUserPrompt");
 
 const renderSys = () =>
-  SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", "")
-    .replaceAll("<WORLD DESCRIPTION>", fx.world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Coin:** light")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${fx.playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${fx.location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", "- **Alice**\n  - **description:** The innkeeper of the Drowned Willow; Jim's sister, newly grieving.\n  - **type:** character")
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  fillPrompt(SYS, {
+    "<MARKDOWN GUIDANCE>": "",
+    "<WORLD DESCRIPTION>": fx.world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady\n- **Coin:** light",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${fx.playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${fx.location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": "- **Alice**\n  - **description:** The innkeeper of the Drowned Willow; Jim's sister, newly grieving.\n  - **type:** character",
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
 
 // Message assembly mirrors buildBandedHistory: recap exchange (digests + now-line) → [arm-specific
 // old scene] → prior floor turn as a real pair → the action. Only the middle differs between arms.

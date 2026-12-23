@@ -21,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { grab, QUOTE_RE } from "./planner-probe-lib.mjs";
 import { WORLD, PLAYER_TRAIT, LOCATION, ENTITIES, OPENER, TURNS } from "./charged-interview-corpus.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -50,22 +51,21 @@ const TOKEN = modelCfg.apiToken ?? profiles.apiToken ?? "";
 
 // ── Shipped prompts, corpus-filled ──
 const entMd = ENTITIES.map((e) => `- **${e.name}** (${e.type}): ${e.description}`).join("\n");
-const SYSTEM = grab("defaultSystemPrompt")
-  .replaceAll("<LENGTH GUIDANCE>", "Write at most 4 short paragraphs.")
-  .replaceAll("<MARKDOWN GUIDANCE>", "Write immersive, flowing prose - never a list or menu.")
-  .replaceAll("<WORLD DESCRIPTION>", WORLD)
-  .replaceAll("<DICTIONARY|before>", "N/A")
-  .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${PLAYER_TRAIT}`)
-  .replaceAll("<NOTES>", "None")
-  .replaceAll("<LOCATION|markdown>", `- **name:** ${LOCATION}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|markdown>", entMd)
-  .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-  .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-  .replaceAll("<DICTIONARY>", "N/A");
-const SUMMARY_SYSTEM = grab("defaultSummaryPrompt");
+const SYSTEM = fillPrompt(grab("defaultSystemPrompt"), {
+  "<WORLD DESCRIPTION>": WORLD,
+  "<DICTIONARY|before>": "N/A",
+  "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+  "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${PLAYER_TRAIT}`,
+  "<NOTES>": "N/A",
+  "<LOCATION|markdown>": `- **name:** ${LOCATION}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|markdown>": entMd,
+  "<ENTITIES|sublocations.markdown>": "N/A",
+  "<ENTITIES|reachable.summary.markdown>": "N/A",
+  "<DICTIONARY>": "N/A",
+});
+const SUMMARY_SYSTEM = fillPrompt(grab("defaultSummaryPrompt"));
 const SUMMARY_USER = grab("defaultSummaryUserPrompt");
 
 // ── Candidate edits (--edit none,voice): appended to the closing contract — the recency slot ──
@@ -216,7 +216,7 @@ async function selectMilestones(summaries) {
 }
 
 async function callSummary(action, narration) {
-  const user = SUMMARY_USER.replace("<PLAYER ACTION>", action).replace("<NARRATION>", narration);
+  const user = fillPrompt(SUMMARY_USER, { "<PLAYER ACTION>": action, "<NARRATION>": narration });
   const out = await call([{ role: "system", content: SUMMARY_SYSTEM }, { role: "user", content: user }], { temperature: 0, max_tokens: 200 });
   return out.toLowerCase().trim() === "nothing notable" ? "" : out;
 }

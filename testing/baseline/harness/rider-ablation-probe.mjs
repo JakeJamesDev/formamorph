@@ -75,7 +75,7 @@ const LEVERED = applyLevers(LEVERS, {
 // The rider ablation's `stripped` arm removes the user rider outright; otherwise it is whatever the
 // lever arm left behind (its tail after the action placeholder).
 const USER_RIDER = voiceRider ? LEVERED.userRider.replace("<PLAYER ACTION>", "").trim() : "";
-const NARR_SYS = renderNarrationSys(LEVERED.sys, corpus, { markdown: grab("MARKDOWN_ON") });
+const NARR_SYS = renderNarrationSys(LEVERED.sys, corpus);
 const OPENING_CUE = grab("OPENING_SCENE_CUE");
 
 // ── Metrics ──

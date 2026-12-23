@@ -5,6 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs, callMessages, grab, parsePlan } from "./planner-probe-lib.mjs";
+import { splicePrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--"));
@@ -28,13 +29,10 @@ function buildSlot() {
     ["- Output exactly one Scene line, one Cast list, and one Beats - no narration, no choices, no stat talk, nothing else.",
       "- Output exactly one Scene line, one Cast list, one Beats, and one Lines list - no narration, no choices, no stat talk, nothing else."],
   ];
-  let c = SHIPPED; for (const [f, tt] of edits) c = c.replace(f, tt); return c;
+  let c = SHIPPED; for (const [f, tt] of edits) { if (!c.includes(f)) throw new Error("slot edit target missing"); c = c.replace(f, tt); } return c;
 }
 const SLOT = buildSlot();
-const rerender = (sys, tmpl) => {
-  const S = "## Game World", E = "Respond in exactly this format:";
-  return tmpl.slice(0, tmpl.indexOf(S)) + sys.slice(sys.indexOf(S), sys.indexOf(E)).trimEnd() + "\n\n" + tmpl.slice(tmpl.indexOf(E));
-};
+const rerender = (sys, tmpl) => splicePrompt(tmpl, sys, "## Game World", "Respond in exactly this format:");
 const castNames = (p) => parsePlan(p).cast.split("\n").map((l) => l.replace(/^\s*[-*]\s*/, "").split(" - ")[0].trim())
   .filter((n) => n && !/player character/i.test(n)).map((n) => n.replace(/\s*\(.*$/, "").trim()).filter(Boolean);
 function voiced(p) {

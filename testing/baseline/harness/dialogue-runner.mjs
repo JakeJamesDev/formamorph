@@ -13,6 +13,7 @@
 
 import { parseArgs, callMessages, runAll, grab, buildThinkingUser, QUOTE_RE, FREEZE_RE, DEFER_RE } from "./planner-probe-lib.mjs";
 import { applyFix } from "./candidates/freeze-fixes.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const num = (f, d) => { const i = argv.indexOf(f); return i >= 0 ? Number(argv[i + 1]) : d; };
@@ -28,30 +29,30 @@ const { WORLD, PLAYER_TRAIT, LOCATION, ENTITIES, TURNS } = await import(strArg("
 const FIX = strArg("--fix", "shipped");
 const { narr: NARR, think: THINK } = applyFix(FIX, { narr: grab("defaultSystemPrompt"), think: grab("defaultThinkingPrompt") });
 const entMd = ENTITIES.map((e) => `- **${e.name}** (${e.type}): ${e.description}`).join("\n");
-const PLANNER_SYS = THINK
-  .replaceAll("<WORLD DESCRIPTION>", WORLD)
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${PLAYER_TRAIT}`)
-  .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${LOCATION}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|summary.markdown>", entMd)
-  .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-  .replaceAll("<NOTES>", "None");
-const NARR_SYS = NARR
-  .replaceAll("<LENGTH GUIDANCE>", "Two or three short paragraphs.")
-  .replaceAll("<MARKDOWN GUIDANCE>", "Write immersive, flowing prose - never a list or menu.")
-  .replaceAll("<WORLD DESCRIPTION>", WORLD)
-  .replaceAll("<DICTIONARY|before>", "N/A")
-  .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${PLAYER_TRAIT}`)
-  .replaceAll("<NOTES>", "None")
-  .replaceAll("<LOCATION|markdown>", `- **name:** ${LOCATION}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|markdown>", entMd)
-  .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-  .replaceAll("<DICTIONARY>", "N/A");
+const PLANNER_SYS = fillPrompt(THINK, {
+  "<WORLD DESCRIPTION>": WORLD,
+  "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${PLAYER_TRAIT}`,
+  "<LOCATION|summary.markdown>": `- **name:** ${LOCATION}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|summary.markdown>": entMd,
+  "<ENTITIES|sublocations.summary.markdown>": "N/A",
+  "<ENTITIES|reachable.summary.markdown>": "N/A",
+  "<NOTES>": "N/A",
+});
+const NARR_SYS = fillPrompt(NARR, {
+  "<WORLD DESCRIPTION>": WORLD,
+  "<DICTIONARY|before>": "N/A",
+  "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+  "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${PLAYER_TRAIT}`,
+  "<NOTES>": "N/A",
+  "<LOCATION|markdown>": `- **name:** ${LOCATION}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|markdown>": entMd,
+  "<ENTITIES|sublocations.markdown>": "N/A",
+  "<DICTIONARY>": "N/A",
+});
 const PREAMBLE = "Rough notes on what happens this turn (not words the player spoke) - write the scene from them as flowing second-person prose in your own words, expanding and voicing the characters' dialogue freshly rather than reciting the notes. They are private scaffolding - never repeat their labels, lists, or headings on the page.";
 
 // ── Detection ──

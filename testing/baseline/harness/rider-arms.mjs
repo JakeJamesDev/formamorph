@@ -10,6 +10,8 @@
 // Every edit asserts its target exists, so a GamePrompts.ts wording change fails the run loudly instead of
 // silently no-op'ing into a null test.
 
+import { fillPrompt, MARKDOWN_GUIDANCE } from "./promptFill.mjs";
+
 /** The role intro's job description — the part the stripped session lacked (first sentence stays). */
 export const INTRO_TAIL =
   " Your one job is to write the story: vivid second-person prose describing what happens in response to the player's most recent action - or the opening scene, if the story is just beginning. Immediately after you, a separate step presents the player's choices, so offering options is never your job.";
@@ -148,43 +150,41 @@ export function applyLevers(arm, { sys, userRider, oocRider }) {
   return { sys: s, userRider: u, oocRider: o };
 }
 
-// Used when a caller doesn't pass the live MARKDOWN_ON block from GamePrompts.ts.
-const MARKDOWN_FALLBACK = `## Formatting
-- Write immersive, flowing prose - never a list, menu, or table.`;
-
 const entitiesMd = (entities) =>
   entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
 
 /** Fill the narration system prompt from a corpus module (world, playerTrait, location, entities). */
 export function renderNarrationSys(sys, c, { length = "Write at most 6 short paragraphs.", markdown } = {}) {
-  return sys
-    .replaceAll("<LENGTH GUIDANCE>", length)
-    .replaceAll("<MARKDOWN GUIDANCE>", markdown ?? MARKDOWN_FALLBACK)
-    .replaceAll("<WORLD DESCRIPTION>", c.WORLD)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${c.PLAYER_TRAIT}`)
-    .replaceAll("<NOTES>", "N/A")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${c.LOCATION}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", entitiesMd(c.ENTITIES))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  return fillPrompt(sys, {
+    "<LENGTH GUIDANCE>": length,
+    "<MARKDOWN GUIDANCE>": markdown ?? MARKDOWN_GUIDANCE,
+    "<WORLD DESCRIPTION>": c.WORLD,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${c.PLAYER_TRAIT}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${c.LOCATION}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": entitiesMd(c.ENTITIES),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
 }
 
 /** Fill the choices system prompt from the same corpus module. */
 export function renderChoicesSys(sys, c) {
-  return sys
-    .replaceAll("<WORLD DESCRIPTION>", c.WORLD)
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${c.PLAYER_TRAIT}`)
-    .replaceAll("<NOTES>", "N/A")
-    .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${c.LOCATION}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", entitiesMd(c.ENTITIES))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A");
+  return fillPrompt(sys, {
+    "<WORLD DESCRIPTION>": c.WORLD,
+    "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${c.PLAYER_TRAIT}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|summary.markdown>": `- **name:** ${c.LOCATION}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": entitiesMd(c.ENTITIES),
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+  });
 }

@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { callMessages, grab } from "./planner-probe-lib.mjs";
 import { renderNarrationSys } from "./rider-arms.mjs";
 import { openRun } from "./runRecord.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -209,7 +210,7 @@ function messagesFor(c, arm) {
     LOCATION: `${loc.name}\n- **description:** ${describe(loc)}`,
     ENTITIES: here.map((e) => ({ name: e.name, type: e.type ?? "Person", description: describe(e) })),
   }, { markdown: MARKDOWN, length: "Aim for two to four tight paragraphs; land the moment and stop." });
-  const turn = USER.replace("<PLAYER ACTION>", c.action);
+  const turn = fillPrompt(USER, { "<PLAYER ACTION>": c.action });
   const wrapper = arm === "alt" ? ALT : WRAPPER;
   const told = arm === "perEntry" ? c.perEntry : [lineOf(c, arm)].flat();
   const block = arm === "control" ? "" : `\n\n${wrapper}\n${told.map((line) => `- ${line}`).join("\n")}`;

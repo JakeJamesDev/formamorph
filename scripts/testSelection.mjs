@@ -235,6 +235,8 @@ export const PATH_TRIGGERS = {
   'testing/baseline/help-recall-blind-cases.json': ['testing/baseline/harness/help-recall-cases.ts'],
   'testing/baseline/harness/memory-story-*.json': ['testing/baseline/harness/memory-story.ts'],
   'testing/baseline/harness/memory-long-*.json': ['testing/baseline/harness/memory-long.ts', 'testing/baseline/harness/memory-long.test.ts'],
+  // The probes' prompt fill bundles these with esbuild.
+  'src/lib/{promptTemplate,promptVariables,promptHeader,promptFallbacks,builtinPlaceholders,outputLength}.ts': ['testing/baseline/harness/promptFill.test.ts'],
   'testing/baseline/help-intent-cases.json': ['testing/baseline/harness/help-intent-score.ts'],
   'src/lib/coref/__fixtures__/*': ['src/lib/coref/corefHost.test.ts', 'src/lib/coref/wordTokenizer.test.ts'],
   // The seed editor server serves this page, and its test fetches it.

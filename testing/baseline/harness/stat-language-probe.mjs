@@ -30,6 +30,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -49,23 +50,20 @@ const { world, stats, cases } = JSON.parse(
 );
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // The stat-updates prompt carries no language chip; the strip keeps this grabber identical to its siblings.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultStatUpdatesPrompt");
 const USER = grab("defaultStatUpdatesUserPrompt");
 
 const statsBlock = stats
   .map((s) => `- **${s.name}:** ${s.value}/${s.max}${s.description ? ` - ${s.description}` : ""}`)
   .join("\n");
-const baseSys = SYS.replaceAll("<WORLD DESCRIPTION>", world)
-  .replaceAll("<STATS DESCRIPTION|numbers.meaning.markdown>", statsBlock)
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", "N/A")
-  .replaceAll("<NOTES>", "N/A");
+const baseSys = fillPrompt(SYS, {
+  "<WORLD DESCRIPTION>": world,
+  "<STATS DESCRIPTION|numbers.meaning.markdown>": statsBlock,
+  "<TRAITS DESCRIPTION|markdown>": "N/A",
+  "<NOTES>": "N/A",
+  "<ENTITIES>": "N/A",
+});
 
 /** The two arms: the builder's whole difference is what it appends for a non-English language. */
 const ARMS = {
@@ -106,7 +104,7 @@ async function call(sys, narration) {
     // The app pins the stat pass at temp 0.2 (lib/promptSamplers); the probe sends the same.
     body: JSON.stringify({
       model,
-      messages: [{ role: "system", content: sys }, { role: "user", content: USER.replaceAll("<NARRATION>", narration) }],
+      messages: [{ role: "system", content: sys }, { role: "user", content: fillPrompt(USER, { "<NARRATION>": narration }) }],
       max_tokens: 200,
       temperature: 0.2,
       stream: false,

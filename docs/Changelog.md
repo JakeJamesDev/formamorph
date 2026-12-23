@@ -59,7 +59,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
 - **🛠️ Developer tooling**
-  - **The dialogue, bold and choices probes send the same prompts as the game again.** Before, two stopped at start and one sent the choices prompt without its scene. They now stop if a chip is left unfilled, and save run records.
+  - **The prompt probes fill every chip the way the game does again.** Before, most sent raw chip tags or old length and Markdown text. Now a probe stops when a chip has no value. The dialogue, bold and choices probes save run records.
 
 ---
 

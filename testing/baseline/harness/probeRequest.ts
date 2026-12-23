@@ -5,32 +5,16 @@ import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import type { ChipScene, SceneMention } from '@/lib/chipValues/chipScene';
 import { chipValues, sceneEntityChipValues } from '@/lib/chipValues/chipValues';
 import { firstRoutine } from '@/lib/entityKind';
-import { parsePlaceholderText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { choicesSystemPrompt } from '@/lib/turnPipeline/turnPasses';
 import type { ChatMessage, Entity, GameLocation, Stat, Trait, WorldOverview } from '@/types';
+import { assertRendered } from './promptTags';
 
 /** The setting every case of a probe shares, as `planning-cases.json` spells it. */
 export interface ProbeStage { world: string; playerTrait: string; location: string }
 export interface ProbeEntity { name: string; description: string; type: string }
-
-// The opening alone: a tag's affixes hold any character, so its end is not worth finding.
-const TAG_OPENING = /<[A-Z][A-Z ]*[A-Z](?=[|>])/g;
-
-/** Every chip tag left in a text, by its opening: prompt chips and tags shaped like one, then placeholder chips. */
-export function leftoverTags(text: string): string[] {
-  const placeholders = parsePlaceholderText(text).flatMap((s) => (s.type === 'variable' ? [s.token] : []));
-  return [...new Set([...[...text.matchAll(TAG_OPENING)].map((m) => m[0]), ...placeholders])];
-}
-
-/** The messages unchanged. Throws when one still holds a chip tag, since the model would read the tag as text. */
-export function assertRendered(messages: ChatMessage[]): ChatMessage[] {
-  const left = messages.flatMap((m, i) => leftoverTags(String(m.content)).map((tag) => `${tag} in message ${i} (${m.role})`));
-  if (left.length) throw new Error(`unrendered chip tags: ${left.join(', ')}`);
-  return messages;
-}
 
 /** One case as a scene: the stage's place with the case's entities standing in it, and each stat reading as its one word. */
 export function probeScene(stage: ProbeStage, entities: ProbeEntity[], stats: Record<string, string>, mention: SceneMention): ChipScene {

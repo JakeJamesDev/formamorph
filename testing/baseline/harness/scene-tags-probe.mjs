@@ -51,6 +51,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, callMessages, grab } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -60,7 +61,7 @@ const ONLY = argVal("--only", null);
 const VERBOSE = args.includes("--verbose");
 const opts = parseArgs(process.argv, { runs: "3" });
 
-const SYS = grab("defaultSceneTagsPrompt");
+const SYS = fillPrompt(grab("defaultSceneTagsPrompt"));
 const USER_TEMPLATE = grab("defaultSceneTagsUserPrompt");
 const VOCAB = new Set(
   JSON.parse(await readFile(path.join(REPO_ROOT, "src/data/danbooruTags.json"), "utf8")).map((t) => t.toLowerCase()),
@@ -103,9 +104,7 @@ const namesIn = (tags, names) =>
   }));
 
 const userMessage = (c) =>
-  USER_TEMPLATE
-    .replaceAll("<IN FRAME>", c.inFrame.length ? c.inFrame.map((e) => e.name).join(", ") : "nobody - an empty scene")
-    .replaceAll("<NARRATION>", c.narration);
+  fillPrompt(USER_TEMPLATE, { "<IN FRAME>": c.inFrame.length ? c.inFrame.map((e) => e.name).join(", ") : "nobody - an empty scene", "<NARRATION>": c.narration });
 
 console.log(`${cases.length} cases · model ${opts.model} · runs ${opts.runs} · temp 0.3 (sceneTags pin)\n`);
 await callMessages({ ...opts, temp: 0, maxTokens: 4 }, [{ role: "user", content: "ping" }]).catch(() => {});

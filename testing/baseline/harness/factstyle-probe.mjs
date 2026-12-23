@@ -28,6 +28,7 @@ import { buildLocationContext, renderEntityRoster } from "@/lib/locationContext"
 import { buildTraitContext } from "@/lib/traitTree";
 import { buildStatContext } from "@/lib/statContext";
 import { parseArgs, grab, buildThinkingUser, callMessages, parsePlan } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const opts = parseArgs(process.argv, { runs: "3" });
@@ -60,45 +61,43 @@ const ACTION = "I drop three copper into the toll box, then turn to the hooded t
 const HIDDEN_NAMES = ["Corwin", "Deggan", "Rulf"];
 
 // ── Prompt templates (raw; strip CR so restyle's line-anchored header regex matches the in-app LF text) ──
-const clean = (s) => grab(s).replace(/\r/g, "");
+const clean = grab;
 const THINK = clean("defaultThinkingPrompt");
 const SYS = clean("defaultSystemPrompt");
-const MARKDOWN_ON = `## Formatting\n- Write immersive, flowing prose - never a list, menu, or table.\n- Reach for Markdown emphasis where it genuinely lands: **bold** the single most important noun of the moment (a threat, a key object, a revealed name) and *italicize* a sharp inner thought, sound, or stressed word - because the moment earns it, not to fill a quota.`;
-
 function fmtOf(style) { return style === "xml" ? "xml" : "markdown"; }
 
 function plannerSys(style) {
   const fmt = fmtOf(style);
-  const filled = THINK
-    .replaceAll("<WORLD DESCRIPTION>", WORLD)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt))
-    .replaceAll("<LOCATION|summary.markdown>", buildLocationContext(LOCATION, { preferSummary: true, format: fmt }))
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: true, format: fmt }))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<NOTES>", "None");
+  const filled = fillPrompt(THINK, {
+    "<WORLD DESCRIPTION>": WORLD,
+    "<TRAITS DESCRIPTION|markdown>": buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt),
+    "<LOCATION|summary.markdown>": buildLocationContext(LOCATION, { preferSummary: true, format: fmt }),
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: true, format: fmt }),
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<NOTES>": "N/A",
+  });
   return restyle(filled, style);
 }
 
 function narrationSys(style) {
   const fmt = fmtOf(style);
-  const filled = SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-    .replaceAll("<WORLD DESCRIPTION>", WORLD)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", buildStatContext(STATS, STAT_PIECES, fmt))
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt))
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", buildLocationContext(LOCATION, { preferSummary: false, format: fmt }))
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: false, format: fmt }))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  const filled = fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": WORLD,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": buildStatContext(STATS, STAT_PIECES, fmt),
+    "<TRAITS DESCRIPTION|markdown>": buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt),
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": buildLocationContext(LOCATION, { preferSummary: false, format: fmt }),
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: false, format: fmt }),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
   return restyle(filled, style);
 }
 

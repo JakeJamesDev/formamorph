@@ -20,6 +20,7 @@ import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -62,17 +63,9 @@ const SCRIPT = [
 
 const PROMPTS_PATH = "src/components/game/GamePrompts.ts";
 const source = await readFile(path.join(REPO_ROOT, PROMPTS_PATH), "utf8");
-const grabFrom = (text, name) => {
-  const at = text.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = text.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return text.slice(from, text.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grabFrom = (text, name) => readPrompt(text, name);
 const grab = (name) => grabFrom(source, name);
 const SYS = grab("defaultSystemPrompt");
-const MARKDOWN_ON = grab("MARKDOWN_ON");
 const OOC_DIRECTIVE = grab("defaultOocDirectivePrompt");
 // Paired A/B: the committed rider is the static baseline, the working tree is the variant, so one
 // invocation runs both at identical seeds and the wording is the only difference between them.
@@ -81,21 +74,20 @@ const OOC_DIRECTIVE_HEAD = grabFrom(headSource, "defaultOocDirectivePrompt");
 
 const renderEntities = (entities) =>
   entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
-const SYSTEM = SYS
-  .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-  .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-  .replaceAll("<WORLD DESCRIPTION>", world)
-  .replaceAll("<DICTIONARY|before>", "N/A")
-  .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-  .replaceAll("<NOTES>", "None")
-  .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|markdown>", renderEntities(ENTITIES))
-  .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-  .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-  .replaceAll("<DICTIONARY>", "N/A");
+const SYSTEM = fillPrompt(SYS, {
+  "<WORLD DESCRIPTION>": world,
+  "<DICTIONARY|before>": "N/A",
+  "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady",
+  "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+  "<NOTES>": "N/A",
+  "<LOCATION|markdown>": `- **name:** ${location}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|markdown>": renderEntities(ENTITIES),
+  "<ENTITIES|sublocations.markdown>": "N/A",
+  "<ENTITIES|reachable.summary.markdown>": "N/A",
+  "<DICTIONARY>": "N/A",
+});
 
 const ARMS = {
   rider: { placement: "after", text: OOC_DIRECTIVE },

@@ -28,6 +28,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { QUOTE_RE, FREEZE_RE, DEFER_RE } from "./planner-probe-lib.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -58,14 +59,10 @@ const FULL_SYSTEM = rec["0"].requests.find((r) => r.type === "narration").messag
 // ── Arm D: the real summary prompts, grabbed from the shipped source (no chips in the system prompt;
 // the user template's <PLAYER ACTION>/<NARRATION> are substituted per turn) ──
 const FLOOR = num("--floor", 3); // app default narrationVerbatimTurns
-const grab = (src, name) => {
-  const m = src.match(new RegExp(`export const ${name} = \`([\\s\\S]*?)\`;`));
-  if (!m) throw new Error(`could not grab ${name} from GamePrompts.ts`);
-  return m[1];
-};
+
 const promptsSrc = await readFile(path.resolve(HARNESS_DIR, "../../../src/components/game/GamePrompts.ts"), "utf8");
-const SUMMARY_SYSTEM = grab(promptsSrc, "defaultSummaryPrompt");
-const SUMMARY_USER = grab(promptsSrc, "defaultSummaryUserPrompt");
+const SUMMARY_SYSTEM = fillPrompt(readPrompt(promptsSrc, "defaultSummaryPrompt"));
+const SUMMARY_USER = readPrompt(promptsSrc, "defaultSummaryUserPrompt");
 // Arm E's present-tense summary contract SHIPPED (2026-07-21) — the grabbed prompts already carry it,
 // so E ≡ D now and the tense variants are aliases of the shipped prompts.
 const SUMMARY_SYSTEM_TENSE = SUMMARY_SYSTEM;
@@ -268,7 +265,7 @@ async function callNarration(messages, extra = {}) {
 async function callSummary(action, narration, tense = false) {
   const sys = tense ? SUMMARY_SYSTEM_TENSE : SUMMARY_SYSTEM;
   const tmpl = tense ? SUMMARY_USER_TENSE : SUMMARY_USER;
-  const user = tmpl.replace("<PLAYER ACTION>", action).replace("<NARRATION>", narration);
+  const user = fillPrompt(tmpl, { "<PLAYER ACTION>": action, "<NARRATION>": narration });
   const out = await callNarration(
     [{ role: "system", content: sys }, { role: "user", content: user }],
     { temperature: 0, max_tokens: 200 },

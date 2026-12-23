@@ -18,6 +18,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -36,21 +37,10 @@ const { world, playerTrait, location, cases } = JSON.parse(
 );
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
 const CHOICES = grab("defaultChoicesPrompt");
 const CHOICES_USER = grab("defaultChoicesUserPrompt");
-
-const MARKDOWN_ON = `## Formatting
-- Write immersive, flowing prose - never a list, menu, or table.
-- Reach for Markdown emphasis where it genuinely lands: **bold** the single most important noun of the moment (a threat, a key object, a revealed name) and *italicize* a sharp inner thought, sound, or stressed word - because the moment earns it, not to fill a quota.`;
 
 // The backward-compat lore append: a prompt with no dictionary chip gets its activated lore added after the
 // whole template. This is what used to sit *after* the language line — the burial the new placement fixes.
@@ -66,27 +56,25 @@ const renderEntities = (entities) =>
     : "N/A";
 
 const fillCommon = (text, c) =>
-  text
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Coin:** light")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", renderEntities(c.reachableEntities))
-    .replaceAll("<DICTIONARY>", "N/A");
+  fillPrompt(text, {
+    "<WORLD DESCRIPTION>": world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady\n- **Coin:** light",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${location}`,
+    "<LOCATION|summary.markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(c.entities),
+    "<ENTITIES|summary.markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": renderEntities(c.reachableEntities),
+    "<DICTIONARY>": "N/A",
+  });
 
-const renderNarrationSys = (c) =>
-  fillCommon(SYS, c)
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON);
+const renderNarrationSys = (c) => fillCommon(SYS, c);
 
 /** The two arms, as the two builders differ only in wording and in where the directive lands. */
 const ARMS = {
@@ -176,7 +164,7 @@ for (const lang of langsArg) {
         { role: "user", content: CASE.action },
       ]);
       const choices = await call(arm.choices(choicesBase, lang), [
-        { role: "user", content: CHOICES_USER.replaceAll("<NARRATION>", narration) },
+        { role: "user", content: fillPrompt(CHOICES_USER, { "<NARRATION>": narration }) },
       ]);
       return { narration, choices };
     });

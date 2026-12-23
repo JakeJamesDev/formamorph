@@ -11,6 +11,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs, callMessages, runAll, grab, parsePlan } from "./planner-probe-lib.mjs";
+import { splicePrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--"));
@@ -40,10 +41,7 @@ function buildSlot() {
   return c;
 }
 const TMPL = which === "slot" ? buildSlot() : SHIPPED;
-function rerender(sys) {
-  const S = "## Game World", E = "Respond in exactly this format:";
-  return TMPL.slice(0, TMPL.indexOf(S)) + sys.slice(sys.indexOf(S), sys.indexOf(E)).trimEnd() + "\n\n" + TMPL.slice(TMPL.indexOf(E));
-}
+const rerender = (sys) => splicePrompt(TMPL, sys, "## Game World", "Respond in exactly this format:");
 
 // Cast members (besides the player), from the "- <Name> - <placement>" lines; strip any "(how known)" tail.
 function castNames(planText) {

@@ -5,6 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs, callMessages, grab } from "./planner-probe-lib.mjs";
+import { splicePrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--"));
@@ -28,10 +29,7 @@ const CAND = (() => {
   let c = THINK; for (const [f, t] of edits) { if (!c.includes(f)) throw new Error("edit target missing"); c = c.replace(f, t); }
   return c;
 })();
-function rerenderPlanner(sys) {
-  const S = "## Game World", E = "Respond in exactly this format:";
-  return CAND.slice(0, CAND.indexOf(S)) + sys.slice(sys.indexOf(S), sys.indexOf(E)).trimEnd() + "\n\n" + CAND.slice(CAND.indexOf(E));
-}
+const rerenderPlanner = (sys) => splicePrompt(CAND, sys, "## Game World", "Respond in exactly this format:");
 async function castNarr(t, seed) {
   const th = req(t, "thinking"), nr = req(t, "narration");
   const planMsgs = th.messages.map((m) => (m.role === "system" ? { ...m, content: rerenderPlanner(m.content) } : m));

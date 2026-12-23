@@ -22,6 +22,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs, callMessages, runAll, grab, QUOTE_RE, FREEZE_RE } from "./planner-probe-lib.mjs";
+import { splicePrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--"));
@@ -134,7 +135,7 @@ async function judgeFacts(facts, text) {
 // narration's final user message (staged mode feeds the plan there). Isolates the plan change; narration is
 // freshly generated for both conditions so it's apples-to-apples. Candidate = shipped planner + 2 edits. ──
 const THINK = grab("defaultThinkingPrompt");
-const CAND = (() => {
+const candPlan = () => {
   const e1from = "the words the present characters actually speak aloud>";
   const e1to = "a spoken line from each present character who is engaged, so the scene is carried by their voices>";
   const e2from = "their grounded physical reactions and the words they speak aloud, in quotation marks, consistent with the Cast above. Characters present keep speaking as the scene continues; don't reduce them to silent motion.";
@@ -145,11 +146,11 @@ const CAND = (() => {
     c = c.replace(f, t);
   }
   return c;
-})();
+};
 // STRUCTURAL candidate: the collapse (57% of plans voice <=1 of 2+ present) survives exhortation because Beats
 // is a prose blob with room for one speaker. This forces distribution with a per-character Lines slot: speech
 // moves out of Beats into a list with one entry (a line, or explicit "(silent)") per present character.
-const SLOT = (() => {
+const slotPlan = () => {
   const edits = [
     // 1. Format block: Beats becomes physical-only; add a Lines section with a per-name slot.
     ["Beats: <two to four sentences of what happens this turn as the scene continues - the physical actions and, in quotation marks, the words the present characters actually speak aloud>",
@@ -164,13 +165,9 @@ const SLOT = (() => {
   let c = grab("defaultThinkingPrompt");
   for (const [f, t] of edits) { if (!c.includes(f)) throw new Error(`slotplan: edit target not found:\n${f}`); c = c.replace(f, t); }
   return c;
-})();
-function rerenderPlanner(recordedSys, tmpl) {
-  const START = "## Game World", END = "Respond in exactly this format:";
-  const data = recordedSys.slice(recordedSys.indexOf(START), recordedSys.indexOf(END)).trimEnd();
-  return tmpl.slice(0, tmpl.indexOf(START)) + data + "\n\n" + tmpl.slice(tmpl.indexOf(END));
-}
-// Re-plan with `tmpl` (CAND = casting candidate; THINK = shipped control), splice into the narration message.
+};
+const rerenderPlanner = (recordedSys, tmpl) => splicePrompt(tmpl, recordedSys, "## Game World", "Respond in exactly this format:");
+// Re-plan with `tmpl` (candPlan() = casting candidate; THINK = shipped control), splice into the narration message.
 async function replanMessages(i, seed, tmpl) {
   const th = turns[i].requests.find((r) => r.type === "thinking");
   const nrec = nreq(turns[i]);
@@ -209,9 +206,9 @@ const results = await runAll(jobs, async ({ i, cond, run }) => {
   let messages;
   try {
     messages = cond === "block" ? toBlock(nreq(turns[i]).messages)
-      : cond === "castplan" ? await replanMessages(i, opts.seed + run, CAND)
+      : cond === "castplan" ? await replanMessages(i, opts.seed + run, candPlan())
       : cond === "shipreplan" ? await replanMessages(i, opts.seed + run, THINK)
-      : cond === "slotplan" ? await replanMessages(i, opts.seed + run, SLOT)
+      : cond === "slotplan" ? await replanMessages(i, opts.seed + run, slotPlan())
       : nreq(turns[i]).messages;
   } catch (e) { console.log(`${i} ${cond} r${run} PLAN ERROR: ${String(e.message || e)}`); messages = nreq(turns[i]).messages; }
   let text = "";
