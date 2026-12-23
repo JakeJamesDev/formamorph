@@ -100,7 +100,7 @@ Two checkboxes change the **Secondary Keywords** test:
 
 - **It only adds entries.** Keyword activation doesn't change.
 - **It compares entries with your action.** It skips **Always Inject** entries.
-- **It uses the same on-device model as Scene Recall.** The model is about 23 MB, and it downloads by itself when you open a story. To delete it, see [How to Delete a Download](Settings#how-to-delete-a-download).
+- **It uses the same on-device model as Scene Recall.** The model is about 23 MB. A new player gets it at [the first step](Starting-a-Game#the-first-step). To delete it, see [How to Delete a Download](Settings#how-to-delete-a-download).
 
 ## Background and Foreground
 <!-- keywords: position in prompt, insertion order, before or after, top or bottom, move between sections, nothing is sent, placement -->

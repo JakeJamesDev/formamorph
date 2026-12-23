@@ -233,7 +233,7 @@ On your first game on the Demo AI, a short line at the top of the story tells yo
 The first time you open Formamorph, a short animation spells out the name, then fades into the main menu. To see it again, select the **©** line at the bottom of the main menu. Its tooltip reads **Replay intro**.
 
 ## The First Step
-<!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first -->
+<!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first, semantic model checkbox, download at start -->
 <!-- route: firstRun -->
 
 The first time the animation ends, **Emberwatch** fills the screen. This is a fantasy world that is ready to play. The step shows once on a device.
@@ -242,6 +242,12 @@ The first time the animation ends, **Emberwatch** fills the screen. This is a fa
 |---|---|
 | **Browse Worlds** | Closes the step and leaves you on the main menu. **Escape** does the same. |
 | **Play Emberwatch** | Starts Emberwatch at once, with no **Enter World** steps. Its readme still shows in the game. |
+
+The step also shows the **Semantic Model**. It helps the AI recall earlier events and lore when they matter. It downloads once, about 23 MB, and runs on your device. The download starts when the step shows, and you can play while it runs.
+
+- **Clear the checkbox** to stop the download, delete the files and turn off every setting that uses the model. Select it again to get all of that back.
+- **Retry** shows if the download fails. It also tries again when your connection returns or you open a story.
+- To change this later, use [Downloads](Settings#downloads) and the [memory settings](Memory#memory-settings).
 
 If you deleted Emberwatch, the step is named **Welcome to Formamorph** and only **Browse Worlds** shows. On the desktop app with no AI ready, **Set up your AI** opens first. Event news waits until the step closes.
 

@@ -1249,7 +1249,12 @@
     "saveAndExit": "Save & Exit"
   },
   "setup": {
-    "step": "Step {{step, number}} of {{steps, number}}"
+    "step": "Step {{step, number}} of {{steps, number}}",
+    "semanticModel": {
+      "hint": "Helps the AI recall earlier events and lore when they matter. Downloads once and runs on this device.",
+      "failed": "The download failed. It tries again when you reconnect or play.",
+      "off": "Off, with no files on this device"
+    }
   },
   "firstRun": {
     "title": "Emberwatch",

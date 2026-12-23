@@ -1270,7 +1270,12 @@
     "saveAndExit": "Guardar y salir"
   },
   "setup": {
-    "step": "Paso {{step, number}} de {{steps, number}}"
+    "step": "Paso {{step, number}} de {{steps, number}}",
+    "semanticModel": {
+      "hint": "Ayuda a la IA a recordar eventos anteriores y lore cuando importan. Se descarga una vez y funciona en este dispositivo.",
+      "failed": "La descarga falló. Se reintenta cuando te reconectas o juegas.",
+      "off": "Desactivado, sin archivos en este dispositivo"
+    }
   },
   "firstRun": {
     "title": "Emberwatch",

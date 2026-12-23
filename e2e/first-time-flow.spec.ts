@@ -15,6 +15,8 @@ const sse = (text: string) =>
 /** Answers the Demo AI and keeps the community server out of the run. */
 async function stubServers(page: Page) {
   await page.route(/\/events(\/active)?(\?|$)/, (route) => route.fulfill({ json: { data: [] } }));
+  // The setup step starts the Semantic Model's download. Its failure must not hold the player back.
+  await page.route('https://huggingface.co/**', (route) => route.fulfill({ status: 503 }));
   await page.route('**/api/v0/models', (route) => route.fulfill({ status: 404 }));
   await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
   await page.route('**/chat/completions', async (route) => {
@@ -53,6 +55,7 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
   // The step fills the screen, and its buttons ignore a click right after it opens.
   const step = page.getByRole('dialog', { name: 'Emberwatch' });
   expect(await step.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+  await expect(step.getByRole('button', { name: 'Retry Semantic Model Download' })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(DOUBLE_CLICK_GUARD_MS);
   await play.click();
 

@@ -222,7 +222,7 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 
 **Semantic Lore**, in the **Lore** section, uses the same on-device model as **Memory Priority**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
 
-The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). **Memory Priority** uses it by default, so it downloads by itself when you first open a story. You can also download it there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
+The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). **Memory Priority** uses it by default, so it downloads when [the first step](Starting-a-Game#the-first-step) shows it to you. If it's missing later, it downloads again when you open a story or your connection returns. You can also download it in **Downloads**. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
 
 ## When Each Memory Happened
 <!-- keywords: day counter, wrong time of day, starts in morning, starting hour, two days ago, flat hour, relative time, time system, stamp, evening -->

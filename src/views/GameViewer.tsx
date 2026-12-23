@@ -153,7 +153,8 @@ import { GLOBAL_STATS_HOLDER } from "@/lib/traitCopies";
 import { emptyTurnMaterial } from "../lib/turnPipeline/turnPlan";
 import { vectorKey } from "../lib/memoryRelevance";
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
-import { isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady, useHoldLoadedModel } from "../lib/embeddingWorkerClient";
+import { openModelForStory } from "../lib/storyEmbeddingModel";
+import { isEmbeddingModelReady, useEmbeddingModelReady, useHoldLoadedModel } from "../lib/embeddingWorkerClient";
 import { embedForRewrite, fillVectors } from "../lib/embeddingIndex";
 import { useRecallModel } from "../lib/tools/useRecallModel";
 import { needsEmbeddingModel } from "../lib/embeddingModelNeeds";
@@ -610,7 +611,7 @@ export const GameViewerView = ({
     if (turnId) landTarget.land((step) => step.set('scriptTells', (prev) => addTell(prev, turnId, tell)));
   }, (text) => { toast.info(text); }))), [landTarget, playSignal, playStore, rerollRef, tellTurnRef]);
   const embedDrainingRef = useRef(false); // an embedding batch is in flight (serializes the drainer)
-  const embedModelKickedRef = useRef(false); // one background model (re)load attempt per session
+  const embedModelKickedRef = useRef(false); // one background model (re)load attempt per story opened
   const embeddingModelReady = useEmbeddingModelReady(); // re-runs the drainer when a load ends
 
   // The narration tools' effects; the family is in gameActions/narrationToolActions.
@@ -987,6 +988,8 @@ export const GameViewerView = ({
 
   const modelNeeds = modelNeedsUnder(settings);
   const needsModel = needsEmbeddingModel(modelNeeds);
+  const needsModelRef = useRef(needsModel);
+  useEffect(() => { needsModelRef.current = needsModel; }, [needsModel]);
   // The recall Tool searches the memories, so with Memory Summaries off it has none to index. It uses a model on the
   // device and never downloads one, so it stays out of `modelNeeds`.
   const recallSearches = useMemo(
@@ -1338,11 +1341,11 @@ export const GameViewerView = ({
     if (!(needsModel || recallSearches) || embedDrainingRef.current) return;
     if (!isEmbeddingModelReady()) {
       if (!needsModel) return; // the recall Tool opens the model itself, and only from the cache
-      // A session that starts with a toggle already on re-opens the model from the browser cache
-      // (or retries a failed first download) in the background, once. No row of Settings shows that download.
+      // A session that starts with a toggle already on opens the model from the browser cache, or downloads it
+      // when the player was told of it, in the background, once. No row of Settings shows that download.
       if (!embedModelKickedRef.current) {
         embedModelKickedRef.current = true;
-        loadEmbeddingModel('game').catch(() => {}); // failure keeps everything fail-open
+        openModelForStory(() => mounted.current && needsModelRef.current).catch(() => {}); // failure keeps everything fail-open
       }
       return;
     }
@@ -1612,7 +1615,10 @@ export const GameViewerView = ({
 
   // Menu save/load handlers, extracted so the desktop (header) and mobile (tab-row) MenuModal instances share them.
   const handleMenuSave = (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => saveActions.save(name, opts);
-  const handleMenuLoad = (id: string, targetWorldId?: string) => saveActions.load(id, targetWorldId);
+  const handleMenuLoad = (id: string, targetWorldId?: string) => {
+    embedModelKickedRef.current = false; // the loaded story gets its own try
+    return saveActions.load(id, targetWorldId);
+  };
   // The family's effects are this render's, set once it commits.
   useLayoutEffect(() => {
     savePortRef.current = {

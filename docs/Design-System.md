@@ -1537,9 +1537,10 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 | --- | --- |
 | The window, its steps and its click guard | `SetupWindow` in [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
 | The first-run step | `FirstRunStep` in [`FirstRunStep.tsx`](../src/components/FirstRunStep.tsx) |
+| The Semantic Model line on the panel | `SemanticModelLine` in [`SemanticModelLine.tsx`](../src/components/setup/SemanticModelLine.tsx) |
 | Isolated reference | [`SetupWindowReference.tsx`](../src/components/design-system/SetupWindowReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for the first-run step.
+Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for the first-run step. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady`, `semanticFailed` or `semanticOff` for each state of its Semantic Model line.
 
 ## Pattern: Two-Segment Button
 

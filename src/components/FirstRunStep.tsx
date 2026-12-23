@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { SemanticModelLine } from '@/components/setup/SemanticModelLine';
 import { SetupWindow } from '@/components/setup/SetupWindow';
 import emberwatchCover from '@/components/setup/emberwatchCover.webp';
+import { useSemanticModelChoice } from '@/components/setup/useSemanticModelChoice';
 import { Button } from '@/components/ui/button';
 
 interface FirstRunStepProps {
@@ -14,6 +16,7 @@ interface FirstRunStepProps {
 /** The step a new player meets when the intro ends: one clear start and a way to look around first. */
 export function FirstRunStep({ open, canPlay, onPlay, onBrowse }: FirstRunStepProps) {
   const { t } = useTranslation('game');
+  const semanticModel = useSemanticModelChoice(open);
   return (
     <SetupWindow
       open={open}
@@ -25,6 +28,7 @@ export function FirstRunStep({ open, canPlay, onPlay, onBrowse }: FirstRunStepPr
         line: canPlay ? t(($) => $.game.firstRun.canPlay) : t(($) => $.game.firstRun.browseOnly),
         focus: '56% 30%',
         largeTitle: canPlay,
+        panel: semanticModel && <SemanticModelLine {...semanticModel} />,
         footer: (
           <>
             <Button variant="outline" onClick={onBrowse}>{t(($) => $.game.firstRun.browse)}</Button>

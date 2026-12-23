@@ -40,15 +40,15 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
   };
 }
 
-/** A change of settings that ends uses of the model. */
-export type EmbeddingModelOff = Partial<Pick<EmbeddingModelSettings, 'memoryPriority' | 'sceneRecall' | 'semanticLore' | 'diaryPriority'>>;
+/** Values for the settings that use the model. */
+export type EmbeddingModelUseValues = Partial<Pick<EmbeddingModelSettings, 'memoryPriority' | 'sceneRecall' | 'semanticLore' | 'diaryPriority'>>;
 
 /** One use of the model, for the download that all of them share. */
 export interface EmbeddingModelUse {
   /** The name the player sees in Settings. */
   name: () => string;
   /** What ends this use and no other. */
-  off: EmbeddingModelOff;
+  off: EmbeddingModelUseValues;
 }
 
 /** Every use, in the order of the Settings page. At 0, a priority sends only the newest. */

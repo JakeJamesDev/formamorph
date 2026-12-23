@@ -65,10 +65,12 @@ export interface DownloadAdapter {
   remove: () => Promise<void>;
   /** Starts or retries the download. Absent when the item has none. */
   start?: () => void;
-  /** The active settings that can do nothing until the running download ends. */
+  /** The active settings that Cancel turns off with the running download. */
   waiting?: () => DownloadUse[];
   /** Stops the running download, where turning off what waits does not. */
   stop?: () => void;
+  /** Takes the active uses as they are now, and returns what turns them on again. With none, that turns on the defaults. */
+  remember?: () => () => void;
 }
 
 /** What the circle shows of every item together. */
@@ -91,7 +93,11 @@ export interface Downloads {
   subscribe: (listener: () => void) => () => void;
   /** Reads every item's files again, for a view that opens. */
   refresh: () => void;
+  /** Reads one item's files again, and returns the item as it is then. */
+  look: (id: DownloadId) => Promise<DownloadItem | undefined>;
   download: (id: DownloadId) => void;
+  /** Takes the active uses of an item as they are now, and returns what turns them on again. With none, that turns on the defaults. */
+  remember: (id: DownloadId) => () => void;
   cancel: (id: DownloadId) => void;
   /** Deletes an item's files. Rejects when they could not go; the item then keeps its true state. */
   remove: (id: DownloadId) => Promise<void>;
@@ -199,11 +205,16 @@ export function createDownloads(adapters: readonly DownloadAdapter[]): Downloads
     refresh() {
       adapters.forEach((adapter) => { adapter.refresh().catch(() => {}); });
     },
+    async look(id) {
+      await find(id)?.adapter.refresh();
+      return items.find((item) => item.id === id);
+    },
     download(id) {
       const found = find(id);
       if (!found || found.item.unsupported !== null) return;
       if (found.item.phase === 'absent' || found.item.phase === 'failed') found.adapter.start?.();
     },
+    remember: (id) => find(id)?.adapter.remember?.() ?? (() => {}),
     cancel(id) {
       const found = find(id);
       if (found?.item.phase !== 'downloading' || found.item.step) return;

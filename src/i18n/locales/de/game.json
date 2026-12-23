@@ -1246,7 +1246,12 @@
     "saveAndExit": "Speichern & beenden"
   },
   "setup": {
-    "step": "Schritt {{step, number}} von {{steps, number}}"
+    "step": "Schritt {{step, number}} von {{steps, number}}",
+    "semanticModel": {
+      "hint": "Hilft der KI, sich an frühere Ereignisse und Lore zu erinnern, wenn sie wichtig sind. Wird einmal heruntergeladen und läuft auf diesem Gerät.",
+      "failed": "Der Download ist fehlgeschlagen. Er startet erneut, wenn du wieder online bist oder spielst.",
+      "off": "Aus, keine Dateien auf diesem Gerät"
+    }
   },
   "firstRun": {
     "title": "Emberwatch",

@@ -290,14 +290,14 @@ Each row shows one download and its size.
 - With **Mentions Model** on **Auto**, **Character Mentions** uses **Small** when **Big** can't run on your device or runs too slowly. You see no error. **Auto** tries **Big** again when a newer version comes out, or when you select **Auto** again.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
-Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it.
+Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it. It also tries once when you open a story and once when your connection returns. For that, a memory or lore setting must use it, and [the first step](Starting-a-Game#the-first-step) must have shown it to you.
 
 Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
 
 **Semantic Model** has many uses, so its **Cancel** and trash button differ:
 
-- **Cancel** turns off only what waits for the model: the memory and lore settings that use it, **Semantic Search**, or both. If only this list asked for the download, nothing turns off.
-- The trash button turns off every setting that uses the model. You can delete it during a game. The turn in progress finishes.
+- **Cancel** turns off every setting that uses the model, **Semantic Search** included, also when you started the download from this list. It doesn't download again until you ask for it.
+- The trash button turns off the same settings. You can delete the model during a game. The turn in progress finishes.
 
 **CUDA Engine** differs from the other rows:
 

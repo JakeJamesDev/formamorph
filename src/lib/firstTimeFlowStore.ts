@@ -14,6 +14,12 @@ function mark(key: string): void {
 export const isFirstRunStepSeen = (): boolean => isSet(FIRST_RUN_STEP_SEEN_KEY);
 export const markFirstRunStepSeen = (): void => mark(FIRST_RUN_STEP_SEEN_KEY);
 
+const SEMANTIC_MODEL_TOLD_KEY = 'FORMAMORPH_semanticModelTold';
+
+/** The player saw what the Semantic Model is for. Until then only a request of the player downloads it. */
+export const isSemanticModelTold = (): boolean => isSet(SEMANTIC_MODEL_TOLD_KEY);
+export const markSemanticModelTold = (): void => mark(SEMANTIC_MODEL_TOLD_KEY);
+
 const PATREON_PAGE_OPENED_KEY = 'FORMAMORPH_patreonPageOpened';
 
 /** This device opened the Patreon page from the support checklist. */

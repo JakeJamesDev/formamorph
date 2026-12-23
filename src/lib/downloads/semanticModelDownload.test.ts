@@ -5,7 +5,7 @@ import { EMBEDDING_MODEL_BYTES, EMBEDDING_MODEL_URLS } from '@/lib/embeddingMode
 import { embeddingModelNeeds, needsEmbeddingModel, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
 import { embeddingModelState, subscribeEmbeddingModelState } from '@/lib/embeddingModelState';
 import {
-  embedTexts, isEmbeddingModelReady, leaveEmbeddingModelLoad, loadEmbeddingModel, openCachedEmbeddingModel,
+  embedTexts, isEmbeddingModelReady, loadEmbeddingModel, openCachedEmbeddingModel,
 } from '@/lib/embeddingWorkerClient';
 import { RETIRED_MODEL_URLS } from '@/lib/retiredEmbeddingModel';
 import { createDownloads } from './downloads';
@@ -36,21 +36,33 @@ const quiet = () => new Promise((resolve) => { setTimeout(resolve, 30); });
 function session(stored: Partial<EmbeddingModelSettings> = {}, searchOn = false) {
   let settings = { ...OFF, ...stored };
   let search = searchOn;
+  /** The help window's own question. An answer keeps a later download from turning its search on. */
+  let answered = searchOn;
   const listeners = new Set<() => void>();
   const tell = () => listeners.forEach((listener) => listener());
   const module = createDownloads([semanticModelDownload({
     settings: {
       get: () => settings,
-      turnOff: (off) => { settings = { ...settings, ...off }; tell(); },
+      change: (values) => { settings = { ...settings, ...values }; tell(); },
       subscribe: (listener) => { listeners.add(listener); },
     },
-    search: { isOn: () => search, turnOff: () => { search = false; tell(); }, subscribe: (listener) => { listeners.add(listener); } },
+    search: {
+      isOn: () => search,
+      turnOff: () => { search = false; answered = true; tell(); },
+      remember: () => {
+        const before = { search, answered };
+        return () => { ({ search, answered } = before); tell(); };
+      },
+      subscribe: (listener) => { listeners.add(listener); },
+    },
   })]);
   const item = () => module.getItems()[0];
   return {
     module, item,
     settings: () => settings,
     search: () => search,
+    answered: () => answered,
+    remember: () => module.remember('semanticModel'),
     phase: (name: string) => until(() => expect(item().phase).toBe(name)),
     download: () => module.download('semanticModel'),
     cancel: () => module.cancel('semanticModel'),
@@ -288,9 +300,8 @@ describe('Cancel', () => {
     ['the help window', { game: false, help: true }],
     ['both', { game: true, help: true }],
     ['only the list', { game: false, help: false }],
-  ])('stops the download and turns off what waits: %s', async (_, waits) => {
-    // Semantic Lore is on in each case, also where no game asked for the model.
-    const s = session({ semanticLore: true }, true);
+  ])('stops the download and turns off every active use, whoever started it: %s', async (_, waits) => {
+    const s = session(EVERY_SETTING, true);
     device.cached = [EMBEDDING_MODEL_URLS[1], RETIRED_MODEL_URLS[0], VOICE];
     s.download();
     if (waits.game) s.play();
@@ -299,8 +310,9 @@ describe('Cancel', () => {
     expect(s.item().phase).toBe('downloading');
     s.cancel();
     await s.phase('absent');
-    expect(s.settings().semanticLore).toBe(!waits.game);
-    expect(s.search()).toBe(!waits.help);
+    expect(needsEmbeddingModel(embeddingModelNeeds(s.settings()))).toBe(false);
+    expect(s.search()).toBe(false);
+    expect(s.item().usedBy).toEqual([]);
     await until(() => expect(device.cached).toEqual([RETIRED_MODEL_URLS[0], VOICE]));
     expect(embeddingModelState()).toMatchObject({ ready: false, downloading: false, error: null });
     expect(s.module.getActivity().shown).toBe(false);
@@ -308,15 +320,14 @@ describe('Cancel', () => {
     expect(device.loads()).toBe(1);
   });
 
-  it('leaves on what let go of the download before it', async () => {
-    const s = session({ semanticLore: true }, true);
-    s.play();
-    void s.help();
+  it('answers the help window’s question, also when no setting used the download', async () => {
+    const s = session();
+    s.download();
     await loads(1);
-    leaveEmbeddingModelLoad('help');
+    expect(s.answered()).toBe(false);
     s.cancel();
-    expect(s.search()).toBe(true);
-    expect(s.settings().semanticLore).toBe(false);
+    await s.phase('absent');
+    expect(s.answered()).toBe(true);
   });
 
   it('lets a Download right after it run to its end', async () => {
@@ -380,8 +391,46 @@ describe('Cancel', () => {
   });
 });
 
+describe('what turns the uses on again', () => {
+  it('gives back the values and the open question that Delete changed, and nothing that was off', async () => {
+    const s = session({ memoryPriority: 0.25, diaryPriority: 0.75 });
+    const before = s.settings();
+    const restore = s.remember();
+    await s.remove();
+    expect(s.settings()).toMatchObject({ memoryPriority: 0, diaryPriority: 0 });
+    expect(s.answered()).toBe(true);
+    restore();
+    expect(s.settings()).toEqual(before);
+    expect(s.answered()).toBe(false);
+  });
+
+  it('gives back Semantic Search when it was the only use', async () => {
+    const s = session({}, true);
+    const restore = s.remember();
+    await s.remove();
+    restore();
+    expect(s.item().usedBy).toEqual(['Semantic Search']);
+  });
+
+  it('turns on Memory Priority and Semantic Lore at their defaults when nothing was on', () => {
+    const s = session();
+    s.remember()();
+    expect(s.settings()).toMatchObject({ memoryPriority: 0.5, semanticLore: true, sceneRecall: false, diaryPriority: 0 });
+    expect(s.search()).toBe(false);
+  });
+});
+
+it('looks at the device again on request, also after the browser cleared its cache', async () => {
+  device = stubEmbeddingDevice({ cached: true });
+  const s = session();
+  expect((await s.module.look('semanticModel'))?.phase).toBe('ready');
+  device.cached = [];
+  expect((await s.module.look('semanticModel'))?.phase).toBe('absent');
+  expect(device.loads()).toBe(0);
+});
+
 describe('a failed download', () => {
-  it('leaves the settings on and shows the error, and Retry starts one new download for who still waits', async () => {
+  it('leaves the settings on and shows the error, and Retry starts one new download', async () => {
     const s = session({ semanticLore: true }, true);
     s.play();
     await loads(1);
@@ -392,10 +441,8 @@ describe('a failed download', () => {
     expect(s.settings().semanticLore).toBe(true);
     s.download();
     await loads(2);
-    // The game asked in the first try, so Cancel turns it off. Semantic Search never asked.
-    s.cancel();
-    expect(s.settings().semanticLore).toBe(false);
-    expect(s.search()).toBe(true);
+    await quiet();
+    expect(device.loads()).toBe(2);
   });
 
   it('leaves a Semantic Search off whose first download failed, also after the list got the model', async () => {

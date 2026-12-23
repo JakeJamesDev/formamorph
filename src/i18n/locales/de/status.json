@@ -24628,6 +24628,18 @@
       "state": "draft",
       "hash": "d70604e843046137"
     },
+    "setup.semanticModel.failed": {
+      "state": "draft",
+      "hash": "49b42df5f6cecce5"
+    },
+    "setup.semanticModel.hint": {
+      "state": "draft",
+      "hash": "00cd44426193df9b"
+    },
+    "setup.semanticModel.off": {
+      "state": "draft",
+      "hash": "1a689e086ef140a6"
+    },
     "setup.step": {
       "state": "draft",
       "hash": "23ab3565cdefd4e0"

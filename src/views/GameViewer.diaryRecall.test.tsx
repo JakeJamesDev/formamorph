@@ -6,6 +6,7 @@ import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
+import { markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { vectorKey } from '@/lib/memoryRelevance';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
@@ -161,6 +162,7 @@ describe('the diary entries a character is sent', () => {
   it('are the newest five while the model is missing', async () => {
     vi.mocked(isEmbeddingModelReady).mockReturnValue(false);
     vi.mocked(loadEmbeddingModel).mockReturnValue(new Promise(() => {}));
+    markSemanticModelTold();
     store({ diaryPriority: '0.5' });
     expect(await entriesSent({ embedded: false })).toEqual([6, 7, 8, 9, 10]);
     expect(loadEmbeddingModel).toHaveBeenCalled();

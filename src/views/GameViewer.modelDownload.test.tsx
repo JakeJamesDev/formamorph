@@ -9,6 +9,7 @@ import { SettingsModal } from '@/components/modals/SettingsModal';
 import { deleteModelVectors } from '@/lib/embeddingCache';
 import { downloads } from '@/lib/downloads/downloadsApp';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage } from '@/types';
@@ -35,8 +36,10 @@ function SettingsBeside() {
 }
 
 let addTurn: (id: string) => void;
+let gameplay: ReturnType<typeof useTestGameplay>;
 function Probe() {
-  const { setFullMessageHistory } = useTestGameplay();
+  gameplay = useTestGameplay();
+  const { setFullMessageHistory } = gameplay;
   addTurn = (turnId) => setFullMessageHistory((before: ChatMessage[]) => [
     ...before,
     { role: 'user', content: 'I wait.' },
@@ -60,12 +63,38 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_memoryDefaultsMigrated', '1');
   localStorage.setItem('FORMAMORPH_semanticLore', 'true');
+  markSemanticModelTold();
   device = stubEmbeddingDevice();
 });
 afterEach(async () => {
   cleanup();
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+});
+
+describe('a story on a device where the player was never told of the model', () => {
+  beforeEach(() => localStorage.removeItem('FORMAMORPH_semanticModelTold'));
+
+  it('downloads nothing, and a setting that the player turns on still downloads at once', async () => {
+    await play();
+    await idle();
+    act(() => addTurn('t1'));
+    await idle();
+    expect(device.loads()).toBe(0);
+    openSettings();
+    const lore = screen.getByRole('checkbox', { name: 'Semantic Lore' });
+    fireEvent.click(lore);
+    fireEvent.click(lore);
+    await loads(1);
+    await act(async () => device.finish());
+    expect(isEmbeddingModelReady()).toBe(true);
+  });
+
+  it('opens a model that is on the device', async () => {
+    device = stubEmbeddingDevice({ cached: true });
+    await play();
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
+  });
 });
 
 describe('the model download that a session starts', () => {
@@ -110,6 +139,21 @@ describe('the model download that a session starts', () => {
     await resetEmbeddingModel();
     await play();
     await loads(1);
+  });
+
+  it('is tried once more for a story that the player loads from the menu', async () => {
+    await play();
+    await loads(1);
+    act(() => addTurn('t1'));
+    await act(async () => { await gameplay.saveGame('slot'); });
+    await fail('network down');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Load Game' })[0]);
+    fireEvent.click(await screen.findByText('slot'));
+    await loads(2);
+    await fail('network down');
+    act(() => addTurn('t2'));
+    await idle();
+    expect(device.loads()).toBe(2);
   });
 
   it('shows in the Downloads list and the circle, and its Retry there gives the model to play', async () => {
