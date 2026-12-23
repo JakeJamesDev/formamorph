@@ -1475,3 +1475,42 @@ describe('a persona’s own stats on its first switch in play', () => {
     }
   });
 });
+
+describe('a persona’s raised maximum while another persona plays', () => {
+  const bigTrait = (id: string): Trait => ({
+    id: `${id}-big`, name: 'Big', isDefault: true, playerToggle: true,
+    modifiers: [{ id: 'cap', kind: 'stat', statId: 'nerve', facet: 'max', amount: 20 }, ...moves('nerve', 15)],
+  });
+  const bigWorld = (): World => pierWorld({
+    scripts: [], traits: [],
+    entities: [
+      MIRA, { ...person('odile', 95, [bigTrait('odile')]), personaOnly: true },
+      { ...person('self', 95, [bigTrait('self')]), persona: false, customPersona: true },
+    ],
+  });
+  const nerveOf = (game: Game, id: string) => {
+    const { value, max } = game.playStore.get('entityStats')[id].find((s) => s.id === 'nerve')!;
+    return [value, max];
+  };
+  const personas = [['a persona that plays only when picked', asOdile, 'odile'], ['the Custom Persona entity', asNone, 'self'], ['a library persona', asWren, 'wren']] as const;
+  const cases = personas.flatMap(([name, ref, id]) => HOWS.map(([how, load]) => [name, how, ref, id, load] as const));
+
+  it.each(cases)('keeps its points for %s, %s', async (_name, _how, ref, id, load) => {
+    await EntityStorageService.storeEntity({ id: 'wren', name: 'wren', data: person('wren', 95, [bigTrait('wren')]) });
+    let game = gameOn(bigWorld());
+    game.start({ persona: { ref: asMira } });
+    await game.render();
+    await game.playAs(ref);
+    expect(nerveOf(game, id)).toEqual([110, 120]);
+    await game.send();
+    await game.playAs(asMira);
+    await game.send();
+    if (load) game = await reloaded(await game.save(), bigWorld());
+    expect(nerveOf(game, id)).toEqual([110, 120]);
+    await game.playAs(ref);
+    expect(nerveOf(game, id)).toEqual([110, 120]);
+    await game.send();
+    await game.toggle(`${id}-big`, false, id);
+    expect(nerveOf(game, id)).toEqual([95, 100]);
+  });
+});

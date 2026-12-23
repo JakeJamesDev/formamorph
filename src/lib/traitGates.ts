@@ -66,6 +66,8 @@ export interface GateEntity {
   id: string;
   name: string;
   persona?: boolean;
+  /** Whether a persona stays out of the cast while it isn't played. */
+  personaOnly?: boolean;
   /** The Custom Persona mark: the entity's set is the player's under None and a library persona. */
   customPersona?: boolean;
 }

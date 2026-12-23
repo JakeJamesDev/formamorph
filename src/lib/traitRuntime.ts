@@ -33,6 +33,7 @@ import {
 } from './traitGates';
 import { mapScoped, partOf, playedEntityIds, scoped, scopedEntries, type OwnerId, type Scoped } from './scope';
 import { optionStatTraits } from './worldOptions';
+import { inCast } from './owners';
 import { isTraitStatRow, traitStatRows } from '@/lib/traitRows';
 
 /** What a trait's last switch actually moved: record key → stat id → value delta, keyed as `recordKey` and
@@ -210,12 +211,29 @@ export function treeStatTraits(
 const ownTreeStatTraits = (ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string): Trait[] =>
   treeStatTraits(entityOwners(world), activeOwnedTraitIds(ownedTraits ?? {}))(ownerId);
 
-/** Every source in force on an entity's own stats: the Option values' rows on it, owner in play or not, then its
- *  active traits that change stats, in tree order. `skip` leaves out a trait. */
+/** Whether an entity is out of play: neither played nor in the cast, as a persona is while another plays. */
+function isAway(world: TraitWorld, ownerId: string): boolean {
+  if (!world.persona || !world.owners || world.owners.some((o) => o.id === ownerId)) return false;
+  const entity = world.entities.find((e) => e.id === ownerId);
+  return !playedEntityIds(world.persona, world.entities).includes(ownerId) && (!entity || !inCast(entity, world.persona));
+}
+
+/** The own trait sources an entity left on when it went out of play, read from its recorded rows. */
+const awayStatTraits = (ownedTraits: OwnedTraitStates | undefined, ownerId: string): Trait[] => {
+  const held = ownedTraits?.[ownerId];
+  if (!held?.modifiers) return [];
+  const traits = Object.entries(held.modifiers).map(([id, modifiers]): Trait => ({ id, name: '', modifiers }));
+  return treeStatTraits([{ id: ownerId, traits }], activeOwnedTraitIds({ [ownerId]: held }))(ownerId);
+};
+
+/** Every source in force on an entity's own stats: the Option values' rows on it, then its active traits that change
+ *  stats, in tree order. An entity out of play keeps the traits it left on, so its bounds hold until it returns.
+ *  `skip` leaves out a trait. */
 export const entityStatTraitsInForce = (
   ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string, skip: SkipTrait = NO_SKIP,
 ): Trait[] => [
-  ...optionStatTraits(world, ownerId), ...ownTreeStatTraits(ownedTraits, world, ownerId).filter((t) => !skip(ownerId, t.id)),
+  ...optionStatTraits(world, ownerId),
+  ...(isAway(world, ownerId) ? awayStatTraits(ownedTraits, ownerId) : ownTreeStatTraits(ownedTraits, world, ownerId)).filter((t) => !skip(ownerId, t.id)),
 ];
 
 /** The stat traits in force for one scope's stats: global scope's are {@link statTraitsInForce}; an entity's
@@ -638,7 +656,7 @@ export function applyOwnedStatTraits(state: TraitRuntimeState, world: TraitWorld
 }
 
 /** `state` with the own-stat rows of each trait in force under `to` and not under `from` applied, once ever: a trait
- *  with a record has moved its owner's stats already. */
+ *  with a record has moved its owner's stats already. The rows land on bounds without them, as at a new game. */
 function applyJoiningOwnRows(
   state: TraitRuntimeState, from: TraitWorld, to: TraitWorld, heldBefore: OwnedTraitStates | undefined,
 ): TraitRuntimeState {
@@ -646,7 +664,11 @@ function applyJoiningOwnRows(
     const before = new Set(ownTreeStatTraits(heldBefore, from, id).map((t) => t.id));
     const joins = (t: Trait) => !before.has(t.id) && next.appliedValues[ownStatsRecordKey(id, t.id)] === undefined;
     const inForce = ownTreeStatTraits(state.ownedTraits, to, id);
-    return applyOwnRows(next, id, [...optionStatTraits(to, id), ...inForce.filter((t) => !joins(t))], inForce.filter(joins));
+    const joining = inForce.filter(joins);
+    const stats = next.entityStats?.[id];
+    if (!stats || !joining.length) return next;
+    const active = [...optionStatTraits(to, id), ...inForce.filter((t) => !joins(t))];
+    return applyOwnRows({ ...next, entityStats: { ...next.entityStats, [id]: rebounded(stats, active) } }, id, active, joining);
   }, state);
 }
 

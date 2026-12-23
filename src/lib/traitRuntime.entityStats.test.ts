@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  applyCodeTraitSwitches, applyOwnedStatTraits, applyGlobalRowTraits, gateStatsOf, ownerStatTraitsInForce, settleTraits, switchPersonaStats,
+  applyCodeTraitSwitches, applyOwnedStatTraits, applyGlobalRowTraits, entityStatTraitsInForce, gateStatsOf, ownerStatTraitsInForce, settleTraits, switchPersonaStats,
   switchPlayerTrait, traitGateInput, type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
 import { entityStatOwners } from './entityStats';
@@ -273,5 +273,49 @@ describe('a switch-off with no record of what the trait moved on its entity’s 
     const settled = settleTraits(unrecorded, { ...world(), owners: [{ ...bram, traits: [gated, boast, grim] }, albus] }, name).state;
     expect(settled.ownedTraits?.bram.disabled).toEqual(['hardy']);
     expect(own(settled, 'bram', 'vigor')).toMatchObject({ max: 100, value: 50 });
+  });
+});
+
+describe('an entity’s own stats while it is out of play', () => {
+  const cap = traitRows([{ statId: 'stock', value: 20, type: 'max' }]);
+  const tough = trait('tough', [{ statId: 'stock', value: 20, type: 'max' }], { name: 'Tough' });
+  const pickedOnly = [entities[0], { ...entities[1], personaOnly: true }];
+  const away: TraitWorld = { ...world(), entities: pickedOnly, owners: [bram] };
+  const played: TraitWorld = { ...asAlbus, entities: pickedOnly, owners: [bram, { ...albus, traits: [tough] }] };
+  const raised = (value: number, over: Partial<TraitRuntimeState> = {}) => state({
+    ownedTraits: { albus: { chosen: ['tough'], modifiers: { tough: cap } } },
+    entityStats: { albus: [stat('stock', { value, max: 120 })] }, ...over,
+  });
+
+  it('keep the bounds the traits it left on gave', () => {
+    const start = raised(110, { appliedValues: { 'albus/tough/stats': {} } });
+    expect(settleTraits(start, away, name).state.entityStats).toBe(start.entityStats);
+  });
+
+  it('read its recorded rows for the traits left on alone, without the rows aimed at global stats', () => {
+    const [row] = cap;
+    const owned = { albus: {
+      chosen: ['tough', 'off', 'worldly'], disabled: ['off'],
+      modifiers: { tough: cap, off: cap, worldly: [{ ...row, target: 'global' as const }] },
+    } };
+    expect(entityStatTraitsInForce(owned, away, 'albus').map((t) => [t.id, t.modifiers])).toEqual([['tough', cap]]);
+  });
+
+  it('lose them for an entity in play whose tree no longer has the trait', () => {
+    const start = raised(110);
+    const cast: TraitWorld = { ...world(), owners: [bram] };
+    const library: TraitWorld = { ...world({ source: 'library', entityId: 'albus' }), entities: [entities[0]], owners: [bram] };
+    for (const inPlay of [cast, library]) expect(own(settleTraits(start, inPlay, name).state, 'albus', 'stock')).toMatchObject({ max: 100, value: 100 });
+  });
+
+  it('read the tree of an owner the world’s entity list leaves out', () => {
+    const listed: TraitWorld = { ...away, entities: [entities[0]], owners: played.owners! };
+    expect(entityStatTraitsInForce({ albus: { chosen: ['tough'] } }, listed, 'albus')).toEqual([tough]);
+  });
+
+  it('take a missing change on the return as a new game gives it, from the bounds without the trait', () => {
+    const back = switchPersonaStats(raised(100), away, played, name).state;
+    expect(own(back, 'albus', 'stock')).toMatchObject({ max: 120, value: 120 });
+    expect(back.appliedValues).toEqual({ 'albus/tough/stats': { stock: 20 } });
   });
 });
