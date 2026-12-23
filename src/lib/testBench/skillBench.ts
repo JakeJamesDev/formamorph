@@ -21,6 +21,7 @@ import { playedEntityIds, scoped } from '@/lib/scope';
 import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import { withCooldown } from '@/lib/skillCooldowns';
 import { skillChance } from '@/lib/skills';
+import { skillPlayOf } from '@/lib/skillPlay';
 import { heldSkills, landSkillUse, presentOwners, resolveSkillUse, type SkillPlay, type SkillRefusal, type SkillUse } from '@/lib/skillUse';
 import { statValueLabel } from '@/lib/statContext';
 import { codeReportOf } from '@/lib/statCodeTestRun';
@@ -152,14 +153,14 @@ function playOf(session: SkillBenchSession): SkillPlay {
   const { stats, entities } = playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
   const gateWorld = gateWorldOf(session);
   const statGatesOff = offStatsOf(statGateHolders(stats, statOwnerEntities({ world: entities, library: [] })), traitGateInput(game.traits, gateWorld));
-  return {
+  return skillPlayOf({
     skills: world.skills ?? [], persona: lensPersonaRef(lens.persona?.id ?? null), entities, present,
     entityStats: game.traits.entityStats ?? {}, cooldowns: game.cooldowns, now: NOW,
-    gates: traitGateInput(game.traits, { ...gateWorld, statGatesOff }),
+    traits: game.traits, gateWorld: { ...gateWorld, statGatesOff },
     grants: {
       traits: traitForceScope(game.traits, gateWorld), instances: game.instances, ledger: game.modifiers, items: world.items ?? [], effects: world.effects ?? [],
     },
-  };
+  });
 }
 
 /* eslint-disable no-restricted-syntax -- the player's option id and owner kinds */

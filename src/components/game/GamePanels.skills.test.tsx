@@ -39,8 +39,8 @@ describe('RightPanel — Skills tab', () => {
     const { gameplay } = renderRightPanel({}, stage());
     const tabs = within(screen.getByRole('tablist', { name: 'Status' })).getAllByRole('tab').map((tab) => tab.textContent);
     expect(tabs[tabs.indexOf('Traits') + 1]).toBe('Skills');
-    expect(rowsIn(await screen.findByRole('region', { name: 'Your skills' }))).toEqual(['MendCloses a wound.Use']);
-    const card = screen.getByRole('region', { name: 'Bram skills' });
+    expect(rowsIn(await screen.findByRole('region', { name: 'Your Skills' }))).toEqual(['MendCloses a wound.Use']);
+    const card = screen.getByRole('region', { name: 'Bram Skills' });
     expect(rowsIn(card)).toEqual(['Mend2 h leftCloses a wound.On cooldown', 'LungeOnly in combat']);
     await act(async () => gameplay().setGameTime(3));
     expect(rowsIn(card)[0]).toBe('MendCloses a wound.');
@@ -49,14 +49,14 @@ describe('RightPanel — Skills tab', () => {
   it('reads a past page’s own cooldowns', async () => {
     const turn = (turnId: string, readyAt: number) => ({ ...stage().turns[0], turnId, skillCooldowns: { bram: { mend: readyAt } }, gameTime: 1 });
     renderRightPanel({}, { ...stage(), turns: [turn('t1', 6), turn('t2', 3)], page: 1 });
-    expect(rowsIn(await screen.findByRole('region', { name: 'Bram skills' }))[0]).toBe('Mend5 h leftCloses a wound.On cooldown');
+    expect(rowsIn(await screen.findByRole('region', { name: 'Bram Skills' }))[0]).toBe('Mend5 h leftCloses a wound.On cooldown');
   });
 
   it('lists a Skill a held trait grants, though the save’s copy of the trait has no grant row', async () => {
     const bold = { id: 'bold', name: 'Bold', modifiers: [{ id: 'g1', kind: 'skill', skillId: 'lunge' }] };
     const base = stage({ skills: [mend, lunge], traits: [bold] });
     renderRightPanel({}, { ...base, seed: (g: Gameplay) => { base.seed(g); g.setGlobalTraits([{ ...bold, modifiers: [] }]); } });
-    expect(rowsIn(await screen.findByRole('region', { name: 'Your skills' }))).toEqual(['MendCloses a wound.Use', 'LungeOnly in combatUse']);
+    expect(rowsIn(await screen.findByRole('region', { name: 'Your Skills' }))).toEqual(['MendCloses a wound.Use', 'LungeOnly in combatUse']);
   });
 
   it('has no tab in a world without Skills', async () => {
@@ -66,7 +66,7 @@ describe('RightPanel — Skills tab', () => {
 
   it('shows the empty line for a player who holds none', async () => {
     renderRightPanel({}, stage({ skills: [mend, lunge], entities: [bram] }));
-    expect((await screen.findByRole('region', { name: 'Your skills' })).textContent).toContain('No skills to show.');
+    expect((await screen.findByRole('region', { name: 'Your Skills' })).textContent).toContain('No Skills to show.');
   });
 });
 
@@ -129,14 +129,14 @@ describe('Use on the player’s Skills', () => {
 
   it('is not on another character’s Skills', async () => {
     panel();
-    expect(within(await screen.findByRole('region', { name: 'Bram skills' })).queryByRole('button', { name: /Use/ })).toBeNull();
+    expect(within(await screen.findByRole('region', { name: 'Bram Skills' })).queryByRole('button', { name: /Use/ })).toBeNull();
   });
 });
 
 describe('EntitySkills', () => {
   it('lists an entity’s Skills, and draws nothing for one that holds none', async () => {
     renderInGame(<><EntitySkills entity={bram} /><EntitySkills entity={{ ...bram, id: 'mara', name: 'Mara', skills: [] } as Entity} /></>, stage());
-    expect(rowsIn(await screen.findByRole('region', { name: 'Bram skills' }))).toHaveLength(2);
-    expect(screen.queryByRole('region', { name: 'Mara skills' })).toBeNull();
+    expect(rowsIn(await screen.findByRole('region', { name: 'Bram Skills' }))).toHaveLength(2);
+    expect(screen.queryByRole('region', { name: 'Mara Skills' })).toBeNull();
   });
 });

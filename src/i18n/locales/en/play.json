@@ -18,10 +18,10 @@
     "ownerLabel": "{{name}} effects"
   },
   "skills": {
-    "empty": "No skills to show.",
+    "empty": "No Skills to show.",
     "label": "Skills",
-    "yourLabel": "Your skills",
-    "ownerLabel": "{{name}} skills",
+    "yourLabel": "Your Skills",
+    "ownerLabel": "{{name}} Skills",
     "unnamed": "Unnamed",
     "costs": "Costs {{amount}} {{stat}}",
     "combatOnly": "Only in combat",

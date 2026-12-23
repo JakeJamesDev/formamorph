@@ -88,6 +88,8 @@ export function rollSkillOutcomes(
       if (past) return [{ ...text, reach: reach(past.targets), outcome: { kind: 'used', hit: past.hit } }];
       // A One Skill can always reach its user, so whom the story picks changes neither the refusal nor the roll.
       const result = resolveSkillUse({ user, skill, chosen: [user] }, play, roll);
+      // A sent use that could not land is over for this turn, even when the Skill could be used now.
+      if (entry && !result.refusal) return [{ ...text, reach: '', outcome: { kind: 'refused', refusal: { reason: 'noTarget' } } }];
       if (!result.refusal) return [{ ...text, reach: reach(result.use.targets), outcome: { kind: 'rolled', hit: result.use.hit } }];
       return [{
         ...text, reach: result.refusal.reason === 'where' ? '' : reach(targetsOf(user, skill, [user], play)),

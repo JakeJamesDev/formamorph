@@ -98,7 +98,14 @@ describe('the outcome table', () => {
     expect(rows([{ skillId: 'mend', use: result.use, hidden: false }])).toEqual([['Spark rolled', 'Mend used'], ['Spark rolled']]);
     expect(rows([{ skillId: 'mend', use: result.use, hidden: true }])).toEqual([['Spark rolled'], ['Spark rolled']]);
     expect(rows([{ skillId: 'spark', use: null, hidden: true }])).toEqual([['Spark rolled']]);
-    expect(rows([{ skillId: 'spark', use: null, hidden: false }])).toEqual([['Spark rolled'], ['Spark rolled']]);
+  });
+
+  it('refuses a shown Skill that could not land at Send, though it could be used now', () => {
+    const play = playOf([skill('mend', { target: 'one' }), skill('spark')], { hero: ['mend', 'spark'], wren: ['mend'] });
+    const sent: SentUse[] = [{ skillId: 'mend', use: null, hidden: false }];
+    expect(rollSkillOutcomes(play, ROLL, NAMES, sent).map((holder) => holder.rows.map((row) => `${row.name} ${row.outcome.kind}`)))
+      .toEqual([['Mend refused', 'Spark rolled'], ['Mend rolled']]);
+    expect(blockOf(play, NAMES, sent)).toContain("- Mend: can't be used, not possible now.");
   });
 });
 

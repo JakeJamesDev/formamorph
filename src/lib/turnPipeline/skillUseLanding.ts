@@ -113,7 +113,7 @@ export function skillUsesOf(
     const statIds = [...own, ...reached];
     const holders = [use.user, ...use.targets].map((owner) => holderIdOf(owner, play));
     const inWords = idsNamed(new Map([
-      ...holders.map((id): [string, string] => [id, nameOf(id) || i18n.t(($) => $.editor.bench.skills.player)]),
+      ...holders.map((id): [string, string] => [id, nameOf(id) || i18n.t(($) => $.game.skillLog.player)]),
       ...statIds.map((id): [string, string] => [id, resolvePH(worldStat(id)?.name ?? '') || id]),
     ]));
     const unhidden = idsNamed(new Map(statIds.filter((id) => worldStat(id)?.hidden).map((id) => [id, ''])));

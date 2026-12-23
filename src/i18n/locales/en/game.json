@@ -6028,6 +6028,7 @@
     "currency_other": "This also clears the Currency on {{count, number}} items."
   },
   "skillLog": {
+    "player": "Player",
     "you": {
       "self": "You used {{skill}}",
       "target": "You used {{skill}} on {{target}}",
@@ -7010,7 +7011,7 @@
       "placeholder": "A world placeholder, as this playthrough reads it",
       "listedActions": "What you did outside the action box since your last turn",
       "heldEffects": "The Effects on your persona right now",
-      "skills": "Skills you and everyone here have, and how each one would turn out this turn"
+      "skills": "Your Skills and those of each entity here, with how each one turns out this turn"
     }
   },
   "publishPayload": {
