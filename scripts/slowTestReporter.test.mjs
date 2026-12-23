@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it, expect } from 'vitest';
-import { BUDGET_MS, basePaths, classify, loadFactor, loadReport, newTests, overBudget, recordRun } from './slowTestReporter.mjs';
+import { BUDGET_MS, assess, classify, loadFactor, loadReport, newTests, overBudget, recordRun, warningRows } from './slowTestReporter.mjs';
 
 // The idle loop takes 10 ms; from t=10 000 on, the machine runs three times slower.
 const REFERENCE = 10;
@@ -89,24 +89,52 @@ describe('overBudget', () => {
 });
 
 describe('newTests', () => {
-  const test = (file, title) => ({ file, title });
+  const test = (file, name) => ({ file, key: `${file} > ${name}` });
+  const full = [1, 1, 1, 1, 1];
+  const history = {
+    'changed.test.ts > kept': full,
+    'changed.test.ts > reads 2 items': full, // an `.each` row: the file's text holds only `reads %i items`
+    'changed.test.ts > four runs': [1, 1, 1, 1],
+    'unchanged.test.ts > four runs': [1, 1, 1, 1],
+  };
+  const tests = [
+    test('changed.test.ts', 'kept'),
+    test('changed.test.ts', 'reads 2 items'),
+    test('changed.test.ts', 'four runs'),
+    test('changed.test.ts', 'added'),
+    test('added.test.ts', 'anything'),
+    test('unchanged.test.ts', 'four runs'),
+    test('unchanged.test.ts', 'never run'),
+  ];
+  const changedIn = () => new Set(['changed.test.ts', 'added.test.ts']);
 
-  it('counts a test as new in an added file, or when its title is not in the base text', () => {
-    const fresh = newTests([
-      test('added.test.ts', 'anything'),
-      test('changed.test.ts', 'kept'),
-      test('changed.test.ts', 'added'),
-      test('changed.test.ts', "reads a user's choice"), // the base escapes the quote
-      test('unchanged.test.ts', 'whatever'),
-    ], { 'added.test.ts': null, 'changed.test.ts': "it('kept', () => {});\nit('reads a user\\'s choice', () => {});\n" });
-    expect(fresh.map((t) => `${t.file} > ${t.title}`)).toEqual(['added.test.ts > anything', 'changed.test.ts > added']);
+  it('counts a test with under five runs in a changed file, old file or new', () => {
+    expect(newTests(tests, history, changedIn).map((t) => t.key))
+      .toEqual(['changed.test.ts > four runs', 'changed.test.ts > added', 'added.test.ts > anything']);
+  });
+
+  it('counts none with no history at all, or outside git', () => {
+    expect(newTests(tests, {}, changedIn)).toEqual([]);
+    expect(newTests(tests, history, () => null)).toEqual([]);
   });
 });
 
-describe('basePaths', () => {
-  it('maps a renamed file to its old path, an added one to null, and the rest to themselves', () => {
-    expect(basePaths(['R087', 'old.test.ts', 'new.test.ts', 'A', 'added.test.ts', 'M', 'kept.test.ts', ''].join('\0')))
-      .toEqual({ 'new.test.ts': 'old.test.ts', 'added.test.ts': null, 'kept.test.ts': 'kept.test.ts' });
+describe('a run\'s warnings', () => {
+  const test = (name, startTime, duration) => ({ key: `a.test.ts > ${name}`, file: 'src/lib/a.test.ts', startTime, duration });
+  const history = { 'a.test.ts > regressed': [1500, 1500, 1500, 1500, 1500], 'a.test.ts > starved': [1500, 1500, 1500, 1500, 1500] };
+  const changedIn = () => new Set(['src/lib/a.test.ts']);
+
+  it('writes one line for a new test over budget, a regressed one and one slow from load', () => {
+    const verdicts = assess([
+      test('regressed', 0, 3200),
+      test('starved', 10_000, 4500), // 1.5 s idle under 3× load
+      test('added', 0, 300),
+    ], samples, REFERENCE, 2000, history, changedIn);
+    expect(warningRows(verdicts).map((row) => [row.list, row.line])).toEqual([
+      ['new', 'New test over budget: 0.3 s idle, unit budget 0.3 s  a.test.ts > added'],
+      ['regressed', 'Slower than usual: 3.2 s idle vs 1.5 s (2.1×)  a.test.ts > regressed'],
+      ['loaded', 'Slow from load: 4.5 s at load 3.0× (1.5 s idle)  a.test.ts > starved'],
+    ]);
   });
 });
 
@@ -134,24 +162,32 @@ describe('the new-test budget warning', () => {
     return { cwd, git };
   }
 
-  /** A temp repo with one base commit and an uncommitted file of 16 slow tests. */
+  const FULL = [1000, 1000, 1000, 1000, 1000];
+  /** The timing history a checkout starts with; no file is a checkout such as CI. */
+  function remember(cwd, tests, calibrationMs) {
+    mkdirSync(path.join(cwd, 'node_modules/.cache'), { recursive: true });
+    writeFileSync(path.join(cwd, 'node_modules/.cache/formamorph-slow-tests.json'), JSON.stringify({ calibrationMs, tests }));
+  }
+
+  /** A temp repo with one base commit, an uncommitted file of 16 slow tests, and a history of some other test. */
   function manySlow() {
     const { cwd, git } = repo('slowTestThreshold: 500, maxConcurrency: 20');
     git('add', '.');
     git('commit', '-q', '-m', 'base');
     writeFileSync(path.join(cwd, 'many.case.mjs'), Array.from({ length: 16 }, (_, i) => SLOW(`slow ${i}`)).join(''));
+    remember(cwd, { 'other > test': FULL });
     return cwd;
   }
 
-  const report = (cwd) => spawnSync(process.execPath, [vitest, 'run', '--reporter=default', `--reporter=${reporter}`], { cwd, encoding: 'utf8' });
+  // A gate run of this file sets scripts/runTests.mjs's variables, which would point the inner run at the repo's own files.
+  const OWN_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('RUN_TESTS_')));
+  const report = (cwd) => spawnSync(process.execPath, [vitest, 'run', '--reporter=default', `--reporter=${reporter}`], { cwd, encoding: 'utf8', env: OWN_ENV });
   const linesOf = (run) => run.stdout.replace(/\r/g, '').split('\n');
 
   it('prints 10 lines of the slow list, across both kinds, and counts the rest', () => {
     const cwd = manySlow();
     // A tiny idle reference reads as heavy load: the 8 tests with a history regressed, the other 8 are slow from load.
-    const history = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`many.case.mjs > slow ${i}`, [0.000001]]));
-    mkdirSync(path.join(cwd, 'node_modules/.cache'), { recursive: true });
-    writeFileSync(path.join(cwd, 'node_modules/.cache/formamorph-slow-tests.json'), JSON.stringify({ calibrationMs: 0.0001, tests: history }));
+    remember(cwd, Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`many.case.mjs > slow ${i}`, [0.000001]])), 0.0001);
 
     const lines = linesOf(report(cwd));
     const start = lines.findIndex((line) => line.startsWith('Slow tests: 16 over'));
@@ -170,9 +206,10 @@ describe('the new-test budget warning', () => {
     expect(lines[head + 11]).toBe('  … and 6 more');
   }, 60_000);
 
-  it('names each slow new test and leaves the run green', () => {
+  it('names each slow new test in a changed file and leaves the run green', () => {
     const { cwd, git } = repo();
     writeFileSync(path.join(cwd, 'old.case.mjs'), SLOW('old slow'));
+    writeFileSync(path.join(cwd, 'still.case.mjs'), SLOW('still slow'));
     writeFileSync(path.join(cwd, 'before.case.mjs'), SLOW('moved slow'));
     git('add', '.');
     git('commit', '-q', '-m', 'base');
@@ -183,11 +220,21 @@ describe('the new-test budget warning', () => {
     git('commit', '-q', '-m', 'add a file and move one');
     writeFileSync(path.join(cwd, 'old.case.mjs'), SLOW('old slow') + SLOW('added slow')); // uncommitted
     writeFileSync(path.join(cwd, 'loose.case.mjs'), SLOW('loose slow')); // untracked
+    remember(cwd, { 'old.case.mjs > old slow': FULL, 'still.case.mjs > still slow': [1000] });
 
-    const run = spawnSync(process.execPath, [vitest, 'run', '--reporter=default', `--reporter=${reporter}`], { cwd, encoding: 'utf8' });
-    const warned = run.stdout.split('\n').filter((line) => line.includes('⚠') && line.includes('unit budget'));
+    const run = report(cwd);
+    const warned = linesOf(run).filter((line) => line.includes('⚠') && line.includes('unit budget'));
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain('New tests over budget: 3');
-    expect(warned.map((line) => line.trim().split('  ').pop()).sort()).toEqual(['fresh.case.mjs > fresh slow', 'loose.case.mjs > loose slow', 'old.case.mjs > added slow']);
+    expect(warned.map((line) => line.trim().split('  ').pop()).sort())
+      .toEqual(['after.case.mjs > moved slow', 'fresh.case.mjs > fresh slow', 'loose.case.mjs > loose slow', 'old.case.mjs > added slow']);
+  }, 60_000);
+
+  it('names no new test in a checkout with no timing history', () => {
+    const { cwd, git } = repo();
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    writeFileSync(path.join(cwd, 'fresh.case.mjs'), SLOW('fresh slow'));
+    const lines = linesOf(report(cwd));
+    expect(lines.filter((line) => line.includes('unit budget'))).toEqual([]);
   }, 60_000);
 });

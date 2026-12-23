@@ -170,7 +170,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 **Finding new tests**
 
 - A test is new when its name is not in the record. The first day's record holds every test that exists then.
-- Formamorph's own new-test check moves to recorded names too, for the reason in the Problem Statement. There, a test with fewer than 5 recorded runs is new. With no history at all, such as in CI, no test is new.
+- Formamorph's own new-test check moves to recorded names too, for the reason in the Problem Statement. There, a test is new when its file changed since the merge base with main and it has fewer than 5 recorded runs. An unchanged file never holds a new test, so a lost or partial history does not make old tests new. With no history at all, such as in CI, no test is new.
 - A new test in an old file uses the file's expectation, or the kind of its folder when the file has none.
 
 **Runners.** A repo joins with a run command and a parser for one file.
@@ -199,7 +199,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 
 - Every solo run through the command is compared with the file's baseline, by Q7.
 - A suite run never opens a miss. It names the files to time alone, and the solo run decides. Suite times are compared with a suite reference that holds still, the median of the file's first 5 green suite runs.
-- The gate runner prints the slow-test and new-test lines under `PASS`.
+- The gate runner prints the slow-test and new-test lines under `PASS`. Each line stands alone, without an indent. New tests over budget come first, then tests slower than usual, then tests slow from load. At most 10 lines show, then a count of the rest. A test that fits two groups gets only the first line. When a gate runs a test again after a timeout, only the last run of that test counts for these lines.
 - A gate with a fixed scope is compared with its own past green runs on the same machine. In formamorph those are typecheck and the build gate, and the repo's gate config marks them. With "twice in a row", the logged main-PC runs since 2026-12-15 give 5 misses in 475 typechecks and 2 in 276 build gates.
 - A gate that selects its tests is never compared by its total. The same rule flags 34% of those runs.
 

@@ -32,6 +32,80 @@ const FILES = {
   [OTHER_GUARD]: noted(OTHER_GUARD, 'red-other-guard'),
 };
 
+// The note's `warnings` come from the slow-test reporter, through the runner, to the gate.
+describe('the gate note\'s warnings', () => {
+  let root;
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  /** A temp repo with a base commit, a history, and an uncommitted change to the file the gate then runs. */
+  function warned(tests, history) {
+    root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'gate-warn-')));
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const write = (file, text) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    };
+    git('init', '--quiet', '-b', 'main');
+    write('.gitignore', 'node_modules\n*.log\n');
+    write('package.json', '{}\n');
+    write('vitest.config.mjs', "export default { test: { globals: true, projects: [{ extends: true, test: { name: 'node', include: ['**/*.test.ts'], environment: 'node' } }] } };\n");
+    write('src/slow.test.ts', '');
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'base');
+    const base = git('rev-parse', 'HEAD');
+    write('src/slow.test.ts', tests);
+    write('node_modules/.cache/formamorph-slow-tests.json', JSON.stringify({ tests: history }));
+    const note = path.join(root, 'note.log');
+    const env = { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.log'), GATE_NOTE: note };
+    const { status, stdout } = spawnSync(process.execPath, [GATE, base], { cwd: root, encoding: 'utf8', env });
+    return { status, stdout, note: JSON.parse(readFileSync(note, 'utf8')) };
+  }
+
+  const sleeps = (name, ms) => `it('${name}', async () => { await new Promise((r) => setTimeout(r, ${ms})); });\n`;
+  const KEY = (name) => `src/slow.test.ts > ${name}`;
+
+  it('holds a line for a new test over budget and one for a regressed test', () => {
+    const { status, note } = warned(sleeps('added', 1000) + sleeps('slower', 1000), { [KEY('slower')]: [1, 1, 1, 1, 1] });
+    expect(status).toBe(0);
+    expect(note.warnings).toEqual([
+      expect.stringMatching(/^New test over budget: .* src\/slow\.test\.ts > added$/),
+      expect.stringMatching(/^Slower than usual: .* src\/slow\.test\.ts > slower$/),
+    ]);
+  }, 60_000);
+
+  // The first run of the file is slow and one test times out, so the gate reruns it; the rerun's sleeps differ.
+  const RERUN = [
+    "import { appendFileSync, existsSync } from 'node:fs';",
+    "const first = !existsSync('seen.log');",
+    "appendFileSync('seen.log', 'run');",
+    "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));",
+    "it('slow once', async () => { await sleep(first ? 1000 : 0); });",
+    "it('slow twice', async () => { await sleep(first ? 600 : 3000); }, 30_000);",
+    "it('hangs once', async () => { await sleep(first ? 30_000 : 0); }, 1500);",
+  ].join('\n');
+
+  it('holds only the rerun\'s verdict on a rerun test, judged on the history from before the run', () => {
+    // Four runs: the first run adds the fifth, and the test must still count as new in the rerun.
+    const { status, stdout, note } = warned(RERUN, { [KEY('slow twice')]: [9000, 9000, 9000, 9000] });
+    expect(status).toBe(0);
+    expect(stdout).toContain('Green alone');
+    expect(note.warnings).toEqual([expect.stringMatching(/^New test over budget: [1-9]\.\d s idle, .* > slow twice$/)]);
+  }, 60_000);
+
+  it('names no new test in the rerun of a checkout with no history', () => {
+    const { status, stdout, note } = warned(RERUN, {});
+    expect(status).toBe(0);
+    expect(stdout).toContain('Green alone');
+    expect(note).not.toHaveProperty('warnings');
+  }, 60_000);
+
+  it('is absent from a run with nothing to warn about', () => {
+    const { status, note } = warned(sleeps('quick', 0), { [KEY('quick')]: [1, 1, 1, 1, 1] });
+    expect(status).toBe(0);
+    expect(note).not.toHaveProperty('warnings');
+  }, 60_000);
+});
+
 describe('the gate with --also', () => {
   let root;
   let base;

@@ -37,6 +37,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Chat Layout:**
     - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
     - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
+- **🛠️ Developer tooling**
+  - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
 - **⚙️ Backend**
   - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
 

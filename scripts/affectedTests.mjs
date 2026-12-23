@@ -58,9 +58,9 @@ const sizeLine = tooLong
   : `${changed.length} changed files since ${base}; running tests related to ${related.length} paths.`;
 if (!plan?.run) console.log(sizeLine);
 const full = tooLong ? ['run', ...options.vitest] : ['related', '--run', ...options.vitest, ...related];
-const { status, results, selectionResults, rerunGreen } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
+const { status, results, warnings, selectionResults, rerunGreen } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
 if (plan) writeRecord(nextRecord(before, treeState(base), plan, selectionResults));
-writeGateNote(testNote(planLine || sizeLine, results, rerunGreen));
+writeGateNote(testNote(planLine || sizeLine, results, rerunGreen, warnings));
 const project = options.vitest[0] === '--project' ? options.vitest[1] : null;
 if (project) {
   const ran = new Set(also);
