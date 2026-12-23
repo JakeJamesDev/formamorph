@@ -1,7 +1,7 @@
 // Setup Gates: what every gate reads before turn one, for one world and one setup.
 
 import type {
-  Body, Connection, Entity, GameLocation, Item, PersonaRef, Placement, Slot, Stat, StatGroup, Trait, TraitGroup, WorldOption,
+  Body, Connection, Entity, GameLocation, Item, ItemInstance, PersonaRef, Placement, Slot, Stat, StatGroup, Trait, TraitGroup, WorldOption,
   WorldOptionValues, WorldOverview,
 } from '@/types';
 import type { OpeningKey } from './drawnOpening';
@@ -112,32 +112,45 @@ export function setupGates(world: SetupWorld, setup: Setup): SetupGates {
   return made;
 }
 
+/** The time, weather and Options a new game starts with, before any Drawn Opening. */
+const startFacts = (world: SetupWorld, optionValues: WorldOptionValues | undefined) => ({
+  ...startRead(null, world.worldOverview),
+  options: [...world.options],
+  ...(optionValues && { optionValues }),
+});
+
+/** What a new game's first settle reads. The caller gives the starting Item Instances, so no answer is kept. */
+export function setupTraitWorld(
+  world: SetupWorld, { persona, optionValues, library, opening }: Setup, itemInstances: readonly ItemInstance[],
+): TraitWorld {
+  const owners = { traits: [...world.traits], traitGroups: [...world.traitGroups], entities: [...world.entities] };
+  return {
+    traits: owners.traits, groups: owners.traitGroups, entities: owners.entities, persona,
+    ...inPlayOwners(owners, persona, library),
+    items: [...world.items], itemInstances,
+    ...startFacts(world, optionValues),
+    ...(opening && { opening }),
+  };
+}
+
 const signature = (active: GateActive): string =>
   JSON.stringify([[...active.global].sort(), Object.entries(active.owners).map(([id, ids]) => [id, [...ids].sort()]).sort()]);
 
 /**
  * The stats a new game under `persona` starts with for each set of picks: the Option values' starting rows, the
  * global picks in authored order, then each owner's picks, through the opening's own steps, each stat clamped
- * by the bounds the same picks set. `library` holds the library entities in the cast. `startingItems` holds the starting
- * items the gates inside these stats read.
+ * by the bounds the same picks set. The gates inside these stats read `itemInstances`.
  */
 function setupStatsOf(
-  world: SetupWorld, persona: PersonaRef, library: readonly Entity[] = [], optionValues?: WorldOptionValues,
-  startingItems?: Pick<TraitWorld, 'items' | 'itemInstances'>,
+  world: SetupWorld, { persona, optionValues, library }: Setup, itemInstances: readonly ItemInstance[],
 ): NonNullable<GateInput['statsOf']> {
-  const traits = [...world.traits];
-  const traitGroups = [...world.traitGroups];
   const resolved = playStatWorld({
     stats: [...world.stats], statGroups: [...world.statGroups], entities: [...world.entities, ...library],
   });
   const entities = resolved.entities.slice(0, world.entities.length);
   const cast = resolved.entities.slice(world.entities.length);
-  const traitWorld: TraitWorld = {
-    traits, groups: traitGroups, entities, persona, options: [...world.options], ...(optionValues && { optionValues }),
-    ...startRead(null, world.worldOverview),
-    ...inPlayOwners({ traits, traitGroups, entities }, persona, cast),
-    ...startingItems,
-  };
+  const traitWorld = setupTraitWorld({ ...world, entities }, { persona, optionValues, library: cast, opening: null }, itemInstances);
+  const { traits, groups: traitGroups } = traitWorld;
   const entityStats = seedEntityStats(resolved.entities);
   const order = traitOrderIndex(traits, traitGroups);
   const cache = new Map<string, GateStats>();
@@ -157,7 +170,8 @@ function setupStatsOf(
   };
 }
 
-function answersFor(world: SetupWorld, { persona, optionValues, library, opening }: Setup): SetupGates {
+function answersFor(world: SetupWorld, setup: Setup): SetupGates {
+  const { persona, optionValues, library, opening } = setup;
   const entities = [...world.entities, ...library];
   const owned = resolveOwners(world, persona, library).gate;
   const requiring = (traits: readonly Trait[]) => traits.some((t) => t.requires?.length);
@@ -170,14 +184,13 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
   const reads = () => (built ??= (() => {
     let seeded = 0;
     const itemInstances = startingInstances({ ...world, entities, optionValues }, persona, () => `seed-${seeded++}`);
-    const statsOf = setupStatsOf(world, persona, library, optionValues, { items: [...world.items], itemInstances });
+    const statsOf = setupStatsOf(world, setup, itemInstances);
     return { statsOf, stats: statsOf(NO_ACTIVE), itemInstances };
   })());
-  const facts = () => ({
-    ...startRead(null, world.worldOverview),
-    worldOptions: [...world.options],
-    ...(optionValues ? { optionValues } : {}),
-  });
+  const facts = () => {
+    const { options, ...start } = startFacts(world, optionValues);
+    return { ...start, worldOptions: options };
+  };
   let base: Omit<GateInput, 'active'> | undefined;
   const readBase = () => (base ??= {
     ...owned,

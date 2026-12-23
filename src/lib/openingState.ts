@@ -4,7 +4,7 @@
  */
 import { entityStatOwners, statOwnerEntities } from './entityStats';
 import { seedEntityStats } from './entityStatSeed';
-import { activeOwnedTraitIds, inPlayLibrary, inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
+import { activeOwnedTraitIds, inPlayLibrary, allOwnerTrees } from './ownedTraitsInPlay';
 import { applyPlayerSwitches, type PlayerSwitch } from './openingSwitches';
 import { recordOwnedModifiers, withOwnedRecorded } from './ownedTraitState';
 import { allPlaceholders, placeholderOwners } from './placeholderHomes';
@@ -14,6 +14,7 @@ import { EMPTY_BOOK, type PositionBook } from './positionEngine';
 import { openingWorld, placeAll, scriptPlaces, withoutOffLocations } from './positionPlay';
 import { sampleStart } from './startingLocation';
 import { playStatWorld } from './statLinks';
+import { setupTraitWorld, setupWorldOf } from './setupGates';
 import type { ResolveText, SandboxState } from './statCodeTurn';
 import type { UnitHome } from './sandboxSnapshot';
 import { atStartValues, statStartValue } from './statDescriptorGeometry';
@@ -130,19 +131,21 @@ export function openingFold(
   seat: (instances: ItemInstance[], newId: NewId) => ItemInstance[] = (instances) => instances,
 ): OpeningFold {
   const ref = persona?.ref ?? { source: 'none' as const };
-  const { daypart, weather } = startRead(drawn, world.worldOverview);
   const traits = world.traits ?? [];
   const traitGroups = world.traitGroups ?? [];
   const { stats: authored, entities } = playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
-  const ownerWorld = { traits, traitGroups, entities, items: world.items ?? [], options: world.options ?? [] };
-  const library = inPlayLibrary(ownerWorld, persona?.libraryEntity, persona?.characters ?? []);
+  const setupWorld = setupWorldOf({ ...world, entities });
+  const library = inPlayLibrary(setupWorld, persona?.libraryEntity, persona?.characters ?? []);
   const startWorld = { ...world, entities, ...(picks.options ? { optionValues: picks.options } : {}) };
+  const { daypart, weather } = startRead(drawn, world.worldOverview);
   // The trait picks read the start as Enter World showed it: equipped, before any requirement check (Q51).
+  // A Drawn Opening replaces only the time, the weather and itself.
   const traitWorld: TraitWorld = {
-    traits, groups: traitGroups, entities, persona: ref, items: world.items ?? [], itemInstances: seat(startingInstances(startWorld, ref, newId), newId),
-    options: world.options ?? [], ...(picks.options ? { optionValues: picks.options } : {}),
-    daypart, weather, ...(drawnKey && { opening: drawnKey }),
-    ...inPlayOwners(ownerWorld, ref, library),
+    ...setupTraitWorld(
+      setupWorld, { persona: ref, optionValues: picks.options, library, opening: drawnKey ?? null },
+      seat(startingInstances(startWorld, ref, newId), newId),
+    ),
+    daypart, weather,
   };
 
   // Authored order, not click order: two players with the same picks open with the same stats.
@@ -163,7 +166,7 @@ export function openingFold(
   const redone = switches.length ? applyPlayerSwitches(items.traits, switches, { ...traitWorld, itemInstances: [...items.instances] }) : null;
   const switched = redone ? settleInventory({ ...items, traits: redone.state, runtimeItems: [] }, itemWorld) : items;
   // Each pick keeps the rows it starts with, whatever the author edits later (Q7).
-  const trees = allOwnerTrees(ownerWorld, library);
+  const trees = allOwnerTrees(setupWorld, library);
   traitState = withOwnedRecorded(switched.traits, (owned) => recordOwnedModifiers(owned, trees));
   const playWorld: TraitWorld = { ...traitWorld, itemInstances: [...switched.instances] };
   const entityStats = traitState.entityStats ?? {};
