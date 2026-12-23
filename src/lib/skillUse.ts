@@ -55,15 +55,13 @@ export interface HeldSkill {
   refusal: SkillRefusal | null;
 }
 
-/** What one Skill Use does, before anything lands. */
-export interface SkillUse {
+/** What a use writes once its targets and outcome are known, before anything lands. */
+export interface SkillUseWrites {
   skill: Skill;
   user: SlotOwner;
   /** The user's id in the Modifier ledger. */
   userId: string;
   targets: SlotOwner[];
-  /** What the use rolled, 0 up to 100. It hits below the Skill's success chance. */
-  roll: number;
   hit: boolean;
   /** Absent for a free Skill. */
   cost?: InstantWrite;
@@ -78,9 +76,15 @@ export interface SkillUse {
   runsScript: boolean;
 }
 
+/** One Skill Use, resolved with its own roll. */
+export interface SkillUse extends SkillUseWrites {
+  /** What the use rolled, 0 up to 100. It hits below the Skill's success chance. */
+  roll: number;
+}
+
 /* eslint-disable no-restricted-syntax -- owner kind ids */
-const YOU: SlotOwner = { kind: 'you' };
-const entityOwner = (id: string): SlotOwner => ({ kind: 'entity', id });
+export const YOU: SlotOwner = { kind: 'you' };
+export const entityOwner = (id: string): SlotOwner => ({ kind: 'entity', id });
 /* eslint-enable no-restricted-syntax */
 
 const playedOf = (play: SkillPlay): string[] => playedEntityIds(play.persona, play.entities);
@@ -197,21 +201,14 @@ const amountsOf = (rows: readonly Extract<SkillRow, { kind: 'stat' }>[], facet: 
   return Object.keys(out).length ? out : undefined;
 };
 
-/** What `user` using `skill` on `chosen` does, or why it can't. `roll` names the playthrough and the turn. */
-export function resolveSkillUse(
-  { user: asked, skill, chosen = [] }: { user: SlotOwner; skill: Skill; chosen?: readonly SlotOwner[] },
-  play: SkillPlay, roll: { seed: string; turn: number },
-): { refusal: SkillRefusal } | { refusal: null; use: SkillUse } {
+/** What `user` using `skill` on `targets` writes when it turns out as `hit`. It checks nothing: the caller already did. */
+export function skillUseWrites(
+  { user: asked, skill, targets, hit }: { user: SlotOwner; skill: Skill; targets: SlotOwner[]; hit: boolean }, play: SkillPlay,
+): SkillUseWrites {
   const user = ownerIn(asked, play);
-  const targets = targetsOf(user, skill, chosen, play);
-  const refusal = refusalOf(user, skill, targets.length > 0, play);
-  if (refusal) return { refusal };
-
   const userId = holderIdOf(user, play);
   // eslint-disable-next-line no-restricted-syntax -- an Instant source kind id
   const source: InstantSource = { kind: 'skill', name: skill.name };
-  const rolled = skillRoll({ ...roll, userId, skillId: skill.id });
-  const hit = rolled < skillChance(skill);
   // A row on the user lands once, whatever the number of targets.
   const landing = hit ? skill.rows.flatMap((row) => (row.on === 'user' ? [user] : targets).map((owner) => ({ row, owner }))) : [];
 
@@ -223,32 +220,42 @@ export function resolveSkillUse(
       return { holderId, source, maxes: amountsOf(rows, 'max'), values: amountsOf(rows, 'value') };
     });
   return {
-    refusal: null,
-    use: {
-      skill, user, userId, targets, roll: rolled, hit,
-      ...(skill.cost && {
-        cost: { holderId: statRowOwnerOf(user, skill.cost.statId, world, play.entityStats)!, source, values: { [skill.cost.statId]: -skill.cost.amount } },
-      }),
-      ...(skill.cooldown && { cooldown: { holderId: userId, skillId: skill.id, readyAt: play.now + skill.cooldown } }),
-      removals: landing.flatMap(({ row, owner }): EffectWrite[] => {
-        if (row.kind !== 'removeEffects') return [];
-        const holderId = holderIdOf(owner, play);
-        return [row.pick.kind === 'effect' ? { kind: 'remove', holderId, effectId: row.pick.effectId } : { kind: 'removeTag', holderId, tag: row.pick.tag }];
-      }),
-      applications: landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId ? [{
-        holderId: holderIdOf(owner, play), effectId: row.effectId, from: userId,
-        ...(row.duration && { duration: row.duration }), ...(row.power !== undefined && { power: row.power }),
-      }] : [])),
-      instants,
-      runsScript: filledScriptsAt(skill, 'used').length > 0,
-    },
+    skill, user, userId, targets, hit,
+    ...(skill.cost && {
+      cost: { holderId: statRowOwnerOf(user, skill.cost.statId, world, play.entityStats)!, source, values: { [skill.cost.statId]: -skill.cost.amount } },
+    }),
+    ...(skill.cooldown && { cooldown: { holderId: userId, skillId: skill.id, readyAt: play.now + skill.cooldown } }),
+    removals: landing.flatMap(({ row, owner }): EffectWrite[] => {
+      if (row.kind !== 'removeEffects') return [];
+      const holderId = holderIdOf(owner, play);
+      return [row.pick.kind === 'effect' ? { kind: 'remove', holderId, effectId: row.pick.effectId } : { kind: 'removeTag', holderId, tag: row.pick.tag }];
+    }),
+    applications: landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId ? [{
+      holderId: holderIdOf(owner, play), effectId: row.effectId, from: userId,
+      ...(row.duration && { duration: row.duration }), ...(row.power !== undefined && { power: row.power }),
+    }] : [])),
+    instants,
+    runsScript: filledScriptsAt(skill, 'used').length > 0,
   };
+}
+
+/** What `user` using `skill` on `chosen` does, or why it can't. `roll` names the playthrough and the turn. */
+export function resolveSkillUse(
+  { user: asked, skill, chosen = [] }: { user: SlotOwner; skill: Skill; chosen?: readonly SlotOwner[] },
+  play: SkillPlay, roll: { seed: string; turn: number },
+): { refusal: SkillRefusal } | { refusal: null; use: SkillUse } {
+  const user = ownerIn(asked, play);
+  const targets = targetsOf(user, skill, chosen, play);
+  const refusal = refusalOf(user, skill, targets.length > 0, play);
+  if (refusal) return { refusal };
+  const rolled = skillRoll({ ...roll, userId: holderIdOf(user, play), skillId: skill.id });
+  return { refusal: null, use: { ...skillUseWrites({ user, skill, targets, hit: rolled < skillChance(skill) }, play), roll: rolled } };
 }
 
 /** Lands `use` in its step order: the cost, then Remove Effects, then the other rows. So a cost comes off before a heal,
  *  and a cure never ends the Effect its own Skill applies. The other rows land through the item settle, so a heal counts
  *  the max a trait from the same use raises. */
-export function landSkillUse(use: SkillUse, state: InventorySettleState, world: InventorySettleWorld): InventorySettleResult {
+export function landSkillUse(use: SkillUseWrites, state: InventorySettleState, world: InventorySettleWorld): InventorySettleResult {
   const steps: Partial<ModifierSettleState>[] = [{ instants: use.cost ? [use.cost] : [] }, { writes: use.removals }];
   let { modifiers: ledger = {} } = state;
   let entityStats = state.traits.entityStats ?? {};

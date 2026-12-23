@@ -1578,6 +1578,7 @@
       "sceneTags": "Generating Scene Tags…",
       "itemPick": "Generating Item Pick…",
       "inventory": "Generating Inventory Updates…",
+      "skillUses": "Generating Skill Updates…",
       "response": "Generating Response…"
     },
     "waitingForAnswer": "Waiting for your answer…"
@@ -1617,6 +1618,7 @@
       "statupdates": "{{hint}}. Click to open the Stat Updates prompt.",
       "itempick": "{{hint}}. Click to open the Item Pick prompt.",
       "inventory": "{{hint}}. Click to open the Inventory Updates prompt.",
+      "skilluses": "{{hint}}. Click to open the Skill Updates prompt.",
       "location": "{{hint}}. Click to open the Player Move: Action prompt.",
       "movecheck": "{{hint}}. Click to open the Player Move: Check prompt.",
       "narratedmove": "{{hint}}. Click to open the Player Move: Narration prompt.",
@@ -5971,6 +5973,37 @@
     "currency_one": "This also clears the Currency on {{count, number}} item.",
     "currency_other": "This also clears the Currency on {{count, number}} items."
   },
+  "skillLog": {
+    "you": {
+      "self": "You used {{skill}}",
+      "target": "You used {{skill}} on {{target}}",
+      "everyone": "You used {{skill}} on all entities here"
+    },
+    "youMissed": {
+      "self": "You used {{skill}}, but it missed",
+      "target": "You used {{skill}} on {{target}}, but it missed",
+      "everyone": "You used {{skill}} on all entities here, but it missed"
+    },
+    "other": {
+      "self": "{{name}} used {{skill}}",
+      "you": "{{name}} used {{skill}} on you",
+      "target": "{{name}} used {{skill}} on {{target}}",
+      "everyone": "{{name}} used {{skill}} on all entities here"
+    },
+    "otherMissed": {
+      "self": "{{name}} used {{skill}}, but it missed",
+      "you": "{{name}} used {{skill}} on you, but it missed",
+      "target": "{{name}} used {{skill}} on {{target}}, but it missed",
+      "everyone": "{{name}} used {{skill}} on all entities here, but it missed"
+    },
+    "youRefused": "You couldn't use {{skill}}: {{reason}}",
+    "otherRefused": "{{name}} couldn't use {{skill}}: {{reason}}",
+    "reasons": {
+      "notReady": "Not ready",
+      "cannotPay": "Can't pay",
+      "notPossible": "Not possible now"
+    }
+  },
   "modifierSettle": {
     "goneEffect": "An Effect",
     "hiddenItem": "An item",
@@ -6039,6 +6072,7 @@
       "statupdates": "Stat Updates",
       "itempick": "Item Pick",
       "inventory": "Inventory Updates",
+      "skilluses": "Skill Updates",
       "location": "Player Move: Action",
       "movecheck": "Player Move: Check",
       "narratedmove": "Player Move: Narration",
@@ -6063,6 +6097,7 @@
       "statupdates": "Reads what happened and records which stats it changed",
       "itempick": "Names the items and money this turn changed. If none, Inventory Updates isn't sent.",
       "inventory": "Reads what happened and records who gained, lost, moved, used or found an item",
+      "skilluses": "Finds the Skills the story used, so their costs and changes happen",
       "location": "Decides whether your action takes you somewhere new",
       "movecheck": "Decides whether the narration took you out of your location. If not, Player Move: Narration isn't sent.",
       "narratedmove": "Decides where the narration leaves you",

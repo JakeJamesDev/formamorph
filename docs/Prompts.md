@@ -180,6 +180,7 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
 | **Item Pick** | Trackers | Names the items and money the turn changed, after narration. If it names none, **Inventory Updates** isn't sent. Skipped when the **Inventory Updates** endpoint can't reply in JSON. | Always |
 | **Inventory Updates** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
+| **Skill Updates** | Trackers | Finds the Skills the story used, so their costs and changes happen. Sent only when the player or an entity present has a Skill that can be used. | Always |
 | **Clock** | Trackers | Measures how much story time the turn took. Runs after narration. | **Measured Clock** is on |
 | **Opening** | Trackers | Reads the opening scene once, at the start, to set the time of day | **Measured Clock** is on |
 | **Summaries** | Memory | Condenses an older turn into one line that the AI can still read later. Runs when a turn is too old to go word for word. | **Memory Summaries** is on |
@@ -198,7 +199,7 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
+| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
 | **Messages** | Extra lines in the narration history | **Narration**, while one of its messages is live |
 | **Options** | Per-prompt settings | Every prompt |
 

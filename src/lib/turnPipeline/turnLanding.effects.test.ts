@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { landTurn } from './turnLanding';
-import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
+import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, STORED_TURN, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { turnEffectsAt, type EffectTickCopy } from './turnEffects';
 import { scoped } from '@/lib/scope';
 import { seedStatBases } from '@/lib/traitRuntime';
-import type { Effect, ModifierLedger, PlayerStat } from '@/types';
+import type { AITurnResult, Effect, ModifierLedger, PlayerStat } from '@/types';
+import type { TurnCommit } from './computeTurnCommit';
 
 /** The Effect step of a landing: the copies read at its start, the step worked out once at the turn's final end. */
 
@@ -35,13 +36,15 @@ type Mode = (typeof MODES)[number];
 
 /** A turn from hour 10, whose passes measured `hours` and whose After the AI code made it `codeHours`. */
 async function land(
-  mode: Mode, { ledger, authored }: EffectWorld, { hours = 8, codeHours, ...options }: FakePortOptions & { hours?: number; codeHours?: number } = {},
+  mode: Mode, { ledger, authored }: EffectWorld, { hours = 8, codeHours, commit = {}, turn = {}, ...options }: FakePortOptions & {
+    hours?: number; codeHours?: number; commit?: Partial<TurnCommit>; turn?: Partial<AITurnResult>;
+  } = {},
 ): Promise<FakePort> {
   const fake = fakeTurnLandingPort({
     copies: ledger, effects: authored, state: { entityStats: HERO_STATS },
     statRun: codeHours === undefined ? null : { gateStats: scoped({}), world: { minutes: codeHours * 60 } }, ...options,
   });
-  const facts = landingInput(landingCommit({ turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
+  const facts = landingInput(landingCommit({ ...commit, turn: { ...STORED_TURN, ...turn }, turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
   const final = codeHours ?? hours;
   if (mode === 'live') await landTurn(facts, fake.landing, fake.scripts);
   else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.landing, fake.scripts);
@@ -74,6 +77,15 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     const skillCooldowns = { hero: { mend: 16, strike: 17 } };
     const fake = await land(mode, effectsOf(undefined), { codeHours: 6, state: { entityStats: HERO_STATS, skillCooldowns } });
     expect(fake.state().skillCooldowns).toEqual({ hero: { strike: 17 } });
+  });
+
+  it('starts a landed use\'s cooldown at the turn\'s final end, a script\'s change to it included', async () => {
+    const skillUses = { kept: [], cooldowns: [{ holderId: 'hero', skillId: 'mend', hours: 5 }, { holderId: 'hero', skillId: 'nap', hours: 0.5 }], landed: null };
+    const commitUses = { found: [{ user: { kind: 'you' as const }, skill: {} as never, targets: [], outcome: { kind: 'rolled' as const, hit: true } }], scene: { present: [] } };
+    const stored = { user: { kind: 'you' as const }, skillId: 'mend', targets: [], hit: true };
+    const fake = await land(mode, effectsOf(undefined), { codeHours: 6, skillUses, commit: mode === 'live' ? { skillUses: commitUses } : {}, turn: mode === 'live' ? {} : { skillUses: [stored] } });
+    // The passes measured an end at 18, and the After the AI code moved it to 16.
+    expect(fake.state().skillCooldowns).toEqual({ hero: { mend: 21, nap: 16.5 } });
   });
 
   it('keeps a copy whose end the turn does not reach', async () => {

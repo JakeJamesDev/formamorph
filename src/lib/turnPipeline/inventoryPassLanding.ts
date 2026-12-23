@@ -5,8 +5,7 @@
 import { applyInventoryPass, bodyPicksInPlay, equipRequirement, passOwners, settleInventory, type ItemScriptEvent } from '@/lib/inventory';
 import { inventoryOwnersIn } from '@/lib/chipValues/liveScene';
 import { activeStatEnabled, enabledStats, statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
-import { appliedStatDeltas, sumDeltas } from '@/lib/statChanges';
-import { deltasAdded } from '@/lib/statDeltaState';
+import { appliedStatDeltas } from '@/lib/statChanges';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { playedNames } from '@/lib/persona';
 import type { PlayReads, PlayState, PlayWorld } from '@/lib/playReads';
@@ -18,7 +17,7 @@ import type { TurnStory } from '@/lib/currency/storyPrice';
 import type { FollowerState } from '@/lib/entityFollowing';
 import { codeStateOf, codeStateOver, type HeldItems, type TurnCodeState } from './scriptLanding';
 import { sameInstances } from './scriptLandingBetweenTurns';
-import { settleNow, writeTraitState } from './storeSettle';
+import { settleNow, writeHeldSettle } from './storeSettle';
 import type { LandTarget } from './landTarget';
 import type { PlayEffects } from './playEffects';
 import type { GameLocation, InventoryOwner, InventoryPassOp, PlayerStat, RuntimeItem } from '@/types';
@@ -134,15 +133,7 @@ export function inventoryPassOf(
     const { resolvePH } = reads().resolvers();
     // A paid stat joins the turn's held bar deltas, as the runs before the AI do.
     const paidDeltas = appliedStatDeltas(resolveStatNames(traitsBefore.stats, resolvePH), resolveStatNames(traitsPaid.stats, resolvePH));
-    target.land((step) => {
-      step.set('statDeltas', (prev) => deltasAdded(prev, null, paidDeltas));
-      step.set('beforeBoxShare', (prev) => sumDeltas(prev, paidDeltas));
-      writeTraitState(step, readsOf(step.state).recordOwned, settled.traits);
-      step.set('itemInstances', [...settled.instances]);
-      step.set('itemEffects', settled.ledger);
-      step.set('modifiers', settled.modifiers);
-      step.set('bodies', settled.bodies);
-    });
+    target.land((step) => writeHeldSettle(step, readsOf(step.state), settled, paidDeltas));
     for (const line of [...settled.log, ...settled.bodyLog]) port.log(line);
     port.callouts(settled.changes);
     port.switchRuns(traitsBefore, settled.traits, gated, totals);
@@ -153,5 +144,5 @@ export function inventoryPassOf(
 }
 
 /** The trait state and code writes `state` holds. */
-const liveCode = (r: PlayReads, state: PlayState): TurnCodeState =>
+export const liveCode = (r: PlayReads, state: PlayState): TurnCodeState =>
   codeStateOf(r.traitState(), { codePins: state.codePins, loreToggles: state.loreToggles, mediaOverrides: state.mediaOverrides });

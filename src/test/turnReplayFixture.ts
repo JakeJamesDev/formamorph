@@ -63,6 +63,7 @@ export function fakeReplayPort(scripts: Script[] = WORLD, over: Partial<TurnRepl
     settleWorldOf: (world) => playthrough.inventoryAt()!.settleWorldOf(world),
     runtimeItems: () => [], gameTime: () => 0, runClock: () => 0,
     inventoryPass: (ops) => { inventoryPasses.push(ops); return null; },
+    skillUses: () => null,
     playedSideFor: (global, owned) => playedSideOf(global, owned, [], (_id, rows) => rows),
     pinsFor: playthrough.pinsFor, resolvePH: (text) => text, resolveFor: (_pins, text) => text, resolveEntityFor: (_p, _e, text) => text,
     // The choices rerun never re-rolls stats.

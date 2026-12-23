@@ -6,7 +6,7 @@ import type { SlotOwner } from '@/lib/bodies';
 import { cooldownLeft } from '@/lib/skillCooldowns';
 import { holderIdOf, skillConditionStates, skillCostStat, usableSkills, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
 import { requiresLine } from '@/lib/traitGateLine';
-import type { Skill, Stat } from '@/types';
+import type { Entity, Skill, Stat } from '@/types';
 
 export interface SkillRowView {
   key: string;
@@ -29,6 +29,12 @@ export interface SkillRowOptions {
   stranger?: boolean;
 }
 
+/** The world's own definition of each stat, so no one's live stats are named. A hidden definition wins. */
+export const worldStatIn = (world: { stats?: readonly Stat[]; entities?: readonly Pick<Entity, 'stats'>[] }) => (statId: string): Stat | undefined => {
+  const defs = [...world.stats ?? [], ...(world.entities ?? []).flatMap((entity) => entity.stats ?? [])].filter((stat) => stat.id === statId);
+  return defs.find((stat) => stat.hidden) ?? defs[0];
+};
+
 /** The stat a cost names to the player: null when they must not see it. */
 function costStatName(user: SlotOwner, statId: string, play: SkillPlay, { text, worldStat }: SkillRowOptions): string | null {
   const { stat, off } = skillCostStat(user, statId, play);
@@ -36,7 +42,8 @@ function costStatName(user: SlotOwner, statId: string, play: SkillPlay, { text, 
   return shown && !shown.hidden && !off ? text(shown.name) || null : null;
 }
 
-function reasonText(refusal: SkillRefusal, user: SlotOwner, skill: Skill, play: SkillPlay, options: SkillRowOptions): string {
+/** Why `user` can't use `skill`, in the player's words. */
+export function skillReasonText(refusal: SkillRefusal, user: SlotOwner, skill: Skill, play: SkillPlay, options: SkillRowOptions): string {
   switch (refusal.reason) {
     case 'where': return i18n.t(($) => $.play.skills.combatOnly);
     case 'noTarget': return i18n.t(($) => $.play.skills.noTarget);
@@ -72,7 +79,7 @@ export function skillRows(user: SlotOwner, play: SkillPlay, options: SkillRowOpt
         ? i18n.t(($) => $.play.skills.costs, { amount: formatNumber(skill.cost.amount), stat: statName })
         : null,
       hoursLeft: cooldownLeft(play.cooldowns, holderId, skill.id, play.now),
-      reason: refusal && reasonText(refusal, user, skill, play, options),
+      reason: refusal && skillReasonText(refusal, user, skill, play, options),
     };
   });
 }

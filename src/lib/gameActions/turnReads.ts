@@ -415,13 +415,15 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       inventoryUser: settings.inventoryUserPrompt,
       itemPick: settings.itemPickPrompt,
       itemPickUser: settings.itemPickUserPrompt,
+      skillUses: settings.skillUsesPrompt,
+      skillUsesUser: settings.skillUsesUserPrompt,
     };
   };
 
   /** The settings-derived booleans this turn's shape depends on. */
   const turnSettings = (at: PlayState): TurnSettings => {
     const { settings, imageAttachments } = settingsNow();
-    const { items, currencies } = world();
+    const { items, currencies, skills } = world();
     const kind = settings.resolveEndpointForKind;
     return {
       thinkingMode: settings.thinkingMode,
@@ -439,6 +441,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       describeCharacters: settings.describeCharacters,
       inventoryDue: items.length > 0 || at.itemInstances.length > 0 || currenciesSettle(currencies ?? []),
       inventoryTextPass: !schemaAccepted(kind('inventory').reasoning),
+      skillUsesDue: (skills ?? []).length > 0,
+      skillUsesTextPass: !schemaAccepted(kind('skillUses').reasoning),
       inventorySlots: wearableSlots(readsOf(at).inventoryWorld()).map((slot) => slot.name),
       entityLocationTextPass: !schemaAccepted(kind('entityLocation').reasoning),
       clockTextPass: !schemaAccepted(kind('timePassed').reasoning),

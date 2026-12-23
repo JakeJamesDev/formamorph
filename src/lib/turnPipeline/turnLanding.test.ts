@@ -17,7 +17,8 @@ import type { ReplayedTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
 import type { PlayedSideStats } from '@/lib/starvation';
-import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat, Trait } from '@/types';
+import type { ItemScriptEvent } from '@/lib/inventory';
+import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat, Skill, Trait, TurnSkillUse } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
 const HALL: GameLocation = { id: 'loc-hall', name: 'Guild Hall' };
@@ -364,6 +365,30 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
     expect(fake.argsOf('requestStats')).toEqual([moved]);
     expect(fake.argsOf('applyStatChanges')?.slice(0, 3)).toEqual([REROLLED, { deltaHours: 1, elapsedHours: 11 }, moved]);
+  });
+
+  it.each(['live', 'reroll'] as const)('lands the Skill Uses over what the Inventory pass left, and the stat changes over what they left: %s', async (mode) => {
+    const passed = { label: 'after the pass' };
+    const used = { label: 'after the uses' };
+    const events = [{ name: 'item' }, { name: 'skill' }] as unknown as ItemScriptEvent[];
+    const stored: TurnSkillUse = { user: { kind: 'you' }, skillId: 'mend', targets: [], hit: true };
+    const over: FakePortOptions = {
+      inventory: { kept: [], landed: { state: passed, events: [events[0]] } },
+      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]] } },
+    };
+    const found = [{ user: { kind: 'you' as const }, skill: {} as Skill, targets: [], outcome: { kind: 'rolled' as const, hit: true } }];
+    const scene = { locationId: PIER.id, present: [] };
+    const fake = mode === 'reroll' ? await landReroll(over, { ...fullCommit(), turn: { ...fullCommit().turn, skillUses: [stored] } }) : fakeTurnLandingPort(fullOptions(over));
+    if (mode === 'live') await landTurn(fullInput({ ...fullCommit(), skillUses: { found, scene } }), fake.landing, fake.scripts);
+
+    const steps = fake.steps();
+    expect(steps.indexOf('landSkillUses')).toBe(steps.indexOf('landInventoryPass') + 1);
+    const [source, base] = fake.argsOf('landSkillUses') ?? [];
+    expect(source).toMatchObject(mode === 'live' ? { found, scene } : { stored: [stored] });
+    expect(base).toBe(passed);
+    expect(fake.argsOf('applyStatChanges')?.[2]).toBe(used);
+    if (mode === 'reroll') expect(fake.argsOf('requestStats')).toEqual([used]);
+    expect(fake.argsOf('runItemEvents')?.[0]).toEqual(events);
   });
 
   it('puts the AI list back over a saved scripted one, and leaves choices alone otherwise', async () => {

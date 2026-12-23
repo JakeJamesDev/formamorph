@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rerunChoiceScripts, type TurnReplayPort } from './turnReplay';
 import { fakeReplayPort, mark, nerve, script, trace, turnWith, WORLD } from '@/test/turnReplayFixture';
+import type { TurnSkillUse } from '@/types';
 
 const rerun = (port: TurnReplayPort, prev = turnWith(), signal = new AbortController().signal, page = 1) =>
   rerunChoiceScripts(port, { prev, action: 'wait', drawn: ['Swim', 'Turn back'], page, signal });
@@ -63,6 +64,19 @@ describe('the scripted choices rerun', () => {
     };
     const { port } = fakeReplayPort(WORLD, { inventoryPass: () => ({ state, settled: { instances: [], ledger: {}, bodies: { base: {} } } }) });
     expect(await rerun(port)).toMatchObject({ choices: ['Trace 1', 'Nerve 0', 'Mark 40'] });
+  });
+
+  it('lays the turn\'s saved Skill Uses over what the Inventory pass left', async () => {
+    const passed = {
+      globalStats: [trace(1), nerve(0), mark(40)], codePins: {}, loreToggles: {}, mediaOverrides: {}, globalTraits: [], disabledTraitIds: [],
+      appliedTraitValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {},
+    };
+    const use: TurnSkillUse = { user: { kind: 'you' }, skillId: 'mend', targets: [], hit: true };
+    const items = { instances: [], effects: {}, modifierCopies: {}, bodies: { base: {} } };
+    const skillUses = vi.fn<TurnReplayPort['skillUses']>((_uses, base) => ({ state: { ...base, globalStats: [trace(1), nerve(0), mark(90)] }, items }));
+    const { port } = fakeReplayPort(WORLD, { inventoryPass: () => ({ state: passed, settled: { instances: [], ledger: {}, bodies: { base: {} } } }), skillUses });
+    expect(await rerun(port, turnWith({ skillUses: [use] }))).toMatchObject({ choices: ['Trace 1', 'Nerve 0', 'Mark 90'] });
+    expect(skillUses.mock.calls[0].slice(0, 2)).toEqual([[use], passed]);
   });
 
   it('cannot run without a pre-turn state', async () => {

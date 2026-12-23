@@ -36,7 +36,8 @@ import {
 import { openDraftLanding } from '@/lib/turnPipeline/landTarget';
 import { splitParticipants } from '@/lib/turnPipeline/narrationReading';
 import { startRunningTurn } from '@/lib/turnPipeline/runningTurn';
-import { codeStateOf } from '@/lib/turnPipeline/scriptLanding';
+import { usedSkillStats, type SkillStats } from '@/lib/skillPass';
+import { codeStateOf, heldItemsOf } from '@/lib/turnPipeline/scriptLanding';
 import { choicesPatch, withLatestTurnPatched } from '@/lib/turnPipeline/storedTurn';
 import { OPENING_STAND_IN, choicesPass, statPickPass, statRequestReady, statUpdatesPass, statsAfterPick } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnMaterial } from '@/lib/turnPipeline/turnPlan';
@@ -308,18 +309,22 @@ export const turnRerollsOver = (
       quiet: false,
       signal,
     });
-  const requestStats = (ctx: TokenValues, snapshot: StatRequestSnapshot, action: string, narration: string, signal: AbortSignal) =>
+  const requestStats = (
+    ctx: TokenValues, snapshot: StatRequestSnapshot, action: string, narration: string, skillStats: readonly SkillStats[], signal: AbortSignal,
+  ) =>
     transport.sendAiRequest({
       ...statUpdatesPass.buildRequest(liveReads.standalonePassInput(playStore.snapshot()), {
-        ...rerollMaterial(ctx, action, narration), statRequest: snapshot, statItemNames: statItemNames(committedReads().location()),
+        ...rerollMaterial(ctx, action, narration), statRequest: snapshot, skillStats, statItemNames: statItemNames(committedReads().location()),
       }),
       quiet: false,
       signal,
     });
-  const requestStatPick = (ctx: TokenValues, snapshot: StatRequestSnapshot, narration: string, signal: AbortSignal) =>
+  const requestStatPick = (
+    ctx: TokenValues, snapshot: StatRequestSnapshot, narration: string, skillStats: readonly SkillStats[], signal: AbortSignal,
+  ) =>
     transport.sendAiRequest({
       ...statPickPass.buildRequest(liveReads.standalonePassInput(playStore.snapshot()), {
-        ...rerollMaterial(ctx, '', narration), statRequest: snapshot, statItemNames: statItemNames(committedReads().location()),
+        ...rerollMaterial(ctx, '', narration), statRequest: snapshot, skillStats, statItemNames: statItemNames(committedReads().location()),
       }),
       quiet: false,
       signal,
@@ -374,6 +379,10 @@ export const turnRerollsOver = (
     runClock: () => run.runningTurn.current?.reads.clock ?? playStore.get('gameTime'),
     inventoryPass: (ops, location, owners, base, from, world, gates) =>
       family.inventoryPass().over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
+    skillUses: (uses, base, from, world) => {
+      const settled = family.skillUses().over(uses, base, from, world);
+      return settled && { state: settled.state, items: heldItemsOf(settled.left) };
+    },
     playedSideFor: (global, owned, resolveName) => {
       const played = committedReads().playedEntities();
       return playedSideOf(global, owned, played.map((e) => e.id), (id, stats) => {
@@ -427,15 +436,16 @@ export const turnRerollsOver = (
           if (!statRequestReady(snapshot)) return noAsks;
           const ctx = liveReads.contextValues(null, codeView, snapshot);
           const narration = prev.narration ?? '';
+          const skillStats = usedSkillStats(prev.skillUses ?? [], play.read().playWorld, liveReads.liveScene(null, codeView));
           // A pick narrows the stat request to the stats it named, as the live turn's does.
           const sendStats = async (picked: readonly StatRequestTarget[] | null) => {
             const sentSnapshot = picked ? snapshotOf(picked) : snapshot;
-            const raw = await requestStats(picked ? liveReads.contextValues(null, codeView, sentSnapshot) : ctx, sentSnapshot, action, narration, signal);
+            const raw = await requestStats(picked ? liveReads.contextValues(null, codeView, sentSnapshot) : ctx, sentSnapshot, action, narration, skillStats, signal);
             return readStatResponse(raw, sentSnapshot);
           };
           const response = liveReads.worldStatPromptApplies()
             ? await sendStats(null)
-            : await statsAfterPick(snapshot, () => requestStatPick(ctx, snapshot, narration, signal), sendStats, signal);
+            : await statsAfterPick(snapshot, () => requestStatPick(ctx, snapshot, narration, skillStats, signal), sendStats, signal);
           return response ?? noAsks;
         },
         diaryNames: () => {

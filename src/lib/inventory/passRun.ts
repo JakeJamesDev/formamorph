@@ -106,8 +106,10 @@ export function runOps(pass: PassRun, ops: InventoryOp[]): void {
   pass.events.push(...result.events);
 }
 
-export function ownerOf(pass: PassRun, name: string): ItemInstanceWhere | null {
-  const { scene } = pass;
+export const ownerOf = (pass: PassRun, name: string): ItemInstanceWhere | null => ownerNamed(pass.scene, name);
+
+/** Whom or where `name` names in `scene`; null for no one, or for a name two owners answer to. */
+export function ownerNamed(scene: Pick<PassScene, 'playerNames' | 'owners' | 'location'>, name: string): ItemInstanceWhere | null {
   const key = itemNameKey(name);
   if (!key) return null;
   if (PLAYER_WORDS.has(key.replace(/^the\s+/, '')) || scene.playerNames.some((n) => itemNameKey(n) === key)) return { kind: 'you' };

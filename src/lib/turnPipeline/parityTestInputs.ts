@@ -17,6 +17,8 @@ import {
   defaultStatPickPrompt,
   defaultItemPickPrompt,
   defaultItemPickUserPrompt,
+  defaultSkillUsesPrompt,
+  defaultSkillUsesUserPrompt,
   defaultStatPickUserPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
@@ -55,7 +57,7 @@ export const PARITY_SETTINGS: TurnSettings = {
   describeCharacters: false,
   // The recorded world had no items, so no inventory request was dispatched.
   inventoryDue: false,
-  inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+  inventoryTextPass: false, inventorySlots: [], skillUsesDue: false, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
   imageAttachments: false,
   promptAttachments: {},
   language: 'English',
@@ -108,6 +110,8 @@ export const PARITY_PROMPTS: TurnPrompts = {
   inventoryUser: defaultInventoryUserPrompt,
   itemPick: defaultItemPickPrompt,
   itemPickUser: defaultItemPickUserPrompt,
+  skillUses: defaultSkillUsesPrompt,
+  skillUsesUser: defaultSkillUsesUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.

@@ -50,6 +50,8 @@ export const TEST_PROMPTS: TurnPrompts = {
   inventoryUser: 'Items: <PLAYER ACTION> | <NARRATION>',
   itemPick: 'ITEMPICK',
   itemPickUser: 'Item pick: <PLAYER ACTION> | <NARRATION>',
+  skillUses: 'SKILLUSES',
+  skillUsesUser: 'Skill uses: <PLAYER ACTION> | <NARRATION>',
 };
 
 /** Everything on — the shape the parity capture ran in, so switching one thing off isolates it. */
@@ -69,7 +71,7 @@ export const TEST_SETTINGS: TurnSettings = {
   describeCharacters: true,
   // The parity capture's world had no items.
   inventoryDue: false,
-  inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+  inventoryTextPass: false, inventorySlots: [], skillUsesDue: false, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
   imageAttachments: false,
   promptAttachments: {},
   language: 'English',

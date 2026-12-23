@@ -34,9 +34,10 @@ import type { CausedSwitch, TraitRuntimeState, TraitWorld } from '@/lib/traitRun
 import { parseTurnContent, pruneTurnMap, survivingTurnIds } from '@/lib/turnDigest';
 import { viewedSnapshotOf } from '@/lib/turnHistory';
 import type { TurnCommit, TurnCommitContext } from '@/lib/turnPipeline/computeTurnCommit';
-import { inventoryPassOf } from '@/lib/turnPipeline/inventoryPassLanding';
+import { inventoryPassOf, type InventoryPassEffects } from '@/lib/turnPipeline/inventoryPassLanding';
 import type { LandTarget } from '@/lib/turnPipeline/landTarget';
 import type { PlayEffects } from '@/lib/turnPipeline/playEffects';
+import { skillUsesOf } from '@/lib/turnPipeline/skillUseLanding';
 import {
   discardRunningTurn, endRunningTurn, NOTHING_BACK, optionFollowingTarget, turnLandTarget,
   type RunningTurn, type RunningTurnEnd, type TurnPutBack,
@@ -400,14 +401,16 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     // Pinned, so a run that ends after a re-roll's drop lands nothing (Q31).
     fireSwitchRuns({ ...scriptLanding, target: target.pinned() }, from, to, traitWorld, totals, switched);
 
-  /** The Inventory pass over the store or the open draft (Q53, Q62). */
-  const inventoryPass = () => inventoryPassOf(target, readsOf, world(), {
-    strangerAliases: () => playStore.get('strangerAliases'), newId: randomUUID,
-  }, {
+  const passInputs = { strangerAliases: () => playStore.get('strangerAliases'), newId: randomUUID };
+  const passEffects: InventoryPassEffects = {
     log: (line) => log(line), callouts: (events) => port.callouts(events),
     systemLog: logSystem,
     switchRuns: (before, after, traitWorld, totals) => { void fireSwitchScripts(before, after, traitWorld, totals); },
-  });
+  };
+  /** The Inventory pass over the store or the open draft (Q53, Q62). */
+  const inventoryPass = () => inventoryPassOf(target, readsOf, world(), passInputs, passEffects);
+  /** The story's Skill Uses over the store or the open draft. */
+  const skillUses = () => skillUsesOf(target, readsOf, world(), passInputs, passEffects);
 
   /** The Script Landing for the Turn Landing to call. */
   const turnScripts = (
@@ -478,6 +481,8 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
         inventoryOwnersAt: pass.ownersAt,
         landInventoryPass: (ops, location, owners, base, totals, told, gates, story, sent) =>
           pass.land(ops, location, owners, base, { ...readsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story, sent),
+        landSkillUses: (source, base, totals) =>
+          skillUses().land(source, base, { ...readsNow().liveItems(), runtimeItems: target.state().runtimeItems }, totals),
         statGates: () => ({ player: statsOffFor(readsNow().inPlay().offStats, null), sent: sentOff }),
         resolvePH: (text) => pinsNow().resolvePH(text),
         hasLeft: () => !port.mounted() || playAt.aborted,
@@ -626,7 +631,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
 
   return {
     scriptLanding, landingOf, commit, playthroughRead, authored, prepareStatCode, runStatCode, prepareTurnStartCode, runBeforeAI,
-    fireSwitchScripts, inventoryPass, turnScripts, ownRuns, liveOutputSource, currentTurnRead, betweenTurnsRead, scriptPlacesNow,
+    fireSwitchScripts, inventoryPass, skillUses, turnScripts, ownRuns, liveOutputSource, currentTurnRead, betweenTurnsRead, scriptPlacesNow,
     cleanupBetweenTurns, listLanding, endTurn, discardTurn, startTotals,
   };
 };

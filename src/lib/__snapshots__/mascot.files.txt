@@ -200,6 +200,7 @@ src/lib/hostedAi/hostedUrls.ts
 src/lib/hostedAi/refusals.ts
 src/lib/hostedAi/unconfirmedCopy.ts
 src/lib/hslColor.ts
+src/lib/idNames.ts
 src/lib/idb.ts
 src/lib/imageBytes.ts
 src/lib/imageEncode.ts
@@ -413,8 +414,10 @@ src/lib/setupGateStats.ts
 src/lib/skillCooldowns.ts
 src/lib/skillGrants.ts
 src/lib/skillOutcomes.ts
+src/lib/skillPass.ts
 src/lib/skillPlay.ts
 src/lib/skillRoll.ts
+src/lib/skillRows.ts
 src/lib/skillUse.ts
 src/lib/skills.ts
 src/lib/sliceStore.ts
@@ -518,6 +521,7 @@ src/lib/turnBanding.ts
 src/lib/turnDigest.ts
 src/lib/turnHistory.ts
 src/lib/turnPipeline/computeTurnCommit.ts
+src/lib/turnPipeline/inventoryPassLanding.ts
 src/lib/turnPipeline/landTarget.ts
 src/lib/turnPipeline/landingChain.ts
 src/lib/turnPipeline/latestTurnLanding.ts
@@ -531,6 +535,7 @@ src/lib/turnPipeline/scriptLanding.ts
 src/lib/turnPipeline/scriptLandingBetweenTurns.ts
 src/lib/turnPipeline/scriptLandingTurn.ts
 src/lib/turnPipeline/scriptOps.ts
+src/lib/turnPipeline/skillUseLanding.ts
 src/lib/turnPipeline/storeSettle.ts
 src/lib/turnPipeline/storedTurn.ts
 src/lib/turnPipeline/turnEffects.ts

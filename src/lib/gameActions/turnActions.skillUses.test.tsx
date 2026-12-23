@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildSaveRecord, buildStateSnapshot, decodeSave, perSaveOf } from '@/lib/saveCodec';
+import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
+import { parseTurnContent } from '@/lib/turnDigest';
+import { sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { harbor, setupTurnActions as setup, type Sent } from '@/test/turnActionsFixture';
+import type { Entity, PlayerStat, Script, Skill } from '@/types';
+
+/** A Skill the story uses, through a whole turn: from the request to the store, and again on a stat re-roll. */
+
+beforeAll(() => setTurnChromeEnterMsForTests(0));
+afterAll(() => setTurnChromeEnterMsForTests(TURN_CHROME_ENTER_MS));
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const statOf = (id: string, name: string, value: number): PlayerStat =>
+  ({ id, name, type: 'number', description: '', min: 0, max: 10, value, regen: 0, descriptors: [] });
+/** Restores 3 Health for 4 Mana, and rests five hours. */
+const mend: Skill = {
+  id: 'mend', name: 'Mend', description: 'Closes a wound.', target: 'one', cost: { statId: 'mana', amount: 4 }, cooldown: 5,
+  rows: [{ id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 3 }],
+};
+// Partial fixtures: a send reads only these fields.
+const person = (id: string, name: string, stats: PlayerStat[], over: Partial<Entity> = {}) =>
+  ({ id, name, locations: ['harbor'], stats, ...over }) as unknown as Entity;
+const USED = '{"uses":[{"skill":"Ines/Mend","targets":["Bram"]}]}';
+
+const game = (reply = USED, scripts: Script[] = [], skill = mend) => {
+  const ines = [statOf('mana', 'Mana', 6)];
+  const bram = [statOf('health', 'Health', 4)];
+  const t = setup({
+    skills: [skill], scripts, entities: [person('ines', 'Ines', ines, { skills: ['mend'] }), person('bram', 'Bram', bram)],
+    reply: {
+      skillUses: () => sseResponse(sseReply(reply)),
+      narration: () => sseResponse(sseReply('Ines lays her hands on Bram, and the wound closes.')),
+    },
+  });
+  t.playStore.set('entityStats', { ines, bram });
+  t.playStore.set('gameTime', 10);
+  // Page one's snapshot, which a re-roll of the next turn starts from.
+  t.playStore.set('gameStates', [buildStateSnapshot(t.playStore.snapshot(), { timestamp: 'played', gameplayText: '', currentPage: 1 })]);
+  const valueOf = (id: string, statId: string) => t.playStore.get('entityStats')[id]?.find((s) => s.id === statId)?.value;
+  const turn = () => parseTurnContent(t.playStore.get('fullMessageHistory').at(-1)?.content ?? '');
+  return { ...t, turn, readings: () => [valueOf('ines', 'mana'), valueOf('bram', 'health')] };
+};
+type Game = ReturnType<typeof game>;
+const systemsOf = (sent: Sent[], kind: string) => sent.filter((request) => request.kind === kind)
+  .map(({ body }) => (JSON.parse(body) as { messages: { content: string }[] }).messages[0].content);
+const settled = (t: Game) => vi.waitFor(() => {
+  expect(t.playStore.get('isWaitingForAI')).toBe(false);
+  expect(t.run.abortController.current).toBeNull();
+});
+
+describe('a Skill the story uses', () => {
+  it('lands its cost, its change and its cooldown, and the turn keeps it', async () => {
+    const t = game();
+    await t.actions.send('I wait.');
+    expect(t.readings()).toEqual([2, 7]);
+    const { gameTime } = t.playStore.snapshot();
+    expect(t.playStore.get('skillCooldowns')).toEqual({ ines: { mend: gameTime + 5 } });
+    expect(t.turn()?.skillUses).toEqual([{ user: { kind: 'entity', id: 'ines' }, skillId: 'mend', targets: [{ kind: 'entity', id: 'bram' }], hit: true }]);
+    expect(JSON.stringify(t.playStore.get('logEntries'))).toContain('Ines used Mend on Bram');
+  });
+
+  it('gives a script at the turn\'s end the readings the use left', async () => {
+    const t = game(USED, [{ id: 's', timing: 'after', code: 'entities.Bram.stats.Health.value += 1;' }]);
+    await t.actions.send('I wait.');
+    expect(t.readings()).toEqual([2, 8]);
+  });
+
+  it('leaves the turn as it was when the story uses none', async () => {
+    const t = game('{"uses":[]}');
+    await t.actions.send('I wait.');
+    expect(t.readings()).toEqual([6, 4]);
+    expect(t.turn()).not.toHaveProperty('skillUses');
+  });
+
+  it('lands again on a stat re-roll from its record, with no second Skill request', async () => {
+    const t = game();
+    await t.actions.send('I wait.');
+    const cooldowns = t.playStore.get('skillCooldowns');
+    const kept = t.turn()?.skillUses;
+    t.actions.handleRegenerateStats();
+    await settled(t);
+
+    expect(t.sent.filter(({ kind }) => kind === 'skillUses')).toHaveLength(1);
+    expect(systemsOf(t.sent, 'stats')).toHaveLength(2);
+    expect(t.readings()).toEqual([2, 7]);
+    expect(t.playStore.get('skillCooldowns')).toEqual(cooldowns);
+    expect(t.turn()?.skillUses).toEqual(kept);
+  });
+
+  it('keeps its record through a save and a load, and a re-roll of the loaded turn lands it again', async () => {
+    const t = game();
+    await t.actions.send('I wait.');
+    const kept = t.turn()?.skillUses;
+    const states = t.playStore.get('gameStates');
+    const write = { id: 's', name: 'Save', worldName: 'World', worldId: 'w', isAutosave: false, includeSceneImages: false };
+    const record = buildSaveRecord(states.at(-1)!, states, perSaveOf(t.playStore.snapshot(), { world: {} }), write);
+    const { playthrough } = await decodeSave(JSON.parse(JSON.stringify(record)), {
+      locations: [harbor], worldStats: [], connections: [], entityOn: () => true, effects: [], statGroups: [],
+    }, () => Promise.reject(new Error('A saved envelope never flattens')));
+    if (!playthrough) throw new Error('The save did not load');
+    t.playStore.set('fullMessageHistory', playthrough.state.fullMessageHistory ?? []);
+    t.playStore.set('gameStates', playthrough.rollbackStates);
+    expect(t.turn()?.skillUses).toEqual(kept);
+
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    expect(t.readings()).toEqual([2, 7]);
+    expect(t.turn()?.skillUses).toEqual(kept);
+  });
+
+  it('tells the stat request which stats the Skill changes, live and on a re-roll', async () => {
+    const t = game();
+    await t.actions.send('I wait.');
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    const systems = systemsOf(t.sent, 'stats');
+    expect(systems).toHaveLength(2);
+    for (const system of systems) expect(system).toMatch(/- Ines\/Mend: .*Health/);
+  });
+
+  it('promises the stat request no Skill changes when a blank prompt sends no Skill pass', async () => {
+    const t = game();
+    t.live.values.reads.settings.skillUsesPrompt = '';
+    await t.actions.send('I wait.');
+    expect(t.sent.some(({ kind }) => kind === 'skillUses')).toBe(false);
+    expect(systemsOf(t.sent, 'stats')[0]).not.toContain('Ines/Mend');
+  });
+});

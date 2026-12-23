@@ -6,7 +6,7 @@ import { daypartAt } from '@/lib/gameClock';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { worldEntitiesOf } from '@/lib/persona';
 import { skillPlayOf } from '@/lib/skillPlay';
-import { skillRows, type SkillRowView } from '@/lib/skillRows';
+import { skillRows, worldStatIn, type SkillRowView } from '@/lib/skillRows';
 import { heldSkills, type SkillPlay } from '@/lib/skillUse';
 import { refreshChosenTraits } from '@/lib/traitEffects';
 import { traitForceScope, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
@@ -73,12 +73,7 @@ export function useSkillRows() {
   const play = useViewedSkillPlay(present);
   const resolve = usePlaceholderResolver();
 
-  // The world's own definitions, so no one's live stats are named. A hidden definition wins.
-  const worldStat = useCallback((statId: string) => {
-    const defs = [data?.stats ?? [], ...(data?.entities ?? []).map((entity) => entity.stats ?? [])]
-      .flat().filter((stat) => stat.id === statId);
-    return defs.find((stat) => stat.hidden) ?? defs[0];
-  }, [data?.stats, data?.entities]);
+  const worldStat = useMemo(() => worldStatIn({ stats: data?.stats, entities: data?.entities }), [data?.stats, data?.entities]);
 
   /** The rows of the player, or of the entity `entityId` they don't play. */
   const rowsOf = useCallback((entityId: string | null, text: (raw: string) => string = resolve): SkillRowView[] => {

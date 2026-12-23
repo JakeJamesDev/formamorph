@@ -152,6 +152,14 @@ A new world entry, the **Skill**: a named action a character can use.
 - R41. Where an Effect's changes are listed, a grant reads as a Skill line. A Skill from a Hidden Effect shows in the holder's Skill list, with nothing that names the Effect.
 - R42. A holder's Skills list its own first, then granted ones in trait, item, Effect order, each once. On an item, a grant row's When choice shows First Obtain and Used disabled with a reason.
 - R43. (Narrows R36, on ticket 03's first full run.) A character who declines to use a Skill has not used it, so its outcome is not scored. A decline means the Skill is never begun; an unclear case counts as tried. The probe reports the decline rate for the block and the control, by outcome, and gives the Staged result under both scorings. Characters stay free to refuse.
+- R44. The Skill pass reads hits, misses and refused Skills, so a refused use is recognized and logged. Already-used Skills are left out. A turn where every Skill is refused sends no pass and logs nothing.
+- R45. A refusal in the log reads as the Skills tab row does for the player (R33). For anyone else it uses only the narrator's fixed reasons, and strangers keep their label. Lines read "You used Heal on Mara", "You used Heal: missed" and "You could not use Heal: <reason>", with the target left out when it is the user alone.
+- R46. A One target is valid when it is on the Inventory pass's owner list or was present when the outcomes were rolled. Everyone is those present when rolled plus anyone who arrived at that place, and never the people at a place the player moved to afterward.
+- R47. The stat-pass line covers the cost, the stat rows, and the stat rows of the Effects a Skill applies. It names hits and misses, not refusals, and only stats the request already lists. On a stat re-roll it names only the Skills the stored uses used.
+- R48. The request type is `skillUses`, with its own prompt fields, endpoint, sampler and thinking row beside Inventory's, and no on/off setting. The new prompt fields change the preset export shape.
+- R49. Ticket 04 can land with an NPC hit skew left, reported with counts by outcome. The user decides what follows.
+- R50. A stat re-roll skips a stored use whose Skill no longer exists.
+- R51. (The user, on ticket 04's numbers.) When a Skill moved a stat this turn, the engine drops a stat-pass change to that stat, on that holder, in the same direction. A second real change in that direction is lost for that turn. The stat-pass line stays. Ticket 10 builds it for story uses, and ticket 08 applies it to panel uses.
 
 The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this spec wins.
 
@@ -221,6 +229,7 @@ The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this sp
 - Waiting panel uses land first at Send, in list order, before the Before the AI scripts. Each lands its cost, cooldown, rows and script. The state that regenerate restores is taken before they land.
 - A waiting use that is no longer possible at Send (its target is not here, or its cost, cooldown or Condition fails) lands nothing, charges nothing and logs why.
 - The Skill pass's story uses land through the Turn Landing at the turn's end: after the Inventory changes and before stat-pass deltas (Inventory Q53).
+- A stat-pass change that repeats the direction of a Skill's net change to the same stat and holder this turn does not land, live and on a stat re-roll (R51).
 - When Used scripts of story uses run with the item events, at the end of the landing. A panel use's script runs right after its rows. Both read `self` (the Skill), `owner` (the user), `args.by` (`'player'` for the panel, `'story'` for the pass), `args.targets` (entity entries) and `args.hit`. Writes land through the usual script write queue.
 - The stat re-roll replays the stored story uses with their stored outcomes, scripts included. It does not rerun the pass, and it does not land panel uses again: those are part of the state the turn started from.
 

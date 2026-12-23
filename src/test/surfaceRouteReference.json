@@ -873,6 +873,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.skilluses": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.skilluses",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.location": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -2175,6 +2188,19 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.inventory",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.skilluses": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.skilluses",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,

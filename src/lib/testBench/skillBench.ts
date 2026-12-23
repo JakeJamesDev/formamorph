@@ -9,6 +9,7 @@ import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { statOwnerEntities } from '@/lib/entityStats';
 import { idsAt, samplePlacement } from '@/lib/entityPlaces';
+import { idsNamed } from '@/lib/idNames';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
 import { startSample } from '@/lib/inPlayWorld';
 import type { InventorySettleResult } from '@/lib/inventory/settle';
@@ -25,7 +26,6 @@ import { statValueLabel } from '@/lib/statContext';
 import { playStatWorld } from '@/lib/statLinks';
 import { durationLabel } from '@/lib/timedRowMigration';
 import { traitForceScope, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { escapeRegExp } from '@/lib/utils';
 import type { BodyRuntime, Effect, ItemEffectLedger, ItemInstance, ModifierLedger, Skill, SkillCooldowns, SkillTargetKind } from '@/types';
 import { lensPersonaRef, resolveLensText, type BenchLens, type LensOption } from './lens';
 import { lensOpeningPicks, type OpeningWorld } from './opening';
@@ -171,8 +171,7 @@ function namesOf(session: SkillBenchSession, play: SkillPlay) {
   const played = playedEntityIds(play.persona, play.entities);
   const player = i18n.t(($) => $.editor.bench.skills.player);
   const nameOf = (id: string): string => byId.get(id) ?? (id === PLAYER ? byId.get(played[0]) ?? player : id);
-  const ids = [...byId.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
-  const pattern = ids.length ? new RegExp(`(?<![\\w-])(?:${ids.join('|')})(?![\\w-])`, 'g') : null;
+  const inWords = idsNamed(byId);
   return {
     resolve,
     nameOf,
@@ -184,7 +183,7 @@ function namesOf(session: SkillBenchSession, play: SkillPlay) {
       return { id, name: byId.has(played[0]) ? i18n.t(($) => $.editor.bench.skills.playerNamed, { name: nameOf(id) }) : player };
     },
     /** A log diagnostic, which names its holder and stat by id, with their names. */
-    named: (line: string): string => resolve(pattern ? line.replace(pattern, (id) => byId.get(id) ?? id) : line),
+    named: (line: string): string => resolve(inWords(line)),
   };
 }
 type Names = ReturnType<typeof namesOf>;

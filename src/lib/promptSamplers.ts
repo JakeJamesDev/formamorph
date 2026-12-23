@@ -18,6 +18,8 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   itemPick: { temperature: 0.2, repetitionPenalty: 1 },
   // An extraction: it lists what the narration did to items, and a penalty would reword the item names it echoes.
   inventory: { temperature: 0.1, repetitionPenalty: 1 },
+  // An extraction too: it names Skills from a closed list and echoes the names of whom they reached.
+  skillUses: { temperature: 0.1, repetitionPenalty: 1 },
   locationChange: { temperature: 0.15 },
   moveCheck: { temperature: 0.15 },
   narratedMove: { temperature: 0.15 },

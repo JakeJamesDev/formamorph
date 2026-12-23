@@ -244,6 +244,25 @@ export const ITEM_PICK_FORMAT = `
 
 Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
 
+// skill-pass-probe.cli.ts is the evidence bar for any wording change.
+export const defaultSkillUsesPrompt = `You are the skill spotter for an interactive story. A skill is a named ability that one person here owns. You read what happened this turn and name each skill that was used. A later step works out what it did. "I" in the player action and "you" in the narration are the player character.
+
+## What counts as a use
+- A skill is used when the narration shows its owner doing it, by its name or by a description that fits it.
+- A try is a use too: its owner reaches for the skill and it misses, fizzles, falls short, or never comes, and it was still used.
+- The narration decides. A skill the player asks for counts only when the narration shows it done or tried.
+
+## What to name
+- Name the skill under the person who used it. Two people can own the same skill.
+- A skill someone talks about, offers, gets ready, remembers or refuses to use is not a use. Neither is an ordinary act that a skill only resembles, or the same job done with bare hands or tools.
+- Many turns use no skill. An empty list is a correct and common answer.`;
+
+export const defaultSkillUsesUserPrompt = `Player action: <PLAYER ACTION>
+
+Narration: <NARRATION>
+
+Name the skills this narration shows being used.`;
+
 /** The text pass's system prompt: what a built-in preset falls back to, in its style, on an endpoint that refuses the schema. */
 export const textStatUpdatesPrompt = `You are the stat tracker for an interactive roleplay. You read what happened this turn and record how it moved the stats of the player's character and of the world. Your entire output is stat-change lines - nothing else.
 <WORLD DESCRIPTION|format=markdown|header="Game World">
@@ -701,4 +720,6 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   inventoryUserPrompt: defaultInventoryUserPrompt,
   itemPickPrompt: defaultItemPickPrompt,
   itemPickUserPrompt: defaultItemPickUserPrompt,
+  skillUsesPrompt: defaultSkillUsesPrompt,
+  skillUsesUserPrompt: defaultSkillUsesUserPrompt,
 };

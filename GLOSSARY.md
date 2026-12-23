@@ -229,6 +229,10 @@ _Avoid_: cast, activation, skill check
 **Skill Outcomes**:
 What each **Skill** of the player and of everyone present would do if used this turn: hit, miss, or refused with its reason. The engine rolls them before the planning calls, again after an On Call write lands, and the narrator and the planning calls read them as the Skills block. A Skill already used this turn shows how that use ended.
 
+**Skill pass**:
+The request after the narration that names which **Skills** the story used, by whom and on whom (prompt "Skill Updates", request type `skillUses`). It goes out only when the **Skill Outcomes** hold a hit or a miss. The engine lands each use with the outcome the narrator was told, after the **Inventory pass**'s changes and before the stat deltas, with no second check. A refused Skill lands nothing and logs why. The turn keeps its landed uses, and a stat re-roll lands them again without the pass.
+_Avoid_: skill detection, skill tracker
+
 **Cooldown**:
 The story time before one user can use one **Skill** again. The save keeps the time each one is ready, by the holder's Modifier ledger id and the Skill id. A Cooldown is ready at its exact time and is dropped once the story clock reaches it, as an **Effect Copy** ends: a clock edit forward ends the ones it reaches, and a clock edit backward changes none.
 _Avoid_: recharge, timer

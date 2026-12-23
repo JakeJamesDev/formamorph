@@ -10,6 +10,7 @@ import type { PromptAttachmentsMap } from '@/lib/promptAttachments';
 import type { EntityMoveReply } from '@/lib/entityFollowing';
 import type { ToldAction } from '@/lib/actionList';
 import type { SkillOutcomeTable } from '@/lib/skillOutcomes';
+import type { SkillScene, SkillStats } from '@/lib/skillPass';
 import type { FitCallback } from '@/lib/hostedAi/hostedFit';
 
 /**
@@ -44,7 +45,8 @@ export type TurnPassId =
   | 'discoverEntity'
   | 'sceneTags'
   | 'itemPick'
-  | 'inventory';
+  | 'inventory'
+  | 'skillUses';
 
 /** Where a pass sits relative to the narration. Passes run in stage order, then in plan order. */
 export type TurnStage = 'preNarration' | 'planning' | 'narration' | 'narratedMove' | 'postNarration';
@@ -79,6 +81,10 @@ export interface TurnSettings {
   inventoryTextPass: boolean;
   /** The slots the Inventory pass can give a new item, by name. Empty in a world with no Bodies. */
   inventorySlots: readonly string[];
+  /** The world has Skills, so the story can use one. */
+  skillUsesDue: boolean;
+  /** The Skill pass endpoint refused a response schema before, so the pass sends its text request alone. */
+  skillUsesTextPass: boolean;
   /** The entity location endpoint refused a response schema before, so the request sends its text form alone. */
   entityLocationTextPass: boolean;
   /** The clock endpoint refused a response schema before, so the clock pass sends its text request alone. */
@@ -146,6 +152,8 @@ export interface TurnPrompts {
   inventoryUser: string;
   itemPick: string;
   itemPickUser: string;
+  skillUses: string;
+  skillUsesUser: string;
 }
 
 /** Everything the planner decides from. Plain values only — no React, no clock, no globals. */
@@ -260,6 +268,10 @@ export interface TurnMaterial {
   playerEffects?: string;
   /** How each Skill of the player and everyone present turns out this turn. Absent or empty ⇒ no Skills block. */
   skillOutcomes?: SkillOutcomeTable;
+  /** Where the outcomes were rolled, and who was there. Set with `skillOutcomes`. */
+  skillScene?: SkillScene;
+  /** The Skills whose stat changes the game lands itself, which the stat requests name. */
+  skillStats?: readonly SkillStats[];
   /** The trimmed history the narration rides on; this turn's user message is appended to it. */
   trimmedHistory: ChatMessage[];
   /** Request Anatomy runs, one list per entry of `trimmedHistory`. Empty leaves the history unlabeled. */

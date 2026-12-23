@@ -3,6 +3,9 @@
  * writes the result into that step, so the next step reads it with no render between.
  */
 import { settleInventory, type ItemScriptEvent, type ItemUse } from '@/lib/inventory';
+import type { InventorySettleResult } from '@/lib/inventory/settle';
+import { sumDeltas } from '@/lib/statChanges';
+import { deltasAdded } from '@/lib/statDeltaState';
 import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import { withOwnedRecorded, type RecordOwned } from '@/lib/ownedTraitState';
 import type { PlaythroughState } from '@/lib/playthroughState';
@@ -65,6 +68,21 @@ export function commitItemInstances(
   effects.callouts(settled.changes);
   step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
   return { events: settled.events, from: live, to: settled.traits, world };
+}
+
+/** Writes a turn-end settle that lands ahead of the stat deltas. `moved` is what it did to the global stats, which joins
+ *  the turn's held bar deltas as the runs before the AI do. */
+export function writeHeldSettle(
+  step: LandStep, reads: LandReads, settled: Pick<InventorySettleResult, 'traits' | 'instances' | 'ledger' | 'modifiers' | 'bodies'>,
+  moved: Record<string, number>,
+): void {
+  step.set('statDeltas', (prev) => deltasAdded(prev, null, moved));
+  step.set('beforeBoxShare', (prev) => sumDeltas(prev, moved));
+  writeTraitState(step, reads.recordOwned, settled.traits);
+  step.set('itemInstances', [...settled.instances]);
+  step.set('itemEffects', settled.ledger);
+  step.set('modifiers', settled.modifiers);
+  step.set('bodies', settled.bodies);
 }
 
 /** The live Item Instances and traits of `state` settled with the base Bodies a script wrote; null when nothing moved. */

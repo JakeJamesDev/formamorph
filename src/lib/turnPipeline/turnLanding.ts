@@ -20,7 +20,7 @@ import { scriptBookDifference } from './scriptBook';
 import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
 import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
 import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
-import { withoutEndedCooldowns } from '@/lib/skillCooldowns';
+import { withCooldown, withoutEndedCooldowns } from '@/lib/skillCooldowns';
 import { deletedMemoryIds } from '@/lib/turnTextEdits';
 import { withMet } from '@/lib/presence';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -46,6 +46,7 @@ import { landMemoryVerbs } from './latestTurnLanding';
 import { applyFollowerState } from '@/lib/followerBook';
 import { movePlayer, type MoveReads } from '@/lib/playerMove';
 import { NO_EARLY_GO } from '@/lib/playthroughState';
+import type { LandedSkillUses, PendingCooldown, SkillUseSource } from './skillUseLanding';
 import { commitSettled, settleNow } from './storeSettle';
 import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, Item, PlayerStat, WeatherKind } from '@/types';
 
@@ -93,6 +94,9 @@ export interface TurnLandingContext<S> {
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: S | null,
     totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory, sent?: StatGatesOff,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
+  /** The turn's Skill Uses over what the Inventory pass left. A live turn's come from the Skill pass, a saved one's from
+   *  its record. */
+  landSkillUses(source: SkillUseSource, base: S | null, totals: ActionTotals): LandedSkillUses<S>;
   /** The gates as they stand, which a live turn lands under. */
   statGates(): TurnStatGates;
   resolvePH(text: string): string;
@@ -381,6 +385,14 @@ function landEffectExpiry<S>(at: TurnLanding<S, TurnLandingEffects>, expiry: Tur
   });
 }
 
+/** Starts the cooldowns of the turn's Skill Uses at its end. */
+function startCooldowns(target: LandTarget, pending: readonly PendingCooldown[], turnEnd: number): void {
+  if (!pending.length) return;
+  target.land((step) => step.set('skillCooldowns', (prev) => pending.reduce(
+    (held, { hours, ...start }) => withCooldown(held, { ...start, readyAt: turnEnd + hours }), prev,
+  )));
+}
+
 /** Drops the Skill cooldowns that `now` has reached. */
 function landCooldownExpiry(target: LandTarget, now: number): void {
   const held = target.state().skillCooldowns;
@@ -547,7 +559,7 @@ export async function landTurn<S>(
   const passBook = saved ? undefined : ownerPositions();
   const scriptBook = saved?.book ?? passBook ?? moveApplied;
   const inventoryOwners = steps.liveOwners
-    ? (commit.inventoryOps.length ? at.context.inventoryOwnersAt(input.location, discovered, passBook) : [])
+    ? (commit.inventoryOps.length || commit.skillUses ? at.context.inventoryOwnersAt(input.location, discovered, passBook) : [])
     : saved?.owners ?? [];
   // The After batch and item scripts read the Inventory pass's cast at the minute it was placed for (Q218, Q227, Q234).
   setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
@@ -563,7 +575,12 @@ export async function landTurn<S>(
     inventoryOwners,
     ...(input.location ? { inventoryLocationId: input.location.id } : {}),
   } : {};
-  const outputBase = inventory?.state ?? outputWritten;
+  // The story's Skill Uses land over the item changes, with the outcomes the narrator was told.
+  const skillSource: SkillUseSource = saved ? { stored: commit.turn.skillUses ?? [] }
+    : { found: [], scene: { present: [] }, ...commit.skillUses, location: input.location, owners: inventoryOwners };
+  const skills = ('stored' in skillSource ? skillSource.stored : skillSource.found).length
+    ? at.context.landSkillUses(skillSource, inventory?.state ?? outputWritten, totals) : null;
+  const outputBase = skills?.landed?.state ?? inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
   target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, step.state.beforeBoxShare)));
@@ -616,6 +633,7 @@ export async function landTurn<S>(
   }
   const storedTurn: AITurnResult = {
     ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord,
+    ...(skills?.kept.length ? { skillUses: skills.kept } : {}),
     ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
     ...(moveFrom !== undefined && moveFrom !== final.turn.locationId ? { startLocationId: moveFrom } : {}),
     ...(input.location && input.location.id !== final.turn.locationId ? { scriptLocationId: input.location.id } : {}),
@@ -710,6 +728,7 @@ export async function landTurn<S>(
   // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
   const effectStep = turnEffectsAt(effects, turnEnd);
   landEffectExpiry(at, effectStep.expiry, turnEnd);
+  startCooldowns(target, skills?.cooldowns ?? [], turnEnd);
   landCooldownExpiry(target, turnEnd);
   // The Each Turn scripts land over the state the steps above left, pins included (Q26, Q34, Q37).
   // They, the settle and its switch runs read the latest Options; the item scripts read the sent ones (Q44).
@@ -720,7 +739,7 @@ export async function landTurn<S>(
   if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
   readLatestOptions(at.context.turnReads, false);
-  await scripts.runItemEvents(inventory?.events ?? [], totals);
+  await scripts.runItemEvents([...inventory?.events ?? [], ...skills?.landed?.events ?? []], totals);
   if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
   setScriptBook(null);

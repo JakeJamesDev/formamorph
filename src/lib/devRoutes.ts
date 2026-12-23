@@ -325,7 +325,7 @@ export const DEV_MODAL_TABS = {
   // A prompt whose feature is off is not in the rail, and the panel lands on Narration.
   settingsPrompts: [
     'narration', 'thinking', 'director', 'character', 'discover', 'storyboard', 'choices',
-    'location', 'movecheck', 'narratedmove', 'entitylocation', 'statpick', 'statupdates', 'itempick', 'inventory', 'timepassed', 'timeopening', 'weather', 'summary', 'diary', 'scenetags',
+    'location', 'movecheck', 'narratedmove', 'entitylocation', 'statpick', 'statupdates', 'itempick', 'inventory', 'skilluses', 'timepassed', 'timeopening', 'weather', 'summary', 'diary', 'scenetags',
   ],
   // Settings → Prompts has a THIRD level: which surface of the open prompt is on show, reached with
   // `surface=…` (`#dev?modal=settings&tab=prompts&subtab=narration&surface=anatomy`). `anatomy` is the

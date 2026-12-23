@@ -103,6 +103,7 @@ function contextJumpText(tab: PromptTab, hint: string): string {
     case 'statupdates': return i18n.t(($) => $.game.requestAnatomy.contextJump.statupdates, { hint });
     case 'itempick': return i18n.t(($) => $.game.requestAnatomy.contextJump.itempick, { hint });
     case 'inventory': return i18n.t(($) => $.game.requestAnatomy.contextJump.inventory, { hint });
+    case 'skilluses': return i18n.t(($) => $.game.requestAnatomy.contextJump.skilluses, { hint });
     case 'location': return i18n.t(($) => $.game.requestAnatomy.contextJump.location, { hint });
     case 'movecheck': return i18n.t(($) => $.game.requestAnatomy.contextJump.movecheck, { hint });
     case 'narratedmove': return i18n.t(($) => $.game.requestAnatomy.contextJump.narratedmove, { hint });

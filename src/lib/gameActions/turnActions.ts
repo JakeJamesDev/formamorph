@@ -43,7 +43,9 @@ import { type ScriptPromptHost, cancelOpenPrompts, scriptPrompts } from '@/lib/s
 import { NO_SHOWS } from '@/lib/scriptTells';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
 import { selectDiary } from '@/lib/semanticDiary';
-import { rollSkillOutcomes } from '@/lib/skillOutcomes';
+import { rollSkillOutcomes, skillHolderName } from '@/lib/skillOutcomes';
+import { entityOwner } from '@/lib/skillUse';
+import { rolledSkillStats } from '@/lib/skillPass';
 import { type DirectorCastMember, type ParsedDirector, buildStagedPlan, classifyCast, matchCastToEntities, sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { EMPTY_REPLY, type WorldWrites } from '@/lib/statCodeExecutor';
 import type { RunTiming } from '@/lib/statCodeTiming';
@@ -557,14 +559,19 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           return smaller && { trimmedHistory: smaller.messages, historyRuns: smaller.runs };
         };
         const scene = turnReads.liveScene(turnLocation, sceneBox());
-        return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(scene), skillOutcomes: outcomesOver(scene) };
+        return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(scene), skills: outcomesOver(scene) };
       };
 
-      /** How each Skill of the player and everyone present would turn out over `scene`. A written page one has none. */
-      const outcomesOver = (scene: ReturnType<typeof turnReads.liveScene>) => {
-        if (plan.writtenNarration !== null) return undefined;
+      /** How each Skill of the player and everyone present would turn out over `scene`, and who that is. A written page one has none. */
+      const outcomesOver = (scene: ReturnType<typeof turnReads.liveScene>): Pick<TurnMaterial, 'skillOutcomes' | 'skillScene'> => {
+        if (plan.writtenNarration !== null) return {};
         const roll = { seed: sentStore.playthroughSeed ?? '', turn: turnRead.number };
-        return rollSkillOutcomes(readsLive().skillPlay(scene.presentIds, codeView?.elapsed), roll, scene);
+        return {
+          skillOutcomes: rollSkillOutcomes(readsLive().skillPlay(scene.presentIds, codeView?.elapsed), roll, scene),
+          skillScene: {
+            ...(turnLocation && { locationId: turnLocation.id }), present: scene.presentIds.map((id) => ({ id, name: skillHolderName(entityOwner(id), scene) })),
+          },
+        };
       };
 
       /**
@@ -582,7 +589,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         relevanceScores = turnReads.relevanceScores(sentStore, actionVec);
         book.lastRelevanceScores.current = relevanceScores;
         book.lastActionVec.current = actionVec;
-        const { ctx, prompt, runs, history, refit, playerEffects, skillOutcomes } = renderNarration();
+        const { ctx, prompt, runs, history, refit, playerEffects, skills } = renderNarration();
         const { messages: trimmedHistory, runs: historyRuns } = history;
         historyPicks = history.picks;
         narrationBuilt = true;
@@ -629,7 +636,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           narrationSystemPrompt: prompt,
           narrationSystemPromptRuns: runs,
           playerEffects,
-          skillOutcomes,
+          ...skills,
           trimmedHistory,
           historyRuns,
           refitHistory: refit,
@@ -782,7 +789,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       const takeStagedCtx = (): Partial<TurnMaterial> => {
         if (!planCtxStale) return {};
         planCtxStale = false;
-        return { ctx: turnReads.contextValues(turnLocation, sceneBox()), skillOutcomes: outcomesOver(turnReads.liveScene(turnLocation, sceneBox())) };
+        return { ctx: turnReads.contextValues(turnLocation, sceneBox()), ...outcomesOver(turnReads.liveScene(turnLocation, sceneBox())) };
       };
 
       const advance: TurnAdvance = async (event, material) => {
@@ -823,13 +830,13 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
-            const { ctx, prompt, runs, history, refit, playerEffects, skillOutcomes } = renderNarration(historyPicks);
+            const { ctx, prompt, runs, history, refit, playerEffects, skills } = renderNarration(historyPicks);
             return {
               ctx,
               narrationSystemPrompt: prompt,
               narrationSystemPromptRuns: runs,
               playerEffects,
-              skillOutcomes,
+              ...skills,
               trimmedHistory: history.messages,
               historyRuns: history.runs,
               refitHistory: refit,
@@ -871,6 +878,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
                 return { statRequest: narrowed, statCtx: turnReads.contextValues(statPlace, statBox, narrowed) };
               },
               statItemNames: statItemNames(turnLocation),
+              // With no pass to find the uses, the game changes nothing itself.
+              ...(planHasPass(plan, "skillUses") && { skillStats: rolledSkillStats(material.skillOutcomes, gameData.effects ?? []) }),
             };
           }
           return;

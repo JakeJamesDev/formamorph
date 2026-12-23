@@ -30,7 +30,11 @@ import { parseStatUpdates } from '@/lib/statChanges';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inventorySlotsFormat, parseInventoryReply } from '@/lib/inventory/pass';
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
-import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock } from '@/lib/skillOutcomes';
+import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
+import {
+  parseSkillUses, skillPassList, skillPassReady, skillPassSchema, skillStatsLine, SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT,
+  type FoundSkillUse, type SkillStats,
+} from '@/lib/skillPass';
 import type { Currency, InventoryPassOp } from '@/types';
 import { statRequestSchema, textPassTargets, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import {
@@ -94,6 +98,8 @@ export const TURN_PASS_CAPS = {
   inventorySlots: 800,
   /** A few short `who`/`did`/`item` entries, or none. */
   itemPick: 160,
+  /** A few uses, each a Skill id and its targets. */
+  skillUses: 240,
 } as const;
 
 /** One stat line (a name, a sign and a number) per live stat, plus slack for a stray word. */
@@ -762,6 +768,20 @@ const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, 
 /** A system prompt with `line` after it, out of the author's reach. */
 const withModeLine = (system: TiledRuns, line: string): TiledRuns => withAppended(system, line, 'mode-directive');
 
+/** What a stat request is built over, besides its prompts and values. */
+interface StatRequestBase {
+  statCount: number;
+  statRequest?: StatRequestSnapshot;
+  quiet: boolean;
+  itemNames?: readonly string[];
+  skillStats?: readonly SkillStats[];
+}
+
+/** A stat request's system prompt with the lines on what the game itself changes: the items', then the Skills' over the `asked` stats. */
+const withGameLines = (
+  system: TiledRuns, { itemNames, skillStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [], listsMovedOnly = false,
+): TiledRuns => withModeLine(withNamesLine(system, itemNames, statItemEffectsLine), skillStatsLine(skillStats, asked, listsMovedOnly));
+
 /** The text pass's prompts. A side with no built-in text wording is sent as written. */
 const resolveStatText = ({ system, user, text }: StatPrompts): StatTextPrompts => ({
   system: text.system ?? system,
@@ -777,7 +797,7 @@ const resolveStatText = ({ system, user, text }: StatPrompts): StatTextPrompts =
 export function statUpdatesRequest(
   prompts: StatPrompts,
   values: { ctx: TokenValues; action: string; narration: string },
-  base: { statCount: number; statRequest?: StatRequestSnapshot; quiet: boolean; itemNames?: readonly string[] },
+  base: StatRequestBase,
 ): TurnPassRequest<ChatMessage> {
   const { statRequest } = base;
   const user = { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration };
@@ -786,13 +806,13 @@ export function statUpdatesRequest(
   const textStats = statRequest ? textPassTargets(statRequest).length : base.statCount;
   const textRequest = labeledRequest(
     { ...shared, maxTokens: statUpdatesCap(textStats) },
-    withNamesLine(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base.itemNames, statItemEffectsLine),
+    withGameLines(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base, statRequest && textPassTargets(statRequest), true),
     userTiled(text.user, user),
   );
   if (!statRequest || statRequest.textPass) return textRequest;
   const schemaRequest = labeledRequest(
     { ...shared, maxTokens: statSchemaCap(statRequest.targets.length, new Set(statRequest.targets.map((t) => t.ownerKey)).size) },
-    withNamesLine(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base.itemNames, statItemEffectsLine),
+    withGameLines(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base, statRequest.targets),
     userTiled(prompts.user, user),
   );
   const responseSchema = statRequestSchema(statRequest);
@@ -830,7 +850,7 @@ export const statPickSchema = (snapshot: StatRequestSnapshot): ResponseSchema =>
 export function statPickRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; narration: string },
-  base: { statCount: number; statRequest?: StatRequestSnapshot; quiet: boolean; itemNames?: readonly string[] },
+  base: StatRequestBase,
 ): TurnPassRequest<ChatMessage> {
   const { statRequest } = base;
   const shared = {
@@ -839,7 +859,7 @@ export function statPickRequest(
   };
   const readings = layerValues(values.ctx, statRequest?.context);
   const system = (format: string, ctx: TokenValues) =>
-    withNamesLine(withModeLine(systemTiled(prompts.system, ctx), format), base.itemNames, statItemEffectsLine);
+    withGameLines(withModeLine(systemTiled(prompts.system, ctx), format), base, statRequest?.targets, true);
   const user = userTiled(prompts.user, { '<NARRATION>': values.narration });
   const request = labeledRequest(shared, system(STAT_PICK_FORMAT, readings), user);
   return statRequest ? { ...request, responseSchema: statPickSchema(statRequest) } : request;
@@ -884,7 +904,7 @@ export const statPickPass: TurnPassRecord<StatRequestTarget[] | null> = {
     { system: input.prompts.statPick, user: input.prompts.statPickUser },
     { ctx: material.statCtx ?? material.ctx, narration: material.narration },
     {
-      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input),
+      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
       ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
     },
   ),
@@ -927,7 +947,7 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
       { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
       { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
       {
-        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input),
+        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
         ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
       },
     );
@@ -1033,6 +1053,42 @@ export const itemPickPass: TurnPassRecord<unknown[] | null> = {
   ),
   parseResponse: (raw) => readItemPick(raw),
   fold: (itemPick) => ({ itemPick }),
+};
+
+/**
+ * The Skill pass's request over the turn's outcome table: the schema request with the text request as its fallback, or
+ * the text request alone. The list and the reply format sit outside the author's prompt, since the reader depends on them.
+ */
+export function skillUsesRequest(
+  prompts: { system: string; user: string },
+  values: { ctx: TokenValues; action: string; narration: string },
+  base: { table: SkillOutcomeTable; textPass: boolean; quiet: boolean },
+): TurnPassRequest<ChatMessage> {
+  const system = withSkills(systemTiled(prompts.system, values.ctx), skillPassList(base.table));
+  const user = userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration });
+  const shared = { type: 'skillUses' as const, maxTokens: TURN_PASS_CAPS.skillUses, silent: false, quiet: base.quiet };
+  const textRequest = labeledRequest(shared, system, withReplyFormat(user, SKILL_TEXT_FORMAT));
+  if (base.textPass) return textRequest;
+  return withTextFallback(textRequest, labeledRequest(shared, system, withReplyFormat(user, SKILL_JSON_FORMAT)), skillPassSchema(base.table));
+}
+
+/**
+ * The Skill Uses the narration shows, due in a world with Skills. A failed call lands no use, and the turn goes on.
+ */
+export const skillUsesPass: TurnPassRecord<FoundSkillUse[]> = {
+  id: 'skillUses',
+  type: 'skillUses',
+  stage: 'postNarration',
+  fanOut: false,
+  companion: true,
+  isDue: (input) => input.settings.skillUsesDue && input.prompts.skillUses !== '',
+  isReady: (material) => skillPassReady(material.skillOutcomes),
+  buildRequest: (input, material) => skillUsesRequest(
+    { system: input.prompts.skillUses, user: input.prompts.skillUsesUser },
+    { ctx: material.ctx, action: material.effectiveAction, narration: material.narration },
+    { table: material.skillOutcomes ?? [], textPass: input.settings.skillUsesTextPass, quiet: quietInBatch(input) },
+  ),
+  parseResponse: (raw, material) => parseSkillUses(raw, material.skillOutcomes),
 };
 
 /** The stats the stat pass can't write this turn: what backs a Currency, while the Inventory pass settles money (Q9, Q27). */
@@ -1249,6 +1305,7 @@ export const TURN_PASSES: TurnPassRecord[] = [
   statUpdatesPass,
   itemPickPass,
   inventoryPass,
+  skillUsesPass,
   locationSuggestPass,
   entityLocationSuggestPass,
   summaryPass,

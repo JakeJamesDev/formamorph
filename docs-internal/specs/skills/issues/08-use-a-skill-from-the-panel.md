@@ -1,7 +1,7 @@
 # 08: Use a Skill From the Panel
 
 Status: ready-for-agent
-Blocked by: 04, 05, 07
+Blocked by: 04, 05, 07, 10
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high
 Model rationale: save shape and turn landing: the first Action List entry that waits, and a new landing step at Send.
@@ -23,6 +23,7 @@ No result shows before Send, for Skills that always hit too.
 - [ ] A use that is no longer possible at Send lands nothing, charges nothing and logs why.
 - [ ] The narrator reads a landed use as already used, with its result. A hidden entry still lands, and its Skill is left out of the Skills block.
 - [ ] A typed use of a Skill already used from the panel is not charged again, shown or hidden, in Pages and in Chat.
+- [ ] A stat-pass change that repeats a landed panel use does not land, live and on a stat re-roll (R51). It goes through ticket 10's rule.
 - [ ] The sent entry shows hit, miss or not used.
 - [ ] A regenerate reopens the list with its Skills waiting, and the same state gives the same roll. A stat re-roll does not land panel uses again and leaves live waiting entries waiting.
 - [ ] A save with a waiting entry loads with it still waiting. The entry kind has its own case in the load check.

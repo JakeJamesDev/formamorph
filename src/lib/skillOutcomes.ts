@@ -49,7 +49,8 @@ export type SkillNames = Pick<ChipScene, 'entities' | 'strangerLabels' | 'resolv
 /** The player as the prompts name them. */
 const PLAYER = fixedEnglish('Player Character');
 
-const nameIn = (owner: SlotOwner, names: SkillNames): string => {
+/** `owner` as the AI reads it. */
+export const skillHolderName = (owner: SlotOwner, names: SkillNames): string => {
   if (owner.kind === 'you') return PLAYER;
   return (names.strangerLabels?.[owner.id] ?? names.entities.find((entity) => entity.id === owner.id)?.name ?? '').trim();
 };
@@ -59,7 +60,7 @@ function reachText(user: SlotOwner, skill: Skill, targets: readonly SlotOwner[],
   if (skill.target === 'one' || !targets.length) return '';
   if (targets.length === 1 && sameOwner(targets[0], user)) return fixedEnglish('on self');
   if (presentOwners(play).every((owner) => targets.some((target) => sameOwner(target, owner)))) return fixedEnglish('on everyone here');
-  return fixedEnglish(`on ${targets.map((target) => (sameOwner(target, user) ? fixedEnglish('self') : nameIn(target, names))).join(', ')}`);
+  return fixedEnglish(`on ${targets.map((target) => (sameOwner(target, user) ? fixedEnglish('self') : skillHolderName(target, names))).join(', ')}`);
 }
 
 /**
@@ -86,7 +87,7 @@ export function rollSkillOutcomes(
         outcome: { kind: 'refused', refusal: result.refusal },
       }];
     });
-    return rows.length ? [{ user, name: nameIn(user, names), rows }] : [];
+    return rows.length ? [{ user, name: skillHolderName(user, names), rows }] : [];
   });
 }
 
@@ -117,7 +118,7 @@ interface BlockText { opening: string; unused: string; rules: string; close: str
 const SCENE_TEXT: BlockText = {
   opening: fixedEnglish('What the Skills of everyone here would do if used this turn, as the game already rolled it (not words the player spoke).'),
   unused: fixedEnglish('Nobody has used one yet.'),
-  rules: fixedEnglish('When one is used, the one that would hit works, the one that would miss is tried and fails, and the one that can\'t be used comes to nothing.'),
+  rules: fixedEnglish('When one is used, the one that would hit works, the one that would miss is tried and fails, and the one that can\'t be used comes to nothing. Nobody here knows how their own will turn out: each reaches for the Skill that suits the moment, and its result shows only then.'),
   close: fixedEnglish('These Skills stay unused this turn unless the player\'s action uses one or asks for one, or sudden danger strikes. Any trouble that was already there waits.'),
 };
 

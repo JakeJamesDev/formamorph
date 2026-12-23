@@ -47,5 +47,7 @@ export function computePromptTabAvailability(flags: PromptTabFlags): Record<stri
     // Due in any world with items, so no setting hides it.
     itempick: true,
     inventory: true,
+    // Due in any world with Skills, so no setting hides it.
+    skilluses: true,
   };
 }

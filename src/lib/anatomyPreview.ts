@@ -14,6 +14,7 @@ import { estimateTokens } from './memoryUtils';
 import { buildStamper, hoursByPosition } from './gameClock';
 import type { ToldAction } from './actionList';
 import type { SectionStyle } from './promptPresets';
+import type { SkillOutcomeTable } from './skillOutcomes';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
 import { SAMPLE_TURN } from './previewValuePool';
@@ -231,7 +232,7 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
       choicesEnabled: true, statUpdatesEnabled: true, worldStatPrompt: false, statCount: 3,
       locationChangeEnabled: true, locationAutoApply: settings.locationAutoApply, entityMovement: true,
       aiClock: true, memoryDigests: recap, characterDiaries: true, describeCharacters: true,
-      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
       imageAttachments: false, promptAttachments: {}, language: settings.language,
       stripLinksAndImages: false,
     },
@@ -267,6 +268,17 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
   };
 }
 
+/** The Skill the Skill Updates hub asks about: the subject's own. */
+/* eslint-disable no-restricted-syntax -- sample request text, which the AI reads in English */
+const FIXTURE_SKILLS: SkillOutcomeTable = [{
+  user: { kind: 'entity', id: FIXTURE_SUBJECT_ENTITY.id }, name: FIXTURE_SUBJECT.name,
+  rows: [{
+    skill: { id: 'steady', name: 'Steady the Boat', description: '', target: 'everyone', rows: [] },
+    name: 'Steady the Boat', description: 'Holds the ferry level through rough water.', reach: 'everyone here', outcome: { kind: 'rolled', hit: true },
+  }],
+}];
+/* eslint-enable no-restricted-syntax */
+
 /** One request in a hub, ready to draw. */
 export interface AnatomyRequestPreview {
   /** Stable across re-renders — the pass that built it. */
@@ -299,6 +311,7 @@ const hubPass: Record<string, TurnPassId> = {
   statupdates: 'statUpdates',
   itempick: 'itemPick',
   inventory: 'inventory',
+  skilluses: 'skillUses',
   summary: 'summary',
   timepassed: 'timePassed',
   timeopening: 'openingTime',
@@ -366,7 +379,9 @@ export function buildAnatomyHub(
   const input = previewInput(prompts, settings, recap);
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
-  const material = previewMaterial(values, FIXTURE_ACTION, plannerRecap);
+  const material = {
+    ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
+  };
   const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
     key,
     type: request.type,

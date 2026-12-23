@@ -217,7 +217,7 @@ function planInput(world: World, action: string, precall: boolean): TurnPlanInpu
   const settings: TurnSettings = {
     ...PARITY_SETTINGS, thinkingMode: precall ? 'precall' : 'off', locationAutoApply: false, aiClock: false,
     characterDiaries: false, describeCharacters: false, statCount: world.statRequest.targets.length,
-    inventoryDue: (world.world.items?.length ?? 0) > 0, inventorySlots: wearableSlots(world.world).map((slot) => slot.name), stripLinksAndImages: true,
+    inventoryDue: (world.world.items?.length ?? 0) > 0, skillUsesDue: false, inventorySlots: wearableSlots(world.world).map((slot) => slot.name), stripLinksAndImages: true,
   };
   return {
     action, isGameStarted: true, destinationCount: 1, locationCount: scene.locations.length, hasCurrentLocation: !!scene.location,

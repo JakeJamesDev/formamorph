@@ -389,6 +389,16 @@ After each turn's narration, the **Inventory Updates** prompt reads what happene
 - 🎒 You can only sell what you hold.
 - Worlds with no items and no money skip this step.
 
+### When the story uses a Skill
+<!-- keywords: use a skill, cast a spell, cast heal, companion heals me, skill missed, couldn't use skill, skill cost, cooldown started -->
+
+Type that you use a Skill, such as "I cast Heal on Mara". Other entities can use their own too. The **Skill Updates** prompt finds each use after the narration. Then its cost is paid, its cooldown starts, and a hit makes its changes.
+
+- 📜 The [**Logs**](#logs) tab shows who used what, on whom, and what changed.
+- 🎯 A miss still costs and still starts the cooldown.
+- 🚫 A Skill that can't be used changes nothing, even when the story says it worked. The log says why.
+- One entity can use the same Skill once per turn.
+
 ## The Entity Dialog
 <!-- keywords: npc profile, character sheet, portrait, bio, unknown name, who is this, click a name, cast details -->
 <!-- route: entity -->

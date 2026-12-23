@@ -45,8 +45,9 @@ import { optionFollowingTarget, type RunningTurn, type RunningTurnEnd } from './
 import { landsNothing } from '@/lib/chainFailure';
 import type {
   AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
-  RuntimeItem, WeatherKind, WorldOptionValues,
+  RuntimeItem, TurnSkillUse, WeatherKind, WorldOptionValues,
 } from '@/types';
+import type { InventoryPassFrom } from './inventoryPassLanding';
 
 /** The turn's values a replay's runs read in place of the live ones (Q26). */
 interface ReplayFrame {
@@ -116,6 +117,10 @@ export interface TurnReplayPort {
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: TurnCodeState,
     from: HeldItems & { runtimeItems: readonly RuntimeItem[] }, world: TraitWorld, gates: TurnStatGates,
   ) => { state: TurnCodeState; settled: Parameters<typeof heldItemsOf>[0] } | null;
+  /** The turn's saved Skill Uses over what its Inventory pass left, which commits nothing; null when none can land. */
+  skillUses: (
+    uses: readonly TurnSkillUse[], base: TurnCodeState, from: InventoryPassFrom, world: TraitWorld,
+  ) => { state: TurnCodeState; items: HeldItems } | null;
   playedSideFor: (
     global: readonly PlayerStat[], owned: NonNullable<LiveSnapshot['entityStats']>, resolveName: (entity: Entity, text: string) => string,
   ) => PlayedSideStats;
@@ -569,8 +574,11 @@ export async function rerunChoiceScripts(
     { ...replay.items, runtimeItems: preTurnState.runtimeItems ?? [] },
     worldHolding(worldWithRecords(port.gatedWorld(), replay.base.ownedTraits), replay.items, optionValues), gates,
   );
-  const base = pass?.state ?? replay.base;
-  const items = pass ? heldItemsOf(pass.settled) : replay.items;
+  const passed = { state: pass?.state ?? replay.base, items: pass ? heldItemsOf(pass.settled) : replay.items };
+  const { state: base, items } = port.skillUses(
+    prev.skillUses ?? [], passed.state, { ...passed.items, runtimeItems: port.runtimeItems() },
+    worldHolding(worldWithRecords(port.gatedWorld(), passed.state.ownedTraits), passed.items, optionValues),
+  ) ?? passed;
   const baseStats = base.globalStats ?? [];
   const response = replayedStatResponse(prev, resolveStatNames(baseStats, port.resolvePH));
   const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {}, gates);

@@ -14,6 +14,7 @@ import { storeLandTarget, type LandTarget } from '@/lib/turnPipeline/landTarget'
 import type {
   LandingFacts, LiveLandingInput, ScriptBook, StatRerollEffects, StatRerollLandingInput, TurnLanding, TurnLandingContext,
 } from '@/lib/turnPipeline/turnLanding';
+import type { LandedSkillUses } from '@/lib/turnPipeline/skillUseLanding';
 import type { StatCodeLanding, TurnScripts } from '@/lib/turnPipeline/scriptLandingTurn';
 import type { TurnCommit } from '@/lib/turnPipeline/computeTurnCommit';
 import type { TurnScriptReads } from '@/lib/turnPipeline/runningTurn';
@@ -55,6 +56,8 @@ export interface FakePortOptions {
   whileOutputLands?: () => void;
   afterTriggers?: readonly ScriptTrigger[];
   inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
+  /** What the turn's Skill Uses did. */
+  skillUses?: LandedSkillUses<FakeCodeState>;
   /** A stat re-roll's response, and what runs while it is asked for. */
   statResponse?: StatResponse;
   whileStatsRequested?: () => void;
@@ -191,6 +194,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       if (options.copiesAfterPass) store.set('modifiers', options.copiesAfterPass);
       return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
     },
+    landSkillUses: (...args) => record('landSkillUses', args, options.skillUses ?? { kept: [], cooldowns: [], landed: null }),
     statGates: () => record('statGates', [], gates),
     resolvePH: (text) => text,
     // Not recorded: it changes nothing and the landing reads it at every await.

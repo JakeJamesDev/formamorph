@@ -6,12 +6,24 @@
 
 A Skill is a named action an entity can take: Heal, Drain Life, Shield Wall. Each one is defined once on the **Skills** tab, in the **Combat** section, and any number of entities can have it.
 
-> 🚧 For now you can create Skills and give them to entities, traits, items and Effects, but they do nothing in play yet. To see what one does, use it in the [Test Bench](Test-Bench#skills).
+> 🎲 In play, the story uses Skills. Write that you use one, or let another entity use one, and its cost and changes happen after the narration. See [How a Skill Works in Play](#how-a-skill-works-in-play).
 
 ## Why it exists
 <!-- keywords: fixed rules, same every time, spell cost, stat cost, narrator decides, consistent abilities -->
 
 Written only in a description, "she can heal" leaves the cost and the result to the AI. A Skill sets them: what it costs, how long until its next use, which entities it reaches, how often it hits, and what it changes.
+
+## How a Skill Works in Play
+<!-- keywords: use a skill, cast a spell in game, skill missed, skill did nothing, could not use, companion heals me, log -->
+
+1. Before the AI writes, Formamorph works out whether each Skill of the player and each entity present would hit, miss or can't be used. The AI is told.
+2. The AI writes the story with those outcomes.
+3. The **Skill Updates** prompt reads the story and finds which Skills were used, and on whom.
+4. Each use pays its cost, starts its cooldown and, if it hit, makes its changes.
+
+- The **Logs** tab shows each use, whether it missed, and what changed. If the story uses a Skill that can't be used, the log says so and nothing changes.
+- One entity can use the same Skill once per turn.
+- Regenerating a turn's stats keeps its Skill uses and their outcomes.
 
 ## How to Add a Skill
 <!-- keywords: create skill, new skill, make skill, add spell, add ability, add move -->

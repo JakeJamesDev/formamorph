@@ -20,6 +20,10 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Skills:**
     - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results. Playing with Skills isn't in yet.
     - **Traits, items and Effects can give a Skill in the World Editor, for as long as they last.** Select **Add Skill** on the **Modifiers** tab. An item gives it while equipped or owned. Playing with Skills isn't in yet.
+    - **Skills now work in play: when the story uses one, its cost and changes happen.** Write that you use a Skill, or let another entity use one. The **Logs** tab shows each hit, miss and Skill that couldn't be used. The new **Skill Updates** prompt finds them.
+- **🛠️ Developer tooling**
+  - **Skills:**
+    - **A probe measures whether the game finds the Skills a story uses.** `skill-pass-probe.cli.ts` also checks that stat updates don't repeat what a Skill changed, and counts how often other entities pick Skills that hit.
 
 ### Minor Changes
 

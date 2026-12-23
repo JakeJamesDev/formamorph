@@ -7,6 +7,7 @@ import { FLAT_HOURS_PER_TURN, readingHours } from '@/lib/gameClock';
 import { materializeDiscoveredEntity } from '@/lib/runtimeCharacters';
 import { sameCharacterName } from '@/lib/entityMatch';
 import { randomUUID } from '@/lib/uuid';
+import type { FoundSkillUse, SkillScene } from '@/lib/skillPass';
 import type { parseStatUpdates } from '@/lib/statChanges';
 import { readStatResponse, savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
 import {
@@ -108,6 +109,9 @@ export interface TurnCommit {
   entityMoves: EntityMoveIntents;
   /** What the Inventory pass returned, which lands before the stat deltas (Q53). Empty when it changed nothing. */
   inventoryOps: InventoryPassOp[];
+  /** The Skill Uses the Skill pass found, and where their outcomes were rolled. They land after the item operations.
+   *  Absent when it found none. */
+  skillUses?: { found: FoundSkillUse[]; scene: SkillScene };
   /** The World Weather this turn leaves, after the pass and the nightfall rule. Null while the
    *  world's weather cannot change. */
   weather: WeatherKind | null;
@@ -204,6 +208,8 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
 
   const inventoryOps = answerOf<InventoryPassOp[]>(passes, 'inventory') ?? [];
 
+  const foundUses = answerOf<FoundSkillUse[]>(passes, 'skillUses') ?? [];
+
   // The pass's answer, when it is one of the offered kinds; anything else, or no answer, keeps the weather.
   const weatherInput = plan.input.weather;
   const weatherAnswer = weatherInput ? answerOf<WeatherKind | null>(passes, 'weather') : null;
@@ -256,6 +262,7 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     codeWrites: null,
     entityMoves,
     inventoryOps,
+    ...(foundUses.length && material.skillScene ? { skillUses: { found: foundUses, scene: material.skillScene } } : {}),
     passWeather,
     ...withNightfall(passWeather, clock),
   }, context.codeWrites, context);

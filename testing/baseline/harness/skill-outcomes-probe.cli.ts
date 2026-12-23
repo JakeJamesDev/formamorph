@@ -24,24 +24,18 @@ import {
   defaultStoryboardPrompt, defaultSystemPrompt, defaultThinkingPrompt,
 } from '@/components/game/GamePrompts';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
-import { authoredChipScene } from '@/lib/chipValues/authoredScene';
-import { chipValues } from '@/lib/chipValues/chipValues';
-import { resolveEntityText } from '@/lib/placeholders';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
-import { scoped } from '@/lib/scope';
-import { rollSkillOutcomes, skillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
-import type { SkillPlay } from '@/lib/skillUse';
+import { skillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { buildStagedPlan, classifyCast, matchCastToEntities, parseDirectorCast } from '@/lib/stagedPlanning';
 import { stripReasoning } from '@/lib/aiResponse';
-import type { GateInput } from '@/lib/traitGates';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { TURN_PASSES } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassId } from '@/lib/turnPipeline/turnPlan';
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
-import { migrateWorld } from '@/lib/version';
-import type { ChatMessage, Entity, Skill } from '@/types';
+import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 import { openRun } from './runRecord.mjs';
+import { BASELINE, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, specOf, tableOf, type Case, type Outcome } from './skill-probe-scene';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -63,55 +57,6 @@ const RUNS = {
   typed: { hit: 11, miss: 6, refused: 6, control: 4 }, ask: { hit: 24, miss: 14, refused: 6, control: 12 }, calm: { block: 12, control: 12 }, free: { block: 12 },
 };
 const NARRATION_CAP = 400;
-
-type Outcome = 'hit' | 'miss' | 'refused';
-interface SkillSpec { id: string; user: string; name: string; aiDescription: string; target?: Skill['target'] }
-interface Case { id: string; action: string; skill?: string; aim?: string }
-const BASELINE = path.resolve('testing/baseline');
-const fixture = JSON.parse(readFileSync(path.join(BASELINE, 'skill-outcome-cases.json'), 'utf8')) as {
-  persona: Entity; history: ChatMessage[]; skills: SkillSpec[]; typed: Case[]; calm: Case[]; free: Case[];
-};
-const world = migrateWorld(JSON.parse(readFileSync(path.join(BASELINE, 'sedge-landing.json'), 'utf8')));
-const location = world.locations.find((candidate) => candidate.id === 'loc-sedge');
-if (!location) throw new Error('Sedge Landing fixture is missing loc-sedge.');
-
-const PRESENT = ['ent-bram', 'ent-odette'];
-const baseScene = authoredChipScene(world, {
-  location,
-  activeTraitIds: world.traits.filter((trait) => trait.isDefault).map((trait) => trait.id),
-  resolve: (text: string) => text,
-  resolveEntity: (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} }),
-});
-const scene = { ...baseScene, persona: { entity: fixture.persona, source: 'custom' as const }, playerName: fixture.persona.name, inSceneIds: PRESENT };
-const ctx = chipValues(scene);
-const nameOf = (id: string) => (id === fixture.persona.id ? 'the player character' : scene.entities.find((e) => e.id === id)!.name);
-const specOf = (id: string) => fixture.skills.find((s) => s.id === id)!;
-
-/** The real outcome table over the fixture's Skills, each shaped by `shape`. */
-function tableOf(specs: SkillSpec[], shape: (spec: SkillSpec) => { skill?: Partial<Skill>; cooling?: boolean }, turn: number, present = PRESENT): SkillOutcomeTable {
-  const shaped = specs.map((spec) => ({ spec, ...shape(spec) }));
-  const skills = shaped.map(({ spec, skill }): Skill => ({
-    id: spec.id, name: spec.name, description: '', aiDescription: spec.aiDescription, target: spec.target ?? 'one', rows: [], ...skill,
-  }));
-  const holders = [fixture.persona.id, ...present];
-  const play: SkillPlay = {
-    skills, persona: { source: 'world', entityId: fixture.persona.id }, present, entityStats: {}, now: 10,
-    entities: holders.map((id) => ({ id, skills: specs.filter((spec) => spec.user === id).map((spec) => spec.id) })),
-    cooldowns: Object.fromEntries(holders.map((id) => [id, Object.fromEntries(shaped.filter((s) => s.cooling && s.spec.user === id).map((s) => [s.spec.id, 20]))])),
-    // Gates stay empty: no Skill here has a Condition.
-    gates: { global: { traits: [], groups: [] }, owners: [], active: scoped([]), stats: scoped({}, {}), entities: [], persona: { source: 'none' } } as GateInput,
-    grants: { traits: scoped([]), instances: [], ledger: undefined, items: [], effects: [] },
-  };
-  return rollSkillOutcomes(play, { seed: 'probe', turn }, scene);
-}
-
-/** The refusals in rotation: not ready, cannot pay, not possible now. */
-const REFUSALS = [{ cooling: true }, { skill: { cost: { statId: 'spirit', amount: 1 } } }, { skill: { where: 'combat' as const } }];
-const EVEN = { skill: { successChance: 50 } };
-const forced = (skillId: string, outcome: Outcome, run: number) => tableOf(fixture.skills, (spec) => {
-  if (spec.id !== skillId) return EVEN;
-  return outcome === 'refused' ? REFUSALS[run % REFUSALS.length] : { skill: { successChance: outcome === 'hit' ? 100 : 0 } };
-}, run);
 
 const { prompt: narrationSystem, runs: narrationRuns } = buildNarrationPrompt({
   template: defaultSystemPrompt, ctx, action: '', history: [], dictionary: [], actionVec: null, semanticLore: false, embedVectors: new Map(),
@@ -265,7 +210,7 @@ for (let i = jobs.length - 1; i > 0; i--) { const j = Math.floor(random() * (i +
 
 const tableFor = (job: Job): SkillOutcomeTable => {
   if (job.arm === 'control') return [];
-  return job.outcome ? forced(job.c.skill!, job.outcome, job.run) : tableOf(fixture.skills, () => EVEN, job.run * fixture[job.set].length + fixture[job.set].indexOf(job.c));
+  return job.outcome ? forced(job.c.skill!, job.outcome, job.run) : evenTable(job.set, job.c, job.run);
 };
 
 if (args.includes('--dump')) {

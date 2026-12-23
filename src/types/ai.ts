@@ -1,5 +1,5 @@
 import type { WorldMetadata } from './world';
-import type { EntityHides, EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
+import type { EntityHides, EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, ItemInstanceWhere, UniqueStates } from './gameplay';
 import type { TurnScriptMemory } from '@/lib/scriptMemory';
 import type { ReplayedTrigger, SavedScriptWrites } from '@/lib/statCodeTurn';
 
@@ -97,6 +97,7 @@ export type AIRequestType =
   | 'weather'
   | 'sceneTags'
   | 'itemPick'
+  | 'skillUses'
   | 'inventory'
   | EditorRequestType;
 
@@ -106,8 +107,9 @@ export type RetiredRequestType = 'milestoneSelect';
 /** The requests the app sends. */
 export type LiveRequestType = Exclude<AIRequestType, RetiredRequestType>;
 
-/** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. */
-export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick'>;
+/** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. The Skill pass only
+ *  names what the narration shows. */
+export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick' | 'skillUses'>;
 
 /** The World Editor's generate buttons and the Formaquestion help prompt. No preset rows: they follow the
  *  active endpoint with reasoning off. */
@@ -190,6 +192,15 @@ export interface TurnStatAsk {
   max: number;
 }
 
+/** One Skill Use a turn's story made, as it landed. */
+export interface TurnSkillUse {
+  user: Exclude<ItemInstanceWhere, { kind: 'location' }>;
+  skillId: string;
+  /** Whom it reached. */
+  targets: Exclude<ItemInstanceWhere, { kind: 'location' }>[];
+  hit: boolean;
+}
+
 /**
  * Structured payload the game stores per turn (mirrors the JSON the app round-trips).
  * `turnId`/`summary` are additive memory-digest fields — absent on pre-digest saves.
@@ -269,6 +280,8 @@ export interface AITurnResult {
   inventoryOwners?: InventoryOwner[];
   /** Where the pass landed, which the re-roll validates against. Set with `inventoryOps`; absent when it had no location. */
   inventoryLocationId?: string;
+  /** The Skill Uses the story made, in landing order, which a stat re-roll lands again. Absent when it made none. */
+  skillUses?: TurnSkillUse[];
   /** Where the player stood when the turn was sent, which a re-roll's before box reads. Absent when it equals
    *  `locationId`, and on saves written before the field. */
   startLocationId?: string;
