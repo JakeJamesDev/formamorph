@@ -91,6 +91,8 @@ export const GRAPH_COVERED = {
   'electron/profileMergeModels.test.mjs': 'reads only its own temp folder',
   'electron/samePath.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestReporter.test.mjs': 'reads only its own temp folder',
+  'scripts/slowTestHistory.test.mjs': 'reads only its own temp folder',
+  'scripts/slowTestHistory.mjs': 'reads the timing cache in node_modules/.cache, which no source change alters',
   'scripts/slowTestReporter.mjs': 'reads its timing cache in node_modules/.cache and git history, which no source change alters',
   'scripts/versionSiteImages.test.mjs': 'reads only its own temp folder',
   'electron/shellLanguage.cjs': 'reads the shell catalogs, which a path trigger covers, and the saved copy in the folder its caller passes',
@@ -271,7 +273,7 @@ export const PATH_TRIGGERS = {
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
   // The rerun test starts the gate, its listing and its runner as child processes.
-  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
+  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestHistory,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
   // The --also test starts the gate as a child process, and it imports these too.
   'scripts/{narrowedRerun,testSelection}.mjs': ['scripts/affectedTests.test.mjs'],
   // The gate note test starts the lint gate as a child process.

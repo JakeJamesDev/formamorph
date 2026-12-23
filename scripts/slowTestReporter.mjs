@@ -4,9 +4,10 @@
 // recorded runs, in a file changed since the merge base with main, gets a warning past its level's budget.
 // Nothing here fails a run.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { readHistory, updateHistory } from './slowTestHistory.mjs';
 import { levelOf } from './testLedgerRecords.mjs';
 import { ALWAYS_RUN } from './testSelection.mjs';
 import { testKey } from './testRetry.mjs';
@@ -130,21 +131,12 @@ export function assess(tests, samples, reference, threshold, history, changedIn 
   return { ...classify(tests, samples, reference, threshold, history), fresh };
 }
 
-function readCache(file = CACHE_FILE) {
+/** The history to judge a run against; an unreadable one only makes the comparison less exact. */
+function historyFrom(file) {
   try {
-    const cache = JSON.parse(readFileSync(file, 'utf8'));
-    return { calibrationMs: cache.calibrationMs, tests: cache.tests ?? {} };
+    return readHistory(file);
   } catch {
     return { calibrationMs: undefined, tests: {} };
-  }
-}
-
-function writeCache(cache) {
-  try {
-    mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
-    writeFileSync(CACHE_FILE, JSON.stringify(cache));
-  } catch {
-    // A missing cache only makes the next run's comparison less exact.
   }
 }
 
@@ -192,14 +184,19 @@ export default class SlowTestReporter {
 
   onTestRunEnd() {
     clearInterval(this.timer);
-    const cache = readCache();
+    const cache = historyFrom(CACHE_FILE);
     const fastest = Math.min(...this.samples.map((s) => s.ms));
     const reference = cache.calibrationMs === undefined ? fastest : Math.min(cache.calibrationMs, fastest);
     // Under scripts/runTests.mjs, every call is judged against the history from before the first one.
-    const past = process.env.RUN_TESTS_HISTORY ? readCache(process.env.RUN_TESTS_HISTORY).tests : cache.tests;
+    const past = process.env.RUN_TESTS_HISTORY ? historyFrom(process.env.RUN_TESTS_HISTORY).tests : cache.tests;
     const verdicts = assess(this.tests, this.samples, reference, this.threshold, past);
     const { regressed, loaded, heavy, fresh } = verdicts;
-    writeCache({ calibrationMs: reference, tests: recordRun(cache.tests, this.tests, this.samples, reference) });
+    try {
+      updateHistory(CACHE_FILE, ({ calibrationMs = reference, tests }) => (
+        { calibrationMs: Math.min(calibrationMs, reference), tests: recordRun(tests, this.tests, this.samples, reference) }));
+    } catch (error) {
+      console.log(`\n⚠ Test times not saved: ${error.message}`);
+    }
     // scripts/runTests.mjs names this file and copies it into the rerun log.
     if (process.env.RUN_TESTS_LOAD) writeFileSync(process.env.RUN_TESTS_LOAD, JSON.stringify(loadReport(this.failed, this.samples, reference)));
     // scripts/runTests.mjs hands these to the gate note.

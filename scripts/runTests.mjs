@@ -37,7 +37,8 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
   const warningsFile = path.join(reportDir, 'warnings.json');
   // Each call adds to the history, so the reporter judges them all against a copy from before the first.
   const historyFile = path.join(reportDir, 'history.json');
-  writeFileSync(historyFile, readText(path.resolve(cwd, HISTORY_FILE)));
+  const history = readText(path.resolve(cwd, HISTORY_FILE));
+  if (history) writeFileSync(historyFile, history);
   const vitestRun = (vitestArgs, name) => {
     const report = path.join(reportDir, name);
     rmSync(outcomeFile, { force: true });
