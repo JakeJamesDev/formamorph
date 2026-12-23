@@ -18,3 +18,15 @@ export function heroTurn() {
   // A round trip, so the result holds no object of the sandbox's realm.
   return JSON.parse(JSON.stringify({ ...sandbox.window.FM_HERO_TURN, action, narration: narration.join('\n\n'), choices }));
 }
+
+export const HERO_WORLD = 'src/defaultworlds/emberwatch.json';
+// The new item lands between the gear and the coin.
+const HERO_GEAR = [['Healing Draught', 1], ['Hooded Lantern', 1]];
+const HERO_COIN = [['Silver', 3], ['Copper', 12]];
+
+/** The hero's scenes for `prepareGame`: before the turn's new item, and with it. */
+export function heroScenes(turn) {
+  const scene = { location: 'The Cinder and Crown', entity: 'Wenna Tallow', opening: 'Firelight and noise fill the Cinder and Crown.',
+    action: turn.action, narration: turn.narration, choices: turn.choices, items: [...HERO_GEAR, ...HERO_COIN], noGlobalStats: true };
+  return { scene, withItem: { ...scene, items: [...HERO_GEAR, [turn.newItem, 1], ...HERO_COIN] } };
+}
