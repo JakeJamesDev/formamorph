@@ -15,6 +15,7 @@
 import {
   DEFAULT_DIARY_ENTRY_LIMIT,
   DEFAULT_DIARY_PRIORITY,
+  DEFAULT_LIMIT_MEMORIES,
   DEFAULT_MAX_TOKENS,
   DEFAULT_MEMORY_LIMIT,
   DEFAULT_MEMORY_PRIORITY,
@@ -87,7 +88,7 @@ export const HIDDEN_SETTING_DEFAULTS = {
   activeCharacterLimit: 5,
   toolsEnabled: DEFAULT_TOOLS_ENABLED,
   memoryDigests: true,
-  limitMemories: false,
+  limitMemories: DEFAULT_LIMIT_MEMORIES,
   memoryLimit: DEFAULT_MEMORY_LIMIT,
   memoryPriority: DEFAULT_MEMORY_PRIORITY,
   sceneRecall: false,

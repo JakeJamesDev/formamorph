@@ -162,7 +162,7 @@ describe('a row that starts the model download', () => {
   it.each([
     ['Diary Priority', {}],
     ['Memory Priority', {}],
-    ['Memory Priority', { limitMemories: true }],
+    ['Memory Priority', { limitMemories: false }],
   ])('can be %s, away from Newest and not at it, with %o', async (name, stored) => {
     mount({ ...DIARIES, ...stored });
     await pressKey('ArrowRight', name);
@@ -276,7 +276,7 @@ describe('a row that starts the model download', () => {
 
   it.each([
     // A share of 0.1 rounds to no relevant memory at a limit of 4, so turning the limit on ends the use.
-    ['Memory Summaries', 'Limit Memories', { memoryLimit: 4, memoryPriority: 0.1, memoryDigests: false }],
+    ['Memory Summaries', 'Limit Memories', { limitMemories: false, memoryLimit: 4, memoryPriority: 0.1, memoryDigests: false }],
     ['Memory Summaries', 'Scene Recall', { sceneRecall: true, memoryDigests: false }],
     ['Character Diaries', 'Limit Diary Entries', { ...DIARIES, characterDiaries: false, diaryPriority: 0.5 }],
   ])('clears %s once %s, which gave it the use, goes off', async (name, user, stored) => {

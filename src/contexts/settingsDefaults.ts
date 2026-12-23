@@ -341,7 +341,8 @@ export const MAX_EDITOR_AUTO_SAVE_IDLE_S = 300;
 export const EDITOR_AUTO_SAVE_IDLE_STEP_S = 10;
 export const clampEditorAutoSaveIdle = (seconds: number) =>
   Math.min(MAX_EDITOR_AUTO_SAVE_IDLE_S, Math.max(MIN_EDITOR_AUTO_SAVE_IDLE_S, seconds));
-// The most memories a request carries while Limit Memories is on. The opening and the newest two always go in.
+// Whether a request limits its memories, and to how many. The opening and the newest two always go in.
+export const DEFAULT_LIMIT_MEMORIES = true;
 export const DEFAULT_MEMORY_LIMIT = 12;
 export const MIN_MEMORY_LIMIT = 3;
 export const clampMemoryLimit = (count: number) => Math.max(MIN_MEMORY_LIMIT, count);

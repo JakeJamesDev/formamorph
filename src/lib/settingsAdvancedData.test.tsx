@@ -23,7 +23,7 @@ describe('settingsUseAdvancedValues', () => {
     ['the character limit lifted', { limitActiveCharacters: false }],
     ['a different character limit', { activeCharacterLimit: 3 }],
     ['memory summaries off', { memoryDigests: false }],
-    ['a memory limit', { limitMemories: true }],
+    ['no memory limit', { limitMemories: false }],
     ['a different memory limit', { memoryLimit: 20 }],
     ['relevant memories', { memoryPriority: 0.5 }],
     ['scene recall on', { sceneRecall: true }],
