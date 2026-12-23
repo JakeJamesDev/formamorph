@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inPlayWorldOf, startRoutinePick } from './inPlayWorld';
+import { inPlayWorldAt, setupAt } from '@/test/setupWorld';
 import { scoped } from './scope';
 import type { Entity, GameLocation, Stat, Trait, TraitGroup, TraitRequirement } from '@/types';
 
@@ -19,7 +19,7 @@ const world = {
   entities: [sadie, partner('mudsdale', 'female'), partner('rapidash', 'futa')],
   locations: [field], traits: [female, futa], traitGroups: [sex], worldOverview: undefined,
 };
-const on = (picks?: Parameters<typeof inPlayWorldOf>[3]) => inPlayWorldOf(world, null, undefined, picks).entities.map((e) => e.id);
+const on = (picks?: Parameters<typeof inPlayWorldAt>[3]) => inPlayWorldAt(world, null, undefined, picks).entities.map((e) => e.id);
 
 describe('the start gates read the picks a new game starts with', () => {
   it("holds each owner's default pick when no picks are given", () => {
@@ -39,8 +39,8 @@ describe('the start gates read the picks a new game starts with', () => {
       ],
     };
     const routines = { ...world, entities: [sadie, walker] };
-    expect(startRoutinePick(routines)(walker)).toBe('with-female');
-    expect(startRoutinePick(routines, null, undefined, scoped([], { sadie: ['futa'] }))(walker)).toBe('fallback');
+    expect(setupAt(routines).routinePick()(walker)).toBe('with-female');
+    expect(setupAt(routines).routinePick(scoped([], { sadie: ['futa'] }))(walker)).toBe('fallback');
   });
 
   it("picks the Routine a library persona's pick opens (Q35)", () => {
@@ -55,7 +55,7 @@ describe('the start gates read the picks a new game starts with', () => {
       ],
     };
     const gated = { entities: [walker], locations: [field], stats: [strength], worldOverview: undefined };
-    const pick = (ids: string[]) => startRoutinePick(gated, 'lib', undefined, scoped([], { lib: ids }), [lib])(walker);
+    const pick = (ids: string[]) => setupAt(gated, 'lib', undefined, [lib]).routinePick(scoped([], { lib: ids }))(walker);
     expect(pick([])).toBe('fallback');
     expect(pick(['brawn'])).toBe('strong');
   });

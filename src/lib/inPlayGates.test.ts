@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateGates, ownGateIds, selfLocked } from './inPlayGates';
-import { resolveInPlayWorld, startGateInput } from './inPlayWorld';
+import { resolveInPlayWorld } from './inPlayWorld';
+import { setupAt } from '@/test/setupWorld';
 import { scoped } from './scope';
 import type { GateInput, GateStatSet } from './traitGates';
 import type { Entity, ItemInstance, StatRequirement, Trait, TraitGroup, TraitRequirement } from '@/types';
@@ -110,7 +111,7 @@ describe('the resolver at a world\'s start', () => {
         enabledWhen: gate({ kind: 'stat', id: 'trust', operator: '>=', value: 3, unit: 'raw' }) }],
       locations: [], connections: [],
     };
-    const view = resolveInPlayWorld(world, { playedEntityId: null, gate: startGateInput({ ...world, worldOverview: undefined }, null) });
+    const view = resolveInPlayWorld(world, { playedEntityId: null, gate: setupAt(world).gate() });
     expect(view.entities).toEqual([]);
   });
 });

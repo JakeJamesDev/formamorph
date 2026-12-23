@@ -5,7 +5,7 @@ import {
   idsAt, idsAtAny, namedPlacesOf, positionOf, positionsIn, presenceIn, presenceOf, samplePlacement, startPlacesOf, withMembership, type PlacesWorld,
 } from '@/lib/entityPlaces';
 import { castCourses, FIRST_ROUTINE_ID, withFirstStarts } from '@/lib/entityKind';
-import { startRoutinePick } from '@/lib/inPlayWorld';
+import { setupAt } from '@/test/setupWorld';
 
 const R1 = FIRST_ROUTINE_ID;
 import { EMPTY_BOOK } from '@/lib/positionEngine';
@@ -211,7 +211,7 @@ describe('Sample Placement', () => {
 
   it('uses the first Routine whose gate holds at the authored start (Q18)', () => {
     const world = { entities: [TWO_ROUTINES, ASH], locations: LOCATIONS, worldOverview: undefined };
-    const placed = (playing: string | null) => samplePlacement([TWO_ROUTINES], WORLD, 'town', startRoutinePick(world, playing))(TWO_ROUTINES);
+    const placed = (playing: string | null) => samplePlacement([TWO_ROUTINES], WORLD, 'town', setupAt(world, playing).routinePick())(TWO_ROUTINES);
     expect(placed('ash')).toEqual(['market']);
     expect(placed(null)).toEqual(['town']);
   });

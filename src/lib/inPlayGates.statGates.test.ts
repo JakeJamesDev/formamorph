@@ -117,17 +117,22 @@ describe('lensStatsOff', () => {
   const holds = (enabledWhen: TraitRequirementRow[], over: Partial<GateInput> = {}) =>
     lensStatsOff([{ ownerId: null, stats: [stat('hp', enabledWhen)] }], input(over)).global.size === 0;
   const hasSword: TraitRequirement = { kind: 'item', id: 'sword', status: 'owned' };
+  const inNorth: TraitRequirement = { kind: 'opening', openings: [{ ownerId: null, openingId: 'north' }] };
 
   it('holds a row whose only Condition the lens can’t answer', () => {
-    // In play the same row fails: no item resolves.
-    expect(offStats([{ ownerId: null, stats: [stat('hp', rows(hasSword))] }]).global.has('hp')).toBe(true);
-    expect(holds(rows(hasSword))).toBe(true);
+    // In play the same row fails: no Opening is drawn.
+    expect(offStats([{ ownerId: null, stats: [stat('hp', rows(inNorth))] }]).global.has('hp')).toBe(true);
+    expect(holds(rows(inNorth))).toBe(true);
+  });
+
+  it('reads an item Condition against the starting items (Q11)', () => {
+    expect(holds(rows(hasSword))).toBe(false);
   });
 
   it('still reads a trait Condition, beside one it can’t answer', () => {
     expect(holds(rows(isWatchful))).toBe(false);
-    expect(holds(rows(isWatchful, hasSword))).toBe(false);
-    expect(holds(rows(isWatchful, hasSword), { active: scoped(['watchful'], { mira: [] }) })).toBe(true);
+    expect(holds(rows(isWatchful, inNorth))).toBe(false);
+    expect(holds(rows(isWatchful, inNorth), { active: scoped(['watchful'], { mira: [] }) })).toBe(true);
   });
 
   it('never holds an empty Opening Condition', () => {

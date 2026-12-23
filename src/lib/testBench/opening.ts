@@ -18,13 +18,9 @@ import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/ga
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { activeOwnedTraitIds, ownerPins, ownerPriming } from '@/lib/ownedTraitsInPlay';
-import { resolveOwners } from '@/lib/owners';
-import { setupStatsOf } from '@/lib/setupGateStats';
 import { seedEntityStats } from '@/lib/entityStatSeed';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { playStatWorld, globalStatsOf } from '@/lib/statLinks';
-import { settle, settleDefaults, type GateActive } from '@/lib/traitGates';
-import { scoped } from '@/lib/scope';
 import { DEFAULT_MAX_TOKENS } from '@/contexts/settingsDefaults';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -50,11 +46,10 @@ import { enabledStats, type StatGatesOff } from '@/lib/traitEffects';
 import { activeTraits, seedNewGameStats } from '@/lib/traitRuntime';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import type {
-  Entity, GameLocation, Opening, PersonaRef, PlaceholderRolls, PlayerStat, Stat, StatDescriptor, ThresholdUnit, Trait, WorldOptionValues,
+  Entity, GameLocation, Opening, PlaceholderRolls, PlayerStat, Stat, StatDescriptor, ThresholdUnit, Trait, WorldOptionValues,
 } from '@/types';
 import { offeredStartLocations, personaStartLocation, startingPersona } from '@/lib/personaPick';
-import { startSample, startTravelGate } from '@/lib/inPlayWorld';
-import { lensActiveTraits, lensPersonaPicks, lensPersonaRef, lensPinBlueprints, lensStartingStats, resolveLensText, type BenchLens } from './lens';
+import { lensActiveTraits, lensPersonaRef, lensPicksState, lensPinBlueprints, lensSetup, lensStartingStats, resolveLensText, type BenchLens } from './lens';
 import { ownerWorldOf, chipBearingTexts, type RuleWorld } from './rules';
 import { scannedEntries } from './triggers';
 
@@ -218,7 +213,7 @@ function openingStart(world: OpeningWorld, lens: BenchLens, startLocationId?: st
   const startPersona = startingPersona(persona, world.entities ?? []);
   const own = startPersona ? personaStartLocation(startPersona, locations) : null;
   const location = pool.find((l) => l.id === startLocationId) ?? pool.find((l) => l.id === own) ?? pool[0] ?? null;
-  const picks = openingPicks(world, active, persona, lens.state.optionValues);
+  const picks = lensOpeningPicks(world, lens);
   const { state, statsOff } = openingFold(world, picks, openingPersonaOf(persona));
   return {
     active, owned: picks.owned, state, statsOff, settled: [...state.stats], pool, location, personaId: lens.persona?.id ?? null,
@@ -226,42 +221,12 @@ function openingStart(world: OpeningWorld, lens: BenchLens, startLocationId?: st
   };
 }
 
-/** The slices the start picks read. */
-type PicksWorld = Pick<
-  OpeningWorld, 'worldOverview' | 'stats' | 'statGroups' | 'locations' | 'entities' | 'traits' | 'traitGroups' | 'placeholders' | 'options'
->;
-
-/** The traits a fresh game under `lens` starts with, as the start gates read them. */
-export function lensStartPicks(world: PicksWorld, lens: BenchLens): GateActive {
-  const { traits, owned } = lensOpeningPicks(world, lens);
-  return scoped(traits, owned);
-}
-
-/** The picks Enter World starts from under `lens`. */
-export const lensOpeningPicks = (world: PicksWorld, lens: BenchLens): OpeningPicks =>
-  openingPicks(world, lensActiveTraits(world, lens), lensPersonaRef(lens.persona?.id ?? null), lens.state.optionValues);
-
-/** The picks Enter World starts from under `persona`: the lens's traits, each owner's default picks, and the
- *  lens's World Option values. The played entity holds its own picks among them (Q33). */
-function openingPicks(world: PicksWorld, active: readonly Trait[], persona: PersonaRef, optionValues?: WorldOptionValues): OpeningPicks {
-  const { gate: ownerGate } = resolveOwners(ownerWorldOf(world), persona);
-  // Stat Conditions read the stats the picks start with, as Enter World's do (Q26); Option Conditions the lens's picks (Q25).
-  const statsOf = setupStatsOf({ ...world, entities: world.entities ?? [] }, persona, [], optionValues);
-  const gate = { ...ownerGate, statsOf, ...(optionValues && { optionValues }) };
-  const custom = lensPersonaPicks(world, active, persona.source === 'world' ? persona.entityId : null);
-  const defaults = settleDefaults(gate).active;
-  const owned = settle({
-    ...gate,
-    active: {
-      global: active.map((t) => t.id),
-      owners: custom && gate.owners.some((o) => o.id === custom.personaId)
-        ? { ...defaults.owners, [custom.personaId]: custom.ids }
-        : defaults.owners,
-    },
-  }).active.owners;
+/** The picks Enter World starts from under `lens`, with its World Option values. */
+export function lensOpeningPicks(world: OpeningWorld, lens: BenchLens): OpeningPicks {
+  const { global, owners } = lensSetup(world, lens).picks;
   return {
-    traits: active.map((t) => t.id), owned: Object.fromEntries(Object.entries(owned).map(([id, ids]) => [id, [...ids]])),
-    ...(optionValues && { options: optionValues }),
+    traits: [...global], owned: Object.fromEntries(Object.entries(owners).map(([id, ids]) => [id, [...ids]])),
+    ...(lens.state.optionValues && { options: lens.state.optionValues }),
   };
 }
 
@@ -361,7 +326,7 @@ function collisionChance(chances: number[], draws: number): number {
 /** Every stat a fresh game as the lens PC starts with, settled, including any the PC switches off. */
 export function settledOpeningStats(world: OpeningWorld, lens: BenchLens): PlayerStat[] {
   return lensStartingStats(
-    world, globalStatsOf(world.stats ?? [], world.statGroups ?? []), lensActiveTraits(world, lens), lens.persona?.id ?? null, lens.state.optionValues,
+    world, globalStatsOf(world.stats ?? [], world.statGroups ?? []), lensPicksState(lens),
   );
 }
 
@@ -528,19 +493,19 @@ export function buildOpening(
   // The turn-one assembly, through the game's own builders: the chip values of this opening's scene, the
   // narration prompt over them with the real lore scan, and the cue framed as the opening user turn.
   // The scene has no notes and no clock yet, so both chips read as the uniform "none".
-  const startWorld = { ...world, entities: worldEntities, locations: world.locations ?? [] };
-  const startPicks = scoped(start.active.map((t) => t.id), start.owned);
-  const canEnter = startTravelGate(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks);
+  const { setup, picks: setupPicks } = lensSetup(world, lens);
+  const { canEnter } = setup.inPlay(setupPicks);
   const ctx = chipValues({
     ...authoredChipScene(world, {
       location,
       activeTraitIds: active.map((t) => t.id),
+      ownedPicks: setupPicks.owners,
       stats: liveStats,
       ...(lens.state.optionValues && { optionValues: lens.state.optionValues }),
       resolve,
       resolveEntity,
       persona: openingPersonaOf(personaRef),
-      sample: startSample(startWorld, lens.persona?.id ?? null, lens.state.optionValues, startPicks),
+      sample: setup.sample(setupPicks),
     }),
     canEnter: (id) => canEnter(location?.id, id),
   });

@@ -8,6 +8,7 @@ import { statCodeOwners } from './statCodeTargets';
 import type { Entity, GameLocation, Script, Stat } from '@/types';
 import { boxScripts } from '@/test/scriptFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
+import { oneRoutine } from '@/test/routines';
 
 /** A place named by the literal in `location.move("<name>")`: its card, and the Find All Uses that lists the calls. */
 
@@ -117,5 +118,20 @@ describe('the cards of a locations read', () => {
 
   it.each(['location', 'following', 'description', 'summary', 'aliases'])('describes the %s field of an entity entry', (field) => {
     expect(cardAt(`const v = entities.Tor.${field.slice(0, 2)}|${field.slice(2)};`)?.signature).toMatchObject({ path: `Entity.${field}` });
+  });
+});
+
+describe('the Present row and the starting items', () => {
+  const requires = [{ all: [{ kind: 'item' as const, id: 'key', status: 'owned' as const, owner: { kind: 'you' as const } }] }];
+  const needsKey: Entity = { id: 'tor', name: 'Tor', kind: 'unique', routines: oneRoutine([{ id: 's', place: 'inn', weight: 1, schedule: [] }]).map((r) => ({ ...r, requires })) };
+  const present = (placements: CodeCardWorld['placements']) => {
+    const keyed: CodeCardWorld = { ...world, entities: [needsKey], items: [{ id: 'key', name: 'Key', modifiers: [], equipRequires: [] }], placements };
+    const found = statBoxLookup(statCodeOwners(keyed), { owner: null, timing: 'after', self: traitBoxSelf('', '') }, keyed);
+    return codeCard('location.move("Inn");', 17, { ...options, lookup: found })?.rows?.find((row) => row.label === 'Present')?.value;
+  };
+
+  it('places a character that needs a starting item', () => {
+    expect(present([{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }])).toBe('Tor');
+    expect(present([])).toBe('None');
   });
 });

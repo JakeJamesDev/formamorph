@@ -1,24 +1,24 @@
 // The Test Bench's Opening Pool against what a new game draws, over the shared new-game setups.
 import { describe, expect, it } from 'vitest';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
 import { NIGHT_CAST, NIGHT_WORLD } from '@/test/nightWorld';
 import { oneRoutine } from '@/test/routines';
 import { migrateWorld } from '@/lib/version';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { NEW_GAME_SETUPS } from '@/test/newGameStart/setups';
-import type { Entity, ScheduleRow, World } from '@/types';
-import { buildLens } from './lens';
+import { GATE_ROWS } from '@/test/newGameStart/gateRows';
+import type { Entity, ScheduleRow, World, WorldOptionValues } from '@/types';
+import { buildLens, lensInPlayWorld } from './lens';
 import { buildOpening, lensOpeningPicks, primeOpeningRolls, type OpeningWorld } from './opening';
 
 const GRID = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
 const sorted = (keys: Iterable<string>) => [...new Set(keys)].sort();
 
 /** The bench as the Test Bench runs it under `personaId`: the in-play world, with the authored one to judge by. */
-const benchOver = (raw: World, personaId: string | null) => {
+const benchOver = (raw: World, personaId: string | null, optionValues?: WorldOptionValues) => {
   const world = migrateWorld(structuredClone(raw)) as unknown as OpeningWorld; // A migrated world holds every slice the bench reads.
-  const lens = buildLens(world, { personaId, pickedTraitId: null, locationId: null });
+  const lens = buildLens(world, { personaId, pickedTraitId: null, locationId: null, optionValues });
   const picks = lensOpeningPicks(world, lens);
-  const shown = inPlayWorldOf({ ...world, entities: world.entities ?? [], locations: world.locations ?? [] }, personaId);
+  const shown = lensInPlayWorld({ ...world, entities: world.entities ?? [], locations: world.locations ?? [] }, lens);
   return {
     picks,
     at: (startLocationId?: string) => buildOpening(shown, lens, primeOpeningRolls(world, {}, (values) => values[0].text), { startLocationId }, world),
@@ -26,12 +26,12 @@ const benchOver = (raw: World, personaId: string | null) => {
 };
 
 /** The pool keys a new game draws at `locationId`, under the picks the bench reads. */
-const gameRows = (raw: World, personaId: string | null, locationId: string | undefined) => {
-  const { picks } = benchOver(raw, personaId);
+const gameRows = (raw: World, personaId: string | null, locationId: string | undefined, options?: WorldOptionValues) => {
+  const { picks } = benchOver(raw, personaId, options);
   return sorted(GRID.flatMap((draw) => {
     const host = newGameHost(raw, { random: () => draw });
     host.newGame.start({
-      traits: [...picks.traits], ownedTraits: picks.owned, ...(locationId && { locationId }),
+      traits: [...picks.traits], ownedTraits: picks.owned, ...(locationId && { locationId }), ...(options && { options }),
       ...(personaId && { persona: { ref: { source: 'world', entityId: personaId } } }),
     });
     const key = host.playStore.get('drawnOpening');
@@ -40,8 +40,11 @@ const gameRows = (raw: World, personaId: string | null, locationId: string | und
   }));
 };
 
-// The setup-gate rows (`gateRows.ts`) stay out until the Test Bench reads Setup Gates (setup-gates ticket 03).
-const needsNoLibrary = NEW_GAME_SETUPS.filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
+/** A row with a closed start waits for setup-gates ticket 04: the Bench still lists that start. */
+const closesNoStart = ({ name, world, expects }: (typeof GATE_ROWS)[number]) => name !== 'ownStartClosedOnlyToPersona'
+  && (world.locations ?? []).every((l) => !l.isStarting || expects.opens.includes(l.id));
+
+const needsNoLibrary = [...NEW_GAME_SETUPS, ...GATE_ROWS.filter(closesNoStart)].filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
 
 /** The night cast, each with an Opening: the Owl leaves the harbor at night, and the Hider's night place is off. */
 const nightRows: World = {
@@ -78,10 +81,10 @@ describe("the Test Bench's Opening Pool", () => {
   it.each(needsNoLibrary)('lists the rows a new game can draw: $name', ({ world, picks }) => {
     const ref = picks.persona?.ref;
     const personaId = ref?.source === 'world' ? ref.entityId : null;
-    const bench = benchOver(world, personaId);
+    const bench = benchOver(world, personaId, picks.options);
     const starts = bench.at().starts.map((s) => s.id);
     for (const start of starts.length ? starts : [undefined]) {
-      expect(sorted(bench.at(start).pool.map((row) => row.key))).toEqual(gameRows(world, personaId, start));
+      expect(sorted(bench.at(start).pool.map((row) => row.key))).toEqual(gameRows(world, personaId, start, picks.options));
     }
   });
 

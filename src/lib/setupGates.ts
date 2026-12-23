@@ -6,13 +6,18 @@ import type {
 } from '@/types';
 import type { OpeningKey } from './drawnOpening';
 import { ungatedPick, type RoutinePick } from './entityKind';
-import { gatePick, hasRoutineGate, statGateHolders, worldHasGates } from './inPlayGates';
+import { gatePick, hasRoutineGate, offStatsOf, statGateHolders, worldHasGates } from './inPlayGates';
 import { playedEntityIdOf, resolveInPlayWorld, type InPlayWorld } from './inPlayWorld';
 import { startingInstances } from './inventory';
-import { startRead } from './openings';
+import { startMinute, startRead } from './openings';
+import { seedEntityStats } from './entityStatSeed';
+import { inPlayOwners } from './ownedTraitsInPlay';
+import { playStatWorld } from './statLinks';
+import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
+import { gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput, type TraitWorld } from './traitRuntime';
 import { resolveOwners } from './owners';
-import { setupStatsOf } from './setupGateStats';
-import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput } from './traitGates';
+import type { SampleStart } from './entityPlaces';
+import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput, type GateStats } from './traitGates';
 
 /** The world as setup gates read it. Every key is required, so a caller cannot leave one out. */
 export interface SetupWorld {
@@ -29,6 +34,31 @@ export interface SetupWorld {
   slots: readonly Slot[];
   bodies: readonly Body[];
   options: readonly WorldOption[];
+}
+
+/** A world that leaves out the lists it holds nothing in. A caller's type must still declare every key. */
+export type SetupWorldSource = Partial<SetupWorld>;
+
+const shared = new WeakMap<SetupWorldSource, SetupWorld>();
+
+/** `source` in the shape Setup Gates reads, one object per source so its answers are kept. */
+export function setupWorldOf<S extends SetupWorldSource>(source: S & (keyof SetupWorld extends keyof S ? unknown : never)): SetupWorld {
+  let world = shared.get(source);
+  if (!world) {
+    shared.set(source, world = {
+      worldOverview: source.worldOverview, entities: source.entities ?? [], locations: source.locations ?? [],
+      connections: source.connections ?? [], traits: source.traits ?? [], traitGroups: source.traitGroups ?? [],
+      stats: source.stats ?? [], statGroups: source.statGroups ?? [], items: source.items ?? [],
+      placements: source.placements ?? [], slots: source.slots ?? [], bodies: source.bodies ?? [], options: source.options ?? [],
+    });
+  }
+  return world;
+}
+
+/** What a reader with no playthrough places the cast with: the Routine pick, the start hour and the off locations. */
+export interface StartSample {
+  pick: RoutinePick;
+  at: SampleStart;
 }
 
 /** What the player, or the Test Bench, set up. */
@@ -52,6 +82,7 @@ export interface SetupGates {
   routinePick: (picks?: GateActive) => RoutinePick;
   /** `targets` under this setup: for a caller that judges other trees than the ones the game offers. */
   over: (targets: Omit<GateInput, 'active'>) => Omit<GateInput, 'active'>;
+  sample: (picks?: GateActive) => StartSample;
 }
 
 /** Setups a world keeps; an older one rebuilds when asked again. */
@@ -81,6 +112,51 @@ export function setupGates(world: SetupWorld, setup: Setup): SetupGates {
   return made;
 }
 
+const signature = (active: GateActive): string =>
+  JSON.stringify([[...active.global].sort(), Object.entries(active.owners).map(([id, ids]) => [id, [...ids].sort()]).sort()]);
+
+/**
+ * The stats a new game under `persona` starts with for each set of picks: the Option values' starting rows, the
+ * global picks in authored order, then each owner's picks, through the opening's own steps, each stat clamped
+ * by the bounds the same picks set. `library` holds the library entities in the cast. `startingItems` holds the starting
+ * items the gates inside these stats read.
+ */
+function setupStatsOf(
+  world: SetupWorld, persona: PersonaRef, library: readonly Entity[] = [], optionValues?: WorldOptionValues,
+  startingItems?: Pick<TraitWorld, 'items' | 'itemInstances'>,
+): NonNullable<GateInput['statsOf']> {
+  const traits = [...world.traits];
+  const traitGroups = [...world.traitGroups];
+  const resolved = playStatWorld({
+    stats: [...world.stats], statGroups: [...world.statGroups], entities: [...world.entities, ...library],
+  });
+  const entities = resolved.entities.slice(0, world.entities.length);
+  const cast = resolved.entities.slice(world.entities.length);
+  const traitWorld: TraitWorld = {
+    traits, groups: traitGroups, entities, persona, options: [...world.options], ...(optionValues && { optionValues }),
+    ...startRead(null, world.worldOverview),
+    ...inPlayOwners({ traits, traitGroups, entities }, persona, cast),
+    ...startingItems,
+  };
+  const entityStats = seedEntityStats(resolved.entities);
+  const order = traitOrderIndex(traits, traitGroups);
+  const cache = new Map<string, GateStats>();
+  return (active) => {
+    const key = signature(active);
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const chosen = new Set(active.global);
+    const held = inAuthoredOrder(heldGlobalTraits(traits.filter((t) => chosen.has(t.id)), traitWorld), order);
+    const owned = Object.fromEntries(Object.entries(active.owners).map(([id, ids]) => [id, [...ids]]));
+    const { state } = startingTraitState(resolved.stats, held, traitWorld, owned, entityStats);
+    // A stat whose Enabled gate fails at the start reads as inert, as at the opening.
+    const statGatesOff = offStatsOf(statGateHolders(resolved.stats, resolved.entities), traitGateInput(state, traitWorld));
+    const stats = gateStatsOf(state, { ...traitWorld, statGatesOff });
+    cache.set(key, stats);
+    return stats;
+  };
+}
+
 function answersFor(world: SetupWorld, { persona, optionValues, library, opening }: Setup): SetupGates {
   const entities = [...world.entities, ...library];
   const owned = resolveOwners(world, persona, library).gate;
@@ -94,9 +170,7 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
   const reads = () => (built ??= (() => {
     let seeded = 0;
     const itemInstances = startingInstances({ ...world, entities, optionValues }, persona, () => `seed-${seeded++}`);
-    const statsOf = setupStatsOf(
-      { ...world, overview: world.worldOverview }, persona, library, optionValues, { items: [...world.items], itemInstances },
-    );
+    const statsOf = setupStatsOf(world, persona, library, optionValues, { items: [...world.items], itemInstances });
     return { statsOf, stats: statsOf(NO_ACTIVE), itemInstances };
   })());
   const facts = () => ({
@@ -126,6 +200,7 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
     playedEntityId: playedEntityIdOf(persona, world.entities),
     gate: worldHasGates(entities, world.locations) ? gate(picks) : undefined,
   });
+  const routinePick = (picks?: GateActive) => (world.entities.some(hasRoutineGate) ? gatePick(gate(picks)) : ungatedPick);
   return {
     gate,
     over,
@@ -135,6 +210,16 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
       const { locations, canEnter } = inPlay(picks);
       return new Set(locations.filter((l) => canEnter(null, l.id)).map((l) => l.id));
     },
-    routinePick: (picks) => (world.entities.some(hasRoutineGate) ? gatePick(gate(picks)) : ungatedPick),
+    routinePick,
+    sample: (picks) => {
+      const { isLocationOn } = inPlay(picks);
+      return {
+        pick: routinePick(picks),
+        at: {
+          now: startMinute(null, world.worldOverview),
+          offLocationIds: new Set(world.locations.filter((l) => !isLocationOn(l.id)).map((l) => l.id)),
+        },
+      };
+    },
   };
 }

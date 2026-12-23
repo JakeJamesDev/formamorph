@@ -22,15 +22,14 @@ import {
 } from './rules';
 import { convertWorldImagesToWebp, describeWebpFixRun } from './imageWebpFix';
 import { buildAiContext, EMPTY_AI_CONTEXT } from './aiContext';
-import { buildOpening, EMPTY_OPENING, lensStartPicks, type OpeningChoice } from './opening';
+import { buildOpening, EMPTY_OPENING, type OpeningChoice } from './opening';
 import { useOpeningRolls } from './useOpeningRolls';
 import { useSkillBench } from './useSkillBench';
 import { loadLastTurn, type LastTurn } from './lastTurn';
 import { openingPersonaOf } from '@/lib/openingState';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
 import { checkedScriptCount, checkScripts } from './scriptCheck';
 import { useEditorPromptRun } from '@/lib/useEditorPromptRun';
-import { buildLens, lensPersonaRef, lensStatOverrides } from './lens';
+import { buildLens, lensInPlayWorld, lensPersonaRef, lensStatOverrides } from './lens';
 import { useBenchFindings } from './useBenchFindings';
 import { useBenchLens } from './useBenchLens';
 import { useOpeningPick, type OpeningPickHandle } from './useOpeningPick';
@@ -233,12 +232,7 @@ export function useTestBench({
   );
   // The instruments that show play read the world as play sees it under the lens persona; the rule pass, the
   // lens picker and the editor-side checks keep the whole authored world.
-  const lensPersonaId = benchLens.lens.persona?.id ?? null;
-  const lensOptionValues = benchLens.lens.state.optionValues;
-  const benchPlay = useMemo(
-    () => inPlayWorldOf(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks(lensWorld, benchLens.lens)),
-    [lensWorld, lensPersonaId, lensOptionValues, benchLens.lens],
-  );
+  const benchPlay = useMemo(() => lensInPlayWorld(lensWorld, benchLens.lens), [lensWorld, benchLens.lens]);
   const statOverrides = useMemo(
     () => lensStatOverrides(benchPlay, benchLens.lens),
     [benchPlay, benchLens.lens],
@@ -264,8 +258,8 @@ export function useTestBench({
     [openingLive, benchWorld, benchLens.lens],
   );
   const openingPlay = useMemo(
-    () => (openingLive ? inPlayWorldOf(benchWorld, lensPersonaId, lensOptionValues, lensStartPicks(benchWorld, openingLens)) : benchPlay),
-    [openingLive, benchWorld, lensPersonaId, lensOptionValues, openingLens, benchPlay],
+    () => (openingLive ? lensInPlayWorld(benchWorld, openingLens) : benchPlay),
+    [openingLive, benchWorld, openingLens, benchPlay],
   );
   const opening = useMemo(
     () => (openingLive ? buildOpening(openingPlay, openingLens, openingRolls.rolls, openingChoice, benchWorld) : EMPTY_OPENING),

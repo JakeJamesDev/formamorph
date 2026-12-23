@@ -81,8 +81,8 @@ describe('entity readers in play', () => {
     { reader: 'opening pool, picked characters', source: newGameActions, pattern: /const picked = pickedAtStart\(source\.discoveredEntities\)/ },
     { reader: 'stranger labels over the store, runtime characters', source: playReads, pattern: /const discovered = \(on: InPlayWorld = inPlay\(\)\) => on\.discoveredOn\(state\.discoveredEntities\);[\s\S]*?strangerLabelsIn\([^,]+, discovered\(on\), / },
     { reader: 'Test Bench AI context', source: testBench, pattern: /buildAiContext\(benchPlay,/ },
-    { reader: 'Test Bench gated world', source: testBench, pattern: /inPlayWorldOf\(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks\(lensWorld, benchLens\.lens\)\)/ },
-    { reader: 'Test Bench opening', source: testBench, pattern: /openingLens = useMemo\([\s\S]*?buildLens\(benchWorld,[\s\S]*?inPlayWorldOf\(benchWorld,[\s\S]*?buildOpening\(openingPlay, openingLens,/ },
+    { reader: 'Test Bench gated world', source: testBench, pattern: /lensInPlayWorld\(lensWorld, benchLens\.lens\)/ },
+    { reader: 'Test Bench opening', source: testBench, pattern: /openingLens = useMemo\([\s\S]*?buildLens\(benchWorld,[\s\S]*?lensInPlayWorld\(benchWorld, openingLens\)[\s\S]*?buildOpening\(openingPlay, openingLens,/ },
     { reader: 'Test Bench lens', source: testBench, pattern: /lensStatOverrides\(benchPlay,/ },
     { reader: 'in-game persona picker', source: read('src/components/game/PersonaRow.tsx'), pattern: /pickedAtStart\(inPlay\.discoveredOn\(discoveredEntities\)\)/ },
   ];

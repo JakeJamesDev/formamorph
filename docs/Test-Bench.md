@@ -89,6 +89,13 @@ On desktop, the panel can sit inside the editor's list panel or beside it. Selec
 - **Testing as** lists the personas this world offers, plus **None** or your Custom Persona. It starts on the persona a new game would start on.
 - **at** lists every location. **Nowhere** tests with no location. Picking a persona moves it to that persona's start, until you pick a location yourself.
 
+The bench starts from what a new game starts with for that persona:
+
+- The traits selected by default, on the player and on the world's entities. A trait whose requirements fail stays off.
+- The starting items, and your world's **Default Time** and **Default Weather**. Traits, stats and entities that need them follow.
+
+The **Opening** tab also uses each opening's own **Time** and **Weather** to check that opening.
+
 Your pick stays when you switch tabs. A broken pin on an active trait, the **at** location or a starting stat shows in red under the bar. The bar also names the stats your persona adds or removes.
 
 ## Issues

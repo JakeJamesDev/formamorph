@@ -17,22 +17,27 @@ import { allPinRows, bindBlueprintPins, collectPinLayers, samePin, sameSource, t
 import { ownerPinPlan, pinBlueprintsOf, type OwnerPinPlan, type PinBlueprints } from '@/lib/ownedTraitsInPlay';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
-import { activeStatEnabled, defaultPicks, exclusiveSiblings, inAuthoredOrder, traitOrderIndex, type StatGatesOff } from '@/lib/traitEffects';
-import { startingTraitState, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { activeStatEnabled, exclusiveSiblings, inAuthoredOrder, traitOrderIndex, type StatGatesOff } from '@/lib/traitEffects';
+import { cascadeOffInput, startingTraitState, type TraitWorld } from '@/lib/traitRuntime';
+import { emptyEntryDraft, entryGateInput, withSettledEntry } from '@/lib/entryDraft';
+import { setupGates, setupWorldOf, type SetupGates, type SetupWorld } from '@/lib/setupGates';
+import { activeOf, settle, switchTrait, type GateActive } from '@/lib/traitGates';
+import { scoped } from '@/lib/scope';
+import { inPlayWorldData } from '@/lib/inPlayWorld';
+import { ownerWorldOf, pairKey, type OpenGates, type OwnerSource, type RuleWorld } from './rules';
 import { lensStatsOff, statGateHolders } from '@/lib/inPlayGates';
 import { seedWorldEntityStats } from '@/lib/entityStatSeed';
-import { ownedTraitStatesFrom } from '@/lib/ownedTraitState';
 import { resolveOwners, type Owner } from '@/lib/owners';
 import type {
   Entity, EntityStatValues, GameLocation, OwnedTraitPicks, PersonaRef, Placeholder, PlayerStat, Stat, Trait, WorldOptionValues,
 } from '@/types';
-import { ownerWorldOf, type OwnerSource, type RuleWorld } from './rules';
 
 /** The slices of the authored world the lens reads. The rest of the document is optional and read only to
  *  letter the pickers' chips the way the editor letters them — entities come first in that walk. */
 export type LensWorld =
   Pick<RuleWorld, 'traits' | 'traitGroups' | 'locations' | 'placeholders' | 'stats'>
-  & Partial<Pick<RuleWorld, 'entities' | 'entityGroups' | 'dictionaries' | 'worldOverview' | 'statGroups' | 'placeholderGroups' | 'options'>>
+  & Partial<Pick<RuleWorld, 'entities' | 'entityGroups' | 'dictionaries' | 'worldOverview' | 'statGroups' | 'placeholderGroups' | 'options'
+    | 'connections' | 'items' | 'placements' | 'slots' | 'bodies'>>
   & Pick<OwnerSource, 'benchOpening'>;
 
 /** The traits the lens player picks from, with the links that brought them. */
@@ -84,10 +89,6 @@ function lensPlayer(world: LensWorld, personaId: string | null): LensPlayer {
   return player;
 }
 
-/** The played entity's picks among `active`; global scope's tree leaves them out of the global picks. */
-const personaPicks = (player: LensPlayer, active: readonly Trait[]): OwnedTraitPicks =>
-  (player.personaId ? { [player.personaId]: active.filter((t) => player.personaTraitIds.has(t.id)).map((t) => t.id) } : {});
-
 /** Each entity's own stats as a new game seeds them, so a row on an id an entity owns stays off the global stat (Q30). */
 const lensEntityStats = (world: LensWorld): EntityStatValues =>
   seedWorldEntityStats({ stats: [...(world.stats ?? [])], statGroups: world.statGroups ?? [], entities: [...(world.entities ?? [])] });
@@ -96,56 +97,136 @@ const lensEntityStats = (world: LensWorld): EntityStatValues =>
 const lensTraitWorld = (world: LensWorld, player: LensPlayer, optionValues?: WorldOptionValues): TraitWorld =>
   ({ ...player.traitWorld, options: world.options ?? [], ...(optionValues && { optionValues }) });
 
-/** Every present owner's picks under the lens: each cast entity's defaults, then the persona's picks among `active`. */
-function lensOwned(world: LensWorld, player: LensPlayer, active: readonly Trait[], personaId: string | null): OwnedTraitPicks {
-  const castDefaults = Object.fromEntries(resolveOwners(ownerWorldOf(world), lensPersonaRef(personaId)).owners
-    .filter((b) => b.present && !b.isPlayer)
-    .map((b) => [b.id, defaultPicks(b.traits, b.groups)]));
-  return { ...castDefaults, ...personaPicks(player, active) };
+/** What a lens's default picks read of it. */
+export interface LensPicksState {
+  personaId: string | null;
+  pickedTraitId?: string | null;
+  optionValues?: WorldOptionValues;
 }
 
-/** Which global stats are live under the lens: each Enabled gate read against the global picks, every present
- *  owner's picks (the cast's defaults included) and the Option values. A Condition the lens can't answer holds. */
-export function lensStatEnabled(
-  world: LensWorld, active: readonly Trait[], personaId: string | null = null, optionValues?: WorldOptionValues,
-): Record<string, boolean> {
-  return activeStatEnabled(world.stats ?? [], lensGatesOff(world, active, personaId, optionValues).global);
+/** Each filtered In-Play World's authored world: a new game's setup reads the whole world. */
+const authoredWorlds = new WeakMap<LensWorld, LensWorld>();
+const authoredOf = (world: LensWorld): LensWorld => authoredWorlds.get(world) ?? world;
+
+/** The Setup Gates answers for `world` under a lens persona and Options. The Bench has no library. */
+const lensGates = (world: LensWorld, setupWorld: SetupWorld, personaId: string | null, optionValues?: WorldOptionValues): SetupGates =>
+  setupGates(setupWorld, { persona: lensPersonaRef(personaId), optionValues, library: [], opening: world.benchOpening ?? null });
+
+/** The setup world with the picked trait's requirements dropped, so the gates keep it on (D9). */
+const openedWorlds = new WeakMap<LensWorld, Map<string, SetupWorld>>();
+function openedWorld(world: LensWorld, traitId: string): SetupWorld {
+  let byTrait = openedWorlds.get(world);
+  if (!byTrait) openedWorlds.set(world, byTrait = new Map());
+  let opened = byTrait.get(traitId);
+  if (!opened) {
+    const open: OpenGates = {
+      traits: new Set([traitId]),
+      links: new Set((world.entities ?? []).flatMap((e) => (e.traitLinks ?? []).map((link) => pairKey(link.id, traitId)))),
+    };
+    const { traits, entities } = ownerWorldOf(world, open);
+    byTrait.set(traitId, opened = setupWorldOf({ ...world, traits, entities }));
+  }
+  return opened;
 }
 
-/** Every holder's stats whose Enabled gate fails under the lens, read as {@link lensStatEnabled} reads them. */
-function lensGatesOff(world: LensWorld, active: readonly Trait[], personaId: string | null, optionValues?: WorldOptionValues): StatGatesOff {
+/** `defaults` after a player switches `traitId` on in Enter World. A switch Enter World refuses is laid on anyway. */
+function withPickedTrait(world: LensWorld, defaults: GateActive, state: LensPicksState, traitId: string): GateActive {
+  const player = lensPlayer(world, state.personaId);
+  const ownerId = player.personaTraitIds.has(traitId) ? player.personaId : null;
+  if (!player.traits.some((t) => t.id === traitId) || activeOf(defaults, ownerId).includes(traitId)) return defaults;
+  const entryWorld = { ...openedWorld(world, traitId), library: [] };
+  const draft = {
+    ...emptyEntryDraft(), persona: lensPersonaRef(state.personaId), optionValues: state.optionValues ?? {},
+    traitIds: [...defaults.global], ownedTraitIds: Object.fromEntries(Object.entries(defaults.owners).map(([id, ids]) => [id, [...ids]])),
+  };
+  const input = entryGateInput(entryWorld, draft);
+  let result = switchTrait(input, ownerId, traitId, cascadeOffInput(draft.cascadeOffTraitIds));
+  if (!result) {
+    const trait = player.traits.find((t) => t.id === traitId) as Trait;
+    const retired = new Set(exclusiveSiblings(trait, player.traits, player.groups));
+    const next = [...activeOf(input.active, ownerId).filter((id) => !retired.has(id)), traitId];
+    result = settle({
+      ...input,
+      active: ownerId === null ? { ...input.active, global: next } : { ...input.active, owners: { ...input.active.owners, [ownerId]: next } },
+    });
+  }
+  const settled = withSettledEntry(draft, result, entryWorld);
+  return scoped(settled.traitIds, settled.ownedTraitIds);
+}
+
+/** The picks a new game starts with under the lens: every scope's default picks, with a picked trait switched on. */
+export function lensPicks(world: LensWorld, state: LensPicksState): GateActive {
+  const authored = authoredOf(world);
+  const defaults = lensGates(authored, setupWorldOf(authored), state.personaId, state.optionValues).defaultPicks();
+  return state.pickedTraitId ? withPickedTrait(authored, defaults, state, state.pickedTraitId) : defaults;
+}
+
+/** What `lens`'s default picks read of it. */
+export const lensPicksState = (lens: BenchLens): LensPicksState =>
+  ({ personaId: lens.persona?.id ?? null, pickedTraitId: lens.pickedTrait?.id, optionValues: lens.state.optionValues });
+
+/** The lens's setup: its answers and the picks they are asked about. */
+export function lensSetup(world: LensWorld, lens: BenchLens): { setup: SetupGates; picks: GateActive } {
+  const authored = authoredOf(world);
+  return {
+    setup: lensGates(authored, setupWorldOf(authored), lens.persona?.id ?? null, lens.state.optionValues),
+    picks: lensPicks(authored, lensPicksState(lens)),
+  };
+}
+
+/** The world as play starts it under the lens: what its gates switch off is left out. */
+export function lensInPlayWorld<W extends LensWorld & { entities: Entity[]; locations: GameLocation[] }>(world: W, lens: BenchLens): W {
+  const { setup, picks } = lensSetup(world, lens);
+  const shown = inPlayWorldData(world, setup.inPlay(picks));
+  if (shown !== world) authoredWorlds.set(shown, authoredOf(world));
+  return shown;
+}
+
+/** The player's active traits among `picks`, in authored order. */
+function playerTraits(world: LensWorld, personaId: string | null, picks: GateActive): Trait[] {
+  const { traits, groups, personaId: playedId } = lensPlayer(world, personaId);
+  const on = new Set([...picks.global, ...activeOf(picks, playedId)]);
+  return inAuthoredOrder(traits.filter((t) => on.has(t.id)), traitOrderIndex(traits, groups));
+}
+
+/** Every owner's picks among `picks`, the played entity's holding only its own traits. */
+function lensOwned(world: LensWorld, personaId: string | null, picks: GateActive): OwnedTraitPicks {
   const player = lensPlayer(world, personaId);
-  const ownedTraits = ownedTraitStatesFrom(lensOwned(world, player, active, personaId));
+  return {
+    ...Object.fromEntries(Object.entries(picks.owners).map(([id, ids]) => [id, [...ids]])),
+    ...(player.personaId ? { [player.personaId]: activeOf(picks, player.personaId).filter((id) => player.personaTraitIds.has(id)) } : {}),
+  };
+}
+
+/** Every holder's stats whose Enabled gate fails under the lens. A Condition the lens can't answer holds. */
+function lensGatesOff(world: LensWorld, picks: GateActive, personaId: string | null, optionValues?: WorldOptionValues): StatGatesOff {
+  const authored = authoredOf(world);
   const linkWorld = { stats: [...(world.stats ?? [])], statGroups: world.statGroups ?? [] };
   const entities = (world.entities ?? []).map((e) => ({ id: e.id, stats: resolvedEntityStats(linkWorld, e) }));
-  const gate = traitGateInput(
-    { traits: active, disabledTraitIds: [], ownedTraits, stats: [], entityStats: lensEntityStats(world) }, lensTraitWorld(world, player, optionValues),
-  );
+  const gate = lensGates(authored, setupWorldOf(authored), personaId, optionValues).gate(picks);
   return lensStatsOff(statGateHolders(world.stats ?? [], entities), gate);
 }
 
+/** Which global stats are live under the lens, read against the lens's picks. */
+const lensStatEnabled = (
+  world: LensWorld, picks: GateActive, personaId: string | null, optionValues?: WorldOptionValues,
+): Record<string, boolean> => activeStatEnabled(world.stats ?? [], lensGatesOff(world, picks, personaId, optionValues).global);
+
 /** The global stats a fresh game under the lens starts with: the Option values' starting rows, the global picks, then
  *  the persona's global rows (Q33). */
-export function lensStartingStats(
-  world: LensWorld, authored: readonly Stat[], active: readonly Trait[], personaId: string | null = null, optionValues?: WorldOptionValues,
-): PlayerStat[] {
-  return lensStart(world, authored, active, personaId, optionValues).state.stats;
+export function lensStartingStats(world: LensWorld, authored: readonly Stat[], state: LensPicksState): PlayerStat[] {
+  return lensStart(world, authored, lensPicks(world, state), state.personaId, state.optionValues).state.stats;
 }
 
 /** A fresh game's opening trait state under the lens: Option starts, the global picks, and every present owner's
- *  default picks, through the opening's own steps (Q27, Q29). */
+ *  picks, through the opening's own steps (Q27, Q29). */
 function lensStart(
-  world: LensWorld, authored: readonly Stat[], active: readonly Trait[], personaId: string | null, optionValues?: WorldOptionValues,
+  world: LensWorld, authored: readonly Stat[], picks: GateActive, personaId: string | null, optionValues?: WorldOptionValues,
 ) {
   const player = lensPlayer(world, personaId);
-  const owned = lensOwned(world, player, active, personaId);
-  return { owned, ...startingTraitState(authored, active, lensTraitWorld(world, player, optionValues), owned, lensEntityStats(world)) };
-}
-
-/** The played entity and the ids of its picks among `active`; null with no such entity. */
-export function lensPersonaPicks(world: LensWorld, active: readonly Trait[], personaId: string | null = null): { personaId: string; ids: string[] } | null {
-  const player = lensPlayer(world, personaId);
-  return player.personaId ? { personaId: player.personaId, ids: personaPicks(player, active)[player.personaId] } : null;
+  const owned = lensOwned(world, personaId, picks);
+  const active = playerTraits(world, personaId, picks);
+  return { owned, active, ...startingTraitState(authored, active, lensTraitWorld(world, player, optionValues), owned, lensEntityStats(world)) };
 }
 
 /** What the author picked. Both ids are nullable: None is a real setting, and a world with no locations has
@@ -325,8 +406,8 @@ export function buildLens(world: LensWorld, state: LensState): BenchLens {
   const player = lensPlayer(world, personaId);
   const pickedTrait = player.traits.find((t) => t.id === state.pickedTraitId) ?? traits.find((t) => t.id === state.pickedTraitId) ?? null;
   const location = (world.locations ?? []).find((l) => l.id === state.locationId) ?? null;
-  const active = activeTraitsFor(world, pickedTrait, personaId);
-  const { pins, layers } = collectPinLayers(lensPinPlan(world, active, personaId, location, state.optionValues).sources);
+  const picks = lensPicks(world, { personaId, pickedTraitId: pickedTrait?.id, optionValues: state.optionValues });
+  const { pins, layers } = collectPinLayers(lensPinPlan(world, picks, personaId, location, state.optionValues).sources);
   // The editors' labels for the same rows, matched by the stored pin: a layer carries the pin object its
   // source holds, and so does every row.
   const rows = allPinRows({
@@ -348,42 +429,42 @@ export function buildLens(world: LensWorld, state: LensState): BenchLens {
     pins,
     pinLayers,
     brokenPins: brokenPinsOf(pinLayers, placeholders),
-    statEnabled: lensStatEnabled(world, active, personaId, state.optionValues),
+    statEnabled: lensStatEnabled(world, picks, personaId, state.optionValues),
     copies: copyLookup(lensBlueprints(world), lensReader(world, personaId)),
   };
 }
 
-/**
- * The traits a fresh game under this lens starts with: the world's defaults and the persona's, with a picked
- * trait replacing whichever default its own exclusive group contributed, in authored order — the same
- * substitution and ordering that picking it at game start applies.
- */
+/** The player's traits a fresh game under this lens starts with, in authored order. A picked trait outside the
+ *  player's trees joins them. */
 export function lensActiveTraits(world: LensWorld, lens: BenchLens): Trait[] {
-  return activeTraitsFor(world, lens.pickedTrait, lens.persona?.id ?? null);
+  const personaId = lens.persona?.id ?? null;
+  const active = playerTraits(world, personaId, lensPicks(world, lensPicksState(lens)));
+  const picked = lens.pickedTrait;
+  return !picked || active.some((t) => t.id === picked.id) ? active : [...active, picked];
 }
 
 /**
- * The pin collection a fresh game under the lens runs, through play's own planner: the player's `active`
- * traits, every other present owner's default picks, each entity's own stats at their start, the global stats
+ * The pin collection a fresh game under the lens runs, through play's own planner: the player's picked
+ * traits, every other present owner's picks, each entity's own stats at their start, the global stats
  * as the traits leave them, and the lens location.
  */
 export function lensPinPlan(
-  world: LensWorld, active: readonly Trait[], personaId: string | null, location: GameLocation | null, optionValues?: WorldOptionValues,
+  world: LensWorld, picks: GateActive, personaId: string | null, location: GameLocation | null, optionValues?: WorldOptionValues,
 ): OwnerPinPlan {
   const ownerWorld = ownerWorldOf(world);
   const persona = lensPersonaRef(personaId);
-  const start = lensStart(world, world.stats ?? [], active, personaId, optionValues);
+  const start = lensStart(world, world.stats ?? [], picks, personaId, optionValues);
   return ownerPinPlan({
     world: ownerWorld,
     persona,
-    globalTraits: active,
+    globalTraits: start.active,
     owned: start.owned,
     sharedPlaceholders: world.placeholders ?? [],
     entityStats: start.state.entityStats ?? {},
     blueprints: lensPinBlueprints(world),
     // An Option reads the author's pick, else its default (Q25).
     optionStats: { options: world.options, optionValues },
-    statGatesOff: lensGatesOff(world, active, personaId, optionValues),
+    statGatesOff: lensGatesOff(world, picks, personaId, optionValues),
   }, {
     location,
     stats: globalStatsOf(start.state.stats, world.statGroups ?? []),
@@ -403,17 +484,6 @@ const lensReader = (world: LensWorld, personaId: string | null) => readerFor(
 );
 const lensBlueprints = (world: LensWorld) => ({ placeholders: world.placeholders ?? [], entities: world.entities ?? [] });
 
-function activeTraitsFor(world: LensWorld, picked: Trait | null, personaId: string | null): Trait[] {
-  const { traits, groups } = lensPlayer(world, personaId);
-  const order = traitOrderIndex(traits, groups);
-  const capped = new Set(defaultPicks(traits, groups));
-  const defaults = traits.filter((t) => capped.has(t.id));
-  if (!picked) return inAuthoredOrder(defaults, order);
-  const retired = new Set(exclusiveSiblings(picked, traits, groups));
-  const kept = defaults.filter((t) => t.id !== picked.id && !retired.has(t.id));
-  return inAuthoredOrder([...kept, picked], order);
-}
-
 /** A stat the lens switches away from the world's default, named as the stat list names it. */
 export interface StatOverride {
   stat: string;
@@ -425,7 +495,8 @@ export interface StatOverride {
  *  suggest. */
 export function lensStatOverrides(world: LensWorld, lens: BenchLens): StatOverride[] {
   if (!lens.persona && !lens.pickedTrait) return [];
-  const base = lensStatEnabled(world, activeTraitsFor(world, null, null), null, lens.state.optionValues);
+  const picks = lensPicks(world, { personaId: null, optionValues: lens.state.optionValues });
+  const base = lensStatEnabled(world, picks, null, lens.state.optionValues);
   return (world.stats ?? [])
     .filter((s) => lens.statEnabled[s.id] !== base[s.id])
     .map((s) => ({ stat: s.name || s.id, enabled: lens.statEnabled[s.id] }));

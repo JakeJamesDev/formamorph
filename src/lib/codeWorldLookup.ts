@@ -5,10 +5,10 @@
  */
 
 import type {
-  Connection, Dictionary, Entity, EntityGroup, GameLocation, ItemStatFacet, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
+  Body, Connection, Dictionary, Entity, EntityGroup, GameLocation, Item, ItemStatFacet, Placeholder, Placement, Script, ScriptTiming, Slot, Stat, StatGroup, Trait, TraitGroup,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
-import { startSample } from './inPlayWorld';
+import { setupGates, setupWorldOf } from './setupGates';
 import { facetLabel } from './inventory/effects';
 import { i18n } from '@/i18n/instance';
 import { rowAmountShown, rowPerLabel } from './regenUnits';
@@ -174,13 +174,17 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   /** Absent ⇒ none. */
   connections?: readonly Connection[];
   /** The authored items a Requires line can name, with the scripts Find All Uses reads. Absent ⇒ none. */
-  items?: readonly (NonNullable<OwnerWorld['items']>[number] & { scripts?: Script[] })[];
+  items?: readonly (Item & { scripts?: Script[] })[];
   /** The Effects whose scripts Find All Uses reads. Absent ⇒ none. */
   effects?: EffectScriptsSource['effects'];
   effectGroups?: EffectScriptsSource['effectGroups'];
   /** The Skills whose scripts Find All Uses reads. Absent ⇒ none. */
   skills?: SkillScriptsSource['skills'];
   skillGroups?: SkillScriptsSource['skillGroups'];
+  /** Where the items start and what wears them, which the Present row's gates read. Absent ⇒ none. */
+  placements?: readonly Placement[];
+  slots?: readonly Slot[];
+  bodies?: readonly Body[];
   /** The World Options a Requires line can name. Absent ⇒ none. */
   options?: OwnerWorld['options'];
   /** The world's own Openings, which an Opening Condition's line names. Absent ⇒ none. */
@@ -235,17 +239,13 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   const ownerWorld: OwnerWorld = { traits: world.traits, traitGroups: world.traitGroups, entities: world.entities, items: world.items, options: world.options };
   const named = new Map(entityTraitNames(ownerWorld, placeholders).map((entity) => [entity.id, entity]));
   const ownerById = new Map(resolveOwners(ownerWorld, undefined).owners.map((owner) => [owner.id, owner]));
-  // A location's "Present" row: the cast a Test Code run places there, with no persona.
+  // A location's "Present" row: the cast a new game with no persona places there.
   let sample: { cast: Entity[]; placesOf: PlacesOf } | undefined;
   const samplePresent = () => {
     if (sample) return sample;
     const locations = world.locations ?? [];
     const cast = positionedCast([...world.entities], undefined);
-    const sampled = startSample({
-      entities: [...world.entities], locations: [...locations], traits: [...world.traits], traitGroups: [...world.traitGroups],
-      stats: [...world.stats ?? []], statGroups: [...world.statGroups ?? []], options: [...world.options ?? []],
-      worldOverview: world.worldOverview,
-    });
+    const sampled = setupGates(setupWorldOf(world), { persona: { source: 'none' }, optionValues: undefined, library: [], opening: null }).sample();
     const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, sampleStart(locations)?.id, sampled.pick, sampled.at);
     return (sample = { cast, placesOf });
   };

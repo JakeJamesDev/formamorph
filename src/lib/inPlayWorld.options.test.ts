@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inPlayWorldOf } from './inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import type { Entity, GameLocation, WorldOption } from '@/types';
 
 const LIT: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolean', shownToPlayer: false, midGame: false, default: false };
@@ -10,8 +10,8 @@ const world = { entities: [lamplighter], locations: [harbor], options: [LIT], wo
 
 describe('an Enabled gate on a World Option, outside play (Q25)', () => {
   it('reads the default with no picks, and the Test Bench pick when given one', () => {
-    expect(inPlayWorldOf(world, null).entities).toEqual([]);
-    expect(inPlayWorldOf(world, null, { lit: true }).entities.map((e) => e.id)).toEqual(['lamp']);
-    expect(inPlayWorldOf(world, null, { lit: false }).entities).toEqual([]);
+    expect(inPlayWorldAt(world, null).entities).toEqual([]);
+    expect(inPlayWorldAt(world, null, { lit: true }).entities.map((e) => e.id)).toEqual(['lamp']);
+    expect(inPlayWorldAt(world, null, { lit: false }).entities).toEqual([]);
   });
 });

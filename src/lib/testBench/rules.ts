@@ -2265,11 +2265,11 @@ export type OwnerSource = Partial<Pick<RuleWorld, 'traits' | 'traitGroups' | 'en
 };
 
 // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
-const pairKey = (a: OwnerId, b: string) => `${scopeKey(a)}\u0000${b}`;
+export const pairKey = (a: OwnerId, b: string) => `${scopeKey(a)}\u0000${b}`;
 
 /** The gates a report opens: world and owned traits by id, and link requirement overrides by
  *  `pairKey(link id, trait id)`. */
-interface OpenGates {
+export interface OpenGates {
   traits: ReadonlySet<string>;
   links: ReadonlySet<string>;
 }

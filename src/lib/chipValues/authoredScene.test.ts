@@ -5,6 +5,7 @@ import { chipValues } from './chipValues';
 import { labelsInPlay } from '../presence';
 import { NONE_PLACEHOLDER } from '../promptFallbacks';
 import { optionRows } from '@/test/traitRows';
+import { oneRoutine } from '@/test/routines';
 import type { Entity, GameLocation, Stat, Trait, TraitGroup, TraitLink, WorldOption, WorldOverview } from '@/types';
 import { phValueId, phValues } from '@/test/placeholderValues';
 
@@ -375,5 +376,39 @@ describe('authoredChipScene', () => {
       slots: [{ id: 'hand', name: 'Hand' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] })],
     }));
     expect(scene.itemInstances?.[0]).toMatchObject({ where: { kind: 'entity', id: 'wren' }, equipped: { slotId: 'hand' } });
+  });
+});
+
+describe('authoredChipScene and the new game’s defaults (D10)', () => {
+  const key = { id: 'key', name: 'Key', modifiers: [], equipRequires: [] };
+  const onYou = { id: 'p-key', where: { kind: 'you' as const }, quantity: 1, source: { kind: 'item' as const, itemId: 'key' } };
+  const needsKey = [{ all: [{ kind: 'item' as const, id: 'key', status: 'owned' as const, owner: { kind: 'you' as const } }] }];
+  const bearer: Trait = { id: 'bearer', name: 'Bearer', isDefault: true, aiDescription: 'Carries the key.', modifiers: [], requires: needsKey };
+  const porter: Entity = { id: 'porter', name: 'Porter', kind: 'unique', routines: oneRoutine([{ id: 's', place: 'jetty', weight: 1, schedule: [] }]).map((r) => ({ ...r, requires: needsKey })) };
+  const tide: Stat = { ...warmth, id: 'tide', name: 'Tide', enabledWhen: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
+  const keyed = (placements: AuthoredWorld['placements'], defaultTime?: 'night') => world({
+    traits: [bearer], entities: [porter], stats: [tide], items: [key], placements,
+    worldOverview: { name: 'Sedge', systemPrompt: '', ...(defaultTime && { defaultTime }) } as WorldOverview,
+  });
+  const read = (scene: ReturnType<typeof authoredChipScene>) =>
+    ({ traits: scene.traits.map((t) => t.id), stats: scene.stats.map((s) => s.id), cast: scene.presentIds });
+
+  it('holds a default trait, a stat and a character only while their gates hold at the start', () => {
+    expect(read(authoredChipScene(keyed([onYou], 'night'), { location: jetty }))).toEqual({ traits: ['bearer'], stats: ['tide'], cast: ['porter'] });
+    expect(read(authoredChipScene(keyed([]), { location: jetty }))).toEqual({ traits: [], stats: [], cast: [] });
+  });
+
+  it('keeps the placement a caller passes', () => {
+    const scene = authoredChipScene(keyed([onYou]), {
+      location: jetty, sample: { pick: () => null, at: { now: 0, offLocationIds: new Set() } },
+    });
+    expect([...scene.presentIds]).toEqual([]);
+  });
+
+  it('keeps the traits and stats a caller passes', () => {
+    const scene = authoredChipScene(keyed([]), {
+      location: jetty, activeTraitIds: ['bearer'], stats: [{ ...tide, value: 1 }],
+    });
+    expect(read(scene)).toMatchObject({ traits: ['bearer'], stats: ['tide'] });
   });
 });

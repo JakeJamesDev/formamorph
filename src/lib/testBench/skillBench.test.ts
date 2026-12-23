@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Effect, Entity, Skill, SkillRow, Stat, Trait } from '@/types';
 import { blankItem } from '@/lib/items';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import { oneRoutine } from '@/test/routines';
 import { buildLens } from './lens';
 import { silentPrompts } from '@/lib/scriptPrompts';
@@ -33,7 +33,7 @@ const world = (skills: Skill[], over: Partial<SkillBenchWorld> = {}): SkillBench
 
 const start = (from: SkillBenchWorld, state: { personaId?: string | null; locationId?: string } = {}) => {
   const lens = buildLens(from, { personaId: 'wren', locationId: 'quay', ...state });
-  return startSkillBench(inPlayWorldOf(from, lens.persona?.id ?? null), lens, 'seed');
+  return startSkillBench(inPlayWorldAt(from, lens.persona?.id ?? null), lens, 'seed');
 };
 /** Answers no prompt and never stops. */
 const host: BenchScriptHost = { prompts: silentPrompts, stopped: () => false };

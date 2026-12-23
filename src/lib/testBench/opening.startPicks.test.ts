@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
 import type { Entity, GameLocation, Trait, TraitGroup, TraitRequirement } from '@/types';
 import { oneRoutine } from '@/test/routines';
-import { buildLens } from './lens';
-import { buildOpening, lensStartPicks, type OpeningWorld } from './opening';
+import { buildLens, lensInPlayWorld } from './lens';
+import { buildOpening, type OpeningWorld } from './opening';
 
 // Sadie owns a Sex pick that defaults to Female; each partner is on under one of her picks. The scout is on
 // while the player holds Reach-Born over the Sedge-Born default.
@@ -28,7 +27,7 @@ const world = {
 /** The names in the turn-one scene, as the Test Bench reads the world: gated under the lens's start picks. */
 const scene = (pickedTraitId: string | null) => {
   const lens = buildLens(world, { personaId: null, locationId: 'field', pickedTraitId });
-  const shown = inPlayWorldOf(world, null, undefined, lensStartPicks(world, lens));
+  const shown = lensInPlayWorld({ ...world, entities: world.entities ?? [], locations: world.locations ?? [] }, lens);
   const system = buildOpening(shown, lens, {}, { startLocationId: 'field' }).system;
   const block = system.split('## Entities\n')[1]?.split(/\n## /)[0] ?? '';
   return [...block.matchAll(/^- \*\*(.+?)\*\*$/gm)].map((m) => m[1]).sort();

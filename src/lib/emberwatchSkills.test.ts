@@ -5,10 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { bundledWorldText } from '@/test/bundledWorldFiles';
 import type { ModifierCopy, World } from '@/types';
-import { inPlayWorldOf } from './inPlayWorld';
 import { silentPrompts } from './scriptPrompts';
 import { playStatWorld } from './statLinks';
-import { buildLens } from './testBench/lens';
+import { buildLens, lensInPlayWorld } from './testBench/lens';
 import { buildSkillBench, sessionAfterUse, startSkillBench, type SkillBenchPick, type SkillBenchSession, type SkillBenchWorld } from './testBench/skillBench';
 import { migrateWorld } from './version';
 
@@ -26,7 +25,7 @@ function play(persona: string | null, traits?: string[]): SkillBenchSession {
     personaId: persona && idOf(persona), locationId: locationId('Emberwatch Keep'),
     ...(traits && { traitIds: traits.map((name) => world.traits.find((trait) => trait.name === name)!.id) }),
   });
-  const session = startSkillBench(inPlayWorldOf(from, lens.persona?.id ?? null), lens, 'seed');
+  const session = startSkillBench(lensInPlayWorld(from, lens), lens, 'seed');
   return { ...session, present: world.entities.map((entity) => entity.id) };
 }
 const held = (session: SkillBenchSession, userId?: string) => buildSkillBench(session, { userId }).skills.map((skill) => skill.name).sort();

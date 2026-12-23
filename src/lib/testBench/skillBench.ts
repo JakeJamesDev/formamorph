@@ -11,13 +11,12 @@ import { statOwnerEntities } from '@/lib/entityStats';
 import { idsAt, positionsIn, sampleBook } from '@/lib/entityPlaces';
 import { idsNamed } from '@/lib/idNames';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
-import { startSample } from '@/lib/inPlayWorld';
 import type { InventorySettleResult } from '@/lib/inventory/settle';
 import { effectEventLine, effectsById, heldEffectRows, type EffectEvent } from '@/lib/modifierSettle';
 import { openingFold, openingPersonaOf, type OpeningFold } from '@/lib/openingState';
 import { inCast } from '@/lib/owners';
 import { allPlaceholders } from '@/lib/placeholderHomes';
-import { playedEntityIds, scoped } from '@/lib/scope';
+import { playedEntityIds } from '@/lib/scope';
 import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import { withCooldown } from '@/lib/skillCooldowns';
 import { skillChance } from '@/lib/skills';
@@ -30,7 +29,7 @@ import { durationLabel } from '@/lib/timedRowMigration';
 import { traitForceScope, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
 import type { PositionBook } from '@/lib/positionEngine';
 import type { Effect, ScriptTiming, Skill, SkillTargetKind } from '@/types';
-import { lensPersonaRef, resolveLensText, type BenchLens, type LensOption } from './lens';
+import { lensPersonaRef, lensSetup, resolveLensText, type BenchLens, type LensOption } from './lens';
 import { lensOpeningPicks } from './opening';
 import { runBenchScripts, type BenchGame, type BenchScriptHost, type BenchScriptRun, type SkillBenchWorld } from './skillBenchScripts';
 
@@ -131,7 +130,8 @@ export function startSkillBench(world: SkillBenchWorld, lens: BenchLens, seed: s
   const entities = world.entities ?? [];
   const locations = world.locations ?? [];
   const cast = entities.filter((entity) => inCast(entity, persona));
-  const sample = startSample({ ...world, entities, locations }, lens.persona?.id ?? null, lens.state.optionValues, scoped(picks.traits, picks.owned));
+  const { setup, picks: setupPicks } = lensSetup(world, lens);
+  const sample = setup.sample(setupPicks);
   const book = sampleBook(cast, { locations, connections: world.connections ?? [] }, lens.location?.id, sample.pick, sample.at);
   return {
     world, lens, seed, uses: [],

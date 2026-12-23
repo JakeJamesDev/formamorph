@@ -3,7 +3,7 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import { blankItem } from '@/lib/items';
 import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import type { Script, ScriptTiming, Skill } from '@/types';
@@ -27,7 +27,7 @@ const world = (one: Partial<Skill>, over: object = {}) => ({
 
 const start = (from: SkillBenchWorld) => {
   const lens = buildLens(from, { personaId: 'wren', locationId: 'quay' });
-  return startSkillBench(inPlayWorldOf(from, lens.persona?.id ?? null), lens, 'seed');
+  return startSkillBench(inPlayWorldAt(from, lens.persona?.id ?? null), lens, 'seed');
 };
 const after = async (from: SkillBenchWorld, pick: SkillBenchPick = {}, times = 1, stopped = () => false) => {
   let session = start(from);

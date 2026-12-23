@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { statBoxLookups } from '@/lib/codeWorldLookup';
 import { samplePlacement } from '@/lib/entityPlaces';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import { oneRoutine } from '@/test/routines';
 import { openingPlacesOf } from '@/lib/openingPlacement';
 import { authoringStateOf, standaloneStateOf } from '@/lib/openingState';
@@ -73,7 +73,7 @@ describe("the Sample Placement's readers", () => {
   });
 
   it('places an entity whose first Start is off at its next one, on the in-play world the bench reads', () => {
-    const played = inPlayWorldOf(cellarFirst, null);
+    const played = inPlayWorldAt(cellarFirst, null);
     const lens = buildLens(cellarFirst, { personaId: null, locationId: harbor.id });
     expect(buildAiContext(played, lens).rosters.find((roster) => roster.scope === 'here')!.entities.map((e) => e.id)).toEqual(['wren']);
     expect(startSkillBench(played, lens, 'seed').present).toEqual(['wren']);
@@ -81,7 +81,7 @@ describe("the Sample Placement's readers", () => {
 
   it('judges the off locations of the AI context under the lens', () => {
     const lens = buildLens(heroCellar, { personaId: 'hero', locationId: harbor.id });
-    const shown = buildAiContext(inPlayWorldOf(heroCellar, 'hero'), lens);
+    const shown = buildAiContext(inPlayWorldAt(heroCellar, 'hero'), lens);
     // The cellar is on for the Hero, so the Hider goes there at night.
     expect(shown.rosters.find((roster) => roster.scope === 'here')?.entities.map((e) => e.id) ?? []).not.toContain('hider');
   });
