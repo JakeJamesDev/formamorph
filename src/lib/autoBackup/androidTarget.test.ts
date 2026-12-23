@@ -12,6 +12,8 @@ const phone = vi.hoisted(() => {
     appends: [] as { key: string; bytes: number }[],
     copies: [] as { from: string; to: string }[],
     failCopy: false,
+    /** The app stops inside the next rename, after the plugin deleted the old file. */
+    crashInRename: false,
   };
   const key = (directory: string | undefined, path: string) => `${directory}/${path}`;
   const missing = () => Promise.reject(new Error('File does not exist'));
@@ -56,6 +58,8 @@ const phone = vi.hoisted(() => {
     rename: ({ from, to, directory }: { from: string; to: string; directory: string }) => {
       const data = files.get(key(directory, from));
       if (data === undefined) return missing();
+      files.delete(key(directory, to));
+      if (state.crashInRename) return Promise.reject(new Error('Stopped'));
       files.delete(key(directory, from));
       files.set(key(directory, to), data);
       return Promise.resolve();
@@ -108,6 +112,7 @@ const keys = () => [...phone.state.files.keys()].sort();
 let target: BackupTarget;
 beforeEach(() => {
   phone.state.files.clear();
+  phone.state.crashInRename = false;
   phone.state.appends.length = 0;
   phone.state.copies.length = 0;
   phone.state.sdkInt = 34;
@@ -227,6 +232,37 @@ describe('the Android backup target', () => {
     await target.clearTemps();
     expect(await target.marks()).toEqual(marks);
     expect((await target.list()).map((file) => file.name)).toEqual([NAME]);
+  });
+
+  it('keeps whole marks when the app stops at any step of a write, and stores the next ones', async () => {
+    const before = { held: NAME, partials: [], releaseDue: false };
+    const after = { held: NAME, partials: [NEWER], releaseDue: true };
+    await target.setMarks(before);
+    const { writeFile } = phone.plugin;
+    const halfWrite = vi.spyOn(phone.plugin, 'writeFile').mockImplementation(async (args) => {
+      await writeFile({ ...args, data: args.data.slice(0, 9) });
+      throw new Error('Stopped');
+    });
+    await expect(target.setMarks(after)).rejects.toThrow('Stopped');
+    expect(await androidTarget().marks()).toEqual(before);
+    halfWrite.mockRestore();
+
+    phone.state.crashInRename = true;
+    await expect(target.setMarks(after)).rejects.toThrow('Stopped');
+    expect(await androidTarget().marks()).toEqual(after);
+    phone.state.crashInRename = false;
+
+    // The temp file is the only copy now, so a write that stops halfway must not go over it.
+    const again = vi.spyOn(phone.plugin, 'writeFile').mockImplementation(async (args) => {
+      await writeFile({ ...args, data: args.data.slice(0, 9) });
+      throw new Error('Stopped');
+    });
+    await expect(target.setMarks(before)).rejects.toThrow('Stopped');
+    expect(await androidTarget().marks()).toEqual(after);
+    again.mockRestore();
+    await target.setMarks(before);
+    expect(await androidTarget().marks()).toEqual(before);
+    expect(keys().filter((key) => key.includes('backup-marks'))).toHaveLength(1);
   });
 
   it('reads damaged marks as none', async () => {

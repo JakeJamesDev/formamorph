@@ -300,7 +300,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
 
   // Backup state
   const side = devSide ?? LIBRARY;
-  const [listing, setListing] = useState<BackupListing | null>(null);
+  const [listing, setListing] = useState<BackupListing | 'failed' | null>(null);
   /** Items the saved file lacks: the ones the list could not show, and the selected ones that failed. */
   const [leftOut, setLeftOut] = useState(0);
   const [exportSel, setExportSel] = useState<SelState>(emptySel);
@@ -348,7 +348,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
         for (const c of BACKUP_CATEGORIES) sel[c] = new Set(found.items[c].filter((i) => !i.blocked).map((i) => i.id));
         setExportSel(sel);
       })
-      .catch(() => live && setListing({ items: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] }, unreadable: 0 }));
+      .catch(() => live && setListing('failed'));
     return () => {
       live = false;
     };
@@ -368,10 +368,11 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   ) => (c: BackupCategory, on: boolean) =>
     setter((prev) => ({ ...prev, [c]: on ? new Set(groupsFor().find((g) => g.category === c)?.rows.filter((r) => !r.blocked).map((r) => r.id)) : new Set() }));
 
-  const exportGroups: Group[] = listing
-    ? BACKUP_CATEGORIES.filter((c) => listing.items[c].length > 0).map((c) => ({ category: c, rows: listing.items[c] }))
+  const listed = listing === 'failed' ? null : listing;
+  const exportGroups: Group[] = listed
+    ? BACKUP_CATEGORIES.filter((c) => listed.items[c].length > 0).map((c) => ({ category: c, rows: listed.items[c] }))
     : [];
-  const unreadable = listing?.unreadable ?? 0;
+  const unreadable = listed?.unreadable ?? 0;
   const exportCount = BACKUP_CATEGORIES.reduce((n, c) => n + exportSel[c].size, 0);
 
   const restoreGroups: Group[] = (plans ?? [])
@@ -514,6 +515,8 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
           {step === 'backup-what' &&
             (listing === null ? (
               <Meta as="p">{t(($) => $.game.backupRestore.checking)}</Meta>
+            ) : listing === 'failed' ? (
+              <FieldError role="status">{t(($) => $.game.backupRestore.libraryFailed)}</FieldError>
             ) : exportGroups.length === 0 ? (
               unreadable > 0
                 ? <FieldError role="status">{t(($) => $.game.backupRestore.unreadable, { count: unreadable })}</FieldError>

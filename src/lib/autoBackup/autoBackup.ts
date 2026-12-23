@@ -13,6 +13,9 @@ const QUIET_MS = 10 * 60 * 1000;
 const MAX_WAIT_MS = 60 * 60 * 1000;
 /** At most one backup per this span, a failed attempt included. */
 const MIN_GAP_MS = 60 * 60 * 1000;
+/** A failed startup check is tried again after this long. Each failure doubles the wait, up to an hour. */
+const FIRST_RETRY_MS = 60 * 1000;
+const MAX_RETRY_MS = 60 * 60 * 1000;
 
 export interface BackupFailure {
   at: number;
@@ -64,6 +67,14 @@ export interface RestoreList {
   folder: string | null;
 }
 
+/** What the marks file still lacks, kept outside the backup folder so it outlives the launch. */
+export interface UnstoredMarks {
+  /** Partial backups whose mark is not in the marks file. */
+  partials: string[];
+  /** The backups started since a loss that has no stored hold yet. Null when no loss waits for one. */
+  sinceLoss: string[] | null;
+}
+
 export interface AutoBackupPorts {
   target: BackupTarget;
   /**
@@ -80,6 +91,8 @@ export interface AutoBackupPorts {
   now: () => number;
   /** Keeps the last failure across launches, so a restart does not start a new streak. */
   failures: { read: () => BackupFailure | null; write: (failure: BackupFailure | null) => void };
+  /** Keeps what the marks file could not take. Null is nothing. */
+  unstored: { read: () => UnstoredMarks | null; write: (unstored: UnstoredMarks | null) => void };
   /** Hears the first failure of each streak. */
   onFirstFailure: (error: unknown) => void;
   /** The timer for a scheduled backup. Tests drive it with the clock. */
@@ -115,19 +128,21 @@ const heldIn = (marks: BackupMarks, own: readonly BackupFile[]): string | null =
 /**
  * What to hold when the newest of `candidates` (oldest first) is the backup worth keeping. A partial backup takes
  * the hold only where no full one exists, or the last full backup would rotate out behind a run of partial ones.
+ * A backup dated after `now` is from a clock since put right, so it comes after every other one of its kind.
  */
-function nextHold(candidates: readonly BackupFile[], marks: BackupMarks, own: readonly BackupFile[]): string | null {
+function nextHold(candidates: readonly BackupFile[], marks: BackupMarks, own: readonly BackupFile[], now: number): string | null {
   const isFull = (name: string) => !marks.partials.includes(name);
+  const newestOf = (files: readonly BackupFile[]) => (newestBy(files, now) ?? files.at(-1))?.name;
   const held = heldIn(marks, own);
-  const newest = candidates.at(-1)?.name;
+  const newest = newestOf(candidates);
   if (!newest) return held;
   if (held && isFull(held) && !isFull(newest)) return held;
-  return candidates.filter((file) => isFull(file.name)).at(-1)?.name ?? held ?? newest;
+  return newestOf(candidates.filter((file) => isFull(file.name))) ?? held ?? newest;
 }
 
 export type AutoBackup = ReturnType<typeof createAutoBackup>;
 
-export function createAutoBackup({ target, build, probe, now, failures, onFirstFailure, timers }: AutoBackupPorts) {
+export function createAutoBackup({ target, build, probe, now, failures, unstored, onFirstFailure, timers }: AutoBackupPorts) {
   const timer = timers ?? { set: (run: () => void, ms: number) => setTimeout(run, ms), clear: (handle: unknown) => { clearTimeout(handle as ReturnType<typeof setTimeout>); } };
   let state: AutoBackupState = { folder: null, backups: null, held: null, failure: failures.read(), startChecked: false, offer: null };
   const listeners = new Set<() => void>();
@@ -166,12 +181,28 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   };
   const reported = (pass: () => Promise<void>) => inTurn(pass, report);
 
-  /** The partial backups written in this launch, which stay known when their mark could not be stored. */
-  const partialsHere: string[] = [];
+  const saved = unstored.read();
+  /** The partial backups whose mark is not in the marks file yet. */
+  let unmarked: readonly string[] = saved?.partials ?? [];
+  /**
+   * The backups started since a loss that still needs its hold stored: an empty library, or the partial backup listed
+   * first. A late hold passes them over. Null when no hold is owed.
+   */
+  let sinceLoss: readonly string[] | null = saved?.sinceLoss ?? null;
+  const setUnstored = (next: { unmarked?: readonly string[]; sinceLoss?: readonly string[] | null }) => {
+    if (next.unmarked) unmarked = next.unmarked;
+    if (next.sinceLoss !== undefined) sinceLoss = next.sinceLoss;
+    unstored.write(unmarked.length || sinceLoss ? { partials: [...unmarked], sinceLoss: sinceLoss && [...sinceLoss] } : null);
+  };
+
   const readMarks = async (): Promise<BackupMarks> => {
     const marks = await target.marks();
-    const unstored = partialsHere.filter((name) => !marks.partials.includes(name));
-    return unstored.length ? { ...marks, partials: [...marks.partials, ...unstored] } : marks;
+    const missing = unmarked.filter((name) => !marks.partials.includes(name));
+    return missing.length ? { ...marks, partials: [...marks.partials, ...missing] } : marks;
+  };
+  const storeMarks = async (marks: BackupMarks) => {
+    await target.setMarks(marks);
+    if (unmarked.length) setUnstored({ unmarked: unmarked.filter((name) => !marks.partials.includes(name)) });
   };
 
   /** Read this install's backups, oldest first, and its marks. */
@@ -179,25 +210,22 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     const { folder, installId, kind } = await target.info();
     set({ folder, kind });
     const backups = ownBackups(await target.list(), installId);
+    // An empty listing may be a folder that is missing for a moment, so it forgets nothing.
+    if (backups.length && unmarked.length) setUnstored({ unmarked: unmarked.filter((name) => backups.some((file) => file.name === name)) });
     const marks = await readMarks();
+    if (unmarked.length) await storeMarks(marks).catch(() => {});
     set({ backups, held: heldIn(marks, backups) });
     return { installId, backups, marks };
   };
 
-  /**
-   * What this launch still has to do before it may delete a backup: read the library (`look`), or store the hold
-   * a library with nothing to write needs (`hold`). Null once settled.
-   */
-  let owed: 'look' | 'hold' | null = 'look';
-  /** The backups started since the last loss: an empty library, or the partial backup listed first. A late hold passes them over. */
-  let sinceLoss: string[] = [];
-  const sawLoss = () => {
-    owed = 'hold';
-    sinceLoss = [];
-  };
+  /** Whether this launch has read the library. */
+  let looked = false;
+  const sawLoss = () => { setUnstored({ sinceLoss: [] }); };
 
-  // Read through a function: the narrowing of `owed` does not see what an awaited step settles.
-  const isOwed = () => owed !== null;
+  // Read through a function: narrowing does not see what an awaited step settles.
+  const holdOwed = () => sinceLoss !== null;
+  /** The startup check is not settled, so no backup may be deleted. */
+  const isOwed = () => !looked || holdOwed();
   /** Why the last try at the check failed. */
   let checkError: unknown = null;
 
@@ -214,6 +242,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   let lastAttempt = Number.NEGATIVE_INFINITY;
   let startSettled = false;
   let pending: unknown = null;
+  /** When the failed startup check is tried again. */
+  let retryAt = Number.POSITIVE_INFINITY;
+  let retryWait = FIRST_RETRY_MS;
 
   // Read through a function: the narrowing of `unsaved` does not see a write that lands during the build.
   const writtenSince = (): Unsaved | null => unsaved;
@@ -222,15 +253,19 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   const capEnd = () => Math.max(lastAttempt, state.failure?.at ?? Number.NEGATIVE_INFINITY, newestOwnTime()) + MIN_GAP_MS;
   const quietEnd = (span: Unsaved) => Math.min(span.last + QUIET_MS, span.first + MAX_WAIT_MS);
 
-  /** Arm the one timer for the next scheduled backup. The startup pass goes first, so nothing runs before it ends. */
+  /** Arm the one timer for the next scheduled backup or the retry of the startup check. The startup pass goes first, so nothing runs before it ends. */
   const schedule = () => {
     if (pending !== null) timer.clear(pending);
     pending = null;
-    if (!unsaved || kept <= 0 || !startSettled) return;
-    const due = Math.max(quietEnd(unsaved), capEnd());
+    if (!startSettled) return;
+    const backupDue = unsaved && kept > 0 ? Math.max(quietEnd(unsaved), capEnd()) : Number.POSITIVE_INFINITY;
+    const due = Math.min(backupDue, retryAt);
+    if (due === Number.POSITIVE_INFINITY) return;
     pending = timer.set(() => {
       pending = null;
-      void reported(scheduledPass);
+      // The failure is already reported, so a retry that fails is silent.
+      if (now() >= retryAt) void inTurn(retryCheck, () => {});
+      else void reported(scheduledPass);
     }, Math.max(0, due - now()));
   };
 
@@ -254,17 +289,17 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   const keepMarks = async (marks: BackupMarks, change: Partial<BackupMarks>) => {
     const next = { ...marks, ...change };
     if (next.held === marks.held && next.partials === marks.partials && next.releaseDue === marks.releaseDue) return;
-    await target.setMarks(next);
+    await storeMarks(next);
     set({ held: next.held });
   };
 
   const holdFromBeforeLoss = (marks: BackupMarks, own: readonly BackupFile[]) =>
-    nextHold(own.filter((file) => !sinceLoss.includes(file.name)), marks, own);
+    nextHold(own.filter((file) => !sinceLoss?.includes(file.name)), marks, own, now());
 
   const look = async () => {
     const found = await probe();
+    looked = true;
     if (!found.hasContent) sawLoss();
-    else if (owed === 'look') owed = null;
     return found;
   };
   /** A library with nothing to write holds the newest backup, so the backups left cannot rotate out. */
@@ -274,7 +309,26 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     if (!backups.length) return;
     // A new loss: a restore from before it no longer ends the hold.
     await keepMarks(marks, { held: holdFromBeforeLoss(marks, backups), releaseDue: false });
-    owed = null;
+    setUnstored({ sinceLoss: null });
+  };
+  const settleCheck = async () => {
+    if (!looked) await look();
+    if (holdOwed()) await storeHold();
+  };
+
+  const retryLater = () => {
+    retryAt = now() + retryWait;
+    retryWait = Math.min(retryWait * 2, MAX_RETRY_MS);
+  };
+  const retryCheck = async () => {
+    retryAt = Number.POSITIVE_INFINITY;
+    try {
+      if (isOwed()) await settleCheck();
+    } catch {
+      retryLater();
+    } finally {
+      schedule();
+    }
   };
 
   /**
@@ -284,8 +338,7 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
   const afterCheck = async (pass: () => Promise<void>) => {
     checkError = null;
     try {
-      if (owed === 'look') await look();
-      if (isOwed()) await storeHold();
+      await settleCheck();
     } catch (error) {
       checkError = error;
     }
@@ -308,18 +361,23 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     }
     const { hasContent, skipped, wiped } = looked.found;
     set({ startChecked: true, offer: wiped ? newestFirst(await target.list())[0] ?? null : null });
-    if (isOwed()) await storeHold();
+    if (holdOwed()) await storeHold();
     else await readOwn();
     // A library of only unreadable rows is damaged, not empty.
     if (!hasContent && skipped > 0) throw new SkippedRows(skipped);
     return hasContent;
   };
 
+  const firstCheck = () => startCheck().catch((error: unknown) => {
+    if (isOwed()) retryLater();
+    throw error;
+  });
+
   const backUp = async (installId: string, keep: number) => {
     const at = now();
     const name = backupName(installId, at);
     lastAttempt = at;
-    sinceLoss.push(name);
+    if (sinceLoss) setUnstored({ sinceLoss: [...sinceLoss, name] });
     // Only changes raised before the build starts are covered; a later write keeps its own first-write time.
     const covered = unsaved;
     unsaved = null;
@@ -336,10 +394,10 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
           skipped = result.skipped;
           if (result.stoppedAt !== undefined) leaveOut.push(result.stoppedAt);
           if (result.wrote && skipped > 0) {
-            partialsHere.push(name);
+            if (!unmarked.includes(name)) setUnstored({ unmarked: [...unmarked, name] });
             // Stored before the file gets its name, so a crash can't leave a partial backup that reads as full.
             // The hold is stored after the write, and a failure is reported there.
-            await readMarks().then((marks) => target.setMarks(marks)).catch(() => {});
+            await readMarks().then(storeMarks).catch(() => {});
           }
           return result.wrote;
         });
@@ -358,9 +416,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     let held = heldIn(marks, backups);
     if (skipped > 0) {
       // A hold stored late ends where one stored on time would: this backup moves it to the newest earlier one.
-      sinceLoss = [name];
+      if (sinceLoss) setUnstored({ sinceLoss: [name] });
       // The newest earlier backup is the last one that may hold what this one left out.
-      held = nextHold(backups.filter((file) => file.name !== name), marks, backups);
+      held = nextHold(backups.filter((file) => file.name !== name), marks, backups, at);
       await keepMarks(marks, { held, partials: marks.partials.filter((partial) => backups.some((file) => file.name === partial)) });
     } else if (marks.releaseDue && !isOwed()) {
       held = null;
@@ -375,6 +433,10 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     if (state.failure && checkError === null) setFailure(null);
   };
 
+  /** The newest backup when it is partial. If the clock ran ahead, either of two may be the last one written. */
+  const newestPartials = (own: readonly BackupFile[], marks: BackupMarks) =>
+    [...new Set([own.at(-1), newestBy(own, now())])].filter((file) => file !== undefined && marks.partials.includes(file.name));
+
   const backUpIfDue = async (keep: number) => {
     const { installId, backups } = await readOwn();
     const newest = newestBy(backups, now());
@@ -388,9 +450,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
     start: (keep: number): Promise<void> => {
       if (!started) kept = keep;
       return started ??= (keep > 0
-        ? reported(async () => { if (await startCheck()) await backUpIfDue(keep); })
+        ? reported(async () => { if (await firstCheck()) await backUpIfDue(keep); })
         // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
-        : inTurn(async () => { await startCheck(); }, () => {})
+        : inTurn(async () => { await firstCheck(); }, () => {})
       ).then(() => {
         startSettled = true;
         // A check that failed offers nothing, and must not hold up the launch.
@@ -434,12 +496,11 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
       reloading = true;
       try {
         const { backups, marks } = await readOwn();
-        // Either may be the last one written, if the clock ran ahead.
-        const newest = [backups.at(-1), newestBy(backups, now())];
-        const damaged = newest.some((file) => file && marks.partials.includes(file.name));
+        const damaged = newestPartials(backups, marks).length > 0;
         // A hold still owed from the startup check is stored now, or the release would find nothing to keep.
-        const held = owed === 'hold' ? holdFromBeforeLoss(marks, backups) : marks.held;
+        const held = holdOwed() ? holdFromBeforeLoss(marks, backups) : marks.held;
         await keepMarks(marks, damaged ? { held, releaseDue: true } : { held: null, releaseDue: false });
+        if (holdOwed()) setUnstored({ sinceLoss: null });
       } catch (error) {
         report(error);
       }
@@ -461,8 +522,9 @@ export function createAutoBackup({ target, build, probe, now, failures, onFirstF
           const { backups, marks } = await readOwn();
           let held = heldIn(marks, backups);
           // A partial backup whose hold was never stored must not outlive the last full one.
-          if (!held && marks.partials.includes(backups.at(-1)?.name ?? '')) {
-            held = nextHold(backups.slice(0, -1), marks, backups);
+          const partial = newestPartials(backups, marks);
+          if (!held && partial.length) {
+            held = nextHold(backups.filter((file) => !partial.includes(file)), marks, backups, now());
             await keepMarks(marks, { held });
           }
           await removeAll(backupsToDelete(backups, keep, undefined, held));

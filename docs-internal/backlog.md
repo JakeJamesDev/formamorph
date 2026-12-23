@@ -15,11 +15,6 @@ One line per gap:
 ### Fix next: lost progress, wrong results or privacy
 
 - 2026-12-23 · skills · spec, Turn Pipeline (stat re-roll) · After a persona switch, a stat re-roll replays the turn's story uses on the new persona, which pays the cost and takes the cooldown. After Use item effects resolve the player the same way (`src/lib/inventory/settle.ts`), so fix both together.
-- 2026-12-20 · auto-backup · ticket 09 · Android writes the marks file in place, so a crash during the write can lose the hold and the list of partial backups; desktop uses a temp file and a rename.
-- 2026-12-20 · auto-backup · ticket 09 · If a partial backup's mark can't be stored and the app closes, the next launch reads that backup as full.
-- 2026-12-20 · auto-backup · ticket 09 · A full backup dated in the future by a wrong clock can take the hold before the newest real one.
-- 2026-12-20 · auto-backup · ticket 10 · A failed startup check can be tried again up to 60 minutes later, and closing the app before then leaves no hold.
-- 2026-12-20 · auto-backup · ticket 12 · A whole store that fails to list still shows "Nothing to back up yet" in a manual backup.
 - 2026-12-16 · stat-pick · Q5 (fails open) · When an endpoint takes the pick's schema but refuses the stat schema and the pick names only entity stats, the narrowed stat request carries no text fallback, so that turn's stat pass is lost.
 - 2026-12-16 · running-turn · R10 · A thrown derivation failure ends the Running Turn as dropped, not discarded, so stats the before box moved stay; the same as before the record.
 - 2026-12-22 · opening-setup · an item from a location goes back there on a page-one regenerate · When an in-between persona picks up an item that the start also gives another persona, a page-one regenerate can move one unit to the wrong persona. The count stays right, and the state cannot tell the units apart.

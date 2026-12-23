@@ -47,6 +47,7 @@ function launch(names: string[]) {
     probe: probeAutoBackup,
     now: () => clock.now,
     failures: { read: () => failure, write: (next) => { failure = next; } },
+    unstored: { read: () => null, write: () => {} },
     onFirstFailure: toast,
   });
   return { folder, autoBackup, toast, stamps, writtenNames: () => write.mock.calls.map(([name]) => name) };

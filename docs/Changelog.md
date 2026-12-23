@@ -71,6 +71,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
   - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
   - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
+  - **Auto backups now keep your last good backup in more cases.** They try a failed startup check again after a minute, remember it if you close the app, and pass over a backup with a future date.
+  - **Backup & Restore now says when the app can't read your library.** Before, it showed “Nothing to back up yet”.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
 - **⚙️ Backend**

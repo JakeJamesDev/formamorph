@@ -40,6 +40,7 @@ vi.mock('@/lib/autoBackup/appAutoBackup', async (original) => {
     probe: probeAutoBackup,
     now: Date.now,
     failures: { read: () => null, write: () => {} },
+    unstored: { read: () => null, write: () => {} },
     onFirstFailure: () => {},
   });
   const get = () => (folder.current ??= make()) as ReturnType<typeof make>;

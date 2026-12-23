@@ -124,14 +124,20 @@ export function androidTarget(): BackupTarget {
     },
     marks: async () => {
       const { directory, path } = await marksPath();
-      if (!await exists(path, directory)) return parseMarks('');
-      const { data } = await Filesystem.readFile({ path, directory, encoding: Encoding.UTF8 });
+      // The plugin's rename deletes the old file first, so a crash there leaves the whole marks in the temp file only.
+      const at = await exists(path, directory) ? path : `${path}${TEMP_SUFFIX}`;
+      if (at !== path && !await exists(at, directory)) return parseMarks('');
+      const { data } = await Filesystem.readFile({ path: at, directory, encoding: Encoding.UTF8 });
       return parseMarks(typeof data === 'string' ? data : '');
     },
     setMarks: async (marks) => {
       const { directory, path } = await marksPath();
       const data = JSON.stringify(cleanMarks(marks));
-      await Filesystem.writeFile({ path, directory, data, encoding: Encoding.UTF8, recursive: true });
+      const temp = `${path}${TEMP_SUFFIX}`;
+      // With no marks file, the temp file may be the only copy. It gets its name before a new write goes over it.
+      if (!await exists(path, directory) && await exists(temp, directory)) await Filesystem.rename({ from: temp, to: path, directory });
+      await Filesystem.writeFile({ path: temp, directory, data, encoding: Encoding.UTF8, recursive: true });
+      await Filesystem.rename({ from: temp, to: path, directory });
     },
     list: async () => {
       const { directory, folder } = await place();

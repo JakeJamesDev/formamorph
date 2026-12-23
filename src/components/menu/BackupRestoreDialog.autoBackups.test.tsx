@@ -146,6 +146,7 @@ describe('the held backup', () => {
       probe: async () => ({ hasContent: true, skipped: 0, wiped: false }),
       now: () => NEW.time,
       failures: { read: () => null, write: () => {} },
+      unstored: { read: () => null, write: () => {} },
       onFirstFailure: () => {},
     });
     open({ kind: 'restoreList' });

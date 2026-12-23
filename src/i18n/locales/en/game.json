@@ -2434,6 +2434,7 @@
     "folderHint": "Auto backups are in {{folder}}. If one isn't in the list, select <strong>Choose a File</strong> and pick it from that folder.",
     "checking": "Checking your library…",
     "nothingToBackUp": "Nothing to back up yet",
+    "libraryFailed": "The app can't read your library. Restart the app and try again.",
     "selectBackup": "Select what to back up",
     "unreadable_one": "The app can't read {{count, number}} item in your library. The backup leaves it out.",
     "unreadable_other": "The app can't read {{count, number}} items in your library. The backup leaves them out.",

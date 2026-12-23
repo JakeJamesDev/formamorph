@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { backupName } from '../../../electron/backupName.cjs';
 import { fakeBackupFolder } from '@/test/fakeBackupFolder';
-import { createAutoBackup, type BackupFailure } from './autoBackup';
+import { createAutoBackup, type BackupFailure, type UnstoredMarks } from './autoBackup';
 
 const OWN = 'aaaaaaaaaaaa';
 const MIN = 60 * 1000;
@@ -13,9 +13,8 @@ const [older, newest] = [nameAt(-36), nameAt(-12)];
 const denied = new Error('EPERM: operation not permitted, scandir');
 
 /** One launch over a folder, with a library the test fills or breaks and a clock that fires the backup timer. */
-function launch(folder: ReturnType<typeof fakeBackupFolder>, library: { content: boolean; skipped?: number; broken?: Error }) {
+function launch(folder: ReturnType<typeof fakeBackupFolder>, library: { content: boolean; skipped?: number; broken?: Error }, store: { failure: BackupFailure | null; unstored?: UnstoredMarks | null } = { failure: null }) {
   const clock = { now: NOW };
-  const store: { failure: BackupFailure | null } = { failure: null };
   const toast = vi.fn();
   let timer: { due: number; run: () => void } | null = null;
   const autoBackup = createAutoBackup({
@@ -27,6 +26,7 @@ function launch(folder: ReturnType<typeof fakeBackupFolder>, library: { content:
     },
     now: () => clock.now,
     failures: { read: () => store.failure, write: (failure) => { store.failure = failure; } },
+    unstored: { read: () => store.unstored ?? null, write: (unstored) => { store.unstored = unstored; } },
     onFirstFailure: toast,
     timers: {
       set: (run, ms) => (timer = { due: clock.now + ms, run }),
@@ -37,7 +37,12 @@ function launch(folder: ReturnType<typeof fakeBackupFolder>, library: { content:
   const play = async (keep: number) => {
     const before = folder.names();
     autoBackup.libraryWritten(keep);
-    const until = clock.now + 2 * HOUR;
+    await pass(2 * HOUR);
+    return folder.names().find((name) => !before.includes(name));
+  };
+  /** Time goes by, and the timers in it fire. */
+  const pass = async (ms: number) => {
+    const until = clock.now + ms;
     while (timer && timer.due <= until) {
       const { due, run } = timer as { due: number; run: () => void };
       timer = null;
@@ -46,9 +51,8 @@ function launch(folder: ReturnType<typeof fakeBackupFolder>, library: { content:
       await autoBackup.undisturbed(async () => {});
     }
     clock.now = until;
-    return folder.names().find((name) => !before.includes(name));
   };
-  return { autoBackup, toast, store, play };
+  return { autoBackup, toast, store, play, pass };
 }
 
 describe('a startup check that failed', () => {
@@ -95,22 +99,27 @@ describe('a startup check that failed', () => {
     const folder = fakeBackupFolder([older, newest]);
     Object.assign(folder.marks, { held: older, partials: [newest], releaseDue: true });
     const library = { content: false };
-    const { autoBackup, play } = launch(folder, library);
+    const { autoBackup, play, pass } = launch(folder, library);
     const { setMarks } = folder.target;
-    // The startup pass and the next pass each fail to store the hold once.
-    let refusals = 2;
+    // The hold cannot be stored until the next backup is written.
+    let refuse = true;
     folder.target.setMarks = async (marks) => {
-      if (refusals > 0) {
-        refusals -= 1;
-        throw denied;
-      }
+      if (refuse) throw denied;
       await setMarks(marks);
+    };
+    const { write } = folder.target;
+    folder.target.write = async (...args) => {
+      const kept = await write(...args);
+      refuse = false;
+      return kept;
     };
     await autoBackup.start(1);
     library.content = true;
-    await play(1);
+    // The backup comes at 60 minutes, and the next retry of the check at 63.
+    autoBackup.libraryWritten(1);
+    await pass(61 * MIN);
     // The marks store works again by the end of that pass, which must not store the release.
-    expect(refusals).toBe(0);
+    expect(refuse).toBe(false);
     expect(folder.marks).toMatchObject({ held: older, releaseDue: true });
     await play(1);
     expect(folder.marks).toMatchObject({ held: older, releaseDue: false });
@@ -212,6 +221,58 @@ describe('a startup check that failed', () => {
     expect(autoBackup.getState().failure).toMatchObject({ skipped: 2 });
   });
 
+  it.each([
+    ['a folder it could not read', (folder: ReturnType<typeof fakeBackupFolder>) => { folder.problem.read = denied; }],
+    ['a hold it could not store', (folder: ReturnType<typeof fakeBackupFolder>) => { folder.problem.marks = denied; }],
+  ])('on %s is tried again in a minute, with no library write and with Off too', async (_label, fail) => {
+    const folder = fakeBackupFolder([older, newest]);
+    const { autoBackup, pass } = launch(folder, { content: false });
+    fail(folder);
+    await autoBackup.start(0);
+    folder.problem = Object.assign(folder.problem, { read: undefined, marks: undefined });
+    await pass(MIN - 1);
+    expect(folder.marks.held).toBeNull();
+    await pass(1);
+    expect(folder.marks.held).toBe(newest);
+  });
+
+  it('waits longer after each retry that fails, reports it once, and stops when one works', async () => {
+    const folder = fakeBackupFolder([older, newest]);
+    const library: { content: boolean; broken?: Error } = { content: true, broken: new Error('Connection lost') };
+    const { autoBackup, toast, pass } = launch(folder, library);
+    let looks = 0;
+    Object.defineProperty(library, 'broken', { get: () => { looks += 1; return failing ? new Error('Connection lost') : undefined; } });
+    let failing = true;
+    await autoBackup.start(2);
+    const afterStart = looks;
+    await pass(15 * MIN);
+    // At 1, 3, 7 and 15 minutes. Each failing look reads the getter twice.
+    expect((looks - afterStart) / 2).toBe(4);
+    failing = false;
+    await pass(16 * MIN);
+    const settled = looks;
+    await pass(24 * HOUR);
+    expect(looks).toBe(settled);
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it('holds the backup from before the wipe in the next launch when the app closed first', async () => {
+    const folder = fakeBackupFolder([older, newest]);
+    const library = { content: false };
+    const first = launch(folder, library);
+    folder.problem.marks = denied;
+    await first.autoBackup.start(2);
+    library.content = true;
+    const made = await first.play(2);
+    expect(made).toBeDefined();
+
+    delete folder.problem.marks;
+    const second = launch(folder, library, first.store);
+    await second.autoBackup.start(2);
+    expect(folder.marks.held).toBe(newest);
+    expect(first.store.unstored).toBeNull();
+  });
+
   it('is tried again when the player turns backups on, however fresh the last backup is', async () => {
     const folder = fakeBackupFolder([older, newest]);
     const library = { content: false };
@@ -247,11 +308,13 @@ describe('a restore before the hold could be stored', () => {
     const folder = fakeBackupFolder([older, newest]);
     folder.marks.partials = partials;
     folder.problem.marks = denied;
-    const { autoBackup } = launch(folder, { content: false });
+    const { autoBackup, store } = launch(folder, { content: false });
     await autoBackup.start(2);
     delete folder.problem.marks;
     await autoBackup.restore(async () => {});
     expect(folder.marks).toMatchObject(marks);
+    // The next launch must not take the hold again.
+    expect(store.unstored).toBeNull();
   });
 });
 

@@ -53,6 +53,7 @@ function launch(names: string[] = [OLD], failedAt: number | null = null, skipped
     probe: async () => ({ hasContent: true, skipped: 0, wiped: false }),
     now: () => clock.now,
     failures: { read: () => (failedAt === null ? null : { at: failedAt, message: 'ENOSPC' }), write: () => {} },
+    unstored: { read: () => null, write: () => {} },
     onFirstFailure: () => {},
     timers: {
       set: (run, ms) => {

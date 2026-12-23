@@ -87,6 +87,21 @@ describe('backing up a library with items the app can’t read', () => {
     await waitFor(() => expect(localStorage.getItem(BACKUP_REMINDER_KEY)).not.toBeNull());
   });
 
+  it('says the library cannot be read, and never that it is empty, when a store fails to list', async () => {
+    await seed({ worlds: ['Harbor Town'] });
+    const failed = vi.spyOn(STORE_TARGETS.worlds, 'open').mockRejectedValue(new Error('Connection lost'));
+    const entities = vi.spyOn(STORE_TARGETS.entities, 'open').mockRejectedValue(new Error('Connection lost'));
+    try {
+      openBackup();
+      expect(await screen.findByText("The app can't read your library. Restart the app and try again.")).toBeInTheDocument();
+      expect(screen.queryByText('Nothing to back up yet')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+    } finally {
+      failed.mockRestore();
+      entities.mockRestore();
+    }
+  });
+
   it('shows the plain success message and no count when everything reads', async () => {
     await seed({ worlds: ['Harbor Town'], saves: ['Turn 8'] });
     openBackup();

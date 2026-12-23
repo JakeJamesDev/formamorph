@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { backupName } from '../../../electron/backupName.cjs';
 import { fakeBackupFolder as fakeFolder } from '@/test/fakeBackupFolder';
-import { DeleteFailure, createAutoBackup, type BackupFailure } from './autoBackup';
+import { DeleteFailure, createAutoBackup, type BackupFailure, type UnstoredMarks } from './autoBackup';
 
 const OWN = 'aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbbbbbb';
@@ -17,7 +17,7 @@ function launch(folder: ReturnType<typeof fakeFolder>, {
   hasData = true,
   skipped = 0,
   probe = async () => ({ hasContent: hasData, skipped: hasData ? 0 : skipped, wiped: !hasData }),
-  store = { failure: null as BackupFailure | null },
+  store = { failure: null } as { failure: BackupFailure | null; unstored?: UnstoredMarks | null },
   clock = { now: NOW },
 } = {}) {
   const toast = vi.fn();
@@ -27,6 +27,7 @@ function launch(folder: ReturnType<typeof fakeFolder>, {
     probe,
     now: () => clock.now,
     failures: { read: () => store.failure, write: (failure) => { store.failure = failure; } },
+    unstored: { read: () => store.unstored ?? null, write: (unstored) => { store.unstored = unstored; } },
     onFirstFailure: toast,
   });
   return { autoBackup, toast, store, clock };
@@ -204,6 +205,20 @@ describe('the hold', () => {
     const { autoBackup } = launch(folder, { hasData: false, probe: async () => ({ hasContent: true, skipped: 0, wiped: false }) });
     await autoBackup.start(2);
     expect(folder.marks.held).toBe(daysAgo(2));
+  });
+
+  it('takes the newest backup over one that a fast clock dated in the future', async () => {
+    const folder = fakeFolder([a, c, daysAgo(-30)]);
+    await launch(folder, { hasData: false }).autoBackup.start(2);
+    expect(folder.marks.held).toBe(c);
+  });
+
+  it('takes a full backup dated in the future over a partial one', async () => {
+    const ahead = daysAgo(-30);
+    const folder = fakeFolder([a, ahead]);
+    folder.marks.partials = [a];
+    await launch(folder, { hasData: false }).autoBackup.start(2);
+    expect(folder.marks.held).toBe(ahead);
   });
 
   it('holds nothing when this install has no backup', async () => {
@@ -394,6 +409,32 @@ describe('a backup that skipped unreadable rows', () => {
     await autoBackup.settingsClosed(2, 1);
     expect(folder.names()).toEqual([full, written]);
     expect(folder.marks.held).toBe(full);
+  });
+
+  it('is known as partial in the next launch when its mark could not be stored, until the marks file has it', async () => {
+    const full = daysAgo(5);
+    const folder = fakeFolder([full]);
+    folder.problem.marks = new Error('EPERM');
+    const { store } = launch(folder);
+    await launch(folder, { skipped: 1, store }).autoBackup.start(1);
+    expect(folder.marks.partials).toEqual([]);
+
+    delete folder.problem.marks;
+    await launch(folder, { hasData: false, store }).autoBackup.start(1);
+    expect(folder.marks).toMatchObject({ held: full, partials: [written] });
+    expect(store.unstored).toBeNull();
+  });
+
+  it('gets its mark into the marks file at the next launch, even when no backup is due', async () => {
+    const folder = fakeFolder([]);
+    folder.problem.marks = new Error('EPERM');
+    const { store } = launch(folder);
+    await launch(folder, { skipped: 1, store }).autoBackup.start(1);
+    delete folder.problem.marks;
+    await launch(folder, { store }).autoBackup.start(1);
+    expect(folder.names()).toEqual([written]);
+    expect(folder.marks.partials).toEqual([written]);
+    expect(store.unstored).toBeNull();
   });
 
   it('is known as partial after a launch that ended before the hold was stored', async () => {

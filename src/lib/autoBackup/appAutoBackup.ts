@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
 import { probeAutoBackupInWorker, writeAutoBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toastError } from '@/lib/linkToast';
-import { DeleteFailure, SkippedRows, createAutoBackup, type AutoBackup, type AutoBackupState, type BackupFailure } from './autoBackup';
+import { DeleteFailure, SkippedRows, createAutoBackup, type AutoBackup, type AutoBackupState, type BackupFailure, type UnstoredMarks } from './autoBackup';
 import type { BackupBridge } from '@/lib/imageGen/desktop';
 import { androidTarget } from './androidTarget';
 import { desktopTarget } from './desktopTarget';
@@ -36,6 +36,31 @@ function writeFailure(failure: BackupFailure | null): void {
     else localStorage.removeItem(FAILURE_KEY);
   } catch {
     // Full browser storage costs one more toast after a restart.
+  }
+}
+
+const UNSTORED_KEY = 'FORMAMORPH_autoBackupUnstored';
+
+const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((name) => typeof name === 'string');
+
+function readUnstored(): UnstoredMarks | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(UNSTORED_KEY) ?? 'null') as Partial<UnstoredMarks> | null;
+    return stored && {
+      partials: isNames(stored.partials) ? stored.partials : [],
+      sinceLoss: isNames(stored.sinceLoss) ? stored.sinceLoss : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeUnstored(unstored: UnstoredMarks | null): void {
+  try {
+    if (unstored) localStorage.setItem(UNSTORED_KEY, JSON.stringify(unstored));
+    else localStorage.removeItem(UNSTORED_KEY);
+  } catch {
+    // With no room here either, it is known for this launch only.
   }
 }
 
@@ -82,6 +107,7 @@ export function getAutoBackup(): AutoBackup | null {
         probe: probeAutoBackupInWorker,
         now: Date.now,
         failures: { read: readFailure, write: writeFailure },
+        unstored: { read: readUnstored, write: writeUnstored },
         onFirstFailure: (error) => toastError(error, { headline: failureHeadline(error) }),
       }),
     };
