@@ -22,7 +22,7 @@ Seven places work out what a new game starts with. Each one lists the inputs by 
 - **The Test Bench offers starts that no player can get.** It lists a locked Starting Location and opens on it when picked. The game skips it. *(Run.)*
 - **The Test Bench hides a start that is off, with no reason.** *(Run.)*
 - **The AI Context tab shows gated stats as on.** A stat that needs a starting item or a time of day is on there, also when the Condition fails. The game and the Opening tab turn it off. *(Run.)*
-- **World Doctor reads no starting items, Default Time or Default Weather.** It reports a default trait as off when one of these opens it, and misses one that they close. Its finding for a trait group that starts below its minimum has the same fault. *(Run for items and time, read for weather.)*
+- **World Doctor reads no starting items or Default Time.** It reports a default trait as off when one of these opens it, and misses one that they close. Its finding for a trait group that starts below its minimum has the same fault. *(Run. Ticket 05 showed that it already read Default Weather.)*
 
 The source of the v3.12.0 release has the starting-item, default-trait and start-list faults. The lists keep drifting: a fix of 2026-12-14 added time and weather to one list and missed another.
 
@@ -70,6 +70,7 @@ Q9 to Q11 come from the review of 2026-12-23.
   - The new persona lists the start but a gate closes it: Enter World shows Random and keeps the pick, also when the pick was already closed. The persona's own start does not replace it.
   - The new persona does not list the start at all, because it belonged to the previous persona: the persona's own open start replaces it, else Random. The pick is forgotten, as today.
   - A start that was only preselected gives way to the new persona's own open start. An own start that is closed counts as none. A trait or Option that closes a preselected start shows Random, and the start returns when it opens.
+  - Enter World lists the Starting Location category only when more than one start is open. When a picked start closes and leaves fewer, the category stays, with Random selected. It then stays until the player leaves Enter World, so a click in it or beside it never removes it.
   - A Preset's persona row follows the same rule. Its match and its notice compare the start that the screen shows.
 - **D9.** The Authoring Tour's picked trait stays on, also when its own requirement fails, because the step shows that trait. The other default picks are those that Enter World leaves after a player switches that trait on.
 - **D10.** An editor preview takes its default traits and stats from Setup Gates as well as its cast, under the persona and Option values its caller gives. A caller that passes its own traits, stats or placement keeps them. A code hover card changes only its Present row (D5).
@@ -128,7 +129,7 @@ Q9 to Q11 come from the review of 2026-12-23.
   2. which picks each owner starts with by default;
   3. what the In-Play World is at the start: who is on, where, under which Routine, and which places can be entered;
   4. for each Starting Location, whether it is open, and why not when it is closed.
-- Every world input that a gate can read is a required key, including the ones that may be empty. A caller that leaves one out fails the typecheck. The overview key already works this way.
+- Every world input that a gate can read is a required key, including the ones that may be empty. A caller that leaves one out fails the typecheck. The overview key already works this way. A shared helper may fill an absent list with an empty one, but its source type must still declare every key.
 - The world keeps one shape for all callers. The current differences between callers in the name of the overview and in how the library cast is passed go away.
 - The gates read absent picks as the default picks. The Opening fold still reads absent picks as none. Both are as today.
 - The setup stats move inside the module. Nothing else imports them.

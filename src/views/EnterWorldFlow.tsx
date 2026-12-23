@@ -10,7 +10,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
 import { ownerPins, inPlayOwners, pinBlueprintsOf, playedEntityId } from '@/lib/ownedTraitsInPlay';
-import { cascadeOffInput, startingTraitState, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { cascadeOffInput, startingTraitState, type TraitWorld } from '@/lib/traitRuntime';
 import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
 import { playStatWorld } from '@/lib/statLinks';
 import { startRead } from '@/lib/openings';
@@ -31,7 +31,7 @@ import { buildInitialSelection, finalizeSelection, shouldShowDictionaryChoices }
 import { libraryLines } from '@/lib/librarySources';
 import { followedLibraryId } from '@/lib/publishLinks';
 import {
-  applyPreset, castOwnedTraits, emptyEntryDraft, entryGateInput, entryOpenStartIds, entryTrees, firstEntryDraft, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
+  applyPreset, castOwnedTraits, emptyEntryDraft, entryGateInput, entryOpenStartIds, entryPickContext, entryStartId, entryTrees, firstEntryDraft, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
   withLibraryDefaults, withLocationPick, withPersonaPick, withSettledEntry, type EntryDraft, type EntryTraitWorld, type PresetPlaces,
 } from '@/lib/entryDraft';
 import { presetRowTrait, presetTraitTrees } from '@/lib/presetCheck';
@@ -135,7 +135,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   const [enterAfterIntro, setEnterAfterIntro] = useState<EntryDraft | null>(null);
   const [entryDraft, setEntryDraft] = useState<EntryDraft>(emptyEntryDraft);
   const {
-    traitIds: selectedTraits, ownedTraitIds: ownedTraitPicks, persona: draftPersona, locationId: selectedLocationId,
+    traitIds: selectedTraits, ownedTraitIds: ownedTraitPicks, persona: draftPersona,
   } = entryDraft;
   const [resolvingEntry, setResolvingEntry] = useState(false);
   // A Quick Start reading its persona, until the game starts or the read fails.
@@ -218,6 +218,19 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   const deviceDefault = useMemo(readUserDefaultAvatar, []);
   const ownerAvatarInUse = (ownerId: string | null) =>
     entryAvatarInUse(ownerId, { ...entryInput(draftPersona), libraryCast, deviceDefault });
+  // The authored world, which defaults and open starts read.
+  const rawEntryWorld = useMemo<EntryTraitWorld>(
+    () => ({
+      traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, library: libraryCast, stats: rawStats, statGroups: rawStatGroups,
+      items: worldItems, placements: worldPlacements, slots: worldSlots, bodies: worldBodies, locations: rawLocations,
+      connections: worldConnections, options: worldOptions, worldOverview,
+    }),
+    [rawTraits, rawTraitGroups, worldEntities, libraryCast, rawStats, rawStatGroups, worldItems, worldPlacements, worldSlots, worldBodies, rawLocations, worldConnections, worldOptions, worldOverview],
+  );
+  // The start the screen shows selected and the game gets: a closed pick reads as Random until it opens (Q10).
+  const shownStartId = useMemo(() => entryStartId(rawEntryWorld, entryDraft), [rawEntryWorld, entryDraft]);
+  // A pick that closes must not take the Starting Location category with it: once kept, it stays for the visit (D8).
+  const [startCategory, setStartCategory] = useState({ listed: false, kept: false });
   // The pins the *draft* selection would impose: the traits ticked so far, the starting location picked, and
   // the bands the starting stats fall in once those traits have applied — so these screens resolve the way
   // the game will open, and a pinned name changes the moment its source is picked. Pins mask the roll
@@ -229,8 +242,12 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     const world = { traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities };
     // The persona's linked stat traits apply after the world picks, as the game's seed does.
     const seeded = seedWorldEntityStats({ stats: rawStats, statGroups: rawStatGroups, entities: [...worldEntities, ...libraryCast] });
+    const gate = entryGateInput(rawEntryWorld, {
+      traitIds: selectedTraits, ownedTraitIds: ownedTraitPicks, persona: draftPersona, optionValues: entryDraft.optionValues,
+    });
     const traitWorld: TraitWorld = {
       traits: rawTraits, groups: rawTraitGroups, entities: worldEntities, persona: draftPersona,
+      ...(gate.itemInstances && { items: worldItems, itemInstances: gate.itemInstances }),
       options: worldOptions, ...(entryDraft.optionValues && { optionValues: entryDraft.optionValues }),
       ...startRead(null, worldOverview),
       ...inPlayOwners(world, draftPersona, libraryCast),
@@ -238,7 +255,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     const starting = startingTraitState(rawStats, chosen, traitWorld, ownedTraitPicks, seeded).state;
     // A stat whose Enabled gate fails at the start pins no band, as at the opening.
     const held = playStatWorld({ stats: rawStats, statGroups: rawStatGroups, entities: [...worldEntities, ...libraryCast] });
-    const statGatesOff = offStatsOf(statGateHolders(held.stats, held.entities), traitGateInput(starting, traitWorld));
+    const statGatesOff = offStatsOf(statGateHolders(held.stats, held.entities), gate);
     return ownerPins({
       world,
       persona: draftPersona,
@@ -251,13 +268,13 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
       optionStats: { options: worldOptions, optionValues: entryDraft.optionValues },
       statGatesOff,
     }, {
-      location: rawLocations.find((l) => l.id === selectedLocationId),
+      location: rawLocations.find((l) => l.id === shownStartId),
       stats: starting.stats,
       placeholders,
       rolls,
     });
   }, [
-    selectedTraits, ownedTraitPicks, draftPersona, selectedLocationId, rawTraits, rawTraitGroups, worldEntities,
+    selectedTraits, ownedTraitPicks, draftPersona, shownStartId, rawEntryWorld, worldItems, rawTraits, rawTraitGroups, worldEntities,
     worldPlaceholders, rawStats, rawStatGroups, rawLocations, placeholders, rolls, libraryCast, placeholderGroups, worldOptions,
     entryDraft.optionValues, worldOverview,
   ]);
@@ -267,15 +284,6 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
 
   // The starting selection's gates, and the banner naming what the last change turned off.
   const [traitCascade, setTraitCascade] = useState<TraitCascade | null>(null);
-  // The authored world, which defaults and open starts read.
-  const rawEntryWorld = useMemo<EntryTraitWorld>(
-    () => ({
-      traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, library: libraryCast, stats: rawStats, statGroups: rawStatGroups,
-      items: worldItems, placements: worldPlacements, slots: worldSlots, bodies: worldBodies, locations: rawLocations,
-      connections: worldConnections, options: worldOptions, worldOverview,
-    }),
-    [rawTraits, rawTraitGroups, worldEntities, libraryCast, rawStats, rawStatGroups, worldItems, worldPlacements, worldSlots, worldBodies, rawLocations, worldConnections, worldOptions, worldOverview],
-  );
   // Every owner in the cast, in resolved text: the player, the world's entities, and the library entities.
   const entryWorld = useMemo<EntryTraitWorld>(
     () => ({ ...rawEntryWorld, traits, traitGroups, entities: resolvedWorldEntities }),
@@ -322,7 +330,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
 
   // A persona pick can open or close "playing as" gates, so the traits settle against the new persona.
   const handlePersonaChange = (ref: PersonaRef) => {
-    const next = withPersonaPick(entryDraft, ref, personaPickContext);
+    const next = withPersonaPick(entryDraft, ref, entryPickContext(entryWorld, entryDraft, ref, presetPlaces));
     // A pick the last persona turned off returns once the new one opens its gate again.
     const result = settle(entryGateInput(entryWorld, next), cascadeOffInput(next.cascadeOffTraitIds));
     reviseDraft(() => withSettledEntry(next, result, entryWorld));
@@ -437,10 +445,15 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   }, [openStartIds, entryDraft, locations]);
   // Every location, for the first draft's persona pick.
   const startPlaces: PersonaPickContext = { worldEntities: resolvedWorldEntities, locations };
-  const personaPickContext: PersonaPickContext = {
-    worldEntities: resolvedWorldEntities,
-    locations: startLocations,
-  };
+  const offeredStarts = offeredStartLocations(entryDraft.persona, {
+    worldEntities: resolvedWorldEntities, locations: startLocations,
+  });
+  const startsListed = offeredStarts.length > 1;
+  const pickClosed = entryDraft.locationId !== null && shownStartId === null;
+  const keepStarts = startCategory.kept || (startCategory.listed && !startsListed && pickClosed);
+  if (startsListed !== startCategory.listed || keepStarts !== startCategory.kept) {
+    setStartCategory({ listed: startsListed, kept: keepStarts });
+  }
   // What a Preset's persona and location rows read (Q35, Q36).
   const presetPlaces = useMemo<PresetPlaces>(
     () => ({ worldEntities: resolvedWorldEntities, locations, openLocationIds: openStartIds }),
@@ -529,7 +542,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
       } else {
         entryStarted.current = true;
         onStartGame({
-          traits: draft.traitIds, avatar: null, locationId: draft.locationId, dictionaries: dicts, characters: chars,
+          traits: draft.traitIds, avatar: null, locationId: entryStartId(rawEntryWorld, draft), dictionaries: dicts, characters: chars,
           persona, ownedTraits: castPicks, options: draft.optionValues,
         });
       }
@@ -612,6 +625,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     setLibraryCastData(new Map());
     entryStarted.current = false;
     setEntryDraft(draft);
+    setStartCategory({ listed: false, kept: false });
     setTraitCascade(null);
     beginSession();
     const steps = enterFlowSteps();
@@ -650,9 +664,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
         };
         const characterData = seededCharacterData(null, !!entryVrm(pick.ref, pick.libraryEntity, await readLibraryIds()));
         if (!isMountedRef.current) return;
+        const joined = withLibraryDefaults(draft, cast);
         onStartGame({
-          traits: draft.traitIds, avatar: characterData, locationId: draft.locationId, persona: pick,
-          ownedTraits: castOwnedTraits(withLibraryDefaults(draft, cast), cast),
+          traits: draft.traitIds, avatar: characterData, locationId: entryStartId(cast, joined), persona: pick,
+          ownedTraits: castOwnedTraits(joined, cast),
         });
       },
       (error: unknown) => {
@@ -691,7 +706,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
         entryStarted.current = true;
         setShowCharacterCustomization(false);
         onStartGame({
-          traits: selectedTraits, avatar: customizedData, locationId: selectedLocationId, dictionaries: selectedDictionaries,
+          traits: selectedTraits, avatar: customizedData, locationId: shownStartId, dictionaries: selectedDictionaries,
           characters: selectedCharacters, persona: selectedPersona, ownedTraits: selectedCastPicks, options: entryDraft.optionValues,
         });
       }}
@@ -747,13 +762,14 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
           resolveEntityText={resolveEntityText}
           stats={rawStats}
           statGroups={rawStatGroups}
-          locations={offeredStartLocations(entryDraft.persona, personaPickContext)}
+          locations={offeredStarts}
+          keepLocationCategory={keepStarts}
           items={worldItems}
           allLocations={rawLocations}
           resolveText={resolvePH}
           resolveTraitText={resolveTraitText}
           selectedTraits={entrySelectedTraits}
-          selectedLocationId={selectedLocationId}
+          selectedLocationId={shownStartId}
           worldAuthor={selectedWorld?.author}
           libraryEntities={additionEntities}
           selectedEntityIds={entryDraft.entityIds}
@@ -770,7 +786,11 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
           avatarInUse={ownerAvatarInUse}
           traitCascade={traitCascade}
           onDismissTraitCascade={() => setTraitCascade(null)}
-          onLocationChange={(id) => reviseDraft((draft) => withLocationPick(draft, id))}
+          onLocationChange={(id) => {
+            // Random clicked with nothing stored is no pick: a later persona click still preselects its start.
+            if (id === null && entryDraft.locationId === null) return;
+            reviseDraft((draft) => withLocationPick(draft, id));
+          }}
           onEntityToggle={(id, selected) => updateDraft('entityIds', (current) => {
             const next = new Set(current);
             if (selected) next.add(id); else next.delete(id);

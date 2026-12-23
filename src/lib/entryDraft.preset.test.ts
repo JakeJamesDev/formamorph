@@ -335,6 +335,12 @@ describe('applyPreset persona and location rows', () => {
     expect(setUp('overlay', closed)).toMatchObject({ draft: { locationId: null }, notice: { skipped: [closed[1]] } });
   });
 
+  it('reports Random when the Preset closes the picked start, and keeps the pick (Q10)', () => {
+    const { draft, notice } = setUp('overlay', [opt('lit', false)], { locationId: 'walls', locationChosen: true });
+    expect(notice.locationId).toBeNull();
+    expect(draft.locationId).toBe('walls');
+  });
+
   it('skips a persona or location row it cannot pick, and applies the rest (Q35, Q36)', () => {
     const stale = [persona('npc'), persona('gone'), at('cave'), at('nowhere')];
     const { draft, notice } = setUp('overlay', [...stale, on('pet')]);

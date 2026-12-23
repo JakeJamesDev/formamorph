@@ -1,6 +1,6 @@
 import type { DictionarySelectionItem } from './dictionarySelection';
 import {
-  locationForPersonaPick, offeredStartLocations, samePersonaRef, withoutPersona, type PersonaPickContext,
+  listedStartId, locationForPersonaPick, samePersonaRef, withoutPersona, type PersonaPickContext,
 } from './personaPick';
 import { customPersonaEntity } from './blueprints';
 import { resolveOwners } from './owners';
@@ -87,6 +87,12 @@ export const entryOpenStartIds = (
   world: EntryTraitWorld, draft: DraftPicks,
 ): Set<string> => entrySetup(world, draft.persona, draft.optionValues).openStartIds(scoped(draft.traitIds, draft.ownedTraitIds));
 
+/** The Starting Location the draft shows selected and starts at: the pick while it is listed and open (Q10). */
+export const entryStartId = (world: EntryTraitWorld, draft: DraftPicks & Pick<EntryDraft, 'locationId'>): string | null =>
+  listedStartId(draft.persona, draft.locationId, {
+    worldEntities: world.entities, locations: world.locations, openIds: entryOpenStartIds(world, draft),
+  });
+
 /** The draft with settled picks and cascade-off lists. An owner the settle did not cover keeps both. */
 export function withSettledTraits(draft: EntryDraft, result: Pick<SettleResult, 'active' | 'cascadeOff'>): EntryDraft {
   return {
@@ -151,10 +157,9 @@ export function entryDefaults(
 
 /** What a persona pick reads: the locations open under the new persona and that persona's default picks (Q9). */
 export function entryPickContext(
-  world: EntryTraitWorld, persona: PersonaRef, optionValues: WorldOptionValues | undefined, places: PersonaPickContext,
+  world: EntryTraitWorld, draft: EntryDraft, persona: PersonaRef, places: PresetPlaces,
 ): PersonaPickContext {
-  const open = entryOpenStartIds(world, { persona, optionValues, ...entryDefaults(world, persona, optionValues) });
-  return { worldEntities: places.worldEntities, locations: places.locations.filter((l) => open.has(l.id)) };
+  return startContext({ ...draft, persona, ...entryDefaults(world, persona, draft.optionValues) }, places);
 }
 
 /** The draft Start and Quick Start open on: `persona`'s default picks, then its persona pick. `places` holds
@@ -164,7 +169,9 @@ export function firstEntryDraft(
   additions?: Partial<Pick<EntryDraft, 'entityIds' | 'dictionaryItems'>>,
 ): EntryDraft {
   const draft = { ...emptyEntryDraft(), ...entryDefaults(world, persona), ...additions };
-  return withPersonaPick(draft, persona, entryPickContext(world, persona, undefined, places));
+  return withPersonaPick(draft, persona, entryPickContext(world, draft, persona, {
+    ...places, openLocationIds: (next) => entryOpenStartIds(world, next),
+  }));
 }
 
 /** The library entities in the cast, by library id: the library persona, then the added characters as picked. */
@@ -238,11 +245,13 @@ function personaRowRef(row: PersonaRow, places: PresetPlaces, current: PersonaRe
   return targets.world.some((e) => e.id === row.entityId) ? { source: 'world', entityId: row.entityId } : null;
 }
 
-/** What a persona pick reads under `draft`: the authored entities and the locations open at its start. */
-const pickContext = (draft: EntryDraft, places: PresetPlaces): PersonaPickContext => {
-  const open = places.openLocationIds(draft);
-  return { worldEntities: places.worldEntities, locations: places.locations.filter((l) => open.has(l.id)) };
-};
+/** What the Starting Location step reads under `draft`: the authored entities and the locations open at its start. */
+const startContext = (draft: EntryDraft, places: PresetPlaces): PersonaPickContext =>
+  ({ worldEntities: places.worldEntities, locations: places.locations, openIds: places.openLocationIds(draft) });
+
+/** The start the screen shows for `draft`; without places, the stored pick. */
+const shownStart = (draft: EntryDraft, places: PresetPlaces | undefined): string | null =>
+  (places ? listedStartId(draft.persona, draft.locationId, startContext(draft, places)) : draft.locationId);
 
 type TraitRow = Extract<PresetRow, { kind: 'trait' }>;
 type Picks = Pick<EntryDraft, 'traitIds' | 'ownedTraitIds'>;
@@ -376,7 +385,7 @@ export function applyPreset(
   for (const row of value.rows) {
     if (row.kind !== 'persona') continue;
     const ref = places && personaRowRef(row, places, target.persona);
-    if (ref && places) target = withPersonaPick(target, ref, pickContext(target, places));
+    if (ref && places) target = withPersonaPick(target, ref, entryPickContext(world, target, ref, places));
     else skipped.add(row);
   }
   const trees = entryTrees(world, target.persona);
@@ -412,10 +421,12 @@ export function applyPreset(
   for (const row of laid) if (picksIn(settled, presetRowRef(row).ownerId).includes(row.traitId) !== row.on) skipped.add(row);
   for (const row of value.rows) {
     if (row.kind !== 'location') continue;
-    const offered = places ? offeredStartLocations(settled.persona, pickContext(settled, places)) : [];
-    if (offered.some((l) => l.id === row.locationId)) settled = withLocationPick(settled, row.locationId);
-    else skipped.add(row);
+    if (places && listedStartId(settled.persona, row.locationId, startContext(settled, places)) !== null) {
+      settled = withLocationPick(settled, row.locationId);
+    } else skipped.add(row);
   }
+  const before = shownStart(draft, places);
+  const after = shownStart(settled, places);
   return {
     draft: settled,
     notice: {
@@ -423,7 +434,7 @@ export function applyPreset(
       on: picksAdded(draft, settled, trees),
       off: picksAdded(settled, draft, trees),
       ...(samePersonaRef(draft.persona, settled.persona) ? {} : { persona: settled.persona }),
-      ...(draft.locationId === settled.locationId ? {} : { locationId: settled.locationId }),
+      ...(before === after ? {} : { locationId: after }),
       skipped: value.rows.filter((row) => skipped.has(row)),
     },
   };

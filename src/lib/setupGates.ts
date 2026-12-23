@@ -6,7 +6,7 @@ import type {
 } from '@/types';
 import type { OpeningKey } from './drawnOpening';
 import { ungatedPick, type RoutinePick } from './entityKind';
-import { gatePick, hasRoutineGate, worldHasGates } from './inPlayGates';
+import { gatePick, hasRoutineGate, statGateHolders, worldHasGates } from './inPlayGates';
 import { playedEntityIdOf, resolveInPlayWorld, type InPlayWorld } from './inPlayWorld';
 import { startingInstances } from './inventory';
 import { startRead } from './openings';
@@ -87,6 +87,7 @@ function answersFor(world: SetupWorld, { persona, optionValues, library, opening
   const requiring = (traits: readonly Trait[]) => traits.some((t) => t.requires?.length);
   // With no gate to read them, the stats and the starting items are never built.
   const gated = worldHasGates(entities, world.locations)
+    || statGateHolders(world.stats, entities).length > 0
     || [world.traits, owned.global.traits, ...(owned.owners ?? []).map((o) => o.traits)].some(requiring);
 
   let built: Pick<GateInput, 'statsOf' | 'stats' | 'itemInstances'> | undefined;

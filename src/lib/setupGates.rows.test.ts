@@ -5,7 +5,9 @@ import { newGameHost } from '@/test/newGameStart/harness';
 import { GATE_ROWS, type GateRow } from '@/test/newGameStart/gateRows';
 import { entryWorldOf } from '@/test/setupWorld';
 import { bindLibraryEntity, blueprintBindWorld } from './blueprintTravel';
-import { emptyEntryDraft, entryDefaults, entryOpenStartIds, firstEntryDraft, type EntryTraitWorld } from './entryDraft';
+import {
+  applyPreset, emptyEntryDraft, entryDefaults, entryOpenStartIds, entryStartId, firstEntryDraft, withLibraryDefaults, type EntryTraitWorld,
+} from './entryDraft';
 import { inPlayOf, traitStateFrom } from './playReads';
 import { offeredStartLocations } from './personaPick';
 import { scoped } from './scope';
@@ -13,7 +15,7 @@ import { setupGates } from './setupGates';
 import { activeTraits, settleTraits } from './traitRuntime';
 import { activeOwnedTraitIds } from './ownedTraitsInPlay';
 import { migrateWorld } from './version';
-import type { Entity, PersonaRef } from '@/types';
+import type { Entity, PersonaRef, PresetWorldOption } from '@/types';
 
 const personaOf = (row: GateRow): PersonaRef => row.picks.persona?.ref ?? { source: 'none' };
 
@@ -94,11 +96,24 @@ describe.each(GATE_ROWS)('$name', (row) => {
 });
 
 it.each([['ownStartOpenOnlyToPersona', 'loft'], ['ownStartClosedOnlyToPersona', null]])(
-  'gives the first draft of %s its starting location (Q9)', (name, locationId) => {
+  'gives the first draft, Quick Start and a Preset of %s its starting location (Q9)', (name, locationId) => {
     const row = GATE_ROWS.find((r) => r.name === name)!;
     const world = entryWorldFor(row);
+    const persona = personaOf(row);
     const places = { worldEntities: world.entities, locations: world.locations };
-    expect(firstEntryDraft(world, personaOf(row), places).locationId).toBe(locationId);
+    const first = firstEntryDraft(world, persona, places);
+    expect(first.locationId).toBe(locationId);
+    // Quick Start reads the first draft with the cast joined to it.
+    expect(entryStartId(world, withLibraryDefaults(first, world))).toBe(locationId);
+    // A Preset's persona row, from a draft that still plays no persona.
+    const preset: PresetWorldOption = {
+      id: 'p', name: 'p', type: 'preset', mode: 'overlay',
+      values: [{ id: 'v', name: 'v', description: '', rows: [{ kind: 'persona', entityId: persona.source === 'none' ? '' : persona.entityId }] }],
+    };
+    const applied = applyPreset(emptyEntryDraft(), world, preset, 'v', {
+      ...places, openLocationIds: (draft) => entryOpenStartIds(world, draft),
+    })!;
+    expect(applied.draft.locationId).toBe(locationId);
   });
 
 it('reads a changed copy of an added character, not the answer kept for the first', () => {

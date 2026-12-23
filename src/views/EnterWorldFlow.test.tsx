@@ -1275,3 +1275,140 @@ describe('a starting item that gates world entry', () => {
     expect(onStartGame.mock.calls[0][0].traits).toEqual(['bearer']);
   });
 });
+
+describe('a picked start that closes', () => {
+  beforeEach(async () => {
+    const record = world();
+    record.data.locations = [
+      { id: 'harbor', name: 'Harbor', isStarting: true },
+      // A third start keeps the Starting Location category listed while the Vault is closed.
+      { id: 'hill', name: 'Hill', isStarting: true },
+      { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [{ kind: 'trait' as const, id: 'extra', not: true }] }] },
+    ];
+    await WorldStorageService.storeWorld(record);
+  });
+
+  const open = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+  const toggleExtra = () => {
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'World setup categories' })).getByRole('button', { name: /^Other traits/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Extra trait' }));
+    open(/^Starting Location/);
+  };
+  const pickVaultThenCloseIt = async () => {
+    await enter();
+    open(/^Starting Location/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Vault' }));
+    toggleExtra();
+  };
+
+  it('shows Random, then the pick again once it opens, and starts at random while closed', async () => {
+    const onStartGame = vi.fn();
+    renderEnterWorld({ onStartGame });
+    await pickVaultThenCloseIt();
+    expect(screen.getByRole('radio', { name: 'Random' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Vault' })).not.toBeInTheDocument();
+    toggleExtra();
+    expect(screen.getByRole('radio', { name: 'Vault' })).toBeChecked();
+    toggleExtra();
+    open('Start Game');
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
+    expect(onStartGame.mock.calls[0][0].locationId).toBeNull();
+  });
+
+  it('drops the closed pick when the player picks Random', async () => {
+    renderEnterWorld();
+    await pickVaultThenCloseIt();
+    fireEvent.click(screen.getByRole('radio', { name: 'Random' }));
+    toggleExtra();
+    expect(screen.getByRole('radio', { name: 'Random' })).toBeChecked();
+  });
+});
+
+describe('a picked start that closes with two starts', () => {
+  beforeEach(async () => {
+    const record = world();
+    record.data.locations = [
+      { id: 'harbor', name: 'Harbor', isStarting: true },
+      { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [{ kind: 'trait' as const, id: 'extra', not: true }] }] },
+    ];
+    await WorldStorageService.storeWorld(record);
+  });
+
+  const nav = () => within(screen.getByRole('navigation', { name: 'World setup categories' }));
+  const category = () => nav().queryByRole('button', { name: /^Starting Location/ });
+  const closeVaultAfterPicking = async (pick: string) => {
+    await enter();
+    fireEvent.click(category()!);
+    fireEvent.click(screen.getByRole('radio', { name: pick }));
+    fireEvent.click(nav().getByRole('button', { name: /^Other traits/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Extra trait' }));
+  };
+
+  it.each(['Random', 'Harbor'])('keeps the category listed through a click on %s', async (next) => {
+    renderEnterWorld();
+    await closeVaultAfterPicking('Vault');
+    fireEvent.click(category()!);
+    expect(screen.getByRole('radio', { name: 'Random' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: next }));
+    expect(screen.getByRole('radio', { name: next })).toBeChecked();
+    expect(category()).toBeInTheDocument();
+  });
+
+  it('drops the category when the closed start was not the picked one', async () => {
+    renderEnterWorld();
+    await closeVaultAfterPicking('Harbor');
+    expect(category()).not.toBeInTheDocument();
+  });
+});
+
+describe('a persona click that opens its own start', () => {
+  it('preselects a start that is open only to that persona (Q9)', async () => {
+    const record = world();
+    record.data.entities = [{
+      id: 'scout', name: 'Scout', playerDescription: '', aiDescription: '', aiSummary: '', persona: true, kind: 'unique',
+      routines: oneRoutine([{ id: 'start-1', place: 'loft', weight: 1, schedule: [] }]),
+    }];
+    record.data.locations = [
+      { id: 'harbor', name: 'Harbor', isStarting: true },
+      { id: 'hill', name: 'Hill', isStarting: true },
+      { id: 'loft', name: 'Loft', enabledWhen: [{ all: [{ kind: 'playingAs' as const, id: 'scout' }] }] },
+    ];
+    await WorldStorageService.storeWorld(record);
+    const onStartGame = vi.fn();
+    renderEnterWorld({ onStartGame });
+    await enter();
+    // Random clicked with nothing picked is no pick, so the persona still preselects its start.
+    fireEvent.click(screen.getByRole('button', { name: 'Starting Location' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Random' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Persona' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Scout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
+    expect(onStartGame.mock.calls[0][0].locationId).toBe('loft');
+  });
+});
+
+describe('a starting item that gates a placeholder pin', () => {
+  it("reads the Dragon's band from a stat that needs the starting item", async () => {
+    const fury = { id: 'ph-fury', name: 'Fury', values: phValues(['Wary']) };
+    const furyToken = encodePlaceholderToken({ id: 'ph-fury', mode: 'world', placementId: 'pl-fury' });
+    const record = world();
+    const health = {
+      id: 'health', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0,
+      enabledWhen: [{ all: [{ kind: 'item' as const, id: 'key', status: 'owned' as const, owner: { kind: 'you' as const } }] }],
+      descriptors: [{ id: 'high', threshold: 100, description: 'High', placeholderPins: [{ placeholderId: 'ph-fury', value: 'Fierce' }] }],
+    };
+    Object.assign(record.data, {
+      items: [{ id: 'key', name: 'Brass Key', modifiers: [], equipRequires: [] }],
+      placements: [{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }],
+      placeholders: [fury],
+      entities: [{ id: 'dragon', name: 'Dragon', playerDescription: '', aiDescription: '', aiSummary: '', stats: [health] }],
+      locations: [{ id: 'harbor', name: `${furyToken} Harbor`, isStarting: true }, { id: 'hill', name: 'Hill', isStarting: true }],
+    });
+    await WorldStorageService.storeWorld(record);
+    renderEnterWorld();
+    await enter();
+    fireEvent.click(screen.getByRole('button', { name: 'Starting Location' }));
+    expect(screen.getByRole('radio', { name: /Harbor$/ })).toHaveAccessibleName('Fierce Harbor');
+  });
+});

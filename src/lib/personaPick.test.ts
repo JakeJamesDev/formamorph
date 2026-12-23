@@ -247,6 +247,21 @@ describe('a played entity with a kind offers its Starts only', () => {
     expect(locationForPersonaPick({ ref: NONE, current: 'cellar', locationChosen: true, ...withBoth })).toEqual({ locationId: 'cellar', locationChosen: true });
   });
 
+  it('keeps a hand pick that a gate closes, and drops one the new persona does not list at all (D8)', () => {
+    const withBoth = context(entity('hermit', ['cellar']), entity('other', ['inn']));
+    const pick = (current: string, locationChosen: boolean, ...open: string[]) =>
+      locationForPersonaPick({ ref: world('hermit'), current, locationChosen, ...withBoth, openIds: new Set(open) });
+    // The closed Gate stays picked; the persona's own start does not replace it.
+    expect(pick('gate', true, 'dock', 'cellar')).toEqual({ locationId: 'gate', locationChosen: true });
+    // The same Gate as a preselect gives way to the persona's own open start.
+    expect(pick('gate', false, 'dock', 'cellar')).toEqual({ locationId: 'cellar', locationChosen: false });
+    // An own start that is closed counts as none.
+    expect(pick('gate', false, 'dock')).toEqual({ locationId: 'gate', locationChosen: false });
+    // The Inn belongs to the other persona only.
+    expect(pick('inn', true, 'dock', 'cellar', 'inn')).toEqual({ locationId: 'cellar', locationChosen: false });
+    expect(pick('inn', true, 'dock')).toEqual({ locationId: null, locationChosen: false });
+  });
+
   it('offers only the flagged locations for a Persona-Only entity or Custom Persona with an empty list', () => {
     const custom = { ...entity('newcomer', []), customPersona: true };
     const only = entity('only', []);
