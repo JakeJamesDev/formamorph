@@ -415,13 +415,7 @@
   },
   "semantic": {
     "downloadFailed": "Falló la descarga del modelo: {{error}}",
-    "retry": "Intentar de nuevo",
-    "offerLabel": "Oferta de búsqueda semántica",
-    "title": "Búsqueda semántica",
-    "recommended": "Recomendada",
-    "turnOn": "Activar",
-    "noThanks": "No, gracias",
-    "dismiss": "Descartar"
+    "retry": "Intentar de nuevo"
   },
   "chat": {
     "scrollToEnd": "Desplazarse al final",

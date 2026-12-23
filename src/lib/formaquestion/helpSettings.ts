@@ -34,7 +34,7 @@ export const SAME_AS_ANSWER = 'same-as-answer';
 /** The Sorting Endpoint choice that sends the Intent Classifier request where the search request goes. */
 export const SAME_AS_SEARCH = 'same-as-search';
 
-/** Whether the player has answered the Semantic Search offer card. A flip of the switch answers it too. */
+/** Whether the player has answered about Semantic Search: a flip of the switch, or Off, Cancel or Delete on the Semantic Model. */
 export type SemanticOffer = 'undecided' | 'decided';
 const isSemanticOffer = (value: unknown): value is SemanticOffer => value === 'undecided' || value === 'decided';
 
@@ -42,7 +42,7 @@ const isSemanticOffer = (value: unknown): value is SemanticOffer => value === 'u
 export interface HelpSettings {
   /** The sources whose rankings the search of a question merges. */
   readonly sources: HelpSources;
-  /** The state of the Semantic Search offer card. The card shows while it is undecided and the source is off. */
+  /** While undecided, Semantic Search turns on by itself once the model is on the device. */
   readonly semanticOffer: SemanticOffer;
   /** The text-endpoint preset answers go to, or null to follow the active endpoint. */
   readonly answerEndpoint: string | null;

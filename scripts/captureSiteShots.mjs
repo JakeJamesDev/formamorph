@@ -353,8 +353,6 @@ try {
     }, null, { timeout: 180000 });
     await p.mouse.move(VIEWPORT.width / 2, 20);
     await p.waitForTimeout(4000); // the reveal finishes and the pill fades
-    await p.clickIfVisible('No Thanks'); // the Semantic Search offer covers the answer
-    await p.waitForTimeout(800);
     await sweep(p, '01-library');
     await p.close();
   }

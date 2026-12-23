@@ -30446,37 +30446,13 @@
       "state": "draft",
       "hash": "19e578a1dd7d717c"
     },
-    "semantic.dismiss": {
-      "state": "draft",
-      "hash": "48845bff334a50a5"
-    },
     "semantic.downloadFailed": {
       "state": "draft",
       "hash": "1778a06fb03d5d0f"
     },
-    "semantic.noThanks": {
-      "state": "draft",
-      "hash": "c6394418fded5a1d"
-    },
-    "semantic.offerLabel": {
-      "state": "draft",
-      "hash": "8785d8b9e40c9bff"
-    },
-    "semantic.recommended": {
-      "state": "draft",
-      "hash": "d70604e843046137"
-    },
     "semantic.retry": {
       "state": "draft",
       "hash": "942087cc2d41e013"
-    },
-    "semantic.title": {
-      "state": "draft",
-      "hash": "3dd5e0592f44354e"
-    },
-    "semantic.turnOn": {
-      "state": "draft",
-      "hash": "1154e7fb1cd0f75a"
     },
     "settings.aiContext.bare": {
       "state": "draft",

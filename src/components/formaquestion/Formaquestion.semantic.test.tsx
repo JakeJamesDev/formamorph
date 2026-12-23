@@ -83,7 +83,7 @@ describe('the Semantic Search switch', () => {
 
   it('goes on at once, with no download, when the model is on the device', async () => {
     cacheModel();
-    // An undecided player's switch already went on at the open, so this player has answered the offer.
+    // An undecided player's switch already went on at the open, so this player has answered.
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ semanticOffer: 'decided' }));
     const { dialog } = await openSettings();
     await userEvent.click(semanticBox(dialog));
@@ -213,8 +213,7 @@ describe('the Semantic Search switch', () => {
   });
 });
 
-const storedOffer = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { semanticOffer?: string }).semanticOffer;
-const offerCard = () => screen.queryByRole('region', { name: 'Semantic Search Offer' });
+const storedAnswer = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { semanticOffer?: string }).semanticOffer;
 
 async function openHelp() {
   const view = renderReporting(<Formaquestion loadIndex={loadFixture} />);
@@ -223,142 +222,48 @@ async function openHelp() {
   return view;
 }
 
-describe.each(['auto', 'minimal', 'full'] as const)('the Semantic Search offer card under the %s chat style', (chatStyle) => {
-  beforeEach(() => localStorage.setItem(STORAGE_KEY, JSON.stringify({ chatStyle })));
-
-  it('offers Semantic Search as recommended on the first open, and leaves the question field usable', async () => {
+describe('Semantic Search at the open of the help window', () => {
+  it('turns on with no download when the model is on the device', async () => {
+    cacheModel();
     await openHelp();
-    const card = await screen.findByRole('region', { name: 'Semantic Search Offer' });
-    expect(within(card).getByText('Recommended')).toBeInTheDocument();
-    expect(within(card).getByText(/downloads a small model once/i)).toBeInTheDocument();
-    await userEvent.type(screen.getByRole('textbox', { name: 'Ask a Question' }), 'hi');
-    expect(screen.getByRole('textbox', { name: 'Ask a Question' })).toHaveValue('hi');
-  });
-
-  it('hides for good on No Thanks, across a reload, and starts no download', async () => {
-    const view = await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'No Thanks' }));
-    expect(offerCard()).toBeNull();
-    expect(storedOffer()).toBe('decided');
+    await waitFor(() => expect(storedSemantic()).toBe(true));
+    expect(storedAnswer()).toBe('decided');
     expect(model.loads()).toBe(0);
-
-    view.unmount();
-    await openHelp();
-    expect(embeds()).toBe(0);
-    expect(offerCard()).toBeNull();
-  });
-});
-
-describe('the Semantic Search offer card', () => {
-  it('shows again after a close with no pick, across a reload', async () => {
-    const view = await openHelp();
-    await screen.findByRole('region', { name: 'Semantic Search Offer' });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Ask a Question' })).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
-    expect(await screen.findByRole('region', { name: 'Semantic Search Offer' })).toBeInTheDocument();
-    expect(storedOffer()).toBeUndefined();
-
-    view.unmount();
-    await openHelp();
-    expect(await screen.findByRole('region', { name: 'Semantic Search Offer' })).toBeInTheDocument();
   });
 
-  it('follows the download after Turn On, then goes when the model is ready', async () => {
+  it('stays off and unanswered without the model, and turns on at a later open once the model is there', async () => {
     await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
-
-    await loads(1);
-    const card = screen.getByRole('region', { name: 'Semantic Search Offer' });
-    expect(within(card).queryByRole('button', { name: 'Turn On' })).toBeNull();
-    await report(5 * MB, 20 * MB);
-    expect(within(card).getByText('5 / 20 MB')).toBeInTheDocument();
-    expect(storedOffer()).toBe('decided');
-
-    await finish();
-    await waitFor(() => expect(offerCard()).toBeNull());
-    expect(storedSemantic()).toBe(true);
-  });
-
-  it('keeps showing a download that runs while the window is closed and opened again', async () => {
-    await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
-    await loads(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Ask a Question' })).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
-
-    await report(MB, 2 * MB);
-    const card = await screen.findByRole('region', { name: 'Semantic Search Offer' });
-    expect(within(card).getByText('1 / 2 MB')).toBeInTheDocument();
-    await finish();
-    await waitFor(() => expect(offerCard()).toBeNull());
-  });
-
-  it('shows a failed download with Retry, which starts a new download', async () => {
-    await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
-    await loads(1);
-    await fail('network down');
-    const card = await screen.findByRole('region', { name: 'Semantic Search Offer' });
-    expect(within(card).getByText('Model download failed: network down')).toBeInTheDocument();
-
-    await userEvent.click(within(card).getByRole('button', { name: 'Retry' }));
-    await loads(2);
-    await finish();
-    await waitFor(() => expect(offerCard()).toBeNull());
-    expect(storedSemantic()).toBe(true);
-  });
-
-  it('hides a failed download on Dismiss, and the Settings switch still offers Retry', async () => {
-    await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
-    await loads(1);
-    await fail('network down');
-    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
-    expect(offerCard()).toBeNull();
+    await idle();
+    expect(model.loads()).toBe(0);
     expect(storedSemantic()).not.toBe(true);
-  });
+    expect(storedAnswer()).toBeUndefined();
 
-  it('turns the switch on with no card when the model got cached while the window was closed', async () => {
-    await openHelp();
-    await screen.findByRole('region', { name: 'Semantic Search Offer' });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Ask a Question' })).toBeNull());
+    await closeHelp();
     cacheModel();
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
-    // No flash of the card while the probe runs.
-    expect(offerCard()).toBeNull();
-
+    await reopenHelp();
     await waitFor(() => expect(storedSemantic()).toBe(true));
-    expect(offerCard()).toBeNull();
   });
 
-  it('hides when the player flips the switch in Settings, and stays hidden after it goes off', async () => {
+  it('keeps the stored answer of a player who said no', async () => {
+    cacheModel();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sources: { semantic: false }, semanticOffer: 'decided' }));
+    await openHelp();
+    await idle();
+    expect(storedSemantic()).toBe(false);
+    expect(storedAnswer()).toBe('decided');
+  });
+
+  it('stays off at the next open after the player turns it off in Settings', async () => {
+    cacheModel();
     const { dialog } = await openSettings();
-    await userEvent.click(semanticBox(dialog));
-    await waitFor(() => expect(storedOffer()).toBe('decided'));
-    await userEvent.click(semanticBox(dialog));
-    expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false');
-    await userEvent.keyboard('{Escape}');
-    // The window comes back with the switch off and the offer answered.
-    await screen.findByRole('textbox', { name: 'Ask a Question' });
-    expect(offerCard()).toBeNull();
-  });
-
-  it('turns the switch on with no card when the model is already on the device', async () => {
-    cacheModel();
-    await openHelp();
     await waitFor(() => expect(storedSemantic()).toBe(true));
-    expect(storedOffer()).toBe('decided');
-    expect(offerCard()).toBeNull();
-    expect(model.loads()).toBe(0);
-  });
-
-  it('shows no card for a player whose stored switch was on before the offer existed', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sources: { semantic: true } }));
-    await openHelp();
-    expect(offerCard()).toBeNull();
+    await userEvent.click(semanticBox(dialog));
+    await userEvent.keyboard('{Escape}');
+    await screen.findByRole('textbox', { name: 'Ask a Question' });
+    await closeHelp();
+    await reopenHelp();
+    await idle();
+    expect(storedSemantic()).toBe(false);
   });
 });
 
@@ -377,11 +282,10 @@ const idle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve
 const settingsDialog = () => screen.getByRole('dialog', { name: 'Formaquestion Settings' });
 
 describe('the download of a Semantic Search that is on with its model missing', () => {
-  it('starts when the window opens, with no card, and shows its progress on the row', async () => {
+  it('starts when the window opens, and shows its progress on the row', async () => {
     storeSwitchOn();
     await openHelp();
     await loads(1);
-    expect(offerCard()).toBeNull();
     await openHelpSettings();
     await report(5 * MB, 20 * MB);
     expect(semanticBox(settingsDialog())).toHaveAttribute('aria-checked', 'true');
@@ -432,7 +336,6 @@ describe('the download of a Semantic Search that is on with its model missing', 
     await openHelp();
     await loads(1);
     await fail('network down');
-    expect(offerCard()).toBeNull();
     await openHelpSettings();
     expect(semanticBox(settingsDialog())).toHaveAttribute('aria-checked', 'true');
     expect(within(settingsDialog()).getByText('Model download failed: network down')).toBeInTheDocument();
@@ -527,37 +430,20 @@ describe('the download of a Semantic Search that is on with its model missing', 
     await reopenHelp();
     await loads(2);
   });
-
-  it('shows no card for its failure after an earlier Turn On of the card', async () => {
-    const view = await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
-    await loads(1);
-    await finish();
-    await waitFor(() => expect(storedSemantic()).toBe(true));
-    // The worker dies with the model, and the browser clears its files.
-    await act(async () => model.crash());
-    model.cached = [];
-    await closeHelp();
-    await reopenHelp();
-    await loads(2);
-    await fail('network down');
-    expect(offerCard()).toBeNull();
-    view.unmount();
-  });
 });
 
-describe('a card whose files are on the device but did not open', () => {
-  it('shows no progress while Retry opens them, and comes back when they fail again', async () => {
-    await openHelp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn On' }));
+describe('a Semantic Search whose files are on the device but did not open', () => {
+  it('shows no progress while Retry opens them, and shows the failure when they fail again', async () => {
+    const { dialog } = await openSettings();
+    await userEvent.click(semanticBox(dialog));
     await loads(1);
     cacheFiles();
     await fail('bad file');
-    await userEvent.click(within(offerCard()!).getByRole('button', { name: 'Retry' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retry' }));
     await loads(2);
-    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+    await waitFor(() => expect(within(dialog).queryByRole('progressbar')).toBeNull());
     await fail('bad file');
-    expect(within(offerCard()!).getByText('Model download failed: bad file')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Model download failed: bad file')).toBeInTheDocument();
   });
 });
 

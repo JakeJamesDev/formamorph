@@ -72,23 +72,20 @@ The sorting request goes out at the same time as the **AI Search** request. It r
 - **Sorting Endpoint** on the **Endpoint** tab sets where the sorting request goes. See [Endpoint](#endpoint).
 
 ## How to Turn On Semantic Search
-<!-- keywords: search by meaning, meaning search, embedding, download search model, better matches, similar words, find sections by idea, small model download, smarter search, retry download, download failed, downloads again, downloads by itself, model missing, recommended, offer, card, turn on, no thanks, dismiss, delete search model, remove model -->
+<!-- keywords: search by meaning, meaning search, embedding, download search model, better matches, similar words, find sections by idea, small model download, smarter search, retry download, download failed, downloads again, downloads by itself, model missing, turns on by itself, turn on, delete search model, remove model -->
 <!-- route: formaquestionSettings.general#semantic-search -->
 
-1. Select **Turn On** on the **Semantic Search** card at the top of the window. See [The Semantic Search Card](Formaquestion#the-semantic-search-card).
-2. Wait while the app downloads the small model. The card shows a progress bar.
+1. Select **More Actions**, then **Settings**. The **General** tab opens first.
+2. Select the **Semantic Search** checkbox. The app downloads the small Semantic Model, and a progress bar shows on the row.
 3. Ask a question, or type in the **Search** tab. When the download is done, both also find sections by meaning.
 
-If no card shows, use the setting instead:
+**Semantic Search** also turns on by itself when the model is already on your device. The app checks when you open Formaquestion. After you turn it off, it stays off.
 
-1. Select **More Actions**, then **Settings**. The **General** tab opens first.
-2. Select the **Semantic Search** checkbox. A progress bar shows on the row.
-
-With **Semantic Search** on, the model can be missing from your device. For example, your browser cleared its stored files. The download then starts by itself when you open Formaquestion. No card shows. The **Semantic Search** row shows the progress.
+With **Semantic Search** on, the model can be missing from your device. For example, your browser cleared its stored files. The download then starts by itself when you open Formaquestion. The **Semantic Search** row shows the progress.
 
 | When this download fails | What happens |
 |---|---|
-| The first download, which you start | The checkbox clears. Select **Retry** on the row or on the card. |
+| The first download, which you start | The checkbox clears. Select **Retry** on the row. |
 | A download that starts by itself | The checkbox stays selected, and the row shows the error. Select **Retry**, or open Formaquestion again later. It tries once each time you open Formaquestion. |
 
 Until the model is ready, questions use the other sources.
@@ -187,7 +184,7 @@ The **General** tab sets how the window looks and how your AI answers. It also s
 | **Answer Reveal** | Fade | Sets how each answer appears as it streams. **Choose reveal animation…** opens the same dialog as **Narration Reveal**, with its own values: a change to one never changes the other. With every effect off, answers show with no animation. |
 | **Keyword Search** | On | Finds the guide sections that have the words of your question |
 | **AI Search** | On | Sends one more request for each question, in which your AI chooses guide sections from the list of headings |
-| **Semantic Search** | Off | Finds guide sections by meaning, with a small model on your device. The first time you turn it on, the app downloads the model and shows the progress. If that download fails, the checkbox clears and **Retry** starts it again. If the model is missing later, the download starts by itself when you open Formaquestion. If that one fails, the checkbox stays selected and the row shows **Retry**. Until the model is ready, questions use the other sources. A card at the top of the window offers it first. See [The Semantic Search Card](Formaquestion#the-semantic-search-card). |
+| **Semantic Search** | Off | Finds guide sections by meaning, with a small model on your device. The first time you turn it on, the app downloads the model and shows the progress. If that download fails, the checkbox clears and **Retry** starts it again. If the model is missing later, the download starts by itself when you open Formaquestion. If that one fails, the checkbox stays selected and the row shows **Retry**. Until the model is ready, questions use the other sources. It turns on by itself when the model is already on your device, unless you turned it off. |
 | **Sort Questions** | Off | Sends one short request first, in which your AI sorts your question: small talk, a how-to, code, your world, or a request to make something. Each kind then sends only what it needs. See [How to Turn On Sort Questions](#how-to-turn-on-sort-questions). |
 | **Use the Open Screen** | On | Sends the open screen, your open item, and the screen's guide section |
 | **Read the World** | On | Sends your open item and the world parts that match your question. See [How to Ask About Your World](Formaquestion#how-to-ask-about-your-world). |

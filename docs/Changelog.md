@@ -46,6 +46,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **⚙️ Backend**
   - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
 
+#### ➖ Removed
+
+- **👤 User-facing**
+  - **Formaquestion no longer shows a Semantic Search card.** Semantic Search still turns on by itself when its model is on your device, unless you turned it off.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**

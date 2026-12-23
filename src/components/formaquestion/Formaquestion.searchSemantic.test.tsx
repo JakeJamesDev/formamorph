@@ -59,7 +59,7 @@ import { storeFramedWindow } from '@/test/helpFixtures';
 import { Formaquestion } from './Formaquestion';
 import { SEMANTIC_PAUSE_MS } from './useGuideSearch';
 
-/** The player set the switch, so the offer card is answered. */
+/** The player set the switch, so it does not go on by itself. */
 const storeSemantic = (on: boolean) => storeFramedWindow({ sources: { semantic: on }, semanticOffer: 'decided' });
 
 async function openSearch() {
