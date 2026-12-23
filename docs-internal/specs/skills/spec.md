@@ -1,6 +1,7 @@
 # Spec: Skills
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-23. Tickets 01 to 10, last landing df12720e5. Review: spec text corrected; a Skill that failed at Send fixed in 2a47ff0f7. Closed with gaps: a stat re-roll after a persona switch charges the new persona for the old one's story use, as item uses do. 3 gaps and 468 mutant survivors deferred to the backlog. Lint green; the full test run was red on `src/App.screenFocus.shell.test.tsx`, outside this spec, which passed alone 3 of 3 times.
 Spec session: skills — spec
 
 Second of four efforts: **Effects → Skills → Party → Combat**. Every ruling for all four lives in `docs-internal/designs/combat/design.md`; this spec owns the Skills rulings (Q17–Q28) and copies them below. It builds on the closed Effects, Modifiers and One Modifier Row Shape specs.
@@ -214,7 +215,7 @@ The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this sp
 **Narrator context**
 
 - A **Skills block** rides the final user message, in every Thinking Mode, narration layout and preset (R9). The game adds it outside the templates, as it adds the Action List and the player's Effects, but those two ride with thinking off only, so the block needs its own path. Placement after history follows the Narration Prompt Cache spec (`docs-internal/specs/narration-prompt-cache/spec.md`).
-- One group per holder, the player first. Each Skill reads its name, AI description and outcome: "hits", "misses", "can't be used" with a reason, or "already used" with its result. No numbers. With no holder, the block is absent.
+- One group per holder, the player first. Each Skill reads its name, AI description and outcome: "would hit", "would miss", "can't be used" with a reason, or "already used" with its result and whom it reached. No numbers. Once a panel use has landed, the block asks for it on the page: planned Thinking Modes skipped it without that text (ticket 08's probe). With no holder, the block is absent.
 - A stranger shows under its stranger label, and the Skill pass matches that label. The Effects block prints true names, so it is not the model to copy here.
 - The narrator's reasons are fixed words: not ready, cannot pay, not possible now. They never quote a Condition, a trait or a stat. The player's own panel shows the detailed reason, under the hidden-trait rules.
 - This is the Skills section on entities: without it, the narrator cannot have a character use a Skill (Q23) and invents powers instead.
@@ -245,7 +246,7 @@ The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this sp
 
 **Probe gate** (R4)
 
-- The Skills block, the Skill pass and the stat-pass line are prompt changes and ship with probe numbers, with in-batch controls, on cloud by default.
+- The Skills block, the Skill pass and the stat-pass line are prompt changes and ship with probe numbers, with in-batch controls, on Formamorph AI's 31B. Cloud numbers are reported and block nothing (R43).
 - The bar: a miss or a refusal is never narrated as a hit; a typed use is detected; no use is detected on unrelated actions; NPCs use a Skill only when the story calls for one; no numbers leak; the stat pass does not double a Skill's change, live and on a re-roll.
 - One arm per Thinking Mode (R10): the plan does not contradict the outcomes.
 - NPC hit bias: compare the hit rate of the Skills that NPCs use with the authored chance. The narrator sees each result before it picks a Skill, so it may pick only hits. If the rate skews, change how the outcome is worded first.
@@ -260,7 +261,8 @@ The combat memo keeps the first wording of Q21, Q25 and Q27. For Skills, this sp
 - A waiting entry can be canceled at any time, not only when it is the newest, since it holds no state to restore. A second click on the Skill's button cancels it (R18).
 - The panel's cost check subtracts the cost of every waiting entry (R14). One Skill can wait once (R8), so entries never collapse to ×N.
 - Re-landing the live list after a stat re-roll leaves waiting entries waiting.
-- A regenerate reopens the list with its Skills waiting again.
+- From page two on, a regenerate reopens the list with its Skills waiting again. On page one it clears them with the list (R58).
+- A sent list with panel uses keeps the state from before they landed, for a regenerate, and the stat movement they made, for a stat re-roll.
 - Panel uses are blocked while a turn runs (Action List Q13).
 
 **Script surface**

@@ -1,6 +1,6 @@
 # 10: Count a Skill's Change Once
 
-Status: ready-for-human
+Status: done
 Blocked by: 04
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

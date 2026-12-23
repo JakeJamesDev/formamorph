@@ -18,12 +18,16 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **Skills:**
-    - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results. Playing with Skills isn't in yet.
-    - **Traits, items and Effects can give a Skill in the World Editor, for as long as they last.** Select **Add Skill** on the **Modifiers** tab. An item gives it while equipped or owned. Playing with Skills isn't in yet.
-    - **Skills now work in play: when the story uses one, its cost and changes happen.** Write that you use a Skill, or let another entity use one. The **Logs** tab shows each hit, miss and Skill that couldn't be used. The new **Skill Updates** prompt finds them.
+    - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results.
+    - **Traits, items and Effects can give a Skill in the World Editor, for as long as they last.** Select **Add Skill** on the **Modifiers** tab. An item gives it while equipped or owned.
+    - **Skills work in play: when the story uses one, its cost and changes happen once.** Write that you use a Skill, or let another entity use one. The **Logs** tab shows each hit, miss and Skill that couldn't be used.
+    - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
+    - **Use a Skill from the Skills tab, and it takes effect when you send your action.** Pick a target if it needs one. Until you send, **Cancel** takes it back. Then the Skill hits or misses, and the narrator writes what happened.
+    - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
 - **🛠️ Developer tooling**
   - **Skills:**
-    - **A probe measures whether the game finds the Skills a story uses.** `skill-pass-probe.cli.ts` also checks that stat updates don't repeat what a Skill changed, and counts how often other entities pick Skills that hit.
+    - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.
+    - **Two probes measure whether the AI follows Skill results and whether the game finds each use.** `skill-outcomes-probe.cli.ts` plays turns in every Thinking Mode. `skill-pass-probe.cli.ts` checks which Skills a story used, and whether stat updates repeat their changes.
 
 ### Minor Changes
 
@@ -33,15 +37,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Chat Layout:**
     - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
     - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
-  - **Skills:**
-    - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
-    - **A Skill changes a stat only once, even when the story also describes that change.** An attack takes only the health the Skill says. If the stat update lowers or raises it again that turn, the game ignores that part.
-    - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
-    - **Use a Skill from the Skills tab, and it takes effect when you send your action.** Pick a target if it needs one. Until you send, **Cancel** takes it back. Then the Skill hits or misses, and the narrator writes what happened. Scripts read `args.by` as `'player'`.
-- **🛠️ Developer tooling**
-  - **Skills:**
-    - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same. Skills still do nothing in play.
-    - **A probe measures whether the narrator follows the Skill results it is given.** `skill-outcomes-probe.cli.ts` plays turns in every Thinking Mode, with and without the results, and a second model judges each passage.
 - **⚙️ Backend**
   - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
 

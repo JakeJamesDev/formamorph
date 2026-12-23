@@ -1,6 +1,6 @@
 # 07: Skills Tab
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

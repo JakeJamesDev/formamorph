@@ -1,6 +1,6 @@
 # 09: Server Books Skill Uses as Its Own Call
 
-Status: ready-for-human
+Status: done
 Base: 99c79cb
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)

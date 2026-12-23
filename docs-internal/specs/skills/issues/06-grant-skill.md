@@ -1,6 +1,6 @@
 # 06: Grant Skill
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high
