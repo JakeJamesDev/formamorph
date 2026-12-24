@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { calibrate, coverageChange, coverageReport, deepCoverageModules, isScanner, killChange, killReport, projectMutationCost, projectionByArea, projectionReport, strykerConfig, testChange } from './keptProtectionRules.mjs';
 

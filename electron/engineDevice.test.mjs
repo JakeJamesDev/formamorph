@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import engineDevice from './engineDevice.cjs';
 import { createVramClassAsk, withDeviceSettings } from './engineBackend.cjs';

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import perfMeter from './perfMeter.cjs';
 

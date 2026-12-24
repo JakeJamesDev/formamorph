@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
 import { noPinnedCommitRule } from '../eslint.no-pinned-commit.js';

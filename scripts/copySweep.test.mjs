@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { checkText, sentenceShape } from './copySweep.mjs';
 import { sentenceShapeViolation } from '../src/test/copyShape.ts';

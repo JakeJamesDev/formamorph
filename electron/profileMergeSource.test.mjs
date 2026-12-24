@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Node's Blob survives fake-indexeddb's clone; the dom project's does not.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll } from 'vitest';
