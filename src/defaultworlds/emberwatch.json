@@ -5176,7 +5176,7 @@
       "id": "bc8a36d1-259f-4d8c-89fc-ff3a945f2042",
       "name": "Sneak Attack",
       "description": "Strike from where no one is looking, and strike hard.",
-      "aiDescription": "A precise, brutal strike at someone who has not noticed the user.",
+      "aiDescription": "The knack of hitting someone who has not noticed the user. A blow from behind or out of hiding drops them only through this Skill.",
       "cooldown": 1,
       "target": "one",
       "successChance": 65,
