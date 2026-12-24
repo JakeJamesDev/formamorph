@@ -34,7 +34,7 @@ type Status = 'stopped' | 'loading' | 'ready' | 'error';
 function fakeShell(installed: string[]) {
   let state: { status: Status; modelId: string | null } = { status: 'stopped', modelId: null };
   const listeners = new Set<(s: typeof state) => void>();
-  const calls = { stop: 0, options: 0, loaded: [] as string[], downloads: [] as { fileName: string; autoLoad?: boolean }[] };
+  const calls = { stop: 0, options: 0, wanted: [] as boolean[], loaded: [] as string[], downloads: [] as { fileName: string; autoLoad?: boolean }[] };
   const push = (status: Status) => {
     state = { status, modelId: status === 'stopped' ? null : MODEL.fileName };
     listeners.forEach((cb) => cb(state));
@@ -48,6 +48,7 @@ function fakeShell(installed: string[]) {
       listInstalled: async () => installed.map((id) => ({ id, source: 'root' })),
       setOptions: async () => { calls.options += 1; return state; },
       setContextOverflow: async () => 'truncate',
+      setEngineWanted: async (wanted: boolean) => { calls.wanted.push(wanted); },
       stop: async () => { calls.stop += 1; push('stopped'); return state; },
       load: async (id: string) => { calls.loaded.push(id); push('ready'); return state; },
       download: (o: { fileName: string; autoLoad?: boolean }) => { calls.downloads.push(o); return new Promise(() => {}); },
@@ -241,5 +242,25 @@ describe('a choice by hand ends the wait', () => {
     expect(getModelReturn()).toBeNull();
     expect(shell.calls.loaded).toEqual(['older.gguf']);
     expect(switched()).toEqual([]);
+  });
+});
+
+describe('what the shell knows at the end of a download', () => {
+  it('follows each choice of AI, so a download that nobody waits for stays unloaded', async () => {
+    await launch();
+    await playNow();
+    expect(shell.calls.wanted.at(-1)).toBe(true);
+    await act(async () => { settings.selectTextEndpointPreset(DEFAULT_TEXT_PRESET_ID); });
+    await settle();
+    expect(shell.calls.wanted.at(-1)).toBe(false);
+    await act(async () => { settings.selectTextEndpointPreset(BUILTIN_ENGINE_PRESET_ID); });
+    await settle();
+    expect(shell.calls.wanted.at(-1)).toBe(true);
+  });
+
+  it('hears it again from a reloaded window', async () => {
+    await launch();
+    await launch();
+    expect(shell.calls.wanted).toHaveLength(1);
   });
 });

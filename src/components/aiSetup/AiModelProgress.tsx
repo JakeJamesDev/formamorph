@@ -39,7 +39,7 @@ export function AiModelProgress({ inFlow }: {
     <>
       {error && <FieldError className="[overflow-wrap:anywhere]">{error}</FieldError>}
       {!inFlow ? null : phase === 'ready' ? (
-        <div className="flex items-center gap-3 rounded-md border border-border p-3">
+        <div className="my-auto flex items-center gap-3 rounded-md border border-border p-3">
           <CheckCircle2 className="h-5 w-5 text-success" />
           <Hint as="div">{t(($) => $.game.aiSetupGate.runsLocally)}</Hint>
         </div>

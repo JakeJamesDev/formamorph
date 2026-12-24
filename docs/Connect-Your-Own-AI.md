@@ -108,7 +108,7 @@ In Advanced mode, one prompt can also use a different endpoint. See [How to Rout
 5. Open **Recommended**. It groups models by the GPU memory they need, and starts on the group for your GPU.
 6. Select **Download** on a model.
 
-The model loads when its download finishes. That is **Auto-Load**, on by default, in the dialog's **Options** view. With **Auto-Load** off, select **Load** on the model.
+The model loads when its download finishes. That is **Auto-Load**, on by default, in the dialog's **Options** view. With **Auto-Load** off, select **Load** on the model. A finished download also stays unloaded if you use another AI by then, or if you loaded another model during the download.
 
 To play before the download finishes, see [Play While Your Model Downloads](#play-while-your-model-downloads).
 

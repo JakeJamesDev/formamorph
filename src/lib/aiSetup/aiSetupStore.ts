@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
-  cancelLocalDownload, DOWNLOAD_PAUSED, downloadLocalModel, stopLocalLlm, type LocalDownloadProgress,
+  cancelLocalDownload, DOWNLOAD_PAUSED, downloadLocalModel, loadLocalModel, setLocalDownloadLoads, stopLocalLlm, type LocalDownloadProgress,
 } from '@/lib/imageGen/desktop';
 import { downloadBytes, LOCAL_MODELS, type LocalModelInfo } from '@/lib/localModels';
 import { createSliceStore } from '@/lib/sliceStore';
@@ -15,7 +15,7 @@ export interface AiSetupState {
   picked: LocalModelInfo | null;
   /** The file whose progress events count; null accepts any, so another window's download is adopted. */
   wanted: string | null;
-  /** False for a download that Settings starts with Auto-Load off: it ends without a load. */
+  /** False for a download that ends without a load: Auto-Load is off, or the player loaded another model meanwhile. */
   loads: boolean;
   /** The last byte figures. They stay after a pause or a failed download. */
   progress: LocalDownloadProgress | null;
@@ -139,6 +139,24 @@ export async function startAiSetupDownload(
     return paused ? { status: 'paused' } : { status: 'failed', error: message };
   } finally {
     if (work === mine) work = null;
+  }
+}
+
+/** Loads an installed model by hand. A download that runs meanwhile then ends without a load, so it does not replace it. */
+export async function loadModelByHand(ref: string): Promise<void> {
+  const running = () => (store.get('phase') === 'downloading' ? store.get('progress')?.fileName : undefined);
+  const fileName = store.get('loads') ? running() : undefined;
+  const setLoads = async (loads: boolean) => {
+    if (!fileName || running() !== fileName) return;
+    store.set('loads', loads);
+    await setLocalDownloadLoads(fileName, loads).catch(() => { /* the download ended */ });
+  };
+  await setLoads(false);
+  try {
+    await loadLocalModel(ref);
+  } catch (e: unknown) {
+    await setLoads(true);
+    throw e;
   }
 }
 

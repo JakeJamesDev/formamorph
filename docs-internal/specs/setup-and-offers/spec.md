@@ -122,6 +122,8 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D53.** (ticket 10 question) The source is desktop setup on every desktop build, whatever step the flow starts on, also after D45. "Failed" counts only while the setup line or the notice shows the failure.
 - **D54.** (ticket 10 question) The notice counts one answer. "Kept" is Keep It, or leaving the main menu with the notice open. "Turned off" is Turn Off, or the notice closing because the player canceled or deleted the model or turned its settings off by hand. A reload or a quit counts nothing.
 - **D55.** (ticket 10 question) The policy has two copies: the public page in this repo, which ticket 10 changes, and the server's file, which the app shows. The spec session changes the server's file with the same words after the user approves them. It is published without a new accept before the release. The list of how long we keep things names the totals, which stay with no end date.
+- **D56.** (fix before the close) The shell decides at the end of a download whether the model loads. It loads only while something uses the Built-In Engine, and only if the player loaded no other model by hand during the download.
+- **D57.** (fix before the close) The AI setup window keeps the height of its download steps when the model is ready, so no button moves by itself.
 
 ## User Stories
 

@@ -4,6 +4,7 @@ import {
   isDesktop,
   setLocalLlmOptions,
   setLocalLlmContextOverflow,
+  setLocalEngineWanted,
   localLlmStatus,
   listLocalInstalled,
   loadLocalModel,
@@ -64,6 +65,11 @@ export function LocalEngineManager({ bootHeld = false }: { bootHeld?: boolean })
     if (!isDesktop()) return;
     setLocalLlmContextOverflow(localContextOverflow).catch(() => { /* ignore */ });
   }, [localContextOverflow]);
+
+  useEffect(() => {
+    if (!isDesktop()) return;
+    setLocalEngineWanted(engineWanted).catch(() => { /* ignore */ });
+  }, [engineWanted]);
 
   useEffect(() => {
     if (!isDesktop()) return;

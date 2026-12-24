@@ -117,7 +117,8 @@
   <p><strong>Timestamps.</strong> Everything above records when it happened. Your account records when you
     created it, when it last changed, and when you last opened your notification feed.</p>
   <p><strong>Moderation records.</strong> When staff act on an account or a listing, the audit log records
-    who acted, on whom, what they removed, and when. It keeps usernames.</p>
+    who acted, on whom, what they removed, and when. It keeps usernames. It also records contest results,
+    username changes, and account deletions.</p>
   <p><strong>Your app version.</strong> Every request carries which version of Formamorph you run and which
     build it is: browser, Windows, Linux, macOS, or Android. The server uses it to tell you when a feature
     needs a newer version than the one you have. It is written to the request log with the rest of the
@@ -434,9 +435,11 @@
     in cancels the deletion</strong>, and the app tells you that it canceled. After seven days we erase
     the account and everything attached to it, Signals included. You do not have to come back to finish
     it.</p>
-  <p><strong>Moderation records keep your username afterwards.</strong> If staff acted on your account, the
-    audit row that names you survives the deletion. Erasure is not total, and this policy will not pretend
-    otherwise.</p>
+  <p><strong>Staff records keep your username afterwards.</strong> The audit log keeps the entries that name
+    you. Examples are what staff did to your account or your work, contest results, a change of your
+    username, and the deletion itself. A report about your profile, your worlds, or your comments keeps the
+    username it was filed with. Only staff can read these records. Erasure is not total, and this policy will
+    not pretend otherwise.</p>
   <p><strong>The security log and the refused-request counts stay until their 30 days end.</strong> They
     hold no account, but staff can match the log to one by the time of a request.</p>
   <p><strong>A suspended account cannot delete itself.</strong> Ask through the in-app Feedback form

@@ -26,6 +26,22 @@ function useHeldWhileClosing<T>(open: boolean, value: T): T {
   return open ? value : held;
 }
 
+/**
+ * The height the walk had before its ready step. The model gets ready by itself, so the window keeps that
+ * height and no button moves under the player's finger.
+ */
+function useWalkHeight(walking: boolean) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    if (!walking || !box) return;
+    const observer = new ResizeObserver(() => setHeight(box.offsetHeight));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [walking, box]);
+  return { setBox, height };
+}
+
 /** How often the gate re-probes a custom endpoint. Tuned to human scale — starting a server takes seconds. */
 const ENDPOINT_POLL_MS = 3000;
 
@@ -181,10 +197,17 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   };
 
   const expanded = localFlow && !inFlow && showAll;
+  const readyStep = inFlow && phase === 'ready';
+  const { setBox, height: walkHeight } = useWalkHeight(inFlow && !readyStep);
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) dismiss(); }}>
-      <DialogContent surface="aiSetup" className={cn('w-[min(96vw,560px)] max-w-none', expanded && 'flex h-[680px] max-h-[92dvh] flex-col')}>
+      <DialogContent
+        ref={setBox}
+        surface="aiSetup"
+        className={cn('w-[min(96vw,560px)] max-w-none', expanded && 'flex h-[680px] max-h-[92dvh] flex-col', readyStep && 'flex flex-col')}
+        style={readyStep && walkHeight ? { minHeight: `min(${walkHeight}px, 92dvh)` } : undefined}
+      >
         <DialogHeader className={cn(expanded && 'shrink-0')}>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

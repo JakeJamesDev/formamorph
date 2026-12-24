@@ -314,6 +314,30 @@ describe('AiSetupGate — the local setup walk', () => {
     expect(downloadLocalModel).toHaveBeenCalledWith({ url: oversized.url, fileName: oversized.fileName });
   });
 
+  it('keeps the height of the download walk when the model gets ready', async () => {
+    // jsdom has no layout: the observer reports one box, and its height is the only fake measure.
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private report: () => void) {}
+      observe() { this.report(); }
+      disconnect() {}
+    });
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(468);
+    try {
+      const view = mountGate();
+      expect(screen.getByRole('dialog').style.minHeight).toBe('');
+      await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+      expect(screen.getByRole('dialog').style.minHeight).toBe('');
+      await act(async () => { rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 1, done: true }); });
+      height.mockReturnValue(200);
+      await setEngine('ready', view);
+      expect(await screen.findByRole('button', { name: 'Start Playing' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog').style.minHeight).toContain('468px');
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows live byte progress once a download starts', async () => {
     mountGate();
     await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));

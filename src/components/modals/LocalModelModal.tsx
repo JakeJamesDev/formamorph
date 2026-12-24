@@ -28,7 +28,6 @@ import {
   listLocalInstalled,
   listLocalPartials,
   discardLocalPartial,
-  loadLocalModel,
   stopLocalLlm,
   cancelLocalDownload,
   deleteLocalModel,
@@ -47,7 +46,7 @@ import {
   type LocalMoveProgress,
   type LocalMoveResult,
 } from '@/lib/imageGen/desktop';
-import { startAiSetupDownload } from '@/lib/aiSetup/aiSetupStore';
+import { loadModelByHand, startAiSetupDownload } from '@/lib/aiSetup/aiSetupStore';
 import { endModelReturn, getModelReturn } from '@/lib/aiSetup/modelReturn';
 import { Tip } from '@/components/ui/tooltip';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
@@ -552,7 +551,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
   const load = async (ref: string) => {
     setBusyFile(ref);
     setError(null);
-    try { await loadLocalModel(ref); } catch (e) { setError((e as Error).message); } finally { setBusyFile(null); }
+    try { await loadModelByHand(ref); } catch (e) { setError((e as Error).message); } finally { setBusyFile(null); }
   };
 
   // Changing where we search re-lists immediately so the effect is visible in the same panel.

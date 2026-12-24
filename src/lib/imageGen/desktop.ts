@@ -342,6 +342,10 @@ declare global {
         download: (opts: LocalDownloadOptions) => Promise<{ path: string }>;
         /** Cancel (pause) the in-flight download; its partial is kept for a later resume. */
         cancelDownload: () => Promise<boolean>;
+        /** Change whether the running download of `fileName` loads on finish. */
+        setDownloadLoads?: (fileName: string, loads: boolean) => Promise<void>;
+        /** Say whether anything uses the engine. A download that finishes while nothing does stays unloaded. */
+        setEngineWanted?: (wanted: boolean) => Promise<void>;
         /** Partial downloads waiting to be resumed. */
         listPartials: () => Promise<LocalPartial[]>;
         /** Discard a partial download. */
@@ -503,6 +507,16 @@ export const downloadLocalModel = (opts: LocalDownloadOptions): Promise<{ path: 
 
 /** Cancel (pause) the in-flight model download; the partial is kept for a later resume. */
 export const cancelLocalDownload = (): Promise<boolean> => requireLlm().cancelDownload();
+
+/** Change whether the running download of `fileName` loads on finish. */
+export const setLocalDownloadLoads = async (fileName: string, loads: boolean): Promise<void> => {
+  await requireLlm().setDownloadLoads?.(fileName, loads);
+};
+
+/** Tell the shell whether anything uses the engine, so a finished download loads only then. */
+export const setLocalEngineWanted = async (wanted: boolean): Promise<void> => {
+  await requireLlm().setEngineWanted?.(wanted);
+};
 
 /** Partial downloads waiting to be resumed (empty off desktop). */
 export const listLocalPartials = (): Promise<LocalPartial[]> => requireLlm().listPartials();

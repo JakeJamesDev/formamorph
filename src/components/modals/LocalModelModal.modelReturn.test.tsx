@@ -13,6 +13,7 @@ import { LocalModelModal } from './LocalModelModal';
 const [MODEL, OTHER] = LOCAL_MODELS.filter((m) => !m.projector && m.tier === 'tier8');
 
 const downloads: { fileName: string; autoLoad?: boolean }[] = [];
+const engineCalls: string[] = [];
 const onDisk = { partials: [] as LocalModelInfo[], installed: [] as LocalModelInfo[] };
 
 function stubDesktop() {
@@ -27,6 +28,8 @@ function stubDesktop() {
       getLocations: () => Promise.resolve({ modelsDir: 'D:/models', downloadDir: null, defaultDir: 'D:/models', externalDir: null, searchSubfolders: true, lmStudioDir: null }),
       freeSpace: () => Promise.resolve(null),
       download: (o: { fileName: string; autoLoad?: boolean }) => { downloads.push(o); return new Promise(() => {}); },
+      setDownloadLoads: async (fileName: string, loads: boolean) => { engineCalls.push(`${fileName} loads ${loads}`); },
+      load: async (id: string) => { engineCalls.push(`load ${id}`); },
       discardPartial: () => Promise.resolve(true),
       deleteModel: () => Promise.resolve(true),
       onDownloadProgress: () => () => {},
@@ -50,6 +53,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_localAutoLoad', 'false');
   downloads.length = 0;
+  engineCalls.length = 0;
   onDisk.partials = [];
   onDisk.installed = [];
   resetAiSetup();
@@ -79,6 +83,16 @@ describe('the awaited model in the model list', () => {
     expect(getModelReturn()).not.toBeNull();
     await userEvent.click(within(await row(MODEL)).getByRole('button', { name: 'Discard' }));
     expect(getModelReturn()).toBeNull();
+  });
+
+  it('stays unloaded when the player loads another model during its download', async () => {
+    onDisk.partials = [MODEL];
+    onDisk.installed = [OTHER];
+    await openCatalog('paused');
+    await userEvent.click(within(await row(MODEL)).getByRole('button', { name: /^Resume/ }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    await userEvent.click(within(await row(OTHER)).getByRole('button', { name: 'Load' }));
+    await waitFor(() => expect(engineCalls).toEqual([`${MODEL.fileName} loads false`, `load ${OTHER.fileName}`]));
   });
 
   it('ends the wait when its file is deleted', async () => {

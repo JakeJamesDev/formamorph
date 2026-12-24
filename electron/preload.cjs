@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
     vramClass: (saved) => ipcRenderer.invoke('llm-vram-class', saved),
     download: (opts) => ipcRenderer.invoke('llm-download', opts),
     cancelDownload: () => ipcRenderer.invoke('llm-download-cancel'),
+    setDownloadLoads: (fileName, loads) => ipcRenderer.invoke('llm-download-loads', fileName, loads),
+    setEngineWanted: (wanted) => ipcRenderer.invoke('llm-engine-wanted', wanted),
     listPartials: () => ipcRenderer.invoke('llm-list-partials'),
     discardPartial: (fileName) => ipcRenderer.invoke('llm-discard-partial', fileName),
     deleteModel: (fileName) => ipcRenderer.invoke('llm-delete-model', fileName),

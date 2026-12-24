@@ -10,6 +10,9 @@ import { useEndpointReachable } from '@/lib/useEndpointReachable';
 import { TextEndpointEditor } from './TextEndpointEditor';
 import { activePresetEditor, type TextEndpointEditorModel } from './textEndpointEditorModel';
 
+// The Default preset is the Demo AI. Pinned so a developer's `.env.local` cannot change it.
+vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
+
 // The bundled-engine panel talks to Electron IPC; these cases never select the engine.
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
 vi.mock('@/lib/reasoningEffort', async () => ({
