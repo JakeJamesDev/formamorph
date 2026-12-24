@@ -83,8 +83,8 @@ export function chipFieldWorld() {
         },
       }],
       traitLinks: [{
-        id: 'trait-link', originalId: 'trait', kind: 'trait', originalName: 'Sworn', groupId: null,
-        overrides: { trait: { placeholderPins: { value: [pin('trait link')], blueprint: [] } } },
+        id: 'trait-link', originalId: 'oath', kind: 'trait', originalName: 'Oath', groupId: null,
+        overrides: { oath: { placeholderPins: { value: [pin('trait link')], blueprint: [] } } },
       }],
     }],
     items: [{
@@ -101,8 +101,10 @@ export function chipFieldWorld() {
       { id: 'fen', name: 'Fen' },
     ],
     connections: [{ id: 'road', a: 'harbor', b: 'fen', aToB: { hint: chip('connection.aToB') }, bToA: { hint: chip('connection.bToA') } }],
-    traits: [{ id: 'trait', ...described('trait'), modifiers: [], placeholderPins: [pin('trait')] }],
-    traitGroups: [{ id: 'trait-group', ...described('trait group'), parentId: null }],
+    traits: [{ id: 'trait', ...described('trait'), modifiers: [], placeholderPins: [pin('trait')] },
+      // Only a Blueprint trait can be linked.
+      { id: 'oath', name: 'Oath', modifiers: [], groupId: 'tbp' }],
+    traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }, { id: 'trait-group', ...described('trait group'), parentId: null }],
     stats: [
       {
         id: 'stat', name: chip('stat.name'), type: 'number', description: chip('stat.description'), min: 0, max: 100, regen: 0,

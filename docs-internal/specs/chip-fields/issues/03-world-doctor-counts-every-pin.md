@@ -10,6 +10,7 @@ Model rationale: No named risk. The shared Pin rows exist, and the spec fixes th
 
 - [ ] The Pin test reads the Pin rows that the other Pin rules share.
 - [ ] One row for each kind of Pin in the shared world: trait, trait Link, location, stat band, stat Link band, Placeholder value and World Option. Fix keeps each Placeholder.
+- [ ] A Pin on a stat Link whose original stat is gone still protects its Placeholder. Ticket 01 found that no rule reads it today.
 - [ ] A Placeholder that only a Pin holds gets the warning, not the unused finding. The message names each source, and a click on a source opens it.
 - [ ] A source that pins two such Placeholders still says which one each entry is about.
 - [ ] The summary and message use the spec's wording, in every UI language.

@@ -256,13 +256,17 @@ function differingKeys(a: Record<string, string>, b: Record<string, string>): st
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort();
 }
 
-/** The world as the priming pass reads pins from: every trait, location and stat it has. */
+/** The world as the priming pass reads pins from: every source it has that can pin. */
 export interface PinWorld {
   traits?: readonly Trait[];
   /** Entities whose owned traits and own stat bands pin too. */
   entities?: ReadonlyArray<Pick<Entity, 'traits' | 'stats'>>;
   locations?: ReadonlyArray<Pick<GameLocation, 'placeholderPins'>>;
   stats?: ReadonlyArray<Pick<BandedStat, 'descriptors'>>;
+  /** Every Option's pin lists, whichever value is picked. */
+  options?: readonly WorldOption[];
+  /** Pin lists already traced to an owner's copy. */
+  boundPins?: ReadonlyArray<readonly PlaceholderPin[] | undefined>;
   placeholders: readonly Placeholder[];
 }
 
@@ -286,6 +290,13 @@ export function allPinTexts(world: PinWorld): Record<string, string[]> {
   }
   for (const location of world.locations ?? []) add(location.placeholderPins);
   for (const stat of world.stats ?? []) for (const band of stat.descriptors ?? []) add(band.placeholderPins);
+  for (const option of world.options ?? []) {
+    if (option.type === 'boolean') {
+      add(option.onPins);
+      add(option.offPins);
+    } else if (option.type === 'choice') for (const value of option.values) add(value.placeholderPins);
+  }
+  for (const pins of world.boundPins ?? []) add(pins);
   for (const ph of world.placeholders) for (const value of ph.values ?? []) add(value.pins);
   return out;
 }

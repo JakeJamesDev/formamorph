@@ -9,6 +9,7 @@ import { PLAYER_START } from '@/lib/playerStart';
 import type { PlaceholderPick } from '@/lib/placeholders';
 import { buildLens, type LensState } from './lens';
 import { phValueId, phValues } from '@/test/placeholderValues';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 import {
   buildOpening, EMPTY_OPENING, primeOpeningRolls, rerollOpeningRolls, type OpeningWorld, type OpeningChoice } from './opening';
 import { AS_LISTED } from '@/test/asListed';
@@ -1129,5 +1130,20 @@ describe('the start list', () => {
     const open = starts(places, pick, { options }, { optionValues: { gate: true } });
     expect(open.at).toBe('vault');
     expect(open.opening.startCount).toBe(2);
+  });
+});
+
+describe('the opening Rolls over every Chip Field', () => {
+  const shared = chipFieldWorld();
+  const rows = [...shared.texts, ...shared.pinTexts, ...shared.values.filter((v) => v.field === 'placeholder.value')];
+
+  const primed = primeOpeningRolls(shared.world);
+  const rerolled = rerollOpeningRolls(
+    shared.world, buildLens(shared.world, { personaId: null, pickedTraitId: null, locationId: null }), primed,
+  );
+
+  it.each(rows)('rolls $field, and again on a reroll', ({ id }) => {
+    expect(primed.world?.[id]).toBeDefined();
+    expect(rerolled.world?.[id]).toBeDefined();
   });
 });

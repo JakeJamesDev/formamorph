@@ -1,6 +1,6 @@
 import { readChipTexts } from './chipFields';
-import { entityTexts } from './entityTexts';
 import { carriedPlaceholders } from './placeholderHomes';
+import { allPinTexts } from './placeholderPins';
 import { primeRolls, resolveEntityText, resolvePlaceholders, weightedPick, type PlaceholderPick } from './placeholders';
 import type { ResolvedPersona } from './persona';
 import type { Dictionary, Entity, Placeholder, PlaceholderRolls } from '@/types';
@@ -12,11 +12,11 @@ export type LibraryCarrier = Entity | Dictionary;
 const isBook = (item: LibraryCarrier): item is Dictionary => 'entries' in item;
 
 /** Every text a book places chips in. */
-export const bookTexts = (book: Dictionary): string[] => book.entries.flatMap((en) => readChipTexts('entry', en));
+const bookTexts = (book: Dictionary): string[] => book.entries.flatMap((en) => readChipTexts('entry', en));
 
 /** Every text a library item places chips in. */
-export const carrierTexts = (item: LibraryCarrier): string[] =>
-  (isBook(item) ? bookTexts(item) : entityTexts(item));
+const carrierTexts = (item: LibraryCarrier): string[] =>
+  (isBook(item) ? bookTexts(item) : readChipTexts('entity', item));
 
 /** The session's Placeholder Set: the world's list, then each library item's pool, the first copy of an id
  *  winning. The world list comes back as itself when the items add nothing. */
@@ -42,7 +42,8 @@ export function primeLibraryRolls(
   rolls: PlaceholderRolls,
   pick: PlaceholderPick = weightedPick,
 ): PlaceholderRolls {
-  const next = primeRolls(set, items.flatMap(carrierTexts), rolls, pick);
+  const pinTexts = allPinTexts({ entities: items.filter((item): item is Entity => !isBook(item)), placeholders: set });
+  const next = primeRolls(set, [...items.flatMap(carrierTexts), ...Object.values(pinTexts).flat()], rolls, pick, pinTexts);
   const added = Object.keys(next.world ?? {}).length + Object.keys(next.unique ?? {}).length
     - Object.keys(rolls.world ?? {}).length - Object.keys(rolls.unique ?? {}).length;
   return added > 0 ? next : rolls;

@@ -963,8 +963,7 @@ const chipOwners = (world: RuleWorld): ChipOwner[] => {
   return out;
 };
 
-/** Every Chip Field text outside placeholder values and reworded values, flat. The Bench's opening rolls prime
- *  these, and a drop in the Placeholders tree reads them. */
+/** Every Chip Field text outside placeholder values and reworded values, flat. A drop in the Placeholders tree reads them. */
 export const chipBearingTexts = (world: RuleWorld): string[] =>
   chipOwners(world).flatMap((owner) => owner.texts);
 

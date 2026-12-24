@@ -17,7 +17,7 @@
 import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import { activeOwnedTraitIds, ownerPins, ownerPriming } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins } from '@/lib/ownedTraitsInPlay';
 import { seedEntityStats } from '@/lib/entityStatSeed';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { playStatWorld, globalStatsOf } from '@/lib/statLinks';
@@ -39,13 +39,13 @@ import { openingFold, openingPersonaOf, type OpeningPicks } from '@/lib/openingS
 import type { SandboxState } from '@/lib/statCodeTurn';
 import {
   collectPlaceholderPlacements, decodePlaceholderToken, describePlaceholders, lonePlaceholderToken,
-  placeholderChances, primeRolls, resolveEntityText, resolvePlaceholders,
+  placeholderChances, resolveEntityText, resolvePlaceholders,
   type PlaceholderPick,
 } from '@/lib/placeholders';
 import { DEFAULT_OPENING, openingOwner, poolChances, poolKey, startMinute } from '@/lib/openings';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { activeDescriptor } from '@/lib/statContext';
-import { allPinTexts, valuePinRollChips } from '@/lib/placeholderPins';
+import { playRollTexts, primePlayRolls } from '@/lib/playRolls';
 import { enabledStats, type StatGatesOff } from '@/lib/traitEffects';
 import { activeTraits, seedNewGameStats } from '@/lib/traitRuntime';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
@@ -54,7 +54,7 @@ import type {
 } from '@/types';
 import { offeredStartLocations, personaStartLocation, startingPersona } from '@/lib/personaPick';
 import { lensActiveTraits, lensPersonaRef, lensPicksState, lensPinBlueprints, lensSetup, lensStartingStats, resolveLensText, type BenchLens } from './lens';
-import { ownerWorldOf, chipBearingTexts, type RuleWorld } from './rules';
+import { ownerWorldOf, type RuleWorld } from './rules';
 import { scannedEntries } from './triggers';
 
 /** The instrument reads the whole authored world — the first prompt pulls from every slice. */
@@ -284,27 +284,16 @@ const openingPins = (world: OpeningWorld, start: Omit<OpeningStart, 'starts'>, r
   }).world;
 };
 
-/** Every text any source pins a placeholder to — walked beside the rolls, exactly as Enter World walks them. */
-const openingPinTexts = (world: OpeningWorld): Record<string, string[]> =>
-  allPinTexts({
-    traits: world.traits, entities: world.entities, locations: world.locations, stats: world.stats, placeholders: allPlaceholders(world),
-  });
-
 /**
  * Roll every wildcard placement a fresh game would prime, keeping whatever `existing` already holds — the
- * exact pass Enter World runs, over the same field list and the same pins.
+ * pass Enter World runs.
  */
 export function primeOpeningRolls(
   world: OpeningWorld,
   existing: PlaceholderRolls = {},
   pick?: PlaceholderPick,
 ): PlaceholderRolls {
-  const placeholders = allPlaceholders(world);
-  const pinTexts = openingPinTexts(world);
-  const rolled = primeRolls(placeholders, [...chipBearingTexts(world), ...valuePinRollChips(placeholders)], existing, pick, pinTexts);
-  // Each owner's trait text again through its copies, as Enter World primes it.
-  return ownerPriming(ownerWorldOf(world), [], world.placeholders ?? []).copyTexts
-    .reduce((rolls, { texts, copies }) => primeRolls(placeholders, texts, rolls, pick, pinTexts, copies), rolled);
+  return primePlayRolls(world, { placeholders: allPlaceholders(world) }, existing, pick);
 }
 
 /**
@@ -323,10 +312,7 @@ export function rerollOpeningRolls(
   // value pins count here only where a source above them, or a sole value, fixes the pinner.
   const pins = openingPins(world, openingStart(world, lens, startLocationId), {});
   const placeholders = allPlaceholders(world);
-  const texts = [...chipBearingTexts(world), ...valuePinRollChips(placeholders)];
-  const pinTexts = openingPinTexts(world);
-  // A pin's own chips are placements too, so a pinned one keeps its roll like any other.
-  const { unique } = collectPlaceholderPlacements([...texts, ...Object.values(pinTexts).flat()]);
+  const { unique } = collectPlaceholderPlacements(playRollTexts(world, { placeholders }).texts);
   const placementOwner = new Map(unique.map((u) => [u.placementId, u.id]));
   const keep = (entries: Record<string, string> | undefined, ownerOf: (key: string) => string | undefined) =>
     Object.fromEntries(Object.entries(entries ?? {}).filter(([key]) => {
@@ -339,10 +325,10 @@ export function rerollOpeningRolls(
     const tail = key.slice(key.lastIndexOf('/') + 1);
     return tail === key ? placementOwner.get(key) : tail;
   };
-  return primeRolls(placeholders, texts, {
+  return primeOpeningRolls(world, {
     world: keep(previous.world, (id) => id),
     unique: keep(previous.unique, uniqueOwner),
-  }, pick, pinTexts);
+  }, pick);
 }
 
 /** Chance that `draws` independent picks over `chances` (fractions summing to 1) repeat a value:
@@ -500,7 +486,7 @@ export function buildOpening(
   };
 
   // The wildcards a fresh game rolls, in placeholder order: every placement the priming pass covers.
-  const { worldIds, unique } = collectPlaceholderPlacements(chipBearingTexts(world));
+  const { worldIds, unique } = collectPlaceholderPlacements(playRollTexts(world, { placeholders }).texts);
   const rollGroups = placeholders.flatMap((ph): OpeningRollGroup[] => {
     if (ph.values.length < 2) return [];
     const uniquePlacements = unique.filter((u) => u.id === ph.id);
