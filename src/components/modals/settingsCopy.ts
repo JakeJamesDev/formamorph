@@ -262,7 +262,6 @@ export const settingsCopy = () => ({
   measuredClock: {
     get label() { return i18n.t(($) => $.settings.copy.measuredClock.label); },
     get description() { return i18n.t(($) => $.settings.copy.measuredClock.description); },
-    experimental: true,
     get info() { return i18n.t(($) => $.settings.copy.measuredClock.info); },
   },
   timePerTurn: {

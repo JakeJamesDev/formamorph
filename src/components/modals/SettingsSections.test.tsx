@@ -477,6 +477,21 @@ describe('Output section', () => {
   });
 
   it.each([
+    ['a new install', {}, 'true'],
+    ["3.12.0's stored off", { aiClock: 'false', fixedTurnHours: '1' }, 'true'],
+    ['an off from before Time Per Turn', { aiClock: 'false' }, 'true'],
+    ['an off with the clock held still', { aiClock: 'false', fixedTurnHours: '0' }, 'false'],
+    ['an off with another Time Per Turn', { aiClock: 'false', fixedTurnHours: '0.25' }, 'false'],
+    ['an on with another Time Per Turn', { aiClock: 'true', fixedTurnHours: '0.25' }, 'true'],
+    ['an off chosen after the one-time change', { memoryDefaultsMigrated: '1', aiClock: 'false', fixedTurnHours: '1' }, 'false'],
+  ])('starts %s: %o at Measured Clock %s', (_, old, clock) => {
+    Object.entries(old).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+    mount('output');
+    expect(screen.getByRole('checkbox', { name: 'Measured Clock' })).toHaveAttribute('aria-checked', clock);
+    expect(localStorage.getItem('FORMAMORPH_aiClock')).toBe(clock);
+  });
+
+  it.each([
     [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'true' }, 'true'],
     [{ semanticRehydration: 'true', semanticMemory: 'false', memoryDigests: 'true' }, 'false'],
     [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'false' }, 'false'],

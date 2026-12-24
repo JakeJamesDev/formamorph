@@ -351,6 +351,8 @@ export const clampMemoryLimit = (count: number) => Math.max(MIN_MEMORY_LIMIT, co
 export const DEFAULT_MEMORY_PRIORITY = 0.5;
 // Whether dictionary entries also activate by meaning. Uses the same model.
 export const DEFAULT_SEMANTIC_LORE = true;
+// Whether the AI measures how much story time each turn takes. Off, a turn costs the Time Per Turn setting.
+export const DEFAULT_AI_CLOCK = true;
 // How many entries of its own diary a character's motivation request carries.
 export const DEFAULT_DIARY_ENTRY_LIMIT = 5;
 export const MIN_DIARY_ENTRY_LIMIT = 1;

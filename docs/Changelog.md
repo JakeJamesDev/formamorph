@@ -87,6 +87,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
+  - **Measured Clock is now on by default, so a short talk takes minutes instead of an hour.** The AI judges how long each turn's events last. It adds one small request per turn. This update turns it on once, unless you changed **Time Per Turn**. In a story you already started, past turns keep their time.
   - **In the desktop app, a model that finishes downloading no longer loads after you switch to another AI.** Before, it took GPU memory you weren't using. It also no longer replaces a model you loaded yourself during the download. It stays in your model list, and you can load it there.
   - **On your own AI server, a long action no longer pushes a turn over the Context Window.** The game now counts your action, the turn plan and Tools before it sends. If they don't fit, it leaves out older memories and turns. The Built-In Engine does this too.
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
@@ -107,6 +108,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
+  - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
 - **⚙️ Backend**

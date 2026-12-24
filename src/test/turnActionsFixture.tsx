@@ -62,11 +62,12 @@ const kindOf = (system: string) => {
   if (system.includes('stat picker')) return 'statPick';
   if (system.includes('stat tracker')) return 'stats';
   if (system.includes('recording what one turn of an interactive story changed')) return 'summary';
+  if (system.includes('how much time passes in a story')) return 'clock';
   return 'narration';
 };
 const REPLIES: Record<string, string> = {
   choices: '1. Walk on\n2. Wait', entityMoves: '{}', router: 'NONE', inventory: '{"operations": []}', stats: '{}', statPick: '', skillUses: '{"uses": []}',
-  summary: 'The ferry bell rang.', narration: 'The ferry bell rings twice.',
+  summary: 'The ferry bell rang.', clock: '1 hour', narration: 'The ferry bell rings twice.',
 };
 
 /** A reply that streams `frames`, then stays open until the request is stopped. */

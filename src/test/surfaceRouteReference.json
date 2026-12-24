@@ -943,7 +943,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timepassed",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -956,7 +956,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timeopening",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2265,7 +2265,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timepassed",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2278,7 +2278,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timeopening",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,

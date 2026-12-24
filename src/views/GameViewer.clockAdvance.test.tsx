@@ -39,7 +39,8 @@ const LIGHTHOUSE: GameLocation = { id: 'lighthouse', name: 'Lighthouse' };
 
 const world = ({ scripts = [], tools = [] }: { scripts?: Script[]; tools?: Tool[] } = {}): World => {
   const base = harborWorld({ stats: [endHour, rest, health, hunger, mark] });
-  return { ...base, locations: [...base.locations, LIGHTHOUSE], scripts, tools };
+  // The story opens at 08:00, so no request reads the start hour.
+  return { ...base, worldOverview: { ...base.worldOverview, defaultTime: 'morning' }, locations: [...base.locations, LIGHTHOUSE], scripts, tools };
 };
 const before = (code: string): Script => ({ id: 'before', timing: 'before', name: 'Before', code });
 const onCallTool = (code: string): Tool => ({ ...scriptWorldTool('sleep', 'sleep', code, 'call'), offeredTo: ['thinking'] });

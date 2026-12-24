@@ -28,7 +28,7 @@ describe('settingsUseAdvancedValues', () => {
     ['another share of relevant memories', { memoryPriority: 0 }],
     ['scene recall on', { sceneRecall: true }],
     ['time in memory on', { timeContext: true }],
-    ['the measured clock on', { aiClock: true }],
+    ['the measured clock off', { aiClock: false }],
     ['a different time per turn', { fixedTurnHours: 0 }],
     ['semantic lore off', { semanticLore: false }],
     ['character descriptions on', { describeCharacters: true }],

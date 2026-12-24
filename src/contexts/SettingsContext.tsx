@@ -5,7 +5,7 @@ import { readHostedDevice, writeHostedDevice } from '@/lib/hostedAi/hostedAllowa
 import { isHostedChatUrl } from '@/lib/hostedAi/hostedUrls';
 import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
 import { EXPERIMENTAL_PROMPT_VALUES } from '../components/game/ExperimentalPrompts';
-import { DEFAULT_LIMIT_MEMORIES, DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, DEFAULT_SEMANTIC_LORE, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_AUTO_BACKUPS_KEPT, clampAutoBackupsKept, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
+import { DEFAULT_LIMIT_MEMORIES, DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, DEFAULT_SEMANTIC_LORE, DEFAULT_AI_CLOCK, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_AUTO_BACKUPS_KEPT, clampAutoBackupsKept, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
 import { isDesktop, setDesktopComfyEndpoint } from '../lib/imageGen/desktop';
 import { beginModelReturn, endModelReturn, useModelReturn, type ModelReturnStage } from '../lib/aiSetup/modelReturn';
 import type { LocalModelInfo } from '../lib/localModels';
@@ -371,8 +371,9 @@ function migrateDisabledPrompts() {
 
 /** Gives the current memory defaults once to an install that stored 3.12.0's: no limit, 12 and all newest. A number the
  *  player changed stays. Where Semantic Memory worked, 3.12.0 took all three from it, so they are the player's.
- *  Semantic Lore turns on once for every install, since a stored off can be the old default or a choice. */
-function migrateMemoryDefaults() {
+ *  Semantic Lore turns on once for every install, since a stored off can be the old default or a choice. So does
+ *  Measured Clock, except where a changed Time Per Turn shows that the player chose the fixed one. */
+function migrateDefaults() {
   const MARK = `${APP_ID}_memoryDefaultsMigrated`;
   if (localStorage.getItem(MARK)) return;
   if (!hadRankedMemories()) {
@@ -383,6 +384,8 @@ function migrateMemoryDefaults() {
     }
   }
   localStorage.removeItem(`${APP_ID}_semanticLore`);
+  const turnHours = localStorage.getItem(`${APP_ID}_fixedTurnHours`);
+  if (turnHours === null || Number(turnHours) === FLAT_HOURS_PER_TURN) localStorage.removeItem(`${APP_ID}_aiClock`);
   localStorage.setItem(MARK, '1');
 }
 
@@ -392,7 +395,7 @@ function useProvideSettings() {
     migrateDisabledPrompts(); // runs before the prompt/flag state below seeds from localStorage
     migratePromptTuning(); // folds legacy global tuning onto user presets before presetStore seeds
     migrateEngineToPreset(); // turns the desktop engine checkbox into a preset selection, before the store seeds
-    migrateMemoryDefaults(); // runs before the memory and lore settings seed
+    migrateDefaults(); // runs before the memory, lore and clock settings seed
     migrated.current = true;
   }
 
@@ -504,11 +507,9 @@ function useProvideSettings() {
   // Default off — it changes the digest band's text, which needs probe evidence before defaulting on
   // (docs-internal/designs/time-system/design.md, phase 1).
   const [timeContext, setTimeContext] = usePersistentState<boolean>(`${APP_ID}_timeContext`, false, boolCodec);
-  // EXPERIMENTAL measured clock: a silent post-narration pass measures how much in-world time the turn
-  // consumed, instead of the flat hour per action the game has always charged. Default off — it adds a
-  // request to every turn, and the measurement needs probe evidence before defaulting on
-  // (docs-internal/designs/time-system/design.md, phase 2).
-  const [aiClock, setAiClock] = usePersistentState<boolean>(`${APP_ID}_aiClock`, false, boolCodec);
+  // Measured Clock: a silent post-narration pass measures how much in-world time the turn consumed, at the cost
+  // of one request per turn (docs-internal/designs/time-system/design.md, phase 2).
+  const [aiClock, setAiClock] = usePersistentState<boolean>(`${APP_ID}_aiClock`, DEFAULT_AI_CLOCK, boolCodec);
   // Story hours each turn costs while Measured Clock is off. The default is the flat hour the game has always
   // charged; 0 holds the clock still.
   const [fixedTurnHours, setFixedTurnHours] = usePersistentState<number>(`${APP_ID}_fixedTurnHours`, FLAT_HOURS_PER_TURN, floatCodec);

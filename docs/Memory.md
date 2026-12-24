@@ -89,7 +89,7 @@ During the game, the **How to Play** help has the same **Memory Summaries** chec
 1. Open **Settings**.
 2. Select **Advanced** next to the title.
 3. Open the **Output** tab.
-4. In the **Time** section, turn on **Measured Clock**.
+4. In the **Time** section, make sure that **Measured Clock** is on. It's on by default.
 5. Turn on **Time in Memory** if the AI should also read the dates. It shows only while **Memory Summaries** is on.
 
 ## The Memory Tab
@@ -213,7 +213,7 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Limit Memories** | Memory | On, 100 | Sends at most this many memories each turn, at least 3. It also leaves out minor moments such as small talk, unless **Memory Priority** is all newest. The opening, the newest two and pinned memories never count as minor. Off sends as many as fit. A scene that **Scene Recall** sends doesn't count. Needs **Memory Summaries** on. |
 | **Memory Priority** | Memory | Half newest | Splits the memories between the newest ones and the older ones closest to your action. Drag left to send more of the older ones. With a limit, each side shows its count. Without one, each side shows a percentage. The story's opening and the newest two go in first. Unless it's all newest, it runs a small model on your device, a one-time download of about 23 MB. Newer memories go in until the model is ready. Needs **Memory Summaries** on, and a limit of 4 or more if there is one. |
 | **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. It can find any kept memory, even one left out this turn. In a full context, the scene goes in and some memories stay out. Runs the same on-device model as **Memory Priority**. Needs **Memory Summaries** on. |
-| **Measured Clock** | Time | Off | Measures how much story time each turn takes. See [When Each Memory Happened](#when-each-memory-happened). |
+| **Measured Clock** | Time | On | Measures how much story time each turn takes. See [When Each Memory Happened](#when-each-memory-happened). |
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
 | **Time in Memory** | Time | Off | Tells the AI when each memory happened. Shows when **Memory Summaries** is on. |
 | **Character Diaries** | Characters | Off | Each entity present writes a first-person diary entry as turns age out. Its recent entries shape its motivation. Shows in the Staged Thinking mode only. |
