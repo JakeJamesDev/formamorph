@@ -466,7 +466,7 @@ describe('useStoryCards', () => {
     offerListing = setListingId;
     const [running, setRunning] = useState(false);
     runTurn = setRunning;
-    cards = useStoryCards({ turns, settled: !running, running, like: { listingId, closed: useCallback(() => setListingId(null), []) } });
+    cards = useStoryCards({ turns, settled: !running, running, like: { listingId, closed: useCallback(() => setListingId(null), []), worldId: 'world-1', longEnough: () => true } });
     return null;
   }
   const mountCards = (listingId: string | null = null) => render(<SettingsProvider><Cards initial={listingId} /></SettingsProvider>);

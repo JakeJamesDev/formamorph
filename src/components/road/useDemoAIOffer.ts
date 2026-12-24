@@ -192,7 +192,14 @@ export function useMentionsStoryCard(turn: CardTurn) {
 }
 
 /** The like prompt's candidate, from `useLikePrompt`. */
-interface LikeCandidate { listingId: string | null; closed: () => void }
+interface LikeCandidate {
+  listingId: string | null;
+  closed: () => void;
+  /** The world on screen. */
+  worldId: string | null;
+  /** Whether the playthrough on screen has the turns that the prompt needs. */
+  longEnough: () => boolean;
+}
 
 /**
  * The game view's story cards and the like prompt, one on screen at a time and each a gap apart. On one turn a
@@ -207,9 +214,13 @@ export function useStoryCards({ turns, settled, running, like }: {
 }) {
   // The mentions card's slot as of the last commit.
   const [mentionsOpen, setMentionsOpen] = useState(false);
-  // The listing whose prompt holds the slot.
-  const [likeOffer, setLikeOffer] = useState<string | null>(null);
+  // The listing whose prompt holds the slot, and the world it is about.
+  const [likeOffer, setLikeOffer] = useState<{ listingId: string; worldId: string | null } | null>(null);
   const taken = likeOffer !== null;
+  const { listingId, closed, worldId, longEnough } = like;
+  // A loaded save takes the prompt down. A regenerate drops a turn for a moment, so the turns count only once settled.
+  const tooShort = useMemo(() => taken && settled && !longEnough(), [taken, settled, longEnough]);
+  if (likeOffer && (likeOffer.worldId !== worldId || tooShort)) setLikeOffer(null);
   const demo = useDemoAIStoryCard({ turnCount: turns.demoAI, settled, yieldTo: mentionsOpen || taken });
   const engine = useEngineStoryCard({ turnCount: turns.engine, settled, yieldTo: mentionsOpen || taken });
   const mentions = useMentionsStoryCard({ turnCount: turns.mentions, settled, yieldTo: demo.claimed || engine.claimed || taken });
@@ -218,7 +229,6 @@ export function useStoryCards({ turns, settled, running, like }: {
   // The prompt arrives only as a turn settles, as a card does: an answer that comes later waits for the next one.
   const cardHolds = demo.claimed || engine.claimed || mentions.claimed;
   const ranRef = useRef(false);
-  const { listingId, closed } = like;
   useEffect(() => {
     if (running) ranRef.current = true;
   }, [running]);
@@ -227,8 +237,8 @@ export function useStoryCards({ turns, settled, running, like }: {
     ranRef.current = false;
     if (!listingId || !likePromptTakesSlot({ turnsSinceCard: cardGapTurnCount(), cardHolds })) return;
     takeCardGap();
-    setLikeOffer(listingId);
-  }, [settled, listingId, cardHolds]);
+    setLikeOffer({ listingId, worldId });
+  }, [settled, listingId, cardHolds, worldId]);
 
   const close = useCallback(() => {
     setLikeOffer(null);
@@ -237,6 +247,6 @@ export function useStoryCards({ turns, settled, running, like }: {
 
   return {
     demo, engine, mentions,
-    like: { listingId: likeOffer, close },
+    like: { listingId: likeOffer?.listingId ?? null, close },
   };
 }

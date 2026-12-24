@@ -42,24 +42,34 @@ beforeEach(() => {
 function game() {
   let turns = LIKE_PROMPT_TURNS - 1;
   const hook = renderHook(
-    ({ running, played }) => {
-      const like = useLikePrompt('world-1', running, history(played));
+    ({ running, played, world }) => {
+      const like = useLikePrompt(world, running, history(played));
       return useStoryCards({ turns: NO_CARD_TURNS, settled: !running, running, like });
     },
     {
-      initialProps: { running: false, played: turns },
+      initialProps: { running: false, played: turns, world: 'world-1' },
       wrapper: ({ children }: { children: ReactNode }) => <SettingsProvider>{children}</SettingsProvider>,
     },
   );
   const start = async () => {
-    hook.rerender({ running: true, played: turns });
+    hook.rerender({ running: true, played: turns, world: 'world-1' });
     await act(async () => {});
   };
   const settle = async () => {
-    hook.rerender({ running: false, played: turns += 1 });
+    hook.rerender({ running: false, played: turns += 1, world: 'world-1' });
     await act(async () => {});
   };
-  return { start, settle, shown: () => hook.result.current.like.listingId };
+  const load = async (world: string, played: number) => {
+    hook.rerender({ running: false, played, world });
+    await act(async () => {});
+  };
+  const regenerate = async () => {
+    hook.rerender({ running: true, played: turns - 1, world: 'world-1' });
+    await act(async () => {});
+    hook.rerender({ running: false, played: turns, world: 'world-1' });
+    await act(async () => {});
+  };
+  return { start, settle, load, regenerate, shown: () => hook.result.current.like.listingId };
 }
 
 describe('when the like prompt appears', () => {
@@ -83,6 +93,28 @@ describe('when the like prompt appears', () => {
     await g.start();
     expect(g.shown()).toBeNull();
     await g.settle();
+    expect(g.shown()).toBe('listing-1');
+  });
+
+  it.each([
+    ['of another world', 'world-2', LIKE_PROMPT_TURNS + 5],
+    ['of the same world with too few turns', 'world-1', 3],
+  ])('leaves when the player loads a save %s', async (_name, world, played) => {
+    const g = game();
+    await g.start();
+    await act(async () => answer());
+    await g.settle();
+    expect(g.shown()).toBe('listing-1');
+    await g.load(world, played);
+    expect(g.shown()).toBeNull();
+  });
+
+  it('stays while the player regenerates the turn that made it due', async () => {
+    const g = game();
+    await g.start();
+    await act(async () => answer());
+    await g.settle();
+    await g.regenerate();
     expect(g.shown()).toBe('listing-1');
   });
 });

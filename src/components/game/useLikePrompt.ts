@@ -74,5 +74,7 @@ export function useLikePrompt(worldId: string | null, turnRunning: boolean, hist
   // A held answer can outlive its playthrough: a loaded save may be shorter than the threshold.
   const turns = useMemo(() => (held ? parseTurns(history).length : 0), [held, history]);
 
-  return { listingId: turns >= LIKE_PROMPT_TURNS ? held : null, closed };
+  const longEnough = useCallback(() => parseTurns(history).length >= LIKE_PROMPT_TURNS, [history]);
+
+  return { listingId: turns >= LIKE_PROMPT_TURNS ? held : null, closed, worldId, longEnough };
 }
