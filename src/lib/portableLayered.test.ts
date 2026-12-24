@@ -159,7 +159,7 @@ describe('a Layered Image through the library', () => {
   });
 
   it('names Variant rules on a card and binds them to the receiving world by name', () => {
-    const traitWorld = (id: string) => traitWorldOf({ traits: [{ id, name: 'Knight' } as Trait], traitGroups: [], entities: [] })!;
+    const traitWorld = (id: string) => traitWorldOf({ items: [], options: [], traits: [{ id, name: 'Knight' } as Trait], traitGroups: [], entities: [] })!;
     const card = buildEntityCardData(mira(), [], {}, undefined, traitWorld('knight'), worldList());
     expect(card.primaryLayered?.layers[1].variants[0].requires?.[0].all[0]).toMatchObject({ id: 'knight', name: 'Knight' });
     const bound = bindOwnedTraits(parseEntityCardData(JSON.parse(JSON.stringify(card)), BODY), traitWorld('knight-here'));

@@ -48,6 +48,7 @@ const WORLD: World = panelWorld({
 } as Partial<World>);
 
 const LIBRARY_WORLD: LibraryEditorWorld = {
+  items: [], options: [],
   traits: WORLD.traits, traitGroups: WORLD.traitGroups ?? [], entities: WORLD.entities, placeholders: [],
   stats: WORLD.stats, statGroups: WORLD.statGroups,
 };

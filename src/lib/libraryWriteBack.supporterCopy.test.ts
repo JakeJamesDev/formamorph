@@ -22,6 +22,7 @@ async function editAndSave(libraryMarker: LibrarySupporterCopyMarker | undefined
     link: { libraryId: source.id, sourceRevision: source.revision },
   } as Entity;
   const write = await planOwnedWriteBack({
+    items: [], options: [],
     worldId, entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [], supporterCopy: worldMarker,
   });
   const written = await write();

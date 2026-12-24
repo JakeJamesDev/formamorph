@@ -6,7 +6,7 @@ import { kindOf, loadLinkedSources, replaceLibraryItemContent, toLibraryItem } f
 import { traitWorldOf } from '@/lib/portableTraits';
 import { loadVrmLookup, withLibraryPick } from '@/lib/libraryVrm';
 import { loadMediaLookup } from '@/lib/libraryMedia';
-import type { Entity, GameLocation, MediaList, Placeholder, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup, WorldVrmStore } from '@/types';
+import type { Entity, GameLocation, Item, MediaList, Placeholder, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup, WorldOption, WorldVrmStore } from '@/types';
 
 /** What a world save hands over: its content, the combined placeholder pool its chips point at, its
  *  locations, which an entity's membership is named against, and its traits, which owned trait requirements
@@ -21,6 +21,9 @@ export interface WorldToWriteBack extends WorldContent {
   /** The world's stats, which a stat Condition's global item is read against. */
   stats?: Stat[];
   statGroups?: StatGroup[];
+  /** The world's items and Options, which the Conditions that point at one are named against. */
+  items: Item[];
+  options: WorldOption[];
   /** The world's Avatar store, which a copy's Avatar pick names. */
   vrmStore?: WorldVrmStore;
   /** The world's Media List, which a copy's gallery links name. */

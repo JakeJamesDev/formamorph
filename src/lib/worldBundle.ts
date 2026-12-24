@@ -133,7 +133,7 @@ export function resolveBundledLinks<T extends LinkedWorldContent>(
     }
     // Without the item's content the copy cannot be shown to match it, and claiming a match it may not
     // have would hide the player's own version behind a silent update.
-    const differs = !held.data || !contentMatchesSource(copy, held.data, traitWorldOf(world), undefined, routinePlacesOf(world.locations ?? []), media);
+    const differs = !held.data || !contentMatchesSource(copy, held.data, traitWorldOf({ ...world, items: world.items, options: world.options }), undefined, routinePlacesOf(world.locations ?? []), media);
     return { ...copy, link: follow(link, held, differs) };
   });
 }
@@ -210,7 +210,7 @@ export function followBundled<T extends LinkedWorldContent>(
     const source = from ? placed.get(from) : undefined;
     if (!source) return copy;
     // The item was written from this copy unless the player already had one, so a difference is real.
-    const differs = !!source.data && !contentMatchesSource(copy, source.data, traitWorldOf(world), undefined, routinePlacesOf(world.locations ?? []), media);
+    const differs = !!source.data && !contentMatchesSource(copy, source.data, traitWorldOf({ ...world, items: world.items, options: world.options }), undefined, routinePlacesOf(world.locations ?? []), media);
     // The copy's own record is kept under the new one, so the world references it already connected
     // survive being linked.
     return {

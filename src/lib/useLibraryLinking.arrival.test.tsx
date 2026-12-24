@@ -58,6 +58,7 @@ function Harness({ initial }: { initial: World }) {
   const [dictionaries, setDictionaries] = useState(initial.dictionaries);
   world = { entities, dictionaries, placeholders: initial.placeholders };
   const { dialogs, openImportFile } = useLibraryLinking({
+    items: [], worldOptions: [],
     worldId: 'w', worldName: 'Sedge', entities, dictionaries,
     placeholders: initial.placeholders, worldPlaceholders: initial.placeholders,
     placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],

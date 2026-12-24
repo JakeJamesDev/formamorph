@@ -206,6 +206,7 @@ describe("the library entity Traits tab's links", () => {
   };
   /** A world with its own Class in Blueprints, where Paladin pins Garb and Wizard requires Paladin, and no Smite. */
   const world: LibraryEditorWorld = {
+    items: [], options: [],
     traits: [
       { id: 'n-paladin', name: 'Paladin', groupId: 'n-class', modifiers: [], placeholderPins: [{ placeholderId: 'p-garb', value: 'plate' }] },
       { id: 'n-wizard', name: 'Wizard', groupId: 'n-class', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'n-paladin' }] }] },

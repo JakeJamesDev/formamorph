@@ -12,7 +12,7 @@ import type { LibraryKind } from '@/lib/librarySources';
 import { traitWorldOf } from '@/lib/portableTraits';
 import { NO_MEDIA_HASHES, placeEntityMedia } from '@/lib/libraryMedia';
 import type { MediaHashes } from '@/lib/mediaList';
-import type { Dictionary, Entity, GameLocation, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import type { Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
 
 /**
  * What a check said about one source.
@@ -37,6 +37,8 @@ export interface SourceCheckWorld {
   traitGroups?: TraitGroup[];
   stats?: Stat[];
   statGroups?: StatGroup[];
+  items?: Item[];
+  options?: WorldOption[];
   /** Holds the Media List a replacement's pictures are placed in. */
   worldOverview?: { mediaList?: MediaList };
 }
@@ -210,7 +212,7 @@ export function applyRepair<T extends SourceCheckWorld>(
   const listBefore = world.worldOverview?.mediaList;
   let mediaList = listBefore;
   const relink = <I extends LinkableContent>(item: I): I => {
-    const applied = applyLibraryUpdate(item, replacement.data as I, replacement.source, shared, routinePlacesOf(world.locations ?? []), traitWorldOf(world));
+    const applied = applyLibraryUpdate(item, replacement.data as I, replacement.source, shared, routinePlacesOf(world.locations ?? []), traitWorldOf({ ...world, items: world.items, options: world.options }));
     added.push(...applied.toAdd);
     if ('entries' in applied.item) return applied.item;
     const placed = placeEntityMedia(applied.item as Entity, mediaList, mediaHashes);

@@ -77,6 +77,7 @@ describe('affectedCopies', () => {
     await storeWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
     await storeWorld('w-other', 'Other World', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
     const live: LiveWorld = {
+      items: [], options: [],
       id: 'w-open',
       name: 'Open World',
       entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })],
@@ -207,6 +208,7 @@ describe('applyUpdate', () => {
     await storeWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
     const writeItem = vi.fn();
     const live: LiveWorld = {
+      items: [], options: [],
       id: 'w-open',
       name: 'Open World',
       entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })],

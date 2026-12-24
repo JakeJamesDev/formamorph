@@ -24,6 +24,7 @@ const ash = (requires: TraitRequirement[] = []): Entity => ({
 });
 
 const origin: TraitWorld = {
+  items: [], options: [],
   traits: [trait('w-paladin', { name: 'Paladin' })],
   traitGroups: [group('w-class', 'Class')],
   entities: [{ id: 'aldric', name: 'Sir Aldric', persona: true }],
@@ -71,6 +72,7 @@ describe('portableOwnedTraits', () => {
 
 /** The receiving world's traits, groups, and personas. */
 const target = (extra: Partial<TraitWorld> = {}): TraitWorld => ({
+  items: [], options: [],
   traits: [trait('n-paladin', { name: 'Paladin' })],
   traitGroups: [group('n-class', 'Class')],
   entities: [{ id: 'n-aldric', name: 'Sir Aldric', persona: true }],
@@ -207,6 +209,7 @@ describe('adoptOwnedTraits', () => {
 
 /** A world whose Blueprints hold a Class group of two classes and a Smite, and Albus. */
 const linkOrigin: TraitWorld = {
+  items: [], options: [],
   traits: [
     trait('w-paladin', { name: 'Paladin', groupId: 'w-class' }),
     trait('w-wizard', { name: 'Wizard', groupId: 'w-class' }),
@@ -274,6 +277,7 @@ describe('portableOwnedTraits with links', () => {
 
 /** The receiving world: the same names under new ids, and its own Albus. */
 const linkTarget = (extra: Partial<TraitWorld> = {}): TraitWorld => ({
+  items: [], options: [],
   traits: [
     trait('n-paladin', { name: 'Paladin', groupId: 'n-class' }),
     trait('n-smite', { name: 'Smite', groupId: 'n-blueprints' }),
@@ -427,6 +431,7 @@ describe("a library entity's Link override, converted off-world", () => {
   const statRow = (id: string, amount: number) => ({ id, kind: 'stat' as const, statId: 'hp', facet: 'max' as const, amount });
   // The world's original carries a Body row, as `migrateWorld` leaves a trait that had one.
   const world = (): TraitWorld => ({
+    items: [], options: [],
     traits: [trait('w-wolf', { name: 'Wolf Form', groupId: 'w-bp', modifiers: [statRow('w-wolf:0', 2), wolfBody] })],
     traitGroups: [{ id: 'w-bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [],

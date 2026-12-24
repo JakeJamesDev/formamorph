@@ -38,7 +38,7 @@ const home = {
   placeholders: [tone, homeGarb, homeCrest], placeholderGroups: [BLUEPRINTS],
   traits: [blueprintTrait('w-paladin', 'Paladin')], traitGroups: [TRAIT_BLUEPRINTS],
 };
-const homeTraits: TraitWorld = { traits: home.traits, traitGroups: home.traitGroups, entities: [] };
+const homeTraits: TraitWorld = { items: [], options: [], traits: home.traits, traitGroups: home.traitGroups, entities: [] };
 
 /** Elsewhere: every placeholder under new ids and new placements. Crest has an eagle in place of the hawk. */
 const newTone: Placeholder = { id: 'n-tone', name: 'Tone', values: [value('n-dry', 'dry')] };
@@ -256,7 +256,7 @@ describe('a library update', () => {
   it('binds the source revision’s copies to the world holding the linked copy', async () => {
     const data = await carriers[2][1](mira);
     const linked: Entity = { id: 'mira-here', name: 'Mira', link: { libraryId: 'lib-1', sourceRevision: 'r0' } };
-    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, elsewhere.placeholders, routinePlacesOf([]), traitWorldOf(elsewhere));
+    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, elsewhere.placeholders, routinePlacesOf([]), traitWorldOf({ ...elsewhere, items: [], options: [] }));
     expect(item).not.toHaveProperty('blueprints');
     expect(item.placeholders!.map((p) => p.blueprintId)).toEqual(['n-garb', 'n-crest']);
   });

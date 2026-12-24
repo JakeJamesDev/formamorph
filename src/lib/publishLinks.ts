@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import type { LibraryItemSummary, LibraryKind } from '@/lib/librarySources';
-import type { ContentLink, Dictionary, Entity, GameLocation, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import type { ContentLink, Dictionary, Entity, GameLocation, Item, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
 
 /** Public or hidden from discovery. A world is always public; only a component can be unlisted. */
 export type ListingVisibility = 'public' | 'unlisted';
@@ -47,6 +47,8 @@ export interface LinkedWorldContent {
   traitGroups?: TraitGroup[];
   stats?: Stat[];
   statGroups?: StatGroup[];
+  items?: Item[];
+  options?: WorldOption[];
   /** The world's locations, which a copy's routine compares in. */
   locations?: Pick<GameLocation, 'id'>[];
 }

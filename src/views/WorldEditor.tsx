@@ -222,7 +222,7 @@ const WorldEditorInner = ({
     updateWorldOverview, addMedia, worldId, worldOverview,
     loadWorldData, getWorldData,
     stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, dictionaries, placeholders, placementLetters,
-    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
+    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, options: worldOptions, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
     skills, skillGroups, updateSkill, updateSkillGroup,
     addStat, addLocation, addEntity, addTrait, addDictionary,
     addPlaceholder,
@@ -811,7 +811,7 @@ const WorldEditorInner = ({
     try {
       // The card's own data keeps the chips; only the filename is flattened, since a placement id is not a name.
       const links = await exportedComponentLinks(entity.link);
-      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, { traits, traitGroups, entities, stats, statGroups }, worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.characterFileName)}.webp`);
+      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, { traits, traitGroups, entities, stats, statGroups, items, options: worldOptions }, worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.characterFileName)}.webp`);
     } catch (error) {
       toastError(error, t(($) => $.editor.worldEditor.exportEntityFailed));
     }
@@ -832,7 +832,7 @@ const WorldEditorInner = ({
   const linking = useLibraryLinking({
     worldId: worldId ?? '',
     worldName: worldOverview?.name || t(($) => $.editor.worldEditor.thisWorld),
-    entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups,
+    entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups, items, worldOptions,
     updateEntity, updateDictionary, setEntities, setDictionaries,
     addEntityToWorld, addBookToWorld, addPlaceholder, addLocation, setOwnedLibraryIds,
     vrmStore: worldOverview?.vrmStore, weather: worldOverview?.weather, defaultTime: worldOverview?.defaultTime,

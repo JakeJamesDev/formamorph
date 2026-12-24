@@ -55,8 +55,8 @@ import { libraryPickIds, placeLibraryPicks, type LibraryVrm } from '@/lib/vrmPic
 import { loadMediaHashes, loadMediaLookup, placeEntityMedia } from '@/lib/libraryMedia';
 import type { MediaHashes } from '@/lib/mediaList';
 import type {
-  Daypart, Dictionary, Entity, GameLocation, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup,
-  WorldVrmStore, WorldWeather,
+  Daypart, Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup,
+  WorldOption, WorldVrmStore, WorldWeather,
 } from '@/types';
 
 const NO_VRMS: ReadonlyMap<string, LibraryVrm> = new Map();
@@ -100,6 +100,9 @@ interface LibraryLinkingOptions {
   /** The world's stats and stat groups, which an entity's stat Links name or bind to. */
   stats: Stat[];
   statGroups: StatGroup[];
+  /** The world's items and Options, which an entity's item and Option Conditions name or bind to. */
+  items: Item[];
+  worldOptions: WorldOption[];
   /** The world's Weather block and Default Time, which a library entity's weather and time Conditions read. */
   weather?: WorldWeather;
   defaultTime?: Daypart;
@@ -195,10 +198,10 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   // The list state and its setters are read through the ref below, so the synchronization pass can run
   // from an effect without re-running on every edit.
   const { placeholders, locations, updateEntity, updateDictionary, exportEntity, exportDictionary, exportBlocks } = options;
-  const { traits, traitGroups, entities, stats, statGroups, worldPlaceholders, weather, defaultTime } = options;
+  const { traits, traitGroups, entities, stats, statGroups, items, worldOptions, worldPlaceholders, weather, defaultTime } = options;
   const traitWorld = useMemo(
-    () => ({ traits, traitGroups, entities, stats, statGroups, placeholders: worldPlaceholders, weather, defaultTime }),
-    [traits, traitGroups, entities, stats, statGroups, worldPlaceholders, weather, defaultTime],
+    () => ({ traits, traitGroups, entities, stats, statGroups, items, options: worldOptions, placeholders: worldPlaceholders, weather, defaultTime }),
+    [traits, traitGroups, entities, stats, statGroups, items, worldOptions, worldPlaceholders, weather, defaultTime],
   );
 
   const [pendingIds, setPendingIds] = useState<string[]>([]);
@@ -264,6 +267,8 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     traitGroups: options.traitGroups,
     stats: options.stats,
     statGroups: options.statGroups,
+    items: options.items,
+    options: options.worldOptions,
     getVrmStore: () => liveStore.current,
     setVrmStore,
     getMediaList: () => liveMedia.current,
@@ -301,7 +306,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     const next = syncWorldContent({
       entities: current.entities, dictionaries: current.dictionaries, locations: current.locations, placeholders: current.worldPlaceholders,
       placeholderGroups: current.placeholderGroups, traits: current.traits, traitGroups: current.traitGroups,
-      stats: current.stats, statGroups: current.statGroups,
+      stats: current.stats, statGroups: current.statGroups, items: current.items, options: current.worldOptions,
     }, sources);
     if (!next.updated && !next.unlinked) return;
     // An updated copy brings its item's library Avatar, which the world embeds in its own store.
@@ -393,12 +398,12 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
 
   const saveToLibrary = useCallback(async (item: LinkableContent) => {
     try {
-      const { traits, traitGroups, entities, stats, statGroups, supporterCopy, worldId } = latest.current;
+      const { traits, traitGroups, entities, stats, statGroups, items, worldOptions, supporterCopy, worldId } = latest.current;
       // An unread marker can't be told from a plain world, so nothing is written until it is read.
       const unread = openWorldBlock(supporterCopy, 'saveToLibrary');
       if (unread) { toast.info(unread); return; }
       const source = await saveCopyToLibrary(
-        item, placeholders, locations, undefined, { traits, traitGroups, entities, stats, statGroups }, liveStore.current,
+        item, placeholders, locations, undefined, { traits, traitGroups, entities, stats, statGroups, items, options: worldOptions }, liveStore.current,
         supporterCopy ? { ...supporterCopy, sourceWorldId: worldId } : undefined, liveMedia.current,
       );
       applyLink(item, source, false);
@@ -463,7 +468,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         const used = carryMap(locationRefs, plan.locations, placeIds);
         const placed = adoptOwnedTraits(placedIn(rest as Entity, used), {
           traits: current.traits, traitGroups: current.traitGroups, entities: [...current.entities, ...added],
-          stats: current.stats, statGroups: current.statGroups,
+          stats: current.stats, statGroups: current.statGroups, items: current.items, options: current.worldOptions,
         });
         added.push(placed);
         current.addEntityToWorld(withConnections(placed, { ...adopted.connections, ...used }));

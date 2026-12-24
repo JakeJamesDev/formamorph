@@ -243,6 +243,7 @@ describe('Check for Updates', () => {
     await seedWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
     const writeItem = vi.fn();
     const live: LiveWorld = {
+      items: [], options: [],
       id: 'w-open',
       name: 'Open World',
       entities: [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' }, { id: 'copy-live' })],

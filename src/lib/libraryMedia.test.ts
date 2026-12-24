@@ -119,6 +119,7 @@ describe('library updates into a world', () => {
     let written: Entity | undefined;
     let nextList: MediaList | undefined;
     const world: LiveWorld = {
+      items: [], options: [],
       id: 'world-1', name: 'Sedge', entities: [wren({ images: [{ mediaId: 'm-abc' }], link: { libraryId: 'lib-1', sourceRevision: 'r1' } })],
       dictionaries: [], placeholders: [], locations: [],
       getMediaList: () => list, setMediaList: (next) => { nextList = next; },
@@ -211,6 +212,7 @@ describe('entity sounds across the boundary', () => {
     let nextList: MediaList | undefined;
     const row = { worldId: 'world-1', worldName: 'Sedge', itemId: 'w1', itemName: 'Wren', kind: 'entity' as const, state: 'linked' as const };
     const world: LiveWorld = {
+      items: [], options: [],
       id: 'world-1', name: 'Sedge', entities: [wren({ sound: { mediaId: 'm-growl' }, link: { libraryId: 'lib-1', sourceRevision: 'r1' } })],
       dictionaries: [], placeholders: [], locations: [],
       getMediaList: () => list, setMediaList: (next) => { nextList = next; },

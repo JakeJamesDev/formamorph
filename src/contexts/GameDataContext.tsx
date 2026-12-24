@@ -877,6 +877,7 @@ function useProvideGameData() {
         worldId: worldId ?? '',
         entities: data.entities, dictionaries: data.dictionaries, placeholders, locations,
         traits: data.traits, traitGroups: data.traitGroups ?? [], stats: data.stats, statGroups: data.statGroups ?? [],
+        items: data.items ?? [], options: data.options ?? [],
         vrmStore: worldOverview.vrmStore,
         mediaList: worldOverview.mediaList,
         supporterCopy: markerAtSave,

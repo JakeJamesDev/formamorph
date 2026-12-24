@@ -5,7 +5,7 @@ import type { GateInput } from '@/lib/traitGates';
 import { openingPickGroups } from '@/lib/testBench/openingPick';
 import type { Daypart, Entity, Placeholder, WorldWeather } from '@/types';
 
-const NO_WORLD: TraitWorld = { traits: [], traitGroups: [], entities: [] };
+const NO_WORLD: TraitWorld = { traits: [], traitGroups: [], entities: [], items: [], options: [] };
 
 /** The world a library entity's editor was opened from: what its links and requirements read. */
 export type LibraryEditorWorld = TraitWorld & {

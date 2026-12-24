@@ -20,7 +20,7 @@ import { libraryPickIds, placeLibraryPicks, type LibraryVrm } from '@/lib/vrmPic
 import { galleryData, loadMediaHashes, NO_MEDIA_HASHES, placeEntityMedia } from '@/lib/libraryMedia';
 import type { MediaHashes } from '@/lib/mediaList';
 import type {
-  ContentLink, Dictionary, Entity, GameLocation, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOverview, WorldVrmStore,
+  ContentLink, Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOverview, WorldVrmStore,
 } from '@/types';
 
 /**
@@ -45,6 +45,9 @@ export interface LiveWorld {
   /** The world's stats and stat groups, which an updated entity's stat Links bind to. */
   stats?: Stat[];
   statGroups?: StatGroup[];
+  /** The world's items and Options, which an updated entity's Conditions bind to. */
+  items: Item[];
+  options: WorldOption[];
   /** The world's placeholder folders, which name the blueprints an updated entity's copies bind to. */
   placeholderGroups?: PlaceholderGroup[];
   /** The world's Avatar store as it stands now, after any write earlier in the same review. An updated

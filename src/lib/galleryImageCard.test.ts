@@ -28,6 +28,7 @@ const wren = (images: GalleryImage[]): Entity => ({
   images,
 });
 const home: TraitWorld = {
+  items: [], options: [],
   traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [],
   stats: [S('w-rage', 'Rage')], statGroups: [],
 };

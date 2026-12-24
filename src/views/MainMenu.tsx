@@ -1258,6 +1258,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     dictionaries: [devUpdates.copies[row.itemId] as Dictionary],
     placeholders: [],
     locations: [],
+    items: [],
+    options: [],
     writeItem: () => {},
     addPlaceholder: () => {},
   }));

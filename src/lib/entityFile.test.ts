@@ -448,15 +448,15 @@ describe('a character card’s owned stats', () => {
   const roundTrip = (card: unknown) => parseEntityCardData(JSON.parse(JSON.stringify(card)));
 
   it('carries the owned stats, groups and links through the card, naming each link’s Blueprint', () => {
-    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { traits: [], traitGroups: [], entities: [ash], ...origin }));
+    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [ash], ...origin }));
     expect(parsed.stats).toEqual(ash.stats);
     expect(parsed.statGroups).toEqual(ash.statGroups);
     expect(parsed.statLinks).toEqual([{ ...ash.statLinks![0], originalName: 'Trust' }]);
   });
 
   it('adds to a world whose Blueprint has other ids by binding the link to the one carrying its name', () => {
-    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { traits: [], traitGroups: [], entities: [ash], ...origin }));
-    const world = { traits: [], traitGroups: [], entities: [], stats: [{ ...trust, id: 'n-trust' }], statGroups: origin.statGroups };
+    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [ash], ...origin }));
+    const world = { items: [], options: [], traits: [], traitGroups: [], entities: [], stats: [{ ...trust, id: 'n-trust' }], statGroups: origin.statGroups };
     const added = adoptOwnedTraits(parsed, world);
     expect(added.statLinks![0]).toMatchObject({ originalId: 'n-trust', overrides: { 'n-trust': ash.statLinks![0].overrides!.trust } });
     expect(added.stats).toEqual(ash.stats);
@@ -498,7 +498,7 @@ describe('a character card’s owned traits', () => {
       },
     ],
   };
-  const origin = { traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [tamer] };
+  const origin = { items: [], options: [], traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [tamer] };
   const roundTrip = (card: unknown) => parseEntityCardData(JSON.parse(JSON.stringify(card)));
 
   it('keeps inward ids and outward names through the card', () => {
@@ -520,7 +520,7 @@ describe('a character card’s owned traits', () => {
 
   it('binds on import to the one trait in the new world carrying the name', () => {
     const parsed = roundTrip(buildEntityCardData(tamer, undefined, {}, undefined, origin));
-    const world = { traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
+    const world = { items: [], options: [], traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
     const adopted = adoptOwnedTraits(parsed, world);
     expect(adopted.traits![1].requires).toEqual([
       { all: [{ kind: 'trait', id: 't-tamed' }, { kind: 'trait', id: 'n-paladin', name: 'Paladin' }] },
@@ -582,7 +582,7 @@ describe('a character card’s owned traits', () => {
         overrides: { w: { modifiers: { value: [grant('smite')], blueprint: [grant('hex')] } } },
       }],
     };
-    const card = JSON.parse(JSON.stringify(buildEntityCardData(granting, undefined, {}, undefined, { traits: [{ id: 'w', name: 'W', modifiers: [] }], traitGroups: [], entities: [granting] })));
+    const card = JSON.parse(JSON.stringify(buildEntityCardData(granting, undefined, {}, undefined, { items: [], options: [], traits: [{ id: 'w', name: 'W', modifiers: [] }], traitGroups: [], entities: [granting] })));
     const parsed = parseEntityCardData(card);
     expect(parsed.traits![0].modifiers).toEqual([grant('fireball')]);
     expect(parsed.traitLinks![0].overrides!.w.modifiers).toEqual({ value: [grant('smite')], blueprint: [grant('hex')] });
@@ -637,7 +637,7 @@ describe('a character card’s trait mode, scripts and avatar pins', () => {
       overrides: { 'w-smite': { scripts: { value: [...smiteScripts], blueprint: [] } } },
     }],
   };
-  const origin = { traits: [{ id: 'w-smite', name: 'Smite', modifiers: [] }], traitGroups: [], entities: [shaper] };
+  const origin = { items: [], options: [], traits: [{ id: 'w-smite', name: 'Smite', modifiers: [] }], traitGroups: [], entities: [shaper] };
   const card = (traits: unknown[], traitLinks: unknown[] = []) => parseEntityCardData({ formamorphKind: 'entity', name: 'X', traits, traitLinks });
 
   it('keeps each field through an export and an import', () => {

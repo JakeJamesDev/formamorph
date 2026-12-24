@@ -61,6 +61,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Importing several files now keeps your library copies with changes, and names each file it skipped.** The summary counts files you already have separately. A newer version of a file replaces the one you never edited.
     - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
     - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
+    - **A library entity's requirements now keep their item or World Option when you add or update it in a world.** Before, the target could go blank. **Save to Library** now also stores the item's name, so another world can match its own. Pick the item again where a requirement is already blank.
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.

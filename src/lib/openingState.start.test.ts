@@ -62,7 +62,7 @@ describe('Enter World and the library entity editor read the defaults', () => {
 
   it('unlocks them at the world defaults in the library entity editor', () => {
     const entity = { id: 'e', name: 'E', description: '', locations: [], traits: [] } as Entity;
-    const world = { traits: [rainOnly, nightOnly], traitGroups: [], entities: [], placeholders: [], weather: defaults.weather, defaultTime: defaults.defaultTime };
+    const world = { items: [], options: [], traits: [rainOnly, nightOnly], traitGroups: [], entities: [], placeholders: [], weather: defaults.weather, defaultTime: defaults.defaultTime };
     const states = gateStates(libraryGateInput(entity, world));
     expect(gateOf(states, null, 'rainy')!.unlocked).toBe(true);
     expect(gateOf(states, null, 'nocturnal')!.unlocked).toBe(true);

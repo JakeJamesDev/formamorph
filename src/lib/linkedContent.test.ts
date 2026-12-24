@@ -126,7 +126,7 @@ describe('planWriteBack', () => {
     const item = { ...owned, data: person({ traits: oath([
       { kind: 'trait', id: 'w-paladin', name: 'Paladin' }, { kind: 'playingAs', id: SELF_ENTITY, name: 'Wren' },
     ]) }) };
-    const home = { traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
+    const home = { items: [], options: [], traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
     // The library form, as Save to Library writes it: the world's fields gone, outward requirements named.
     const libraryShape = <T extends Entity | Dictionary>(copy: T) =>
       ({ ...withoutWorldFields(copy), ...portableOwnedTraits(copy as Entity, home) }) as T;
@@ -367,7 +367,7 @@ describe('syncWorldContent', () => {
       traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
     });
     const copy = person({ link: { libraryId: 'lib-9', sourceRevision: 'r1' }, traitPlacement: { groupId: 'g-cast', order: 2 } });
-    const world = { locations: [],
+    const world = { items: [], options: [], locations: [],
       placeholders: [], dictionaries: [], entities: [copy],
       traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [{ id: 'g-cast', name: 'Cast', parentId: null }],
     };
@@ -383,7 +383,7 @@ describe('syncWorldContent', () => {
     const data = person({ name: 'Wren the Elder', ...(skills && { skills }) });
     const elder = { id: 'lib-1', name: 'Wren the Elder', revision: 'r2', owned: true, data };
     const link = { libraryId: 'lib-1', sourceRevision: 'r1' };
-    const world = { locations: [], placeholders: [], dictionaries: [], entities: [person({ id: 'healer', skills: ['sk-heal'], link }), person({ id: 'plain', link })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], dictionaries: [], entities: [person({ id: 'healer', skills: ['sk-heal'], link }), person({ id: 'plain', link })] };
     const [healer, plain] = syncWorldContent(world, [elder]).entities;
     expect(healer).toMatchObject({ name: 'Wren the Elder', skills: ['sk-heal'] });
     expect(plain.name).toBe('Wren the Elder');
@@ -391,14 +391,14 @@ describe('syncWorldContent', () => {
   });
 
   it('updates a linked copy of an owned source whose revision moved on', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r1' } })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r1' } })] };
     const result = syncWorldContent(world, [source]);
     expect(result.updated).toBe(1);
     expect(result.dictionaries[0].name).toBe('Sedge Lore II');
   });
 
   it('leaves a local replacement alone', () => {
-    const world = { locations: [],
+    const world = { items: [], options: [], locations: [],
       placeholders: [],
       entities: [],
       dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r1', localReplacement: true } })],
@@ -409,17 +409,17 @@ describe('syncWorldContent', () => {
   });
 
   it('leaves a copy that already holds the current revision alone', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r2' } })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r2' } })] };
     expect(syncWorldContent(world, [source]).updated).toBe(0);
   });
 
   it('leaves a copy of the source of another author alone, which only Check for Updates touches', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r1' } })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'lib-1', sourceRevision: 'r1' } })] };
     expect(syncWorldContent(world, [{ ...source, owned: false }]).updated).toBe(0);
   });
 
   it('leaves an independent copy alone', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book()] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book()] };
     const result = syncWorldContent(world, [source]);
     expect(result.updated).toBe(0);
     expect(result.unlinked).toBe(0);
@@ -427,7 +427,7 @@ describe('syncWorldContent', () => {
 
   it('makes a copy of a deleted library item independent, with its content kept', () => {
     const copy = book({ id: 'book-2', name: 'My Notes', link: { libraryId: 'gone', sourceRevision: 'r1' } });
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [copy] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [copy] };
     const result = syncWorldContent(world, [source]);
     expect(result.updated).toBe(0);
     expect(result.unlinked).toBe(1);
@@ -438,7 +438,7 @@ describe('syncWorldContent', () => {
   });
 
   it('leaves a copy of a deleted library item following the listing it also came from', () => {
-    const world = { locations: [],
+    const world = { items: [], options: [], locations: [],
       placeholders: [],
       entities: [],
       dictionaries: [book({
@@ -451,7 +451,7 @@ describe('syncWorldContent', () => {
   });
 
   it('makes a local replacement of a deleted library item independent too', () => {
-    const world = { locations: [],
+    const world = { items: [], options: [], locations: [],
       placeholders: [],
       entities: [],
       dictionaries: [book({ link: { libraryId: 'gone', sourceRevision: 'r1', localReplacement: true } })],
@@ -462,14 +462,14 @@ describe('syncWorldContent', () => {
   });
 
   it('makes a linked entity of a deleted library item independent the same way', () => {
-    const world = { locations: [], placeholders: [], entities: [person({ link: { libraryId: 'gone' } })], dictionaries: [] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [person({ link: { libraryId: 'gone' } })], dictionaries: [] };
     const result = syncWorldContent(world, [source]);
     expect(result.unlinked).toBe(1);
     expect(result.entities[0].link).toBeUndefined();
   });
 
   it('runs a second time as a no-op, so reopening the world changes nothing', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'gone' } })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: 'gone' } })] };
     const once = syncWorldContent(world, [source]);
     const twice = syncWorldContent({ ...world, dictionaries: once.dictionaries }, [source]);
     expect(twice.unlinked).toBe(0);
@@ -477,14 +477,14 @@ describe('syncWorldContent', () => {
   });
 
   it('reads a padded library id the way publishing reads it, so the copy is matched not dropped', () => {
-    const world = { locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: ' lib-1 ', sourceRevision: 'r2' } })] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [], dictionaries: [book({ link: { libraryId: ' lib-1 ', sourceRevision: 'r2' } })] };
     const result = syncWorldContent(world, [source]);
     expect(result.unlinked).toBe(0);
     expect(result.dictionaries[0].link?.libraryId).toBe(' lib-1 ');
   });
 
   it('leaves a copy that follows only a published listing alone', () => {
-    const world = { locations: [],
+    const world = { items: [], options: [], locations: [],
       placeholders: [],
       entities: [],
       dictionaries: [book({ link: { sourceId: 'listing-1', sourceName: 'Sedge Lore' } })],
@@ -495,14 +495,14 @@ describe('syncWorldContent', () => {
   });
 
   it('returns the same arrays when nothing changed, so an open does not dirty the world', () => {
-    const world = { locations: [], placeholders: [], entities: [person()], dictionaries: [book()] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [person()], dictionaries: [book()] };
     const result = syncWorldContent(world, [source]);
     expect(result.entities).toBe(world.entities);
     expect(result.dictionaries).toBe(world.dictionaries);
   });
 
   it('updates linked entities the same way', () => {
-    const world = { locations: [], placeholders: [], entities: [person({ link: { libraryId: 'lib-2', sourceRevision: 'r1' } })], dictionaries: [] };
+    const world = { items: [], options: [], locations: [], placeholders: [], entities: [person({ link: { libraryId: 'lib-2', sourceRevision: 'r1' } })], dictionaries: [] };
     const result = syncWorldContent(world, [
       { id: 'lib-2', name: 'Wren', revision: 'r5', owned: true, data: person({ name: 'Wren the Elder' }) },
     ]);

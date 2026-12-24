@@ -16,6 +16,7 @@ const entity = { id: 'e1', name: 'Wren' } as Entity;
 function setup(supporterCopy: SupporterCopyMarker | null | undefined) {
   const noop = vi.fn();
   return renderHook(() => useLibraryLinking({
+    items: [], worldOptions: [],
     worldId: 'w-source', worldName: 'Source', entities: [entity], dictionaries: [], placeholders: [], worldPlaceholders: [],
     placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
     updateEntity: noop, updateDictionary: noop, setEntities: noop, setDictionaries: noop,

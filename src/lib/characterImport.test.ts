@@ -118,7 +118,7 @@ describe('Save to Library with owned traits', () => {
         ] },
       ],
     };
-    const world = { traits: [], traitGroups: [{ id: 'g-class', name: 'Class', parentId: null }], entities: [ash] };
+    const world = { items: [], options: [], traits: [], traitGroups: [{ id: 'g-class', name: 'Class', parentId: null }], entities: [ash] };
     const source = await saveCopyToLibrary(ash, [], [], undefined, world);
     const stored = await EntityStorageService.getEntityData(source.id);
     expect(stored).not.toHaveProperty('traitPlacement');

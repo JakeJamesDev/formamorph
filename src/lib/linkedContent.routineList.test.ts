@@ -19,6 +19,7 @@ const copy = (routines: EntityRoutine[]): Entity =>
   ({ ...wren(routines), link: { libraryId: 'lib-1', sourceRevision: 'r1', connections: { pier: 'pier', tavern: 'tavern' } } });
 
 const WORLD: TraitWorld = {
+  items: [], options: [],
   traits: [{ id: 'w-futa', name: 'Futanari', modifiers: [] } as Partial<Trait> as Trait],
   traitGroups: [],
   entities: [],

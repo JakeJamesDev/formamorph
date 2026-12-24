@@ -19,7 +19,7 @@ import { dropBookBlueprintChips, dropEntityBlueprintChips } from '@/lib/blueprin
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel';
 import type {
-  Dictionary, Entity, GameLocation, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOverview,
+  Dictionary, Entity, GameLocation, Item, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOverview,
 } from '@/types';
 
 /** The world slices this pass reads out of a stored record. */
@@ -34,6 +34,8 @@ interface StoredContent extends Record<string, unknown> {
   traitGroups?: TraitGroup[];
   stats?: Stat[];
   statGroups?: StatGroup[];
+  items?: Item[];
+  options?: WorldOption[];
 }
 
 /** One stored world, named for a picker and for what a failure says. */
@@ -116,7 +118,7 @@ export async function addCopyToStoredWorld(
     const entity: Entity = {
       ...adoptOwnedTraits(placedIn(rest as Entity, used), {
         traits: data.traits ?? [], traitGroups: data.traitGroups ?? [], entities: kept,
-        stats: data.stats ?? [], statGroups: data.statGroups ?? [],
+        stats: data.stats ?? [], statGroups: data.statGroups ?? [], items: data.items ?? [], options: data.options ?? [],
       }),
       link: {
         ...linkToSource(source),

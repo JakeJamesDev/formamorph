@@ -14,6 +14,7 @@ const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name
 
 /** The world the entity leaves: Blueprints holding a Class group of two classes and a Smite, and Albus. */
 const home: TraitWorld = {
+  items: [], options: [],
   traits: [trait('w-paladin', 'Paladin', 'w-class'), trait('w-wizard', 'Wizard', 'w-class'), trait('w-smite', 'Smite', 'w-blueprints')],
   traitGroups: [
     { id: 'w-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },
@@ -44,6 +45,7 @@ const mira: Entity = {
 
 /** Another world: the same names under new ids in Blueprints, and its own Albus. */
 const elsewhere: TraitWorld = {
+  items: [], options: [],
   traits: [trait('n-paladin', 'Paladin', 'n-class'), trait('n-smite', 'Smite', 'n-blueprints')],
   traitGroups: [
     { id: 'n-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },

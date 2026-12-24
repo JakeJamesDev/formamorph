@@ -15,7 +15,7 @@ import {
   type LocalLibraryItem,
 } from '@/lib/worldBundle';
 import { loadMediaLookup, type MediaLookup } from '@/lib/libraryMedia';
-import type { Dictionary, Entity, GameLocation, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import type { Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
 
 /** The slices of a world this pass reads and rewrites. A stored record's `data` satisfies it. */
 export interface BundleWorld {
@@ -27,6 +27,8 @@ export interface BundleWorld {
   traitGroups?: TraitGroup[];
   stats?: Stat[];
   statGroups?: StatGroup[];
+  items?: Item[];
+  options?: WorldOption[];
   /** Holds the Media List the copies' gallery links name. */
   worldOverview?: { mediaList?: MediaList };
 }
@@ -116,6 +118,7 @@ export async function linkBundledContent<T extends BundleWorld>(
     if (!content) continue;
     placed.set(group.bundledFrom, await saveCopyToLibrary(content, available, world.locations ?? [], undefined, {
       traits: world.traits ?? [], traitGroups: world.traitGroups ?? [], entities: world.entities ?? [],
+      items: world.items ?? [], options: world.options ?? [],
       ...(world.stats ? { stats: world.stats, statGroups: world.statGroups ?? [] } : {}),
     }, undefined, undefined, world.worldOverview?.mediaList));
     created += 1;

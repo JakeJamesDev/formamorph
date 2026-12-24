@@ -29,6 +29,7 @@ function setup(entities: Entity[], mediaList: MediaList | undefined) {
   const added: Entity[] = [];
   const lists: (MediaList | undefined)[] = [];
   const hook = renderHook(() => useLibraryLinking({
+    items: [], worldOptions: [],
     worldId: 'w', worldName: 'Sedge', entities, dictionaries: [], placeholders: [], worldPlaceholders: [],
     placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
     updateEntity: noop, updateDictionary: noop, setEntities: noop, setDictionaries: noop,
@@ -102,6 +103,7 @@ describe('library sync into a world with a Media List', () => {
     const noop = vi.fn();
     const listRef = await portraitList();
     renderHook(() => useLibraryLinking({
+      items: [], worldOptions: [],
       worldId: 'w', worldName: 'Sedge', entities: [copy], dictionaries: [], placeholders: [], worldPlaceholders: [],
       placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
       updateEntity: noop, updateDictionary: noop, setEntities: (next) => { written.push(next); }, setDictionaries: noop,
@@ -119,6 +121,7 @@ describe('library sync into a world with a Media List', () => {
 
 describe('owned write-back from a world with a Media List', () => {
   const writeBack = async (copy: Entity, list: MediaList) => (await planOwnedWriteBack({
+    items: [], options: [],
     worldId: 'w', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [],
     mediaList: list, supporterCopy: null,
   }))();
