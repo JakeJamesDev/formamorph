@@ -31,8 +31,8 @@ import { buildInitialSelection, finalizeSelection, shouldShowDictionaryChoices }
 import { libraryLines } from '@/lib/librarySources';
 import { followedLibraryId } from '@/lib/publishLinks';
 import {
-  applyPreset, castOwnedTraits, emptyEntryDraft, entryGateInput, entryOpenStartIds, entryPickContext, entryStartId, entryTrees, firstEntryDraft, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
-  withLibraryDefaults, withLocationPick, withPersonaPick, withSettledEntry, type EntryDraft, type EntryTraitWorld, type PresetPlaces,
+  applyPreset, castOwnedTraits, emptyEntryDraft, entryGateInput, entryOpenStartIds, entryStartId, entryTrees, firstEntryDraft, libraryCastIds, matchPreset, presetRowRef, rekeyOwnedPicks,
+  withLibraryDefaults, withLocationPick, withPersonaChoice, withSettledEntry, type EntryDraft, type EntryTraitWorld, type PresetPlaces,
 } from '@/lib/entryDraft';
 import { presetRowTrait, presetTraitTrees } from '@/lib/presetCheck';
 import { isPreset, shownOptions } from '@/lib/worldOptions';
@@ -330,7 +330,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
 
   // A persona pick can open or close "playing as" gates, so the traits settle against the new persona.
   const handlePersonaChange = (ref: PersonaRef) => {
-    const next = withPersonaPick(entryDraft, ref, entryPickContext(entryWorld, entryDraft, ref, presetPlaces));
+    const next = withPersonaChoice(entryDraft, entryWorld, ref, presetPlaces);
     // A pick the last persona turned off returns once the new one opens its gate again.
     const result = settle(entryGateInput(entryWorld, next), cascadeOffInput(next.cascadeOffTraitIds));
     reviseDraft(() => withSettledEntry(next, result, entryWorld));
@@ -788,7 +788,8 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
           onDismissTraitCascade={() => setTraitCascade(null)}
           onLocationChange={(id) => {
             // Random clicked with nothing stored is no pick: a later persona click still preselects its start.
-            if (id === null && entryDraft.locationId === null) return;
+            // While a picked persona loads, it is one, so the load does not move it.
+            if (id === null && entryDraft.locationId === null && !entryDraft.startPending) return;
             reviseDraft((draft) => withLocationPick(draft, id));
           }}
           onEntityToggle={(id, selected) => updateDraft('entityIds', (current) => {

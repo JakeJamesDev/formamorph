@@ -17,6 +17,8 @@ export interface GateRow extends Omit<NewGameSetup, 'randoms'> {
     cast: string[];
     /** Where a new game lands when Enter World lists no start. */
     lands?: string;
+    /** The start a library persona preselects once it loads; null is Random. */
+    preselects?: string | null;
   };
 }
 
@@ -100,6 +102,28 @@ const guest = person('odette', {
 
 const packer = person('rook', {
   name: 'Rook', locations: [], knownIn: [], traits: [byDefault('packed', rows({ kind: 'option', id: 'pack' }))],
+});
+
+/** Strength starts at 5, the Cellar is the own start of the pick, and the library persona adds 5. */
+const cellarRow = (name: string, operator: '>=' | '<', preselects: string | null): GateRow => ({
+  name,
+  world: worldOf({
+    locations: [start('harbor'), start('hill'), spot('cellar', { enabledWhen: rows({ kind: 'stat', id: 'strength', operator, value: 8, unit: 'raw' }) })],
+    stats: [{ id: 'strength', name: 'Strength', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] }],
+    entities: [{ ...starter('self', 'cellar'), persona: undefined, customPersona: true }],
+  }),
+  picks: {
+    persona: {
+      ref: { source: 'library', entityId: 'brute-lib' },
+      libraryEntity: person('brute-lib', {
+        persona: true, locations: [], knownIn: [],
+        traits: [byDefault('brawn')].map((t) => ({ ...t, modifiers: [{ id: 'brawn-strength', kind: 'stat', statId: 'strength', facet: 'value', amount: 5 }] })),
+      }),
+    },
+  },
+  expects: {
+    traits: [], owned: { 'brute-lib': ['brawn'] }, opens: operator === '>=' ? ['cellar', 'harbor', 'hill'] : ['harbor', 'hill'], cast: operator === '>=' ? ['self'] : [], preselects,
+  },
 });
 
 const playingWorld = (id: string) => ({ persona: { ref: { source: 'world' as const, entityId: id } } });
@@ -226,6 +250,8 @@ export const GATE_ROWS: readonly GateRow[] = [
     picks: { persona: { ref: { source: 'library', entityId: 'mira-lib' }, libraryEntity: mira } },
     expects: { traits: [], owned: { 'mira-lib': ['keen', 'armed'] }, opens: ['harbor'], cast: [] },
   },
+  cellarRow('libraryPersonaOpensOwnStart', '>=', 'cellar'),
+  cellarRow('libraryPersonaClosesOwnStart', '<', null),
   {
     name: 'addedCharacterGatedTrait',
     world: worldOf({ items: [item('key')], placements: [onYou('key')] }),

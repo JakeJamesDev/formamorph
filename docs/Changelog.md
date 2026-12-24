@@ -99,6 +99,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
   - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens.
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
+  - **Enter World now counts a library persona's default traits when it selects your Starting Location.** Before, a start that needs one of those traits showed as Random.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.

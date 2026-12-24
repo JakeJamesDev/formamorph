@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import {
   castOwnedTraits, emptyEntryDraft, entryDefaults, entryGateInput, libraryCastIds, rekeyOwnedPicks, withLibraryDefaults,
-  withLocationPick, withPersonaPick, withSettledEntry, withSettledTraits, type EntryDraft, type EntryTraitWorld,
+  withLocationPick, withPersonaChoice, withPersonaPick, withSettledEntry, withSettledTraits, type EntryDraft, type EntryTraitWorld,
 } from './entryDraft';
 import { entryWorldOf } from '@/test/setupWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
@@ -220,6 +220,77 @@ describe('library entities in the cast', () => {
   it("re-keys an added character's picks to its copy's id", () => {
     expect(rekeyOwnedPicks({ wren: ['brave'], ash: ['tamed'] }, new Map([['wren', 'copy-1']])))
       .toEqual({ 'copy-1': ['brave'], ash: ['tamed'] });
+  });
+});
+
+describe('a library persona picked before it loads', () => {
+  // The Custom Persona starts in the cellar, which only the loaded persona's `brawn` trait closes or opens.
+  const self: Entity = {
+    id: 'self', name: 'Self', playerDescription: '', aiDescription: '', aiSummary: '', customPersona: true, locations: ['cellar'],
+  };
+  const brawn: Trait = {
+    id: 'brawn', name: 'brawn', isDefault: true, modifiers: [{ id: 'm', kind: 'stat', statId: 'strength', facet: 'value', amount: 5 }],
+  };
+  const brute: Entity = { id: 'brute', name: 'Brute', traits: [brawn] };
+  const squire: Entity = { id: 'squire', name: 'Squire' };
+  const castWorld = (library: Entity[], operator: '>=' | '<' = '>='): EntryTraitWorld => entryWorldOf({
+    traits: [], traitGroups: [], entities: [self], library,
+    stats: [{ id: 'strength', name: 'Strength', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] }],
+    locations: [
+      place('harbor', true), place('hill', true),
+      { ...place('cellar'), enabledWhen: [{ all: [{ kind: 'stat', id: 'strength', operator, value: 8, unit: 'raw' }] }] },
+    ],
+  });
+  const pick = (draft: EntryDraft, id: string, operator?: '>=' | '<') => {
+    const w = castWorld([], operator);
+    return withPersonaChoice(draft, w, library(id), { worldEntities: w.entities, locations: w.locations });
+  };
+
+  it('judges the start once the persona joins', () => {
+    expect(withLibraryDefaults(pick(emptyEntryDraft(), 'brute'), castWorld([brute])).locationId).toBe('cellar');
+  });
+
+  it('reads the default picks, not the picks made earlier in the visit (Q9)', () => {
+    const draft = { ...emptyEntryDraft(), ownedTraitIds: { brute: [] } };
+    expect(withLibraryDefaults(pick(draft, 'brute'), castWorld([brute])).locationId).toBe('cellar');
+  });
+
+  it('judges a Preset persona pick from the start before the loading one', () => {
+    const picked = pick({ ...emptyEntryDraft(), locationId: 'hill' }, 'brute', '<');
+    const w = castWorld([], '<');
+    // A persona row that picks the Custom Persona, whose own start is open here.
+    const next = withPersonaPick(picked, { source: 'none' }, { worldEntities: w.entities, locations: w.locations, openIds: new Set(['harbor', 'hill']) });
+    expect(next.locationId).toBe('hill');
+    expect(next.startPending).toBeUndefined();
+  });
+
+  it.each(['harbor', null])('keeps %s picked by hand while the persona loads (D8)', (hand) => {
+    const picked = withLocationPick(pick(emptyEntryDraft(), 'brute'), hand);
+    expect(withLibraryDefaults(picked, castWorld([brute]))).toMatchObject({ locationId: hand, locationChosen: true });
+  });
+
+  it('leaves an earlier preselected start when the loaded persona closes its own (D8)', () => {
+    const before = { ...emptyEntryDraft(), locationId: 'hill' };
+    // Without the persona's trait the cellar reads as open.
+    const picked = pick(before, 'brute', '<');
+    expect(picked.locationId).toBe('cellar');
+    expect(withLibraryDefaults(picked, castWorld([brute], '<')).locationId).toBe('hill');
+    // A second pick made while the first still loads judges from the same place.
+    const again = pick(picked, 'other', '<');
+    expect(withLibraryDefaults(again, castWorld([{ ...brute, id: 'other' }], '<')).locationId).toBe('hill');
+  });
+
+  it('waits through an added character that loads first', () => {
+    const picked = pick(emptyEntryDraft(), 'brute');
+    const early = withLibraryDefaults(picked, castWorld([squire]));
+    expect(early.locationId).toBeNull();
+    expect(withLibraryDefaults(early, castWorld([brute, squire])).locationId).toBe('cellar');
+  });
+
+  it('judges once for each pick', () => {
+    const joined = withLibraryDefaults(pick(emptyEntryDraft(), 'brute'), castWorld([brute]));
+    const moved = { ...joined, locationId: 'hill' };
+    expect(withLibraryDefaults(moved, castWorld([brute, squire])).locationId).toBe('hill');
   });
 });
 

@@ -62,6 +62,14 @@ function enterWorld(row: GateRow, library = libraryOfRow(row)) {
   };
 }
 
+/** The start Enter World shows in the screen's order: the persona pick first, the library persona's data later. */
+function screenStart(row: GateRow) {
+  const world = entryWorldFor(row);
+  const first = firstEntryDraft({ ...world, library: [] }, personaOf(row), { worldEntities: world.entities, locations: world.locations });
+  const joined = withLibraryDefaults(first, world);
+  return { stored: joined.locationId, shown: entryStartId(world, joined) };
+}
+
 const expected = ({ expects }: GateRow) => ({
   traits: sorted(expects.traits), owned: picked(expects.owned ?? {}), opens: sorted(expects.opens), cast: sorted(expects.cast),
 });
@@ -69,6 +77,12 @@ const expected = ({ expects }: GateRow) => ({
 describe.each(GATE_ROWS)('$name', (row) => {
   it('gives Enter World the picks, starts and cast', () => {
     expect(enterWorld(row)).toEqual(expected(row));
+  });
+
+  it.runIf(row.expects.preselects !== undefined)('preselects the start once the persona loads', () => {
+    const start = row.expects.preselects;
+    // A closed own start counts as none (D8), so nothing is stored to return later.
+    expect(screenStart(row)).toEqual({ stored: start, shown: start });
   });
 
   const starts = row.expects.opens.length ? row.expects.opens : [undefined];

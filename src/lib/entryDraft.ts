@@ -28,6 +28,8 @@ export interface EntryDraft {
   locationId: string | null;
   /** The player picked the location in this step, so no persona pick moves it. */
   locationChosen: boolean;
+  /** Set while the picked library persona loads: the location from before the pick, to judge it from again. */
+  startPending?: { locationId: string | null };
   entityIds: Set<string>;
   dictionaryItems: DictionarySelectionItem[];
   persona: PersonaRef;
@@ -41,13 +43,21 @@ export const emptyEntryDraft = (): EntryDraft => ({
   persona: { source: 'none' }, traitSection: 0, optionValues: {},
 });
 
+/** The location a new pick judges from: a pick that replaces one still loading starts where that one did. */
+const startBeforePick = (draft: EntryDraft): string | null =>
+  (draft.startPending && !draft.locationChosen ? draft.startPending.locationId : draft.locationId);
+
+const inCast = (ref: PersonaRef, world: EntryTraitWorld): boolean =>
+  ref.source === 'library' && world.library.some((e) => e.id === ref.entityId);
+
 /** The draft after a persona pick: one entity fills one role, and a persona with start places preselects its location. */
 export function withPersonaPick(draft: EntryDraft, ref: PersonaRef, context: PersonaPickContext): EntryDraft {
+  const { startPending: _, ...rest } = draft;
   return {
-    ...draft,
+    ...rest,
     persona: ref,
     entityIds: withoutPersona(draft.entityIds, ref),
-    ...locationForPersonaPick({ ref, current: draft.locationId, locationChosen: draft.locationChosen, ...context }),
+    ...locationForPersonaPick({ ref, current: startBeforePick(draft), locationChosen: draft.locationChosen, ...context }),
   };
 }
 
@@ -162,6 +172,25 @@ export function entryPickContext(
   return startContext({ ...draft, persona, ...entryDefaults(world, persona, draft.optionValues) }, places);
 }
 
+/** A persona pick on `draft`. `world` holds the cast under `ref`; a library persona it lacks has not loaded,
+ *  so {@link withLibraryDefaults} judges the start again once it joins. */
+export function withPersonaChoice(
+  draft: EntryDraft, world: EntryTraitWorld, ref: PersonaRef, places: Pick<PresetPlaces, 'worldEntities' | 'locations'>,
+): EntryDraft {
+  const next = withPersonaPick(draft, ref, entryPickContext(world, draft, ref, {
+    ...places, openLocationIds: (picked) => entryOpenStartIds(world, picked),
+  }));
+  if (ref.source !== 'library' || inCast(ref, world)) return next;
+  return { ...next, startPending: { locationId: startBeforePick(draft) } };
+}
+
+/** The draft with a pending persona pick judged again, once that persona is in the cast. */
+function withJoinedPersonaStart(draft: EntryDraft, world: EntryTraitWorld): EntryDraft {
+  const { persona, startPending } = draft;
+  if (!startPending || !inCast(persona, world)) return draft;
+  return withPersonaChoice(draft, world, persona, { worldEntities: world.entities, locations: world.locations });
+}
+
 /** The draft Start and Quick Start open on: `persona`'s default picks, then its persona pick. `places` holds
  *  every location; `additions` holds what the device remembers. */
 export function firstEntryDraft(
@@ -169,9 +198,7 @@ export function firstEntryDraft(
   additions?: Partial<Pick<EntryDraft, 'entityIds' | 'dictionaryItems'>>,
 ): EntryDraft {
   const draft = { ...emptyEntryDraft(), ...entryDefaults(world, persona), ...additions };
-  return withPersonaPick(draft, persona, entryPickContext(world, draft, persona, {
-    ...places, openLocationIds: (next) => entryOpenStartIds(world, next),
-  }));
+  return withPersonaChoice(draft, world, persona, places);
 }
 
 /** The library entities in the cast, by library id: the library persona, then the added characters as picked. */
@@ -183,6 +210,10 @@ export function libraryCastIds(draft: Pick<EntryDraft, 'persona' | 'entityIds'>)
 /** The draft with each library entity that joined the cast holding its default picks, settled against the
  *  rest. An entity with picks keeps them, so a return to the cast finds them as the player left them. */
 export function withLibraryDefaults(draft: EntryDraft, world: EntryTraitWorld): EntryDraft {
+  return withJoinedPersonaStart(withJoinedDefaults(draft, world), world);
+}
+
+function withJoinedDefaults(draft: EntryDraft, world: EntryTraitWorld): EntryDraft {
   const joined = world.library.filter((e) => !(e.id in draft.ownedTraitIds));
   if (!joined.length) return draft;
   const defaults = entryDefaults(world, draft.persona, draft.optionValues).ownedTraitIds;

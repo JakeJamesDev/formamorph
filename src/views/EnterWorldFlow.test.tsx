@@ -1388,6 +1388,114 @@ describe('a persona click that opens its own start', () => {
   });
 });
 
+describe('a library persona that brings its own start', () => {
+  const libraryRef: PersonaRef = { source: 'library', entityId: 'brute' };
+  /** Strength starts at 5 and the persona adds 5. The Custom Persona starts in the Cellar. */
+  const storeCellar = async (operator: '>=' | '<') => {
+    const record = world();
+    record.data.stats = [{ id: 'strength', name: 'Strength', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] }];
+    record.data.entities = [{
+      id: 'self', name: 'Self', playerDescription: '', aiDescription: '', aiSummary: '', customPersona: true, kind: 'unique',
+      routines: oneRoutine([{ id: 'start-1', place: 'cellar', weight: 1, schedule: [] }]),
+    }];
+    record.data.locations = [
+      { id: 'harbor', name: 'Harbor', isStarting: true },
+      { id: 'hill', name: 'Hill', isStarting: true },
+      { id: 'cellar', name: 'Cellar', enabledWhen: [{ all: [{ kind: 'stat' as const, id: 'strength', operator, value: 8, unit: 'raw' as const }] }] },
+    ];
+    await WorldStorageService.storeWorld(record);
+    await EntityStorageService.storeEntity({
+      id: 'brute', name: 'Brute',
+      data: {
+        id: 'brute', name: 'Brute', playerDescription: '', aiDescription: '', aiSummary: '', persona: true,
+        traits: [{ id: 'brawn', name: 'Brawn', isDefault: true, modifiers: [{ id: 'brawn-strength', kind: 'stat', statId: 'strength', facet: 'value', amount: 5 }] }],
+      },
+    });
+  };
+  afterEach(async () => { await EntityStorageService.deleteEntity('brute').catch(() => {}); });
+
+  const category = (name: RegExp) => fireEvent.click(
+    within(screen.getByRole('navigation', { name: 'World setup categories' })).getByRole('button', { name }),
+  );
+  const locationRadio = (name: string) => {
+    category(/^Starting Location/);
+    return screen.getByRole('radio', { name });
+  };
+  const persona = (name: string) => {
+    category(/^Persona/);
+    fireEvent.click(screen.getByRole('radio', { name }));
+  };
+  /** The persona's data is in once its trait category lists. */
+  const loaded = () => screen.findByRole('button', { name: /^Brute/ });
+  const quickStarted = async () => {
+    const onStartGame = vi.fn();
+    renderEnterWorld({ onStartGame });
+    fireEvent.click(await screen.findByText('Entry World'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
+    await waitFor(() => expect(onStartGame).toHaveBeenCalledOnce());
+    return onStartGame.mock.calls[0][0];
+  };
+
+  it('selects it on a remembered persona, and Quick Start begins there', async () => {
+    await storeCellar('>=');
+    rememberWorldPersona('entry-world', libraryRef);
+    renderEnterWorld();
+    await enter();
+    await loaded();
+    expect(locationRadio('Cellar')).toBeChecked();
+    cleanup();
+    expect((await quickStarted()).locationId).toBe('cellar');
+  });
+
+  it('selects it on a persona click, and on a second pick of the same persona', async () => {
+    await storeCellar('>=');
+    renderEnterWorld();
+    await enter();
+    persona('Brute');
+    await loaded();
+    expect(locationRadio('Cellar')).toBeChecked();
+    persona('Self');
+    category(/^Starting Location/);
+    expect(screen.getByRole('radio', { name: 'Random' })).toBeChecked();
+    persona('Brute');
+    expect(locationRadio('Cellar')).toBeChecked();
+  });
+
+  it('keeps Random picked by hand while the persona loads', async () => {
+    await storeCellar('>=');
+    renderEnterWorld();
+    await enter();
+    const record = await EntityStorageService.getEntityData('brute');
+    let release = () => {};
+    vi.spyOn(EntityStorageService, 'getEntityData').mockImplementationOnce(
+      () => new Promise((resolve) => { release = () => resolve(record); }),
+    );
+    persona('Brute');
+    fireEvent.click(locationRadio('Random'));
+    await act(async () => release());
+    await loaded();
+    expect(locationRadio('Random')).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Cellar' })).not.toBeChecked();
+  });
+
+  it('does not use a start the persona closes, also once its trait is off again', async () => {
+    await storeCellar('<');
+    rememberWorldPersona('entry-world', libraryRef);
+    renderEnterWorld();
+    await enter();
+    await loaded();
+    expect(locationRadio('Random')).toBeChecked();
+    category(/^Brute/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Brawn' }));
+    // The Cellar opens now, and no trait change preselects it.
+    category(/^Starting Location/);
+    expect(screen.getByRole('radio', { name: 'Cellar' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Random' })).toBeChecked();
+    cleanup();
+    expect((await quickStarted()).locationId).toBeNull();
+  });
+});
+
 describe('a starting item that gates a placeholder pin', () => {
   it("reads the Dragon's band from a stat that needs the starting item", async () => {
     const fury = { id: 'ph-fury', name: 'Fury', values: phValues(['Wary']) };
