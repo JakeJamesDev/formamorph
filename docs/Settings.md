@@ -290,7 +290,7 @@ Each row shows one download and its size.
 - With **Mentions Model** on **Auto**, **Character Mentions** uses **Small** when **Big** can't run on your device or runs too slowly. You see no error. **Auto** tries **Big** again when a newer version comes out, or when you select **Auto** again.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
-Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it. It also tries once when you open a story and once when your connection returns. For that, a memory or lore setting must use it, and [the first step](Starting-a-Game#the-first-step) must have shown it to you.
+Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it. It also tries once when you open a story and once when your connection returns. For that, a memory or lore setting must use it, and [the first step](Starting-a-Game#the-first-step) or [the main menu notice](#the-semantic-model-notice) must have shown it to you.
 
 Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
 
@@ -307,6 +307,18 @@ Without WebGPU, the **Text to Speech** row gives the reason and **Download** is 
 - Deleting the files stops the engine and unloads your model. You can load the model again afterward, and it then runs on Vulkan.
 
 While something downloads, you can see its progress from the main menu and from a game too. See [How to Follow a Download](#how-to-follow-a-download).
+
+### The Semantic Model Notice
+<!-- keywords: semantic model is on, card on main menu, popup, why is it downloading, keep it, turn off, new download after update, small model -->
+<!-- route: semanticModelNotice -->
+
+If a memory or lore setting uses the **Semantic Model** and it isn't on your device, a card on the main menu tells you once. The download starts when the card shows.
+
+- **Keep It** closes the card, and the download continues.
+- **Turn Off** stops the download, deletes the files and turns off every setting that uses the model. The card names those settings.
+- **Retry** shows if the download fails. It also tries again when your connection returns or you open a story.
+
+If you start a game with the card open, the card closes and the model stays on. New players see the model in [the first step](Starting-a-Game#the-first-step) instead.
 
 ### Backup
 

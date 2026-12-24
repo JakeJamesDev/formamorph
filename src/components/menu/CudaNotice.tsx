@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCudaStatus } from '@/components/modals/CudaEngineRow';
@@ -54,8 +54,9 @@ export function CudaNotice({ downloadBytes, onDownload, onDismiss }: CudaNoticeP
 /**
  * Offers the CUDA engine once per device: the first time the built-in engine starts on a card that can
  * run it, with no CUDA install. The card stays back while `held` is set (intro, first-run step) or a modal dialog is open.
+ * `onDueChange` hears whether the offer waits for an answer, on screen or not.
  */
-export function CudaNoticeHost({ held }: { held: boolean }) {
+export function CudaNoticeHost({ held, onDueChange }: { held: boolean; onDueChange?: (due: boolean) => void }) {
   const modalOpen = useModalOpen();
   const status = useCudaStatus();
   const engine = useLocalLlmStatus();
@@ -72,7 +73,10 @@ export function CudaNoticeHost({ held }: { held: boolean }) {
   const answer = () => { markPromptSeen(); setAnswered(true); };
 
   const bridge = window.formamorphDesktop?.cuda;
-  if (!armed || answered || held || modalOpen || !offerable || !bridge || !status) return null;
+  const due = armed && !answered && offerable && !!bridge;
+  useLayoutEffect(() => { onDueChange?.(due); }, [due, onDueChange]);
+
+  if (!due || held || modalOpen) return null;
   return (
     <CudaNotice
       downloadBytes={status.downloadBytes}

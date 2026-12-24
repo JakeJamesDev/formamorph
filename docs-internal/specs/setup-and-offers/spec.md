@@ -113,6 +113,11 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D44.** (ticket 06 question) The starting step is fixed when setup opens. A flow that starts at step 3 is one step: no step bars, no Back and no AI line.
 - **D45.** (ticket 06 question) When the player's active AI changes during setup, for example to Formamorph AI, setup moves to step 3 with no AI part, and leaving it does not touch the AI. A running download continues.
 - **D46.** (ticket 06 question) When the model is ready before the player leaves step 3, the game starts on it, also after "play now". No switch is remembered.
+- **D47.** (ticket 03 question) Turn Off closes the notice at once, so the notice has no On again. D13 now covers setup only.
+- **D48.** (ticket 03 question) A dialog hides the notice, and it returns after. A game, another screen or a reload closes it for good and keeps the model. Cancel, Delete or turning its settings off by hand closes it too. When the download ends, it stays and shows the model as ready until the player answers.
+- **D49.** (ticket 03 question) Only the four game settings of D31 make the notice due. It needs an intro record from before this launch, so a new player who leaves desktop setup early gets it at the next launch.
+- **D50.** (ticket 03 question) The order on the main menu is event poster, new-translation notice, CUDA offer, this notice, backup reminder. A notice on screen keeps its place. This notice also waits for the menu tutorial.
+- **D51.** (ticket 03 question) The notice uses the approved corner place of the New-Translation Notice. It may cover world tiles, moves nothing, and ignores clicks for the double-click guard time after it appears.
 
 ## User Stories
 

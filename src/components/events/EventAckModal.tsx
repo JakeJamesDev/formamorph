@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Megaphone, Trophy } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -30,6 +30,8 @@ interface EventAckModalProps {
    * returning player still gets it as soon as the menu is up.
    */
   held?: boolean;
+  /** Hears whether a poster waits for an answer, also while its text loads or `held` keeps it back. */
+  onDueChange?: (due: boolean) => void;
 }
 
 /**
@@ -40,7 +42,7 @@ interface EventAckModalProps {
  * player's acknowledgment also marks the event's broadcast read, so the inbox badge agrees with what
  * they just read.
  */
-export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = false }: EventAckModalProps) {
+export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = false, onDueChange }: EventAckModalProps) {
   const { t } = useTranslation('game');
   // Acknowledgments made in this session, alongside the ones this device already had: keeping both
   // means answering one poster reveals the next rather than emptying the queue.
@@ -59,6 +61,9 @@ export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = fal
   // It waits for that read the same way it waits for the intro: acknowledging is once and for good, and
   // a poster answered in the moment before its body landed is a body nobody ever sees.
   const { event, pending } = useEventProse(unacknowledged, !held);
+
+  const due = unacknowledged !== null;
+  useLayoutEffect(() => { onDueChange?.(due); }, [due, onDueChange]);
 
   if (!event || held || pending) return null;
 

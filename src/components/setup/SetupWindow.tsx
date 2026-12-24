@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, dialogFullHeight } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SurfaceIdName } from '@/components/ui/surface';
-import { DOUBLE_CLICK_GUARD_MS } from '@/lib/useLingering';
+import { useClickGuard } from '@/lib/useClickGuard';
 import { cn } from '@/lib/utils';
 
 export interface SetupStep {
@@ -47,14 +47,7 @@ function StepColumn({ step, number, count, onBack, titleRef }: Required<Pick<Set
   const { t } = useTranslation('shared');
   const barsId = useId();
   const lineId = useId();
-  const openedAt = useRef(0);
-  useEffect(() => { openedAt.current = performance.now(); }, []);
-  // The second click of a double click never answers the step it opens.
-  const guard = (event: MouseEvent) => {
-    if (performance.now() - openedAt.current >= DOUBLE_CLICK_GUARD_MS) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
+  const guard = useClickGuard();
   return (
     <div className="flex max-h-full w-full max-w-xl flex-col gap-5" onClickCapture={guard}>
       {/* The bar's gutter hangs outside the column, so the text and the buttons share one right edge. */}

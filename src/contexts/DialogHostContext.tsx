@@ -45,8 +45,10 @@ import { FirstRunStep, type SetupSample } from '@/components/FirstRunStep';
 import { EventAckModal } from '@/components/events/EventAckModal';
 import { BackupReminderHost } from '@/components/menu/BackupReminder';
 import { CudaNoticeHost } from '@/components/menu/CudaNotice';
+import { SemanticModelNoticeHost, type SemanticNoticeState } from '@/components/menu/SemanticModelNotice';
 import { TranslationNoticeHost, useDueTranslationNotice } from '@/components/menu/TranslationNotice';
 import { ProfileMergeHost } from '@/components/menu/ProfileMergeHost';
+import { DOUBLE_CLICK_GUARD_MS, useLingering } from '@/lib/useLingering';
 import { useStartupSequence } from './useStartupSequence';
 import { i18n } from '@/i18n/instance';
 
@@ -163,7 +165,16 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   // A launch that owes the translation notice shows no backup reminder: a second click on
   // Got It would hit its buttons.
   const [translationOwed, setTranslationOwed] = useState(false);
-  if (COMMUNITY_ENABLED && translationNotice && !translationOwed) setTranslationOwed(true);
+  const translationDue = COMMUNITY_ENABLED && translationNotice !== null;
+  if (translationDue && !translationOwed) setTranslationOwed(true);
+  // The Semantic Model notice goes after the event poster and the translation and CUDA cards, and holds the cards back while it is open.
+  // It keeps the backup reminder away for the launch too.
+  const [cudaDue, setCudaDue] = useState(false);
+  const [posterDue, setPosterDue] = useState(false);
+  const [semanticNotice, setSemanticNotice] = useState<SemanticNoticeState>('unknown');
+  const [semanticOwed, setSemanticOwed] = useState(false);
+  if ((semanticNotice === 'owed' || semanticNotice === 'open') && !semanticOwed) setSemanticOwed(true);
+  const semanticHolds = useLingering(semanticNotice === 'open', DOUBLE_CLICK_GUARD_MS);
 
   // --- Settings ------------------------------------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -280,11 +291,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
 
   // --- Startup sequence ----------------------------------------------------------------------------
   const { gateOpen: ageGateOpen } = useAgeGate();
+  // A screen covers the menu, so the steps wait for it to show.
+  const menuShowing = view === 'mainMenu' && !screenInFront;
   const startup = useStartupSequence({
     introActive,
     introSeenAtLaunch,
-    // A screen covers the menu, so the steps wait for it to show.
-    menuShowing: view === 'mainMenu' && !screenInFront,
+    menuShowing,
     ageGateOpen,
     aiGateOpen: gate !== null,
     ai,
@@ -296,6 +308,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     },
     devFirstRun: import.meta.env.DEV && devRoute?.modal === 'firstRun',
   });
+  const semanticQueued = useLingering((posterDue && !startup.posterHeld) || translationDue || cudaDue, DOUBLE_CLICK_GUARD_MS);
   const { quickStartWorld } = useWorldEntry();
   const { openCommunity } = community;
   /** Takes the player to where an event's content lives: the contest tab, for a contest. */
@@ -482,16 +495,17 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
               isAuthenticated={isAuthenticated}
               onOpenEvent={openEvent}
               held={startup.posterHeld}
+              onDueChange={setPosterDue}
             />
             {/* One-time new-translation notice; the CUDA offer waits for it. */}
             <TranslationNoticeHost
               notice={translationNotice}
-              held={startup.cudaHeld}
+              held={startup.cudaHeld || semanticHolds}
               onOpenCorrections={openCorrections}
               onOpenAppLanguage={() => openSettings('display')}
             />
             {/* One-time CUDA engine offer; it also waits for any open modal dialog. */}
-            <CudaNoticeHost held={startup.cudaHeld || !!translationNotice} />
+            <CudaNoticeHost held={startup.cudaHeld || !!translationNotice || semanticHolds} onDueChange={setCudaDue} />
           </>
         )}
         <FirstRunStep
@@ -504,7 +518,16 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           onPlay={() => { startup.closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
           onBrowse={startup.closeFirstRun}
         />
-        <BackupReminderHost held={startup.cudaHeld || translationOwed} onBackUp={() => openBackup({ kind: 'backup' })} />
+        {/* One-time Semantic Model notice. DEV: a route to it starts a new one. */}
+        <SemanticModelNoticeHost
+          key={devRoute?.modal === 'semanticModelNotice' ? `dev:${devRoute.downloads}` : 'app'}
+          introSeenAtLaunch={introSeenAtLaunch}
+          menuShowing={menuShowing}
+          held={startup.cudaHeld}
+          queued={semanticQueued}
+          onStateChange={setSemanticNotice}
+        />
+        <BackupReminderHost held={startup.cudaHeld || translationOwed || cudaDue || semanticOwed || semanticNotice === 'unknown'} onBackUp={() => openBackup({ kind: 'backup' })} />
         <FeedbackHubDialog
           open={feedbackOpen}
           onOpenChange={setFeedbackOpen}

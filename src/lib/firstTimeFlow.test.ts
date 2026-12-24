@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   aiSetupLeadsWithHostedAi, cardDue, countsAsCardTurn, engineCardDue, engineOfferAvailable, entryLineDue,
   firstRunStepDue, mentionsCardDue, offerAvailable, type CardFacts, type CardTurnFacts, type EngineCardFacts,
-  type EngineOfferFacts, type MentionsCardFacts, likePromptTakesSlot } from './firstTimeFlow';
+  type EngineOfferFacts, type MentionsCardFacts, likePromptTakesSlot, semanticNoticeDue,
+  type SemanticNoticeFacts } from './firstTimeFlow';
 
 // Each card runs the one count rule with its own facts.
 const countsAsDemoAITurn = countsAsCardTurn;
@@ -191,6 +192,23 @@ describe('aiSetupLeadsWithHostedAi', () => {
 
   it('never leads for a pledged player', () => {
     expect(aiSetupLeadsWithHostedAi({ vramClass: 'low', hostedAvailable: true, pledged: true })).toBe(false);
+  });
+});
+
+describe('semanticNoticeDue', () => {
+  const due: SemanticNoticeFacts = { introSeenAtLaunch: true, told: false, needed: true, phase: 'absent' };
+
+  it.each<[string, Partial<SemanticNoticeFacts>, boolean | null]>([
+    ['is due for an existing player without the model', {}, true],
+    ['is due after a download that failed', { phase: 'failed' }, true],
+    ['is unknown until the device is read', { phase: null }, null],
+    ['skips a player who has the model', { phase: 'ready' }, false],
+    ['skips a download that runs', { phase: 'downloading' }, false],
+    ['skips a new player, device read or not', { introSeenAtLaunch: false, phase: null }, false],
+    ['skips a player who was told, device read or not', { told: true, phase: null }, false],
+    ['skips settings that use the model for nothing, device read or not', { needed: false, phase: null }, false],
+  ])('%s', (_, change, answer) => {
+    expect(semanticNoticeDue({ ...due, ...change })).toBe(answer);
   });
 });
 

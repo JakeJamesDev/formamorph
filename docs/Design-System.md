@@ -1541,6 +1541,7 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 | The model choice on the panel | `AiModelPicker` in [`AiModelPicker.tsx`](../src/components/aiSetup/AiModelPicker.tsx) |
 | The download status on the panel | `AiModelStatus` in [`AiModelStatus.tsx`](../src/components/aiSetup/AiModelStatus.tsx) |
 | The Semantic Model line on the panel | `SemanticModelLine` in [`SemanticModelLine.tsx`](../src/components/setup/SemanticModelLine.tsx) |
+| Its download status, shared with the main menu notice | `SemanticModelStatus` in [`SemanticModelStatus.tsx`](../src/components/setup/SemanticModelStatus.tsx) |
 | Isolated reference | [`SetupWindowReference.tsx`](../src/components/design-system/SetupWindowReference.tsx) |
 
 Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for first-time setup. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady`, `semanticFailed` or `semanticOff` for each state of its Semantic Model line.
@@ -3434,6 +3435,7 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | Slot above the bottom controls | [`menuCornerSlot.ts`](../src/lib/menuCornerSlot.ts) |
 | Tour wait | `useTutorialNoteWaiting` in [`tutorials.ts`](../src/lib/tutorials.ts) |
 | Second card in the same place | [`BackupReminder`](../src/components/menu/BackupReminder.tsx): icon, title, one paragraph, then a ghost and a primary button. It never shows in a launch that shows this notice, so a second click on **Got It** hits nothing. |
+| Third card in the same place | [`SemanticModelNotice`](../src/components/menu/SemanticModelNotice.tsx): icon, title, two paragraphs, the download status, then a ghost and a primary button. It ignores clicks for 700ms after it opens. It follows this notice and the CUDA offer, and holds both back while it is open. |
 
 ### Responsive behavior
 
@@ -3441,7 +3443,7 @@ The card keeps `w-80` and shrinks to the screen width less `2rem` on mobile.
 
 ### State reference
 
-Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language. `#dev?view=mainMenu&modal=backupReminder` shows the backup reminder, and `&tab=app` shows its Android 10 text.
+Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language. `#dev?view=mainMenu&modal=backupReminder` shows the backup reminder, and `&tab=app` shows its Android 10 text. `#dev?view=mainMenu&modal=semanticModelNotice` shows the Semantic Model notice. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady` or `semanticFailed` for each state of its download.
 
 | State | Card shows |
 |---|---|

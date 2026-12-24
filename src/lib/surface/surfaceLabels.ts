@@ -106,6 +106,7 @@ const ENTRIES: [string, string][] = [
   ['profileMerge', 'Merge Your Other Data'],
   ['translationNotice', 'New Translation'],
   ['backupReminder', 'Backup Reminder'],
+  ['semanticModelNotice', 'Semantic Model Is On'],
   ['usernameRename', 'Choose a New Username'],
   ['profile', 'User Profile'],
   ['deleteAccount', 'Delete Account'],

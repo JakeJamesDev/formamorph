@@ -2236,6 +2236,13 @@
     "remindLater": "Recordármelo en 7 días",
     "backUp": "Crear copia de seguridad"
   },
+  "semanticModelNotice": {
+    "title": "El modelo semántico está activado",
+    "body": "Formamorph ahora usa un modelo pequeño que ayuda a la IA a recordar eventos anteriores y lore. Se descarga una vez (unos {{size}}) y funciona en este dispositivo.",
+    "turnsOff": "«Desactivar» también desactiva {{settings}}.",
+    "turnOff": "Desactivar",
+    "keep": "Conservarlo"
+  },
   "translationNotice": {
     "region": "Nueva traducción",
     "title": "{{language}}: traducción en desarrollo",

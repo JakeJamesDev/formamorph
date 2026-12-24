@@ -2,6 +2,7 @@
  * What the First-Time Flow shows next, answered from plain facts. Callers read the facts and render the answer.
  */
 
+import type { DownloadPhase } from '@/lib/downloads/downloads';
 import type { VramClass } from '@/lib/vramClass';
 import { compareReleaseVersions, isPatchRelease, summaryVersion } from '@/lib/whatsNew/releaseKind';
 
@@ -167,4 +168,20 @@ export function whatsNewRecordOnly(facts: WhatsNewFacts): boolean {
   const { introSeenAtLaunch, seenVersion, installedVersion, devBuild } = facts;
   if (devBuild || !introSeenAtLaunch || seenVersion === null || whatsNewDue(facts)) return false;
   return compareReleaseVersions(seenVersion, installedVersion) < 0;
+}
+
+export interface SemanticNoticeFacts {
+  introSeenAtLaunch: boolean;
+  /** Setup or this notice already told the player about the Semantic Model. */
+  told: boolean;
+  /** A game setting uses the model. */
+  needed: boolean;
+  /** What the device holds; null until it is read this launch. */
+  phase: DownloadPhase | null;
+}
+
+/** An existing player hears once about a model that their stories use and do not have. Null while the device decides it. */
+export function semanticNoticeDue({ introSeenAtLaunch, told, needed, phase }: SemanticNoticeFacts): boolean | null {
+  if (!introSeenAtLaunch || told || !needed) return false;
+  return phase && (phase === 'absent' || phase === 'failed');
 }

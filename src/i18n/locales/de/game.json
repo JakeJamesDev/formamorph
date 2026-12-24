@@ -2204,6 +2204,13 @@
     "remindLater": "In 7 Tagen erinnern",
     "backUp": "Sichern"
   },
+  "semanticModelNotice": {
+    "title": "Semantisches Modell ist an",
+    "body": "Formamorph nutzt jetzt ein kleines Modell, das der KI hilft, sich an frühere Ereignisse und Lore zu erinnern. Es wird einmal heruntergeladen (etwa {{size}}) und läuft auf diesem Gerät.",
+    "turnsOff": "„Ausschalten“ schaltet auch {{settings}} aus.",
+    "turnOff": "Ausschalten",
+    "keep": "Behalten"
+  },
   "translationNotice": {
     "region": "Neue Übersetzung",
     "title": "Übersetzung: {{language}} (in Arbeit)",

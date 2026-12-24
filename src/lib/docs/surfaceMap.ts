@@ -198,6 +198,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   ...Object.fromEntries(tabsOf('corrections').map((id) => [id, CORRECT_TEXT])),
   translationNotice: { page: 'Feedback', anchor: 'new-translations' },
   backupReminder: { page: 'Saves-and-Backup', anchor: 'backup-reminder' },
+  semanticModelNotice: { page: 'Settings', anchor: 'the-semantic-model-notice' },
   correctionPick: CORRECT_TEXT,
 
   'worldEditor.overview': { page: 'World-Editor-Overview', anchor: '-world-editor-overview' },

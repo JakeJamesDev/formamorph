@@ -24572,6 +24572,26 @@
       "state": "draft",
       "hash": "ae7d8dfac9ff5e0f"
     },
+    "semanticModelNotice.body": {
+      "state": "draft",
+      "hash": "0f6c44f55caa8fae"
+    },
+    "semanticModelNotice.keep": {
+      "state": "draft",
+      "hash": "5ac929e6f1f2349e"
+    },
+    "semanticModelNotice.title": {
+      "state": "draft",
+      "hash": "11403b58658520e7"
+    },
+    "semanticModelNotice.turnOff": {
+      "state": "draft",
+      "hash": "09b1798b222179df"
+    },
+    "semanticModelNotice.turnsOff": {
+      "state": "draft",
+      "hash": "b70d06a9f06bd2fc"
+    },
     "settingsCopy.copy.characterMentions.description": {
       "state": "draft",
       "hash": "1b5dbc82844d6b14"

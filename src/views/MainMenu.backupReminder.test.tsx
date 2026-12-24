@@ -5,6 +5,7 @@ import { renderMainMenu } from '@/test/mainMenu';
 import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import { i18n } from '@/i18n/instance';
 import { BACKUP_REMINDER_KEY, BACKUP_REMINDER_MS, resetBackupReminderForTests } from '@/lib/backupReminder';
+import { markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { resetTranslationNoticeForTests } from '@/components/menu/TranslationNotice';
 
 vi.mock('virtual:language-summary', () => ({ default: { ru: { draft: true, reviewedShare: 0.12 } } }));
@@ -31,6 +32,8 @@ beforeEach(() => {
   TUTORIALS.filter((t) => t.screen === 'mainMenu').forEach((t) => markTutorialSeen(t.id));
   resetTranslationNoticeForTests();
   resetBackupReminderForTests();
+  // The Semantic Model notice was answered in an earlier launch: a launch that shows it shows no reminder.
+  markSemanticModelTold();
   localStorage.setItem(BACKUP_REMINDER_KEY, String(Date.now() - BACKUP_REMINDER_MS));
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"data":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } })));

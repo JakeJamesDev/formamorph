@@ -37,7 +37,7 @@ export interface StartupFacts {
 
 /**
  * The startup order: intro, age gate, profile merge offer, restore offer, first-time setup, What's New, then
- * the event poster, the CUDA notice and the menu tutorial, each held until the one before is done.
+ * the event poster, the menu's one-time cards and the menu tutorial, each held until the one before is done.
  */
 export function useStartupSequence({
   introActive, introSeenAtLaunch, menuShowing, ageGateOpen, aiGateOpen, ai: { reachable, mode }, restore, devFirstRun,
