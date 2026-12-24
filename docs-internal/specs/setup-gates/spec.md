@@ -74,6 +74,7 @@ Q9 to Q11 come from the review of 2026-12-23.
   - A Preset's persona row follows the same rule. Its match and its notice compare the start that the screen shows.
 - **D9.** The Authoring Tour's picked trait stays on, also when its own requirement fails, because the step shows that trait. The other default picks are those that Enter World leaves after a player switches that trait on.
 - **D10.** An editor preview takes its default traits and stats from Setup Gates as well as its cast, under the persona and Option values its caller gives. A caller that passes its own traits, stats or placement keeps them. A code hover card changes only its Present row (D5).
+- **D11.** A library persona loads after the pick. Q9 holds for it too, so the start preselection runs again when that persona joins the cast, once per pick. D8 still decides what happens to a hand pick. From the close review of 2026-12-23, ticket 07.
 
 ## User Stories
 
@@ -200,7 +201,7 @@ Q9 to Q11 come from the review of 2026-12-23.
 - The random start of an editor preview that has no start given, and the sample start of an authoring run. Both ignore gates today.
 - Script test runs, which start with no default traits.
 - The Test Bench's lens location in the tabs other than Opening. The author picks it, and it ignores gates.
-- Adding a library entity to a world in the editor or from the library. That join also leaves out the world's items and Options, so the world stores the Condition without its target. Ticket 01 found it. It waits for the triage at the close.
+- Adding a library entity to a world in the editor or from the library. That join also leaves out the world's items and Options, so the world stores the Condition without its target. Ticket 01 found it. The triage confirmed it by a run, and found that a library update also blanks a copy that was correct. Commit `99df565b8` fixed it outside this spec.
 - Restored autosaves that Autosaves Kept deletes. The same review found this, and it needs its own ruling.
 
 ## Further Notes
