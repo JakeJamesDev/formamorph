@@ -1527,7 +1527,7 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 
 - 🖱️ **Double clicks.** A step ignores clicks for 700ms after it opens, so the second click of a double click never answers it.
 - ⌨️ **Focus** starts on the title of each step and stays in the window. A screen reader reads the step position, the title and the line. Enter presses nothing.
-- ⎋ **Escape** is the way out that changes nothing, such as **Browse Worlds**.
+- ⎋ **Escape** leaves the window like its quiet way out, such as **Browse Worlds**. The choices made so far still count.
 - ⏳ **Progress.** A download changes the text on the panel, never the height of its status block. The buttons stay in place, and no step opens by itself when the work ends.
 - 📏 **Short screens.** The text and the panel scroll. The buttons stay in view.
 - 🧘 **Reduced motion.** The image changes place at once.

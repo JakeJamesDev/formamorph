@@ -200,7 +200,7 @@ interface LikeCandidate { listingId: string | null; closed: () => void }
  * keeps the slot until it closes.
  */
 export function useStoryCards({ turns, settled, running, like }: {
-  turns: { demoAI: number; engine: number; mentions: number };
+  turns: CardTurnCounts;
   settled: boolean;
   running: boolean;
   like: LikeCandidate;

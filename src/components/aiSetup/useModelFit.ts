@@ -3,7 +3,7 @@ import { VRAM_TIERS, groupModelsByFit, tierForVram, type VramTier } from '@/lib/
 import { useVramStats } from '@/lib/useVramStats';
 import { useVramClass } from '@/lib/vramClass';
 
-/** How the catalog fits this computer, for `AiModelChoice`. Sized to the detected GPU once per opening. */
+/** How the catalog fits this computer, for the model choices. Sized to the detected GPU once per opening. */
 export function useModelFit({ open, local }: { open: boolean; local: boolean }) {
   const vram = useVramStats('', { enabled: open && local });
   const vramClass = useVramClass({ enabled: open && local });

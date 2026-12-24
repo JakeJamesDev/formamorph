@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
 import { downloadCopy } from '@/components/downloads/downloadCopy';
 import { TRANSLATION_NOTICE_PLACEMENT } from '@/components/menu/TranslationNotice';
@@ -40,7 +40,12 @@ export function SemanticModelNotice({ item, on, retry, onTurnOff, onKeep }: Sema
             {t(($) => $.game.semanticModelNotice.body, { size: size(item.size?.bytes ?? 0) })}
           </p>
           <p className="text-helper text-muted-foreground">
-            {t(($) => $.game.semanticModelNotice.turnsOff, { settings: formatList(item.usedBy, 'conjunction') })}
+            <Trans
+              t={t}
+              i18nKey={($) => $.game.semanticModelNotice.turnsOff}
+              values={{ settings: formatList(item.usedBy, 'conjunction') }}
+              components={{ strong: <strong /> }}
+            />
           </p>
         </div>
       </div>

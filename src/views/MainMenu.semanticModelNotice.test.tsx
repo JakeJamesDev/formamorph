@@ -156,6 +156,8 @@ describe('the Semantic Model notice on the main menu', () => {
     await findNotice();
     await waitFor(() => expect(device.loads()).toBe(1));
     await pastClickGuard();
+    // The body names the button in bold.
+    expect(screen.getByText('Turn Off', { selector: 'strong' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Turn Off' }));
     expect(notice()).not.toBeInTheDocument();
     expect(settings.semanticLore).toBe(false);

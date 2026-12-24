@@ -21,6 +21,7 @@ import { useCatalogDownloads } from '@/lib/useCatalogDownloads';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useSettings } from '@/contexts/SettingsContext';
 import { applyInstalledOrder, saveInstalledOrder } from '@/lib/installedModelOrder';
+import { useMountedRef } from '@/lib/useMountedRef';
 import { useVramStats, resolveOwnVram } from '@/lib/useVramStats';
 import type { LocalLlmState } from '@/lib/imageGen/desktop';
 import { EngineStatusLine, GpuMemoryBox } from '@/components/LocalModelStatus';
@@ -455,6 +456,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
   const [moveFlow, setMoveFlow] = useState<MoveFlow | null>(null);
   const [spaceWarning, setSpaceWarning] = useState<{ model: LocalModelInfo; needed: number; free: number } | null>(null);
   const autoedRef = useRef(false);
+  const mountedRef = useMountedRef();
 
   const rootInstalled = useMemo(
     () => new Map(installed.filter((i) => i.source === 'root').map((i) => [i.fileName, i])),
@@ -522,6 +524,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     if (!force) {
       const needed = downloadBytes(m) - (resumeBytes(m) ?? 0);
       const free = await localModelFreeSpace().catch(() => null);
+      if (!mountedRef.current) return;
       if (free !== null && free < needed) {
         setSpaceWarning({ model: m, needed, free });
         return;
@@ -532,6 +535,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     // A model the player waits for on the Demo AI loads when it finishes, and reports there too.
     const awaited = getModelReturn()?.model.fileName === m.fileName;
     const outcome = await startAiSetupDownload(m, { autoLoad: awaited || localAutoLoad, handOff: awaited });
+    if (!mountedRef.current) return;
     // A pause isn't an error — just refresh so the row shows its resumable partial.
     if (outcome.status === 'failed') setError(outcome.error);
     else refresh();
@@ -551,7 +555,10 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
   const load = async (ref: string) => {
     setBusyFile(ref);
     setError(null);
-    try { await loadModelByHand(ref); } catch (e) { setError((e as Error).message); } finally { setBusyFile(null); }
+    const failure = await loadModelByHand(ref).then(() => null, (e: unknown) => (e as Error).message);
+    if (!mountedRef.current) return;
+    if (failure !== null) setError(failure);
+    setBusyFile(null);
   };
 
   // Changing where we search re-lists immediately so the effect is visible in the same panel.

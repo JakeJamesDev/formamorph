@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
 import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
-import { formatModelSize } from '@/lib/localModels';
 import { subscribeLocalDownload, type LocalLlmState } from '@/lib/imageGen/desktop';
 import { useModelReturn } from '@/lib/aiSetup/modelReturn';
 import {
   downloadPercent, dropAiLoad, endAiSetupHandoff, openAiSetup, receiveAiSetupProgress, reportAiEngineFailed, reportAiEngineReady, retryModelReturn, useAiSetup,
 } from '@/lib/aiSetup/aiSetupStore';
+import { downloadAmount } from './downloadAmount';
 
 // One toast at a time in each role, so a closed window can update its progress line in place rather than
 // stacking a new toast per event. Both live in the app's shared notification region.
@@ -138,7 +138,7 @@ export function useAiSetupNotices({ engine, local, holdReady, onOpenSettings }: 
       <div>
         <div>{workingName != null ? i18n.t(($) => $.game.aiSetupGate.downloadingNamed, { name: workingName }) : i18n.t(($) => $.game.aiSetupGate.downloadingUnnamed)}</div>
         <Meta as="div">
-          {formatModelSize(progress?.received ?? 0)} / {formatModelSize(progress?.total ?? 0)} ({pct}%)
+          {progress && downloadAmount(i18n.getFixedT(null, 'game'), progress)}
         </Meta>
       </div>
     );

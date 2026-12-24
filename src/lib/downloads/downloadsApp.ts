@@ -9,6 +9,7 @@ import { characterMentions } from '@/lib/coref/characterMentionsApp';
 import { useDevRoute, type DevRoute } from '@/lib/devRouter';
 import { embeddingModelNeeds, needsEmbeddingModel, type EmbeddingModelSettings, type EmbeddingModelUseValues } from '@/lib/embeddingModelNeeds';
 import { isEmbeddingModelReady } from '@/lib/embeddingWorkerClient';
+import { semanticDownloadMayStart } from '@/lib/firstTimeFlow';
 import { isSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { isEnglishLanguage } from '@/lib/languages';
 import { cachedImageBytes, clearCachedImages } from '@/lib/remoteImageCache';
@@ -142,7 +143,9 @@ export function useDownloadsSync(): void {
 
 /** Tries a missing Semantic Model again, for a player who was told of it and whose settings need it. */
 async function retrySemanticModel(): Promise<void> {
-  const wanted = () => isSemanticModelTold() && needsEmbeddingModel(embeddingModelNeeds(published.semantic)) && !isEmbeddingModelReady();
+  const wanted = () => semanticDownloadMayStart({
+    told: isSemanticModelTold(), needed: needsEmbeddingModel(embeddingModelNeeds(published.semantic)), onDevice: isEmbeddingModelReady(),
+  });
   if (!wanted()) return;
   // The browser can clear its cache after the last look. The settings can go off while it answers.
   await downloads().look('semanticModel');

@@ -170,6 +170,11 @@ export function whatsNewRecordOnly(facts: WhatsNewFacts): boolean {
   return compareReleaseVersions(seenVersion, installedVersion) < 0;
 }
 
+/** An automatic download of the Semantic Model waits until the player was told of it, and runs only for a setting that uses it. */
+export function semanticDownloadMayStart({ told, needed, onDevice }: { told: boolean; needed: boolean; onDevice: boolean }): boolean {
+  return told && needed && !onDevice;
+}
+
 export interface SemanticNoticeFacts {
   introSeenAtLaunch: boolean;
   /** Setup or this notice already told the player about the Semantic Model. */

@@ -2221,7 +2221,7 @@
   "semanticModelNotice": {
     "title": "Semantic Model Is On",
     "body": "Formamorph now uses a small model to help the AI recall earlier events and lore. It downloads once (about {{size}}) and runs on this device.",
-    "turnsOff": "“Turn Off” also turns off {{settings}}.",
+    "turnsOff": "<strong>Turn Off</strong> also turns off {{settings}}.",
     "turnOff": "Turn Off",
     "keep": "Keep It"
   },

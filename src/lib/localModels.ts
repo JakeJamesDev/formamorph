@@ -221,6 +221,9 @@ export const LOCAL_MODELS: LocalModelInfo[] = [
 ];
 /* eslint-enable no-restricted-syntax */
 
+/** The catalog model that a file name belongs to. */
+export const catalogModel = (fileName: unknown): LocalModelInfo | undefined => LOCAL_MODELS.find((m) => m.fileName === fileName);
+
 /** The catalog split by how each entry fits a detected GPU, as the setup gate's three sections. */
 export interface ModelFitGroups {
   /** Models built for the detected tier, in catalog rank order. */

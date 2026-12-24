@@ -1,4 +1,5 @@
 import { loadEmbeddingModel, openCachedEmbeddingModel } from './embeddingWorkerClient';
+import { semanticDownloadMayStart } from './firstTimeFlow';
 import { isSemanticModelTold } from './firstTimeFlowStore';
 
 /**
@@ -7,5 +8,5 @@ import { isSemanticModelTold } from './firstTimeFlowStore';
  */
 export async function openModelForStory(wanted: () => boolean): Promise<void> {
   if (await openCachedEmbeddingModel('game', { get aborted() { return !wanted(); } })) return;
-  if (isSemanticModelTold() && wanted()) await loadEmbeddingModel('game');
+  if (semanticDownloadMayStart({ told: isSemanticModelTold(), needed: wanted(), onDevice: false })) await loadEmbeddingModel('game');
 }

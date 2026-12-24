@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   cancelLocalDownload, DOWNLOAD_PAUSED, downloadLocalModel, loadLocalModel, setLocalDownloadLoads, stopLocalLlm, type LocalDownloadProgress,
 } from '@/lib/imageGen/desktop';
-import { downloadBytes, LOCAL_MODELS, type LocalModelInfo } from '@/lib/localModels';
+import { downloadBytes, catalogModel, type LocalModelInfo } from '@/lib/localModels';
 import { createSliceStore } from '@/lib/sliceStore';
 import { getModelReturn, noteModelReturnStage, type ModelReturnStage } from './modelReturn';
 
@@ -165,7 +165,7 @@ export function receiveAiSetupProgress(progress: LocalDownloadProgress): void {
   const wanted = store.get('wanted');
   if (wanted && progress.fileName !== wanted) return;
   if (store.get('picked')?.fileName !== progress.fileName) {
-    store.set('picked', LOCAL_MODELS.find((m) => m.fileName === progress.fileName) ?? null);
+    store.set('picked', catalogModel(progress.fileName) ?? null);
   }
   if (progress.done) {
     finishDownload(progress.fileName);

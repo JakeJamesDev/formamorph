@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aiSetupLeadsWithHostedAi, cardDue, countsAsCardTurn, engineCardDue, engineOfferAvailable, entryLineDue,
   firstRunStepDue, mentionsCardDue, offerAvailable, type CardFacts, type CardTurnFacts, type EngineCardFacts,
-  type EngineOfferFacts, type MentionsCardFacts, likePromptTakesSlot, semanticNoticeDue,
+  type EngineOfferFacts, type MentionsCardFacts, likePromptTakesSlot, semanticDownloadMayStart, semanticNoticeDue,
   type SemanticNoticeFacts } from './firstTimeFlow';
 
 // Each card runs the one count rule with its own facts.
@@ -209,6 +209,17 @@ describe('semanticNoticeDue', () => {
     ['skips settings that use the model for nothing, device read or not', { needed: false, phase: null }, false],
   ])('%s', (_, change, answer) => {
     expect(semanticNoticeDue({ ...due, ...change })).toBe(answer);
+  });
+});
+
+describe('semanticDownloadMayStart', () => {
+  it.each([
+    ['starts for a told player whose settings use the model', {}, true],
+    ['waits until the player was told', { told: false }, false],
+    ['skips settings that use the model for nothing', { needed: false }, false],
+    ['skips a model on the device', { onDevice: true }, false],
+  ])('%s', (_, change, answer) => {
+    expect(semanticDownloadMayStart({ told: true, needed: true, onDevice: false, ...change })).toBe(answer);
   });
 });
 

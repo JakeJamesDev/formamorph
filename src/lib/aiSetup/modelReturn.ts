@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { LOCAL_MODELS, type LocalModelInfo } from '@/lib/localModels';
+import { catalogModel, type LocalModelInfo } from '@/lib/localModels';
 
 /**
  * The remembered switch back to the player's own model, set when they choose the Demo AI while that model
@@ -25,7 +25,7 @@ export interface ModelReturn {
 function read(): ModelReturn | null {
   try {
     const stored = JSON.parse(localStorage.getItem(MODEL_RETURN_KEY) ?? 'null') as { fileName?: unknown; stage?: unknown } | null;
-    const model = LOCAL_MODELS.find((m) => m.fileName === stored?.fileName);
+    const model = catalogModel(stored?.fileName);
     const stage = stages.find((s) => s === stored?.stage);
     return model && stage ? { model, stage } : null;
   } catch {

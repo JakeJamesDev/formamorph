@@ -14,7 +14,7 @@ import { mascotStoreOf } from '@/test/helpFixtures';
 import { renderReporting } from '@/test/surfaceReporter';
 import { FormaquestionSettings } from './FormaquestionSettings';
 import type { FormaquestionSettingsTab } from './formaquestionSettingsTabs';
-import { IDLE_SEMANTIC_SEARCH } from './useSemanticSearch';
+import { IDLE_SEMANTIC_SEARCH } from '@/test/idleSemanticSearch';
 // The tab reads the Mascot catalog for locked Supporter Mascots; these suites have none.
 vi.mock('./useSupporterMascotListings', () => ({ useSupporterMascotListings: () => [] }));
 

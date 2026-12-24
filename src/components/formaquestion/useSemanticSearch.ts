@@ -23,12 +23,6 @@ export interface SemanticSearch {
   setOn: (on: boolean) => void;
 }
 
-/** A switch that is off and idle, for tests. */
-export const IDLE_SEMANTIC_SEARCH: SemanticSearch = {
-  on: false, downloading: false, progress: null, error: null,
-  setOn: () => {},
-};
-
 /**
  * Held above the settings dialog, so closing it keeps a download. The source goes on only when the model is
  * on the device, and a failure never changes it: a failed first download leaves the switch off, and a failed

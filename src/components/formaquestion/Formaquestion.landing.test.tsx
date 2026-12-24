@@ -17,7 +17,7 @@ import type { FormaquestionSettingsTab } from './formaquestionSettingsTabs';
 import { DEFAULT_HELP_SETTINGS } from '@/lib/formaquestion/helpSettings';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { HelpAi } from './useHelpAi';
-import { IDLE_SEMANTIC_SEARCH } from './useSemanticSearch';
+import { IDLE_SEMANTIC_SEARCH } from '@/test/idleSemanticSearch';
 
 /** Take Me There landing in the help window: its own view tabs and settings tabs land a target row. */
 

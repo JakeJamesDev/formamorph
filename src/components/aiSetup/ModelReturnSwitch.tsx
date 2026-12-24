@@ -6,7 +6,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { i18n } from '@/i18n/instance';
 import { endAiSetupHandoff } from '@/lib/aiSetup/aiSetupStore';
 import { getModelReturn, useModelReturn } from '@/lib/aiSetup/modelReturn';
-import { LOCAL_MODELS } from '@/lib/localModels';
+import { catalogModel } from '@/lib/localModels';
 import { BUILTIN_ENGINE_PRESET_ID, DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import { turnActivity, turnWork } from '@/lib/turnActivity';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
@@ -14,7 +14,7 @@ import { useStableCallback } from '@/lib/useStableCallback';
 import { SWITCHED_TOAST } from './useAiSetupNotices';
 
 function showSwitched(modelId: string | null) {
-  const name = LOCAL_MODELS.find((m) => m.fileName === modelId)?.name ?? modelId;
+  const name = catalogModel(modelId)?.name ?? modelId;
   toast(
     <div>
       <div>{i18n.t(($) => $.game.aiSetupGate.modelReady)}</div>

@@ -1,7 +1,7 @@
 // The model list's Resume, Discard and Delete while the player waits for a model on the Demo AI.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { resetAiSetup } from '@/lib/aiSetup/aiSetupStore';
@@ -14,6 +14,8 @@ const [MODEL, OTHER] = LOCAL_MODELS.filter((m) => !m.projector && m.tier === 'ti
 
 const downloads: { fileName: string; autoLoad?: boolean }[] = [];
 const engineCalls: string[] = [];
+let finishDownload: () => void = () => {};
+let listReads = 0;
 const onDisk = { partials: [] as LocalModelInfo[], installed: [] as LocalModelInfo[] };
 
 function stubDesktop() {
@@ -23,11 +25,11 @@ function stubDesktop() {
     llm: {
       status: () => new Promise(() => {}),
       onStatus: () => () => {},
-      listInstalled: () => Promise.resolve(onDisk.installed.map((m) => ({ id: m.fileName, fileName: m.fileName, subpath: '', size: 1000, path: `D:/models/${m.fileName}`, source: 'root', projector: null }))),
+      listInstalled: () => (listReads += 1, Promise.resolve(onDisk.installed.map((m) => ({ id: m.fileName, fileName: m.fileName, subpath: '', size: 1000, path: `D:/models/${m.fileName}`, source: 'root', projector: null })))),
       listPartials: () => Promise.resolve(onDisk.partials.map((m) => ({ fileName: m.fileName, size: 500, received: 500 }))),
       getLocations: () => Promise.resolve({ modelsDir: 'D:/models', downloadDir: null, defaultDir: 'D:/models', externalDir: null, searchSubfolders: true, lmStudioDir: null }),
       freeSpace: () => Promise.resolve(null),
-      download: (o: { fileName: string; autoLoad?: boolean }) => { downloads.push(o); return new Promise(() => {}); },
+      download: (o: { fileName: string; autoLoad?: boolean }) => { downloads.push(o); return new Promise<void>((resolve) => { finishDownload = resolve; }); },
       setDownloadLoads: async (fileName: string, loads: boolean) => { engineCalls.push(`${fileName} loads ${loads}`); },
       load: async (id: string) => { engineCalls.push(`load ${id}`); },
       discardPartial: () => Promise.resolve(true),
@@ -93,6 +95,17 @@ describe('the awaited model in the model list', () => {
     await waitFor(() => expect(downloads).toHaveLength(1));
     await userEvent.click(within(await row(OTHER)).getByRole('button', { name: 'Load' }));
     await waitFor(() => expect(engineCalls).toEqual([`${MODEL.fileName} loads false`, `load ${OTHER.fileName}`]));
+  });
+
+  it('reads nothing more when its download ends after the list is gone', async () => {
+    onDisk.partials = [MODEL];
+    await openCatalog('paused');
+    await userEvent.click(within(await row(MODEL)).getByRole('button', { name: /^Resume/ }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    cleanup();
+    const before = listReads;
+    await act(async () => finishDownload());
+    expect(listReads).toBe(before);
   });
 
   it('ends the wait when its file is deleted', async () => {
