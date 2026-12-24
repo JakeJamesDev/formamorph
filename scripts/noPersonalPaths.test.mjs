@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +14,8 @@ function tracked(pattern) {
 
 describe('the repo holds no personal details', () => {
   it('names no Windows user folder other than the placeholder', () => {
-    const paths = tracked('([A-Za-z]:[\\\\/]+|/[a-z]/)Users[\\\\/]+[A-Za-z]');
+    // git grep only narrows the list, since a drive or mount prefix in its pattern is slow.
+    const paths = tracked('Users[\\\\/]+[A-Za-z]');
     const named = paths.filter((file) => /(?:[A-Za-z]:[\\/]+|\/[a-z]\/)Users[\\/]+(?!user\b)[A-Za-z]/.test(readFileSync(file, 'utf8')));
     expect(named).toEqual([]);
   });

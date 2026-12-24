@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import streamDownload from './streamDownload.cjs';

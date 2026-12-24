@@ -106,6 +106,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
+  - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use. The tests that scan the repo now do that work once.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.

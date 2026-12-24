@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Unit tests for the model-screen scorer (screenScore.mjs). These call the real scoring functions — the
 // dumps below are fixtures, the maths is never re-implemented here.
 //

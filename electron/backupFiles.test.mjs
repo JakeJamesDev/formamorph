@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The page's backup target over the real preload and the real file code, in a temp folder.
 import fs from 'node:fs';
 import os from 'node:os';

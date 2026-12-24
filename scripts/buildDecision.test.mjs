@@ -69,12 +69,10 @@ const isSource = (file) => /^src\/.*\.(ts|tsx|js|jsx)$/.test(file) && !isSkippab
 const SOURCE_EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
 const trackedSet = new Set(tracked);
 
-/** Tracked files the bundle reads that `patterns` would skip: static imports and `import.meta.glob` targets of bundled source. */
-export function bundleInputsSkipped(patterns) {
-  const skipped = new Set();
-  const flag = (file) => {
-    if (isSkippable(file, patterns)) skipped.add(file);
-  };
+/** Tracked files the bundle reads: bundled source, its static imports and `import.meta.glob` targets, and the entry files. */
+function bundleInputs() {
+  const inputs = new Set();
+  const flag = (file) => inputs.add(file);
   for (const file of tracked.filter(isSource)) {
     flag(file);
     const source = readFileSync(file, 'utf8');
@@ -94,7 +92,16 @@ export function bundleInputsSkipped(patterns) {
     }
   }
   for (const entry of ['index.html', 'package.json', 'vite.config.js', 'tailwind.config.js', 'postcss.config.js', 'tsconfig.json']) flag(entry);
-  return [...skipped].sort();
+  return [...inputs];
+}
+
+// The scan reads every bundled source file, and no skip set changes its result.
+let scanned;
+
+/** Bundle inputs that `patterns` would skip. */
+export function bundleInputsSkipped(patterns) {
+  scanned ??= bundleInputs();
+  return scanned.filter((file) => isSkippable(file, patterns)).sort();
 }
 
 // The one bundle input the skip set may hold (spec Q6). Only the newest released minor series of the changelog

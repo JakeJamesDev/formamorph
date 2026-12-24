@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import cudaSupportRule from './cudaSupport.cjs';
 import nvidiaFacts from './nvidiaFacts.cjs';
