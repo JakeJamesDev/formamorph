@@ -13,7 +13,7 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useVramStats, resolveOwnVram } from '@/lib/useVramStats';
-import { EngineStatusLine, GpuMemoryBox } from '@/components/LocalModelStatus';
+import { GpuMemoryBox } from '@/components/LocalModelStatus';
 import { setLocalLlmOptions, restartLocalLlm, listLocalGpuDevices, pinnedEngineDevice, type EngineDeviceList, type EngineBackendChoice } from '@/lib/imageGen/desktop';
 import { useMountedRef } from '@/lib/useMountedRef';
 import {
@@ -24,7 +24,7 @@ import {
   DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P,
 } from '@/contexts/settingsDefaults';
 import type { LocalCacheType, LocalContextOverflow, LocalEngineBackend } from '@/contexts/settingsDefaults';
-import { LocalModelModal } from './LocalModelModal';
+import { LocalModelRow } from './LocalModelRow';
 import { CudaEngineRow, useCudaStatus } from './CudaEngineRow';
 import { showErrorDetails } from '@/lib/errorDetails';
 import { SizedLabel } from '@/components/ui/sized-label';
@@ -75,7 +75,6 @@ export function LocalModelPanel() {
     advancedMode, setAdvancedMode,
   } = useSettings();
   const engine = useLocalLlmStatus();
-  const [showManager, setShowManager] = useState(false);
   const [reloading, setReloading] = useState(false);
   const vram = useVramStats('', { enabled: true });
   const [gpuDevices, setGpuDevices] = useState<EngineDeviceList>({ backend: null, devices: [], autoPick: null });
@@ -226,12 +225,7 @@ export function LocalModelPanel() {
       {/* GPU memory + engine status, shared with the model-manager popup. */}
       <GpuMemoryBox stats={vram} engine={engine} {...resolveOwnVram(vram, engine.engineVramMB)} />
 
-      <Row {...rowCopy('localModel')}>
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" onClick={() => setShowManager(true)}>{settingsButtons().manageModels}</Button>
-          <EngineStatusLine engine={engine} />
-        </div>
-      </Row>
+      <LocalModelRow />
 
       {/* When a change takes effect is a property of the whole group, not of any one row, so it belongs
           on the section header rather than at the end of every description. */}
@@ -479,7 +473,6 @@ export function LocalModelPanel() {
         </div>
       </div>
 
-      <LocalModelModal open={showManager} onOpenChange={setShowManager} />
     </div>
   );
 }

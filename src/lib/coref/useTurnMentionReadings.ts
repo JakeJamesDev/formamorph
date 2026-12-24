@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ChatMessage } from '@/types';
+import { turnWork } from '@/lib/turnActivity';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { CharacterMentions } from './characterMentions';
 import { readingVersion, type LearnedNames, type MentionCast, type MentionPlayer } from './mentionReading';
@@ -18,6 +19,8 @@ interface Options {
   /** The playthrough's learned speaker names. */
   learnedNames?: LearnedNames;
 }
+
+const NEWEST_ONLY: ReadonlySet<string> = new Set();
 
 /** Reads finished passages in the background, one at a time, once the model is ready. No turn waits for it. */
 export function useTurnMentionReadings({ controller, ready, history, busy, readings, setReadings, cast, player, learnedNames }: Options): void {
@@ -61,4 +64,12 @@ export function useTurnMentionReadings({ controller, ready, history, busy, readi
         if (mounted.current) setDone((n) => n + 1);
       });
   }, [controller, ready, history, busy, readings, setReadings, mounted, done]);
+
+  // The names a reading finds can make more of its turn's passes due.
+  const [newest] = ready && !busy ? turnsToRead(history, readings, NEWEST_ONLY) : [];
+  const owed = newest !== undefined && !failed.current.has(`${newest.turnId}:${narrationHash(newest.narration)}`);
+  const owedRef = useRef(owed);
+  owedRef.current = owed;
+  useEffect(() => turnWork.follow(() => owedRef.current), []);
+  useEffect(() => { turnWork.notify(); }, [owed]);
 }

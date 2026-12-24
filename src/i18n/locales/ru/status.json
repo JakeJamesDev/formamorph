@@ -12116,13 +12116,13 @@
       "state": "draft",
       "hash": "ec963ffc911b8401"
     },
-    "aiSetupGate.closeWhileDownloading": {
+    "aiSetupGate.chooseAnotherModel": {
       "state": "draft",
-      "hash": "0eb6cfa69b06332a"
+      "hash": "aa2d2a1b40e2c033"
     },
-    "aiSetupGate.closeWhileLoading": {
+    "aiSetupGate.closedWhileLoading": {
       "state": "draft",
-      "hash": "ad9ed8cbd8c28694"
+      "hash": "ec858740898b3073"
     },
     "aiSetupGate.continue": {
       "state": "draft",
@@ -12131,6 +12131,14 @@
     "aiSetupGate.continueAnyway": {
       "state": "draft",
       "hash": "873567be309f124e"
+    },
+    "aiSetupGate.descriptionDownloadPaused": {
+      "state": "draft",
+      "hash": "9aa99087332ab0e3"
+    },
+    "aiSetupGate.descriptionDownloadStopped": {
+      "state": "draft",
+      "hash": "db6ef7f5675decb3"
     },
     "aiSetupGate.descriptionDownloading": {
       "state": "draft",
@@ -12192,6 +12200,10 @@
       "state": "draft",
       "hash": "5a75284552956de7"
     },
+    "aiSetupGate.downloadFailedError": {
+      "state": "draft",
+      "hash": "2704725be8793e90"
+    },
     "aiSetupGate.downloadingNamed": {
       "state": "draft",
       "hash": "cf69beea2a49e372"
@@ -12219,6 +12231,10 @@
     "aiSetupGate.leadTitle": {
       "state": "draft",
       "hash": "fc0d8c358d8d1bad"
+    },
+    "aiSetupGate.loadFailedError": {
+      "state": "draft",
+      "hash": "e13366b614d1d5fe"
     },
     "aiSetupGate.loadedAnsweringNamed": {
       "state": "draft",
@@ -12252,6 +12268,14 @@
       "state": "draft",
       "hash": "858e4ba7a29fd38b"
     },
+    "aiSetupGate.playOnDemoAi": {
+      "state": "draft",
+      "hash": "e19ad6c9e7b006d6"
+    },
+    "aiSetupGate.playOnDemoAiHint": {
+      "state": "draft",
+      "hash": "cd92beab0538590c"
+    },
     "aiSetupGate.reasoning": {
       "state": "draft",
       "hash": "d8211e24e83d1600"
@@ -12259,6 +12283,14 @@
     "aiSetupGate.recommended": {
       "state": "draft",
       "hash": "d70604e843046137"
+    },
+    "aiSetupGate.resume": {
+      "state": "draft",
+      "hash": "d640c7421da06661"
+    },
+    "aiSetupGate.retry": {
+      "state": "draft",
+      "hash": "942087cc2d41e013"
     },
     "aiSetupGate.runsLocally": {
       "state": "draft",
@@ -12283,6 +12315,26 @@
     "aiSetupGate.startPlaying": {
       "state": "draft",
       "hash": "1965738d8395ad31"
+    },
+    "aiSetupGate.staysOnDemoAi": {
+      "state": "draft",
+      "hash": "02798a7d547b7b8f"
+    },
+    "aiSetupGate.switchedNamed": {
+      "state": "draft",
+      "hash": "bd804859de652bac"
+    },
+    "aiSetupGate.switchedUnnamed": {
+      "state": "draft",
+      "hash": "c63696a674c6fc1c"
+    },
+    "aiSetupGate.titleDownloadPaused": {
+      "state": "draft",
+      "hash": "10c1282fcb7360df"
+    },
+    "aiSetupGate.titleDownloadStopped": {
+      "state": "draft",
+      "hash": "215cff405abad0b8"
     },
     "aiSetupGate.titleDownloadingNamed": {
       "state": "draft",
@@ -12340,9 +12392,21 @@
       "state": "draft",
       "hash": "5a4d1b6cb5354a36"
     },
+    "aiSetupGate.untilReady": {
+      "state": "draft",
+      "hash": "65220a1d3a389cd5"
+    },
     "aiSetupGate.vision": {
       "state": "draft",
       "hash": "c587c2601ccfc456"
+    },
+    "aiSetupGate.waitForModel": {
+      "state": "draft",
+      "hash": "86a5f537eb197ee5"
+    },
+    "aiSetupGate.waitForModelHint": {
+      "state": "draft",
+      "hash": "84c3a3e7aad08d64"
     },
     "allowanceRing.label": {
       "state": "draft",

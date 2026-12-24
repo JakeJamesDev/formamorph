@@ -30,7 +30,6 @@ import {
   discardLocalPartial,
   loadLocalModel,
   stopLocalLlm,
-  downloadLocalModel,
   cancelLocalDownload,
   deleteLocalModel,
   subscribeLocalDownload,
@@ -42,13 +41,14 @@ import {
   countMovableModels,
   moveLocalModels,
   cancelLocalModelMove,
-  DOWNLOAD_PAUSED,
   type LocalDownloadProgress,
   type LocalInstalledModel,
   type LocalModelLocations,
   type LocalMoveProgress,
   type LocalMoveResult,
 } from '@/lib/imageGen/desktop';
+import { startAiSetupDownload } from '@/lib/aiSetup/aiSetupStore';
+import { endModelReturn, getModelReturn } from '@/lib/aiSetup/modelReturn';
 import { Tip } from '@/components/ui/tooltip';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 
@@ -530,20 +530,18 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     }
     // Seed the bar at the resume point so a resumed download doesn't flash back to 0%.
     setProgress({ fileName: m.fileName, received: resumeBytes(m) ?? 0, total: downloadBytes(m), done: false });
-    try {
-      await downloadLocalModel({ url: m.url, fileName: m.fileName, projector: m.projector, autoLoad: localAutoLoad });
-      refresh();
-    } catch (e) {
-      // A pause isn't an error — just refresh so the row shows its resumable partial.
-      if ((e as Error).message.includes(DOWNLOAD_PAUSED)) refresh();
-      else setError((e as Error).message);
-    } finally {
-      setProgress(null);
-    }
+    // A model the player waits for on the Demo AI loads when it finishes, and reports there too.
+    const awaited = getModelReturn()?.model.fileName === m.fileName;
+    const outcome = await startAiSetupDownload(m, { autoLoad: awaited || localAutoLoad, handOff: awaited });
+    // A pause isn't an error — just refresh so the row shows its resumable partial.
+    if (outcome.status === 'failed') setError(outcome.error);
+    else refresh();
+    setProgress(null);
   };
 
   const discardPartial = async (m: LocalModelInfo) => {
     setBusyFile(m.fileName);
+    endModelReturn(m.fileName);
     try {
       await discardLocalPartial(m.fileName);
       if (m.projector) await discardLocalPartial(projectorFileName(m.fileName));
@@ -612,6 +610,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     setConfirmDelete(null);
     if (!target) return;
     setBusyFile(target.fileName);
+    endModelReturn(target.fileName);
     try { await deleteLocalModel(target.fileName); refresh(); } finally { setBusyFile(null); }
   };
 

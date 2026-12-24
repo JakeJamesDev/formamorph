@@ -180,7 +180,8 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   const ai = useAiReachable();
   const [gate, setGate] = useState<GateReason | null>(null);
   // DEV: a faked VRAM read or class shows the gate's local walk.
-  const devLocalGate = import.meta.env.DEV && !!(devRoute?.vram || devRoute?.vramClass);
+  const devSetupState = import.meta.env.DEV && devRoute?.modal === 'aiSetup' ? devRoute.fixture : undefined;
+  const devLocalGate = import.meta.env.DEV && !!(devRoute?.vram || devRoute?.vramClass || devSetupState);
   const [guideOpen, setGuideOpen] = useState(false);
 
   // --- Backup and Restore --------------------------------------------------------------------------
@@ -425,6 +426,11 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     openFeedbackHub,
   }), [openSettings, registerView, openProfile, openFeedbackHub]);
   const gateOpen = gate !== null;
+  // DEV: a canned download state. It follows the opening, which clears the last one.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !devSetupState || !gateOpen) return;
+    void import('@/lib/devAiSetupSample').then(({ showDevAiSetup }) => showDevAiSetup(devSetupState));
+  }, [devSetupState, gateOpen]);
   // The probe returns a new object each render; its fields keep the readers still.
   const { reachable, mode, blocker, recheck, revalidate } = ai;
   const { tutorialHeld } = startup;

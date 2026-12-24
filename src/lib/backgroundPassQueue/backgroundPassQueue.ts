@@ -28,6 +28,8 @@ export interface QueueSnapshot {
   /** A turn, a scene render, or other work holds the model, so nothing new starts. */
   busy: boolean;
   concurrent: boolean;
+  /** The latest turn's passes start before an older turn's. */
+  latestTurnFirst?: boolean;
   memoryDigests: boolean;
   describeCharacters: boolean;
   /** Character Diaries is on and Staged thinking reads them. */
@@ -98,6 +100,11 @@ export interface BackgroundPassQueue {
   dispose(): void;
   /** The kinds running now; a new set on every change. */
   running(): ReadonlySet<BackgroundPassKind>;
+  /**
+   * The latest turn still runs or owes a pass, or something else holds the model. An older turn's backlog does not
+   * count, nor does a pass that failed or waits out a rate limit.
+   */
+  latestTurnBusy(): boolean;
   /** A foreground job is waiting for the model. */
   waiting(): boolean;
   subscribe(listener: () => void): () => void;
@@ -336,12 +343,33 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
   return items;
 }
 
+function latestStoredTurnId(history: ChatMessage[]): string | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const turnId = history[i].role === 'assistant' ? parseTurnContent(history[i].content)?.turnId : undefined;
+    if (turnId) return turnId;
+  }
+  return null;
+}
+
+/** The due passes that are the latest turn's own. A character an older turn introduced is that turn's discover. */
+function latestTurnItems(due: readonly DueItem[], history: ChatMessage[]): DueItem[] {
+  const latest = latestStoredTurnId(history);
+  const introduced: string[] = [];
+  return due.filter(({ group, turnId }) => {
+    if (group !== undefined) {
+      if (introduced.some((name) => sameCharacterName(name, group))) return false;
+      introduced.push(group);
+    }
+    return turnId === latest;
+  });
+}
+
 /** Creates an idle queue; it ticks on every {@link BackgroundPassQueue.update} and after every pass ends. */
 export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
   let snapshot: QueueSnapshot | null = null;
   let controller = new AbortController();
   let disposed = false;
-  const runningItems = new Map<string, Pick<DueItem, 'kind' | 'group'>>();
+  const runningItems = new Map<string, Pick<DueItem, 'kind' | 'group' | 'turnId'>>();
   let runningKinds: ReadonlySet<BackgroundPassKind> = new Set();
   const setAside = new Set<string>();
   // An applied pass by key, with the signature it read: a render can lag behind the write it made.
@@ -381,7 +409,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
     const session = env.session();
     const isCurrent = (history: ChatMessage[]) =>
       env.session() === session && narrationOf(history, item.turnId) === item.narration;
-    runningItems.set(item.key, { kind: item.kind, group: item.group });
+    runningItems.set(item.key, { kind: item.kind, group: item.group, turnId: item.turnId });
     void (async () => {
       let outcome: 'applied' | 'setAside' | 'dropped' | 'canceled' | 'rateLimited';
       try {
@@ -427,7 +455,11 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       return;
     }
     if (pause) return;
-    const due = dueItems(snapshot, env);
+    let due = dueItems(snapshot, env);
+    if (snapshot.latestTurnFirst) {
+      const first = new Set(latestTurnItems(due, snapshot.history));
+      due = [...first, ...due.filter((item) => !first.has(item))];
+    }
     if (!snapshot.concurrent && runningItems.size > 0) return;
     const dueKeys = new Set(due.map((item) => item.key));
     for (const key of applied.keys()) if (!dueKeys.has(key)) applied.delete(key);
@@ -519,6 +551,15 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       listeners.clear();
     },
     running: () => runningKinds,
+    latestTurnBusy() {
+      if (disposed || !snapshot) return false;
+      if (snapshot.busy) return true;
+      const latest = latestStoredTurnId(snapshot.history);
+      if ([...runningItems.values()].some((item) => item.turnId === latest)) return true;
+      if (pause) return false;
+      // An applied pass still counts while the snapshot lags behind its write: a diary may follow a discover.
+      return latestTurnItems(dueItems(snapshot, env), snapshot.history).some((item) => !setAside.has(item.key));
+    },
     waiting: () => foregroundWaiting.length > 0,
     subscribe(listener) {
       listeners.add(listener);

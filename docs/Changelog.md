@@ -41,6 +41,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **First-Time Setup:**
     - **Emberwatch now fills the screen for new players after the intro.** Play Emberwatch starts the world, and Browse Worlds leaves you on the main menu.
     - **The first step after the intro now shows the Semantic Model download, with a checkbox to turn it off.** The model helps the AI recall earlier events and lore. A story no longer downloads it before you see this. Cancel in Downloads now turns off every setting that uses it.
+  - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
 - **⚙️ Backend**

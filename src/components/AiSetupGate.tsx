@@ -8,15 +8,23 @@ import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useSettings } from '@/contexts/SettingsContext';
 import { isCrossOriginEmbed, isLocalEndpoint, openInOwnTab, shouldOfferPopOut } from '@/lib/localNetworkEmbed';
 import type { AiBlocker, AiMode } from '@/lib/useAiReachable';
-import { closeAiSetup, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
+import { closeAiSetup, currentModelReturnStage, isAiSetupStopped, returnToModelList, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
 import { AiModelChoice } from '@/components/aiSetup/AiModelChoice';
 import { AiModelProgress } from '@/components/aiSetup/AiModelProgress';
+import { AiWaitChoice, type AiWait } from '@/components/aiSetup/AiWaitChoice';
 import { useAiSetupNotices, useAiSetupOpening } from '@/components/aiSetup/useAiSetupNotices';
 import { useModelFit } from '@/components/aiSetup/useModelFit';
 
 /** Why the gate opened: after the first-run intro, or on entering a world with the AI unreachable. Both are
  *  dismissible — the gate warns, it doesn't trap. A failed turn is recoverable; a modal with no exit isn't. */
 export type GateReason = 'firstRun' | 'play';
+
+/** `value` while `open`, then the last one: a closing window keeps its content through its exit animation. */
+function useHeldWhileClosing<T>(open: boolean, value: T): T {
+  const [held, setHeld] = useState(value);
+  if (open && held !== value) setHeld(value);
+  return open ? value : held;
+}
 
 /** How often the gate re-probes a custom endpoint. Tuned to human scale — starting a server takes seconds. */
 const ENDPOINT_POLL_MS = 3000;
@@ -25,6 +33,9 @@ const ENDPOINT_POLL_MS = 3000;
  * The "your AI isn't set up yet" gate. On the bundled desktop engine it walks the player from a
  * GPU-sized recommendation through the download and the weight load to a success step; on any custom
  * endpoint it points at Settings instead, since we can't fix someone else's server for them.
+ *
+ * While a model downloads or loads, or after it stopped, the player picks how to spend the wait: on the Demo AI
+ * now, or waiting. Closing the window any other way counts as waiting.
  *
  * Nothing here traps the player. Closing mid-flight hands the download to a toast in the app's shared
  * notification region, and a completion toast says when the engine came up. The download state and those
@@ -48,14 +59,22 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const engine = useLocalLlmStatus();
   // Read from context rather than taken as a prop: it must be the exact URL the probe used, and a
   // caller passing its own copy is how the two would drift apart.
-  const { activeEndpointUrl } = useSettings();
+  const { activeEndpointUrl, playOnDemoAI } = useSettings();
   const local = mode === 'local';
   const fit = useModelFit({ open, local });
   const [showAll, setShowAll] = useState(false);
-  const { phase, picked } = useAiSetup();
+  // The model list over an engine that is down, after Choose Another Model.
+  const [listing, setListing] = useState(false);
+  const [wait, setWait] = useState<AiWait | null>(null);
+  const setup = useAiSetup();
+  const { phase, picked, paused, failed } = setup;
+  const stopped = isAiSetupStopped(setup);
+  const shownMode = useHeldWhileClosing(open, mode);
+  const shownBlocker = useHeldWhileClosing(open, blocker);
 
-  // Engine-down never runs the download flow, so a ready engine resolves it straight through.
-  const resolvesOnReady = open && blocker === 'engineDown';
+  // Engine-down shows no download walk unless one runs or stopped here, so a ready engine resolves it straight through.
+  const busy = phase === 'downloading' || phase === 'loading' || stopped;
+  const resolvesOnReady = open && blocker === 'engineDown' && !busy && !listing;
   useEffect(() => {
     if (local && engine.status === 'ready' && resolvesOnReady) onReady();
   }, [local, engine.status, resolvesOnReady, onReady]);
@@ -63,7 +82,12 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   // The order matters: an opening clears what the engine reports on the same pass.
   useAiSetupNotices({ engine, local, holdReady: resolvesOnReady, onOpenSettings });
   useAiSetupOpening(open);
-  useEffect(() => { if (open) setShowAll(false); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    setShowAll(false);
+    setListing(false);
+    setWait(null);
+  }, [open]);
 
   // A custom endpoint has no status to subscribe to, so poll it while the gate is up. This is what lets
   // "start LM Studio, come back" resolve itself, matching how the local engine already self-heals.
@@ -80,7 +104,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const workingName = picked?.name;
   const readyName = picked?.name ?? engine.modelId;
 
-  const custom = mode === 'custom';
+  const custom = shownMode === 'custom';
 
   // An embedded page can't reach the player's own machine unless the embedding site delegates the
   // browser's local-network permission — and itch's game frame doesn't. The probe can't see that (the
@@ -89,42 +113,54 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const embedBlocked = useMemo(() => shouldOfferPopOut({
     embedded: isCrossOriginEmbed(),
     localEndpoint: isLocalEndpoint(activeEndpointUrl),
-    probeFailed: custom && blocker === 'unreachable',
-  }), [activeEndpointUrl, custom, blocker]);
+    probeFailed: custom && shownBlocker === 'unreachable',
+  }), [activeEndpointUrl, custom, shownBlocker]);
 
   // The download-and-load walk, which only the bundled engine has. Every other branch keeps its own copy
   // and its single remedy.
-  const localFlow = !custom && !embedBlocked && blocker !== 'unknownModel' && blocker !== 'engineDown';
-  const inFlow = localFlow && phase !== 'choose';
+  const engineDown = shownBlocker === 'engineDown';
+  const onEngine = !custom && !embedBlocked && shownBlocker !== 'unknownModel';
+  const inFlow = onEngine && (busy || (phase === 'ready' && !engineDown));
+  const localFlow = onEngine && (inFlow || listing || !engineDown);
 
-  const title = phase === 'downloading' && inFlow
+  const title = inFlow && stopped
+    ? paused
+      ? t(($) => $.game.aiSetupGate.titleDownloadPaused)
+      : failed === 'load' ? t(($) => $.game.aiSetupGate.titleEngineDown) : t(($) => $.game.aiSetupGate.titleDownloadStopped)
+    : phase === 'downloading' && inFlow
     ? (workingName != null ? t(($) => $.game.aiSetupGate.titleDownloadingNamed, { name: workingName }) : t(($) => $.game.aiSetupGate.titleDownloadingUnnamed))
     : phase === 'loading' && inFlow
     ? t(($) => $.game.aiSetupGate.titleLoading)
     : phase === 'ready' && inFlow
     ? t(($) => $.game.aiSetupGate.titleReady)
-    : blocker === 'unknownModel'
+    : shownBlocker === 'unknownModel'
     ? t(($) => $.game.aiSetupGate.titleUnknownModel)
     : embedBlocked
     ? t(($) => $.game.aiSetupGate.titleEmbedBlocked)
     : custom
     ? t(($) => $.game.aiSetupGate.titleUnreachable)
-    : blocker === 'engineDown'
+    : engineDown && !listing
     ? t(($) => $.game.aiSetupGate.titleEngineDown)
     : t(($) => $.game.aiSetupGate.titleSetUp);
-  const description = phase === 'downloading' && inFlow
+  const description = inFlow && stopped
+    ? paused
+      ? <Trans t={t} i18nKey={($) => $.game.aiSetupGate.descriptionDownloadPaused} components={{ strong: <strong /> }} />
+      : failed === 'load'
+      ? t(($) => $.game.aiSetupGate.descriptionEngineDown)
+      : <Trans t={t} i18nKey={($) => $.game.aiSetupGate.descriptionDownloadStopped} components={{ strong: <strong /> }} />
+    : phase === 'downloading' && inFlow
     ? t(($) => $.game.aiSetupGate.descriptionDownloading)
     : phase === 'loading' && inFlow
     ? (workingName != null ? t(($) => $.game.aiSetupGate.descriptionLoadingNamed, { name: workingName }) : t(($) => $.game.aiSetupGate.descriptionLoadingUnnamed))
     : phase === 'ready' && inFlow
     ? (readyName != null ? t(($) => $.game.aiSetupGate.descriptionReadyNamed, { name: readyName }) : t(($) => $.game.aiSetupGate.descriptionReadyUnnamed))
-    : blocker === 'unknownModel'
+    : shownBlocker === 'unknownModel'
     ? t(($) => $.game.aiSetupGate.descriptionUnknownModel)
     : embedBlocked
     ? t(($) => $.game.aiSetupGate.descriptionEmbedBlocked)
     : custom
     ? t(($) => $.game.aiSetupGate.descriptionUnreachable)
-    : blocker === 'engineDown'
+    : engineDown && !listing
     ? t(($) => $.game.aiSetupGate.descriptionEngineDown)
     : localFlow && showAll
     ? t(($) => $.game.aiSetupGate.descriptionPick)
@@ -136,7 +172,15 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
     onOpenChange(false);
   };
 
-  const expanded = localFlow && phase === 'choose' && showAll;
+  /** Play on the Demo AI until the picked model is ready. */
+  const playNow = () => {
+    if (!picked) return;
+    playOnDemoAI(picked, currentModelReturnStage());
+    closeAiSetup();
+    onReady();
+  };
+
+  const expanded = localFlow && !inFlow && showAll;
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) dismiss(); }}>
@@ -148,21 +192,33 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
 
         <AiModelProgress inFlow={inFlow} />
 
-        {inFlow ? null : blocker === 'unknownModel' ? (
+        {inFlow ? null : shownBlocker === 'unknownModel' ? (
           <Hint>{t(($) => $.game.aiSetupGate.unknownModelHint)}</Hint>
         ) : embedBlocked ? (
           <Hint>{t(($) => $.game.aiSetupGate.embedBlockedHint)}</Hint>
         ) : custom ? (
           <Hint>{t(($) => $.game.aiSetupGate.unreachableHint)}</Hint>
-        ) : blocker === 'engineDown' ? null : (
+        ) : engineDown && !listing ? null : (
           <AiModelChoice fit={fit} showAll={showAll} onShowAll={() => setShowAll(true)} />
         )}
+
+        {inFlow && phase !== 'ready' && picked && <AiWaitChoice value={wait} onChange={setWait} />}
 
         <DialogFooter className={cn('gap-2 sm:justify-start', expanded && 'shrink-0')}>
           {inFlow && phase === 'ready' ? (
             <>
               <Button onClick={onReady}>{reason === 'play' ? t(($) => $.game.aiSetupGate.continue) : t(($) => $.game.aiSetupGate.startPlaying)}</Button>
               <Button variant="outline" onClick={onOpenSettings}>{t(($) => $.game.aiSetupGate.openSettings)}</Button>
+            </>
+          ) : inFlow && picked ? (
+            <>
+              <Button disabled={wait === null} onClick={wait === 'demoAI' ? playNow : dismiss}>{t(($) => $.game.aiSetupGate.continue)}</Button>
+              {stopped && (
+                // Below Continue on mobile, so a download that stops never puts this link under the finger.
+                <Button variant="link" className="h-auto p-0 text-helper max-sm:order-first" onClick={() => { setListing(true); returnToModelList(); }}>
+                  {t(($) => $.game.aiSetupGate.chooseAnotherModel)}
+                </Button>
+              )}
             </>
           ) : inFlow ? (
             <Button variant="ghost" onClick={dismiss}>{t(($) => $.shared.buttons.close)}</Button>

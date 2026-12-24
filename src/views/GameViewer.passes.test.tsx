@@ -1,10 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 
 import { serializeTurnContent } from '@/lib/turnDigest';
+import { beginModelReturn, endModelReturn } from '@/lib/aiSetup/modelReturn';
+import { LOCAL_MODELS } from '@/lib/localModels';
+import { turnActivity, turnWork } from '@/lib/turnActivity';
 import type { ChatMessage, Entity } from '@/types';
 import { useTestGameplay } from '@/test/testGameplay';
 
@@ -87,6 +90,8 @@ beforeEach(() => {
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
 });
 
+afterEach(() => endModelReturn());
+
 describe('the Background Pass Status row', () => {
   /** Plays one turn with Concurrent Requests off, so the turn's digest is left to the queue, and holds it. */
   async function playUntilDigestHeld(showSilentRequests: boolean) {
@@ -113,6 +118,37 @@ describe('the Background Pass Status row', () => {
     const endpoint = await playUntilDigestHeld(false);
     // The queue publishes the pass as it starts it, and the store's re-render is synchronous.
     expect(screen.queryByText('Summarizing turn…')).toBeNull();
+    endpoint.release();
+  });
+
+  it('holds the switch to another AI until the pass ends', async () => {
+    const endpoint = await playUntilDigestHeld(false);
+    expect(turnActivity.get()).toBe(false);
+    expect(turnWork.get()).toBe(true);
+    const heard = vi.fn();
+    const stop = turnWork.subscribe(heard);
+    endpoint.release();
+    await waitFor(() => expect(turnWork.get()).toBe(false));
+    expect(heard).toHaveBeenCalled();
+    stop();
+  });
+});
+
+describe('a backlog of undigested turns', () => {
+  it('goes after the newest turn while the player waits for their own model', async () => {
+    localStorage.setItem('FORMAMORPH_concurrentTurnRequests', 'false');
+    renderGameViewer(harborWorld(), { inGameplay: <Seed /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    // After the render: this harness plays on a preset of its own, and that preset ends a stored wait.
+    act(() => beginModelReturn(LOCAL_MODELS[0], 'fetch'));
+    const endpoint = stubEndpoint(new Set(['digest']));
+    act(() => seedHistory([
+      ...storedTurn({ turnId: 't1', narration: 'The first tide comes in.' }),
+      ...storedTurn({ turnId: 't2', narration: 'The second tide goes out.' }),
+      ...storedTurn({ turnId: 't3', narration: 'The third tide turns.' }),
+    ]));
+    await waitFor(() => expect(endpoint.calls.digest).toHaveLength(1));
+    expect(endpoint.calls.digest[0]).toContain('The third tide turns.');
     endpoint.release();
   });
 });

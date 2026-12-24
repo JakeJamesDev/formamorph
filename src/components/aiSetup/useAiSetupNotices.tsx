@@ -6,14 +6,18 @@ import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import { formatModelSize } from '@/lib/localModels';
 import { subscribeLocalDownload, type LocalLlmState } from '@/lib/imageGen/desktop';
+import { useModelReturn } from '@/lib/aiSetup/modelReturn';
 import {
-  downloadPercent, endAiSetupHandoff, openAiSetup, receiveAiSetupProgress, reportAiEngineFailed, reportAiEngineReady, useAiSetup,
+  downloadPercent, dropAiLoad, endAiSetupHandoff, openAiSetup, receiveAiSetupProgress, reportAiEngineFailed, reportAiEngineReady, retryModelReturn, useAiSetup,
 } from '@/lib/aiSetup/aiSetupStore';
 
 // One toast at a time in each role, so a closed window can update its progress line in place rather than
 // stacking a new toast per event. Both live in the app's shared notification region.
 const PROGRESS_TOAST = 'ai-setup-progress';
 const READY_TOAST = 'ai-setup-ready';
+const FAILED_TOAST = 'ai-setup-failed';
+/** The game switched from the Demo AI to the player's own model. */
+export const SWITCHED_TOAST = 'ai-setup-switched';
 
 let progressShown = false;
 
@@ -21,6 +25,22 @@ function dismissProgress() {
   if (!progressShown) return;
   toast.dismiss(PROGRESS_TOAST);
   progressShown = false;
+}
+
+/** What failed for a player on the Demo AI, with the way to start it again. */
+function showWaitFailure(message: string) {
+  toast.error(
+    <div className="space-y-2">
+      <div>
+        <div className="[overflow-wrap:anywhere]">{message}</div>
+        <Meta as="div">{i18n.t(($) => $.game.aiSetupGate.staysOnDemoAi)}</Meta>
+      </div>
+      <Button size="sm" variant="outline" onClick={() => { toast.dismiss(FAILED_TOAST); retryModelReturn(); }}>
+        {i18n.t(($) => $.game.aiSetupGate.retry)}
+      </Button>
+    </div>,
+    { toastId: FAILED_TOAST, autoClose: false, closeOnClick: false },
+  );
 }
 
 /** An opening window takes the flow back from the notifications: it is the fuller view of the same state. */
@@ -33,6 +53,7 @@ export function useAiSetupOpening(open: boolean): void {
     openAiSetup();
     dismissProgress();
     toast.dismiss(READY_TOAST);
+    toast.dismiss(SWITCHED_TOAST);
   }, [open]);
 }
 
@@ -48,28 +69,39 @@ export function useAiSetupNotices({ engine, local, holdReady, onOpenSettings }: 
   holdReady: boolean;
   onOpenSettings: () => void;
 }): void {
-  const { phase, picked, progress, error, handedOff } = useAiSetup();
+  const { phase, picked, progress, error, failed, handedOff } = useAiSetup();
+  // A player on the Demo AI still follows the engine while they wait for their own model.
+  const waiting = useModelReturn() !== null;
+  const watching = local || waiting;
 
   useEffect(() => subscribeLocalDownload(receiveAiSetupProgress), []);
 
   // The engine reports ready before the download call returns, so `loading` can start on a ready engine.
   const loading = phase === 'loading';
   useEffect(() => {
-    if (!local || engine.status !== 'ready' || holdReady) return;
+    if (!watching || engine.status !== 'ready' || holdReady) return;
     reportAiEngineReady();
-  }, [local, engine.status, holdReady, loading]);
+  }, [watching, engine.status, holdReady, loading]);
 
   // A load that fails is the engine-down case, not a stall. Without this the loading state spins forever
   // on the exact failure the window exists to explain.
   useEffect(() => {
-    if (!local || engine.status !== 'error') return;
+    if (!watching || engine.status !== 'error') return;
     reportAiEngineFailed(engine.error ?? i18n.t(($) => $.game.aiSetupGate.engineLoadFailed));
-  }, [local, engine.status, engine.error]);
+  }, [watching, engine.status, engine.error]);
+
+  // Another AI took over during the download: its load has no reader, and the progress line would never end.
+  useEffect(() => { if (!watching && loading) dropAiLoad(); }, [watching, loading]);
+
+  // Its Retry belongs to the wait. A new attempt or the end of the wait makes it stale.
+  const stopped = phase === 'choose';
+  useEffect(() => { if (!waiting || !stopped) toast.dismiss(FAILED_TOAST); }, [waiting, stopped]);
 
   // Only this hook updates the bar, and "Open Settings" opens its view's Settings, so both leave with it.
   useEffect(() => () => {
     toast.dismiss(PROGRESS_TOAST);
     toast.dismiss(READY_TOAST);
+    toast.dismiss(FAILED_TOAST);
     progressShown = false;
   }, []);
 
@@ -80,13 +112,21 @@ export function useAiSetupNotices({ engine, local, holdReady, onOpenSettings }: 
   // Progress toast for a window closed mid-flight. The app has one notification region, so the handoff
   // goes there rather than into a corner of its own.
   useEffect(() => {
-    if (!handedOff || phase === 'ready') return; // the completion toast below owns the finished handoff
+    if (!handedOff) {
+      dismissProgress();
+      return;
+    }
+    if (phase === 'ready') return; // the completion toast below owns the finished handoff
     if (phase === 'choose') {
       // The work stopped without finishing — a failed download, or a load the engine gave up on. Leaving
       // the toast up would claim work that ended, and hide why it ended.
       dismissProgress();
       endAiSetupHandoff();
-      if (error) toastError(error, { headline: i18n.t(($) => $.game.aiSetupGate.setupStopped, { error }) });
+      if (error && waiting) {
+        showWaitFailure(failed === 'load'
+          ? i18n.t(($) => $.game.aiSetupGate.loadFailedError, { error })
+          : i18n.t(($) => $.game.aiSetupGate.downloadFailedError, { error }));
+      } else if (error) toastError(error, { headline: i18n.t(($) => $.game.aiSetupGate.setupStopped, { error }) });
       return;
     }
     const body = phase === 'loading' ? (
@@ -111,13 +151,15 @@ export function useAiSetupNotices({ engine, local, holdReady, onOpenSettings }: 
       toast(body, { toastId: PROGRESS_TOAST, autoClose: false, progress: bar });
       progressShown = true;
     }
-  }, [handedOff, phase, progress, pct, workingName, error]);
+  }, [handedOff, phase, progress, pct, workingName, error, failed, waiting]);
 
   // The engine came up while the window was closed: swap the progress line for the invitation the
   // success step would have shown.
   useEffect(() => {
     if (!handedOff || phase !== 'ready') return;
     dismissProgress();
+    endAiSetupHandoff();
+    if (waiting) return; // the switch has its own notification
     toast(
       <div className="space-y-2">
         <div>
@@ -132,6 +174,5 @@ export function useAiSetupNotices({ engine, local, holdReady, onOpenSettings }: 
       </div>,
       { toastId: READY_TOAST, autoClose: false },
     );
-    endAiSetupHandoff();
-  }, [handedOff, phase, readyName, onOpenSettings]);
+  }, [handedOff, phase, readyName, onOpenSettings, waiting]);
 }

@@ -100,6 +100,14 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D31.** (ticket 02 question) Only the four game settings trigger the automatic retry: Memory Priority, Scene Recall, Semantic Lore and Diary Priority. Help keeps its own try when its window opens.
 - **D32.** (ticket 02 question) When no active setting uses the model as setup opens, the line starts off and nothing downloads. On then sets Memory Priority and Semantic Lore to their defaults and starts the download.
 - **D33.** (ticket 02 question) One device record says that the player was told. The app sets it when the Semantic Model line or the notice is on screen, not when setup opens. So a desktop player who leaves setup before the last step gets the notice later.
+- **D34.** (ticket 05 question) The shared part is the two choice rows. In the AI setup window during play, Continue stays off until a pick, then applies it and closes the window. Escape and the X do what Wait does. What follows the window today still follows it, and the app sends no turn that it does not send today.
+- **D35.** (ticket 05 question) After Download, the window stays on the progress view when the download pauses or fails, with Resume or Retry, the two choices and a link back to the model list. A window that opens later clears an old failure and starts on the list (D27).
+- **D36.** (ticket 05 question) A failure does not end the return record. The next launch tries a cut or a failed download once. It does not load again a model whose load failed: the player presses Retry.
+- **D37.** (ticket 05 question) While the return record exists, the switch notification replaces the ready notification, and it shows when the switch happens.
+- **D38.** (ticket 05 question) These end the return record: any pick in the preset selector, a new preset, and a change to Formamorph AI by any route, the automatic one after a subscription included. A prompt's own endpoint does not. Discard or Delete of the waited model ends it too. When the player loads another local model by hand, the switch goes to that model.
+- **D39.** (ticket 05 question) The switch waits for the running turn, that turn's background passes and a running scene image. It does not wait for older turns that still need summaries. A started request finishes on its own AI.
+- **D40.** (ticket 05 evidence) After a normal quit during a load, the next launch loads the model again. After a crash or a forced exit during a load, the player presses Retry (D36).
+- **D41.** (ticket 05 evidence) The switch does not wait for a background pass that a rate limit has paused. That pass later runs on the player's own model.
 
 ## User Stories
 

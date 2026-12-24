@@ -44,6 +44,8 @@ The **Preset** list holds your saved endpoints:
 
 On the desktop app, the **Built-In Engine** preset shows the engine's own panel in place of the fields. The panel has its own **Simple** and **Advanced** switch. Every row below **Local Model** is in the **Engine** section. See [The Desktop Engine](Connect-Your-Own-AI#the-desktop-engine).
 
+The app can select this preset for you. If you chose to play on the Demo AI while your model downloads, it switches when the model is ready. Until then, the **Demo AI** preset also shows **Local Model**, to resume or discard the download. See [Play While Your Model Downloads](Connect-Your-Own-AI#play-while-your-model-downloads).
+
 | Setting | What it does |
 |---|---|
 | **Local Model** | **Manage Models…** opens the **Local model** dialog to download and load a model. Its **Options** view holds **Auto-Load**, on by default, which loads a model as soon as the engine is in use. |

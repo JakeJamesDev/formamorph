@@ -44,6 +44,7 @@ src/lib/aiRequest/requestTransport.ts
 src/lib/aiRequest/responseSchema.ts
 src/lib/aiRequest/toolLoop.ts
 src/lib/aiResponse.ts
+src/lib/aiSetup/modelReturn.ts
 src/lib/ancestors.ts
 src/lib/anonymousLikes.ts
 src/lib/apiBase.ts

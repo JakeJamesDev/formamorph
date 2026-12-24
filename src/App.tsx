@@ -40,6 +40,7 @@ import { SignInHost } from './components/SignInHost';
 import { ThemedToastContainer } from './components/ThemedToastContainer';
 import { EXIT_TO_MENU_PROMPT } from './lib/leavePrompts';
 import { LocalEngineManager } from './components/LocalEngineManager';
+import { ModelReturnSwitch } from '@/components/aiSetup/ModelReturnSwitch';
 import { IntroSequence } from './components/IntroSequence';
 import { DialogHost } from './contexts/DialogHostContext';
 import { CorrectionPickHost } from './components/menu/CorrectionPickHost';
@@ -214,6 +215,7 @@ function AppViews() {
       >
       <DevFixtureLoader onPicked={setDevFixtureCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
+      <ModelReturnSwitch />
       <AutoBackupStarter />
       {/* Correct Text on a right-clicked or held catalog text, on every view. */}
       <CorrectionPickHost />

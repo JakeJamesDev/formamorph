@@ -293,6 +293,65 @@ describe('throttle', () => {
   });
 });
 
+describe('the latest turn\'s own work', () => {
+  const backlog = historyOf({ id: 't1' }, { id: 't2' }, { id: 't3' });
+
+  it('goes before the backlog of older turns, which does not count as busy', async () => {
+    const h = host(backlog, { latestTurnFirst: true });
+    h.render();
+    expect(h.targets()).toEqual(['summary:t3']);
+    expect(h.queue.latestTurnBusy()).toBe(true);
+    await h.sent[0].answer('Third.');
+    // The backlog runs on, one pass at a time.
+    expect(h.targets()).toEqual(['summary:t3', 'summary:t1']);
+    expect(h.queue.latestTurnBusy()).toBe(false);
+  });
+
+  it('is busy while a turn or a scene render holds the model', async () => {
+    const h = host(historyOf({ id: 't1', summary: 'Done.' }), { busy: true });
+    h.render();
+    expect(h.queue.latestTurnBusy()).toBe(true);
+    h.gate.busy = false;
+    h.render();
+    expect(h.queue.latestTurnBusy()).toBe(false);
+  });
+
+  it('stays busy from a discover to the diary that follows it', async () => {
+    const h = host(historyOf({ id: 't1', summary: 'Done.', entities: ['Mara'] }), { describeCharacters: true, characterDiaries: true });
+    h.render();
+    const seen: boolean[] = [];
+    h.queue.subscribe(() => seen.push(h.queue.latestTurnBusy()));
+    await h.sent[0].answer('A tall ferry pilot with a scarred hand and a patient voice.');
+    expect(h.targets()).toEqual(['discoverEntity:t1', 'diary:t1']);
+    expect(seen).not.toContain(false);
+    await h.sent[1].answer('I took them across.');
+    expect(h.queue.latestTurnBusy()).toBe(false);
+  });
+
+  it('is not held by a pass that failed or by a rate limit', async () => {
+    const failed = host(historyOf({ id: 't1' }));
+    failed.render();
+    await failed.sent[0].fail();
+    expect(failed.queue.latestTurnBusy()).toBe(false);
+
+    const limited = host(historyOf({ id: 't1' }));
+    limited.render();
+    await limited.sent[0].rateLimit();
+    expect(limited.queue.latestTurnBusy()).toBe(false);
+    limited.queue.dispose();
+  });
+
+  it('stays busy for a request already out, even once a setting makes its pass no longer due', async () => {
+    const h = host(historyOf({ id: 't1' }));
+    h.render();
+    h.gate.memoryDigests = false;
+    h.render();
+    expect(h.queue.latestTurnBusy()).toBe(true);
+    await h.sent[0].answer('First.');
+    expect(h.queue.latestTurnBusy()).toBe(false);
+  });
+});
+
 describe('due rules', () => {
   it('skips a turn whose narration is blank', () => {
     const h = host(historyOf({ id: 't1', narration: '   ' }, { id: 't2' }), { concurrent: true });

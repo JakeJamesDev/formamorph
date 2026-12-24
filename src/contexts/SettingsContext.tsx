@@ -7,6 +7,8 @@ import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
 import { EXPERIMENTAL_PROMPT_VALUES } from '../components/game/ExperimentalPrompts';
 import { DEFAULT_LIMIT_MEMORIES, DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, DEFAULT_SEMANTIC_LORE, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_AUTO_BACKUPS_KEPT, clampAutoBackupsKept, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
 import { isDesktop, setDesktopComfyEndpoint } from '../lib/imageGen/desktop';
+import { beginModelReturn, endModelReturn, useModelReturn, type ModelReturnStage } from '../lib/aiSetup/modelReturn';
+import type { LocalModelInfo } from '../lib/localModels';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
 import { DEFAULT_TAG_PROMPT } from '../lib/imagePrompt';
@@ -1460,8 +1462,20 @@ function useProvideSettings() {
     endpointId: canonicalPresetId(textPresetStore, textPresetStore.activeId),
     endpoint: textValues.endpoint,
   });
+  // Another AI than the Demo AI ends the wait for the player's own model. It runs after the commit, so the engine
+  // stays wanted through a switch to it.
+  const awaitsModel = useModelReturn() !== null;
+  const { activeId } = textPresetStore;
+  useEffect(() => { if (activeId !== DEFAULT_TEXT_PRESET_ID) endModelReturn(); }, [activeId]);
+  /** Selects the Demo AI until `model` is ready. `stage` is how far that model came. */
+  const playOnDemoAI = (model: LocalModelInfo, stage: ModelReturnStage) => {
+    setTextPresetStore((s) => textSetActive(s, DEFAULT_TEXT_PRESET_ID));
+    beginModelReturn(model, stage);
+  };
   // Selecting Formamorph AI by hand records the preset it replaces, for the one-click switch back.
   const selectTextEndpointPreset = (id: string) => {
+    // The Demo AI picked again is a choice to stay on it.
+    if (id === DEFAULT_TEXT_PRESET_ID && textPresetStore.activeId === id) endModelReturn();
     if (isFormamorphAiId(id) && !isFormamorphAiId(textPresetStore.activeId)) {
       writeHostedDevice({ ...readHostedDevice(), previousPresetId: textPresetStore.activeId });
     }
@@ -1650,12 +1664,14 @@ function useProvideSettings() {
   const narrationIsBuiltInEngine = narrationEndpoint.localEngine;
 
   /**
-   * Whether the bundled engine should be running: it's the active endpoint, or some prompt is routed to it.
+   * Whether the bundled engine should be running: it's the active endpoint, some prompt is routed to it, or the
+   * player waits for its model on the Demo AI.
    * The lifecycle used to key off the old mode flag alone, so a prompt pinned to the engine while the active
    * endpoint was elsewhere fired at a port the manager had deliberately stopped.
    */
   const engineWanted = isDesktop() && (
     localModelActive ||
+    awaitsModel ||
     engineClaims.size > 0 ||
     Object.keys(promptEndpoints).some(
       (k) => routedPresetId(k as AIRequestType, promptEndpoints, textPresetStore) === BUILTIN_ENGINE_PRESET_ID,
@@ -2000,6 +2016,7 @@ function useProvideSettings() {
     narrationIsDemoAI,
     narrationIsBuiltInEngine,
     selectTextEndpointPreset,
+    playOnDemoAI,
     addTextEndpointPreset,
     copyTextEndpointPreset,
     renameTextEndpointPreset,

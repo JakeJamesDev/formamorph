@@ -37,6 +37,8 @@ import { useStoreLayoutWatch, useStoreWatch } from "@/lib/useStoreWatch";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
 import { generateVoiceOver, narrationToolsOver, type NarrationToolsPort } from "@/lib/gameActions/narrationToolActions";
 import { newGameActionsOver, type NewGameActionsPort } from "@/lib/gameActions/newGameActions";
+import { useModelReturn } from "@/lib/aiSetup/modelReturn";
+import { turnWork } from "@/lib/turnActivity";
 import { sceneImageOver, watchSceneImageQueue, type SceneImagePort } from "@/lib/gameActions/sceneImageActions";
 import { turnLandingOver, type TurnLandingDeps, type TurnLandingPort } from "@/lib/gameActions/turnLandingActions";
 import { turnActionsOver, type SendOptions, type TurnActionsPort } from "@/lib/gameActions/turnActions";
@@ -1272,6 +1274,14 @@ export const GameViewerView = ({
     setPassesRunning(passQueue?.running() ?? NO_PASSES);
     return passQueue?.subscribe(() => setPassesRunning(passQueue.running()));
   }, [passQueue, setPassesRunning]);
+  // The switch back to the player's own model waits for the latest turn's passes, so those go first.
+  const awaitsModel = useModelReturn() !== null;
+  useEffect(() => {
+    if (!passQueue) return;
+    const unfollow = turnWork.follow(() => passQueue.latestTurnBusy());
+    const stop = passQueue.subscribe(turnWork.notify);
+    return () => { stop(); unfollow(); };
+  }, [passQueue]);
 
   // A running turn streams its narration into history sentence by sentence; the queue is busy then, so it
   // reads the history as the turn found it and re-derives once the turn ends. The names it reads follow the
@@ -1292,6 +1302,7 @@ export const GameViewerView = ({
       history: settledHistory,
       busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null,
       concurrent: concurrentTurnRequests,
+      latestTurnFirst: awaitsModel,
       memoryDigests,
       describeCharacters,
       // Diaries are read only by the staged character pass.
@@ -1303,7 +1314,8 @@ export const GameViewerView = ({
       memoryNarration,
       textEdits: state.turnTextEdits,
     });
-  }, [passQueue, turnReads, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
+    turnWork.notify();
+  }, [passQueue, awaitsModel, turnReads, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
   // DEV-only: expose window.__baseline for the test harness; its settle waits behind the pass queue's watch, which reads a settled turn.
   useBaselineTestHook(sendGameAction, runControl, viewStore, playStore);
 
