@@ -82,10 +82,12 @@ src/lib/catalogKinds.ts
 src/lib/chainFailure.ts
 src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
+src/lib/chipFields.ts
 src/lib/chipValues/chipScene.ts
 src/lib/chipValues/chipValues.ts
 src/lib/chipValues/liveScene.ts
 src/lib/chipVocabulary.ts
+src/lib/chipWorld.ts
 src/lib/choices.ts
 src/lib/clientIdentity.ts
 src/lib/clipboard.ts

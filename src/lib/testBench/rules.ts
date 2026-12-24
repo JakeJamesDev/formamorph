@@ -17,7 +17,7 @@ import {
   type PlaceholderFinding, type PlaceholderPick, type PlaceholderToken,
 } from '@/lib/placeholders';
 import { labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
-import { connectionLegs, travelEnds } from '@/lib/locationGraph';
+import { travelEnds } from '@/lib/locationGraph';
 import {
   allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, pinConflict, pinSourceOwnerId, pinsTargeting,
   valuePinners, type PinEditorWorld, type PinFinding, type PinRow, type PinSourceKind,
@@ -57,9 +57,8 @@ import { MAP_PARENT, mediaItemId, worldImageItems, type MediaItem } from '@/lib/
 import { clamp } from '@/lib/utils';
 import { withoutRoutinePlace } from '@/lib/entityKind';
 import { namedPlacesOf, presenceIn, unreachedRowPlaces, withMembership, type PlacesWorld } from '@/lib/entityPlaces';
-import { entityTexts } from '@/lib/entityTexts';
-import { itemTexts } from '@/lib/itemTexts';
-import { overviewTexts } from '@/lib/overviewTexts';
+import { placeholderValueTexts } from '@/lib/chipFields';
+import { worldChipRecords, type WorldChipRecord } from '@/lib/chipWorld';
 import {
   broughtIds, canBePlayer, editorGateInput, linksInTreeOrder, originalOf, resolveOwners, type GlobalTree, type Owner,
   type OwnerWorld,
@@ -419,11 +418,6 @@ const labelOf = (text: string | undefined, world: RuleWorld): string =>
 /** The world's traits, then every trait an entity owns. */
 const everyTrait = (world: RuleWorld): Trait[] => [
   ...(world.traits ?? []), ...(world.entities ?? []).flatMap((e) => e.traits ?? []),
-];
-
-/** The world's trait groups, then every group an entity owns. */
-const everyTraitGroup = (world: RuleWorld): TraitGroup[] => [
-  ...(world.traitGroups ?? []), ...(world.entities ?? []).flatMap((e) => e.traitGroups ?? []),
 ];
 
 /** The traits whose stat effects can reach the player: the world's, and the ones persona entities own. */
@@ -899,78 +893,80 @@ const placeholderPinSelf: Rule = {
   }),
 };
 
-/** One owner of chip-bearing text: the finding item it maps to, and every field of it chips resolve in.
- *  The field list mirrors the gameplay priming pass (PlaceholderSessionContext) — the ground truth for
- *  where a chip actually works. The item is built on demand: `chipBearingTexts` runs outside the editor gate
- *  and reads only the texts, so it must not read the item names' catalog text. */
+/** One row a finding can name: the Chip Field texts of one record, or of one entity with its own stats. The item
+ *  is built on demand: `chipBearingTexts` runs outside the editor gate and reads only the texts, so it must not
+ *  read the item names' catalog text. */
 interface ChipOwner {
   section: FindingSection;
   item: () => FindingItem;
-  texts: Array<string | undefined>;
+  texts: string[];
+  /** The entity whose own trait or trait group this is. */
+  traitOwner?: Entity;
 }
 
 /** A location by id, as its tree row names it. */
 const locationLabel = (id: string, world: RuleWorld): string =>
   labelOf(world.locations?.find((l) => l.id === id)?.name, world);
 
-const chipOwners = (world: RuleWorld): ChipOwner[] => [
-  {
-    section: 'overview',
-    item: () => ({ id: 'overview', name: world.worldOverview?.name || i18n.t(($) => $.editor.bench.rules.overview), section: 'overview' }),
-    texts: overviewTexts(world.worldOverview),
-  },
-  ...(world.entities ?? []).map((e): ChipOwner => ({
-    section: 'entities',
-    item: () => ({ ...asItem(e, world), section: 'entities' }),
-    texts: entityTexts(e),
-  })),
-  ...(world.items ?? []).map((i): ChipOwner => ({
-    section: 'items',
-    item: () => namedItem(i.id, i.name, world, 'items'),
-    texts: itemTexts(i),
-  })),
-  ...(world.locations ?? []).map((l): ChipOwner => ({
-    section: 'locations',
-    item: () => namedItem(l.id, l.name, world, 'locations'),
-    texts: [l.name, l.playerDescription, l.aiDescription, l.aiSummary, l.description, l.imageTags],
-  })),
-  // Each leg is filed under the location it leaves, whose panel shows that box first.
-  ...(world.connections ?? []).flatMap((c) => connectionLegs(c).map(({ from, to, leg }): ChipOwner => ({
-    section: 'locations',
-    item: () => ({
-      id: from,
-      name: i18n.t(($) => $.editor.bench.rules.travelHintItem, { from: locationLabel(from, world), to: locationLabel(to, world) }),
-      section: 'locations',
-    }),
-    texts: [leg.hint],
-  }))),
-  ...allEntries(world).map((entry): ChipOwner => ({
-    section: 'dictionary',
-    item: () => ({ ...entryItem(entry, world), section: 'dictionary' }),
-    texts: [entry.name, ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value],
-  })),
-  ...(world.stats ?? []).map((s): ChipOwner => ({
-    section: 'stats',
-    item: () => namedItem(s.id, s.name, world, 'stats'),
-    texts: [s.name, s.description, ...(s.descriptors ?? []).map((d) => d.description)],
-  })),
-  // Play primes an entity's own traits and groups too. A linked trait's text lives on its world original.
-  ...everyTrait(world).map((t): ChipOwner => ({
-    section: 'traits',
-    item: () => namedItem(t.id, t.name, world, 'traits'),
-    texts: [t.name, t.playerDescription, t.aiDescription],
-  })),
-  ...everyTraitGroup(world).map((g): ChipOwner => ({
-    section: 'traits',
-    item: () => namedItem(g.id, g.name, world, 'traits'),
-    texts: [g.name, g.playerDescription, g.aiDescription],
-  })),
-];
+const chipOwner = (row: WorldChipRecord, world: RuleWorld): ChipOwner => {
+  const { texts } = row;
+  const named = (section: FindingSection, id: string, name: string | undefined): ChipOwner =>
+    ({ section, texts, item: () => namedItem(id, name, world, section) });
+  switch (row.kind) {
+    case 'overview':
+      return { section: 'overview', texts, item: () => ({ id: 'overview', name: row.record.name || i18n.t(($) => $.editor.bench.rules.overview), section: 'overview' }) };
+    case 'entity':
+      return { section: 'entities', texts, item: () => ({ ...asItem(row.record, world), section: 'entities' }) };
+    case 'item':
+      return named('items', row.record.id, row.record.name);
+    case 'location':
+      return named('locations', row.record.id, row.record.name);
+    // Each leg is filed under the location it leaves, whose panel shows that box first.
+    case 'connection':
+      return {
+        section: 'locations',
+        texts,
+        item: () => ({
+          id: row.from,
+          name: i18n.t(($) => $.editor.bench.rules.travelHintItem, { from: locationLabel(row.from, world), to: locationLabel(row.to, world) }),
+          section: 'locations',
+        }),
+      };
+    case 'entry':
+      return { section: 'dictionary', texts, item: () => ({ ...entryItem(row.record, world), section: 'dictionary' }) };
+    case 'trait':
+    case 'traitGroup':
+      return { ...named('traits', row.record.id, row.record.name), traitOwner: row.owner };
+    case 'stat':
+    case 'statGroup':
+      return named('stats', row.record.id, row.record.name);
+    default:
+      throw new Error(`No finding row for a ${row.kind}`);
+  }
+};
 
-/** Every chip-bearing authored field, flat — the same field list the gameplay priming pass rolls across,
- *  exported so the Bench's opening rolls prime exactly the placements a fresh game would. */
+/** Every row with Chip Field text, placeholder values and reworded values left out. An entity's own stats, stat
+ *  groups and stat links read on the entity's row; its own traits and trait groups keep their rows. */
+const chipOwners = (world: RuleWorld): ChipOwner[] => {
+  const out: ChipOwner[] = [];
+  const entityRows = new Map<Entity, ChipOwner>();
+  for (const row of worldChipRecords(world, { values: false })) {
+    const host = row.owner && row.kind !== 'trait' && row.kind !== 'traitGroup' ? entityRows.get(row.owner) : undefined;
+    if (host) {
+      host.texts.push(...row.texts);
+      continue;
+    }
+    const owner = chipOwner(row, world);
+    if (row.kind === 'entity') entityRows.set(row.record, owner);
+    out.push(owner);
+  }
+  return out;
+};
+
+/** Every Chip Field text outside placeholder values and reworded values, flat. The Bench's opening rolls prime
+ *  these, and a drop in the Placeholders tree reads them. */
 export const chipBearingTexts = (world: RuleWorld): string[] =>
-  chipOwners(world).flatMap((owner) => owner.texts).filter((text): text is string => !!text);
+  chipOwners(world).flatMap((owner) => owner.texts);
 
 /** Every placeholder id the chips in `texts` reference, whatever their mode. */
 const chipIds = (texts: Array<string | undefined>): Set<string> => {
@@ -997,16 +993,13 @@ const chipUnknownPlaceholder: Rule = {
   },
 };
 
-/** Every text in the world a chip token can sit in — deliberately wider than `chipOwners`, which lists only
- *  the fields the resolver scans. "Never used" has to mean unmentioned *anywhere*, or a chip parked somewhere
- *  that doesn't resolve would read as no mention at all and the placeholder under it would look disposable. */
+/** Every text in the world a chip token can sit in. "Never used" has to mean unmentioned *anywhere*, so this is
+ *  wider than the Chip Fields: a chip parked in a box that takes none still keeps its placeholder. */
 const allChipTexts = (world: RuleWorld): Array<string | undefined> => [
-  ...chipOwners(world).flatMap((owner) => owner.texts),
-  // Values are chip-capable, so a structural child is placed by the parent that names it and by nothing
-  // else. Reading it as unused would put a delete-it Fix on the parts a whole character is built from.
-  ...allPlaceholders(world).flatMap((ph) => (ph.values ?? []).map((v) => v.text)),
+  ...worldChipRecords(world).flatMap((row) => row.texts),
   world.worldOverview?.description,
   ...(world.statUpdates ?? []).map((u) => u.prompt),
+  ...allPinRows(pinEditorWorld(world)).map((row) => row.pin.value),
 ];
 
 /** The placeholders no chip anywhere references, each with the traits still pinning it. A pin is authored
@@ -3602,20 +3595,25 @@ interface FieldTexts {
 /** Every chip-bearing field outside the world's own traits, which always take a blueprint chip. */
 const blueprintChipFields = (world: RuleWorld): FieldTexts[] => {
   const text = { kind: 'text' } as const;
+  const owners = chipOwners(world);
   return [
-    ...chipOwners(world).filter((o) => o.section !== 'traits').map((o) => ({ item: o.item, texts: o.texts, field: text })),
+    ...owners.filter((o) => o.section !== 'traits').map(({ item, texts }) => ({ item, texts, field: text })),
+    ...owners.flatMap(({ item, texts, traitOwner }): FieldTexts[] => {
+      if (!traitOwner) return [];
+      return [{
+        item: () => {
+          const at = item();
+          return { ...at, name: i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.ownedTrait, { owner: asItem(traitOwner, world).name, trait: at.name }) };
+        },
+        texts,
+        field: { kind: 'trait', owned: true },
+      }];
+    }),
     { item: () => worldItem(world), texts: [world.worldOverview?.description], field: text },
     ...(world.statUpdates ?? []).map((u) => ({ item: () => namedItem(u.id, u.name, world, 'stats'), texts: [u.prompt], field: text })),
-    ...(world.entities ?? []).flatMap((e) => [...(e.traits ?? []), ...(e.traitGroups ?? [])].map((t) => ({
-      item: (): FindingItem => ({
-        id: t.id, name: i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.ownedTrait, { owner: asItem(e, world).name, trait: labelOf(t.name, world) }), section: 'traits',
-      }),
-      texts: [t.name, t.playerDescription, t.aiDescription],
-      field: { kind: 'trait', owned: true } as const,
-    }))),
     ...allPlaceholders(world).map((p) => ({
       item: () => placeholderItem(p.id, world),
-      texts: [...(p.values ?? []).map((v) => v.text), ...Object.values(p.valueOverrides ?? {}).map((o) => o.text?.value)],
+      texts: placeholderValueTexts(p),
       field: { kind: 'values', placeholderId: p.id } as const,
     })),
   ];
@@ -3866,8 +3864,8 @@ const placeholderDanglingReference: Rule = {
       (token.path ?? []).some((segment) => segment.kind === 'val' && gone(segment.ref));
     const inValues = allPlaceholders(world).flatMap((ph) => {
       const item = placeholderItem(ph.id, world);
-      return (ph.values ?? [])
-        .flatMap((v) => chipTokens(v.text))
+      return placeholderValueTexts(ph)
+        .flatMap(chipTokens)
         .filter((token) => gone(token.id) || drilledIntoNothing(token))
         .map(() => finding(
           placeholderDanglingReference,

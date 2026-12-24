@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveWorldPrompt, worldPromptChipValues, worldPromptTexts, type WorldPromptKind } from './worldPrompt';
+import { resolveWorldPrompt, worldPromptChipValues, type WorldPromptKind } from './worldPrompt';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { TURN_PASSES, choicesSystemPrompt, statUpdatesRequest } from './turnPipeline/turnPasses';
 import { emptyTurnMaterial } from './turnPipeline/turnPlan';
@@ -180,13 +180,5 @@ describe('the Persona Name marker in a custom prompt', () => {
   it('is not a chip value, so the prompt keeps it as typed', () => {
     const marked = overview({ systemPrompt: `Address {{user}} directly. ${TONE_CHIP}` });
     expect(worldPromptChipValues(marked, false, resolver([]))).toEqual({ [TONE_CHIP]: 'Keep a medium pace.' });
-  });
-});
-
-describe('worldPromptTexts', () => {
-  it('lists every stored custom prompt, switched on or not', () => {
-    const o = overview({ systemPrompt: 'N', choicesPrompt: 'C', choicesPromptEnabled: false });
-    expect(worldPromptTexts(o)).toEqual(['N', 'C']);
-    expect(worldPromptTexts(null)).toEqual([]);
   });
 });

@@ -71,8 +71,8 @@ export const PROMPT_COPY = [
   'src/lib/storyPlanning/{recordIndex,planRecords,fullRecords,planReply,hiddenNames}.ts',
 ]
 
-/** Rewrites of script code, and the sandbox source the script engine runs: every string in them is code. */
-export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
+/** Script rewrites, sandbox source and record field paths: every string in them is code. */
+export const CODE_TEXT = ['src/lib/{chipFields,chipWorld}.ts', 'src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
 
 /**
  * Sample worlds behind the chip preview and the Tool Try It, and sample turns that editor runs and the reveal

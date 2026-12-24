@@ -100,11 +100,6 @@ export function resolveWorldPrompt(
   return appliedWorldPrompt(overview, kind, optedOut) ?? presetPrompt;
 }
 
-/** Every stored custom prompt, switched on or not: world text that places chips like any other field. */
-export function worldPromptTexts(overview: WorldOverview | null | undefined): string[] {
-  return WORLD_PROMPT_KINDS.flatMap((kind) => storedWorldPrompt(overview, kind) ?? []);
-}
-
 /**
  * Template values for the placeholder chips in the custom prompts this world applies: each chip token keyed
  * to what `resolve` reads it as. Spread into a pass's context values, they make a custom prompt render its

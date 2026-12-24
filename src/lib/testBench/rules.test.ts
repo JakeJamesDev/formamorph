@@ -1804,6 +1804,13 @@ describe('the unused-placeholder rule', () => {
       'placeholder-unused')).toEqual([]);
   });
 
+  it('counts a chip in an old stat update prompt as a use', () => {
+    expect(only(base({
+      statUpdates: [{ id: 'u1', name: 'Hourly Drain', prompt: 'Drain {{ph:p1:world:pl1}}.', stats: [], messageHistory: [] }],
+      placeholders: [{ id: 'p1', name: 'Weather', values: phValues(['rain']) }],
+    }), 'placeholder-unused')).toEqual([]);
+  });
+
   it('counts a chip in the world blurb as a use', () => {
     expect(only(base({
       worldOverview: { name: 'Sedge Landing', description: 'A fen of {{ph:p1:world:pl1}}.', systemPrompt: '' } as WorldOverview,

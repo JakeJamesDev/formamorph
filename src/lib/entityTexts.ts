@@ -1,9 +1,6 @@
-import { openingTexts } from '@/lib/openings';
+import { readChipTexts } from '@/lib/chipFields';
 import type { Entity } from '@/types';
 
-/** Every authored string on an entity that can hold a chip, blank ones included. Chip scans, placement
- *  letters, priming and the card's carried placeholders all read this one list. */
-export function entityTexts(e: Entity): (string | undefined)[] {
-  return [e.name, e.strangerName, ...(e.aliases ?? []), e.strangerDescription, e.playerDescription, e.aiDescription, e.aiSummary, e.imageTags, e.pronouns,
-    ...(e.relationships ?? []).map((r) => r.label), ...openingTexts(e)];
-}
+/** An entity's own fields that hold a chip, without its own traits and stats. Chip scans, placement letters,
+ *  priming and the card's carried placeholders all read this. */
+export const entityTexts = (e: Entity): string[] => readChipTexts('entity', e, { own: false });

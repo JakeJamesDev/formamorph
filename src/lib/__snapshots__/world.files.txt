@@ -79,9 +79,11 @@ src/lib/catalogKinds.ts
 src/lib/chainFailure.ts
 src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
+src/lib/chipFields.ts
 src/lib/chipValues/chipScene.ts
 src/lib/chipValues/chipValues.ts
 src/lib/chipValues/liveScene.ts
+src/lib/chipWorld.ts
 src/lib/choices.ts
 src/lib/clientIdentity.ts
 src/lib/clipboard.ts
@@ -577,7 +579,6 @@ src/lib/worldFormat.ts
 src/lib/worldImport.ts
 src/lib/worldLibrary.ts
 src/lib/worldOptions.ts
-src/lib/worldPrompt.ts
 src/lib/worldPromptPreset.ts
 src/lib/worldScriptTemplates.ts
 src/lib/worldScripts.ts
