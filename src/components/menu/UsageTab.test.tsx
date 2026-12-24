@@ -255,6 +255,39 @@ describe('the figures', () => {
     expect(rowsOf('Offer Steps')[5]).toEqual(['100', '40 (40%)', '0 (0%)', '0 (—)']);
   });
 
+  it('lists the setup steps apart from the offer, each with its share of the source\'s shown count', async () => {
+    const user = userEvent.setup();
+    await mount(report({
+      setupSteps: [
+        { step: 'desktop_setup_shown', count: 40 }, { step: 'desktop_setup_download', count: 10 },
+        { step: 'web_setup_play', count: 3 }, { step: 'semantic_setup_turned_off', count: 2 },
+        { step: 'semantic_notice_shown', count: 8 }, { step: 'semantic_notice_kept', count: 6 },
+      ],
+    }));
+    await open(user, 'Clients And Offer');
+
+    expect(rowHeaders('Setup Steps')).toEqual([
+      ...Array<string>(7).fill('Desktop Setup'), ...Array<string>(3).fill('Web And Android Setup'),
+      ...Array<string>(2).fill('Semantic Model In Setup'), ...Array<string>(4).fill('Semantic Model Notice'),
+    ]);
+    const rows = rowsOf('Setup Steps');
+    expect(rows[0]).toEqual(['Shown', '40', '—']);
+    expect(rows[1]).toEqual(['Download', '10', '25%']);
+    expect(rows[2]).toEqual(['Later', '0', '0%']);
+    expect(rows).toContainEqual(['Play', '3', '—']);
+    expect(rows).toContainEqual(['Turned Off', '2', '—']);
+    expect(rows).toContainEqual(['Kept', '6', '75%']);
+    expect(rowsOf('Offer Steps')).toHaveLength(6);
+  });
+
+  it('reads a server that counts no setup steps yet as empty', async () => {
+    const user = userEvent.setup();
+    await mount();
+    await open(user, 'Clients And Offer');
+    expect(screen.getByText('No setup steps in this range')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Setup Steps' })).toBeNull();
+  });
+
   it('names a failure cause and a tier, and never an account', async () => {
     const user = userEvent.setup();
     await mount();

@@ -118,6 +118,10 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D49.** (ticket 03 question) Only the four game settings of D31 make the notice due. It needs an intro record from before this launch, so a new player who leaves desktop setup early gets it at the next launch.
 - **D50.** (ticket 03 question) The order on the main menu is event poster, new-translation notice, CUDA offer, this notice, backup reminder. A notice on screen keeps its place. This notice also waits for the menu tutorial.
 - **D51.** (ticket 03 question) The notice uses the approved corner place of the New-Translation Notice. It may cover world tiles, moves nothing, and ignores clicks for the double-click guard time after it appears.
+- **D52.** (ticket 10 question) The totals count the answer a player leaves with, not each click. "Demo now" and "wait" count at Continue on step 2, and nothing counts there when the model is ready. "Download" counts at the Download button, not at Continue. "Turned off" in setup counts when setup closes with the line off because the player turned it off there. A line that starts off (D32) counts nothing.
+- **D53.** (ticket 10 question) The source is desktop setup on every desktop build, whatever step the flow starts on, also after D45. "Failed" counts only while the setup line or the notice shows the failure.
+- **D54.** (ticket 10 question) The notice counts one answer. "Kept" is Keep It, or leaving the main menu with the notice open. "Turned off" is Turn Off, or the notice closing because the player canceled or deleted the model or turned its settings off by hand. A reload or a quit counts nothing.
+- **D55.** (ticket 10 question) The policy has two copies: the public page in this repo, which ticket 10 changes, and the server's file, which the app shows. The spec session changes the server's file with the same words after the user approves them. It is published without a new accept before the release. The list of how long we keep things names the totals, which stay with no end date.
 
 ## User Stories
 

@@ -151,6 +151,8 @@ export interface HostedUsageReport {
   slowest: { startedAt: string; promptType: string | null; firstTokenMs: number | null; maxGapMs: number | null; tokensPerSecond: number | null; status: string; failure: string | null }[];
   heaviest: { tier: SupporterTier; turns: number; costMicros: number; budgetShare: number | null }[];
   offer: { step: string; count: number }[];
+  /** First-time setup and the Semantic Model notice. Absent from a server that does not count them yet. */
+  setupSteps?: { step: string; count: number }[];
   reservations: { overall: HostedReservation; promptTypes: (HostedReservation & { promptType: string | null })[] };
   /** Per build. A null version is a call that sent no readable client header. */
   clients: { clientVersion: string | null; calls: number; turns: number; costMicros: number; turnsWithoutNarration: number }[];

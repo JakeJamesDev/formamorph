@@ -19,6 +19,7 @@ import { groupModelsByFit, LOCAL_MODELS } from '@/lib/localModels';
 import { BUILTIN_ENGINE_PRESET_ID, DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import { pastClickGuard } from '@/test/clickGuard';
 import { resetEmbeddingModel, stubEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { toastTexts } from '@/test/toastText';
 import { FirstRunStep } from './FirstRunStep';
 
@@ -31,6 +32,16 @@ vi.mock('@/lib/contextLength', async (orig) => ({
   ...(await orig<typeof import('@/lib/contextLength')>()),
   fetchContextLength: vi.fn().mockResolvedValue(null),
 }));
+// Only the low-VRAM test sets a class; every other test reads the real hook.
+const gpu = vi.hoisted(() => ({ low: false }));
+vi.mock('@/lib/vramClass', async (orig) => {
+  const actual = await orig<typeof import('@/lib/vramClass')>();
+  const useVramClass: typeof actual.useVramClass = (options) => {
+    const real = actual.useVramClass(options);
+    return gpu.low ? 'low' : real;
+  };
+  return { ...actual, useVramClass };
+});
 // A short click guard: these tests cross many steps. SetupWindow.test.tsx holds the real length.
 vi.mock('@/lib/useLingering', async (orig) => ({
   ...(await orig<typeof import('@/lib/useLingering')>()),
@@ -163,6 +174,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_memoryDefaultsMigrated', '1');
   opened = true;
+  gpu.low = false;
   stubEmbeddingDevice({ cached: true });
   shell = fakeShell();
   resetAiSetup();
@@ -172,6 +184,7 @@ afterEach(async () => {
   cleanup();
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   delete (window as { formamorphDesktop?: unknown }).formamorphDesktop;
 });
 
@@ -418,5 +431,66 @@ describe('the AI steps of setup', () => {
     await press('Later');
     expect(title()).toBe('Welcome to Formamorph');
     expect(footer()).toEqual(['Back', 'Browse Worlds']);
+  });
+});
+
+describe('the steps that desktop setup counts', () => {
+  beforeEach(stubFunnel);
+
+  it('counts the answer the player leaves step 2 with, not each pick', async () => {
+    await mount();
+    await press('Download');
+    await pick(DEMO);
+    await pick(WAIT);
+    expect(funnelPosts()).toEqual(['desktop_setup_shown', 'desktop_setup_download']);
+    await press('Continue');
+    await press('Browse Worlds');
+    expect(funnelPosts()).toEqual(['desktop_setup_shown', 'desktop_setup_download', 'desktop_setup_wait', 'desktop_setup_browse']);
+  });
+
+  it('adds only new steps when the player goes back and chooses again', async () => {
+    await mount();
+    await press('Later');
+    await press('Back');
+    await press('Download');
+    await pick(DEMO);
+    await press('Continue');
+    await press('Back');
+    await press('Back');
+    await press('Continue');
+    await press('Continue');
+    await press('Play Emberwatch');
+    expect(funnelPosts()).toEqual([
+      'desktop_setup_shown', 'desktop_setup_later', 'desktop_setup_download', 'desktop_setup_demo_now', 'desktop_setup_play',
+    ]);
+  });
+
+  it('counts no answer when the model is ready on step 2', async () => {
+    await mount();
+    await press('Download');
+    await pick(DEMO);
+    await shell.downloaded();
+    await shell.engine('ready');
+    await press('Continue');
+    expect(funnelPosts()).toEqual(['desktop_setup_shown', 'desktop_setup_download']);
+  });
+
+  it('still counts the Formamorph AI card on step 1 as an offer from setup', async () => {
+    gpu.low = true;
+    await mount();
+    expect(screen.getByTestId('ai-setup-lead')).toBeInTheDocument();
+    expect([...funnelPosts()].sort()).toEqual(['desktop_setup_shown', 'setup_offer_shown']);
+  });
+
+  it('counts Escape on step 1 as browse', async () => {
+    await mount();
+    await escape();
+    expect(funnelPosts()).toEqual(['desktop_setup_shown', 'desktop_setup_browse']);
+  });
+
+  it('counts a flow that shows the world alone as desktop setup', async () => {
+    await mount({ start: 'world' });
+    await press('Play Emberwatch');
+    expect(funnelPosts()).toEqual(['desktop_setup_shown', 'desktop_setup_play']);
   });
 });

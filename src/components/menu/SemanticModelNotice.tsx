@@ -14,6 +14,7 @@ import { downloads } from '@/lib/downloads/downloadsApp';
 import { embeddingModelNeeds, needsEmbeddingModel } from '@/lib/embeddingModelNeeds';
 import { semanticNoticeDue } from '@/lib/firstTimeFlow';
 import { isSemanticModelTold } from '@/lib/firstTimeFlowStore';
+import { sendFunnelStep } from '@/lib/funnel';
 import { useMenuCornerSlot } from '@/lib/menuCornerSlot';
 import { useTutorialNoteWaiting } from '@/lib/tutorials';
 import { useClickGuard } from '@/lib/useClickGuard';
@@ -69,7 +70,7 @@ interface HostProps {
 
 /**
  * Tells an existing player once that the Semantic Model is on, in the main menu's corner slot. The download
- * starts when the notice shows. Turn Off is the only way to close it that turns the model off.
+ * starts when the notice shows. Turning the model off closes it, from Turn Off, Downloads or Settings.
  */
 export function SemanticModelNoticeHost({ introSeenAtLaunch, menuShowing, held, queued, onStateChange }: HostProps) {
   const settings = useSettings();
@@ -78,11 +79,11 @@ export function SemanticModelNoticeHost({ introSeenAtLaunch, menuShowing, held, 
   const modalOpen = useModalOpen();
   const tutorialWaiting = useTutorialNoteWaiting();
   const slot = useMenuCornerSlot();
-  const [step, setStep] = useState<'waiting' | 'open' | 'closed'>('waiting');
+  const [step, setStep] = useState<'waiting' | 'open' | 'kept' | 'turnedOff'>('waiting');
   const [deviceRead, setDeviceRead] = useState(false);
 
   const hidden = held || modalOpen || tutorialWaiting || !slot;
-  const choice = useSemanticModelChoice(step === 'open' && !hidden);
+  const choice = useSemanticModelChoice(step === 'open' && !hidden, 'semantic_notice');
   const needed = dev ? !!choice?.on : needsEmbeddingModel(embeddingModelNeeds(settings));
   const due = step === 'waiting' && (dev ? needed : semanticNoticeDue({
     introSeenAtLaunch, told: isSemanticModelTold(), needed, phase: deviceRead && choice ? choice.item.phase : null,
@@ -97,16 +98,23 @@ export function SemanticModelNoticeHost({ introSeenAtLaunch, menuShowing, held, 
   }, [unknown]);
 
   if (due && !hidden && !queued) setStep('open');
-  if (step === 'open' && (!menuShowing || !needed)) setStep('closed');
+  // Leaving the menu keeps the model.
+  if (step === 'open' && !needed) setStep('turnedOff');
+  else if (step === 'open' && !menuShowing) setStep('kept');
+
+  useEffect(() => {
+    if (step === 'open') sendFunnelStep('semantic_notice_shown');
+    else if (step === 'kept') sendFunnelStep('semantic_notice_kept');
+    else if (step === 'turnedOff') sendFunnelStep('semantic_notice_turned_off');
+  }, [step]);
 
   const state: SemanticNoticeState = step === 'open' ? 'open' : unknown ? 'unknown' : due ? 'owed' : 'none';
   useLayoutEffect(() => { onStateChange(state); }, [state, onStateChange]);
 
   if (step !== 'open' || hidden || !choice || !slot) return null;
-  const close = () => setStep('closed');
   return createPortal(
     <div className={`${TRANSLATION_NOTICE_PLACEMENT} z-20`}>
-      <SemanticModelNotice {...choice} onKeep={close} onTurnOff={() => { choice.setOn(false); close(); }} />
+      <SemanticModelNotice {...choice} onKeep={() => setStep('kept')} onTurnOff={() => { choice.setOn(false); setStep('turnedOff'); }} />
     </div>,
     slot,
   );

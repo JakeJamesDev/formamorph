@@ -15,10 +15,10 @@ import { useDevRoute } from "@/lib/devRouter";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { useTierName } from "@/lib/tierNames";
 import {
-  FUNNEL_COLUMN_LABELS, NO_VALUE, average, axisTop, clientLabel, dayLabel, daysCsv, endingLabel, failureLabel, funnelCellLabel, funnelRows,
+  FUNNEL_COLUMN_LABELS, NO_VALUE, average, axisTop, clientLabel, dayLabel, daysCsv, endingLabel, failureLabel, funnelCellLabel, funnelRows, setupRows,
   instantLabel, languageLabel, money, percent, platformLabel, promptTypeLabel, promptTypesCsv, refusalLabel, seconds, share, whole,
 } from "@/lib/usageReport";
-import type { FunnelRow } from "@/lib/usageReport";
+import type { FunnelRow, SetupRow } from "@/lib/usageReport";
 import { FUNNEL_STAGES } from "@/lib/funnel";
 import HostedAiAdminService, {
   type HostedActiveFigures, type HostedAiAdminApi, type HostedPromptTypeUsage, type HostedRangeBuild,
@@ -642,9 +642,17 @@ const CLIENT_COLUMNS: readonly SortableColumn<HostedUsageReport['clients'][numbe
   { label: 'Turns Without Narration', cell: (row) => whole(row.turnsWithoutNarration), compare: byFigure((row) => row.turnsWithoutNarration) },
 ];
 
+const SETUP_COLUMNS: readonly Column<SetupRow>[] = [
+  { label: 'Source', left: true, cell: (row) => row.source },
+  { label: 'Step', left: true, cell: (row) => row.step },
+  { label: 'Count', cell: (row) => whole(row.count) },
+  { label: 'Of Shown', cell: (row) => percent(row.ofShown) },
+];
+
 function ClientsSection({ report }: { report: HostedUsageReport }) {
   const { installs, totals } = report;
   const offerRows = funnelRows(report.offer);
+  const setupStepRows = setupRows(report.setupSteps ?? []);
   const stageTotal = (stage: (typeof FUNNEL_STAGES)[number]) => offerRows.reduce((sum, row) => sum + (row.cells[FUNNEL_STAGES.indexOf(stage)].count ?? 0), 0);
   const newest = newestVersion(installs.builds);
   const deviceLanguages = mergeRegions(installs.languages.device);
@@ -699,6 +707,12 @@ function ClientsSection({ report }: { report: HostedUsageReport }) {
               ...FUNNEL_STAGES.map((stage, index) => ({ label: FUNNEL_COLUMN_LABELS[stage], cell: (row: FunnelRow) => funnelCellLabel(row.cells[index]) })),
             ]}
           />
+        )}
+      </UsageSection>
+
+      <UsageSection title="Setup Steps">
+        {setupStepRows.every((row) => row.count === 0) ? <Meta>No setup steps in this range</Meta> : (
+          <FiguresTable label="Setup Steps" minWidth="28rem" rows={setupStepRows} rowKey={(row) => row.key} columns={SETUP_COLUMNS} />
         )}
       </UsageSection>
 

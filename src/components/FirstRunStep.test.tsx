@@ -10,6 +10,7 @@ import { SEMANTIC_SAMPLES } from '@/lib/downloads/downloadSamples';
 import { downloads, useDownloadsSync, useSemanticModelRetry } from '@/lib/downloads/downloadsApp';
 import { isSemanticModelTold, markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { pastClickGuard } from '@/test/clickGuard';
+import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { FirstRunStep } from './FirstRunStep';
 
@@ -63,6 +64,7 @@ afterEach(async () => {
   window.location.hash = '';
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('the Semantic Model line', () => {
@@ -218,6 +220,68 @@ describe('the Semantic Model line', () => {
     expect(screen.queryAllByText('23 MB on this device')).toHaveLength(sample === 'semanticReady' ? 1 : 0);
     expect(device.loads()).toBe(0);
     expect(isSemanticModelTold()).toBe(false);
+  });
+});
+
+describe('the steps that one-step setup counts', () => {
+  const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+  beforeEach(stubFunnel);
+
+  it('counts nothing before it shows, then its own source', async () => {
+    const { show } = mount({ open: false });
+    await idle();
+    expect(funnelPosts()).toEqual([]);
+    show(true);
+    await pastClickGuard();
+    await press('Play Emberwatch');
+    expect(funnelPosts()).toEqual(['web_setup_shown', 'web_setup_play']);
+  });
+
+  it.each([
+    ['the checkbox', toggle],
+    ['Cancel in Downloads', () => act(async () => downloads().cancel('semanticModel'))],
+  ])('counts a model turned off by %s when setup closes, not before', async (_, turnOff) => {
+    mount();
+    await loads(1);
+    await waitFor(() => expect(listed().phase).toBe('downloading'));
+    await pastClickGuard();
+    await turnOff();
+    expect(box()).not.toBeChecked();
+    expect(funnelPosts()).toEqual(['web_setup_shown']);
+    await press('Browse Worlds');
+    expect(funnelPosts()).toEqual(['web_setup_shown', 'web_setup_browse', 'semantic_setup_turned_off']);
+  });
+
+  it('counts nothing for a model that the player turned off and on again', async () => {
+    mount();
+    await loads(1);
+    await pastClickGuard();
+    await toggle();
+    await toggle();
+    await press('Browse Worlds');
+    expect(funnelPosts()).toEqual(['web_setup_shown', 'web_setup_browse']);
+  });
+
+  it('counts nothing for a line that started off', async () => {
+    // As in the app, the settings reach the downloads module before setup opens.
+    const { show } = mount({ open: false, stored: { memoryPriority: 0, semanticLore: false } });
+    show(true);
+    expect(box()).not.toBeChecked();
+    await pastClickGuard();
+    await press('Browse Worlds');
+    expect(funnelPosts()).toEqual(['web_setup_shown', 'web_setup_browse']);
+  });
+
+  it('counts a hidden failure only once setup shows it', async () => {
+    const { show } = mount();
+    await loads(1);
+    show(false);
+    await fail();
+    await waitFor(() => expect(listed().phase).toBe('failed'));
+    expect(funnelPosts()).toEqual(['web_setup_shown']);
+    show(true);
+    await screen.findByRole('button', { name: 'Retry Semantic Model Download' });
+    expect(funnelPosts()).toEqual(['web_setup_shown', 'semantic_setup_failed']);
   });
 });
 

@@ -1,9 +1,12 @@
 import type { HostedAiAdminApi, HostedUsageReport } from '@/services/HostedAiAdminService';
 
-import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, type FunnelStage } from '@/lib/funnel';
+import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, SETUP_SOURCES, setupSourceSteps, type FunnelStage, type SetupStepId } from '@/lib/funnel';
 
 const DAY_MS = 86_400_000;
 const FUNNEL_SAMPLE_PER_DAY: Record<FunnelStage, number> = { offer_shown: 30, see_levels: 12, patreon_click: 3, checklist_finished: 1 };
+const SETUP_SAMPLE_PER_DAY: Record<SetupStepId, number> = {
+  shown: 40, download: 22, later: 9, demo_now: 12, wait: 7, play: 24, browse: 10, turned_off: 2, kept: 30, failed: 1,
+};
 const WAVE = [12, 15, 9, 18, 21, 16, 11, 14, 23, 26, 19, 13, 17, 24, 28, 22, 15, 18, 29, 31, 24, 17, 20, 33, 36, 27, 19, 25, 38, 22];
 
 /** A few common languages, then a long tail of rare ones, as a real list has. */
@@ -104,6 +107,7 @@ export function createDevUsageApi(): Pick<HostedAiAdminApi, 'fetchUsageReport'> 
           }))),
           ...FUNNEL_STAGES.map((stage) => ({ step: stage, count: count * FUNNEL_SAMPLE_PER_DAY[stage] })),
         ],
+        setupSteps: SETUP_SOURCES.flatMap((source) => setupSourceSteps[source].map((step) => ({ step: `${source}_${step}`, count: count * SETUP_SAMPLE_PER_DAY[step] }))),
         reservations: {
           overall: { calls: 400, reserveMicros: 4_000_000, costMicros: 1_400_000, ratio: 0.35 },
           promptTypes: [

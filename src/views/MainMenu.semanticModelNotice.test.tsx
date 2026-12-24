@@ -11,6 +11,7 @@ import { setMenuCornerSlot } from '@/lib/menuCornerSlot';
 import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import { pastClickGuard } from '@/test/clickGuard';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { funnelPosts } from '@/test/funnelPosts';
 import { renderMainMenu } from '@/test/mainMenu';
 import { serverEvent } from '@/test/serverEvents';
 
@@ -63,7 +64,63 @@ afterEach(async () => {
   await act(() => i18n.changeLanguage('en'));
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe('the steps that the notice counts', () => {
+  let slot: HTMLElement;
+  const host = (menuShowing = true) => (
+    <SettingsProvider>
+      <Root />
+      <SemanticModelNoticeHost introSeenAtLaunch menuShowing={menuShowing} held={!menuShowing} queued={false} onStateChange={() => {}} />
+    </SettingsProvider>
+  );
+  const mountHost = async () => {
+    const view = render(host());
+    await findNotice();
+    await waitFor(() => expect(device.loads()).toBe(1));
+    await waitFor(() => expect(downloads().getItems().find(({ id }) => id === 'semanticModel')?.phase).toBe('downloading'));
+    await pastClickGuard();
+    return view;
+  };
+  beforeEach(() => {
+    vi.stubEnv('PROD', true);
+    slot = document.createElement('div');
+    document.body.appendChild(slot);
+    setMenuCornerSlot(slot);
+  });
+  afterEach(() => {
+    act(() => setMenuCornerSlot(null));
+    slot.remove();
+  });
+
+  it.each([
+    ['Turn Off', 'turned_off', () => { fireEvent.click(screen.getByRole('button', { name: 'Turn Off' })); }],
+    ['Cancel in Downloads', 'turned_off', () => downloads().cancel('semanticModel')],
+    ['Keep It', 'kept', () => { fireEvent.click(screen.getByRole('button', { name: 'Keep It' })); }],
+  ])('counts %s as %s', async (_name, step, answer) => {
+    await mountHost();
+    expect(funnelPosts()).toEqual(['semantic_notice_shown']);
+    await act(async () => { answer(); });
+    await waitFor(() => expect(notice()).not.toBeInTheDocument());
+    expect(funnelPosts()).toEqual(['semantic_notice_shown', `semantic_notice_${step}`]);
+  });
+
+  it('counts leaving the menu as kept, and a later Cancel adds nothing', async () => {
+    const view = await mountHost();
+    view.rerender(host(false));
+    await act(async () => { downloads().cancel('semanticModel'); });
+    await settle();
+    expect(funnelPosts()).toEqual(['semantic_notice_shown', 'semantic_notice_kept']);
+  });
+
+  it('counts a download that fails while the notice shows', async () => {
+    await mountHost();
+    act(() => device.fail('offline'));
+    await screen.findByRole('button', { name: 'Retry Semantic Model Download' });
+    expect(funnelPosts()).toEqual(['semantic_notice_shown', 'semantic_notice_failed']);
+  });
 });
 
 describe('the Semantic Model notice on the main menu', () => {

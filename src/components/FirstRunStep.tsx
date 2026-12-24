@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AiModelPicker } from '@/components/aiSetup/AiModelPicker';
 import { AiModelStatus } from '@/components/aiSetup/AiModelStatus';
@@ -14,6 +14,8 @@ import { Hint } from '@/components/ui/typography';
 import { useSettings } from '@/contexts/SettingsContext';
 import { closeAiSetup, currentModelReturnStage, isAiSetupStopped, replaceAiSetupDownload, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
 import type { SetupStart } from '@/lib/firstTimeFlow';
+import { sendFunnelStep } from '@/lib/funnel';
+import { isDesktop } from '@/lib/imageGen/desktop';
 import type { LocalModelInfo } from '@/lib/localModels';
 import { DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import type { AiMode } from '@/lib/useAiReachable';
@@ -70,7 +72,15 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
   if (open && withAi && !entered) setEntered(true);
   useAiSetupOpening(entered);
   const fit = useModelFit({ open: open && withAi, local: true });
-  const semanticModel = useSemanticModelChoice(open && step === 'world');
+  const semanticShown = open && step === 'world';
+  const semanticModel = useSemanticModelChoice(semanticShown, 'semantic_setup');
+  // A line that was on here and is off when setup closes: the player turned the model off.
+  const [semanticWasOn, setSemanticWasOn] = useState(false);
+  if (semanticShown && semanticModel?.on && !semanticWasOn) setSemanticWasOn(true);
+
+  // The build picks the source, so a desktop setup that shows the world alone still counts as desktop.
+  const source = isDesktop() ? 'desktop_setup' : 'web_setup';
+  useEffect(() => { if (open) sendFunnelStep(`${source}_shown`); }, [open, source]);
 
   const started = picked !== null && (phase !== 'choose' || isAiSetupStopped(setup));
   const ready = started && phase === 'ready';
@@ -79,22 +89,33 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
 
   const next = () => {
     if (!model) return;
-    if (!continues) void replaceAiSetupDownload(model);
+    if (!continues) {
+      sendFunnelStep('desktop_setup_download');
+      void replaceAiSetupDownload(model);
+    }
     setAnswers((answers) => ({ ...answers, later: false }));
     setCurrent('wait');
   };
   const skip = () => {
+    sendFunnelStep('desktop_setup_later');
     setAnswers((answers) => ({ ...answers, later: true }));
     setCurrent('world');
   };
+  /** Leaves step 2. Its answer counts here, not on each pick. */
+  const toWorld = () => {
+    if (!ready && wait !== null) sendFunnelStep(wait === 'demoAI' ? 'desktop_setup_demo_now' : 'desktop_setup_wait');
+    setCurrent('world');
+  };
   /** Leaves setup. Only the last step puts the answers into effect. */
-  const leave = (then: () => void) => {
+  const leave = (by: 'play' | 'browse') => {
+    sendFunnelStep(`${source}_${by}`);
+    if (semanticWasOn && !semanticModel?.on) sendFunnelStep('semantic_setup_turned_off');
     if (withAi && step === 'world') {
       if (later) selectTextEndpointPreset(DEFAULT_TEXT_PRESET_ID);
       else if (wait === 'demoAI' && picked && !ready) playOnDemoAI(picked, currentModelReturnStage());
     }
     closeAiSetup();
-    then();
+    (by === 'play' ? onPlay : onBrowse)();
   };
 
   const modelStep = (): SetupStep => ({
@@ -121,7 +142,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
       </div>
     ),
     footer: (
-      <Button disabled={!ready && wait === null} onClick={() => setCurrent('world')}>{t(($) => $.game.aiSetupGate.continue)}</Button>
+      <Button disabled={!ready && wait === null} onClick={toWorld}>{t(($) => $.game.aiSetupGate.continue)}</Button>
     ),
   });
 
@@ -150,9 +171,9 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
     ) : semanticModel && <SemanticModelLine {...semanticModel} />,
     footer: (
       <>
-        <Button variant="outline" onClick={() => leave(onBrowse)}>{t(($) => $.game.firstRun.browse)}</Button>
+        <Button variant="outline" onClick={() => leave('browse')}>{t(($) => $.game.firstRun.browse)}</Button>
         {canPlay && (
-          <Button disabled={withAi && !later && wait === 'wait' && !ready} onClick={() => leave(onPlay)}>
+          <Button disabled={withAi && !later && wait === 'wait' && !ready} onClick={() => leave('play')}>
             {t(($) => $.game.firstRun.play)}
           </Button>
         )}
@@ -164,7 +185,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
     <SetupWindow
       open={open}
       surface="firstRun"
-      onDismiss={() => leave(onBrowse)}
+      onDismiss={() => leave('browse')}
       image={emberwatchCover}
       number={withAi ? { model: 1, wait: 2, world: 3 }[step] : 1}
       count={withAi ? 3 : 1}
