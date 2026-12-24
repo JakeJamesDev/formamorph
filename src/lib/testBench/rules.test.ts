@@ -3,7 +3,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { traitRows } from '@/test/traitRows';
 import type {
   Daypart, Dictionary, DictionaryEntry, Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait, TraitGroup, TraitLink,
-  GalleryImage, Item, Script, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
+  GalleryImage, Item, Script, Skill, StatGroup, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
 } from '@/types';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
@@ -3010,6 +3010,10 @@ describe('trait gate rules', () => {
     });
   });
 
+  const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
+  const atLeastOne = (id: string, owner?: StatRequirement['owner']): StatRequirement =>
+    ({ kind: 'stat', id, name: 'Mana', operator: '>=', value: 1, unit: 'raw', ...(owner ? { owner } : {}) });
+
   describe('a missing target in an entity gate outside its traits', () => {
     const rule = 'entity-gate-missing-target';
     const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
@@ -3053,6 +3057,67 @@ describe('trait gate rules', () => {
       // OFF names no Opening, so the stat's own gate reports; the Enabled gate that reads the stat does not.
       expect(only(w([stat({ id: 'rage', name: 'Rage', ...OFF })]), rule).map((f) => f.message))
         .toEqual([expect.stringContaining('“Ash”, stat “Rage” requires')]);
+    });
+
+    it('reads You as every entity the player can play as', () => {
+      const w = (over: Partial<Entity>) => gates([], { entities: [
+        { ...resident, ...over, stats: [stat({ id: 'mana', name: 'Mana' })] },
+        { ...resident, id: 'ash', name: 'Ash', enabledWhen: [{ all: [atLeastOne('mana', { kind: 'you' })] }] },
+      ] });
+      expect(only(w({ persona: true }), rule)).toEqual([]);
+      expect(only(w({}), rule)).toHaveLength(1);
+    });
+
+    it('reports a linked stat whose own Enabled override names a lost target', () => {
+      const w = (id: string) => holding(
+        { statLinks: [{ id: 'k', originalId: 'calm', kind: 'stat', originalName: 'Calm', groupId: null, overrides: { calm: { enabledWhen: { value: [{ all: [hasLamp({ id })] }], blueprint: [] } } } }] },
+        { stats: [{ ...calm, groupId: 'bp' }], statGroups: [blueprints] },
+      );
+      expect(only(w('lamp'), rule)).toEqual([]);
+      expect(only(w(''), rule).map((f) => f.message)).toEqual([expect.stringContaining('“Ash”, stat “Calm” requires')]);
+    });
+  });
+
+  describe('a missing target in a gate of the world itself', () => {
+    const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
+    const smite: Skill = { id: 'smite', name: 'Smite', description: '', target: 'self', rows: [] };
+    const pier: GameLocation = { id: 'pier', name: 'Pier', playerDescription: '', aiDescription: '' };
+    const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
+    const has = (id: string): TraitRequirement => ({ kind: 'item', id, name: 'Lantern', status: 'owned' });
+    const hosts: { rule: string; subject: string; id: string; section: string; put: (rows: TraitRequirementRow[]) => Partial<RuleWorld> }[] = [
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }) },
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, groupId: 'bp', enabledWhen: rows }], statGroups: [blueprints] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Enabled', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, enabledWhen: rows }] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Unlocked', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, unlockedWhen: rows }] }) },
+      { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (rows) => ({ skills: [{ ...smite, requires: rows }] }) },
+    ];
+    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill'];
+    const rowsLost = (i: number, all: TraitRequirement[], over: Partial<RuleWorld> = {}) =>
+      only(gates([], { items: [lamp], ...over, ...hosts[i].put([{ all }]) }), hosts[i].rule);
+
+    it.each(label.map((name, i) => [name, i] as const))('%s: fires for a lost target only, and names the row', (_name, i) => {
+      const { subject, id, section } = hosts[i];
+      expect(rowsLost(i, [has('lamp')])).toEqual([]);
+      const found = rowsLost(i, [has('')]);
+      expect(found.map((f) => [f.severity, f.section, f.items.map((x) => x.id)])).toEqual([['error', section, [id]]]);
+      expect(found[0].message).toMatch(new RegExp(`^${subject} requires “.*Lantern”, which this world no longer has$`));
+      expect(rowsLost(i, [has('lamp'), has('')]).map((f) => f.message)).toEqual([expect.stringMatching(/, so “.*” never holds$/)]);
+    });
+
+    // Who holds the stat decides whether a Condition with no owner can read it.
+    const mana = stat({ id: 'mana', name: 'Mana' });
+    const held = (persona: boolean) => ({ entities: [{ ...resident, ...(persona ? { persona } : {}), stats: [mana] }] });
+    it.each([
+      ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0],
+    ] as const)('%s: a stat Condition with no owner', (_name, i, whenNoPersona) => {
+      expect(rowsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
+      expect(rowsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
+      expect(rowsLost(i, [atLeastOne('gone')], held(true)).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
+    });
+
+    it('stays silent for a Blueprint stat that reads another one no entity links', () => {
+      const w = gates([], { statGroups: [blueprints], stats: [{ ...mana, groupId: 'bp' }, { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] }] });
+      expect(only(w, 'stat-gate-missing-target')).toEqual([]);
     });
   });
 
@@ -5595,6 +5660,9 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'requirement-percent-zero-span': 'simple',
   // The same rows editor as a trait gate, mounted on the gallery thumbnail.
   'entity-gate-missing-target': 'simple',
+  'stat-gate-missing-target': 'advanced',
+  'location-gate-missing-target': 'simple',
+  'skill-requirement-missing-target': 'simple',
   'image-rule-missing-target': 'simple',
   'entity-images-all-hideable': 'simple',
   'image-rule-percent-zero-span': 'simple',

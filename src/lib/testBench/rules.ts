@@ -67,9 +67,9 @@ import {
 import { partOf, playedEntityIds, scopedEntries, scopeKey, type OwnerId } from '@/lib/scope';
 import {
   NO_ACTIVE, activeOf, alwaysOnOverMax, gateIndexCache, gateTrees, gateTreeOf, complementary, deadRows, gateOf, gateStates, globalItems, groupPickState, neverUnlockable, sameRequirement, settleDefaults,
-  unstableCycles, ruleStates, holdGateInput, type RowState, type GateScopeTree, type GateInput, type GateOwner, type GateState, type GateStat, type GateStatSet, type GateStates, type GateStats, type GateTraitRef,
+  unstableCycles, ruleStates, holdGateInput, clauseText, conditionClauses, type ClauseHost, type RowState, type GateScopeTree, type GateInput, type GateOwner, type GateState, type GateStat, type GateStatSet, type GateStates, type GateStats, type GateTraitRef,
 } from '@/lib/traitGates';
-import { startingGateStats } from '@/lib/gateStats';
+import { blueprintGateStats, startingGateStats } from '@/lib/gateStats';
 import { locationRuleStates } from '@/lib/imageVisibility';
 import { mediaEntry } from '@/lib/mediaList';
 import { allowedWeatherKinds, weatherChanges, WEATHER_LABELS } from '@/lib/weather';
@@ -3013,52 +3013,127 @@ const imageRuleMissingTarget: Rule = {
   }),
 };
 
-/** Each gate an entity holds outside its traits and images, with the subject its finding opens on. */
-const entityGatesOf = (entity: Entity, name: string, world: RuleWorld): { subject: string; rows: TraitRequirementRow[] }[] => [
-  {
-    subject: i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.enabled, { name }),
-    rows: entity.enabledWhen ?? [],
-  },
-  ...(entity.routines ?? []).map((routine) => ({
-    subject: i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.routine, { name, routine: routine.name }),
-    rows: routine.requires ?? [],
-  })),
-  ...(entity.stats ?? []).map((stat) => ({
-    subject: i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.stat, { name, stat: labelOf(stat.name, world) }),
-    rows: stat.enabledWhen ?? [],
-  })),
-];
+/** Requirement Rows outside traits and images, with the subject their finding opens on. `host` is what a Condition
+ *  with no owner reads. */
+interface LooseGate {
+  item: FindingItem;
+  subject: string;
+  host: ClauseHost;
+  rows: TraitRequirementRow[] | undefined;
+}
+
+const enabledSubject = (name: string): string => i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.enabled, { name });
+
+/** One finding per Condition in `gates` whose target or owner is gone. */
+function lostTargetFindings(rule: Rule, world: RuleWorld, gates: readonly LooseGate[]): Finding[] {
+  const written = gates.filter((gate) => gate.rows?.length);
+  if (!written.length) return [];
+  const entities = world.entities ?? [];
+  const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
+  const stats = startingGateStats({ ...statWorld, entities });
+  const blueprintStats = blueprintGateStats(statWorld);
+  const input = holdGateInput(editorGateInput(ownerWorldOf(world), stats, blueprintStats));
+  const clausesOf = conditionClauses(input, 'ui');
+  const everyone: OwnerId[] = [null, ...entities.map((e) => e.id)];
+  /** Whether an owner the Condition can read holds its stat. Any entity may use a Skill or link a Blueprint stat. */
+  const statHeld = (host: ClauseHost, req: StatRequirement): boolean => {
+    if (host.kind === 'blueprint' && !req.owner && blueprintStats[req.id]) return true;
+    const from = host.kind === 'entity' ? [host.id ?? null] : host.kind === 'persona' ? [null] : everyone;
+    const read: StatRequirement = host.kind === 'persona' && !req.owner ? { ...req, owner: { kind: 'you' } } : req;
+    return from.some((id) => statsReadBy(world, stats, id, read).length > 0);
+  };
+  return written.flatMap(({ item, subject, host, rows = [] }) => {
+    const states = ruleStates(input, host.kind === 'entity' ? host.id ?? null : null, rows);
+    return rows.flatMap((row, r) => {
+      const texts = row.all.map((req) => labelOf(clauseText(clausesOf(req, { host })), world));
+      return row.all.flatMap((req, c) => {
+        if (req.kind === 'stat' ? statHeld(host, req) : !states[r].conditions[c].unresolved) return [];
+        return [finding(
+          rule,
+          unresolvedText(
+            req.kind === 'stat' ? 'stat' : req.not ? 'not' : 'gone',
+            { subject, condition: quote(texts[c]) }, texts.length > 1 ? quote(rowText(texts)) : null,
+          ),
+          [item],
+        )];
+      });
+    });
+  });
+}
+
+/** Each gate an entity holds outside its traits and images. */
+function entityGatesOf(entity: Entity, world: RuleWorld): LooseGate[] {
+  const item = asItem(entity, world);
+  const { name } = item;
+  const host: ClauseHost = { kind: 'entity', id: entity.id, name: entity.name };
+  const statSubject = (stat: string | undefined) =>
+    i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.stat, { name, stat: labelOf(stat, world) });
+  const originals = new Map((world.stats ?? []).map((s) => [s.id, s]));
+  return [
+    { item, host, subject: enabledSubject(name), rows: entity.enabledWhen },
+    ...(entity.routines ?? []).map((routine) => ({
+      item, host,
+      subject: i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.routine, { name, routine: routine.name }),
+      rows: routine.requires,
+    })),
+    ...(entity.stats ?? []).map((stat) => ({ item, host, subject: statSubject(stat.name), rows: stat.enabledWhen })),
+    ...(entity.statLinks ?? []).flatMap((link) => Object.entries(link.overrides ?? {}).flatMap(([id, over]) => {
+      const original = originals.get(id);
+      return original ? [{ item, host, subject: statSubject(original.name), rows: over.enabledWhen?.value }] : [];
+    })),
+  ];
+}
 
 const entityGateMissingTarget: Rule = {
   id: 'entity-gate-missing-target',
   severity: 'error',
   section: 'entities',
   summary: (count) => i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(entityGateMissingTarget, world, (world.entities ?? []).flatMap((e) => entityGatesOf(e, world))),
+};
+
+const statGateMissingTarget: Rule = {
+  id: 'stat-gate-missing-target',
+  severity: 'error',
+  section: 'stats',
+  advanced: true,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statGateMissingTarget.summary, { count }),
   check: (world) => {
-    const entities = world.entities ?? [];
-    // At its authored start no stat is off, so a switched-off target never reads as missing.
-    const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities });
-    const input = holdGateInput(editorGateInput(ownerWorldOf(world), stats));
-    return entities.flatMap((entity) => {
-      const item = asItem(entity, world);
-      return entityGatesOf(entity, item.name, world).filter((gate) => gate.rows.length).flatMap(({ subject, rows }) =>
-        ruleStates(input, entity.id, rows, undefined, 'ui').flatMap((row, r) => {
-          const texts = row.conditions.map((c) => labelOf(c.clause, world));
-          return row.conditions.flatMap((condition, c) => {
-            const req = rows[r].all[c];
-            if (!condition.unresolved) return [];
-            return [finding(
-              entityGateMissingTarget,
-              unresolvedText(
-                req.kind === 'stat' ? 'stat' : req.not ? 'not' : 'gone',
-                { subject, condition: quote(texts[c]) }, texts.length > 1 ? quote(rowText(texts)) : null,
-              ),
-              [item],
-            )];
-          });
-        }));
-    });
+    const all = world.stats ?? [];
+    const player = new Set(globalStatsOf(all, world.statGroups ?? []));
+    return lostTargetFindings(statGateMissingTarget, world, all.map((stat) => {
+      const item = namedItem(stat.id, stat.name, world);
+      return { item, subject: enabledSubject(item.name), host: { kind: player.has(stat) ? 'persona' : 'blueprint' }, rows: stat.enabledWhen };
+    }));
   },
+};
+
+const locationGateMissingTarget: Rule = {
+  id: 'location-gate-missing-target',
+  severity: 'error',
+  section: 'locations',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.locationGateMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(locationGateMissingTarget, world, (world.locations ?? []).flatMap((location): LooseGate[] => {
+    const item = namedItem(location.id, location.name, world);
+    return [
+      { item, subject: enabledSubject(item.name), host: { kind: 'persona' }, rows: location.enabledWhen },
+      {
+        item, subject: i18n.t(($) => $.editor.bench.rules.locationGateMissingTarget.unlocked, { name: item.name }),
+        host: { kind: 'persona' }, rows: location.unlockedWhen,
+      },
+    ];
+  })),
+};
+
+const skillRequirementMissingTarget: Rule = {
+  id: 'skill-requirement-missing-target',
+  severity: 'error',
+  section: 'skills',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.skillRequirementMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(skillRequirementMissingTarget, world, (world.skills ?? []).map((skill) => {
+    const item = namedItem(skill.id, skill.name, world);
+    return { item, subject: quote(item.name), host: { kind: 'skill' }, rows: skill.requires };
+  })),
 };
 
 const entityImagesAllHideable: Rule = {
@@ -4336,7 +4411,7 @@ export const RULES: readonly Rule[] = [
   traitGroupDefaultsOverMax, traitGroupAlwaysOnOverMax, traitGroupTooSmall, traitGroupMinAboveMax, traitGroupMinUnreachable,
   traitGroupDefaultsBelowMin, traitRequirementNeverUnlockable, traitRequirementUnstable, traitRequirementUnresolved,
   traitRequirementRowNeverHolds, traitRequirementGlobalSameOwner, traitGateReadsOwnStat, requirementPercentZeroSpan, traitDefaultGated,
-  entityGateMissingTarget, imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
+  entityGateMissingTarget, statGateMissingTarget, locationGateMissingTarget, skillRequirementMissingTarget, imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
   copyPinRemovedValue, blueprintRefusedField, copyEditedUnused, copyMissing,
   placeholderWeightUnknownValue, wildcardSingleValue,
   placeholderPinUnknownValue, placeholderPinConflict, placeholderPinEntityTie, placeholderPinCycle, placeholderPinSelf,

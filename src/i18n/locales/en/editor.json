@@ -3552,6 +3552,19 @@
         "routine": "“{{name}}”, Routine “{{routine}}”",
         "stat": "“{{name}}”, stat “{{stat}}”"
       },
+      "statGateMissingTarget": {
+        "summary_one": "{{count, number}} stat requirement names something this world no longer has",
+        "summary_other": "{{count, number}} stat requirements name something this world no longer has"
+      },
+      "locationGateMissingTarget": {
+        "summary_one": "{{count, number}} location requirement names something this world no longer has",
+        "summary_other": "{{count, number}} location requirements name something this world no longer has",
+        "unlocked": "“{{name}}”, Unlocked"
+      },
+      "skillRequirementMissingTarget": {
+        "summary_one": "{{count, number}} Skill requirement names something this world no longer has",
+        "summary_other": "{{count, number}} Skill requirements name something this world no longer has"
+      },
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} image rules name something their owner doesn’t have",
         "summary_other": "{{count, number}} image rules name something their owner doesn’t have",
