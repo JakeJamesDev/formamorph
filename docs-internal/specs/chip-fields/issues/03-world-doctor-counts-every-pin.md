@@ -1,0 +1,20 @@
+# 03: World Doctor Counts Every Pin
+
+Status: ready-for-agent
+Blocked by: 02
+Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
+Reasoning effort: medium
+Model rationale: No named risk. The shared Pin rows exist, and the spec fixes the wording of the warning.
+
+**What to build:** Any Pin protects a Placeholder from Fix. The "pinned but in no text" warning names what pins it, whatever the kind, and opens on that source (Q5).
+
+- [ ] The Pin test reads the Pin rows that the other Pin rules share.
+- [ ] One row for each kind of Pin in the shared world: trait, trait Link, location, stat band, stat Link band, Placeholder value and World Option. Fix keeps each Placeholder.
+- [ ] A Placeholder that only a Pin holds gets the warning, not the unused finding. The message names each source, and a click on a source opens it.
+- [ ] A source that pins two such Placeholders still says which one each entry is about.
+- [ ] The summary and message use the spec's wording, in every UI language.
+- [ ] An empty Pin row still counts as no Pin.
+- [ ] The Landed section lists each finding that changed in the bundled worlds.
+- [ ] Docs: the Test Bench page, where it describes these findings. One changelog fragment.
+
+For you: pin a Placeholder on a location and place it in no text. Read the warning and click its source.

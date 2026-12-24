@@ -688,6 +688,10 @@ _Avoid_: variable (unqualified), template, macro
 One placement of a **Placeholder** inside authored text, carrying its own mode (World or Unique) and, optionally, a path into the Placeholder's Parts.
 _Avoid_: token (internal only), tag, insert
 
+**Chip Field**:
+An authored text field that accepts **Chips**, such as a location's Locked Text or a stat band's description. An **Override** of such a field is one too. A field whose editor takes no Chips is not, even if a Chip was pasted into it.
+_Avoid_: chip text, chip-bearing text, chip-capable field
+
 **Roll**:
 The value a playthrough draws for a Wildcard, made once at Enter World and kept for that playthrough. World **Chips** share one Roll per **Placeholder**; each Unique Chip draws its own.
 _Avoid_: random value, draw (the act only), selection
