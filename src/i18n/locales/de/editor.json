@@ -3408,11 +3408,7 @@
       },
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} Bildregel nennt etwas, das ihr Besitzer nicht hat",
-        "summary_other": "{{count, number}} Bildregeln nennen etwas, das ihr Besitzer nicht hat",
-        "stat": "„{{name}}“, Bild {{position}} setzt {{condition}} voraus und nennt damit einen Statuswert, den der Besitzer nicht hat",
-        "statRow": "„{{name}}“, Bild {{position}} setzt {{condition}} voraus und nennt damit einen Statuswert, den der Besitzer nicht hat, daher trifft {{row}} nie zu",
-        "gone": "„{{name}}“, Bild {{position}} setzt {{condition}} voraus, was diese Welt nicht mehr hat",
-        "goneRow": "„{{name}}“, Bild {{position}} setzt {{condition}} voraus, was diese Welt nicht mehr hat, daher trifft {{row}} nie zu"
+        "summary_other": "{{count, number}} Bildregeln nennen etwas, das ihr Besitzer nicht hat"
       },
       "entityImagesAllHideable": {
         "summary_one": "{{count, number}} Entität kann am Ende ohne Bild dastehen",

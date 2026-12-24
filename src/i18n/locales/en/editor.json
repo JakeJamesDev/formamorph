@@ -3569,11 +3569,7 @@
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} image rule names something missing, or has nothing picked",
         "summary_other": "{{count, number}} image rules name something missing, or have nothing picked",
-        "unpicked": "“{{name}}”, image {{position}} requires {{condition}}, which has nothing picked",
-        "stat": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have",
-        "statRow": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
-        "gone": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has",
-        "goneRow": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has, so {{row}} never holds"
+        "image": "“{{name}}”, image {{position}}"
       },
       "entityImagesAllHideable": {
         "summary_one": "{{count, number}} entities can end up with no image",

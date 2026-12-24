@@ -3574,11 +3574,7 @@
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} regla de imagen nombra algo que su dueño no tiene",
         "summary_many": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene",
-        "summary_other": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene",
-        "stat": "“{{name}}”, imagen {{position}} requiere {{condition}}, que nombra una estadística que su dueño no tiene",
-        "statRow": "“{{name}}”, imagen {{position}} requiere {{condition}}, que nombra una estadística que su dueño no tiene, así que {{row}} nunca se cumple",
-        "gone": "“{{name}}”, imagen {{position}} requiere {{condition}}, que este mundo ya no tiene",
-        "goneRow": "“{{name}}”, imagen {{position}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple"
+        "summary_other": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene"
       },
       "entityImagesAllHideable": {
         "summary_one": "{{count, number}} entidad puede quedarse sin imagen",

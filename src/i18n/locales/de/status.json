@@ -748,22 +748,6 @@
       "state": "draft",
       "hash": "b97dd05c8963cc72"
     },
-    "bench.rules.imageRuleMissingTarget.gone": {
-      "state": "draft",
-      "hash": "ec736b6022e82f36"
-    },
-    "bench.rules.imageRuleMissingTarget.goneRow": {
-      "state": "draft",
-      "hash": "d194d18013b92cf5"
-    },
-    "bench.rules.imageRuleMissingTarget.stat": {
-      "state": "draft",
-      "hash": "7e8d90aa607ed665"
-    },
-    "bench.rules.imageRuleMissingTarget.statRow": {
-      "state": "draft",
-      "hash": "0359d7dc38a219b8"
-    },
     "bench.rules.imageRuleMissingTarget.summary": {
       "state": "draft",
       "hash": "c6625f15a2cc9d4e"

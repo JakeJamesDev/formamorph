@@ -3010,6 +3010,7 @@ describe('trait gate rules', () => {
     });
   });
 
+  const PICTURE = 'data:image/webp;base64,AAAA';
   const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
   const atLeastOne = (id: string, owner?: StatRequirement['owner']): StatRequirement =>
     ({ kind: 'stat', id, name: 'Mana', operator: '>=', value: 1, unit: 'raw', ...(owner ? { owner } : {}) });
@@ -3128,8 +3129,10 @@ describe('trait gate rules', () => {
       { rule: 'location-gate-missing-target', subject: '“Pier”, Enabled', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, enabledWhen: rows }] }) },
       { rule: 'location-gate-missing-target', subject: '“Pier”, Unlocked', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, unlockedWhen: rows }] }) },
       { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (rows) => ({ skills: [{ ...smite, requires: rows }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Pier”, image 1', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, images: [{ data: PICTURE, requires: rows }] }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Flask”, image 1', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', images: [{ data: PICTURE, requires: rows }] }] }) },
     ];
-    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill'];
+    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill', 'location image', 'item image'];
     const rowsLost = (i: number, all: TraitRequirement[], over: Partial<RuleWorld> = {}) =>
       only(gates([], { items: [lamp], ...over, ...hosts[i].put([{ all }]) }), hosts[i].rule);
 
@@ -3146,7 +3149,7 @@ describe('trait gate rules', () => {
     const mana = stat({ id: 'mana', name: 'Mana' });
     const held = (persona: boolean) => ({ entities: [{ ...resident, ...(persona ? { persona } : {}), stats: [mana] }] });
     it.each([
-      ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0],
+      ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0], ['location image', 5, 1], ['item image', 6, 0],
     ] as const)('%s: a stat Condition with no owner', (_name, i, whenNoPersona) => {
       expect(rowsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
       expect(rowsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
@@ -3249,6 +3252,21 @@ describe('trait gate rules', () => {
           traitGroups: [{ id: 'g', name: 'Class', parentId: null }],
         });
         expect(only(w, rule)).toEqual([]);
+      });
+
+      it('covers a slot that links a Layered Image, and counts it in the numbers after it', () => {
+        const gone: TraitRequirement = { kind: 'trait', id: 'gone', name: 'Vowed' };
+        const rig = { id: 'rig', name: 'Wick Rig', kind: 'layered' as const, layers: [{ id: 'l', name: 'Body', variants: [{ mediaId: 'body' }] }] };
+        const w = crowd([{ ...owner([]), images: [{ mediaId: 'rig', requires: [{ all: [gone] }] }, { mediaId: 'deleted', requires: [{ all: [gone] }] }, image([gone])] }], {
+          worldOverview: { ...base().worldOverview, mediaList: { rig, body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,BBBB' } } },
+        });
+        expect(only(w, rule).map((f) => f.message)).toEqual([expect.stringContaining('“Ash”, image 1 requires'), expect.stringContaining('“Ash”, image 2 requires')]);
+      });
+
+      it('opens each finding on its own tab when a location and an entity share the row', () => {
+        const rows = [image([{ kind: 'trait', id: 'gone', name: 'Vowed' }])];
+        const w = pictured(rows, { locations: [{ ...base().locations[0], images: rows }] });
+        expect(only(w, rule).flatMap((f) => f.items.map((i) => [i.id, i.section]))).toEqual([['ash', 'entities'], ['harbor', 'locations']]);
       });
 
       it('names the row that can no longer hold when it has other Conditions', () => {

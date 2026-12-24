@@ -47,7 +47,7 @@ import {
 import { rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptTreeWorld } from '@/lib/worldScripts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { entityImages, galleryLinks } from '@/lib/entityImages';
-import { locationLinks, mapEmbeddedGallery, mapMediaImages } from '@/lib/mediaGallery';
+import { galleryView, locationLinks, mapEmbeddedGallery, mapMediaImages } from '@/lib/mediaGallery';
 import {
   dataUrlBytes, dataUrlMime, dataUrlRealMime, imageFormatLabel, isConvertibleImage,
   relabelDataUrl, sniffDataUrlMime,
@@ -2897,19 +2897,6 @@ const traitDefaultGated: Rule = {
 
 // ── Image Visibility rules ────────────────────────────────────────────────────────────────────────────────
 
-/** A Condition on one gallery image that names something its owner no longer has. */
-interface DeadImageCondition {
-  entity: Entity;
-  /** 1-based, in the entity's gallery order. */
-  position: number;
-  /** Quoted. */
-  condition: string;
-  /** The row it sits in, quoted, when the row holds other Conditions too. */
-  row: string | null;
-  /** A stat Condition: the stat is missing from its owner, not deleted from the world. */
-  lost: Lost;
-}
-
 /** A percent Condition in an image rule on a stat whose min equals its max. */
 interface ZeroSpanImageCondition {
   entity: Entity;
@@ -2922,7 +2909,6 @@ interface ZeroSpanImageCondition {
 }
 
 interface ImageRuleReport {
-  missing: DeadImageCondition[];
   /** Entities whose every image carries a rule, with no complementary pair and no full set of required picks. */
   hideable: Entity[];
   zeroSpans: ZeroSpanImageCondition[];
@@ -2987,7 +2973,6 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const readFrom = (entity: Entity, req: StatRequirement): OwnerId[] => statReadOwners(world, stats, entity.id, req);
   const picksCovered = (ownerId: string, images: readonly GalleryImage[]): boolean => picksCoveredBy(input, owners, ownerId, images);
 
-  const missing: DeadImageCondition[] = [];
   const hideable: Entity[] = [];
   const zeroSpans: ZeroSpanImageCondition[] = [];
   for (const { entity, images } of ruled) {
@@ -3000,12 +2985,6 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
           zeroSpans.push({ entity, position: i + 1, condition: quote(labelOf(state!.clause, world)), stat: labelOf(read[0].name, world) });
         }
       }
-      if (!state?.unresolved) return;
-      // A stat some owner holds is not missing, as in the trait gates.
-      if (req.kind === 'stat' && statsReadBy(world, stats, entity.id, req).length) return;
-      const texts = stateOf(i)!.rows[r].conditions.map((cond) => labelOf(cond.clause, world));
-      const lost = lostOf(req, world);
-      missing.push({ entity, position: i + 1, condition: quote(texts[c]), row: lostRow(lost, texts), lost });
     })));
     // An empty row always holds, so its image never hides.
     if (!images.every((img) => img.requires?.length && img.requires.every((row) => row.all.length))) continue;
@@ -3018,31 +2997,12 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
     const covered = single.some((a, i) => single.some((b, j) => j > i && complementary(a, b))) || picksCovered(entity.id, images);
     if (!covered) hideable.push(entity);
   }
-  report = { missing, hideable, zeroSpans };
+  report = { hideable, zeroSpans };
   imageReportsByWorld.set(world, report);
   return report;
 };
 
-const imageRuleMissingTarget: Rule = {
-  id: 'image-rule-missing-target',
-  severity: 'error',
-  section: 'entities',
-  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.summary, { count }),
-  check: (world) => imageReportOf(world).missing.map(({ entity, position, condition, row, lost }) => {
-    const item = asItem(entity, world);
-    const values = { name: item.name, position, condition };
-    const message = lost === 'unpicked' ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.unpicked, values) : lost === 'stat'
-      ? (row
-        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.statRow, { ...values, row })
-        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.stat, values))
-      : (row
-        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.goneRow, { ...values, row })
-        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.gone, values));
-    return finding(imageRuleMissingTarget, message, [item]);
-  }),
-};
-
-/** Requirement Rows outside traits and images, with the subject their finding opens on. `host` is what a Condition
+/** Requirement Rows outside traits, with the subject their finding opens on. `host` is what a Condition
  *  with no owner reads. */
 interface LooseGate {
   item: FindingItem;
@@ -3082,7 +3042,8 @@ function lostTargetFindings(rule: Rule, world: RuleWorld, gates: readonly LooseG
         if (req.kind === 'stat' ? statHeld(host, req) : !states[r].conditions[c].unresolved) return [];
         if (inherited && (req.kind !== 'stat' || req.owner || !statHeld({ kind: 'blueprint' }, req))) return [];
         const lost = lostOf(req, world);
-        return [finding(rule, unresolvedText(lost, { subject, condition: quote(texts[c]) }, lostRow(lost, texts)), [item])];
+        const message = unresolvedText(lost, { subject, condition: quote(texts[c]) }, lostRow(lost, texts));
+        return [{ ...finding(rule, message, [item]), section: item.section ?? rule.section }];
       });
     });
   });
@@ -3164,6 +3125,26 @@ const skillRequirementMissingTarget: Rule = {
     const item = namedItem(skill.id, skill.name, world);
     return { item, subject: quote(item.name), host: { kind: 'skill' }, rows: skill.requires };
   })),
+};
+
+/** Each Visibility rule of a gallery, numbered by the slots its editor shows. */
+const galleryGatesOf = (links: readonly GalleryLink[], item: FindingItem, host: ClauseHost, world: RuleWorld): LooseGate[] =>
+  galleryView(links, world.worldOverview?.mediaList).images.map(({ requires }, i) => ({
+    item, host, rows: requires,
+    subject: i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.image, { name: item.name, position: i + 1 }),
+  }));
+
+const imageRuleMissingTarget: Rule = {
+  id: 'image-rule-missing-target',
+  severity: 'error',
+  section: 'entities',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(imageRuleMissingTarget, world, [
+    ...(world.entities ?? []).flatMap((e) =>
+      galleryGatesOf(galleryLinks(e), { ...asItem(e, world), section: 'entities' }, { kind: 'entity', id: e.id, name: e.name }, world)),
+    ...(world.locations ?? []).flatMap((l) => galleryGatesOf(locationLinks(l), namedItem(l.id, l.name, world, 'locations'), { kind: 'persona' }, world)),
+    ...(world.items ?? []).flatMap((i) => galleryGatesOf(galleryLinks(i), namedItem(i.id, i.name, world, 'items'), { kind: 'item' }, world)),
+  ]),
 };
 
 const entityImagesAllHideable: Rule = {
