@@ -3,7 +3,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { traitRows } from '@/test/traitRows';
 import type {
   Daypart, Dictionary, DictionaryEntry, Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait, TraitGroup, TraitLink,
-  GalleryImage, Item, Script, Skill, StatGroup, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
+  GalleryImage, Item, MediaList, Opening, Script, Skill, StatGroup, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
 } from '@/types';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
@@ -3076,6 +3076,44 @@ describe('trait gate rules', () => {
       expect(only(w('lamp'), rule)).toEqual([]);
       expect(only(w(''), rule).map((f) => f.message)).toEqual([expect.stringContaining('“Ash”, stat “Calm” requires')]);
     });
+
+    describe('for a linked stat', () => {
+      const link = { id: 'k', originalId: 'calm', kind: 'stat' as const, originalName: 'Calm', groupId: null };
+      const mana = stat({ id: 'mana', name: 'Mana', groupId: 'bp' });
+      const ash = (over: Partial<Entity>) => ({ ...resident, id: 'ash', name: 'Ash', ...over });
+      const w = (own: Partial<Entity>, stats: Stat[]) => gates([], { stats, statGroups: [blueprints], entities: [resident, ash(own)] });
+      const needsMana = { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] };
+
+      it('ignores an override of a stat that left the linked group', () => {
+        const rows = [{ all: [hasLamp({ id: '', name: 'Lantern' })] }];
+        const inner: StatGroup = { id: 'inner', name: 'Moods', parentId: 'bp' };
+        const grouped = (groupId: string) => gates([], {
+          stats: [{ ...calm, groupId }], statGroups: [blueprints, inner],
+          entities: [resident, ash({ statLinks: [{ ...link, originalId: 'inner', kind: 'group', originalName: 'Moods', overrides: { calm: { enabledWhen: { value: rows, blueprint: [] } } } }] })],
+        });
+        expect(only(grouped('inner'), rule)).toHaveLength(1);
+        expect(only(grouped('bp'), rule)).toEqual([]);
+      });
+
+      it('reports a Blueprint requirement the entity can never meet, on the entity', () => {
+        const found = only(w({ statLinks: [link] }, [needsMana, mana]), rule);
+        expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/^“Ash”, stat “Calm” requires “.*Mana.*”, which names a stat its owner doesn’t have$/)]);
+        expect(ids(found)).toEqual([['ash']]);
+        const both = [link, { ...link, id: 'm', originalId: 'mana', originalName: 'Mana' }];
+        expect(only(w({ statLinks: both }, [needsMana, mana]), rule)).toEqual([]);
+      });
+
+      it('leaves what the world lost to the Blueprint itself', () => {
+        const lost = w({ statLinks: [link] }, [{ ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana'), hasLamp({ id: '', name: 'Lantern' })] }] }]);
+        expect(only(lost, rule)).toEqual([]);
+        expect(only(lost, 'stat-gate-missing-target')).toHaveLength(2);
+      });
+
+      it('judges only its own rows where it overrides them', () => {
+        const overrides = { calm: { enabledWhen: { value: [], blueprint: needsMana.enabledWhen } } };
+        expect(only(w({ statLinks: [{ ...link, overrides }] }, [needsMana, mana]), rule)).toEqual([]);
+      });
+    });
   });
 
   describe('a missing target in a gate of the world itself', () => {
@@ -3118,6 +3156,63 @@ describe('trait gate rules', () => {
     it('stays silent for a Blueprint stat that reads another one no entity links', () => {
       const w = gates([], { statGroups: [blueprints], stats: [{ ...mana, groupId: 'bp' }, { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] }] });
       expect(only(w, 'stat-gate-missing-target')).toEqual([]);
+    });
+  });
+
+  describe('a requirement on Openings, time, weather or You, in every gate', () => {
+    const opening = (id: string) => ({ id, name: id, text: 'The bell rings.', kind: 'narration' }) as Opening;
+    const mediaList: MediaList = {
+      body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,AAAA' },
+      hurt: { id: 'hurt', name: 'hurt', kind: 'image', data: 'data:image/webp;base64,BBBB' },
+    };
+    type Put = (rows: TraitRequirementRow[]) => { traits?: Trait[]; ash?: Partial<Entity>; rig?: TraitRequirementRow[] };
+    const hosts: [name: string, rule: string, subject: string, put: Put][] = [
+      ['a trait', 'trait-requirement-unresolved', '“Oath”', (rows) => ({ traits: [trait({ id: 'oath', name: 'Oath', requires: rows })] })],
+      ['an entity', 'entity-gate-missing-target', '“Ash”, Enabled', (rows) => ({ ash: { enabledWhen: rows } })],
+      ['an image', 'image-rule-missing-target', '“Ash”, image 1', (rows) => ({ ash: { images: [{ data: 'data:image/webp;base64,AAAA', requires: rows }] } })],
+      ['a Layered Image', 'layered-rule-missing-target', '“Wick Rig · Face”, “hurt”', (rows) => ({ ash: { images: [{ mediaId: 'rig' }] }, rig: rows })],
+    ];
+    const build = (put: Put, all: TraitRequirement[], openings: Opening[] = [], mira: Partial<Entity> = {}) => {
+      const { traits = [], ash = {}, rig } = put([{ all }]);
+      const layers = rig && [{ id: 'body', name: 'Body', variants: [{ mediaId: 'body' }] }, { id: 'face', name: 'Face', variants: [{ mediaId: 'hurt', requires: rig }] }];
+      return gates(traits, {
+        worldOverview: { ...base().worldOverview, openings, mediaList: { ...mediaList, ...(layers && { rig: { id: 'rig', name: 'Wick Rig', kind: 'layered', layers } }) } },
+        entities: [{ ...resident, ...mira }, { ...resident, id: 'ash', name: 'Ash', ...ash }],
+      });
+    };
+    const onOpening = (...openings: string[]): TraitRequirement => ({ kind: 'opening', openings: openings.map((openingId) => ({ ownerId: null, openingId })) });
+    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+
+    describe.each(hosts)('%s', (_name, rule, subject, put) => {
+      const found = (all: TraitRequirement[], openings?: Opening[], mira?: Partial<Entity>) => only(build(put, all, openings, mira), rule).map((f) => f.message);
+
+      it('reports a deleted Opening, the last one included', () => {
+        expect(found([onOpening('ambush')], [opening('ambush')])).toEqual([]);
+        expect(found([onOpening('ambush')], [opening('dawn')])).toHaveLength(1);
+        expect(found([onOpening('ambush')])).toHaveLength(1);
+      });
+
+      it('says a row never holds only when no Opening it names is left', () => {
+        const held = [opening('dawn')];
+        expect(found([onOpening('ambush'), night], held)).toEqual([expect.stringContaining('never holds')]);
+        for (const req of [onOpening('ambush', 'dawn'), { ...onOpening('ambush'), not: true } as TraitRequirement]) {
+          expect(found([req, night], held)).toEqual([expect.not.stringContaining('never holds')]);
+        }
+      });
+
+      it.each<[string, TraitRequirement]>([
+        ['time of day', { kind: 'time', dayparts: [] }], ['weather', { kind: 'weather', kinds: [] }], ['Opening', { kind: 'opening', openings: [] }],
+      ])('says no %s is picked, not that the world lost it', (_kind, req) => {
+        expect(found([req])).toEqual([expect.stringMatching(/ requires “.*”, which has nothing picked$/)]);
+        expect(found([req])[0].startsWith(subject)).toBe(true);
+      });
+
+      it('reads You as every entity the player can play as', () => {
+        const you = [atLeastOne('mana', { kind: 'you' })];
+        const stats = [stat({ id: 'mana', name: 'Mana' })];
+        expect(found(you, [], { persona: true, stats })).toEqual([]);
+        expect(found(you, [], { stats })).toHaveLength(1);
+      });
     });
   });
 

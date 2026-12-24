@@ -4,6 +4,8 @@ import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableRequ
 import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
 import { followedLibraryId } from '@/lib/publishLinks';
 import { entityTexts } from '@/lib/entityTexts';
+import { withEntityRules } from '@/lib/entityRules';
+import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
 import { isMediaRef } from '@/lib/mediaList';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
@@ -194,7 +196,7 @@ function authoredContent(raw: LinkableContent, reading: RuleReading, vrm?: VrmLo
   // A world file read before migration still holds data strings; the library copy holds images.
   if (!('entries' in item) && item.images) shed.images = media ? galleryLinks(item) : galleryLinks(item).filter((link) => !isMediaRef(link));
   if (!('entries' in item) && (item.traits || item.traitLinks || item.images || item.enabledWhen || item.stats)) Object.assign(shed, comparableOwnedTraits(item));
-  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(item));
+  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(withEntityRules(item, comparableRequirement(item))));
   // A world copy picks a store id and its library item a library id; the two match when they show the same file.
   if (!('entries' in item) && vrm) shed.vrmPick = pickToken(item.vrmPick, vrm);
   // A world copy links Media Entries and its library item embeds files; the two match when they show the same files.
@@ -386,11 +388,12 @@ export function planWriteBack(
     const source = byId.get(libraryId);
     if (!source?.owned || !source.data) return [];
     // Compared in library form, which names what the copy's owned traits require, as the item stores them.
-    const content = shape(copy);
+    // A target this world lacks stays as the item stores it, since another world may still hold it.
+    const shaped = shape(copy);
+    const content = 'entries' in shaped || 'entries' in source.data ? shaped : keepLostTargets(shaped, source.data, media);
     const places = world.locations && { ...routinePlacesOf(world.locations), connections: copy.link?.connections };
-    // Names stay as stored, so a target renamed here reaches the item. Items stay unbound, so a copy whose item
-    // Condition lost its target reads as the item's unnamed one and never clears it.
-    if (sameContent(content, source.data, { world: traitWorld && { ...traitWorld, items: [] } }, vrm, places, media)) return [];
+    // Names stay as stored, so a target renamed here reaches the item.
+    if (sameContent(content, source.data, { world: traitWorld }, vrm, places, media)) return [];
     if (!places || 'entries' in content || 'entries' in source.data) return [{ copy, source, content }];
     const back = returnedPlaces(content, source.data, places.connections ?? {}, places.known);
     return [{ copy, source, content: back.item, ...(Object.keys(back.connections).length && { connections: back.connections }) }];

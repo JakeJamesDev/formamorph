@@ -3510,8 +3510,9 @@
         "message": "{{traits}} can never settle, because their requirements loop through a Not"
       },
       "traitRequirementUnresolved": {
-        "summary_one": "{{count, number}} requirements name something this world no longer has",
-        "summary_other": "{{count, number}} requirements name something this world no longer has",
+        "summary_one": "{{count, number}} requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} requirements name something missing, or have nothing picked",
+        "unpicked": "{{subject}} requires {{condition}}, which has nothing picked",
         "stat": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have",
         "statRow": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
         "not": "{{subject}} requires {{condition}}, which names something this world no longer has",
@@ -3546,28 +3547,29 @@
         "message": "{{subject}} is a default but starts unselected, because no starting default or persona choice meets {{requirements}}"
       },
       "entityGateMissingTarget": {
-        "summary_one": "{{count, number}} entity requirement names something this world no longer has",
-        "summary_other": "{{count, number}} entity requirements name something this world no longer has",
+        "summary_one": "{{count, number}} entity requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} entity requirements name something missing, or have nothing picked",
         "enabled": "“{{name}}”, Enabled",
         "routine": "“{{name}}”, Routine “{{routine}}”",
         "stat": "“{{name}}”, stat “{{stat}}”"
       },
       "statGateMissingTarget": {
-        "summary_one": "{{count, number}} stat requirement names something this world no longer has",
-        "summary_other": "{{count, number}} stat requirements name something this world no longer has"
+        "summary_one": "{{count, number}} stat requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} stat requirements name something missing, or have nothing picked"
       },
       "locationGateMissingTarget": {
-        "summary_one": "{{count, number}} location requirement names something this world no longer has",
-        "summary_other": "{{count, number}} location requirements name something this world no longer has",
+        "summary_one": "{{count, number}} location requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} location requirements name something missing, or have nothing picked",
         "unlocked": "“{{name}}”, Unlocked"
       },
       "skillRequirementMissingTarget": {
-        "summary_one": "{{count, number}} Skill requirement names something this world no longer has",
-        "summary_other": "{{count, number}} Skill requirements name something this world no longer has"
+        "summary_one": "{{count, number}} Skill requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} Skill requirements name something missing, or have nothing picked"
       },
       "imageRuleMissingTarget": {
-        "summary_one": "{{count, number}} image rules name something their owner doesn’t have",
-        "summary_other": "{{count, number}} image rules name something their owner doesn’t have",
+        "summary_one": "{{count, number}} image rule names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} image rules name something missing, or have nothing picked",
+        "unpicked": "“{{name}}”, image {{position}} requires {{condition}}, which has nothing picked",
         "stat": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have",
         "statRow": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
         "gone": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has",
@@ -3585,8 +3587,9 @@
       },
       "layerRef": "“{{rig}} · {{layer}}”",
       "layeredRuleMissingTarget": {
-        "summary_one": "{{count, number}} Layered Image rules name something their subject doesn’t have",
-        "summary_other": "{{count, number}} Layered Image rules name something their subject doesn’t have",
+        "summary_one": "{{count, number}} Layered Image rule names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} Layered Image rules name something missing, or have nothing picked",
+        "unpicked": "{{layer}}, “{{variant}}” requires {{condition}}, which has nothing picked",
         "stat": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have",
         "statRow": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have, so {{row}} never holds",
         "something": "{{layer}}, “{{variant}}” requires {{condition}}, something that “{{whose}}” doesn’t have",

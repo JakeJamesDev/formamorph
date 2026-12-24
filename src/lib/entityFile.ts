@@ -33,7 +33,7 @@ import { isEmbeddedLayered, mapVariants, readPortableLayered } from './portableL
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
-import { SELF_ENTITY, portableEnabledGate, portableImages, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { SELF_ENTITY, portableEnabledGate, portableImages, portableLinkGates, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
 import { parseSkillIds, skillIdsField } from './skills';
 import { carriedBlueprints } from './blueprintTravel';
 import { mapConditions, notFlag } from './requirementRows';
@@ -139,6 +139,7 @@ export function buildEntityCardData(
   const [primary, ...extras] = portableImages(entity, world, media);
   const enabledWhen = portableEnabledGate(entity, world);
   const gatedStats = portableStatGates(entity, world);
+  const linked = portableLinkGates(entity, world);
   const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -163,8 +164,8 @@ export function buildEntityCardData(
     ...(entity.openings?.length ? { openings: entity.openings } : {}),
     ...(entity.openings?.length && entity.openingWeights && Object.keys(entity.openingWeights).length
       ? { openingWeights: entity.openingWeights } : {}),
-    ...portableOwnedTraits(entity, world),
-    ...portableOwnedStats(entity, world),
+    ...portableOwnedTraits(linked, world),
+    ...portableOwnedStats(linked, world),
     ...(gatedStats ? { stats: gatedStats } : {}),
     ...skillIdsField(entity.skills ?? []),
     ...(links.source ? { source: links.source } : {}),

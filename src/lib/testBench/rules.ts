@@ -78,8 +78,10 @@ import { ruleText, rowText } from '@/lib/traitGateLine';
 import { conditionsOf } from '@/lib/requirementRows';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import { blueprintItemIds, offeredWorldTraits, statRows, statRowSide, type StatRow } from '@/lib/traitTree';
-import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
+import { globalStatsOf, resolvedEntityStats, resolvedEntityStatTree } from '@/lib/statLinks';
+import { openingKeyId, openingLabelMap } from '@/lib/openingCondition';
 import { traitStatRows } from '@/lib/traitRows';
+import { openingPickGroups, type OpeningPickGroup } from './openingPick';
 import { checkFailureDetails, type CheckFailureKind } from './checkFailure';
 import type {
   DictionaryEntry, Entity, GalleryImage, GalleryLink, GameLocation, PersonaRef, Placeholder, PlaceholderPin, PlaceholderValue, Script, Stat, StatDescriptor,
@@ -2320,6 +2322,37 @@ const statSetOf = (stats: GateStats, ownerId: OwnerId): GateStatSet | undefined 
 const statsReadBy = (world: RuleWorld, stats: GateStats, ownerId: OwnerId, req: StatRequirement): GateStat[] =>
   statReadOwners(world, stats, ownerId, req).flatMap((id) => statSetOf(stats, id)?.[req.id] ?? []);
 
+const openingsByWorld = new WeakMap<RuleWorld, OpeningPickGroup[]>();
+/** Every Opening the world holds, so a gate input knows a deleted one from one it can name. */
+const openingsOf = (world: RuleWorld): OpeningPickGroup[] => {
+  const held = openingsByWorld.get(world) ?? openingPickGroups(world);
+  openingsByWorld.set(world, held);
+  return held;
+};
+
+/** What a broken Condition lacks: a stat its owner should hold, a target the world should, or a pick. `part` is a
+ *  target that leaves the Condition able to hold, `notGone` the target of a Not Condition, which never holds without it. */
+type Lost = 'stat' | 'part' | 'gone' | 'notGone' | 'unpicked';
+
+function lostOf(req: TraitRequirement, world: RuleWorld): Lost {
+  switch (req.kind) {
+    case 'stat': return 'stat';
+    case 'time': return 'unpicked';
+    case 'weather': return 'unpicked';
+    case 'opening': {
+      if (!req.openings.length) return 'unpicked';
+      // The Openings it has left still count, and under Not it holds without the lost one.
+      const held = openingLabelMap(openingsOf(world));
+      return req.not || req.openings.some((key) => held.has(openingKeyId(key))) ? 'part' : 'gone';
+    }
+    default: return req.not ? 'notGone' : 'gone';
+  }
+}
+
+/** The quoted row a broken Condition stops from ever holding; null when it stands alone or the row can still hold. */
+const lostRow = (lost: Lost, texts: string[]): string | null =>
+  (texts.length > 1 && lost !== 'part' && lost !== 'unpicked' ? quote(rowText(texts)) : null);
+
 /** An owner as a finding names it: the entity, or null for global scope. */
 const entityNameOf = (owner: Owner | undefined): string | null => (owner?.entity ? owner.name : null);
 
@@ -2352,13 +2385,11 @@ interface HeldGate {
 /** A Condition whose target this world no longer has. */
 interface DeadCondition {
   gate: HeldGate;
-  not: boolean;
   /** Quoted. */
   condition: string;
   /** The row it sits in, quoted, when the row holds other Conditions too. */
   row: string | null;
-  /** A stat Condition: the stat is missing from its owner, not deleted from the world. */
-  stat: boolean;
+  lost: Lost;
 }
 
 /** A trait whose gate reads a stat whose regen the trait changes. */
@@ -2441,7 +2472,8 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const statsRead = (gate: HeldGate, req: StatRequirement): GateStat[] => statsReadBy(world, stats, gate.owner.id, req);
 
   const plain = ownerWorldOf(world);
-  const editor = { ...editorGateInput(plain), stats };
+  const openings = openingsOf(world);
+  const editor = { ...editorGateInput(plain), stats, openings };
   // One gate index per distinct input, reused across this report.
   const indexCache = gateIndexCache();
   const editorStates = gateStates(editor, 'ui', indexCache);
@@ -2469,8 +2501,9 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     gateOf(editorStates, gate.owner.id, gate.trait.id)?.rows.forEach((row, i) => row.conditions.forEach((c, j) => {
       if (!c.unresolved) return;
       const req = rows[i].all[j];
-      // A switched-off stat is not missing: a trait can toggle it on, and the stats rules judge it.
-      if (req.kind === 'stat' && statsRead(gate, req).some((s) => s.inert)) return;
+      // A stat some owner holds is not missing: a switched-off one is the stats rules' to judge, and You names no
+      // owner in the editor.
+      if (req.kind === 'stat' && statsRead(gate, req).length) return;
       if (gate.link) {
         if (gate.link.overrides?.[gate.trait.id]?.requires) openLinks.add(pairKey(gate.link.id, gate.trait.id));
         if (perLink(gate.trait.id, req)) openTraits.add(gate.trait.id);
@@ -2480,10 +2513,8 @@ const gateReportOf = (world: RuleWorld): GateReport => {
       } else {
         openTraits.add(gate.trait.id);
       }
-      unresolved.push({
-        gate, not: !!req.not, condition: quote(gate.rows[i][j]), row: row.conditions.length > 1 ? quote(rowText(gate.rows[i])) : null,
-        stat: req.kind === 'stat',
-      });
+      const lost = lostOf(req, world);
+      unresolved.push({ gate, condition: quote(gate.rows[i][j]), row: lostRow(lost, gate.rows[i]), lost });
     }));
   }
 
@@ -2528,7 +2559,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const passOver = (source: OwnerWorld, persona: PersonaRef) => {
     const resolved = resolveOwners(source, persona);
     const { owners } = resolved;
-    const gate = { ...resolved.gate, stats };
+    const gate = { ...resolved.gate, stats, openings };
     const byId = new Map(owners.map((b) => [b.id, b]));
     let states: GateStates | undefined;
     const named = (r: GateTraitRef): GateTrait => {
@@ -2577,7 +2608,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     && (other.keys.length > loop.keys.length || (other.keys.length === loop.keys.length && j < i))
     && loop.keys.every((k) => other.keys.includes(k)))).map((loop) => loop.traits);
 
-  const input = { ...editorGateInput(openable), stats };
+  const input = { ...editorGateInput(openable), stats, openings };
   // A link that overrides a trait's rows holds a gate of its own, judged apart from the original's.
   const overrideKey = (link: TraitLink | undefined, traitId: string): string | null =>
     (link?.overrides?.[traitId]?.requires ? pairKey(link.id, traitId) : null);
@@ -2746,13 +2777,17 @@ const subjectOf = (gate: HeldGate, item: FindingItem, world: RuleWorld): string 
   onOwner(quote(item.name), gate.link ? quote(labelOf(gate.owner.name, world)) : null);
 
 /** A requirement Condition the world lost, said by what it lost, with the row it breaks when it shares one. */
-function unresolvedText(lost: 'stat' | 'not' | 'gone', values: { subject: string; condition: string }, row: string | null): string {
+function unresolvedText(lost: Lost, values: { subject: string; condition: string }, row: string | null): string {
   switch (lost) {
+    case 'unpicked':
+      return i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.unpicked, values);
     case 'stat':
       return row
         ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.statRow, { ...values, row })
         : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.stat, values);
-    case 'not':
+    // The world lost a Not Condition's target, not the "not" the chip reads.
+    case 'part':
+    case 'notGone':
       return row
         ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.notRow, { ...values, row })
         : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.not, values);
@@ -2769,15 +2804,10 @@ const traitRequirementUnresolved: Rule = {
   section: 'traits',
   reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.summary, { count }),
-  check: (world) => gateReportOf(world).unresolved.map(({ gate, not, condition, row, stat }) => {
+  check: (world) => gateReportOf(world).unresolved.map(({ gate, condition, row, lost }) => {
     const item = heldItem(gate, world);
     const subject = subjectOf(gate, item, world);
-    // The world lost a Not Condition's target, not the "not" the chip reads.
-    return finding(
-      traitRequirementUnresolved,
-      unresolvedText(stat ? 'stat' : not ? 'not' : 'gone', { subject, condition }, row),
-      [item],
-    );
+    return finding(traitRequirementUnresolved, unresolvedText(lost, { subject, condition }, row), [item]);
   }),
 };
 
@@ -2877,7 +2907,7 @@ interface DeadImageCondition {
   /** The row it sits in, quoted, when the row holds other Conditions too. */
   row: string | null;
   /** A stat Condition: the stat is missing from its owner, not deleted from the world. */
-  stat: boolean;
+  lost: Lost;
 }
 
 /** A percent Condition in an image rule on a stat whose min equals its max. */
@@ -2945,7 +2975,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const imageId = (entity: Entity, i: number) => `image\u0000${entity.id}\u0000${i}`;
   const asTrait = (entity: Entity, i: number, requires: TraitRequirementRow[]): Trait =>
     ({ id: imageId(entity, i), name: '', modifiers: [], requires });
-  const input = editorGateInput(ownerWorldOf(world));
+  const input = { ...editorGateInput(ownerWorldOf(world)), openings: openingsOf(world) };
   const ownerOf = (entity: Entity, images: readonly GalleryImage[]): GateOwner => {
     const existing = input.owners.find((o) => o.id === entity.id);
     const imageTraits = images.flatMap((img, i) => (img.requires?.length ? [asTrait(entity, i, img.requires)] : []));
@@ -2971,12 +3001,11 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
         }
       }
       if (!state?.unresolved) return;
-      // A switched-off stat is not missing: the stats rules judge it.
-      if (req.kind === 'stat' && readFrom(entity, req).some((id) => statSetOf(stats, id)?.[req.id]?.inert)) return;
+      // A stat some owner holds is not missing, as in the trait gates.
+      if (req.kind === 'stat' && statsReadBy(world, stats, entity.id, req).length) return;
       const texts = stateOf(i)!.rows[r].conditions.map((cond) => labelOf(cond.clause, world));
-      missing.push({
-        entity, position: i + 1, condition: quote(texts[c]), row: row.all.length > 1 ? quote(rowText(texts)) : null, stat: req.kind === 'stat',
-      });
+      const lost = lostOf(req, world);
+      missing.push({ entity, position: i + 1, condition: quote(texts[c]), row: lostRow(lost, texts), lost });
     })));
     // An empty row always holds, so its image never hides.
     if (!images.every((img) => img.requires?.length && img.requires.every((row) => row.all.length))) continue;
@@ -2999,10 +3028,10 @@ const imageRuleMissingTarget: Rule = {
   severity: 'error',
   section: 'entities',
   summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.summary, { count }),
-  check: (world) => imageReportOf(world).missing.map(({ entity, position, condition, row, stat }) => {
+  check: (world) => imageReportOf(world).missing.map(({ entity, position, condition, row, lost }) => {
     const item = asItem(entity, world);
     const values = { name: item.name, position, condition };
-    const message = stat
+    const message = lost === 'unpicked' ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.unpicked, values) : lost === 'stat'
       ? (row
         ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.statRow, { ...values, row })
         : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.stat, values))
@@ -3020,6 +3049,9 @@ interface LooseGate {
   subject: string;
   host: ClauseHost;
   rows: TraitRequirementRow[] | undefined;
+  /** A linked stat's rows as its Blueprint holds them. The Blueprint reports what the world lost, so the entity
+   *  reports only a stat of its own that it lacks. */
+  inherited?: boolean;
 }
 
 const enabledSubject = (name: string): string => i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.enabled, { name });
@@ -3032,7 +3064,7 @@ function lostTargetFindings(rule: Rule, world: RuleWorld, gates: readonly LooseG
   const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
   const stats = startingGateStats({ ...statWorld, entities });
   const blueprintStats = blueprintGateStats(statWorld);
-  const input = holdGateInput(editorGateInput(ownerWorldOf(world), stats, blueprintStats));
+  const input = holdGateInput({ ...editorGateInput(ownerWorldOf(world), stats, blueprintStats), openings: openingsOf(world) });
   const clausesOf = conditionClauses(input, 'ui');
   const everyone: OwnerId[] = [null, ...entities.map((e) => e.id)];
   /** Whether an owner the Condition can read holds its stat. Any entity may use a Skill or link a Blueprint stat. */
@@ -3042,20 +3074,15 @@ function lostTargetFindings(rule: Rule, world: RuleWorld, gates: readonly LooseG
     const read: StatRequirement = host.kind === 'persona' && !req.owner ? { ...req, owner: { kind: 'you' } } : req;
     return from.some((id) => statsReadBy(world, stats, id, read).length > 0);
   };
-  return written.flatMap(({ item, subject, host, rows = [] }) => {
+  return written.flatMap(({ item, subject, host, rows = [], inherited }) => {
     const states = ruleStates(input, host.kind === 'entity' ? host.id ?? null : null, rows);
     return rows.flatMap((row, r) => {
       const texts = row.all.map((req) => labelOf(clauseText(clausesOf(req, { host })), world));
       return row.all.flatMap((req, c) => {
         if (req.kind === 'stat' ? statHeld(host, req) : !states[r].conditions[c].unresolved) return [];
-        return [finding(
-          rule,
-          unresolvedText(
-            req.kind === 'stat' ? 'stat' : req.not ? 'not' : 'gone',
-            { subject, condition: quote(texts[c]) }, texts.length > 1 ? quote(rowText(texts)) : null,
-          ),
-          [item],
-        )];
+        if (inherited && (req.kind !== 'stat' || req.owner || !statHeld({ kind: 'blueprint' }, req))) return [];
+        const lost = lostOf(req, world);
+        return [finding(rule, unresolvedText(lost, { subject, condition: quote(texts[c]) }, lostRow(lost, texts)), [item])];
       });
     });
   });
@@ -3069,6 +3096,7 @@ function entityGatesOf(entity: Entity, world: RuleWorld): LooseGate[] {
   const statSubject = (stat: string | undefined) =>
     i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.stat, { name, stat: labelOf(stat, world) });
   const originals = new Map((world.stats ?? []).map((s) => [s.id, s]));
+  const { linkOf } = resolvedEntityStatTree({ stats: world.stats ?? [], statGroups: world.statGroups ?? [] }, entity);
   return [
     { item, host, subject: enabledSubject(name), rows: entity.enabledWhen },
     ...(entity.routines ?? []).map((routine) => ({
@@ -3077,10 +3105,12 @@ function entityGatesOf(entity: Entity, world: RuleWorld): LooseGate[] {
       rows: routine.requires,
     })),
     ...(entity.stats ?? []).map((stat) => ({ item, host, subject: statSubject(stat.name), rows: stat.enabledWhen })),
-    ...(entity.statLinks ?? []).flatMap((link) => Object.entries(link.overrides ?? {}).flatMap(([id, over]) => {
+    // Only the stats a link still brings: it keeps its overrides of one that left the linked group.
+    ...[...linkOf].flatMap(([id, link]) => {
       const original = originals.get(id);
-      return original ? [{ item, host, subject: statSubject(original.name), rows: over.enabledWhen?.value }] : [];
-    })),
+      const own = link.overrides?.[id]?.enabledWhen;
+      return original ? [{ item, host, subject: statSubject(original.name), rows: own ? own.value : original.enabledWhen, inherited: !own }] : [];
+    }),
   ];
 }
 
@@ -3172,7 +3202,7 @@ const imageRulePercentZeroSpan: Rule = {
 interface RigSubject { owner: OwnerId; kind: 'entity' | 'location' | 'anywhere'; name?: string }
 
 /** `whose` is who lacks the target: the subject's name, or null for the world. */
-interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string | null; stat: boolean }
+interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string | null; lost: Lost }
 interface RigReport {
   missing: RigMissing[];
   /** Rigs whose bottom Layer can resolve empty, with the reason after "the bottom Layer". */
@@ -3189,7 +3219,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   const rigs = Object.values(media ?? {}).filter((e): e is LayeredMediaEntry => e.kind === 'layered');
   if (rigs.length === 0) { rigReportsByWorld.set(world, report); return report; }
   const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities ?? [] });
-  const input = editorGateInput(ownerWorldOf(world), stats);
+  const input = { ...editorGateInput(ownerWorldOf(world), stats), openings: openingsOf(world) };
   const entityIds = (world.entities ?? []).map((e) => e.id);
   const subjectsOf = (rig: LayeredMediaEntry): RigSubject[] => {
     const links = (list: GalleryLink[]) => list.some((l) => 'mediaId' in l && l.mediaId === rig.id);
@@ -3216,9 +3246,11 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   const readers = (subject: RigSubject): OwnerId[] => (subject.kind === 'location'
     ? personaChoices(world).map((persona) => playedEntityIds(persona, world.entities)[0] ?? null)
     : [subject.owner]);
-  const inertFor = (subject: RigSubject, req: StatRequirement): boolean =>
-    (subject.kind === 'entity' ? statReadOwners(world, stats, subject.owner, req) : [null, ...entityIds])
-      .some((id) => statSetOf(stats, id)?.[req.id]?.inert);
+  /** Whether an owner the Condition can read holds its stat. With no one subject, only a switched-off stat counts:
+   *  the tries judge the rest. */
+  const statHeldFor = (subject: RigSubject, req: StatRequirement): boolean => (subject.kind === 'entity' || req.owner?.kind === 'you'
+    ? statsReadBy(world, stats, subject.owner, req).length > 0
+    : [null, ...entityIds].some((id) => statSetOf(stats, id)?.[req.id]?.inert));
 
   for (const rig of rigs) {
     const subjects = subjectsOf(rig);
@@ -3231,15 +3263,16 @@ const rigReportOf = (world: RuleWorld): RigReport => {
         const states = statesFor(subject, variant.requires!);
         variant.requires!.forEach((row, r) => row.all.forEach((req, c) => {
           const state = states[r]?.conditions[c];
+          const lost = lostOf(req, world);
           // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
-          const key = `${layer.id}\n${v}\n${r}\n${c}\n${subject.kind === 'entity' ? subject.owner : ''}`;
+          const key = `${layer.id}\n${v}\n${r}\n${c}\n${subject.kind === 'entity' && lost !== 'unpicked' ? subject.owner : ''}`;
           if (!state?.unresolved || seen.has(key)) return;
-          if (req.kind === 'stat' && inertFor(subject, req)) return;
+          if (req.kind === 'stat' && statHeldFor(subject, req)) return;
           seen.add(key);
           const texts = states[r].conditions.map((cond) => labelOf(cond.clause, world));
           report!.missing.push({
-            rig, layer, variant, condition: quote(texts[c]), row: row.all.length > 1 ? quote(rowText(texts)) : null,
-            whose: subject.name || null, stat: req.kind === 'stat',
+            rig, layer, variant, condition: quote(texts[c]), row: lostRow(lost, texts),
+            whose: subject.name || null, lost,
           });
         }));
       }
@@ -3280,8 +3313,10 @@ export const layerRef = (rig: Pick<LayeredMediaEntry, 'name'>, layer: Pick<Media
 
 /** A Layered Image Condition that names what its subject lacks, said by what is missing and whose it is. */
 function rigMissingText(
-  stat: boolean, whose: string | null, values: { layer: string; variant: string; condition: string }, row: string | null,
+  lost: Lost, whose: string | null, values: { layer: string; variant: string; condition: string }, row: string | null,
 ): string {
+  if (lost === 'unpicked') return i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.unpicked, values);
+  const stat = lost === 'stat';
   if (whose === null) {
     if (stat) {
       return row
@@ -3307,9 +3342,9 @@ const layeredRuleMissingTarget: Rule = {
   severity: 'error',
   section: 'media',
   summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.summary, { count }),
-  check: (world) => rigReportOf(world).missing.map(({ rig, layer, variant, condition, row, whose, stat }) => finding(
+  check: (world) => rigReportOf(world).missing.map(({ rig, layer, variant, condition, row, whose, lost }) => finding(
     layeredRuleMissingTarget,
-    rigMissingText(stat, whose, {
+    rigMissingText(lost, whose, {
       layer: layerRef(rig, layer),
       variant: world.worldOverview?.mediaList?.[variant.mediaId]?.name || i18n.t(($) => $.editor.bench.unnamed),
       condition,

@@ -2,7 +2,7 @@ import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
 import { buildEntityCardData } from '@/lib/entityFile';
-import { portableEntityRules, type TraitWorld } from '@/lib/portableTraits';
+import { linksCarriedFrom, portableEntityRules, type TraitWorld } from '@/lib/portableTraits';
 import {
   libraryOwned, libraryRevision, withoutWorldFields,
   type LibrarySource, type LinkableContent,
@@ -186,18 +186,17 @@ export function toLibraryItem<T extends LinkableContent>(
     : buildEntityCardData(item as Entity, available, {}, undefined, traitWorld);
   const locationRefs = kindOf(item) === 'entity' ? carriedPlaces(item as Entity, worldLocations) : [];
   const traits = 'traits' in carried ? carried.traits : undefined;
-  const traitLinks = 'traitLinks' in carried ? carried.traitLinks : undefined;
   // The world's own fields go, including its id: the caller stamps the library record's own.
   const own = withoutWorldFields(item);
   // The gates outside its traits are named here, since the card form carries no Routine and only named gates.
-  const named = (): Partial<Entity> => withoutWorldFields(portableEntityRules(item as Entity, traitWorld));
+  const named = (): Partial<Entity> =>
+    withoutWorldFields(linksCarriedFrom(portableEntityRules(item as Entity, traitWorld), traitWorld));
   return {
     ...(kindOf(item) === 'entity' ? withEmbeddedMedia(named(), mediaList) : own),
     ...(carried.placeholders?.length ? { placeholders: carried.placeholders } : {}),
     ...(carried.sharedPlaceholders?.length ? { sharedPlaceholders: carried.sharedPlaceholders } : {}),
     ...('blueprints' in carried && carried.blueprints?.length ? { blueprints: carried.blueprints } : {}),
     ...(traits?.length ? { traits } : {}),
-    ...(traitLinks?.length ? { traitLinks } : {}),
     ...(locationRefs.length ? { locationRefs } : {}),
   } as T;
 }

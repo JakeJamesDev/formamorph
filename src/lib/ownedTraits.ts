@@ -114,7 +114,7 @@ export function remintOwnedTraits(
   );
   // A link's original is a world node, so only the link's own id and its place inside the entity change.
   return links.length
-    ? { ...reminted, traitLinks: links.map((l) => ({ ...l, id: remap(l.id)!, groupId: remap(l.groupId) ?? null })) }
+    ? { ...reminted, traitLinks: (reminted.traitLinks ?? links).map((l) => ({ ...l, id: remap(l.id)!, groupId: remap(l.groupId) ?? null })) }
     : reminted;
 }
 

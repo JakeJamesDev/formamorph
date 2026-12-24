@@ -8,9 +8,11 @@ import WorldStorageService from '@/services/WorldStorageService';
 import { addCopyToStoredWorld } from './addToStoredWorld';
 import { affectedCopies, applyUpdate, type LiveWorld } from './componentUpdateRun';
 import { contentMatchesSource, linkToSource, type LibrarySource } from './linkedContent';
-import { saveCopyToLibrary } from './librarySources';
+import { saveCopyToLibrary, toLibraryItem } from './librarySources';
+import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { planOwnedWriteBack } from './libraryWriteBack';
 import { adoptOwnedTraits, traitWorldOf } from './portableTraits';
+import { remintOwnedTraits } from './ownedTraits';
 import { conditionsOf } from './requirementRows';
 import { useLibraryLinking } from './useLibraryLinking';
 import type { Entity, Item, Stat, TraitRequirement, WorldOption } from '@/types';
@@ -28,12 +30,16 @@ const listsOf = (world: string) => ({
 });
 const HOME = listsOf('home');
 const AWAY = listsOf('away');
+const NOWHERE: typeof HOME = { items: [], options: [] };
 
 /** What the editor's picker stores in the home world: the item has no name, the Option has both. */
 const PICKED: TraitRequirement[] = [
   { kind: 'item', id: 'home-lamp', status: 'owned' },
   { kind: 'option', id: 'home-style', name: 'Style', valueId: 'home-grim', valueName: 'Grim' },
 ];
+
+/** The same Conditions as the library stores them. */
+const NAMED = PICKED.map((c) => (c.kind === 'item' ? { ...c, name: 'Lamp' } : c));
 
 /** The same Conditions after a bind to a world that held neither. */
 const LOST = PICKED.map((c) => ({ ...c, id: '', ...(c.kind === 'option' ? { valueId: '' } : {}) }) as TraitRequirement);
@@ -137,8 +143,7 @@ describe('the item and Option a library entity\'s Conditions name', () => {
   });
 
   it('come back by name when a copy that lost them takes a new revision', async () => {
-    const named = PICKED.map((c) => (c.kind === 'item' ? { ...c, name: 'Lamp' } : c));
-    const source = await inLibrary(gated(named));
+    const source = await inLibrary(gated(NAMED));
     const { synced } = openEditor([gated(LOST, { link: { libraryId: source.id, sourceRevision: 'older' } })], AWAY);
 
     await waitFor(() => expect(synced).toHaveLength(1));
@@ -175,8 +180,8 @@ describe('the item and Option a library entity\'s Conditions name', () => {
 });
 
 describe('a world save, for a linked entity with item and Option Conditions', () => {
-  const save = async (copy: Entity) => (await planOwnedWriteBack({
-    ...HOME, worldId: 'w-home', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [], supporterCopy: null,
+  const save = async (copy: Entity, lists = HOME) => (await planOwnedWriteBack({
+    ...lists, worldId: 'w-home', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [], supporterCopy: null,
   }))();
   const linked = (source: LibrarySource, all: TraitRequirement[]) => gated(all, { link: linkToSource(source) });
 
@@ -197,11 +202,98 @@ describe('a world save, for a linked entity with item and Option Conditions', ()
     expect(targetsIn(await savedEntity())).toEqual(HOME_TARGETS);
   });
 
+  it('writes an edit and keeps the targets only the copy lost', async () => {
+    const source = await inLibrary(gated(PICKED));
+
+    expect(await save({ ...linked(source, LOST), aiDescription: 'Edited.' }, NOWHERE)).toHaveLength(1);
+
+    const saved = await savedEntity();
+    expect(saved.aiDescription).toBe('Edited.');
+    expect(targetsIn(saved)).toEqual(HOME_TARGETS);
+  });
+
+  it('keeps a library entity that names its item when the copy lost it', async () => {
+    const source = await inLibrary(gated(NAMED));
+
+    expect(await save(linked(source, LOST), NOWHERE)).toEqual([]);
+
+    expect(targetsIn(await savedEntity())).toEqual(HOME_TARGETS);
+  });
+
+  it('keeps the names when the world deletes the item and Option, so another world still binds them', async () => {
+    const source = await inLibrary(gated(NAMED));
+
+    await save({ ...linked(source, PICKED), aiDescription: 'Edited.' }, NOWHERE);
+
+    const joined = adoptOwnedTraits(await savedEntity(), traitWorldOf({ traits: [], ...AWAY })!);
+    expect(targetsIn(joined)).toEqual(AWAY_TARGETS);
+  });
+
   it('matches its named library entity, so Link to Library offers it', async () => {
     const world = traitWorldOf({ traits: [], ...HOME })!;
-    const named = PICKED.map((c) => (c.kind === 'item' ? { ...c, name: 'Lamp' } : c));
 
-    expect(contentMatchesSource(gated(PICKED), gated(named), world)).toBe(true);
-    expect(contentMatchesSource(gated(PICKED), gated([named[1]]), world)).toBe(false);
+    expect(contentMatchesSource(gated(PICKED), gated(NAMED), world)).toBe(true);
+    expect(contentMatchesSource(gated(PICKED), gated([NAMED[1]]), world)).toBe(false);
+  });
+});
+
+describe('the item a linked stat or trait requires in place of its Blueprint', () => {
+  /** A world whose Blueprints hold a Calm stat and an Oath trait under ids of its own. */
+  const worldOf = (world: string) => traitWorldOf({
+    ...(world === 'home' ? HOME : AWAY),
+    traits: [{ id: `${world}-oath`, name: 'Oath', groupId: `${world}-tbp`, modifiers: [] }],
+    traitGroups: [{ id: `${world}-tbp`, name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    stats: [{ id: `${world}-calm`, name: 'Calm', type: 'number', value: 1, min: 0, max: 5, groupId: `${world}-sbp` } as Stat],
+    statGroups: [{ id: `${world}-sbp`, name: 'Blueprints', parentId: null, system: 'blueprints' }],
+  })!;
+  const override = { value: [{ all: [PICKED[0]] }], blueprint: [] };
+  const wren: Entity = {
+    id: 'wren', name: 'Wren', kind: 'unique',
+    statLinks: [{ id: 'sl', originalId: 'home-calm', kind: 'stat', originalName: 'Calm', groupId: null, overrides: { 'home-calm': { enabledWhen: override } } }],
+    traitLinks: [{ id: 'tl', originalId: 'home-oath', kind: 'trait', originalName: 'Oath', groupId: null, overrides: { 'home-oath': { requires: override } } }],
+  };
+  const requiredBy = (entity: Entity, world: string) => [
+    ...conditionsOf(entity.statLinks?.[0].overrides?.[`${world}-calm`]?.enabledWhen?.value),
+    ...conditionsOf(entity.traitLinks?.[0].overrides?.[`${world}-oath`]?.requires?.value),
+  ];
+  const named = (id: string) => ({ kind: 'item', id, status: 'owned', name: 'Lamp' });
+
+  it('is stored by name, and binds by name in another world', () => {
+    const stored = toLibraryItem(wren, [], [], worldOf('home'));
+    expect(requiredBy(stored, 'home')).toEqual([named('home-lamp'), named('home-lamp')]);
+
+    const joined = adoptOwnedTraits(stored, worldOf('away'));
+    expect(requiredBy(joined, 'away')).toEqual([named('away-lamp'), named('away-lamp')]);
+  });
+
+  it('is carried by name on an exported card', () => {
+    const card = buildEntityCardData(wren, [], {}, undefined, worldOf('home'));
+    const joined = adoptOwnedTraits(parseEntityCardData(JSON.parse(JSON.stringify(card))), worldOf('away'));
+    expect(requiredBy(joined, 'away')).toEqual([named('away-lamp'), named('away-lamp')]);
+  });
+
+  it('follows the entity\'s own trait when the copy takes fresh ids', () => {
+    const own = { value: [{ all: [{ kind: 'trait', id: 't-vow' } as TraitRequirement] }], blueprint: [] };
+    const vowed: Entity = {
+      ...wren, traits: [{ id: 't-vow', name: 'Vow', modifiers: [] }],
+      statLinks: [{ ...wren.statLinks![0], overrides: { 'home-calm': { enabledWhen: own } } }],
+      traitLinks: [{ ...wren.traitLinks![0], overrides: { 'home-oath': { requires: own } } }],
+    };
+    const copy = remintOwnedTraits(vowed);
+
+    expect(copy.traits![0].id).not.toBe('t-vow');
+    expect(requiredBy(copy, 'home').map((r) => 'id' in r && r.id)).toEqual([copy.traits![0].id, copy.traits![0].id]);
+  });
+
+  it('reads the same in the copy and its library entity', () => {
+    const stored = toLibraryItem(wren, [], [], worldOf('home'));
+    const joined = adoptOwnedTraits(stored, worldOf('away'));
+
+    expect(contentMatchesSource(wren, stored, worldOf('home'))).toBe(true);
+    expect(contentMatchesSource(joined, stored, worldOf('away'))).toBe(true);
+    // With no world to bind them in, the two compare by the names they store.
+    expect(contentMatchesSource(joined, stored)).toBe(true);
+    const bare = { ...stored, statLinks: stored.statLinks!.map(({ overrides: _o, ...link }) => link) };
+    expect(contentMatchesSource(wren, bare, worldOf('home'))).toBe(false);
   });
 });

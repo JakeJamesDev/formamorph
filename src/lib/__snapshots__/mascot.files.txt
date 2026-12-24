@@ -248,6 +248,7 @@ src/lib/itemScriptTemplates.ts
 src/lib/itemTexts.ts
 src/lib/items.ts
 src/lib/jsonFileWorkerUtils.ts
+src/lib/keptTargets.ts
 src/lib/keyedStorage.ts
 src/lib/languages.ts
 src/lib/layeredFlatten.ts

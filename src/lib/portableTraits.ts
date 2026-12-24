@@ -169,8 +169,8 @@ export function linksBoundTo(entity: Entity, world: TraitWorld): Entity {
 }
 
 /** A library entity's links as the library stores them, named from the world it is opened in. */
-export const linksCarriedFrom = (entity: Entity, world: TraitWorld): Entity =>
-  withLinks(entity, entity.traitLinks && portableLinks(entity.traitLinks, traitLists(world)));
+export const linksCarriedFrom = <T extends Portable>(entity: T, world?: TraitWorld): T =>
+  withLinks(entity, entity.traitLinks && portableLinks(entity.traitLinks, world && traitLists(world)));
 
 /** One of the entity's Conditions as it travels: see {@link portableOwnedTraits}. */
 function portableRequirement(entity: Entity, world?: TraitWorld): (req: TraitRequirement) => TraitRequirement {
@@ -209,8 +209,16 @@ export function portableStatGates(entity: Entity, world?: TraitWorld): Stat[] | 
   return entity.stats.map((s) => (s.enabledWhen?.length ? { ...s, enabledWhen: mapConditions(s.enabledWhen, portable) } : s));
 }
 
+/** The entity with the Conditions its links override named as {@link portableEnabledGate} names its own. */
+export function portableLinkGates(entity: Entity, world?: TraitWorld): Entity {
+  const { traitLinks, statLinks } = entity;
+  if (!traitLinks?.length && !statLinks?.length) return entity;
+  const gated = withEntityRules({ traitLinks, statLinks }, portableRequirement(entity, world));
+  return { ...entity, ...(gated.traitLinks && { traitLinks: gated.traitLinks }), ...(gated.statLinks && { statLinks: gated.statLinks }) };
+}
+
 /** The entity with each Condition outside its traits (image rules, Enabled gate, Routines' Requires, own stats'
- *  gates) named as {@link portableOwnedTraits} names a trait's. Unlike a card, an Opening Condition keeps the
+ *  gates, gates its links override) named as {@link portableOwnedTraits} names a trait's. Unlike a card, an Opening Condition keeps the
  *  Openings of other owners, so a trip back to this world loses none. */
 export function portableEntityRules<T extends Entity>(entity: T, world?: TraitWorld): T {
   const portable = portableRequirement(entity, world);
@@ -282,8 +290,7 @@ export function bindOwnedRules(entity: Entity, world: TraitWorld): Entity {
   if (!entity.traits?.length && !entity.traitLinks?.length && !hasEntityRules(entity)) return entity;
   const bind = ruleBinder(entity, world);
   const traits = withRequires(entity, bind);
-  const bound = withEntityRules(traits ? { ...entity, traits } : entity, bind);
-  return entity.traitLinks ? { ...bound, traitLinks: entity.traitLinks.map((l) => linkWithRules(l, bind)) } : bound;
+  return withEntityRules(traits ? { ...entity, traits } : entity, bind);
 }
 
 /**
@@ -297,19 +304,7 @@ export function bindOwnedTraits(entity: Entity, world: TraitWorld): Entity {
   const bind = ruleBinder(entity, world);
   const traits = withRequires(entity, bind);
   const bound = withEntityRules(traits ? { ...entity, traits } : entity, bind);
-  const links = entity.traitLinks && bindLinks(entity.traitLinks, linksInTreeOrder(entity), traitLists(world)).map((l) => linkWithRules(l, bind));
-  return entity.traitLinks ? withLinks(bound, links) : bound;
-}
-
-/** The link with `map` over the Conditions of both sides of each `requires` override. */
-function linkWithRules(link: TraitLink, map: (r: TraitRequirement) => TraitRequirement): TraitLink {
-  if (!link.overrides) return link;
-  const overrides = Object.fromEntries(Object.entries(link.overrides).map(([id, fields]) => {
-    const req = fields?.requires;
-    const requires = req && { value: mapConditions(req.value, map), blueprint: mapConditions(req.blueprint, map) };
-    return [id, requires ? { ...fields, requires } : fields];
-  }));
-  return { ...link, overrides };
+  return bound.traitLinks ? withLinks(bound, bindLinks(bound.traitLinks, linksInTreeOrder(bound), traitLists(world))) : bound;
 }
 
 /** A named owner as two copies compare it: the entity itself as {@link SELF_ENTITY}, another by its name. */
@@ -359,7 +354,7 @@ export const comparableOwnedTraits = (entity: Entity): {
     ...(hasImageRules(entity) ? { images: mapImageRules(entity, comparable) } : {}),
     ...(entity.enabledWhen?.length ? { enabledWhen: mapConditions(entity.enabledWhen, comparable) } : {}),
     ...(entity.stats ? { stats: entity.stats.map((s) => (s.enabledWhen?.length ? { ...s, enabledWhen: mapConditions(s.enabledWhen, comparable) } : s)) } : {}),
-    ...(entity.traitLinks?.length ? { traitLinks: entity.traitLinks.map(comparableLink) } : {}),
+    ...(entity.traitLinks?.length ? { traitLinks: withEntityRules({ traitLinks: entity.traitLinks }, comparable).traitLinks.map(comparableLink) } : {}),
   };
 };
 
