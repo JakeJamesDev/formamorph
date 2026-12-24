@@ -223,7 +223,7 @@ export const PATH_TRIGGERS = {
   'testing/baseline/world-question-control.json': ['testing/baseline/harness/world-question-control.ts', 'testing/baseline/harness/world-question-control.test.ts'],
   'src/lib/__parity__/*.json': ['src/lib/ownerTreeParity.test.ts'],
   'src/lib/formaquestion/__bodies__/*.json': ['src/lib/formaquestion/helpSession.parity.test.ts'],
-  'src/defaultworlds/drone.json': ['scripts/captureScenes.test.ts', 'src/lib/droneWorld.test.ts', 'testing/art-harness/artHarness.test.ts'],
+  'src/defaultworlds/drone.json': ['scripts/captureScenes.test.ts', 'src/lib/droneSkills.test.ts', 'src/lib/droneWorld.test.ts', 'testing/art-harness/artHarness.test.ts'],
   'src/components/setup/emberwatchCover.webp': ['src/components/setup/emberwatchCover.test.ts'],
   'src/defaultworlds/emberwatch.json': ['src/components/setup/emberwatchCover.test.ts', 'scripts/captureScenes.test.ts', 'src/lib/emberwatchWorld.test.ts', 'src/lib/emberwatchWorld.scripts.test.ts', 'src/views/GameViewer.emberwatchItems.test.tsx', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/lib/testBench/rules.traitGateGrowth.test.ts', 'testing/baseline/harness/presenceCases.ts', 'testing/baseline/harness/presenceCases.test.ts'],
   'src/defaultworlds/slime.json': ['src/lib/slimeWorld.test.ts'],

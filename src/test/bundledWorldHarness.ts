@@ -7,6 +7,7 @@ import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { applyOwnedStatTraits, seedNewGameStats, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { ownedTraitStatesFrom } from '@/lib/ownedTraitState';
 import { seedEntityStats } from '@/lib/entityStatSeed';
+import { playStatWorld } from '@/lib/statLinks';
 import type { SandboxState, StatCodeTurn, StatCodeTurnResult } from '@/lib/statCodeTurn';
 import { assembleScriptRun, type PlaythroughRead } from '@/lib/turnPipeline/scriptLanding';
 import { turnOneRead } from '@/lib/turnPipeline/turnOneRead';
@@ -40,6 +41,8 @@ export interface TurnInput {
  */
 export function bundledWorldHarness(raw: string) {
   const world: World = migrateWorld(JSON.parse(raw));
+  /** The stats and entities as play reads them, with each stat link resolved. */
+  const played = playStatWorld({ stats: world.stats, statGroups: world.statGroups ?? [], entities: world.entities });
   const none: PersonaRef = { source: 'none' };
   const persona: Entity = world.entities.find((e) => e.customPersona)!;
   const ownerWorld: OwnerWorld = { traits: world.traits, traitGroups: world.traitGroups ?? [], entities: world.entities };
@@ -75,8 +78,8 @@ export function bundledWorldHarness(raw: string) {
   /** The persona's stats after its build's stat changes. */
   function personaStats(state: SettleResult): PlayerStat[] {
     const seeded: TraitRuntimeState = {
-      stats: seedNewGameStats(world.stats), traits: [], disabledTraitIds: [], appliedValues: {},
-      ownedTraits: ownedOf(state), entityStats: seedEntityStats(world.entities),
+      stats: seedNewGameStats(played.stats), traits: [], disabledTraitIds: [], appliedValues: {},
+      ownedTraits: ownedOf(state), entityStats: seedEntityStats(played.entities),
     };
     return applyOwnedStatTraits(seeded, traitWorld).entityStats![persona.id];
   }
@@ -113,7 +116,7 @@ export function bundledWorldHarness(raw: string) {
   /** Play's gate input on the default build with one stat at `value`: the owner's own stat, or a world stat
    *  when `ownerId` is absent. */
   function statAt(statName: string, value: number, ownerId?: string): GateInput {
-    const stats = ownerId ? world.entities.find((e) => e.id === ownerId)?.stats : world.stats;
+    const stats = ownerId ? played.entities.find((e) => e.id === ownerId)?.stats : played.stats;
     const stat = stats?.find((s) => s.name === statName);
     if (!stat) throw new Error(`no stat ${statName}`);
     const set: GateStatSet = { [stat.id]: { name: stat.name, value, min: stat.min ?? 0, max: stat.max ?? 100 } };

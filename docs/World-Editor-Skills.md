@@ -126,6 +126,8 @@ To try a script, pick its user, its target and **Hit** or **Missed** under **Tes
 
 The [Scripts Guide](Scripts-Reference#skills) lists what a script can read about Skills.
 
+For a working example, open the bundled world **Reincarnated to Another World as a Cute Assault Drone** in the World Editor. Its **Cannon Shot** takes more Health on a hit while the drone's Firepower is high.
+
 ## Give a Skill to an Entity
 <!-- keywords: teach skill, learn skill, entity has skill, npc ability, player skill, persona skill, unknown skill, remove skill from entity -->
 <!-- route: worldEditorEntity.skills -->

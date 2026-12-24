@@ -2,41 +2,75 @@
   "drone": {
     "{{ph:7982d34f-8c2c-4f68-80e3-7791a29c39e5:world:94147d06-ff31-4688-8ba0-4e0cb31de813}}": {
       "boundStats": {
-        "stats": [
+        "statLinks": [
           {
-            "description": "The drone's armor and core integrity.",
-            "descriptors": [
-              {
-                "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
-                "id": "health_critical",
-                "threshold": 10
-              },
-              {
-                "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
-                "id": "health_injured",
-                "threshold": 40
-              },
-              {
-                "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
-                "id": "health_hurt",
-                "threshold": 70
-              },
-              {
-                "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
-                "id": "health_healthy",
-                "threshold": 100
+            "groupId": null,
+            "id": "bfe6cbb6-5256-5195-acc5-07224d4cba4b",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The drone's armor and core integrity."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
+                      "id": "health_critical",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
+                      "id": "health_injured",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
+                      "id": "health_hurt",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
+                      "id": "health_healthy",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                }
               }
-            ],
-            "id": "health",
-            "max": 100,
-            "min": 0,
-            "name": "Health",
-            "regen": 3,
-            "starting": 100,
-            "thresholdUnit": "percent",
-            "type": "number",
-            "value": 100
-          },
+            }
+          }
+        ],
+        "stats": [
           {
             "description": "The drone's battery. Firing, dashing and evading spend it.",
             "descriptors": [
@@ -65,6 +99,7 @@
             "max": 100,
             "min": 0,
             "name": "Power",
+            "order": 1,
             "regen": 6,
             "starting": 100,
             "thresholdUnit": "percent",
@@ -99,6 +134,7 @@
             "max": 100,
             "min": 0,
             "name": "Mobility",
+            "order": 2,
             "regen": 0,
             "scripts": [
               {
@@ -139,6 +175,7 @@
             "max": 100,
             "min": 0,
             "name": "Firepower",
+            "order": 3,
             "regen": 0,
             "scripts": [
               {
@@ -179,6 +216,7 @@
             "max": 100,
             "min": 0,
             "name": "Charge",
+            "order": 4,
             "regen": 4,
             "starting": 0,
             "type": "number",
@@ -246,6 +284,11 @@
                 "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:1",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:skill",
+                "kind": "skill",
+                "skillId": "06e556b9-4383-5e7b-acdc-fa9826bae92f"
               }
             ],
             "name": "Assault Frame",
@@ -311,6 +354,11 @@
                 "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:skill",
+                "kind": "skill",
+                "skillId": "08a3d1cd-646c-58f6-a849-eecc24b88f8e"
               }
             ],
             "name": "Ram Plate",
@@ -354,6 +402,11 @@
                 "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:2",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:skill",
+                "kind": "skill",
+                "skillId": "fae0e689-3c7c-519b-a9b4-9add15fd86d6"
               }
             ],
             "name": "Scout Frame",
@@ -364,7 +417,13 @@
             "aiDescription": "Recon Optics: the drone sees through darkness and smoke and picks out weak points.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "05724582-82f0-4a22-a518-db1707c36e4c",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "05724582-82f0-4a22-a518-db1707c36e4c:skill",
+                "kind": "skill",
+                "skillId": "e4da26e6-87e0-56af-ace6-3a0a2c957281"
+              }
+            ],
             "name": "Recon Optics",
             "order": 0,
             "playerDescription": "Sees in the dark and spots weak points. Raises Firepower a little.",
@@ -384,7 +443,13 @@
             "aiDescription": "Evasion Thrusters: side thrusters let the drone dodge, hop gaps and climb short ledges.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "c16f2322-7259-41a3-913b-8943a4084cb3",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "c16f2322-7259-41a3-913b-8943a4084cb3:skill",
+                "kind": "skill",
+                "skillId": "0d3e00c0-4eee-5faa-a565-727a424542f6"
+              }
+            ],
             "name": "Evasion Thrusters",
             "order": 1,
             "playerDescription": "Short thruster bursts for dodges and jumps. Raises Mobility.",
@@ -454,6 +519,11 @@
                 "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:2",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:skill",
+                "kind": "skill",
+                "skillId": "9db2a6a1-54f0-5951-a299-6088ff1d4f8b"
               }
             ],
             "name": "Siege Frame",
@@ -499,6 +569,11 @@
                 "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:0",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:skill",
+                "kind": "skill",
+                "skillId": "2d5ad6b6-9aa3-5b51-a1fe-6b7e9f278850"
               }
             ],
             "name": "Siege Cannon",
@@ -527,6 +602,11 @@
                 "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:skill",
+                "kind": "skill",
+                "skillId": "40497970-c885-5c93-a4d9-132cb4d81361"
               }
             ],
             "name": "Repair Nanites",
@@ -547,41 +627,75 @@
         ]
       },
       "carriedStats": {
-        "stats": [
+        "statLinks": [
           {
-            "description": "The drone's armor and core integrity.",
-            "descriptors": [
-              {
-                "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
-                "id": "health_critical",
-                "threshold": 10
-              },
-              {
-                "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
-                "id": "health_injured",
-                "threshold": 40
-              },
-              {
-                "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
-                "id": "health_hurt",
-                "threshold": 70
-              },
-              {
-                "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
-                "id": "health_healthy",
-                "threshold": 100
+            "groupId": null,
+            "id": "bfe6cbb6-5256-5195-acc5-07224d4cba4b",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The drone's armor and core integrity."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
+                      "id": "health_critical",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
+                      "id": "health_injured",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
+                      "id": "health_hurt",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
+                      "id": "health_healthy",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                }
               }
-            ],
-            "id": "health",
-            "max": 100,
-            "min": 0,
-            "name": "Health",
-            "regen": 3,
-            "starting": 100,
-            "thresholdUnit": "percent",
-            "type": "number",
-            "value": 100
-          },
+            }
+          }
+        ],
+        "stats": [
           {
             "description": "The drone's battery. Firing, dashing and evading spend it.",
             "descriptors": [
@@ -610,6 +724,7 @@
             "max": 100,
             "min": 0,
             "name": "Power",
+            "order": 1,
             "regen": 6,
             "starting": 100,
             "thresholdUnit": "percent",
@@ -644,6 +759,7 @@
             "max": 100,
             "min": 0,
             "name": "Mobility",
+            "order": 2,
             "regen": 0,
             "scripts": [
               {
@@ -684,6 +800,7 @@
             "max": 100,
             "min": 0,
             "name": "Firepower",
+            "order": 3,
             "regen": 0,
             "scripts": [
               {
@@ -724,6 +841,7 @@
             "max": 100,
             "min": 0,
             "name": "Charge",
+            "order": 4,
             "regen": 4,
             "starting": 0,
             "type": "number",
@@ -791,6 +909,11 @@
                 "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:1",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:skill",
+                "kind": "skill",
+                "skillId": "06e556b9-4383-5e7b-acdc-fa9826bae92f"
               }
             ],
             "name": "Assault Frame",
@@ -856,6 +979,11 @@
                 "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:skill",
+                "kind": "skill",
+                "skillId": "08a3d1cd-646c-58f6-a849-eecc24b88f8e"
               }
             ],
             "name": "Ram Plate",
@@ -899,6 +1027,11 @@
                 "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:2",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:skill",
+                "kind": "skill",
+                "skillId": "fae0e689-3c7c-519b-a9b4-9add15fd86d6"
               }
             ],
             "name": "Scout Frame",
@@ -909,7 +1042,13 @@
             "aiDescription": "Recon Optics: the drone sees through darkness and smoke and picks out weak points.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "05724582-82f0-4a22-a518-db1707c36e4c",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "05724582-82f0-4a22-a518-db1707c36e4c:skill",
+                "kind": "skill",
+                "skillId": "e4da26e6-87e0-56af-ace6-3a0a2c957281"
+              }
+            ],
             "name": "Recon Optics",
             "order": 0,
             "playerDescription": "Sees in the dark and spots weak points. Raises Firepower a little.",
@@ -929,7 +1068,13 @@
             "aiDescription": "Evasion Thrusters: side thrusters let the drone dodge, hop gaps and climb short ledges.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "c16f2322-7259-41a3-913b-8943a4084cb3",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "c16f2322-7259-41a3-913b-8943a4084cb3:skill",
+                "kind": "skill",
+                "skillId": "0d3e00c0-4eee-5faa-a565-727a424542f6"
+              }
+            ],
             "name": "Evasion Thrusters",
             "order": 1,
             "playerDescription": "Short thruster bursts for dodges and jumps. Raises Mobility.",
@@ -999,6 +1144,11 @@
                 "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:2",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:skill",
+                "kind": "skill",
+                "skillId": "9db2a6a1-54f0-5951-a299-6088ff1d4f8b"
               }
             ],
             "name": "Siege Frame",
@@ -1044,6 +1194,11 @@
                 "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:0",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:skill",
+                "kind": "skill",
+                "skillId": "2d5ad6b6-9aa3-5b51-a1fe-6b7e9f278850"
               }
             ],
             "name": "Siege Cannon",
@@ -1072,6 +1227,11 @@
                 "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:skill",
+                "kind": "skill",
+                "skillId": "40497970-c885-5c93-a4d9-132cb4d81361"
               }
             ],
             "name": "Repair Nanites",
@@ -1092,41 +1252,75 @@
         ]
       },
       "portableStats": {
-        "stats": [
+        "statLinks": [
           {
-            "description": "The drone's armor and core integrity.",
-            "descriptors": [
-              {
-                "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
-                "id": "health_critical",
-                "threshold": 10
-              },
-              {
-                "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
-                "id": "health_injured",
-                "threshold": 40
-              },
-              {
-                "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
-                "id": "health_hurt",
-                "threshold": 70
-              },
-              {
-                "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
-                "id": "health_healthy",
-                "threshold": 100
+            "groupId": null,
+            "id": "bfe6cbb6-5256-5195-acc5-07224d4cba4b",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The drone's armor and core integrity."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Critical Failure: Core systems failing. Emergency power only, weapons offline, mobility severely limited. Immediate maintenance required.",
+                      "id": "health_critical",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Severe Damage: Multiple systems compromised. Mobility impaired, weapon systems unstable, armor integrity compromised.",
+                      "id": "health_injured",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Minor Damage: Surface dents and scratches present. Some systems running at reduced efficiency but core functions stable.",
+                      "id": "health_hurt",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Operational: All systems functioning at optimal capacity. Combat-ready and fully armed.",
+                      "id": "health_healthy",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                }
               }
-            ],
-            "id": "health",
-            "max": 100,
-            "min": 0,
-            "name": "Health",
-            "regen": 3,
-            "starting": 100,
-            "thresholdUnit": "percent",
-            "type": "number",
-            "value": 100
-          },
+            }
+          }
+        ],
+        "stats": [
           {
             "description": "The drone's battery. Firing, dashing and evading spend it.",
             "descriptors": [
@@ -1155,6 +1349,7 @@
             "max": 100,
             "min": 0,
             "name": "Power",
+            "order": 1,
             "regen": 6,
             "starting": 100,
             "thresholdUnit": "percent",
@@ -1189,6 +1384,7 @@
             "max": 100,
             "min": 0,
             "name": "Mobility",
+            "order": 2,
             "regen": 0,
             "scripts": [
               {
@@ -1229,6 +1425,7 @@
             "max": 100,
             "min": 0,
             "name": "Firepower",
+            "order": 3,
             "regen": 0,
             "scripts": [
               {
@@ -1269,6 +1466,7 @@
             "max": 100,
             "min": 0,
             "name": "Charge",
+            "order": 4,
             "regen": 4,
             "starting": 0,
             "type": "number",
@@ -1336,6 +1534,11 @@
                 "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:1",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:skill",
+                "kind": "skill",
+                "skillId": "06e556b9-4383-5e7b-acdc-fa9826bae92f"
               }
             ],
             "name": "Assault Frame",
@@ -1401,6 +1604,11 @@
                 "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:skill",
+                "kind": "skill",
+                "skillId": "08a3d1cd-646c-58f6-a849-eecc24b88f8e"
               }
             ],
             "name": "Ram Plate",
@@ -1444,6 +1652,11 @@
                 "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:2",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:skill",
+                "kind": "skill",
+                "skillId": "fae0e689-3c7c-519b-a9b4-9add15fd86d6"
               }
             ],
             "name": "Scout Frame",
@@ -1454,7 +1667,13 @@
             "aiDescription": "Recon Optics: the drone sees through darkness and smoke and picks out weak points.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "05724582-82f0-4a22-a518-db1707c36e4c",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "05724582-82f0-4a22-a518-db1707c36e4c:skill",
+                "kind": "skill",
+                "skillId": "e4da26e6-87e0-56af-ace6-3a0a2c957281"
+              }
+            ],
             "name": "Recon Optics",
             "order": 0,
             "playerDescription": "Sees in the dark and spots weak points. Raises Firepower a little.",
@@ -1474,7 +1693,13 @@
             "aiDescription": "Evasion Thrusters: side thrusters let the drone dodge, hop gaps and climb short ledges.",
             "groupId": "fc8cd760-c60e-4fcc-b925-ccb991aaff53",
             "id": "c16f2322-7259-41a3-913b-8943a4084cb3",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "id": "c16f2322-7259-41a3-913b-8943a4084cb3:skill",
+                "kind": "skill",
+                "skillId": "0d3e00c0-4eee-5faa-a565-727a424542f6"
+              }
+            ],
             "name": "Evasion Thrusters",
             "order": 1,
             "playerDescription": "Short thruster bursts for dodges and jumps. Raises Mobility.",
@@ -1544,6 +1769,11 @@
                 "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:2",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:skill",
+                "kind": "skill",
+                "skillId": "9db2a6a1-54f0-5951-a299-6088ff1d4f8b"
               }
             ],
             "name": "Siege Frame",
@@ -1589,6 +1819,11 @@
                 "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:0",
                 "kind": "stat",
                 "statId": "stamina"
+              },
+              {
+                "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:skill",
+                "kind": "skill",
+                "skillId": "2d5ad6b6-9aa3-5b51-a1fe-6b7e9f278850"
               }
             ],
             "name": "Siege Cannon",
@@ -1617,6 +1852,11 @@
                 "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:0",
                 "kind": "stat",
                 "statId": "health"
+              },
+              {
+                "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:skill",
+                "kind": "skill",
+                "skillId": "40497970-c885-5c93-a4d9-132cb4d81361"
               }
             ],
             "name": "Repair Nanites",
@@ -1636,6 +1876,1270 @@
           }
         ]
       }
+    },
+    "Blight Drake": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2f8ac181-1cf8-544d-ada5-37177cb700d7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 120
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 120
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2f8ac181-1cf8-544d-ada5-37177cb700d7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 120
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 120
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "2f8ac181-1cf8-544d-ada5-37177cb700d7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 120
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 120
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Blightspawn": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "aa39c153-58cf-5131-a79b-900129a60408",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "How much of the pack still hunts. Fire and bright light scatter it, and more come wherever the blight spreads."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Broken. The last few snarl and back away.",
+                      "id": "d66983d8_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Bodies lie in the brush, and the rest hesitate.",
+                      "id": "d66983d8_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Bloodied. A few are down, and the others circle wider.",
+                      "id": "d66983d8_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Too many eyes to count, and all of them hungry.",
+                      "id": "d66983d8_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 6
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "aa39c153-58cf-5131-a79b-900129a60408",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "How much of the pack still hunts. Fire and bright light scatter it, and more come wherever the blight spreads."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Broken. The last few snarl and back away.",
+                      "id": "d66983d8_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Bodies lie in the brush, and the rest hesitate.",
+                      "id": "d66983d8_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Bloodied. A few are down, and the others circle wider.",
+                      "id": "d66983d8_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Too many eyes to count, and all of them hungry.",
+                      "id": "d66983d8_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 6
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "aa39c153-58cf-5131-a79b-900129a60408",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "How much of the pack still hunts. Fire and bright light scatter it, and more come wherever the blight spreads."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Broken. The last few snarl and back away.",
+                      "id": "d66983d8_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Thinned. Bodies lie in the brush, and the rest hesitate.",
+                      "id": "d66983d8_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Bloodied. A few are down, and the others circle wider.",
+                      "id": "d66983d8_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "In force. Too many eyes to count, and all of them hungry.",
+                      "id": "d66983d8_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 60
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 6
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 60
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Glassback Burrower": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "647d3851-b79c-53ae-ac04-495cb98ddbb1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What the beast can still take. Its glass back turns blows, and its soft belly does not."
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "647d3851-b79c-53ae-ac04-495cb98ddbb1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What the beast can still take. Its glass back turns blows, and its soft belly does not."
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "647d3851-b79c-53ae-ac04-495cb98ddbb1",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What the beast can still take. Its glass back turns blows, and its soft belly does not."
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 50
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 50
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Herald Skarn": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a0fd1489-bf6c-5610-ad03-0f6923d1d958",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 130
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 130
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a0fd1489-bf6c-5610-ad03-0f6923d1d958",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 130
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 130
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "a0fd1489-bf6c-5610-ad03-0f6923d1d958",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "max": {
+                  "blueprint": 100,
+                  "value": 130
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 3
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 130
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Mossback Sentinel": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "760f691c-cb70-5dfe-a129-56b8bcb390e7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its ancient frame. Moss and stone hide old damage, and it repairs itself very slowly."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "6531d0b0_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "6531d0b0_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "6531d0b0_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "6531d0b0_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 200
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 1
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 200
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "760f691c-cb70-5dfe-a129-56b8bcb390e7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its ancient frame. Moss and stone hide old damage, and it repairs itself very slowly."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "6531d0b0_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "6531d0b0_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "6531d0b0_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "6531d0b0_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 200
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 1
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 200
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "760f691c-cb70-5dfe-a129-56b8bcb390e7",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its ancient frame. Moss and stone hide old damage, and it repairs itself very slowly."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "6531d0b0_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "6531d0b0_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "6531d0b0_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "6531d0b0_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 200
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 1
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 200
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Ser Halden": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "325229ea-8b7f-565d-ab6f-374b9707f1d2",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "325229ea-8b7f-565d-ab6f-374b9707f1d2",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "325229ea-8b7f-565d-ab6f-374b9707f1d2",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health"
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Tiamat": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "0e1061ca-c180-582e-a5ee-bc257a7d9b55",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What an ancient dragon can still take. Few living things have ever scratched him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Brought low. The old dragon cannot believe it, and he may bargain or flee.",
+                      "id": "e1146745_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Silver scales litter the ground, and his pride is gone.",
+                      "id": "e1146745_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scratched. He is truly angry for the first time in centuries.",
+                      "id": "e1146745_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Untouched. He looks bored.",
+                      "id": "e1146745_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 300
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 300
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "0e1061ca-c180-582e-a5ee-bc257a7d9b55",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What an ancient dragon can still take. Few living things have ever scratched him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Brought low. The old dragon cannot believe it, and he may bargain or flee.",
+                      "id": "e1146745_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Silver scales litter the ground, and his pride is gone.",
+                      "id": "e1146745_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scratched. He is truly angry for the first time in centuries.",
+                      "id": "e1146745_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Untouched. He looks bored.",
+                      "id": "e1146745_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 300
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 300
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "0e1061ca-c180-582e-a5ee-bc257a7d9b55",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "What an ancient dragon can still take. Few living things have ever scratched him."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Brought low. The old dragon cannot believe it, and he may bargain or flee.",
+                      "id": "e1146745_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Silver scales litter the ground, and his pride is gone.",
+                      "id": "e1146745_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Scratched. He is truly angry for the first time in centuries.",
+                      "id": "e1146745_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Untouched. He looks bored.",
+                      "id": "e1146745_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 300
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 5
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 300
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
+    },
+    "Vault Warden": {
+      "boundStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "c7a65b6e-00fc-5780-aa15-7fb744999214",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its frame. Nobody is left to repair a Warden, so its damage stays."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "bdd4480d_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "bdd4480d_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "bdd4480d_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "bdd4480d_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 90
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 0
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 90
+                }
+              }
+            }
+          }
+        ]
+      },
+      "boundTraits": {},
+      "carriedStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "c7a65b6e-00fc-5780-aa15-7fb744999214",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its frame. Nobody is left to repair a Warden, so its damage stays."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "bdd4480d_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "bdd4480d_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "bdd4480d_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "bdd4480d_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 90
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 0
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 90
+                }
+              }
+            }
+          }
+        ]
+      },
+      "carriedTraits": {},
+      "portableStats": {
+        "statLinks": [
+          {
+            "groupId": null,
+            "id": "c7a65b6e-00fc-5780-aa15-7fb744999214",
+            "kind": "stat",
+            "order": 0,
+            "originalId": "health",
+            "originalName": "Health",
+            "overrides": {
+              "health": {
+                "description": {
+                  "blueprint": "How much more this fighter can take. Shots, blades and breath wear it down, and rest restores it.",
+                  "value": "The state of its frame. Nobody is left to repair a Warden, so its damage stays."
+                },
+                "descriptors": {
+                  "blueprint": [
+                    {
+                      "description": "Falling. One more solid hit ends the fight.",
+                      "id": "fighter_health_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly wounded. Slower with every exchange, and looking for a way out.",
+                      "id": "fighter_health_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Hurt. Bleeding and angry, but still dangerous.",
+                      "id": "fighter_health_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Fresh. Unhurt and ready to fight.",
+                      "id": "fighter_health_3",
+                      "threshold": 100
+                    }
+                  ],
+                  "value": [
+                    {
+                      "description": "Failing. Sparks pour from the frame, and the optic flickers.",
+                      "id": "bdd4480d_0",
+                      "threshold": 10
+                    },
+                    {
+                      "description": "Badly damaged. Limbs drag, and plating hangs loose.",
+                      "id": "bdd4480d_1",
+                      "threshold": 40
+                    },
+                    {
+                      "description": "Damaged. Dents and scorched plating, but every part still moves.",
+                      "id": "bdd4480d_2",
+                      "threshold": 70
+                    },
+                    {
+                      "description": "Intact. Every part answers.",
+                      "id": "bdd4480d_3",
+                      "threshold": 100
+                    }
+                  ]
+                },
+                "max": {
+                  "blueprint": 100,
+                  "value": 90
+                },
+                "regen": {
+                  "blueprint": 2,
+                  "value": 0
+                },
+                "value": {
+                  "blueprint": 100,
+                  "value": 90
+                }
+              }
+            }
+          }
+        ]
+      },
+      "portableTraits": {}
     }
   },
   "emberwatch": {
