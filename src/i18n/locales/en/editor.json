@@ -3545,6 +3545,13 @@
         "summary_other": "{{count, number}} default traits start unselected because their requirements aren’t met",
         "message": "{{subject}} is a default but starts unselected, because no starting default or persona choice meets {{requirements}}"
       },
+      "entityGateMissingTarget": {
+        "summary_one": "{{count, number}} entity requirement names something this world no longer has",
+        "summary_other": "{{count, number}} entity requirements name something this world no longer has",
+        "enabled": "“{{name}}”, Enabled",
+        "routine": "“{{name}}”, Routine “{{routine}}”",
+        "stat": "“{{name}}”, stat “{{stat}}”"
+      },
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} image rules name something their owner doesn’t have",
         "summary_other": "{{count, number}} image rules name something their owner doesn’t have",

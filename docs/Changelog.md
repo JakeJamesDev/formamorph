@@ -78,6 +78,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The Test Bench now starts with the same traits, stats and entities as a new game.** Starting items, Default Time and Default Weather count. Editor previews follow too, and code hover cards list the entities that start at a place.
     - **The Test Bench's Opening tab grays out a Starting Location no new game can use and says why.** Off and locked starts look the same, with the Condition each one needs. The start count leaves them out.
     - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
+    - **World Doctor now reports missing items, World Options and other targets in an entity's Enabled, Routine and stat requirements.** Before, it checked only the requirements of traits and images. Each issue names the entity and the Routine or stat.
   - **Personas:**
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.

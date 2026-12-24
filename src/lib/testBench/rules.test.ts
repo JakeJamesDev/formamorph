@@ -3010,6 +3010,52 @@ describe('trait gate rules', () => {
     });
   });
 
+  describe('a missing target in an entity gate outside its traits', () => {
+    const rule = 'entity-gate-missing-target';
+    const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
+    const inGate: Record<string, (rows: TraitRequirementRow[]) => Partial<Entity>> = {
+      '“Ash”, Enabled': (rows) => ({ enabledWhen: rows }),
+      '“Ash”, Routine “Night”': (rows) => ({ routines: [{ id: 'r', name: 'Night', requires: rows, starts: [] }] }),
+      '“Ash”, stat “Calm”': (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }),
+    };
+    const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
+    const hasLamp = (over: Partial<Extract<TraitRequirement, { kind: 'item' }>> = {}): TraitRequirement =>
+      ({ kind: 'item', id: 'lamp', status: 'owned', ...over });
+    const holding = (over: Partial<Entity>, world: Partial<RuleWorld> = {}) =>
+      gates([], { items: [lamp], entities: [resident, { ...resident, id: 'ash', name: 'Ash', ...over }], ...world });
+
+    describe.each(Object.keys(inGate))('%s', (subject) => {
+      const all = (...reqs: TraitRequirement[]) => inGate[subject]([{ all: reqs }]);
+
+      it('fires for a blank item and a blank World Option', () => {
+        const found = only(holding(all(hasLamp({ id: '', name: 'Lantern' }))), rule);
+        expect(found.map((f) => [f.severity, f.message])).toEqual([['error', `${subject} requires “Ash owns Lantern”, which this world no longer has`]]);
+        expect(ids(found)).toEqual([['ash']]);
+        expect(only(holding(all({ kind: 'option', id: '', name: 'Style', valueId: '', valueName: 'Grim' })), rule)).toHaveLength(1);
+      });
+
+      it('stays silent while the target exists', () => {
+        expect(only(holding(all(hasLamp())), rule)).toEqual([]);
+      });
+
+      it('names the row that can no longer hold, and reports only the lost Condition', () => {
+        const found = only(holding(all(hasLamp(), hasLamp({ id: '', name: 'Lantern' }))), rule);
+        expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/“Ash owns Lantern”, which this world no longer has, so “.*Lamp and .*Lantern” never holds$/)]);
+      });
+    });
+
+    it('reports a stat its owner lacks, and leaves one switched off to the stats rules', () => {
+      const w = (own: Stat[]) => holding(
+        { stats: own, enabledWhen: [{ all: [{ kind: 'stat', id: 'rage', name: 'Rage', operator: '>=', value: 1, unit: 'raw' }] }] },
+        { stats: [] },
+      );
+      expect(only(w([]), rule).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
+      // OFF names no Opening, so the stat's own gate reports; the Enabled gate that reads the stat does not.
+      expect(only(w([stat({ id: 'rage', name: 'Rage', ...OFF })]), rule).map((f) => f.message))
+        .toEqual([expect.stringContaining('“Ash”, stat “Rage” requires')]);
+    });
+  });
+
   describe('image Visibility rules', () => {
     const rage = stat({ id: 'rage', name: 'Rage', min: 0, max: 100, starting: 50 });
     const atLeast = (id: string, value: number, over: Partial<StatRequirement> = {}): StatRequirement =>
@@ -5548,6 +5594,7 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'trait-gate-reads-own-stat': 'simple',
   'requirement-percent-zero-span': 'simple',
   // The same rows editor as a trait gate, mounted on the gallery thumbnail.
+  'entity-gate-missing-target': 'simple',
   'image-rule-missing-target': 'simple',
   'entity-images-all-hideable': 'simple',
   'image-rule-percent-zero-span': 'simple',
