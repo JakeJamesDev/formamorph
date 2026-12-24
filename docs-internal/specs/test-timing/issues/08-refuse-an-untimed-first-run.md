@@ -23,4 +23,5 @@ The exact wording for the global instructions goes to the user before it is appl
 - [ ] A test file that exists on the main branch passes, and so does any file in a repo that has not joined.
 - [ ] A command that names two files, one of them new, is refused for the new one only.
 - [ ] Another session's new file in a shared checkout never blocks a command that does not name it.
+- [ ] The command's help names the unit of an amount for each kind. A server test's amount counts tens of requests, so an amount of 20 for a test with 20 requests is ten times too loose.
 - [ ] The test bar describes the four steps in a few lines, and its text on level budgets points to the command.

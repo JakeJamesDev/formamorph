@@ -23,6 +23,8 @@ This ticket owns one more field of the gate note, which ticket 10 reads: the fil
 - [ ] A drift that passes the 5-run check is named.
 - [ ] When many files are over in one run, one line gives the count and says that the cause is shared.
 - [ ] The gate note lists the files that hold new tests, inside its size limit.
+- [ ] A warning line cut for length never ends in half an emoji.
 - [ ] Two runs that end at the same moment both keep their results.
+- [ ] A history that a run cannot read is never replaced by an empty one. On 2026-12-23 the history fell from 42,833 tests to 30,481, with no dependency install that day.
 - [ ] With no history and no `~/.claude` folder, the suite runs as it does today.
 - [ ] A changelog fragment is written.
