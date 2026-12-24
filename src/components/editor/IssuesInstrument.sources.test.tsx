@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IssuesInstrument } from './IssuesInstrument';
 import { checkMissingSources } from '@/lib/testBench/missingSources';
-import { groupFindings, RULES } from '@/lib/testBench/rules';
+import { groupFindings, RULES, runRules, type RuleWorld } from '@/lib/testBench/rules';
 import { linkedSourceCopies, missingSources, type SourceCheckResults, type SourceCheckWorld } from '@/lib/sourceChecks';
 import type { IssuesProps, SourceCheckProps } from '@/lib/testBench/benchProps';
 import type { Dictionary, Entity } from '@/types';
@@ -20,7 +20,10 @@ const world: SourceCheckWorld = {
 };
 
 /** The instrument as the Bench hands it over, from the real finding builder rather than hand-built rows. */
-const renderIssues = (results: SourceCheckResults, required: string[] = [], over: Partial<SourceCheckProps> = {}) => {
+const renderIssues = (
+  results: SourceCheckResults, required: string[] = [], over: Partial<SourceCheckProps> = {},
+  groups?: IssuesProps['groups'],
+) => {
   const copies = linkedSourceCopies(world, required);
   const sources: SourceCheckProps = {
     sourceCount: copies.length,
@@ -31,7 +34,7 @@ const renderIssues = (results: SourceCheckResults, required: string[] = [], over
     ...over,
   };
   const issues: IssuesProps = {
-    groups: groupFindings(checkMissingSources(copies, results)),
+    groups: groups ?? groupFindings(checkMissingSources(copies, results)),
     dismissedGroups: [],
     ruleCount: RULES.length,
     newCount: 0,
@@ -158,5 +161,21 @@ describe('Issues instrument: missing sources', () => {
     const checking = screen.getAllByRole('button', { name: /Checking/ });
     expect(checking).toHaveLength(2);
     for (const button of checking) expect(button).toBeDisabled();
+  });
+});
+
+describe('Issues instrument: a withheld Fix', () => {
+  it('shows why under the headline, and offers no Fix', () => {
+    // Only the fields the two placeholder rules read.
+    const scripted = {
+      worldOverview: { name: 'Fen', description: '', systemPrompt: 'Narrate.' },
+      stats: [], locations: [], entities: [], traits: [], statUpdates: [], dictionaries: [],
+      placeholders: [{ id: 'hue', name: 'Hue', values: [] }],
+      scripts: [{ id: 's', timing: 'after', code: 'return placeholders[pick];' }],
+    } as unknown as RuleWorld;
+    const groups = groupFindings(runRules(scripted).filter((f) => f.ruleId === 'placeholder-unused'));
+    renderIssues({}, [], {}, groups);
+    expect(screen.getByText(/^Fix is off because .+ can read any placeholder$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Fix/ })).not.toBeInTheDocument();
   });
 });

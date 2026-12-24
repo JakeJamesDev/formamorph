@@ -6,7 +6,7 @@ import { placeholderOwners } from '@/lib/placeholderHomes';
 import { entityStatRows } from '@/lib/statLinks';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { entityRootTraitTree } from '@/lib/traitTree';
-import { effectScriptEntries, itemScriptEntries, skillScriptEntries, toolScriptEntries, worldScriptEntries, type ScriptEntry } from '@/lib/worldScripts';
+import { allScriptEntries, type ScriptEntry } from '@/lib/worldScripts';
 import { WORLD_EDITOR_TABS, type WorldEditorTabId } from '@/views/worldEditorTabs';
 import type { Entity } from '@/types';
 import type { WorldItemKind } from './helpWorldSource';
@@ -75,7 +75,7 @@ function scriptNames({ world, page }: TabSource): string[] {
     effects: world.effects ?? [], effectGroups: world.effectGroups ?? [], skills: world.skills ?? [], skillGroups: world.skillGroups ?? [],
     worldTools: world.tools ?? [],
   };
-  const entries: ScriptEntry[] = [...worldScriptEntries(tree), ...itemScriptEntries(tree), ...effectScriptEntries(tree), ...skillScriptEntries(tree), ...toolScriptEntries(tree)];
+  const entries: ScriptEntry[] = allScriptEntries(tree);
   return entries.map(({ home, label, ownerName }) => {
     // A world script and a Tool have no owner apart from their own name.
     const owner = home.kind === 'world' || home.kind === 'tool' ? undefined : ownerName;

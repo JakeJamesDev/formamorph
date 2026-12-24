@@ -329,6 +329,7 @@ src/lib/placeholderBlueprints.ts
 src/lib/placeholderGroups.ts
 src/lib/placeholderHomes.ts
 src/lib/placeholderPins.ts
+src/lib/placeholderScriptUses.ts
 src/lib/placeholderTree.ts
 src/lib/placeholders.ts
 src/lib/placementLetters.ts

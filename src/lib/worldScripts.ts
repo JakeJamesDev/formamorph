@@ -260,6 +260,12 @@ export function toolScriptEntries(world: Pick<ScriptTreeWorld, 'worldTools'>): S
   });
 }
 
+/** Every script box the editor can list: world, stat, trait, item, Effect, Skill and World Tool. */
+export const allScriptEntries = (world: ScriptTreeWorld): ScriptEntry[] => [
+  ...worldScriptEntries(world), ...itemScriptEntries(world), ...effectScriptEntries(world),
+  ...skillScriptEntries(world), ...toolScriptEntries(world),
+];
+
 /** One item's scripts at one item timing. */
 export interface ItemScriptGroup {
   itemId: string;

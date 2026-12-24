@@ -3335,7 +3335,12 @@
         "summary_few": "{{count, number}} подстановки заданы, но нигде не используются",
         "summary_many": "{{count, number}} подстановок заданы, но нигде не используются",
         "summary_other": "{{count, number}} подстановки заданы, но нигде не используются",
-        "message": "«{{name}}» задана, но нигде не используется"
+        "message": "«{{name}}» задана, но нигде не используется",
+        "fixOff": "Исправление отключено: любую подстановку можно прочитать из: {{scripts}}",
+        "namesAndMore_one": "{{names}} и ещё {{count, number}}",
+        "namesAndMore_few": "{{names}} и ещё {{count, number}}",
+        "namesAndMore_many": "{{names}} и ещё {{count, number}}",
+        "namesAndMore_other": "{{names}} и ещё {{count, number}}"
       },
       "placeholderPinnedUnused": {
         "summary_one": "{{count, number}} подстановка закреплена чертами, но не размещена ни в одном тексте",

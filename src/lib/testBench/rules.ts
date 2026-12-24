@@ -39,12 +39,15 @@ import {
 } from '@/lib/statDescriptorGeometry';
 import { statCodeName } from '@/lib/statCodeNames';
 import { filledCodeBoxes, noBoxes, TIMING_LABEL } from '@/lib/statCodeTiming';
-import { filledScripts, scriptLabel } from '@/lib/scripts';
+import { filledScripts, hasCode, scriptLabel } from '@/lib/scripts';
+import { scriptPlaceholderUses } from '@/lib/placeholderScriptUses';
 import { scanStatLookups, scanStatWrites } from '@/lib/statCodeWriteScan';
 import {
   routeTargets, statCodeOwners, traitCodeBoxes, type CodeOwner, type CodeOwners, type TraitRun,
 } from '@/lib/statCodeTargets';
-import { rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptTreeWorld } from '@/lib/worldScripts';
+import {
+  allScriptEntries, rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptEntry, type ScriptTreeWorld,
+} from '@/lib/worldScripts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { entityImages, galleryLinks } from '@/lib/entityImages';
 import { galleryView, locationLinks, mapEmbeddedGallery, mapMediaImages } from '@/lib/mediaGallery';
@@ -125,6 +128,8 @@ export interface Finding {
   /** The problem in one line, naming this instance's items. */
   message: string;
   items: FindingItem[];
+  /** Why this world's findings carry no Fix, where their rule has one. */
+  fixOff?: string;
   /** On a {@link BENCH_CHECK_FAILED} finding: the rule that gave no findings. */
   failedRuleId?: string;
   failureKind?: CheckFailureKind;
@@ -234,12 +239,13 @@ const withSlice = <K extends keyof RuleWorld>(world: RuleWorld, key: K, value: R
   value === world[key] || (world[key] === undefined && Array.isArray(value) && value.length === 0)
     ? world : { ...world, [key]: value };
 
-/** `world` carrying the three placeholder-bearing slices, each through `withSlice`. */
+/** `world` carrying the four placeholder-bearing slices, each through `withSlice`. */
 const withPlaceholderSlices = (world: RuleWorld, next: PlaceholderSlices): RuleWorld =>
-  withSlice(withSlice(withSlice(world, 'placeholders', next.placeholders), 'entities', next.entities), 'dictionaries', next.dictionaries);
+  withSlice(withSlice(withSlice(withSlice(world, 'placeholders', next.placeholders), 'entities', next.entities),
+    'items', next.items), 'dictionaries', next.dictionaries);
 
 /** The world with `fn` applied to every placeholder, whichever list holds it — the world's own, an
- *  entity's or a book's — so a fix repairs exactly what its check reported. */
+ *  entity's, an item's or a book's — so a fix repairs exactly what its check reported. */
 const withMappedPlaceholders = (world: RuleWorld, fn: (ph: Placeholder) => Placeholder): RuleWorld =>
   withPlaceholderSlices(world, mapAllPlaceholders(world, fn));
 
@@ -249,6 +255,65 @@ const withoutDeadPlaceholders = (world: RuleWorld, ids: ReadonlySet<string>): Ru
 
 /** "a, b, and c" — how a finding names the handful of items it covers. */
 const listNames = (names: string[]): string => formatList(names, 'conjunction');
+
+/** What the scripts of one world read from the placeholder maps. */
+interface ScriptUses {
+  names: ReadonlySet<string>;
+  /** The scripts that can read any placeholder, in editor order. */
+  open: CountedScript[];
+}
+
+type CountedScript = Pick<ScriptEntry, 'script' | 'ownerName' | 'entity'> & { home?: ScriptEntry['home'] };
+
+/** Scripts stored on a Link that no listed entry carries, because the Link's original is gone. They cannot
+ *  run, so only the delete Fix reads them: the stored work returns with the original. */
+const strandedLinkScripts = (world: RuleWorld, listed: ReadonlySet<Script>): CountedScript[] =>
+  (world.entities ?? []).flatMap((entity) => [...entity.statLinks ?? [], ...entity.traitLinks ?? []]
+    .flatMap((link) => Object.values<{ scripts?: { value: Script[] } }>(link.overrides ?? {}))
+    .flatMap((override) => override.scripts?.value ?? [])
+    .filter((script) => !listed.has(script))
+    .map((script) => ({ script, ownerName: entity.name, entity: null })));
+
+const scriptUsesByWorld = new WeakMap<RuleWorld, ScriptUses>();
+
+/** Every script box in the world, whatever gates or switches off what holds it. */
+const scriptUsesOf = (world: RuleWorld): ScriptUses => {
+  const hit = scriptUsesByWorld.get(world);
+  if (hit) return hit;
+  const tree: ScriptTreeWorld = {
+    ...scriptTreeWorldOf(world), items: world.items, itemGroups: world.itemGroups, effects: world.effects,
+    effectGroups: world.effectGroups, skills: world.skills, skillGroups: world.skillGroups, worldTools: world.tools,
+  };
+  const names = new Set<string>();
+  const listed = allScriptEntries(tree);
+  const stranded = strandedLinkScripts(world, new Set(listed.map(({ script }) => script)));
+  const open = [...listed, ...stranded].filter(({ script }) => {
+    if (!hasCode(script)) return false;
+    const uses = scriptPlaceholderUses(script.code);
+    for (const name of uses.names) names.add(name);
+    return uses.open;
+  });
+  const uses = { names, open };
+  scriptUsesByWorld.set(world, uses);
+  return uses;
+};
+
+/** The line that says which scripts turn the delete Fix off, or undefined while it is on. */
+const scriptFixOff = (world: RuleWorld): string | undefined => {
+  const refs = scriptUsesOf(world).open.map(({ home, script, ownerName, entity }) => {
+    if (home?.kind === 'world') return scriptRef(script, null);
+    // A Tool's script carries the Tool's name, which the home already says.
+    const named = home?.kind === 'tool' ? { timing: script.timing } : script;
+    return scriptRef(named, labelOf(ownerName, world), entity ? labelOf(entity.name, world) : undefined);
+  });
+  if (!refs.length) return undefined;
+  const shown = refs.slice(0, 3);
+  const rest = refs.length - shown.length;
+  const scripts = rest > 0
+    ? i18n.t(($) => $.editor.bench.rules.placeholderUnused.namesAndMore, { names: formatList(shown, 'unit'), count: rest })
+    : listNames(shown);
+  return i18n.t(($) => $.editor.bench.rules.placeholderUnused.fixOff, { scripts });
+};
 
 /** The world's placement letters, walked once per world object: a pass names dozens of items, and every
  *  one reads its chips through this. */
@@ -1008,6 +1073,8 @@ const allChipTexts = (world: RuleWorld): Array<string | undefined> => [
 const unplacedPlaceholders = (world: RuleWorld): Array<{ placeholder: Placeholder; pinnedBy: Trait[] }> => {
   const placed = chipIds(allChipTexts(world));
   const all = allPlaceholders(world);
+  const { names } = scriptUsesOf(world);
+  for (const p of all) if (names.has(p.name)) placed.add(p.id);
   for (const p of all) if (p.blueprintId && placed.has(p.id)) placed.add(p.blueprintId);
   return all
     .filter((p) => !p.blueprintId && !placed.has(p.id))
@@ -1024,13 +1091,18 @@ const placeholderUnused: Rule = {
   section: 'placeholders',
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderUnused.summary, { count }),
-  check: (world) => unplacedPlaceholders(world)
-    .filter(({ pinnedBy }) => pinnedBy.length === 0)
-    .map(({ placeholder }) => {
-      const item = placeholderItem(placeholder.id, world);
-      return finding(placeholderUnused, i18n.t(($) => $.editor.bench.rules.placeholderUnused.message, { name: item.name }), [item]);
-    }),
+  check: (world) => {
+    const fixOff = scriptFixOff(world);
+    return unplacedPlaceholders(world)
+      .filter(({ pinnedBy }) => pinnedBy.length === 0)
+      .map(({ placeholder }) => {
+        const item = placeholderItem(placeholder.id, world);
+        const found = finding(placeholderUnused, i18n.t(($) => $.editor.bench.rules.placeholderUnused.message, { name: item.name }), [item]);
+        return fixOff ? { ...found, fixOff } : found;
+      });
+  },
   fix: (world) => {
+    if (scriptUsesOf(world).open.length) return world;
     const dead = new Set(unplacedPlaceholders(world)
       .filter(({ pinnedBy }) => pinnedBy.length === 0)
       .map(({ placeholder }) => placeholder.id));
@@ -4707,6 +4779,8 @@ export interface FindingGroup {
   headline: string;
   /** Whether the rule behind the row carries a repair — what puts the Fix button on it, pure or async. */
   fixable: boolean;
+  /** Why this world's row has no Fix, shown under the headline. */
+  fixOff?: string;
   /** How many of the row's findings the author has not been shown yet. Zero when newness isn't being tracked. */
   newCount: number;
   /** Every item the group's findings name, each once, in first-seen order. */
@@ -4744,7 +4818,8 @@ export function groupFindings<F extends Finding>(findings: F[], isNew?: (finding
       headline: ruleFindings.length === 1 || !rule
         ? ruleFindings[0].message
         : rule.summary(ruleFindings.length),
-      fixable: isRuleFixable(ruleId),
+      fixable: isRuleFixable(ruleId) && !ruleFindings[0].fixOff,
+      fixOff: ruleFindings[0].fixOff,
       newCount: isNew ? ruleFindings.filter(isNew).length : 0,
       items,
       findings: ruleFindings,

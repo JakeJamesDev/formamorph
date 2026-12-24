@@ -115,6 +115,7 @@ The **Issues** tab is the World Doctor. It checks your world's structure: broken
 - In **Advanced** mode, a Weather Mask whose shape differs from the picture that links it is a warning. It names the location, the image and the mask, and opens the location. The mask would stretch over the picture. A small difference is fine.
 - Each finding is one row with the items it names. A **New** tag marks a row you haven't seen.
 - **Fix** repairs a row when the fix is safe. **Fix All** repairs every item in the row.
+- A placeholder that a script reads by name, such as `placeholders.Hue`, counts as used. Some scripts can read any placeholder, for example `placeholders[key]` or a script with a syntax error. Then an unused placeholder row has no **Fix**, and it names those scripts.
 - **Dismiss** hides a row. It is an eye icon button on the row, and its tooltip reads "Dismiss". A row about a missing source can't be dismissed.
 - To bring a row back, open **dismissed** at the bottom, then select **Restore** on the row. **Restore** is an icon button with that tooltip.
 - **Mark All Seen** clears the **New** tags. Closing the bench also marks the list seen. A row whose text changes shows as **New** again.

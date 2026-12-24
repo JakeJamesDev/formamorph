@@ -1048,9 +1048,17 @@
       "state": "draft",
       "hash": "7758ae6853940207"
     },
+    "bench.rules.placeholderUnused.fixOff": {
+      "state": "draft",
+      "hash": "fdddbac1f8ec0b68"
+    },
     "bench.rules.placeholderUnused.message": {
       "state": "draft",
       "hash": "6b04765674196118"
+    },
+    "bench.rules.placeholderUnused.namesAndMore": {
+      "state": "draft",
+      "hash": "1c939579c8aaf754"
     },
     "bench.rules.placeholderUnused.summary": {
       "state": "draft",
