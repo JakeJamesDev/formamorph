@@ -1,6 +1,7 @@
 # Spec: Setup and Offers
 
-Status: ready-for-agent
+Status: done
+Status note: closed 2026-12-24. Tickets 01 to 10, last landing `ddf867f0b`; fixes after it `40e80accb`, `b2fe1abba` and `afecd0123`. Review: spec text corrected, and the one blocking gap (an open like prompt outlived a loaded save) fixed in `afecd0123`. 1 gap deferred to the backlog. Closed red: `src/lib/testBench/zzProbe.test.ts`, another session's temporary file that disappeared during the run.
 Spec session: setup-and-offers — spec
 
 One spec owns what a new player meets from launch to about turn 15: the setup steps, the in-game offer cards, and every download that starts by itself. A new player picks an AI, starts Emberwatch, and hears about the Semantic Model before it matters. An existing player hears about the Semantic Model once, on the main menu.
@@ -124,6 +125,7 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D55.** (ticket 10 question) The policy has two copies: the public page in this repo, which ticket 10 changes, and the server's file, which the app shows. The spec session changes the server's file with the same words after the user approves them. It is published without a new accept before the release. The list of how long we keep things names the totals, which stay with no end date.
 - **D56.** (fix before the close) The shell decides at the end of a download whether the model loads. It loads only while something uses the Built-In Engine, and only if the player loaded no other model by hand during the download.
 - **D57.** (fix before the close) The AI setup window keeps the height of its download steps when the model is ready, so no button moves by itself.
+- **D58.** (close review) Loading a save takes an open like prompt down when the save is of another world, or has fewer turns than the prompt needs (D23). A regenerate keeps it.
 
 ## User Stories
 
@@ -209,11 +211,11 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 
 Step 2 offers no choice when the model is ready. It says so and Continue is on. The step does not advance by itself, because the player could be about to press a button.
 
-**Shared AI step.** The model choice, progress, retry and Demo AI choice become one component with one download state outside any window. Setup and the AI setup window during play both use it. The window keeps its other branches: an endpoint that does not answer, an unknown model, a blocked embed, and an engine that is down. The progress and ready notifications move with the state, so closing either window hands over the same way.
+**Shared AI step.** The model choice, progress, retry and Demo AI choice read one download state outside any window. Setup and the AI setup window during play share that state and the two choice rows (D34); each window has its own layout. The window keeps its other branches: an endpoint that does not answer, an unknown model, a blocked embed, and an engine that is down. The progress and ready notifications move with the state, so closing either window hands over the same way.
 
-**Return to the player's own model.** A small device record says that the Demo AI is temporary. A watcher near the app root reads it with the engine's state and the turn's state. When the engine is ready and no turn runs, it selects the Built-In Engine, clears the record and shows one notification. An unfinished download that the app's exit cut continues at the next launch while the record exists, unless the player paused it.
+**Return to the player's own model.** A small device record says that the Demo AI is temporary. A watcher near the app root reads it with the engine's state and the turn's state. When the engine is ready and no turn, background pass or scene image runs (D39), it selects the Built-In Engine, clears the record and shows one notification. At the next launch, a download that the app's exit cut or that failed is tried once while the record exists, unless the player paused it (D36).
 
-**Semantic Model choice.** One module turns the model on and off as a whole. It goes through the existing downloads module, so the Downloads list, the progress circle and Settings show the same state. It keeps the values that Off changed for as long as its window is open. Setup and the notice both use it.
+**Semantic Model choice.** One module turns the model on and off as a whole. It goes through the existing downloads module, so the Downloads list, the progress circle and Settings show the same state. Setup and the notice both use it. In setup, it keeps the values that Off changed for as long as the window is open. The notice has no On (D47).
 
 **Automatic retry.** The app tries again when all of these hold: an active setting uses the model, the files are not on the device, no load runs, and setup or the notice has told the player. The triggers are the browser's "online" event and a story that opens. A failed try waits for the next trigger. It never loops on a timer.
 

@@ -1,6 +1,6 @@
 # 05: Play on the Demo AI While Your Model Downloads
 
-Status: ready-for-human
+Status: done
 Blocked by: 04
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high
@@ -35,8 +35,8 @@ Two reviewer agents ran (standards, spec). They found no switch inside a turn. F
 
 **Known limits**
 
-- When the model becomes ready while the window is open, the window gets shorter and its buttons move up.
-- Older than this ticket: a download that finishes after the player picked another AI, or loaded another model by hand, still stops the engine and loads.
+- When the model becomes ready while the window is open, the window gets shorter and its buttons move up. Fixed after landing (D57, `40e80accb`).
+- Older than this ticket: a download that finishes after the player picked another AI, or loaded another model by hand, still stops the engine and loads. Fixed after landing (D56, `40e80accb`).
 - A window reload while the download still runs shows a "download stopped" notification until the next progress event.
 
 **For you**

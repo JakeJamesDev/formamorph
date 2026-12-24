@@ -1,6 +1,6 @@
 # 06: Desktop Setup Becomes Three Steps
 
-Status: ready-for-human
+Status: done
 Blocked by: 02, 05
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium
@@ -51,7 +51,7 @@ Two reviewer agents ran (standards, spec). Fixed after the review:
 
 - The whole-app test for Later takes about 2.2 s, over the 1.2 s component budget. It waits out the real click guard twice.
 
-- Older than this ticket: a download that finishes after the player picked another AI still loads its model and uses VRAM.
+- Older than this ticket: a download that finishes after the player picked another AI still loads its model and uses VRAM. Fixed after landing (D56, `40e80accb`).
 - After a window reload during a download, a change of model can fail with a "busy" error. Retry should recover it. This comes from reading the code.
 - Older than this ticket: after the Levels scene closes, focus is on the page body. The next Tab goes to See Levels.
 

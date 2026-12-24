@@ -1,6 +1,6 @@
 # 09: Server Counts the Setup Steps
 
-Status: ready-for-human
+Status: done
 Base: bda54f4
 Blocked by: None (can start immediately)
 Repo: FormamorphServer

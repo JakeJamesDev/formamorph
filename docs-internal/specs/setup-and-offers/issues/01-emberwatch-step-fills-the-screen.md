@@ -1,6 +1,6 @@
 # 01: Emberwatch Step Fills the Screen
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium

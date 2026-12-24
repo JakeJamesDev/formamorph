@@ -1,6 +1,6 @@
 # 02: Setup Tells the Player About the Semantic Model
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium

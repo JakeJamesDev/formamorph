@@ -99,5 +99,6 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-24 · setup-and-offers · D48 · When setup or the notice started the Semantic Model download, turning off the last setting that uses the model does not stop it, and Formaquestion's Semantic Search can then turn on by itself. Read from the source, not run.
 - 2026-12-23 · setup-gates · Q9, D11 · A player who selects Start Game before a picked library persona has loaded starts without that persona's default traits, and the start can be one that the persona closes. Read from the source, not run.
 - 2026-12-23 · setup-gates · Implementation, Enter World · Enter World still lists the start facts for its placeholder pins by hand (`draftPins` in `src/views/EnterWorldFlow.tsx`); `setupTraitWorld` could supply them. Nothing is wrong today.
