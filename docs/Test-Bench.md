@@ -32,11 +32,11 @@ To test scan depth, open **History** and paste earlier messages, oldest first, w
 <!-- route: worldEditorBench.opening#placeholder-rolls -->
 
 1. Open the Test Bench, then select the **Opening** tab.
-2. In **Testing as**, pick the trait to test, such as a class. If the world has personas, pick one in **Persona**.
+2. In **Testing as**, pick the persona to test.
 3. Read the **Opening Pool**. Select an opening to see what it sends on turn one.
 4. Select **Reroll** to draw new Wildcard values.
 
-If a new game can start in more than one place, pick one in the **Starting Location** list. With no location marked as a start, every location is in the list.
+If the world has more than one start, pick one in the **Starting Location** list. With no location marked as a start, the list has your persona's own starts, or every location if it has none.
 
 ## How to Test a Skill
 <!-- keywords: try a spell, check an ability, skill cost, cooldown, hit chance, why can't it be used, who can use it, simulate a use, drain, heal -->
@@ -165,6 +165,7 @@ The bench places entities as a new game does, at your world's **Default Time** (
 
 The **Opening** tab shows turn one of a new game for your **Testing as** pick.
 
+- **Starting Location** lists your starts and your persona's own start. No new game can use a grayed start. The line under its name says what it needs. The count beside the list leaves it out.
 - **Opening Pool** lists every opening a new game here can draw, with its chance. The bench checks each opening with its own **Time** and **Weather**. The text shows what that start turns on.
 - **Stats at Game Start** shows each stat's starting value. Drag a slider to see which descriptor the AI gets at other values. Dragging never changes the world. When traits change a stat, the row shows by how much.
 - **Active Traits** lists the traits that are on at the start, with their pins and the stats they add or remove.

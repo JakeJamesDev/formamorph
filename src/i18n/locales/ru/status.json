@@ -6744,10 +6744,6 @@
       "state": "draft",
       "hash": "a5b0c1333a278060"
     },
-    "openingInstrument.oneOfStarts": {
-      "state": "draft",
-      "hash": "da704d02ddb94ff4"
-    },
     "openingInstrument.openingPool": {
       "state": "draft",
       "hash": "0a7717f62eeba744"
@@ -6763,6 +6759,10 @@
     "openingInstrument.pageOneNote": {
       "state": "draft",
       "hash": "8bea8578e71ee92e"
+    },
+    "openingInstrument.parentRequires": {
+      "state": "draft",
+      "hash": "694076b7ac38d7e6"
     },
     "openingInstrument.pin": {
       "state": "draft",
@@ -6787,6 +6787,10 @@
     "openingInstrument.self": {
       "state": "draft",
       "hash": "9c345f7137791a64"
+    },
+    "openingInstrument.startCount": {
+      "state": "draft",
+      "hash": "6374314b1fbae1b3"
     },
     "openingInstrument.startingLocation": {
       "state": "draft",

@@ -3,7 +3,7 @@ import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { drawNewGameOpening } from '@/lib/newGameOpening';
 import { activeDescriptor } from '@/lib/statContext';
-import type { Entity, EntityStart, GameLocation, Stat, Trait, TraitGroup, WorldOption, WorldOptionValues, WorldOverview } from '@/types';
+import type { Entity, EntityStart, GameLocation, Stat, Trait, TraitGroup, TraitRequirement, WorldOption, WorldOptionValues, WorldOverview } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import type { PlaceholderPick } from '@/lib/placeholders';
 import { buildLens, type LensState } from './lens';
@@ -352,19 +352,19 @@ describe('the fresh game’s stage', () => {
   it('opens at the flagged starting location', () => {
     const opening = openingFor(world());
     expect(opening.location?.id).toBe('harbor');
-    expect(opening.startPool).toBe(1);
+    expect(opening.startCount).toBe(1);
   });
 
   it('counts the random pool when several locations are flagged', () => {
     const twoStarts = world({ locations: locations.map((l) => ({ ...l, isStarting: true })) });
-    expect(openingFor(twoStarts).startPool).toBe(2);
+    expect(openingFor(twoStarts).startCount).toBe(2);
   });
 
   it('falls back to any location when none is flagged, and says how wide the pool is', () => {
     const noStart = world({ locations: locations.map((l) => ({ ...l, isStarting: false })) });
     const opening = openingFor(noStart);
     expect(opening.location?.id).toBe('harbor');
-    expect(opening.startPool).toBe(2);
+    expect(opening.startCount).toBe(2);
   });
 });
 
@@ -469,7 +469,9 @@ describe('the opening pool', () => {
   });
 
   it('offers every start a new game may begin in', () => {
-    expect(at(pooled(), null).starts).toEqual([{ id: 'harbor', name: 'Harbor Steps' }, { id: 'market', name: 'The Long Market' }]);
+    expect(at(pooled(), null).starts).toEqual([
+      { id: 'harbor', name: 'Harbor Steps', closed: null }, { id: 'market', name: 'The Long Market', closed: null },
+    ]);
   });
 
   it('shows the first drawable row by default', () => {
@@ -971,5 +973,134 @@ describe('entity stats at game start', () => {
 
   it('has none for the closed tab', () => {
     expect(EMPTY_OPENING.entityStats).toEqual([]);
+  });
+});
+
+describe('the start list', () => {
+  const sworn: TraitRequirement = { kind: 'trait', id: 't-sworn' };
+  const rows = (condition: TraitRequirement) => [{ all: [condition] }];
+  const oath: Trait = { id: 't-sworn', name: 'Sworn', modifiers: [] };
+  const flag = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, isStarting: true, ...over });
+  const spot = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...over });
+  const starts = (places: GameLocation[], choice: OpeningChoice = {}, over: Partial<OpeningWorld> = {}, lens: Partial<LensState> = {}) => {
+    const w = world({ locations: places, entities: [], traits: [oath], traitGroups: [], stats: [], ...over });
+    const opening = buildOpening(w, lensAt(w, lens), {}, choice);
+    return { opening, rows: opening.starts.map((s) => [s.id, s.closed]), at: opening.location?.id };
+  };
+
+  it('closes an off or locked start with the failed Condition, hidden ones included, never the Locked text', () => {
+    // A player never sees a Condition on a Hidden trait; its own gate keeps this one off.
+    const veil: Trait = { id: 't-veil', name: 'Veil', mode: 'hidden', requires: rows(sworn), modifiers: [] };
+    const veiled: TraitRequirement = { kind: 'trait', id: 't-veil' };
+    const list = starts([
+      flag('harbor'),
+      flag('locked', { unlockedWhen: rows(veiled), lockedText: 'No entry.' }),
+      flag('off', { enabledWhen: rows(veiled) }),
+    ], {}, { traits: [oath, veil] });
+    expect(list.rows).toEqual([['harbor', null], ['locked', 'Requires: Veil is active.'], ['off', 'Requires: Veil is active.']]);
+    expect(list.opening.startCount).toBe(1);
+  });
+
+  it('names only the Conditions that fail', () => {
+    const list = starts(
+      [flag('harbor'), flag('vault', { unlockedWhen: [{ all: [sworn, { kind: 'trait', id: 't-held' }] }] })],
+      {}, { traits: [oath, { id: 't-held', name: 'Held', isDefault: true, modifiers: [] }] },
+    );
+    expect(list.rows).toEqual([['harbor', null], ['vault', 'Requires: Sworn is active.']]);
+  });
+
+  it('opens on the persona’s later own start when its first one is closed', () => {
+    const persona: Entity = {
+      id: 'scout', name: 'Scout', persona: true, kind: 'unique',
+      routines: oneRoutine([
+        { id: 'a', place: 'loft', weight: 1, schedule: [] }, { id: 'b', place: 'attic', weight: 1, schedule: [] },
+      ]),
+    };
+    const list = starts(
+      [flag('harbor'), spot('loft', { enabledWhen: rows(sworn) }), spot('attic')], {}, { entities: [persona] }, { personaId: 'scout' },
+    );
+    expect(list.at).toBe('attic');
+  });
+
+  it('names the parent that closes a start', () => {
+    const list = starts([flag('harbor'), spot('Keep', { unlockedWhen: rows(sworn) }), flag('vault', { parentId: 'Keep' })]);
+    expect(list.rows).toEqual([['harbor', null], ['vault', 'Parent location Keep requires: Sworn is active.']]);
+  });
+
+  it('gives the off reason over the lock, and the start’s own gate over its parent’s', () => {
+    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+    const rain: TraitRequirement = { kind: 'weather', kinds: ['rain'] };
+    const list = starts([
+      flag('harbor'),
+      spot('Keep', { enabledWhen: rows(night) }),
+      flag('under', { parentId: 'Keep', unlockedWhen: rows(sworn) }),
+      flag('both', { parentId: 'Keep', enabledWhen: rows(rain) }),
+    ]);
+    expect(list.opening.starts[1].closed).toMatch(/^Parent location Keep requires: .*[Nn]ight/);
+    expect(list.opening.starts[2].closed).toMatch(/^Requires: .*[Rr]ain/);
+  });
+
+  it('lists only the persona’s own start when none is flagged', () => {
+    const persona: Entity = {
+      id: 'scout', name: 'Scout', persona: true, kind: 'unique',
+      routines: oneRoutine([{ id: 'r', place: 'loft', weight: 1, schedule: [] }]),
+    };
+    const list = starts([spot('harbor'), spot('loft')], {}, { entities: [persona] }, { personaId: 'scout' });
+    expect(list.rows).toEqual([['loft', null]]);
+    expect(list.at).toBe('loft');
+  });
+
+  it('lists every location when none is flagged and there is no own start', () => {
+    const list = starts([spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: rows(sworn) })]);
+    expect(list.rows).toEqual([['harbor', null], ['loft', null], ['vault', 'Requires: Sworn is active.']]);
+    expect(list.opening.startCount).toBe(2);
+  });
+
+  it('opens on the first usable start when the persona’s own is closed', () => {
+    const persona: Entity = {
+      id: 'scout', name: 'Scout', persona: true, kind: 'unique',
+      routines: oneRoutine([{ id: 'r', place: 'loft', weight: 1, schedule: [] }]),
+    };
+    const list = starts(
+      [flag('harbor'), spot('loft', { enabledWhen: rows(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
+    );
+    expect(list.at).toBe('harbor');
+    expect(list.opening.startCount).toBe(1);
+  });
+
+  it('adds the first open location in tree order when every listed start is closed', () => {
+    const list = starts([
+      spot('cellar', { parentId: 'yard' }), spot('hall'), spot('yard'), flag('vault', { unlockedWhen: rows(sworn) }),
+    ]);
+    expect(list.rows).toEqual([['hall', null], ['vault', 'Requires: Sworn is active.']]);
+    expect(list.at).toBe('hall');
+    expect(list.opening.startCount).toBe(1);
+  });
+
+  it('adds every open location when none is flagged and the persona’s own start is closed', () => {
+    const persona: Entity = {
+      id: 'scout', name: 'Scout', persona: true, kind: 'unique',
+      routines: oneRoutine([{ id: 'r', place: 'vault', weight: 1, schedule: [] }]),
+    };
+    const list = starts(
+      [spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: rows(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
+    );
+    expect(list.rows).toEqual([['harbor', null], ['loft', null], ['vault', 'Requires: Sworn is active.']]);
+    expect(list.opening.startCount).toBe(2);
+  });
+
+  it('keeps every start the game draws from usable when no location is open', () => {
+    const list = starts([flag('a', { unlockedWhen: rows(sworn) }), flag('b', { enabledWhen: rows(sworn) })]);
+    expect(list.rows).toEqual([['a', null], ['b', null]]);
+  });
+
+  it('leaves a pick that is closed, and returns to it when a lens Option opens it', () => {
+    const places = [flag('harbor'), flag('vault', { enabledWhen: rows({ kind: 'option', id: 'gate' }) })];
+    const options: WorldOption[] = [{ id: 'gate', name: 'Gate', type: 'boolean', default: false, shownToPlayer: true, midGame: false }];
+    const pick = { startLocationId: 'vault' };
+    expect(starts(places, pick, { options }).at).toBe('harbor');
+    const open = starts(places, pick, { options }, { optionValues: { gate: true } });
+    expect(open.at).toBe('vault');
+    expect(open.opening.startCount).toBe(2);
   });
 });

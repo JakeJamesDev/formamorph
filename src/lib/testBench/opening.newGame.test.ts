@@ -40,11 +40,7 @@ const gameRows = (raw: World, personaId: string | null, locationId: string | und
   }));
 };
 
-/** A row with a closed start waits for setup-gates ticket 04: the Bench still lists that start. */
-const closesNoStart = ({ name, world, expects }: (typeof GATE_ROWS)[number]) => name !== 'ownStartClosedOnlyToPersona'
-  && (world.locations ?? []).every((l) => !l.isStarting || expects.opens.includes(l.id));
-
-const needsNoLibrary = [...NEW_GAME_SETUPS, ...GATE_ROWS.filter(closesNoStart)].filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
+const needsNoLibrary = [...NEW_GAME_SETUPS, ...GATE_ROWS].filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library');
 
 /** The night cast, each with an Opening: the Owl leaves the harbor at night, and the Hider's night place is off. */
 const nightRows: World = {
@@ -82,11 +78,20 @@ describe("the Test Bench's Opening Pool", () => {
     const ref = picks.persona?.ref;
     const personaId = ref?.source === 'world' ? ref.entityId : null;
     const bench = benchOver(world, personaId, picks.options);
-    const starts = bench.at().starts.map((s) => s.id);
+    const starts = bench.at().starts.filter((s) => s.closed === null).map((s) => s.id);
     for (const start of starts.length ? starts : [undefined]) {
       expect(sorted(bench.at(start).pool.map((row) => row.key))).toEqual(gameRows(world, personaId, start, picks.options));
     }
   });
+
+  it.each(GATE_ROWS.filter(({ picks }) => !picks.characters && picks.persona?.ref.source !== 'library'))(
+    'marks usable the starts a new game can use: $name', ({ world, picks, expects }) => {
+      const ref = picks.persona?.ref;
+      const usable = benchOver(world, ref?.source === 'world' ? ref.entityId : null, picks.options).at().starts
+        .filter((s) => s.closed === null).map((s) => s.id);
+      if (expects.opens.length) expect(sorted(usable)).toEqual(sorted(expects.opens));
+      else expect(usable).toContain(expects.lands);
+    });
 
   it('pins no row text by a trait of an entity that is off', () => {
     const world = {

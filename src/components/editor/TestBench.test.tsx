@@ -706,6 +706,25 @@ describe('TestBench Opening instrument', () => {
   });
 
 
+  it('lists a closed start as disabled with its reason, and leaves it out of the count', async () => {
+    const closed: RuleWorld = {
+      ...openingWorld,
+      locations: [
+        ...openingWorld.locations ?? [],
+        { id: 'vault', name: 'Vault', isStarting: true, unlockedWhen: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] },
+      ],
+    };
+    const data = buildOpening(closed, buildLens(closed, EMPTY_LENS), {});
+    renderBench(closed, { tab: 'opening', opening: { data } });
+    expect(screen.getByText('A new game can start in 1 location')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Starting Location' }));
+    const vault = screen.getByRole('option', { name: 'Vault' });
+    expect(vault).toHaveAttribute('aria-disabled', 'true');
+    expect(vault).toHaveTextContent(data.starts.find((s) => s.id === 'vault')!.closed!);
+    expect(data.starts.find((s) => s.id === 'vault')!.closed).toMatch(/^Requires: .*[Nn]ight/);
+    expect(screen.getByRole('option', { name: 'Harbor Steps' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('re-bands live as the slider scrubs, without touching the world', async () => {
     // The instrument has no world-writing prop at all — scrubbing is structurally unable to edit anything.
     renderOpening();

@@ -4,6 +4,7 @@ import type {
   Body, Connection, Entity, GameLocation, Item, ItemInstance, PersonaRef, Placement, Slot, Stat, StatGroup, Trait, TraitGroup, WorldOption,
   WorldOptionValues, WorldOverview,
 } from '@/types';
+import { ancestors, parentLookup } from './ancestors';
 import type { OpeningKey } from './drawnOpening';
 import { ungatedPick, type RoutinePick } from './entityKind';
 import { gatePick, hasRoutineGate, offStatsOf, statGateHolders, worldHasGates } from './inPlayGates';
@@ -17,7 +18,8 @@ import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput, type TraitWorld } from './traitRuntime';
 import { resolveOwners } from './owners';
 import type { SampleStart } from './entityPlaces';
-import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput, type GateStats } from './traitGates';
+import { locationRuleStates } from './imageVisibility';
+import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput, type GateStats, type RowState } from './traitGates';
 
 /** The world as setup gates read it. Every key is required, so a caller cannot leave one out. */
 export interface SetupWorld {
@@ -72,6 +74,12 @@ export interface Setup {
   opening: OpeningKey | null;
 }
 
+/** The gate that keeps a new game out of a location: the location that carries it, which can be a parent, and its failed rows. */
+export interface ClosedStart {
+  locationId: string;
+  rows: RowState[];
+}
+
 /** The answers for one world and one setup. Absent `picks`, every scope holds its default picks. */
 export interface SetupGates {
   gate: (picks?: GateActive) => GateInput;
@@ -80,6 +88,9 @@ export interface SetupGates {
   /** The ids of the locations a new game may open in: on and unlocked. */
   openStartIds: (picks?: GateActive) => Set<string>;
   routinePick: (picks?: GateActive) => RoutinePick;
+  /** Why a new game may not open in the location, null when it may. An Enabled gate comes before a Lock gate, and
+   *  the location's own before its parents'. */
+  closedStart: (locationId: string, picks?: GateActive) => ClosedStart | null;
   /** `targets` under this setup: for a caller that judges other trees than the ones the game offers. */
   over: (targets: Omit<GateInput, 'active'>) => Omit<GateInput, 'active'>;
   sample: (picks?: GateActive) => StartSample;
@@ -214,8 +225,22 @@ function answersFor(world: SetupWorld, setup: Setup): SetupGates {
     gate: worldHasGates(entities, world.locations) ? gate(picks) : undefined,
   });
   const routinePick = (picks?: GateActive) => (world.entities.some(hasRoutineGate) ? gatePick(gate(picks)) : ungatedPick);
+  const closedStart = (locationId: string, picks?: GateActive): ClosedStart | null => {
+    const byId = new Map(world.locations.map((l) => [l.id, l]));
+    const chain = [locationId, ...ancestors(locationId, parentLookup(world.locations, (l) => l.parentId))];
+    for (const key of ['enabledWhen', 'unlockedWhen'] as const) {
+      for (const id of chain) {
+        const authored = byId.get(id)?.[key];
+        if (!authored?.length) continue;
+        const rows = locationRuleStates(gate(picks), authored, 'ui');
+        if (!rows.some((row) => row.holds)) return { locationId: id, rows };
+      }
+    }
+    return null;
+  };
   return {
     gate,
+    closedStart,
     over,
     defaultPicks,
     inPlay,

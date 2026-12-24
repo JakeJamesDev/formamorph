@@ -149,12 +149,13 @@ Q9 to Q11 come from the review of 2026-12-23.
 
 ### The Test Bench start list
 
-- The list shows every Starting Location, plus the persona's own start. When no location is flagged, every location is one.
-- A row is usable when it is open. If no row is open, the list follows the game's fallback. The first open location joins as an extra usable row. When no location is open at all, every start the game draws from is usable.
-- The count is the number of usable rows.
+- The list shows every Starting Location, plus the persona's own starts, as Enter World does. When no location is flagged and the persona has no start of its own, it shows every location.
+- A row is usable when it is open. If no row is open, the list follows the game's fallback. When some location is flagged, the first open location joins as an extra usable row. When none is flagged, every open location joins, because the game then draws from all of them. When no location is open at all, every start the game draws from is usable.
+- The count is the number of usable rows. It says how many places a new game can start at, and makes no claim about chance. A new game does not draw a persona's own start at random unless that start is flagged, and a player can pick a start.
+- The select shows when the list has more than one row, also when only one row is usable, so that each reason can be read.
 - A closed row uses the disabled state that the select control already has. This adds no new visual pattern.
-- The reason is the Condition that fails, not the author's Locked text. It shows Conditions that are hidden from players, because the reader is the author. If the failing gate is on a parent location, the line names the parent. A start that is both off and locked shows why it is off.
-- The Bench opens on the author's pick if it is usable, then on the persona's own start, then on the first usable row.
+- The reason is the Condition that fails, not the author's Locked text. It shows Conditions that are hidden from players, because the reader is the author. If the failing gate is on a parent location, the line names the parent. A start that is both off and locked shows why it is off, also when the off gate is on a parent. Within each kind, the start's own gate comes first, then the nearest parent's.
+- The Bench opens on the author's pick if it is usable, then on the persona's own start if it is usable, then on the first usable row. A pick that closes is kept, and it returns when the start opens again.
 - The words on the row are written from the Writing Guide in the ticket that builds it.
 
 ### Order of work
