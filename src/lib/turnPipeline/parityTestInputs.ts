@@ -200,11 +200,11 @@ const RECORDED_SHAPES: Partial<Record<TurnPassId, RecordedShape>> = {
   },
   // Before its closing rule named the player character.
   storyboard: { systemPrompt: (template) => template.replace("- Let the player character's stats", "- Let the player's stats") },
-  // The run predates the schema request: its reply format sat in the system prompt, not after the user message.
+  // The run predates the falling-asleep line and the schema request: its reply format sat in the system prompt, not after the user message.
   timePassed: {
     cap: TURN_PASS_CAPS.timePassedSchema,
     messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: m.content + CLOCK_SCHEMA_FORMAT } : m)),
-    systemPrompt: (template) => `${template.replace(
+    systemPrompt: (template) => `${template.replace(/^- Lying down or falling asleep.*\n/m, '').replace(
       'Decide how long it took.',
       'Decide how long it took, then write that as a count followed by its unit. Always write the count first - a bare unit letter is not an answer. Use m for minutes, h for hours, d for days, w for weeks.',
     )}\n\nYour entire reply is that count and its unit, with nothing before or after it.`,

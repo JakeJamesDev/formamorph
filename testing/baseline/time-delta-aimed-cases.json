@@ -1,0 +1,130 @@
+[
+  {
+    "id": "onset-guard",
+    "start": 22,
+    "action": "I let Marrec take the watch and get some rest.",
+    "narration": "Marrec grunts and settles against the gatepost with his spear across his lap. You wrap the horse blanket around your shoulders. The ground is hard, but you have slept on worse. Your eyelids grow heavy. The last thing you hear is him humming, low and out of tune.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-inn",
+    "start": 23,
+    "action": "I lock the door and go to sleep.",
+    "narration": "The bolt slides home. You check it twice, then wedge the chair under the handle for good measure. The bed smells of cedar. You lie facing the door with one hand under the pillow, around the knife, and let sleep come.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-promise",
+    "start": 20,
+    "action": "I tell her good night and lie down.",
+    "narration": "\"I'll be right here till morning,\" she says, and drags her chair closer to the bed. You feel her tuck the blanket in under your feet. The lamp goes down to a blue bead. You are asleep before she has finished turning the page.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-ship",
+    "start": 21,
+    "action": "I climb into my hammock.",
+    "narration": "The hammock swings with the hull, out and back, out and back. Someone at the far end of the deck is telling a story about a drowned bell. You lose the thread of it, find it, lose it again. The dark rocks you under.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-spell",
+    "start": 15,
+    "action": "I try to resist the witch's song.",
+    "narration": "You get as far as the second verse. Your knees fold politely. The moss is very soft, and the song goes on above you as though you had never been there at all.",
+    "min": 0,
+    "max": 0.5
+  },
+  {
+    "id": "say-return",
+    "start": 11,
+    "action": "I ask if the captain is in.",
+    "narration": "\"Out with the patrol,\" says the clerk. \"Back by nightfall, if the ford's passable. Tomorrow morning if it isn't.\" He slides a ledger toward you. \"You can leave your name.\"",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "say-deadline",
+    "start": 9,
+    "action": "\"How long do I have?\"",
+    "narration": "\"Until noon.\" The magistrate sets the hourglass on its side, very deliberately. \"After that I sign the order, and nobody in this town can unsign it.\" She folds her hands. \"I would start with the ferryman.\"",
+    "min": 0,
+    "max": 0.4
+  },
+  {
+    "id": "say-invite",
+    "start": 14,
+    "action": "I give Tessa the flowers.",
+    "narration": "She buries her nose in them so you cannot see her face. \"Come for supper,\" she says into the petals. \"This evening. My brothers will be awful to you.\" When she looks up she is pink to the ears.",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "say-memory",
+    "start": 19,
+    "action": "I ask him about the war.",
+    "narration": "\"We held the bridge from dawn until midnight,\" he says. \"Eighteen hours. I was nineteen.\" He rolls the cup between his palms. \"By morning there were six of us.\" The fire shifts. He does not say anything else.",
+    "min": 0,
+    "max": 0.4
+  },
+  {
+    "id": "say-plan",
+    "start": 17,
+    "action": "I lay out the plan for the others.",
+    "narration": "\"We sleep here,\" you tell them, \"and go in at first light, when the watch changes.\" Hale wants to know about the dogs. Wren wants to know about the roof. You scratch the wall and the two gates into the dirt and answer them both, and at last Hale nods.",
+    "min": 0,
+    "max": 0.5
+  },
+  {
+    "id": "say-order",
+    "start": 10,
+    "action": "\"Six loaves and the seeded one.\"",
+    "narration": "\"Seeded's not till afternoon,\" the baker says, already counting out the six. \"I can keep one back for you.\" He wraps the loaves in brown paper and ties them off with a twist of string. \"That's nine.\"",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "night-barn",
+    "start": 22,
+    "action": "I burrow into the hay and sleep.",
+    "narration": "It itches, then it is warm, and then you do not know anything.\n\nA goat is chewing your sleeve. The barn doors stand open on a wet, bright yard, and a girl with two pails is looking at you with great interest.",
+    "min": 5,
+    "max": 12
+  },
+  {
+    "id": "night-stated",
+    "start": 0,
+    "action": "I collapse into bed.",
+    "narration": "You sleep for seven hours without turning over. When you surface, your arm is dead and the cat has taken the pillow.",
+    "min": 5,
+    "max": 9
+  },
+  {
+    "id": "wait-morning",
+    "start": 22,
+    "action": "I wait at the gate until morning, as she asked.",
+    "narration": "The torches burn out one after another. You stamp your feet and count the bells. Somewhere past the fourth bell you stop feeling your toes. Then the east goes gray, then pink, and she comes up the road leading two horses.",
+    "min": 5,
+    "max": 12
+  },
+  {
+    "id": "wait-evening",
+    "start": 13,
+    "action": "I do what the note says and come back in the evening.",
+    "narration": "You kill the afternoon in the market, eat something fried off a stick, and lose three coppers at dice. When the lamps come on along the quay you turn back. The door that was locked before is standing open now.",
+    "min": 3,
+    "max": 8
+  },
+  {
+    "id": "nap-coach",
+    "start": 15,
+    "action": "I doze while the coach rolls on.",
+    "narration": "Your head knocks against the window and you let it. Fields, a mill, fields. You wake once at a toll gate and again when the wheels change their note on cobbles. \"Changing horses,\" the driver calls. \"Stretch your legs if you want to.\"",
+    "min": 0.3,
+    "max": 4
+  }
+]

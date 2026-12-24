@@ -456,6 +456,7 @@ Decide how long it took.
 
 - A brief exchange, a glance, a few words traded: some number of minutes.
 - A conversation, a walk across town, a meal, a night's sleep, a task seen through: some number of hours.
+- Lying down or falling asleep, when the passage stops before the character wakes: some number of minutes.
 - An overland journey, a long convalescence, a season of training: some number of days or weeks.
 - When the passage says how much time passed, answer with the amount it names rather than your own estimate.
 - When no time passes at all, the count is zero.`;

@@ -122,7 +122,7 @@ export const clockReadingSchema = (): ResponseSchema => ({
 export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`
 
 Answer with three fields:
-- lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own.
+- lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own. A time of day that someone only says, writes or plans for is none.
 - unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`);
 
 /** A schema reply's reading: a count of 0 beside an anchor is still a count. */

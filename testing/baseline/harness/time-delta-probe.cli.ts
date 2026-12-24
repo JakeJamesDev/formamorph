@@ -2,7 +2,11 @@
 //
 // Each case in ../time-delta-cases.json (or --cases ../time-delta-short-cases.json, the dialogue set) is an
 // (action, narration) pair with a start hour and a ground-truth range in hours. `anchor-` cases run until a time
-// of day, so their right answer depends on the start hour.
+// of day, so their right answer depends on the start hour. time-delta-sleep-cases.json holds the hard ones: a night's
+// sleep, falling asleep, naps, and a time of day someone only says.
+// time-delta-aimed-cases.json aims at two known faults of the 31B: falling asleep, and a spoken time of day.
+// time-delta-mixed-cases.json holds longer scenes by an author who saw no prompt: hours of activity, then sleep,
+// broken nights, journeys, and ordinary turns.
 //
 // Arms, dispatched together per run so model drift lands on both:
 //   shipped  the in-batch control: the clock prompt and parser at --ref (default: the commit before anchors),
@@ -13,7 +17,8 @@
 //
 // Usage: npx vite-node testing/baseline/harness/time-delta-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--runs 12] [--cases time-delta-short-cases.json] [--only id,id]
-//          [--ref <sha>] [--verbose] [--show]
+//          [--arms schema,text] [--parallel 1] [--ref <sha>] [--show]
+// Each reply is a record in runs/time-delta/<time>/.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,6 +31,7 @@ import { TURN_PASSES } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
+import { openRun } from './runRecord.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -38,7 +44,8 @@ const runs = Number(argVal('--runs', '12'));
 const casesFile = argVal('--cases', 'time-delta-cases.json');
 const only = argVal('--only', '');
 const ref = argVal('--ref', '8b9ea6e4e');
-const verbose = args.includes('--verbose');
+const parallel = Number(argVal('--parallel', '1'));
+const armIds = argVal('--arms', 'shipped,schema,text').split(',');
 const show = args.includes('--show');
 
 interface Case { id: string; start: number; action: string; narration: string; min: number; max: number }
@@ -93,7 +100,7 @@ const appHours = (raw: string, c: Case) => {
   const reading = clockPass.parseResponse(raw, emptyTurnMaterial({ action: '', effectiveAction: '', turnId: 'probe', baseCtx: {}, destinations: [] })) as ClockReading | null;
   return reading && readingHours(reading, startOf(c), CALENDAR);
 };
-const ARMS: Arm[] = [
+const ALL_ARMS: Arm[] = [
   {
     name: 'shipped',
     system: () => SHIPPED_SYSTEM,
@@ -117,6 +124,11 @@ const ARMS: Arm[] = [
     hours: appHours,
   },
 ];
+const ARMS = armIds.map((id) => {
+  const arm = ALL_ARMS.find((a) => a.name === id);
+  if (!arm) throw new Error(`no arm ${id}`);
+  return arm;
+});
 
 if (show) {
   for (const arm of ARMS) {
@@ -157,38 +169,61 @@ async function post(system: string, messages: ChatMessage[], maxTokens: number, 
 const fmt = (h: number) => (h >= 24 ? `${(h / 24).toFixed(1)}d` : h >= 1 ? `${h.toFixed(1)}h` : `${Math.round(h * 60)}m`);
 const inRange = (h: number | null, c: Case) => h !== null && h >= c.min && h <= c.max;
 const pct = (n: number, d: number) => `${Math.round((n / Math.max(1, d)) * 100)}%`;
-const score = Object.fromEntries(ARMS.map((a) => [a.name, { hit: 0, total: 0, unparseable: 0, anchHit: 0, anchTotal: 0 }]));
-let flatHit = 0;
-let flatTotal = 0;
+const run = openRun({
+  probe: 'time-delta', description: `Story time per turn, ${casesFile}`, endpoint, model, runs,
+  arms: ARMS.map(({ name }) => ({ id: name, label: name })),
+  metrics: [
+    { id: 'right', label: 'Right', explain: 'The hours fall in the range the scene allows.', better: 'higher', primary: true },
+    { id: 'hours', label: 'Hours', explain: 'Story hours the reply costs at the start hour of the case.' },
+    { id: 'unreadable', label: 'Unreadable', explain: 'The reply has no reading, so the turn costs the flat hour.', better: 'lower' },
+  ],
+  settings: { cases: casesFile },
+}, { prompts: { timePassed: defaultTimePassedPrompt } });
 
-console.log(`arms ${ARMS.map((a) => a.name).join(', ')} · control at ${ref} · ${casesFile} · ${cases.length} cases · model ${model} · runs ${runs}\n`);
-for (const c of cases) {
-  const got: Record<string, (number | null)[]> = Object.fromEntries(ARMS.map((a) => [a.name, []]));
-  for (let r = 0; r < runs; r++) {
-    const replies = await Promise.all(ARMS.map((arm) => post(arm.system(c), arm.messages(c), arm.cap(c), arm.format?.(c))));
-    ARMS.forEach((arm, i) => {
-      const hours = arm.hours(replies[i], c);
-      const s = score[arm.name];
-      s.total++;
-      if (hours === null) s.unparseable++;
-      if (inRange(hours, c)) s.hit++;
-      if (c.id.startsWith('anchor-')) { s.anchTotal++; if (inRange(hours, c)) s.anchHit++; }
-      got[arm.name].push(hours);
-      if (verbose) console.log(`    ${c.id}#${r + 1} ${arm.name} "${replies[i].replace(/\s+/g, ' ').slice(0, 80)}" -> ${hours === null ? 'unparseable' : fmt(hours)}`);
-    });
+type Row = { arm: string; c: Case; n: number; hours: number | null; raw: string };
+const rows: Row[] = [];
+console.log(`run ${run.id} · arms ${armIds.join(', ')}${armIds.includes('shipped') ? ` · control at ${ref}` : ''} · ${casesFile} · ${cases.length} cases · model ${model} · runs ${runs}\n`);
+const started = Date.now();
+const jobs = cases.flatMap((c) => Array.from({ length: runs }, (_, n) => ({ c, n })));
+let next = 0;
+await Promise.all(Array.from({ length: parallel }, async () => {
+  while (next < jobs.length) {
+    const { c, n } = jobs[next++];
+    // One round's arms go out together, so model drift lands on all of them.
+    await Promise.all(ARMS.map(async (arm) => {
+      const system = arm.system(c);
+      const messages = arm.messages(c);
+      const raw = await post(system, messages, arm.cap(c), arm.format?.(c));
+      const hours = arm.hours(raw, c);
+      rows.push({ arm: arm.name, c, n, hours, raw });
+      run.write({
+        case: `${c.id} r${n + 1}`, arm: arm.name, input: { case: c.id, start: c.start, min: c.min, max: c.max },
+        request: { messages: [{ role: 'system', content: system }, ...messages], max_tokens: arm.cap(c) }, output: raw,
+        metrics: { right: Number(inRange(hours, c)), hours, unreadable: Number(hours === null) }, evidence: [],
+      });
+    }));
   }
-  flatTotal += runs;
-  if (inRange(FLAT_HOURS_PER_TURN, c)) flatHit += runs;
+}));
+
+for (const c of cases) {
   console.log(`${c.id.padEnd(16)} start ${String(c.start).padStart(2, '0')}:00  want ${fmt(c.min)}..${fmt(c.max)}`);
   for (const arm of ARMS) {
-    const ok = got[arm.name].filter((h) => inRange(h, c)).length;
-    console.log(`  ${ok === runs ? 'OK  ' : ok === 0 ? 'MISS' : 'part'} ${arm.name.padEnd(8)} ${ok}/${runs}  ${got[arm.name].map((h) => (h === null ? '??' : fmt(h))).join(' ')}`);
+    const got = rows.filter((row) => row.arm === arm.name && row.c === c).sort((a, b) => a.n - b.n);
+    const ok = got.filter((row) => inRange(row.hours, c)).length;
+    const raws = ok === got.length ? '' : `  ${[...new Set(got.map((row) => row.raw.replace(/\s+/g, ' ').slice(0, 140)))].join(' | ')}`;
+    console.log(`  ${ok === got.length ? 'OK  ' : ok === 0 ? 'MISS' : 'part'} ${arm.name.padEnd(8)} ${ok}/${got.length}  ${got.map((row) => (row.hours === null ? '??' : fmt(row.hours))).join(' ')}${raws}`);
   }
 }
 
 console.log('');
+const tally = (picked: Row[]) => {
+  const hit = picked.filter((row) => inRange(row.hours, row.c)).length;
+  return `${pct(hit, picked.length)} (${hit}/${picked.length})`;
+};
 for (const arm of ARMS) {
-  const s = score[arm.name];
-  console.log(`${arm.name.padEnd(8)} in range ${pct(s.hit, s.total)} (${s.hit}/${s.total}) · anchored ${pct(s.anchHit, s.anchTotal)} (${s.anchHit}/${s.anchTotal}) · unanchored ${pct(s.hit - s.anchHit, s.total - s.anchTotal)} · unparseable ${pct(s.unparseable, s.total)}`);
+  const mine = rows.filter((row) => row.arm === arm.name);
+  const anchored = mine.filter((row) => row.c.id.startsWith('anchor-'));
+  console.log(`${arm.name.padEnd(8)} in range ${tally(mine)}${anchored.length ? ` · anchored ${tally(anchored)} · unanchored ${tally(mine.filter((row) => !anchored.includes(row)))}` : ''} · unparseable ${pct(mine.filter((row) => row.hours === null).length, mine.length)}`);
 }
-console.log(`flat 1h  in range ${pct(flatHit, flatTotal)} (${flatHit}/${flatTotal})`);
+const flatHits = cases.filter((c) => inRange(FLAT_HOURS_PER_TURN, c)).length;
+console.log(`flat 1h  in range ${pct(flatHits, cases.length)} (${flatHits}/${cases.length} cases) · ${((Date.now() - started) / 1000).toFixed(0)}s`);
