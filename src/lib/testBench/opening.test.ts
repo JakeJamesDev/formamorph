@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { drawNewGameOpening } from '@/lib/newGameOpening';
+import { startingLocationIn } from '@/lib/startingLocation';
 import { activeDescriptor } from '@/lib/statContext';
 import type { Entity, EntityStart, GameLocation, Stat, Trait, TraitGroup, TraitRequirement, WorldOption, WorldOptionValues, WorldOverview } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
@@ -11,7 +12,6 @@ import { phValueId, phValues } from '@/test/placeholderValues';
 import {
   buildOpening, EMPTY_OPENING, primeOpeningRolls, rerollOpeningRolls, type OpeningWorld, type OpeningChoice } from './opening';
 import { AS_LISTED } from '@/test/asListed';
-import {  } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 
 // Chip tokens, spelled as the editor inserts them.
@@ -1092,6 +1092,33 @@ describe('the start list', () => {
   it('keeps every start the game draws from usable when no location is open', () => {
     const list = starts([flag('a', { unlockedWhen: rows(sworn) }), flag('b', { enabledWhen: rows(sworn) })]);
     expect(list.rows).toEqual([['a', null], ['b', null]]);
+  });
+
+  it('follows the game to the starts it falls back to when every listed start is closed', () => {
+    const draws = Array.from({ length: 6 }, (_, i) => (i + 0.5) / 6);
+    const parents: Record<string, string> = { cellar: 'yard' };
+    const ids = ['cellar', 'hall', 'yard'];
+    let compared = 0;
+    for (let bits = 0; bits < 64; bits++) {
+      const gated = ids.filter((_, i) => bits & (1 << i));
+      const flagged = ids.filter((_, i) => bits & (8 << i));
+      const isOpen = (id: string) => !gated.includes(id) && !gated.includes(parents[id]);
+      const places = ids.map((id) => spot(id, {
+        parentId: parents[id], isStarting: flagged.includes(id), ...(gated.includes(id) && { unlockedWhen: rows(sworn) }),
+      }));
+      for (const own of [null, ...ids]) {
+        const offered = own ? [...flagged, own] : flagged.length ? flagged : ids;
+        if (offered.some(isOpen)) continue;
+        const scout = { id: 'scout', name: 'Scout', persona: true, kind: 'unique',
+          routines: oneRoutine([{ id: 'r', place: own ?? '', weight: 1, schedule: [] }]) } satisfies Entity;
+        const list = starts(places, {}, { entities: own ? [scout] : [] }, { personaId: own && 'scout' });
+        const usable = list.rows.filter(([, closed]) => closed === null).map(([id]) => id);
+        const drawn = new Set(draws.map((r) => startingLocationIn(places, isOpen, null, () => r)?.id));
+        expect({ gated, flagged, own, usable: usable.sort() }).toEqual({ gated, flagged, own, usable: [...drawn].sort() });
+        compared++;
+      }
+    }
+    expect(compared).toBe(103);
   });
 
   it('leaves a pick that is closed, and returns to it when a lens Option opens it', () => {

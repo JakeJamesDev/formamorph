@@ -73,7 +73,7 @@ import { startingGateStats } from '@/lib/gateStats';
 import { locationRuleStates } from '@/lib/imageVisibility';
 import { mediaEntry } from '@/lib/mediaList';
 import { allowedWeatherKinds, weatherChanges, WEATHER_LABELS } from '@/lib/weather';
-import { setupGates, type SetupWorld } from '@/lib/setupGates';
+import { setupGates, setupWorldOf } from '@/lib/setupGates';
 import { ruleText, rowText } from '@/lib/traitGateLine';
 import { conditionsOf } from '@/lib/requirementRows';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -2591,14 +2591,8 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const everOn = new Set<string>();
   const overridden = new Map<string, GateTraitRef>();
   // Defaults settle as a new game settles them: Setup Gates, each Option at its default, no Drawn Opening.
-  const setupWorld: SetupWorld = {
-    worldOverview: world.worldOverview, entities: world.entities ?? [], locations: world.locations ?? [],
-    connections: world.connections ?? [], traits: world.traits ?? [], traitGroups: world.traitGroups ?? [],
-    stats: world.stats ?? [], statGroups: world.statGroups ?? [], items: world.items ?? [], placements: world.placements ?? [],
-    slots: world.slots ?? [], bodies: world.bodies ?? [], options: world.options ?? [],
-  };
   const setupGate = (gate: Omit<GateInput, 'active'>, persona: PersonaRef) =>
-    setupGates(setupWorld, { persona, optionValues: undefined, library: [], opening: null }).over(gate);
+    setupGates(setupWorldOf(world), { persona, optionValues: undefined, library: [], opening: null }).over(gate);
   const settleInto = (gate: Omit<GateInput, 'active'>, linkOf: (ownerId: OwnerId, traitId: string) => TraitLink | undefined) => {
     const settled = settleDefaults(gate);
     const keyOf = (ownerId: OwnerId, traitId: string) => {

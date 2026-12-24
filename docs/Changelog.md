@@ -71,13 +71,13 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The No Starting Location badge and opening chances now follow entity schedules at each opening's start time.** An entity that only visits a starting location at night counts for Night openings, not Morning ones.
     - **The Test Bench, previews and Test Code now place entities at the hour the story starts.** They leave out locations that are off, and Test Code's clock reads that hour. The Test Bench says when a game's opening chances can differ, and places entities by the trait and persona you pick.
     - **Regenerating page one after your first persona is deleted now keeps your new persona's starting items and traits.** Switching away and back no longer gives the items again.
+  - **Test Bench:**
+    - **The Test Bench now starts with the same traits, stats and entities as a new game.** Starting items, Default Time and Default Weather count. Editor previews follow too, and code hover cards list the entities that start at a place.
+    - **The Test Bench's Opening tab grays out a Starting Location no new game can use and says why.** Off and locked starts look the same, with the Condition each one needs. The start count leaves them out.
+    - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
   - **Personas:**
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
-  - **Test Bench:**
-    - **The Test Bench now starts with the same traits, stats and entities as a new game.** Starting items, Default Time and Default Weather count. Editor previews follow too, and code hover cards list the entities that start at a place.
-  - **World Editor:**
-    - **The Test Bench's Opening tab grays out a Starting Location no new game can use and says why.** Off and locked starts look the same, with the Condition each one needs. The start count leaves them out.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
@@ -100,7 +100,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
-  - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.

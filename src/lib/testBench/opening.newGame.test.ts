@@ -93,6 +93,13 @@ describe("the Test Bench's Opening Pool", () => {
       else expect(usable).toContain(expects.lands);
     });
 
+  it('shows the AI a starting item that a World Option adds, as the start list counts it', () => {
+    const { world } = GATE_ROWS.find((row) => row.name === 'worldOptionAddsStartingItem')!;
+    const system = (pack: boolean) => benchOver(world, null, { pack }).at('harbor').system;
+    expect(system(true)).toMatch(/Items Here[\s\S]*key/i);
+    expect(system(false)).not.toMatch(/Items Here/);
+  });
+
   it('pins no row text by a trait of an entity that is off', () => {
     const world = {
       ...NEW_GAME_SETUPS[0].world,

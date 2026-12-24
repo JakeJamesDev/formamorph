@@ -205,7 +205,7 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     currencies: world.currencies,
     placements: world.placements,
     // The Item Instances a new game would start with, ids numbered since nothing keeps them.
-    itemInstances: startingInstances({ ...world, entities }, personaRef, () => `preview-instance-${instanceCount++}`),
+    itemInstances: startingInstances({ ...world, entities, optionValues: options.optionValues }, personaRef, () => `preview-instance-${instanceCount++}`),
     // The played Body is the persona's, else the Custom Persona entity's.
     equipment: { world: { bodies: world.bodies, slots: world.slots, entities }, persona: personaRef },
     // Turn one's labels: nobody is met in play yet, so the start rule alone leaves a stranger unmet.

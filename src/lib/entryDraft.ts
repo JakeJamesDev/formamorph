@@ -390,7 +390,7 @@ export function applyPreset(
   }
   const trees = entryTrees(world, target.persona);
   if (preset.mode === 'snapshot') {
-    const { traitIds, ownedTraitIds } = draftPicks(entrySetup(world, target.persona, optionValues).defaultPicks());
+    const { traitIds, ownedTraitIds } = entryDefaults(world, target.persona, optionValues);
     target = { ...target, traitIds, ownedTraitIds: { ...target.ownedTraitIds, ...ownedTraitIds }, cascadeOffTraitIds: { global: [], owners: {} } };
   }
   const listed = new Set<string>();
