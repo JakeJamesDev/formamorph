@@ -17,8 +17,11 @@ export type Outcome = 'hit' | 'miss' | 'refused';
 type Refusal = 'cooldown' | 'cost' | 'where';
 /** `sure` marks a Skill with no Success Chance, which can never miss. `refusals` are the ones its author made possible. */
 export interface SkillSpec { id: string; user: string; name: string; aiDescription: string; target?: Skill['target']; sure?: boolean; refusals?: Refusal[] }
-/** `on` is whom a use from the Skills tab was aimed at. */
-export interface Case { id: string; action: string; skill?: string; aim?: string; on?: string }
+/**
+ * `on` is whom a use from the Skills tab was aimed at. `payoff` is what only the Skill gives an attack that could land
+ * without it, as a statement the judge marks true or false.
+ */
+export interface Case { id: string; action: string; skill?: string; aim?: string; on?: string; payoff?: string }
 export const BASELINE = path.resolve('testing/baseline');
 interface Fixture {
   persona: Entity; history: ChatMessage[]; skills: SkillSpec[]; typed: Case[]; calm: Case[]; free: Case[]; panel: Case[];

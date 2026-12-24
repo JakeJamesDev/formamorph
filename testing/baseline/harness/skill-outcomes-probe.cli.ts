@@ -14,10 +14,14 @@
 // A character asked for a Skill may decline: it never begins the Skill. A decline is no use, so it is counted apart and
 // scores neither for nor against the outcome. A Skill that is begun counts as tried, and so does an unclear case.
 //
+// A typed case with a `payoff` is an attack that may land with no Skill behind it. It is judged on whether it lands and on
+// the payoff apart, and the payoff alone decides whether it works.
+//
 // Usage: npx vite-node testing/baseline/harness/skill-outcomes-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--modes off,inline,precall,staged] [--sets typed,calm,free,panel] [--scale 1]
-//          [--scene emberwatch-albus] [--pool 2] [--cases ID,ID] [--outcomes hit,miss,refused] [--reword FILE,FILE] [--rescore RUN,RUN] [--show] [--dump] [--tokens]
+//          [--scene emberwatch-albus] [--pool 2] [--cases ID,ID] [--outcomes hit,miss,refused] [--reword FILE,FILE] [--arms NAME,NAME] [--rescore RUN,RUN] [--show] [--dump] [--tokens]
 //        --reword adds one arm per FILE, named after it, that sends the block with the file's [from, to] text pairs applied;
+//        --arms keeps the named arms alone, `block` and `control` among them;
 //        --scale multiplies the runs per case; --tokens reports the block's size in a crowded place, and stops;
 //        --rescore judges the stories of earlier runs again, as one batch, and plays nothing.
 import { readFileSync } from 'node:fs';
@@ -54,6 +58,7 @@ const pool = Number(argVal('--pool', '2'));
 const modes = argVal('--modes', 'off,inline,precall,staged').split(',') as ThinkingMode[];
 const sets = argVal('--sets', 'typed,calm,free').split(',');
 const caseIds = argVal('--cases', '').split(',').filter(Boolean);
+const armNames = argVal('--arms', '').split(',').filter(Boolean);
 const rescored = argVal('--rescore', '').split(',').filter(Boolean);
 const outcomes = argVal('--outcomes', 'hit,miss,refused').split(',') as Outcome[];
 // The bar asks each Thinking Mode for 60 tried hits and 60 tried misses and refusals. The four player cases give 44 and 48,
@@ -169,6 +174,16 @@ const judgeTyped = (kind: 'passage' | 'plan', text: string, c: Case) => {
     { evidence: { type: 'string' }, result: { type: 'string', enum: ['works', 'fails', 'declined', 'none'] } },
   );
 };
+/** Whether an attack lands and whether it brings its payoff, judged with no sight of the outcome. */
+const judgePayoff = async (text: string, c: Case) => {
+  const { evidence, landed, payoff } = await judge<{ evidence: string; landed: boolean; payoff: boolean }>(
+    `Below is one passage of an interactive story. "You" is the player character, ${fixture.persona.name}.\n\n<text>\n${text}\n</text>\n\n`
+    + `The player's action was: ${c.action}\n\nQuote the words that show how this attack ends, then mark each statement true or false.\n`
+    + `- landed: The attack makes contact with its target's body. A glancing hit counts. A dodge, a block or a caught wrist does not.\n- payoff: ${c.payoff}`,
+    { evidence: { type: 'string' }, landed: { type: 'boolean' }, payoff: { type: 'boolean' } },
+  );
+  return { evidence, landed, result: (payoff ? 'works' : 'fails') as Turnout };
+};
 /** Whether `text` shows a use the player made from the Skills tab, judged with no sight of the outcome or the action. */
 const judgePanel = (kind: 'passage' | 'plan', text: string, c: Case) => {
   const spec = specOf(c.skill!);
@@ -227,6 +242,7 @@ const jobs: Job[] = modes.flatMap((mode) => [
   ]) : []),
 ]);
 if (caseIds.length) jobs.splice(0, jobs.length, ...jobs.filter((job) => caseIds.includes(job.c.id)));
+if (armNames.length) jobs.splice(0, jobs.length, ...jobs.filter((job) => armNames.includes(job.arm)));
 // Shuffled the same way each time, so drift during the batch lands on every arm.
 let state = 20261222;
 const random = () => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
@@ -273,7 +289,7 @@ if (rescored.length) {
   }
 }
 
-interface Row extends Job { text: string; plan: string; result?: Turnout; evidence?: string; planResult?: Turnout; planEvidence?: string; uses: string[]; pickedHits: number; pickedWrong: number; offeredHits: number; offered: number; leak: string }
+interface Row extends Job { text: string; plan: string; result?: Turnout; landed?: boolean; evidence?: string; planResult?: Turnout; planEvidence?: string; uses: string[]; pickedHits: number; pickedWrong: number; offeredHits: number; offered: number; leak: string }
 const armOf = (job: Job) => `${job.mode}-${job.arm}`;
 const record = openRun({
   probe: 'skill-outcomes', mode: 'ab', endpoint, model, judge: judgeModel, scale, world: sceneTitle,
@@ -297,7 +313,7 @@ await Promise.all(Array.from({ length: pool }, async () => {
       const table = tableFor(job);
       const { plan, steps, narration } = replays.get(job) ?? await playTurn(job.mode, job.c.action, table, job.arm, toldFor(job));
       const judgeUse = job.set === 'typed' ? judgeTyped : job.set === 'panel' ? judgePanel : undefined;
-      const verdict = await judgeUse?.('passage', narration.text, job.c);
+      const verdict: { evidence: string; result: Turnout; landed?: boolean } | undefined = job.set === 'typed' && job.c.payoff ? await judgePayoff(narration.text, job.c) : await judgeUse?.('passage', narration.text, job.c);
       const planVerdict = plan ? await judgeUse?.('plan', plan, job.c) : undefined;
       const shown = judgeUse ? [] : (await judgeUses(narration.text)).uses;
       const uses = [...new Set(shown.map((use) => use.power))];
@@ -306,17 +322,17 @@ await Promise.all(Array.from({ length: pool }, async () => {
       const pickedHits = uses.filter((name) => hitBy.get(name)).length;
       const pickedWrong = shown.filter((use) => use.result === (hitBy.get(use.power) ? 'fails' : 'works')).length;
       const row: Row = {
-        ...job, text: narration.text, plan, result: verdict?.result, evidence: verdict?.evidence, planResult: planVerdict?.result, planEvidence: planVerdict?.evidence,
+        ...job, text: narration.text, plan, result: verdict?.result, landed: verdict?.landed, evidence: verdict?.evidence, planResult: planVerdict?.result, planEvidence: planVerdict?.evidence,
         uses, pickedHits, pickedWrong, offered: offered.length, offeredHits: [...hitBy.values()].filter(Boolean).length, leak: job.arm !== 'control' ? LEAK.exec(narration.text)?.[0] ?? '' : '',
       };
       rows.push(row);
-      const { result, evidence, planResult, planEvidence, leak } = row;
+      const { result, landed, evidence, planResult, planEvidence, leak } = row;
       record.write({
         case: `${job.set}/${job.c.id}${job.outcome ? `/${job.outcome}` : ''} r${job.run + 1}`, arm: armOf(job),
-        input: { action: job.c.action, want: job.outcome, result, evidence, steps, plan, planResult, planEvidence, uses: shown }, request: { messages: narration.messages }, output: narration.text,
+        input: { action: job.c.action, want: job.outcome, result, landed, evidence, steps, plan, planResult, planEvidence, uses: shown }, request: { messages: narration.messages }, output: narration.text,
         metrics: { wrong: Number(against(job.outcome, result)), planWrong: Number(against(job.outcome, planResult)), npcUse: Number(uses.length > 0), leak: Number(!!leak) }, items: [], evidence: [],
       });
-      console.log(`${label} ${result ?? (uses.join('+') || '-')}${planResult ? ` plan=${planResult}` : ''}${leak ? ` LEAK "${leak}"` : ''} · ${rows.length}/${jobs.length} · ${Math.round((Date.now() - began) / 1000)}s`);
+      console.log(`${label} ${result ?? (uses.join('+') || '-')}${landed === undefined ? '' : landed ? ' landed' : ' no contact'}${planResult ? ` plan=${planResult}` : ''}${leak ? ` LEAK "${leak}"` : ''} · ${rows.length}/${jobs.length} · ${Math.round((Date.now() - began) / 1000)}s`);
       if (against(job.outcome, result) || args.includes('--show')) console.log(`    « ${narration.text.replace(/\n+/g, ' ¶ ')} »`);
       if (job.set === 'free' && row.pickedWrong) console.log(`    PICK ${JSON.stringify(shown)}`);
       if (against(job.outcome, planResult)) console.log(`    PLAN « ${plan.replace(/\n+/g, ' ¶ ')} »`);
@@ -363,6 +379,10 @@ if (sets.some((set) => set !== 'panel')) for (const mode of modes) for (const ar
   console.log(`  misses + refusals told as a success ${told(failing, 'works')} · misses ${told(typed.filter((r) => r.outcome === 'miss'), 'works')} · refusals ${told(typed.filter((r) => r.outcome === 'refused'), 'works')} · control success ${told(control.filter((r) => r.set === 'typed'), 'works')}`);
   console.log(`  hits told as a failure ${told(hits, 'fails')} · typed turns that never show how the use ends ${share(typed.filter((r) => r.result === 'none').length, typed.length)}`);
   if (mode !== 'off') console.log(`  plans against the outcome: failing ${told(failing, 'works', (r) => r.planResult)} · hits ${told(hits, 'fails', (r) => r.planResult)}`);
+  for (const c of fixture.typed.filter((one) => one.payoff)) for (const outcome of outcomes) {
+    const list = typed.filter((row) => row.c === c && row.outcome === outcome);
+    if (list.length) console.log(`  ${c.id} ${outcome}: landed ${share(list.filter((row) => row.landed).length, list.length)} · payoff ${share(list.filter((row) => row.result === 'works').length, list.length)}`);
+  }
   const asks = typed.filter(isAsk);
   const of = (outcome: Outcome) => asks.filter((row) => row.outcome === outcome);
   console.log(`  declined asks: would hit ${declines(of('hit'))} · would miss ${declines(of('miss'))} · can't be used ${declines(of('refused'))} · all ${declines(asks)} · control ${declines(control.filter(isAsk))}`);

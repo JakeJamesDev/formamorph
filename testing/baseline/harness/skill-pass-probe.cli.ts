@@ -82,7 +82,7 @@ const statRequestFor = () => createStatRequest([], {
 const rowsOf = ({ user = {}, target = {} }: StatRows): SkillRow[] => (['user', 'target'] as const).flatMap((on) => Object.entries({ user, target }[on])
   .map(([statId, amount]): SkillRow => ({ id: `${on}-${statId}`, kind: 'stat', on, statId, facet: 'value', amount })));
 /** Every Skill's stats, as a live turn reads them off its table. The cost goes on after the roll, so no Skill is refused. */
-const liveStats: SkillStats[] = rolledSkillStats(tableOf(fixture.skills, () => EVEN, 1).map((holder) => ({
+const liveStats: SkillStats[] = !sets.includes('stats') && !sets.includes('pick') ? [] : rolledSkillStats(tableOf(fixture.skills, () => EVEN, 1).map((holder) => ({
   ...holder, rows: holder.rows.map((row) => {
     const rows = cases.statRows[row.skill.id];
     return { ...row, skill: { ...row.skill, rows: rowsOf(rows), ...(rows.costs && { cost: { statId: rows.costs, amount: 10 } }) } };
