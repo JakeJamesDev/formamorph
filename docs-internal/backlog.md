@@ -98,3 +98,6 @@ One line per gap:
 - 2026-12-23 · skills · close review, code · `ownerOf`, `holderOf` and the `grants` fields are each written out in two to four files, and two types share the name `SkillScene`.
 
 ### Not sorted yet
+
+- 2026-12-23 · setup-gates · Q9, D11 · A player who selects Start Game before a picked library persona has loaded starts without that persona's default traits, and the start can be one that the persona closes. Read from the source, not run.
+- 2026-12-23 · setup-gates · Implementation, Enter World · Enter World still lists the start facts for its placeholder pins by hand (`draftPins` in `src/views/EnterWorldFlow.tsx`); `setupTraitWorld` could supply them. Nothing is wrong today.

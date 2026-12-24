@@ -1,6 +1,6 @@
 # 04: The Test Bench Lists Closed Starts
 
-Status: ready-for-human
+Status: done
 Blocked by: 03
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

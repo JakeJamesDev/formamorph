@@ -1,6 +1,6 @@
 # 06: The Opening Fold Reads Setup Gates
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

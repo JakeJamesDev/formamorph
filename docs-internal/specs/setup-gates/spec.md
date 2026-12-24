@@ -1,6 +1,7 @@
 # Spec: Setup Gates
 
-Status: ready-for-agent
+Status: done
+Status note: closed 2026-12-23. Tickets 01 to 07, last landing `15e77eee02`. Review clean after ticket 07 closed the one blocking gap. 2 gaps deferred to the backlog. Closed red: `src/components/modals/TextEndpointEditor.test.tsx`, 3 tests that fail only where `.env.local` sets its own endpoint, and that this effort did not touch.
 Spec session: setup-gates — spec
 
 One module answers what every gate reads before turn one. Enter World, a new game, the Test Bench, World Doctor and the editor previews all ask it, so they agree on which traits, characters and Starting Locations are open.

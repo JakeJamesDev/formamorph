@@ -1,6 +1,6 @@
 # 07: A Library Persona Gets Its Start Once Loaded
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-23: a library persona's pick reads the open starts before the persona has loaded, so the Custom Persona's own start is not preselected (Q9)
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
