@@ -41,11 +41,11 @@ let workRoot = null;
 const built = [];
 
 /** An engine over a fake server, recording every status it pushes. Windows unless `platform` says otherwise. */
-function setup(fakeOptions = {}, { platform = 'win32', binaryPath = ({ cpu } = {}) => (cpu ? 'llama-server-cpu' : 'llama-server') } = {}) {
+function setup(fakeOptions = {}, { platform = 'win32', binaryPath = ({ cpu } = {}) => (cpu ? 'llama-server-cpu' : 'llama-server'), routerPorts = freePort } = {}) {
   const fake = createFakeLlamaServer(fakeOptions);
   workRoot = mkdtempSync(path.join(os.tmpdir(), 'engine-test-'));
   const chatEvents = [];
-  engine = createEngine({ spawn: fake.spawn, binaryPath, platform, workRoot, listProcesses: fake.listProcesses, onChatEvent: (e) => chatEvents.push(e) });
+  engine = createEngine({ spawn: fake.spawn, binaryPath, platform, workRoot, listProcesses: fake.listProcesses, freePort: routerPorts, onChatEvent: (e) => chatEvents.push(e) });
   built.push({ engine, workRoot });
   const seen = [];
   engine.onStatus((s) => seen.push(s));
@@ -886,9 +886,20 @@ describe('CPU fallback and load errors', () => {
   it('falls back to the separate CPU build on Linux, under the supervising shell', async () => {
     const { fake } = setup({ scenarioFor: (args) => (isCpuStart(args) ? 'cpu' : 'kvFail') }, { platform: 'linux' });
     const s = await engine.start({ ...SETTINGS, modelPath: MODEL, port: await freePort() });
-    expect(s.status).toBe('ready');
-    expect(s.gpuBackend).toBe('cpu');
+    expect(s).toMatchObject({ status: 'ready', error: null, gpuBackend: 'cpu' });
     expect(fake.routerCalls().map((c) => [c.bin, c.wrapped])).toEqual([['llama-server', true], ['llama-server-cpu', true]]);
+  });
+
+  it('serves on its own port when the system offers that port to the CPU router', async () => {
+    const port = await freePort();
+    const offers = [];
+    // The second offer goes to the CPU router.
+    const routerPorts = async () => { offers.push(offers.length === 1 ? port : await freePort()); return offers.at(-1); };
+    const { fake } = setup({ scenarioFor: (args) => (isCpuStart(args) ? 'cpu' : 'kvFail') }, { routerPorts });
+    const s = await engine.start({ ...SETTINGS, modelPath: MODEL, port });
+    expect(s).toMatchObject({ status: 'ready', error: null, port });
+    expect(offers).toHaveLength(3);
+    expect(fake.routerCalls()).toHaveLength(2);
   });
 
   it('reports a failed CPU-only load in setting names, naming RAM', async () => {

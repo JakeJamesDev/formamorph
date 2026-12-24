@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { DOWNLOAD_SAMPLES, type DownloadSample } from '../src/lib/downloads/downloadSamples';
+import { DOWNLOAD_SAMPLES, type DownloadSample } from '../src/lib/downloads/downloadSampleNames';
 import voicePin from '../src/lib/tts/kokoroModelPin.json' with { type: 'json' };
 import { gotoDev, openApp } from './app';
 
