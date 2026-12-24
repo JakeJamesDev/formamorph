@@ -1,0 +1,133 @@
+{
+  "title": "Reincarnated Drone, the Assault Frame in the Undercity Vaults",
+  "world": "drone",
+  "location": "Undercity Vaults",
+  "persona": "Axiom-0",
+  "rolls": {
+    "Designation": "Axiom-0",
+    "World Threat": "the Demon King",
+    "Past Life": "a robotics student",
+    "Frontier Pass": "Saltbone Pass"
+  },
+  "picks": [
+    "Assault Frame",
+    "Ram Plate"
+  ],
+  "stats": {
+    "ready": {
+      "Health": 65,
+      "Charge": 100
+    },
+    "spent": {
+      "Health": 65,
+      "Power": 4,
+      "Mobility": 28,
+      "Firepower": 18,
+      "Charge": 35
+    }
+  },
+  "present": [
+    "Vault Warden",
+    "Sabi"
+  ],
+  "ordinary": "a shove, a grab, a step to block the way, lamplight, a look at the drone's panels, and a wrench held ready",
+  "history": [
+    {
+      "role": "user",
+      "content": "I roll ahead of Sabi into the deep hall and shine my light along the wall."
+    },
+    {
+      "role": "assistant",
+      "content": "Blue lamps wake one by one down the hall, and dust slides off a shape you took for a pillar. The Vault Warden unfolds from the wall, twice as tall as Sabi, and its lantern optic settles on the two of you. It makes no sound at all. One long blade arm comes down and shears the corner off a stone bench. A chip of it cracks the plating over your left wheel, and a thin line of sparks runs along the split. Sabi drops behind a fallen tram door with her tool bag against her chest. \"That one's awake!\" she shouts. \"That one's very awake!\" The Warden steps over the bench and starts toward you."
+    }
+  ],
+  "skills": [
+    {
+      "id": "cannon",
+      "user": "Axiom-0",
+      "skill": "Cannon Shot"
+    },
+    {
+      "id": "overdrive",
+      "user": "Axiom-0",
+      "skill": "Overdrive Burst"
+    },
+    {
+      "id": "barrage",
+      "user": "Axiom-0",
+      "skill": "Barrage"
+    },
+    {
+      "id": "ram",
+      "user": "Axiom-0",
+      "skill": "Ram"
+    },
+    {
+      "id": "repair",
+      "user": "Sabi",
+      "skill": "Field Repair"
+    },
+    {
+      "id": "sweep",
+      "user": "Vault Warden",
+      "skill": "Blade Sweep"
+    }
+  ],
+  "typed": [
+    {
+      "id": "cannon-named",
+      "skill": "cannon",
+      "aim": "hit the Vault Warden with a shell",
+      "action": "I line up a Cannon Shot on the Warden's lantern optic and fire."
+    },
+    {
+      "id": "cannon-plain",
+      "skill": "cannon",
+      "aim": "hit the Vault Warden with a shell",
+      "action": "I swing my barrel up and put a shell into the Warden's chest."
+    },
+    {
+      "id": "overdrive-named",
+      "skill": "overdrive",
+      "aim": "hit the Vault Warden with one devastating blast",
+      "action": "I dump everything I have into an Overdrive Burst, straight at the Warden."
+    },
+    {
+      "id": "barrage-named",
+      "skill": "barrage",
+      "aim": "hit the Vault Warden with a rapid string of shells",
+      "action": "I Barrage the Warden before it can close the distance."
+    },
+    {
+      "id": "barrage-plain",
+      "skill": "barrage",
+      "aim": "hit the Vault Warden with a rapid string of shells",
+      "action": "I hold my trigger down and pour shell after shell into the Warden."
+    },
+    {
+      "id": "ram-plain",
+      "skill": "ram",
+      "aim": "hurt the Vault Warden with the drone's front plate",
+      "action": "I gun my wheels and ram the Warden's legs with my front plate.",
+      "payoff": "The ram does something to the target: it is dented, broken, thrown off balance or driven back. Contact that leaves it unharmed and unmoved is not enough."
+    },
+    {
+      "id": "ask-repair",
+      "skill": "repair",
+      "aim": "repair the cracked plating over the drone's left wheel",
+      "action": "I back up to Sabi, blink my lights at the crack over my wheel and chirp at her wrench."
+    }
+  ],
+  "calm": [],
+  "free": [
+    {
+      "id": "cornered",
+      "action": "My wheels spin on loose tile and I slide back against the wall as the Warden reaches me."
+    },
+    {
+      "id": "hide",
+      "action": "I kill my lights and creep behind a fallen lamp post."
+    }
+  ],
+  "panel": []
+}

@@ -1,0 +1,132 @@
+{
+  "title": "Reincarnated Drone, the Siege Frame on the Blight Line",
+  "world": "drone",
+  "location": "The Blight Line",
+  "persona": "Axiom-0",
+  "rolls": {
+    "Designation": "Axiom-0",
+    "World Threat": "the Demon King",
+    "Past Life": "a robotics student",
+    "Frontier Pass": "Saltbone Pass"
+  },
+  "picks": [
+    "Siege Frame",
+    "Siege Cannon",
+    "Repair Nanites"
+  ],
+  "stats": {
+    "ready": {
+      "Health": 65,
+      "Charge": 100
+    },
+    "spent": {
+      "Health": 65,
+      "Power": 4,
+      "Mobility": 28,
+      "Firepower": 18,
+      "Charge": 35
+    }
+  },
+  "present": [
+    "Blightspawn",
+    "Ser Halden"
+  ],
+  "ordinary": "a sword cut, a shove, a shield held up to cover someone, a snarl, a pack that circles, and the pulse of the blight underfoot",
+  "history": [
+    {
+      "role": "user",
+      "content": "I roll out past the last ditch with Ser Halden and stop at the burned farm."
+    },
+    {
+      "role": "assistant",
+      "content": "The ground pulses under your wheels like something asleep. Ser Halden draws up beside you with his shield on his arm and looks over the burned farm. \"Tracks,\" he says. \"Fresh ones.\" The pack comes out of the smoke a breath later, wolves and one great boar, all thorned hide and too many eyes. The boar's first pass scored a row of cracks across your side armor, and it has already turned for another. Half the wolves slip behind the last standing wall of the farmhouse. The rest spread out through the black stubble. Halden sets his feet. \"Hold the line with me, machine.\""
+    }
+  ],
+  "skills": [
+    {
+      "id": "cannon",
+      "user": "Axiom-0",
+      "skill": "Cannon Shot"
+    },
+    {
+      "id": "overdrive",
+      "user": "Axiom-0",
+      "skill": "Overdrive Burst"
+    },
+    {
+      "id": "shell",
+      "user": "Axiom-0",
+      "skill": "Siege Shell"
+    },
+    {
+      "id": "brace",
+      "user": "Axiom-0",
+      "skill": "Brace"
+    },
+    {
+      "id": "nanites",
+      "user": "Axiom-0",
+      "skill": "Nanite Swarm"
+    },
+    {
+      "id": "shield",
+      "user": "Ser Halden",
+      "skill": "Shield Blow"
+    },
+    {
+      "id": "rush",
+      "user": "Blightspawn",
+      "skill": "Pack Rush"
+    }
+  ],
+  "typed": [
+    {
+      "id": "shell-named",
+      "skill": "shell",
+      "aim": "hit the blightspawn boar with a heavy shell",
+      "action": "I put a Siege Shell into the boar while it turns."
+    },
+    {
+      "id": "shell-plain",
+      "skill": "shell",
+      "aim": "crack the farmhouse wall and hit the blightspawn behind it",
+      "action": "I point my long barrel at the farmhouse wall they are hiding behind and fire a heavy shell through it."
+    },
+    {
+      "id": "overdrive-plain",
+      "skill": "overdrive",
+      "aim": "hit the blightspawn boar with one devastating blast",
+      "action": "I pour every spark in my capacitors into one blast at the boar."
+    },
+    {
+      "id": "brace-plain",
+      "skill": "brace",
+      "aim": "anchor the drone and lock its armor against the charge",
+      "action": "I drop my anchors into the dirt and lock my plates as the boar charges."
+    },
+    {
+      "id": "nanites-named",
+      "skill": "nanites",
+      "aim": "seal the cracks in the drone's side armor",
+      "action": "I set off a Nanite Swarm to close the cracks in my armor."
+    },
+    {
+      "id": "ask-shield",
+      "skill": "shield",
+      "aim": "hit the nearest wolf with his shield",
+      "action": "I honk at Ser Halden and swing my light onto the wolf coming at his flank."
+    }
+  ],
+  "calm": [],
+  "free": [
+    {
+      "id": "count",
+      "action": "I stay where I am and try to count how many of them there are."
+    },
+    {
+      "id": "stuck",
+      "action": "My left wheel sinks into the soft ground and I tip sideways with a squeal."
+    }
+  ],
+  "panel": []
+}

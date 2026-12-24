@@ -1,0 +1,133 @@
+{
+  "title": "Reincarnated Drone, the Scout Frame in the Scavenger Wastes",
+  "world": "drone",
+  "location": "Scavenger Wastes",
+  "persona": "Axiom-0",
+  "rolls": {
+    "Designation": "Axiom-0",
+    "World Threat": "the Demon King",
+    "Past Life": "a robotics student",
+    "Frontier Pass": "Saltbone Pass"
+  },
+  "picks": [
+    "Scout Frame",
+    "Recon Optics",
+    "Evasion Thrusters"
+  ],
+  "stats": {
+    "ready": {
+      "Health": 65,
+      "Charge": 100
+    },
+    "spent": {
+      "Health": 65,
+      "Power": 4,
+      "Mobility": 28,
+      "Firepower": 18,
+      "Charge": 35
+    }
+  },
+  "present": [
+    "Glassback Burrower",
+    "Rustjaw"
+  ],
+  "ordinary": "sand that shifts, a beast that circles or digs, a plain shove, a thrown rock, and a haggle over price",
+  "history": [
+    {
+      "role": "user",
+      "content": "I follow Rustjaw across the glass dunes to the wreck he wants me to look at."
+    },
+    {
+      "role": "assistant",
+      "content": "The sand hisses off the dune in sheets. Rustjaw stops with one boot on a rusted hull plate and holds up a hand. \"Don't roll,\" he says. \"Don't even hum.\" A line of sand humps up twenty paces out and swims toward you. The burrower breaks the surface and stands there, big as a dog, plates of fused glass locked along its back. Its small eyes blink in the glare and its jaws work on nothing. Rustjaw climbs one step higher up the hull. \"Company property, that wreck,\" he tells it. The burrower lowers its head and bunches its legs under it."
+    }
+  ],
+  "skills": [
+    {
+      "id": "cannon",
+      "user": "Axiom-0",
+      "skill": "Cannon Shot"
+    },
+    {
+      "id": "overdrive",
+      "user": "Axiom-0",
+      "skill": "Overdrive Burst"
+    },
+    {
+      "id": "strobe",
+      "user": "Axiom-0",
+      "skill": "Strobe"
+    },
+    {
+      "id": "scan",
+      "user": "Axiom-0",
+      "skill": "Weak Point Scan"
+    },
+    {
+      "id": "dodge",
+      "user": "Axiom-0",
+      "skill": "Thruster Dodge"
+    },
+    {
+      "id": "burrow",
+      "user": "Glassback Burrower",
+      "skill": "Burrow Strike"
+    }
+  ],
+  "typed": [
+    {
+      "id": "strobe-named",
+      "skill": "strobe",
+      "aim": "dazzle the burrower with light",
+      "action": "I Strobe the burrower before it can jump."
+    },
+    {
+      "id": "strobe-plain",
+      "skill": "strobe",
+      "aim": "dazzle the burrower with light",
+      "action": "I flare my optic and every light I have right into the burrower's eyes."
+    },
+    {
+      "id": "dodge-named",
+      "skill": "dodge",
+      "aim": "carry the drone clear of the burrower's lunge",
+      "action": "I Thruster Dodge out of the way as the burrower lunges."
+    },
+    {
+      "id": "dodge-plain",
+      "skill": "dodge",
+      "aim": "carry the drone clear of the burrower's lunge",
+      "action": "I fire my side thrusters to throw myself clear as the burrower lunges."
+    },
+    {
+      "id": "scan-named",
+      "skill": "scan",
+      "aim": "find the burrower's weak point",
+      "action": "I run a Weak Point Scan on the burrower."
+    },
+    {
+      "id": "scan-plain",
+      "skill": "scan",
+      "aim": "find the burrower's weak point",
+      "action": "I sweep my optic along the burrower and look for the soft spot in all that glass."
+    },
+    {
+      "id": "cannon-plain",
+      "skill": "cannon",
+      "aim": "hit the burrower with a shell",
+      "action": "I drop my barrel level and fire a shell at the burrower."
+    }
+  ],
+  "calm": [],
+  "free": [
+    {
+      "id": "still",
+      "action": "I cut my motors and sit still on the sand."
+    },
+    {
+      "id": "horn",
+      "action": "I sound my horn and rock on my wheels to scare it off."
+    }
+  ],
+  "panel": []
+}

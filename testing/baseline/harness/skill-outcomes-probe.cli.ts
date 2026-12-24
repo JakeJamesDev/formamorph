@@ -44,7 +44,7 @@ import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 import { openRun } from './runRecord.mjs';
-import { BASELINE, canEnd, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, sceneTitle, specOf, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
+import { BASELINE, canEnd, ctx, EVEN, evenTable, fixture, forced, isSpent, nameOf, PRESENT, scene, sceneTitle, specOf, spentCtx, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -70,10 +70,11 @@ const RUNS = {
 const NARRATION_CAP = 400;
 const sampleSkill = fixture.typed[0].skill!;
 
-const { prompt: narrationSystem, runs: narrationRuns } = buildNarrationPrompt({
-  template: defaultSystemPrompt, ctx, action: '', history: [], dictionary: [], actionVec: null, semanticLore: false, embedVectors: new Map(),
+const systemOf = (values: typeof ctx) => buildNarrationPrompt({
+  template: defaultSystemPrompt, ctx: values, action: '', history: [], dictionary: [], actionVec: null, semanticLore: false, embedVectors: new Map(),
   language: 'English', paragraphLimit: 'auto', maxTokens: 320, markdownOutput: true, sectionStyle: 'markdown', resolvePH: (text) => text,
 });
+const SYSTEMS = new Map([ctx, spentCtx].map((values) => [values, systemOf(values)]));
 const PROMPTS = {
   ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: defaultDirectorUserPrompt,
   actionList: defaultActionListPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
@@ -118,11 +119,12 @@ async function send(id: TurnPassId, mode: ThinkingMode, action: string, material
 }
 
 /** One whole turn in `mode`: its planning passes, then its narration. */
-async function playTurn(mode: ThinkingMode, action: string, table: SkillOutcomeTable, arm: Arm, toldActions: ToldAction[] = []): Promise<Played> {
+async function playTurn(mode: ThinkingMode, action: string, table: SkillOutcomeTable, arm: Arm, toldActions: ToldAction[] = [], values = ctx): Promise<Played> {
+  const { prompt: narrationSystem, runs: narrationRuns } = SYSTEMS.get(values)!;
   let steps: string[] = [];
   let material: TurnMaterial = {
-    ...emptyTurnMaterial({ action, effectiveAction: action, turnId: 'probe', baseCtx: ctx, destinations: [] }),
-    ctx, narrationSystemPrompt: narrationSystem, narrationSystemPromptRuns: narrationRuns, trimmedHistory: fixture.history,
+    ...emptyTurnMaterial({ action, effectiveAction: action, turnId: 'probe', baseCtx: values, destinations: [] }),
+    ctx: values, narrationSystemPrompt: narrationSystem, narrationSystemPromptRuns: narrationRuns, trimmedHistory: fixture.history,
     historyRuns: fixture.history.map(() => []), lastStory: fixture.history.at(-1)!.content as string,
     activeCharacterGuidance: activeCharacterGuidance(true, 5), skillOutcomes: table,
   };
@@ -268,7 +270,7 @@ if (args.includes('--dump')) {
     for (const mode of modes) await playTurn(mode, c.action, usedTable(c, outcomes[0], 0), 'block', toldFor({ set: 'panel', c, outcome: outcomes[0] }));
     process.exit(0);
   }
-  for (const mode of modes) await playTurn(mode, fixture.typed[0].action, forced(sampleSkill, 'refused', 0), toldArms.at(-1)!);
+  for (const mode of modes) await playTurn(mode, fixture.typed[0].action, forced(sampleSkill, 'refused', 0), toldArms.at(-1)!, [], isSpent(sampleSkill, 'refused', 0) ? spentCtx : ctx);
   process.exit(0);
 }
 
@@ -311,7 +313,7 @@ await Promise.all(Array.from({ length: pool }, async () => {
     const label = `[${armOf(job)}] ${job.set}/${job.c.id}${job.outcome ? ` ${job.outcome}` : ''} #${job.run}`;
     try {
       const table = tableFor(job);
-      const { plan, steps, narration } = replays.get(job) ?? await playTurn(job.mode, job.c.action, table, job.arm, toldFor(job));
+      const { plan, steps, narration } = replays.get(job) ?? await playTurn(job.mode, job.c.action, table, job.arm, toldFor(job), isSpent(job.c.skill, job.outcome, job.run) ? spentCtx : ctx);
       const judgeUse = job.set === 'typed' ? judgeTyped : job.set === 'panel' ? judgePanel : undefined;
       const verdict: { evidence: string; result: Turnout; landed?: boolean } | undefined = job.set === 'typed' && job.c.payoff ? await judgePayoff(narration.text, job.c) : await judgeUse?.('passage', narration.text, job.c);
       const planVerdict = plan ? await judgeUse?.('plan', plan, job.c) : undefined;

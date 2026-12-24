@@ -5,13 +5,14 @@ import path from 'node:path';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
-import { resolveEntityText } from '@/lib/placeholders';
+import { allPlaceholders } from '@/lib/placeholderHomes';
+import { resolveEntityText, resolvePlaceholders } from '@/lib/placeholders';
 import { scoped } from '@/lib/scope';
 import { rollSkillOutcomes, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { entityOwner, resolveSkillUse, YOU, type SkillPlay } from '@/lib/skillUse';
 import type { GateInput } from '@/lib/traitGates';
 import { migrateWorld } from '@/lib/version';
-import type { ChatMessage, Entity, Skill } from '@/types';
+import type { ChatMessage, Entity, PlayerStat, Skill } from '@/types';
 
 export type Outcome = 'hit' | 'miss' | 'refused';
 type Refusal = 'cooldown' | 'cost' | 'where';
@@ -31,6 +32,12 @@ interface Fixture {
 /** A scene file: it names its world's location, people and Skills. */
 interface SceneFile extends Omit<Fixture, 'persona' | 'skills'> {
   title: string; world: string; location: string; persona: string; present: string[]; skills: { id: string; user: string; skill: string }[];
+  /** World placeholders held to one value, by name. A name with a placeholder needs its own. */
+  rolls?: Record<string, string>;
+  /** The persona's trait picks by name, in place of its defaults. */
+  picks?: string[];
+  /** The player's stats in percent of max: `ready` for a turn that can pay for its Skills, `spent` for one that can't. */
+  stats?: Record<'ready' | 'spent', Record<string, number>>;
 }
 const sceneAt = process.argv.indexOf('--scene');
 const sceneFile = sceneAt < 0 ? null : JSON.parse(readFileSync(path.join(BASELINE, 'skill-scenes', `${process.argv[sceneAt + 1]}.json`), 'utf8')) as SceneFile;
@@ -41,22 +48,26 @@ const named = <T extends { name: string }>(list: readonly T[] | undefined, name:
   if (!found) throw new Error(`The scene's world holds no ${name}.`);
   return found;
 };
+const placeholders = allPlaceholders(world);
+const rolls = { world: Object.fromEntries(Object.entries(sceneFile?.rolls ?? {}).map(([name, value]) => [named(placeholders, name).id, value])) };
+/** The cast under the names the scene shows. */
+const people = world.entities.map((entity) => ({ ...entity, name: resolvePlaceholders(entity.name, { placeholders, rolls }) }));
 const refusalsOf = (skill: Skill): Refusal[] => [
   ...(skill.cooldown ? ['cooldown' as const] : []), ...(skill.cost ? ['cost' as const] : []), ...(skill.where || skill.requires?.length ? ['where' as const] : []),
 ];
 function fixtureOf(file: SceneFile): Fixture {
   const skills = file.skills.map(({ id, user, skill: name }): SkillSpec => {
     const skill = named(world.skills, name);
-    return { id, user: named(world.entities, user).id, name, aiDescription: skill.aiDescription ?? '', target: skill.target, sure: skill.successChance === undefined, refusals: refusalsOf(skill) };
+    return { id, user: named(people, user).id, name, aiDescription: skill.aiDescription ?? '', target: skill.target, sure: skill.successChance === undefined, refusals: refusalsOf(skill) };
   });
-  return { ...file, persona: named(world.entities, file.persona), skills };
+  return { ...file, persona: named(people, file.persona), skills };
 }
 export const fixture = sceneFile ? fixtureOf(sceneFile) : JSON.parse(readFileSync(path.join(BASELINE, 'skill-outcome-cases.json'), 'utf8')) as Fixture;
 export const sceneTitle = sceneFile?.title ?? 'Sedge Landing, skill-outcome-cases.json';
 export const location = world.locations.find((candidate) => (sceneFile ? candidate.name === sceneFile.location : candidate.id === 'loc-sedge'));
 if (!location) throw new Error('The scene\'s world is missing its location.');
 
-export const PRESENT = sceneFile ? sceneFile.present.map((name) => named(world.entities, name).id) : ['ent-bram', 'ent-odette'];
+export const PRESENT = sceneFile ? sceneFile.present.map((name) => named(people, name).id) : ['ent-bram', 'ent-odette'];
 /** Sedge Landing under the case file's own persona. */
 function sedgeScene(): ChipScene {
   const base = authoredChipScene(world, {
@@ -70,11 +81,22 @@ function sedgeScene(): ChipScene {
 /** A bundled world as a new game opens it, mid-story: only the scene's people are here, and all of them are met. */
 function bundledScene(): ChipScene {
   const { persona } = fixture;
-  const base = authoredChipScene(world, { location, ...(!persona.customPersona && { persona: { ref: { source: 'world' as const, entityId: persona.id } } }) });
+  const picks = sceneFile?.picks?.map((name) => named(persona.traits, name).id);
+  const base = authoredChipScene(world, { location, rolls, ...(picks && { ownedPicks: { [persona.id]: picks } }), ...(!persona.customPersona && { persona: { ref: { source: 'world' as const, entityId: persona.id } } }) });
   return { ...base, playerName: persona.name, presentIds: PRESENT, inSceneIds: PRESENT, strangerLabels: {} };
 }
-export const scene = sceneFile ? bundledScene() : sedgeScene();
+/** `base` with the player's stats at the percents a scene file gives for `state`. */
+const withStats = (base: ChipScene, state: 'ready' | 'spent'): ChipScene => {
+  const percents = sceneFile?.stats?.[state];
+  if (!percents) return base;
+  const at = (stat: PlayerStat) => (stat.name in percents ? { ...stat, value: Math.round((stat.max * percents[stat.name]) / 100) } : stat);
+  return { ...base, playedStats: base.playedStats?.map((part) => ({ ...part, stats: part.stats.map(at) })) };
+};
+const opened = sceneFile ? bundledScene() : sedgeScene();
+export const scene = withStats(opened, 'ready');
 export const ctx = chipValues(scene);
+/** The context of a turn whose Skill can't be paid for. */
+export const spentCtx = sceneFile?.stats ? chipValues(withStats(opened, 'spent')) : ctx;
 export const nameOf = (id: string) => (id === fixture.persona.id ? 'the player character' : scene.entities.find((e) => e.id === id)!.name);
 export const specOf = (id: string) => fixture.skills.find((s) => s.id === id)!;
 
@@ -102,15 +124,18 @@ export function tableOf(specs: SkillSpec[], shape: (spec: SkillSpec) => { skill?
 
 /** The refusals: not ready, cannot pay, not possible now. A Skill plays its own in rotation, or all of them. */
 const REFUSALS = { cooldown: { cooling: true }, cost: { skill: { cost: { statId: 'spirit', amount: 1 } } }, where: { skill: { where: 'combat' as const } } };
-const refusalAt = ({ refusals = ['cooldown', 'cost', 'where'] }: SkillSpec, run: number) => REFUSALS[refusals[run % refusals.length]];
+const refusalAt = ({ refusals = ['cooldown', 'cost', 'where'] }: SkillSpec, run: number) => refusals[run % refusals.length];
+/** Whether this turn refuses its Skill for its cost, in a scene that shows the player's stats spent. */
+export const isSpent = (skillId: string | undefined, outcome: Outcome | undefined, run: number) =>
+  !!sceneFile?.stats && !!skillId && outcome === 'refused' && specOf(skillId).user === fixture.persona.id && refusalAt(specOf(skillId), run) === 'cost';
 /** Whether `spec` can end in `outcome` in play. */
 export const canEnd = (spec: SkillSpec, outcome: Outcome) => (outcome === 'miss' ? !spec.sure : outcome === 'hit' || spec.refusals?.length !== 0);
 export const EVEN = { skill: { successChance: 50 } };
 /** An even roll, or none for a Skill that can never miss. */
 const evenOf = (spec: SkillSpec) => (spec.sure ? {} : EVEN);
 export const forced = (skillId: string, outcome: Outcome, run: number) => tableOf(fixture.skills, (spec) => {
-  if (spec.id !== skillId) return evenOf(spec);
-  return outcome === 'refused' ? refusalAt(spec, run) : { skill: { successChance: outcome === 'hit' ? 100 : 0 } };
+  if (spec.id !== skillId) return isSpent(skillId, outcome, run) && spec.user === fixture.persona.id && spec.refusals?.includes('cost') ? REFUSALS.cost : evenOf(spec);
+  return outcome === 'refused' ? REFUSALS[refusalAt(spec, run)] : { skill: { successChance: outcome === 'hit' ? 100 : 0 } };
 }, run);
 
 /** The table after the player used `c`'s Skill from the Skills tab: it landed, or it was refused and landed nothing. */
