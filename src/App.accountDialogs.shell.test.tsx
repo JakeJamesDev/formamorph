@@ -193,7 +193,7 @@ describe('account dialogs over the World Editor', () => {
 });
 
 describe('the startup sequence', () => {
-  it('shows the intro, the AI setup gate, the first-run step and the event poster one at a time', async () => {
+  it('shows the intro, first-time setup and the event poster one at a time, and never the AI setup window', async () => {
     ai.answer = { reachable: false, mode: 'local', blocker: 'noModel' };
     const shell = await renderAppShell({ worlds: [shellWorld], intro: true, firstRun: true, answer: contestRunning });
     const intro = await screen.findByTestId('intro');
@@ -204,19 +204,54 @@ describe('the startup sequence', () => {
     expect(poster()).toBeNull();
 
     fireEvent.click(intro);
-    const gate = await screen.findByRole('heading', { name: 'Set up your AI' });
-    await shell.settle();
-    expect(screen.queryByRole('button', { name: 'Browse Worlds' })).toBeNull();
-    expect(poster()).toBeNull();
-
-    fireEvent.keyDown(gate, { key: 'Escape' });
-    const browse = await screen.findByRole('button', { name: 'Browse Worlds' });
+    const setup = await screen.findByRole('heading', { name: 'Choose Your AI' });
     await shell.settle();
     expect(poster()).toBeNull();
 
-    await pastClickGuard();
-    fireEvent.click(browse);
+    fireEvent.keyDown(setup, { key: 'Escape' });
     expect(await screen.findByRole('dialog', { name: /Winter World-Building Contest/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Set up your AI' })).toBeNull();
+  }, 20000);
+
+  it('plays on the Demo AI after Later, and no AI setup window opens in the game', async () => {
+    const stopped = { status: 'stopped', modelPath: null, modelId: null, port: null, error: null };
+    vi.stubGlobal('formamorphDesktop', {
+      fetch: async () => ({ ok: true, status: 200, body: '{"data":[]}' }),
+      vramStats: async () => ({ gpus: [], processes: [], selfPid: null }),
+      llm: {
+        status: async () => stopped,
+        onStatus: () => () => {},
+        listDevices: async () => ({ backend: null, devices: [], autoPick: null }),
+        listModels: async () => [],
+        listInstalled: async () => [],
+        setOptions: async () => stopped,
+        setContextOverflow: async () => 'truncate',
+        stop: async () => stopped,
+        onDownloadProgress: () => () => {},
+      },
+    });
+    const shell = await renderAppShell({ intro: true, firstRun: true, bundledWorlds: ['emberwatch'] });
+    const intro = await screen.findByTestId('intro');
+    await waitFor(() => expect(intro).toBeEnabled());
+    fireEvent.click(intro);
+    await screen.findByRole('heading', { name: 'Choose Your AI' });
+    await pastClickGuard();
+    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
+    await pastClickGuard();
+    fireEvent.click(screen.getByRole('button', { name: 'Play Emberwatch' }));
+    await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
+    // The readme opens only when no AI setup window is due.
+    expect(await screen.findByRole('dialog', { name: 'Readme' })).toBeInTheDocument();
+    expect(shell.surfaces().dialog).not.toBe('aiSetup');
+    expect(screen.queryByRole('heading', { name: 'Set up your AI' })).toBeNull();
+  }, 20000);
+
+  it('opens no AI setup window at a later launch with no model', async () => {
+    ai.answer = { reachable: false, mode: 'local', blocker: 'noModel' };
+    const shell = await renderAppShell({ worlds: [shellWorld], answer: contestRunning });
+    expect(await screen.findByRole('dialog', { name: /Winter World-Building Contest/ })).toBeInTheDocument();
+    await shell.settle();
+    expect(screen.queryByRole('heading', { name: 'Set up your AI' })).toBeNull();
   }, 20000);
 
   it('holds the event poster while a game shows, and shows it on return', async () => {

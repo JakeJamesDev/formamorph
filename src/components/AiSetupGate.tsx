@@ -15,9 +15,9 @@ import { AiWaitChoice, type AiWait } from '@/components/aiSetup/AiWaitChoice';
 import { useAiSetupNotices, useAiSetupOpening } from '@/components/aiSetup/useAiSetupNotices';
 import { useModelFit } from '@/components/aiSetup/useModelFit';
 
-/** Why the gate opened: after the first-run intro, or on entering a world with the AI unreachable. Both are
+/** Why the gate opened: the player asked for it, or entered a world with the AI unreachable. Both are
  *  dismissible — the gate warns, it doesn't trap. A failed turn is recoverable; a modal with no exit isn't. */
-export type GateReason = 'firstRun' | 'play';
+export type GateReason = 'request' | 'play';
 
 /** `value` while `open`, then the last one: a closing window keeps its content through its exit animation. */
 function useHeldWhileClosing<T>(open: boolean, value: T): T {
@@ -240,7 +240,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
                 </Button>
               )}
               <Button variant="outline" onClick={onOpenSettings}>{t(($) => $.game.aiSetupGate.openSettings)}</Button>
-              {/* Always skippable: at first run they can look around before committing to a download; in a world
+              {/* Always skippable: outside a world they can look around before committing to a download; in a world
                   they can read and explore, and the turn simply fails until the AI answers. */}
               <Button variant="ghost" onClick={dismiss}>
                 {reason === 'play' ? t(($) => $.game.aiSetupGate.continueAnyway) : t(($) => $.game.aiSetupGate.later)}

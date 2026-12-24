@@ -233,14 +233,44 @@ On your first game on the Demo AI, a short line at the top of the story tells yo
 The first time you open Formamorph, a short animation spells out the name, then fades into the main menu. To see it again, select the **©** line at the bottom of the main menu. Its tooltip reads **Replay intro**.
 
 ## The First Step
-<!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first, semantic model checkbox, download at start -->
+<!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first, semantic model checkbox, download at start, choose your ai, choose a model, set up ai, first launch, later -->
 <!-- route: firstRun -->
 
-The first time the animation ends, **Emberwatch** fills the screen. This is a fantasy world that is ready to play. The step shows once on a device.
+The first time the animation ends, a short setup fills the screen. It shows once on a device.
+
+- In the browser and on Android, it has one step: [Emberwatch](#emberwatch).
+- On the desktop app, it has three steps when the **Built-In Engine** has no model to run. You choose an AI first. With an AI ready, only the last step shows.
+
+**Back** returns to the step before and keeps your answers.
+
+### Choose Your AI
+<!-- keywords: which model, recommended model, gpu, built-in engine, download a model, skip the download, no account -->
+
+The desktop app runs the AI on your own computer, so it needs a model. The step shows one that fits your GPU. **Show all models** lists the rest.
 
 | Button | What it does |
 |---|---|
-| **Browse Worlds** | Closes the step and leaves you on the main menu. **Escape** does the same. |
+| **Download** | Starts the download and opens the next step. If you pick another model later, the first download pauses and keeps its progress. |
+| **Later** | Skips the download. You play on the **Demo AI**, a small free model online. Your story text goes to its server. |
+
+### Play Now or Wait?
+<!-- keywords: play during download, demo ai while downloading, waiting for model, pause, resume, retry, model ready -->
+
+The step shows the progress of your download, with **Pause**, **Resume** or **Retry**. Choose what to do until the model is ready:
+
+- **Play Now on the Demo AI**: you play online, and the game switches to your model when it is ready. See [Play While Your Model Downloads](Connect-Your-Own-AI#play-while-your-model-downloads).
+- **Wait for My Model**: your story text stays on your computer. **Play Emberwatch** turns on when the model is ready.
+
+When the model is ready, there is nothing to choose. Select **Continue**.
+
+### Emberwatch
+<!-- keywords: play emberwatch, browse worlds, semantic model, bundled world, start playing -->
+
+The last step shows **Emberwatch**, a fantasy world that is ready to play.
+
+| Button | What it does |
+|---|---|
+| **Browse Worlds** | Closes the setup and leaves you on the main menu. **Escape** does the same. |
 | **Play Emberwatch** | Starts Emberwatch at once, with no **Enter World** steps. Its readme still shows in the game. |
 
 The step also shows the **Semantic Model**. It helps the AI recall earlier events and lore when they matter. It downloads once, about 23 MB, and runs on your device. The download starts when the step shows, and you can play while it runs.
@@ -249,7 +279,9 @@ The step also shows the **Semantic Model**. It helps the AI recall earlier event
 - **Retry** shows if the download fails. It also tries again when your connection returns or you open a story.
 - To change this later, use [Downloads](Settings#downloads) and the [memory settings](Memory#memory-settings).
 
-If you deleted Emberwatch, the step is named **Welcome to Formamorph** and only **Browse Worlds** shows. On the desktop app with no AI ready, **Set up your AI** opens first. Event news waits until the step closes.
+If you deleted Emberwatch, the step is named **Welcome to Formamorph** and only **Browse Worlds** shows. Event news waits until the setup closes.
+
+**Escape** on an earlier step also closes the setup, and your AI stays as it was. A download that runs continues, and a notification shows its progress. If no AI is ready when you enter a world, [Set up your AI](Connect-Your-Own-AI#the-set-up-your-ai-dialog) opens.
 
 ## Related
 

@@ -65,8 +65,8 @@ function StepColumn({ step, number, count, onBack, titleRef }: Required<Pick<Set
             <DialogTitle
               ref={titleRef}
               tabIndex={-1}
-              // The dialog describes the step it opens on. A later step has only the title's focus to say the rest.
-              aria-describedby={number > 1 ? `${barsId} ${lineId}` : undefined}
+              // The dialog reads the line of the step it opens on. A later step has only the title's focus to say it.
+              aria-describedby={count > 1 ? (number > 1 ? `${barsId} ${lineId}` : barsId) : undefined}
               className={cn('text-white outline-none', step.largeTitle ? 'text-hero' : 'text-banner')}
             >
               {step.title}
@@ -97,7 +97,7 @@ function SetupStage({ image, step, number = 1, count = 1, onBack, titleRef }: Se
         />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10 lg:bg-gradient-to-r lg:from-black/90 lg:via-black/50 lg:to-transparent" />
         <div className="relative flex h-full flex-col justify-end pb-[calc(var(--pad-y)+env(safe-area-inset-bottom))] pl-[calc(var(--pad-x)+env(safe-area-inset-left))] pr-[calc(var(--pad-x)+env(safe-area-inset-right))] pt-[calc(var(--pad-y)+env(safe-area-inset-top))] [--pad-x:1.5rem] [--pad-y:1.5rem] lg:[--pad-x:3.5rem] lg:[--pad-y:2.5rem] [[data-window-overlay]_&]:pt-[var(--header-line)]">
-          <StepColumn key={number} step={step} number={number} count={count} onBack={onBack} titleRef={titleRef} />
+          <StepColumn key={`${number}/${count}`} step={step} number={number} count={count} onBack={onBack} titleRef={titleRef} />
         </div>
       </div>
       {/* Outside the dark stage: the window buttons keep the color of the player's theme. */}
@@ -117,9 +117,9 @@ export function SetupWindow({ open, surface, onDismiss, ...stage }: SetupStagePr
   onDismiss: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { number } = stage;
+  const { number, count } = stage;
   // A new step takes the focus too. The first one gets it from the dialog.
-  useEffect(() => { titleRef.current?.focus(); }, [number]);
+  useEffect(() => { titleRef.current?.focus(); }, [number, count]);
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onDismiss(); }}>
       <DialogContent

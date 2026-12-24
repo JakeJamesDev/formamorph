@@ -36,10 +36,10 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  `worldEditor` and `community` open from MainMenu; `entity`/`export` are in game (GameViewer).
  *  `worldEditor` is an in-place modal on MainMenu (not a top-level view). `intro` replays the first-run
  *  welcome overlay on MainMenu. `firstRun` opens the step that follows it, on MainMenu, even for a device
- *  that has seen it. `localModel` is intentionally absent — it lives inside
+ *  that has seen it; `tab=model|wait|world` opens one of the desktop's three steps on any build, with `fixture=downloading|paused|loading|downloadFailed|loadFailed|ready` for its download and `subtab=demoAI|wait` for the choice. `localModel` is intentionally absent — it lives inside
  *  Settings→LocalModelPanel, reached via `modal=settings` + its tab, not its own name. `avatar` opens
  *  MainMenu's Avatar Customization step directly (a MainMenu sub-state, like `worldEditor`).
- *  `aiSetup` opens the AI setup gate on MainMenu in its skippable (first-run) form; add `vram=<MB>` to fake the GPU read, or `vramClass=low|ok|unknown` to fake the shell's VRAM class (`#dev?modal=aiSetup&vramClass=low` shows the low-VRAM lead), or `fixture=downloading|paused|loading|downloadFailed|loadFailed` for a canned download (`devAiSetupSample.ts`). `entityEditor` and
+ *  `aiSetup` opens the AI setup gate on MainMenu in its skippable form; add `vram=<MB>` to fake the GPU read, or `vramClass=low|ok|unknown` to fake the shell's VRAM class (`#dev?modal=aiSetup&vramClass=low` shows the low-VRAM lead), or `fixture=downloading|paused|loading|downloadFailed|loadFailed|ready` for a canned download (`devAiSetupSample.ts`). `entityEditor` and
  *  `dictionaryEditor` are the *library* editors (MainMenu), distinct from the in-game `entity` modal; both
  *  open on a blank draft, so they're reachable without any stored data. `modelDetails` is the exception to
  *  that: a VRM preview has nothing to show without a stored model, so it opens the library's first model and

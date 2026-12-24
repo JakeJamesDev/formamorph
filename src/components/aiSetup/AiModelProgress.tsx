@@ -3,9 +3,25 @@ import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { FieldError, Hint } from '@/components/ui/typography';
-import { formatModelSize } from '@/lib/localModels';
+import { downloadAmount } from './downloadAmount';
 import { cancelLocalDownload } from '@/lib/imageGen/desktop';
 import { downloadPercent, isAiSetupStopped, startAiSetupDownload, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
+
+/** The one thing the player can do to the shared download: pause it, or continue one that stopped. */
+export function AiModelAction() {
+  const { t } = useTranslation('game');
+  const setup = useAiSetup();
+  const { phase, picked, paused } = setup;
+  if (isAiSetupStopped(setup) && picked) {
+    return (
+      <Button size="sm" variant="outline" onClick={() => { void startAiSetupDownload(picked); }}>
+        {paused ? t(($) => $.game.aiSetupGate.resume) : t(($) => $.game.aiSetupGate.retry)}
+      </Button>
+    );
+  }
+  if (phase !== 'downloading') return null;
+  return <Button size="sm" variant="outline" onClick={() => cancelLocalDownload()}>{t(($) => $.game.aiSetupGate.pause)}</Button>;
+}
 
 /**
  * The shared download's state: its failure, and in a flow the progress with Pause, Resume or Retry, the loading
@@ -16,10 +32,8 @@ export function AiModelProgress({ inFlow }: {
   inFlow: boolean;
 }) {
   const { t } = useTranslation('game');
-  const setup = useAiSetup();
-  const { phase, picked, progress, paused, error } = setup;
+  const { phase, progress, error } = useAiSetup();
   const pct = downloadPercent(progress);
-  const stopped = isAiSetupStopped(setup);
 
   return (
     <>
@@ -41,15 +55,9 @@ export function AiModelProgress({ inFlow }: {
             ) : (
               <>
                 <span>
-                  {progress && <>{formatModelSize(progress.received)} / {formatModelSize(progress.total)} ({pct}%)</>}
+                  {progress && downloadAmount(t, progress)}
                 </span>
-                {stopped && picked ? (
-                  <Button size="sm" variant="outline" onClick={() => { void startAiSetupDownload(picked); }}>
-                    {paused ? t(($) => $.game.aiSetupGate.resume) : t(($) => $.game.aiSetupGate.retry)}
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => cancelLocalDownload()}>{t(($) => $.game.aiSetupGate.pause)}</Button>
-                )}
+                <AiModelAction />
               </>
             )}
           </div>

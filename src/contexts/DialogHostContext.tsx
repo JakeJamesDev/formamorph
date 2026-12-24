@@ -11,7 +11,7 @@ import type { BackupFile } from '@/lib/autoBackup/target';
 import { profileMergeBridge } from '@/lib/profileMerge/bridge';
 import { asSettingsTab, type SettingsTabId } from '@/components/modals/settingsTabs';
 import { useAiReachable, type AiReachable } from '@/lib/useAiReachable';
-import { useDevRoute } from '@/lib/devRouter';
+import { useDevRoute, type DevRoute } from '@/lib/devRouter';
 import type { DevView } from '@/lib/devRoutes';
 import { settingsLanding, useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
 import { opensInHelpWindow, resolveSurface, stepTab, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
@@ -41,7 +41,7 @@ import { isCorrectionsTab } from '@/components/corrections/CorrectionsScreen';
 import type { FeedbackTab } from '@/components/menu/feedbackTabs';
 import { toastFeedbackNotify } from '@/lib/feedbackToast';
 import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
-import { FirstRunStep } from '@/components/FirstRunStep';
+import { FirstRunStep, type SetupSample } from '@/components/FirstRunStep';
 import { EventAckModal } from '@/components/events/EventAckModal';
 import { BackupReminderHost } from '@/components/menu/BackupReminder';
 import { CudaNoticeHost } from '@/components/menu/CudaNotice';
@@ -87,6 +87,12 @@ interface DialogHostState {
   tutorialHeld: boolean;
   /** Counts the profile merges this launch, so the menu re-reads the lists it owns. */
   merges: number;
+}
+
+/** DEV: the step, the answer (`subtab`) and the download state (`fixture`) that `#dev?modal=firstRun&tab=…` asks for. */
+function devSetupStep({ tab, subtab, fixture }: DevRoute): SetupSample | undefined {
+  if (tab !== 'model' && tab !== 'wait' && tab !== 'world') return undefined;
+  return { step: tab, later: tab === 'world' && !fixture, wait: subtab === 'demoAI' || subtab === 'wait' ? subtab : null };
 }
 
 /** The bundled world the first-run step starts. */
@@ -182,6 +188,9 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   // DEV: a faked VRAM read or class shows the gate's local walk.
   const devSetupState = import.meta.env.DEV && devRoute?.modal === 'aiSetup' ? devRoute.fixture : undefined;
   const devLocalGate = import.meta.env.DEV && !!(devRoute?.vram || devRoute?.vramClass || devSetupState);
+  // DEV: one step of first-time setup in a canned state. A route with no `tab` runs the real one.
+  const devSetupSample = import.meta.env.DEV && devRoute?.modal === 'firstRun' ? devSetupStep(devRoute) : undefined;
+  const devSetupKey = devSetupSample && `${devRoute?.tab}:${devRoute?.subtab}:${devRoute?.fixture}`;
   const [guideOpen, setGuideOpen] = useState(false);
 
   // --- Backup and Restore --------------------------------------------------------------------------
@@ -279,7 +288,6 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     ageGateOpen,
     aiGateOpen: gate !== null,
     ai,
-    requestGate: setGate,
     restore: {
       unknown: autoBackup !== null && !autoBackup.startChecked,
       mergePending,
@@ -320,7 +328,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
       }
       // Backup and Restore start from the Settings Data tab's buttons.
       case 'backup': openSettings('data'); return;
-      case 'aiSetup': setGate('firstRun'); return;
+      case 'aiSetup': setGate('request'); return;
       case 'profile': nav.land(steps); openProfile(); return;
       case 'auth': if (!isAuthenticated) requestSignIn(); return;
       case 'feedbackHub': nav.land(steps); openFeedbackHub(); return;
@@ -381,7 +389,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     if (!import.meta.env.DEV) return;
     const modal = devRoute?.modal;
     if (modal === 'settings' || modal === 'settingsCompare' || modal === 'chipOptions') setSettingsOpen(true);
-    if (modal === 'aiSetup') setGate('firstRun');
+    if (modal === 'aiSetup') setGate('request');
     if (modal === 'profile') setProfileOpen(true);
     if (modal === 'feedbackHub') setFeedbackOpen(true);
     if (modal === 'corrections') setCorrectionsOpen(true);
@@ -431,6 +439,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     if (!import.meta.env.DEV || !devSetupState || !gateOpen) return;
     void import('@/lib/devAiSetupSample').then(({ showDevAiSetup }) => showDevAiSetup(devSetupState));
   }, [devSetupState, gateOpen]);
+  const devSetupShows = devSetupSample !== undefined && startup.firstRunOpen;
+  const devSetupFixture = devRoute?.fixture;
+  useEffect(() => {
+    if (!import.meta.env.DEV || !devSetupShows) return;
+    void import('@/lib/devAiSetupSample').then(({ showDevAiSetup }) => showDevAiSetup(devSetupFixture ?? ''));
+  }, [devSetupShows, devSetupKey, devSetupFixture]);
   // The probe returns a new object each render; its fields keep the readers still.
   const { reachable, mode, blocker, recheck, revalidate } = ai;
   const { tutorialHeld } = startup;
@@ -481,7 +495,11 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           </>
         )}
         <FirstRunStep
+          key={devSetupKey}
+          sample={devSetupSample}
           open={startup.firstRunOpen}
+          start={startup.firstRunStart ?? 'world'}
+          mode={ai.mode}
           canPlay={!readDeletedDefaultWorlds().has(FIRST_RUN_WORLD_ID)}
           onPlay={() => { startup.closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
           onBrowse={startup.closeFirstRun}
@@ -525,7 +543,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
         </LazyNamespaceGate>
         <AiSetupGate
           open={gateOpen}
-          reason={gate ?? 'firstRun'}
+          reason={gate ?? 'request'}
           mode={devLocalGate ? 'local' : ai.mode}
           blocker={devLocalGate ? 'noModel' : ai.blocker}
           reachable={ai.reachable}

@@ -31,7 +31,6 @@ beforeEach(() => {
   TUTORIALS.filter((t) => t.screen === 'mainMenu').forEach((t) => markTutorialSeen(t.id));
   resetTranslationNoticeForTests();
   resetBackupReminderForTests();
-  localStorage.setItem('FORMAMORPH_aiSetupSeen', '1');
   localStorage.setItem(BACKUP_REMINDER_KEY, String(Date.now() - BACKUP_REMINDER_MS));
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"data":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } })));

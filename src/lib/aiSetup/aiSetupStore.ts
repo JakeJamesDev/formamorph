@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
-  DOWNLOAD_PAUSED, downloadLocalModel, type LocalDownloadProgress,
+  cancelLocalDownload, DOWNLOAD_PAUSED, downloadLocalModel, stopLocalLlm, type LocalDownloadProgress,
 } from '@/lib/imageGen/desktop';
 import { downloadBytes, LOCAL_MODELS, type LocalModelInfo } from '@/lib/localModels';
 import { createSliceStore } from '@/lib/sliceStore';
@@ -54,6 +54,46 @@ function finishDownload(fileName: string): void {
   if (loads) noteModelReturnStage(fileName, 'loading');
 }
 
+/** The shell call in flight. One that another model replaced reports nothing. */
+let work: { replaced: boolean; /** True when it ended with a loaded engine. */ ended: Promise<boolean> } | null = null;
+/** A replaced model still ends its work, so what the engine reports is about that one. */
+let replacing = false;
+
+/** Shows `model` as the one in work, before the shell answers. */
+function beginDownload(model: LocalModelInfo): void {
+  const { set, get } = store;
+  const before = get('picked') === model ? get('progress') : null;
+  set('error', null);
+  set('failed', null);
+  set('paused', false);
+  set('picked', model);
+  set('wanted', model.fileName);
+  set('phase', 'downloading');
+  set('progress', before ?? { fileName: model.fileName, received: 0, total: downloadBytes(model), done: false });
+}
+
+/**
+ * Downloads `model` in place of the one in work. A running download pauses first and keeps its partial file,
+ * because the shell runs one at a time. An engine that loads or runs the other model stops.
+ */
+export async function replaceAiSetupDownload(model: LocalModelInfo): Promise<void> {
+  const phase = store.get('phase');
+  const old = work;
+  if (old) old.replaced = true;
+  replacing = true;
+  beginDownload(model);
+  if (phase === 'downloading') {
+    await cancelLocalDownload().catch(() => { /* it ended by itself */ });
+  } else if (phase === 'loading' || phase === 'ready') {
+    await stopLocalLlm().catch(() => { /* the new load stops it too */ });
+  }
+  // The shell downloads and loads in one call, and a stop before its load starts does nothing.
+  if (await old?.ended) await stopLocalLlm().catch(() => { /* the new load stops it too */ });
+  // A later pick took over during the wait.
+  if (store.get('wanted') !== model.fileName) return;
+  await startAiSetupDownload(model);
+}
+
 /**
  * Downloads `model`, or continues its partial, then loads it. A file already on disk loads at once, so this is
  * also the retry of a failed load. `autoLoad: false` ends at the download. `handOff` reports the work in the
@@ -63,25 +103,25 @@ export async function startAiSetupDownload(
   model: LocalModelInfo, { autoLoad, handOff = false }: { autoLoad?: boolean; handOff?: boolean } = {},
 ): Promise<DownloadOutcome> {
   const { set, get } = store;
-  const before = get('picked') === model ? get('progress') : null;
-  set('error', null);
-  set('failed', null);
-  set('paused', false);
-  set('picked', model);
-  set('wanted', model.fileName);
+  replacing = false;
+  beginDownload(model);
   set('loads', autoLoad !== false);
-  set('phase', 'downloading');
-  set('progress', before ?? { fileName: model.fileName, received: 0, total: downloadBytes(model), done: false });
   if (handOff) set('handedOff', true);
   noteModelReturnStage(model.fileName, 'fetch');
+  const mine: NonNullable<typeof work> = { replaced: false, ended: Promise.resolve(false) };
+  work = mine;
   try {
     // Loads on finish unless the caller says otherwise: the success step waits on the engine reaching ready,
     // and a download that didn't load would leave it waiting forever.
-    await downloadLocalModel({ url: model.url, fileName: model.fileName, projector: model.projector, autoLoad });
+    const call = downloadLocalModel({ url: model.url, fileName: model.fileName, projector: model.projector, autoLoad });
+    mine.ended = call.then(() => true, () => false);
+    await call;
+    if (mine.replaced) return { status: 'paused' };
     // The shell loads inside this call, so the engine may have reported its outcome already.
     if (get('phase') === 'downloading') finishDownload(model.fileName);
     return { status: 'done' };
   } catch (e: unknown) {
+    if (mine.replaced) return { status: 'paused' };
     const message = e instanceof Error ? e.message : String(e);
     const paused = message.includes(DOWNLOAD_PAUSED);
     const loadFailed = !paused && get('phase') === 'loading';
@@ -97,6 +137,8 @@ export async function startAiSetupDownload(
     set('wanted', null);
     set('phase', 'choose');
     return paused ? { status: 'paused' } : { status: 'failed', error: message };
+  } finally {
+    if (work === mine) work = null;
   }
 }
 
@@ -116,6 +158,7 @@ export function receiveAiSetupProgress(progress: LocalDownloadProgress): void {
 }
 
 export function reportAiEngineReady(): void {
+  if (replacing) return;
   const waiting = getModelReturn();
   // The load went well, so a launch before the switch may repeat it.
   if (waiting?.stage === 'loading') noteModelReturnStage(waiting.model.fileName, 'fetch');
@@ -123,6 +166,7 @@ export function reportAiEngineReady(): void {
 }
 
 export function reportAiEngineFailed(message: string): void {
+  if (replacing) return;
   const phase = store.get('phase');
   const waiting = getModelReturn();
   store.set('error', message);
@@ -196,6 +240,8 @@ export function endAiSetupHandoff(): void {
 }
 
 export function resetAiSetup(): void {
+  work = null;
+  replacing = false;
   store.replace(INITIAL);
 }
 

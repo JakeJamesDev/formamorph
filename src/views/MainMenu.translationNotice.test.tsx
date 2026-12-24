@@ -45,7 +45,6 @@ beforeEach(() => {
   resetTutorials();
   readMenuTour();
   resetTranslationNoticeForTests();
-  localStorage.setItem('FORMAMORPH_aiSetupSeen', '1');
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', vi.fn(async () => answer({ data: [] })));
   vi.spyOn(console, 'error').mockImplementation(() => {});

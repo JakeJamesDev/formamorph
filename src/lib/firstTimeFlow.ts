@@ -18,6 +18,16 @@ export function firstRunStepDue({ introSeenAtLaunch, firstRunStepSeen }: FirstRu
   return !introSeenAtLaunch && !firstRunStepSeen;
 }
 
+/** Where first-time setup starts: with the choice of an AI model, or with the world alone. */
+export type SetupStart = 'ai' | 'world';
+
+/** Null while the engine's state is unknown. `usesEngine`: the Built-In Engine is the active AI. */
+export function setupStart({ usesEngine, reachable }: { usesEngine: boolean; reachable: boolean | null }): SetupStart | null {
+  if (!usesEngine) return 'world';
+  if (reachable === null) return null;
+  return reachable ? 'world' : 'ai';
+}
+
 export interface EntryLineFacts {
   narrationIsDemoAI: boolean;
   demoAISeen: boolean;

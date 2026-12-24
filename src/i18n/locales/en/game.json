@@ -1266,6 +1266,22 @@
   },
   "setup": {
     "step": "Step {{step, number}} of {{steps, number}}",
+    "ai": {
+      "modelTitle": "Choose Your AI",
+      "modelLine": "The AI writes your story. It runs on your own computer, and you need no account.",
+      "modelList": "AI Model",
+      "yourModel": "Your model",
+      "waitTitle": "Play Now or Wait?",
+      "waitLine": "You can play on the Demo AI until your model is ready, or wait for it.",
+      "readyTitle": "Your Model Is Ready",
+      "readyLine": "It runs on your own computer, so your story text stays there.",
+      "loaded": "Loaded on your computer",
+      "amount": "{{received}} / {{total}} ({{percent, number}}%)",
+      "stateDetail": "{{state}} · {{detail}}",
+      "demoAi": "Demo AI",
+      "demoAiHint": "The Demo AI is a small free model online. Your story text goes to its server. You can download your own model later in <strong>Settings → Endpoints</strong>.",
+      "demoAiUntilReady": "You play on the Demo AI until your model is ready. Then the game switches to your model."
+    },
     "semanticModel": {
       "hint": "Helps the AI recall earlier events and lore when they matter. Downloads once and runs on this device.",
       "failed": "The download failed. It tries again when you reconnect or play.",

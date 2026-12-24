@@ -101,7 +101,7 @@ const onReady = vi.fn();
 /** Mount the gate on the desktop local branch — the first-run case, with nothing downloaded yet. */
 function mountGate(props: Partial<Parameters<typeof AiSetupGate>[0]> = {}) {
   const all = {
-    open: true, reason: 'firstRun' as const, mode: 'local' as const, blocker: 'noModel' as const,
+    open: true, reason: 'request' as const, mode: 'local' as const, blocker: 'noModel' as const,
     reachable: false as boolean | null, recheck: () => {}, onOpenChange, onOpenSettings, onReady,
     ...props,
   };

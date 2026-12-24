@@ -108,6 +108,11 @@ This spec comes from the grill of 2026-12-22 and 2026-12-23. The layout comes fr
 - **D39.** (ticket 05 question) The switch waits for the running turn, that turn's background passes and a running scene image. It does not wait for older turns that still need summaries. A started request finishes on its own AI.
 - **D40.** (ticket 05 evidence) After a normal quit during a load, the next launch loads the model again. After a crash or a forced exit during a load, the player presses Retry (D36).
 - **D41.** (ticket 05 evidence) The switch does not wait for a background pass that a rate limit has paused. That pass later runs on the player's own model.
+- **D42.** (ticket 06 question) Download on another model in step 1 pauses the first download, keeps its partial file and starts the new one. Everything after follows the new model.
+- **D43.** (ticket 06 question) Once a download exists, running, paused or failed, step 1 shows no Later. Continue leads to step 2, which offers the Demo AI in each of those states.
+- **D44.** (ticket 06 question) The starting step is fixed when setup opens. A flow that starts at step 3 is one step: no step bars, no Back and no AI line.
+- **D45.** (ticket 06 question) When the player's active AI changes during setup, for example to Formamorph AI, setup moves to step 3 with no AI part, and leaving it does not touch the AI. A running download continues.
+- **D46.** (ticket 06 question) When the model is ready before the player leaves step 3, the game starts on it, also after "play now". No switch is remembered.
 
 ## User Stories
 

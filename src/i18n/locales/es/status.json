@@ -24696,6 +24696,62 @@
       "state": "draft",
       "hash": "d70604e843046137"
     },
+    "setup.ai.amount": {
+      "state": "draft",
+      "hash": "e9ad18c649690fa8"
+    },
+    "setup.ai.demoAi": {
+      "state": "draft",
+      "hash": "d44a4f2ba9b6107c"
+    },
+    "setup.ai.demoAiHint": {
+      "state": "draft",
+      "hash": "6f751527324cf964"
+    },
+    "setup.ai.demoAiUntilReady": {
+      "state": "draft",
+      "hash": "96e31066b88a38b0"
+    },
+    "setup.ai.loaded": {
+      "state": "draft",
+      "hash": "09b8e6a434e60ee3"
+    },
+    "setup.ai.modelLine": {
+      "state": "draft",
+      "hash": "3f897ffa008a83b1"
+    },
+    "setup.ai.modelList": {
+      "state": "draft",
+      "hash": "160ed06f32d542a6"
+    },
+    "setup.ai.modelTitle": {
+      "state": "draft",
+      "hash": "95ec81c508ac84a7"
+    },
+    "setup.ai.readyLine": {
+      "state": "draft",
+      "hash": "7da70ef0aac9daec"
+    },
+    "setup.ai.readyTitle": {
+      "state": "draft",
+      "hash": "2b7f69dd838ccd5c"
+    },
+    "setup.ai.stateDetail": {
+      "state": "draft",
+      "hash": "cd66563b5553952f"
+    },
+    "setup.ai.waitLine": {
+      "state": "draft",
+      "hash": "ee2d2a8f09c7b67f"
+    },
+    "setup.ai.waitTitle": {
+      "state": "draft",
+      "hash": "c678b2fa39095d96"
+    },
+    "setup.ai.yourModel": {
+      "state": "draft",
+      "hash": "941e131019dd8e8a"
+    },
     "setup.semanticModel.failed": {
       "state": "draft",
       "hash": "49b42df5f6cecce5"

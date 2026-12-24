@@ -28,7 +28,7 @@ function App({ open }: { open: boolean }) {
   useDownloadsSync();
   useSemanticModelRetry();
   settings = useSettings();
-  return <FirstRunStep open={open} canPlay onPlay={onPlay} onBrowse={onBrowse} />;
+  return <FirstRunStep open={open} start="world" mode="custom" canPlay onPlay={onPlay} onBrowse={onBrowse} />;
 }
 
 function mount({ open = true, stored = {} }: { open?: boolean; stored?: Record<string, string | boolean | number> } = {}) {

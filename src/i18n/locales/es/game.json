@@ -1287,6 +1287,22 @@
   },
   "setup": {
     "step": "Paso {{step, number}} de {{steps, number}}",
+    "ai": {
+      "modelTitle": "Elige tu IA",
+      "modelLine": "La IA escribe tu historia. Funciona en tu propio equipo y no necesitas una cuenta.",
+      "modelList": "Modelo de IA",
+      "yourModel": "Tu modelo",
+      "waitTitle": "¿Jugar ahora o esperar?",
+      "waitLine": "Puedes jugar con la IA de demostración hasta que tu modelo esté listo, o esperarlo.",
+      "readyTitle": "Tu modelo está listo",
+      "readyLine": "Funciona en tu propio equipo, así que el texto de tu historia se queda ahí.",
+      "loaded": "Cargado en tu equipo",
+      "amount": "{{received}} / {{total}} ({{percent, number}} %)",
+      "stateDetail": "{{state}} · {{detail}}",
+      "demoAi": "IA de demostración",
+      "demoAiHint": "La IA de demostración es un pequeño modelo gratuito en línea. El texto de tu historia va a su servidor. Puedes descargar tu propio modelo más tarde en <strong>Configuración → Endpoints</strong>.",
+      "demoAiUntilReady": "Juegas con la IA de demostración hasta que tu modelo esté listo. Después, el juego cambia a tu modelo."
+    },
     "semanticModel": {
       "hint": "Ayuda a la IA a recordar eventos anteriores y lore cuando importan. Se descarga una vez y funciona en este dispositivo.",
       "failed": "La descarga falló. Se reintenta cuando te reconectas o juegas.",

@@ -64,8 +64,6 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   resetTutorials();
-  // An engine that starts has a model, so the player already went through the AI setup nudge.
-  localStorage.setItem('FORMAMORPH_aiSetupSeen', '1');
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', vi.fn(async () => answer({ data: [] })));
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -168,15 +166,13 @@ describe('the CUDA notice on the main menu', () => {
     expect(notice()).toBeInTheDocument();
   });
 
-  it('holds back while the load is still deciding whether the AI is usable, then shows', async () => {
+  it('shows while the first load still runs', async () => {
     stubDesktop(NOT_INSTALLED);
     renderMainMenu();
     await settle();
-    pushEngine(engine('loading'));
-    await settle();
     expect(notice()).not.toBeInTheDocument();
 
-    pushEngine(engine('ready'));
+    pushEngine(engine('loading'));
 
     expect(await screen.findByRole('region', { name: 'CUDA Engine' })).toBeInTheDocument();
   });

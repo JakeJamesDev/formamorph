@@ -1,18 +1,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStartupSequence, type RestoreFacts } from './useStartupSequence';
+import { markFirstRunStepSeen } from '@/lib/firstTimeFlowStore';
+import { useStartupSequence, type RestoreFacts, type StartupFacts } from './useStartupSequence';
 
 const settled: RestoreFacts = { unknown: false, mergePending: false, due: false, restoring: false };
 
-const startup = (restore: Partial<RestoreFacts & { ageGateOpen: boolean }>) => {
-  const { result, rerender } = renderHook(({ ageGateOpen = false, ...facts }: typeof restore) => useStartupSequence({
+const startup = (restore: Partial<RestoreFacts & { ageGateOpen: boolean; aiGateOpen: boolean; ai: StartupFacts['ai'] }>) => {
+  const { result, rerender } = renderHook(({ ageGateOpen = false, aiGateOpen = false, ai = { reachable: true, mode: 'custom' }, ...facts }: typeof restore) => useStartupSequence({
     introActive: false,
     introSeenAtLaunch: false,
     menuShowing: true,
     ageGateOpen,
-    aiGateOpen: false,
-    ai: { reachable: true, mode: 'custom' },
-    requestGate: () => {},
+    aiGateOpen,
+    ai,
     restore: { ...settled, ...facts },
     devFirstRun: false,
   }), { initialProps: restore });
@@ -78,5 +78,32 @@ describe('the restore offer in the startup order', () => {
 
   it('does not delay the first step when there is nothing to offer', () => {
     expect(startup({}).result.current.firstRunOpen).toBe(true);
+  });
+});
+
+it('holds the notices behind an open AI setup window', () => {
+  markFirstRunStepSeen();
+  const { result, rerender } = startup({ aiGateOpen: true });
+  expect(result.current.cudaHeld).toBe(true);
+  rerender({});
+  expect(result.current.cudaHeld).toBe(false);
+});
+
+describe('the start of first-time setup', () => {
+  it.each([
+    ['another AI is active, before its probe answers', { reachable: null, mode: 'custom' }, 'world'],
+    ['the engine runs a model', { reachable: true, mode: 'local' }, 'world'],
+    ['the engine has nothing to run', { reachable: false, mode: 'local' }, 'ai'],
+  ] as const)('when %s', (_, ai, start) => {
+    expect(startup({ ai }).result.current).toMatchObject({ firstRunOpen: true, firstRunStart: start });
+  });
+
+  it('waits for the engine, then keeps its start while a model loads and gets ready', () => {
+    const { result, rerender } = startup({ ai: { reachable: null, mode: 'local' } });
+    expect(result.current.firstRunOpen).toBe(false);
+    for (const reachable of [false, null, true]) {
+      rerender({ ai: { reachable, mode: 'local' } });
+      expect(result.current).toMatchObject({ firstRunOpen: true, firstRunStart: 'ai' });
+    }
   });
 });

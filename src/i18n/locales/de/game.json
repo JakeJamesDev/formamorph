@@ -1263,6 +1263,22 @@
   },
   "setup": {
     "step": "Schritt {{step, number}} von {{steps, number}}",
+    "ai": {
+      "modelTitle": "Wähle deine KI",
+      "modelLine": "Die KI schreibt deine Geschichte. Sie läuft auf deinem eigenen Computer, und du brauchst kein Konto.",
+      "modelList": "KI-Modell",
+      "yourModel": "Dein Modell",
+      "waitTitle": "Jetzt spielen oder warten?",
+      "waitLine": "Du kannst mit der Demo-KI spielen, bis dein Modell bereit ist, oder darauf warten.",
+      "readyTitle": "Dein Modell ist bereit",
+      "readyLine": "Es läuft auf deinem eigenen Computer, also bleibt dein Geschichtstext dort.",
+      "loaded": "Auf deinem Computer geladen",
+      "amount": "{{received}} / {{total}} ({{percent, number}} %)",
+      "stateDetail": "{{state}} · {{detail}}",
+      "demoAi": "Demo-KI",
+      "demoAiHint": "Die Demo-KI ist ein kleines kostenloses Online-Modell. Dein Geschichtstext geht an ihren Server. Du kannst dein eigenes Modell später unter <strong>Einstellungen → Endpunkte</strong> herunterladen.",
+      "demoAiUntilReady": "Du spielst mit der Demo-KI, bis dein Modell bereit ist. Dann wechselt das Spiel zu deinem Modell."
+    },
     "semanticModel": {
       "hint": "Hilft der KI, sich an frühere Ereignisse und Lore zu erinnern, wenn sie wichtig sind. Wird einmal heruntergeladen und läuft auf diesem Gerät.",
       "failed": "Der Download ist fehlgeschlagen. Er startet erneut, wenn du wieder online bist oder spielst.",

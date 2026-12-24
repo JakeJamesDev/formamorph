@@ -53,6 +53,7 @@ describe('the setup window', () => {
     const view = render(setup(1, 2));
     expect(screen.getByRole('heading', { name: 'Question 1' })).toHaveFocus();
     expect(screen.getByRole('dialog', { name: 'Question 1' })).toHaveAccessibleDescription('Line 1');
+    expect(screen.getByRole('heading', { name: 'Question 1' })).toHaveAccessibleDescription('Step 1 of 2');
 
     act(() => screen.getByRole('button', { name: 'Next' }).focus());
     view.rerender(setup(2, 2));

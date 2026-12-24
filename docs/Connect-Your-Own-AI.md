@@ -1,7 +1,7 @@
 # 🔌 Connect Your Own AI
 <!-- keywords: switch model, better writing quality, smarter narrator, llm backend, change provider, improve story quality, dumb replies, replace the demo -->
 
-In the browser and on Android, Formamorph starts on the **Demo AI**. It is a small free model, and it is there so you can try the app with no setup. The desktop app starts on its **Built-In Engine** instead.
+In the browser and on Android, Formamorph starts on the **Demo AI**. It is a small free model, and it is there so you can try the app with no setup. The desktop app starts on its **Built-In Engine** instead, and its [first step](Starting-a-Game#the-first-step) helps you choose a model.
 
 The AI writes everything you read. Nothing else changes the experience as much. A stronger model gives you:
 
@@ -191,15 +191,10 @@ A local vision model needs a projector file to see images. The engine finds it b
 A model with no projector drops images, and the turn still answers.
 
 ## The Set Up Your AI Dialog
-<!-- keywords: first launch popup, no model found, ai unreachable, onboarding, wizard, detected hardware, model too big, start playing button, skip for now -->
+<!-- keywords: first launch popup, no model found, ai unreachable, onboarding, wizard, detected hardware, model too big, start playing button, skip for now, continue anyway -->
 <!-- route: aiSetup -->
 
-The **Set up your AI** dialog opens in two cases:
-
-- On the desktop app, at first launch, when the engine has no model. It opens only once.
-- On every platform, when you enter a world and the AI can't be reached.
-
-In the second case, its title names the cause:
+The **Set up your AI** dialog opens when you enter a world and the AI can't be reached. You can also open it from this page in the **Help** window. Its title names the cause:
 
 - **Can't reach your endpoint**
 - **No model loaded on your server**
@@ -215,16 +210,16 @@ When the desktop engine has no model, the title stays **Set up your AI**.
 | Recommended model | One model that fits your GPU, with a download button |
 | **Show all models** | Lists every model under **Best for Your GPU**, **Also Fits** and **Too Big for Your GPU** |
 | **Open Settings** | Opens Settings → **Endpoints**, to use a server or a service instead |
-| **Later**, **Continue anyway** | Closes the dialog. In a world, the button reads **Continue anyway**, and turns fail until the AI answers. You can set this up any time in Settings → **Endpoints**. |
+| **Continue anyway**, **Later** | Closes the dialog. In a world, the button reads **Continue anyway**, and turns fail until the AI answers. You can set this up any time in Settings → **Endpoints**. |
 
 While a model downloads, the dialog shows its progress with a **Pause** button. A paused download shows **Resume**. A download or load that failed shows the reason and **Retry**. **Choose Another Model** returns to the list.
 
-When the model is ready, the title reads **You're ready**. **Start Playing**, or **Continue** in a world, closes it. For a custom endpoint that fails, **Try again** checks it again.
+When the model is ready, the title reads **You're ready**. **Continue** closes it. Outside a world, the button reads **Start Playing**. For a custom endpoint that fails, **Try again** checks it again.
 
 ### Play While Your Model Downloads
 <!-- keywords: play during download, demo ai while downloading, waiting for model, switch to my model, automatic switch, story text online, privacy, resume download, download interrupted, model loading -->
 
-While a model downloads or loads, the **Set up your AI** dialog asks what to do until it is ready. Pick one and select **Continue**.
+While a model downloads or loads, the [first step](Starting-a-Game#the-first-step) and the **Set up your AI** dialog ask what to do until it is ready. Pick one and select **Continue**.
 
 | Choice | What happens |
 |---|---|

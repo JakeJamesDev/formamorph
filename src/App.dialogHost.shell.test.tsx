@@ -185,9 +185,12 @@ describe('Start Authoring Tour over the World Editor', () => {
 });
 
 describe('the AI setup gate', () => {
-  it('opens at first run on the main menu when the bundled engine has no model', async () => {
+  it('opens on play, not on the main menu, when the bundled engine has no model', async () => {
     ai.answer = { reachable: false, mode: 'local', blocker: 'noModel' };
     const shell = await openMenu();
+    await shell.settle();
+    expect(shell.surfaces().dialog).toBeNull();
+    await enterGame(shell);
     await waitFor(() => expect(shell.surfaces().dialog).toBe('aiSetup'));
     expect(screen.getByRole('heading', { name: 'Set up your AI' })).toBeInTheDocument();
   }, 20000);

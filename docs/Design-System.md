@@ -1509,7 +1509,7 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 
 **Purpose:** Ask a new player one question at a time, over the image of the world they are about to play.
 
-> ✅ **Approved.** The user approved the look from a prototype (2026-12-23). Production: the first-run step.
+> ✅ **Approved.** The user approved the look from a prototype (2026-12-23). Production: first-time setup. It has three steps on the desktop app with no model, and one step elsewhere.
 
 **Density:** Spacious. A step holds one title, one line, at most one panel and its buttons.
 
@@ -1521,13 +1521,14 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 - 🔤 **Text.** The title and one line are white, in that order. The step that names a world takes the `hero` size, and any other step takes `banner`. Both grow with the window width.
 - 🪟 **Panel.** Controls sit on one glass panel: the background color at 85%, a thin white border and a blur. A step with no controls has no panel.
 - 🔘 **Buttons.** The app's standard footer with stock buttons, as in [Paired Footer Actions](#pattern-paired-footer-actions). The main button is far right, and on top on mobile. **Back** sits apart on the left.
-- 📶 **Step bars.** One short bar for each step, above the title. The bars and **Back** show only when there is more than one step.
+- 📶 **Step bars.** One short bar for each step, above the title. The bars and **Back** show only when there is more than one step, and **Back** not on the first.
 
 ### Behavior
 
 - 🖱️ **Double clicks.** A step ignores clicks for 700ms after it opens, so the second click of a double click never answers it.
-- ⌨️ **Focus** starts on the title of each step and stays in the window. A screen reader reads the title and the line, and Enter presses nothing.
+- ⌨️ **Focus** starts on the title of each step and stays in the window. A screen reader reads the step position, the title and the line. Enter presses nothing.
 - ⎋ **Escape** is the way out that changes nothing, such as **Browse Worlds**.
+- ⏳ **Progress.** A download changes the text on the panel, never the height of its status block. The buttons stay in place, and no step opens by itself when the work ends.
 - 📏 **Short screens.** The text and the panel scroll. The buttons stay in view.
 - 🧘 **Reduced motion.** The image changes place at once.
 
@@ -1536,11 +1537,19 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 | Need | Component |
 | --- | --- |
 | The window, its steps and its click guard | `SetupWindow` in [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
-| The first-run step | `FirstRunStep` in [`FirstRunStep.tsx`](../src/components/FirstRunStep.tsx) |
+| First-time setup | `FirstRunStep` in [`FirstRunStep.tsx`](../src/components/FirstRunStep.tsx) |
+| The model choice on the panel | `AiModelPicker` in [`AiModelPicker.tsx`](../src/components/aiSetup/AiModelPicker.tsx) |
+| The download status on the panel | `AiModelStatus` in [`AiModelStatus.tsx`](../src/components/aiSetup/AiModelStatus.tsx) |
 | The Semantic Model line on the panel | `SemanticModelLine` in [`SemanticModelLine.tsx`](../src/components/setup/SemanticModelLine.tsx) |
 | Isolated reference | [`SetupWindowReference.tsx`](../src/components/design-system/SetupWindowReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for the first-run step. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady`, `semanticFailed` or `semanticOff` for each state of its Semantic Model line.
+Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for first-time setup. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady`, `semanticFailed` or `semanticOff` for each state of its Semantic Model line.
+
+`#dev?modal=firstRun&tab=model`, `tab=wait` or `tab=world` opens one of the three steps on any build. Add these:
+
+- `&fixture=downloading`, `paused`, `loading`, `downloadFailed`, `loadFailed` or `ready` for the state of the model. `tab=world` with no `fixture` is the step after **Later**.
+- `&subtab=demoAI` or `&subtab=wait` for the player's choice.
+- `&vramClass=low` for the Formamorph AI card.
 
 ## Pattern: Two-Segment Button
 
