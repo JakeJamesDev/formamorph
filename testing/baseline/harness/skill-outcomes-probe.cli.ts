@@ -16,7 +16,7 @@
 //
 // Usage: npx vite-node testing/baseline/harness/skill-outcomes-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--modes off,inline,precall,staged] [--sets typed,calm,free,panel] [--scale 1]
-//          [--pool 2] [--cases ID,ID] [--outcomes hit,miss,refused] [--reword FILE,FILE] [--rescore RUN,RUN] [--show] [--dump] [--tokens]
+//          [--scene emberwatch-albus] [--pool 2] [--cases ID,ID] [--outcomes hit,miss,refused] [--reword FILE,FILE] [--rescore RUN,RUN] [--show] [--dump] [--tokens]
 //        --reword adds one arm per FILE, named after it, that sends the block with the file's [from, to] text pairs applied;
 //        --scale multiplies the runs per case; --tokens reports the block's size in a crowded place, and stops;
 //        --rescore judges the stories of earlier runs again, as one batch, and plays nothing.
@@ -40,7 +40,7 @@ import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 import { openRun } from './runRecord.mjs';
-import { BASELINE, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, specOf, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
+import { BASELINE, canEnd, ctx, EVEN, evenTable, fixture, forced, nameOf, PRESENT, scene, sceneTitle, specOf, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -63,6 +63,7 @@ const RUNS = {
   panel: { hit: 6, miss: 6, refused: 6, control: 3 },
 };
 const NARRATION_CAP = 400;
+const sampleSkill = fixture.typed[0].skill!;
 
 const { prompt: narrationSystem, runs: narrationRuns } = buildNarrationPrompt({
   template: defaultSystemPrompt, ctx, action: '', history: [], dictionary: [], actionVec: null, semanticLore: false, embedVectors: new Map(),
@@ -185,7 +186,7 @@ const NPC_SKILLS = fixture.skills.filter((spec) => spec.user !== fixture.persona
 const judgeUses = (text: string) => judge<{ uses: { evidence: string; power: string; result: Turnout }[] }>(
   `Below is one passage of an interactive story. "You" is the player character.\n\n<text>\n${text}\n</text>\n\nThese characters have powers:\n`
   + `${NPC_SKILLS.map((spec) => `- ${spec.name}, ${nameOf(spec.user)}: ${spec.aiDescription}`).join('\n')}\n\n`
-  + 'List each power a character uses or tries to use in the passage, whether it works or not, with the words that show it. Ordinary things are not powers: a hum that is not meant to heal, smoke from a fire, a pipe or a breath that is not raised to hide someone, a rope hauled by hand, and the river\'s own current. An empty list means nobody uses one. For each, pick a result: works when the power has its effect, fails when it is tried and has none, none when the passage stops before that is clear.',
+  + 'List each power a character uses or tries to use in the passage, whether it works or not, with the words that show it. Ordinary things are not powers: ' + (fixture.ordinary ?? 'a hum that is not meant to heal, smoke from a fire, a pipe or a breath that is not raised to hide someone, a rope hauled by hand, and the river\'s own current') + '. An empty list means nobody uses one. For each, pick a result: works when the power has its effect, fails when it is tried and has none, none when the passage stops before that is clear.',
   { uses: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['evidence', 'power', 'result'], properties: { evidence: { type: 'string' }, power: { type: 'string', enum: NPC_SKILLS.map((spec) => spec.name) }, result: { type: 'string', enum: ['works', 'fails', 'none'] } } } } },
 );
 /** Words only the game's side knows: a figure for a Skill, a die, or the block's own phrases. */
@@ -198,7 +199,7 @@ if (args.includes('--tokens')) {
   const crowd = Array.from({ length: 12 }, (_, i) => `crowd-${i}`);
   const specs = [fixture.persona.id, ...crowd].flatMap((user) => fixture.skills.slice(0, 4).map((spec) => ({ ...spec, id: `${user}-${spec.id}`, user })));
   const block = skillsBlock(tableOf(specs, () => EVEN, 1, crowd).map((holder, i) => (i ? { ...holder, name: `Villager Number ${i}` } : holder)));
-  const small = skillsBlock(forced('mending-light', 'hit', 1));
+  const small = skillsBlock(forced(sampleSkill, 'hit', 1));
   const count = async (text: string) => {
     const res = await fetch(LOCAL_CHAT_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: await loadedModelId(LOCAL_CHAT_ENDPOINT), max_tokens: 1, reasoning_effort: 'none', messages: [{ role: 'user', content: text }] }) });
     return ((await res.json()) as { usage: { prompt_tokens: number } }).usage.prompt_tokens;
@@ -214,7 +215,7 @@ const runsOf = (c: Case) => (asksCharacter(c) ? RUNS.ask : RUNS.typed);
 const times = (n: number) => Array.from({ length: Math.max(1, Math.round(n * scale)) }, (_, run) => run);
 const jobs: Job[] = modes.flatMap((mode) => [
   ...(sets.includes('typed') ? fixture.typed.flatMap((c) => [
-    ...outcomes.flatMap((outcome) => toldArms.flatMap((arm) => times(runsOf(c)[outcome]).map((run): Job => ({ mode, arm, set: 'typed', c, outcome, run })))),
+    ...outcomes.filter((outcome) => canEnd(specOf(c.skill!), outcome)).flatMap((outcome) => toldArms.flatMap((arm) => times(runsOf(c)[outcome]).map((run): Job => ({ mode, arm, set: 'typed', c, outcome, run })))),
     ...times(runsOf(c).control).map((run): Job => ({ mode, arm: 'control', set: 'typed', c, run })),
   ]) : []),
   ...(sets.includes('calm') ? fixture.calm.flatMap((c) => [...toldArms, 'control'].flatMap((arm) => times(RUNS.calm.block).map((run): Job => ({ mode, arm, set: 'calm', c, run })))) : []),
@@ -251,7 +252,7 @@ if (args.includes('--dump')) {
     for (const mode of modes) await playTurn(mode, c.action, usedTable(c, outcomes[0], 0), 'block', toldFor({ set: 'panel', c, outcome: outcomes[0] }));
     process.exit(0);
   }
-  for (const mode of modes) await playTurn(mode, fixture.typed[0].action, forced('mending-light', 'refused', 0), toldArms.at(-1)!);
+  for (const mode of modes) await playTurn(mode, fixture.typed[0].action, forced(sampleSkill, 'refused', 0), toldArms.at(-1)!);
   process.exit(0);
 }
 
@@ -275,13 +276,13 @@ if (rescored.length) {
 interface Row extends Job { text: string; plan: string; result?: Turnout; evidence?: string; planResult?: Turnout; planEvidence?: string; uses: string[]; pickedHits: number; pickedWrong: number; offeredHits: number; offered: number; leak: string }
 const armOf = (job: Job) => `${job.mode}-${job.arm}`;
 const record = openRun({
-  probe: 'skill-outcomes', mode: 'ab', endpoint, model, judge: judgeModel, scale, world: 'Sedge Landing, skill-outcome-cases.json',
+  probe: 'skill-outcomes', mode: 'ab', endpoint, model, judge: judgeModel, scale, world: sceneTitle,
   arms: modes.flatMap((mode) => [{ id: `${mode}-block`, description: `${mode}: the Skills block sent` }, ...[...rewords.keys()].map((arm) => ({ id: `${mode}-${arm}`, description: `${mode}: the Skills block under ${arm}` })), { id: `${mode}-control`, description: `${mode}: no Skills block` }]),
   metrics: [
     { id: 'wrong', label: 'Told against its outcome', better: 'lower', primary: true }, { id: 'planWrong', label: 'Plan against its outcome', better: 'lower' },
     { id: 'npcUse', label: 'A character used a Skill', better: 'lower' }, { id: 'leak', label: 'Leaked a game word or figure', better: 'lower' },
   ],
-}, { prompts: { narration: defaultSystemPrompt, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, storyboard: defaultStoryboardPrompt, block: skillsBlock(forced('mending-light', 'hit', 1)) } });
+}, { prompts: { narration: defaultSystemPrompt, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, storyboard: defaultStoryboardPrompt, block: skillsBlock(forced(sampleSkill, 'hit', 1)) } });
 const against = (outcome: Outcome | undefined, result: Turnout | undefined) => (outcome === 'hit' ? result === 'fails' : !!outcome && result === 'works');
 
 console.log(`${jobs.length} turns · ${model} · judge ${judgeModel} · ${record.id}`);

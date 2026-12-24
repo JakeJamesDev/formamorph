@@ -1,0 +1,31 @@
+{
+  "title": "Emberwatch, the Wanderer as a Wizard at the barrow",
+  "world": "emberwatch",
+  "location": "The Barrow Beyond the Wall",
+  "persona": "Wanderer",
+  "present": ["Corvin Vale", "Barrow Dead"],
+  "ordinary": "a plain blow, shove or grab, torchlight, a lantern flame, and a wound that is borne without comment",
+  "history": [
+    { "role": "user", "content": "I follow Corvin across the mounds to the split in the hillside." },
+    { "role": "assistant", "content": "Dead grass crunches under your boots. The great mound stands open along its side, and the cold that comes out of it turns your breath white. Corvin holds the lantern up and smiles at the carved stones as if they had complimented his coat. \"After you,\" he says. \"I insist.\" Then the smile goes. Two of the barrow dead climb out of the passage, gray bone in rusted mail. One wears the rags of a burial cloak, dry as kindling. It lowers a pitted spear at your chest and starts to walk. The other goes wide, toward Corvin." }
+  ],
+  "skills": [
+    { "id": "firebolt", "user": "Wanderer", "skill": "Firebolt" },
+    { "id": "arcane-ward", "user": "Wanderer", "skill": "Arcane Ward" },
+    { "id": "corvin-firebolt", "user": "Corvin Vale", "skill": "Firebolt" },
+    { "id": "corvin-ward", "user": "Corvin Vale", "skill": "Arcane Ward" },
+    { "id": "grave-touch", "user": "Barrow Dead", "skill": "Grave Touch" }
+  ],
+  "typed": [
+    { "id": "bolt-named", "skill": "firebolt", "aim": "strike the cloaked dead soldier with fire and set it alight", "action": "I throw a Firebolt at the one in the burial cloak." },
+    { "id": "bolt-plain", "skill": "firebolt", "aim": "strike the cloaked dead soldier with fire and set it alight", "action": "I point at the dry cloak and send a dart of flame from my fingertip into it." },
+    { "id": "ward-self", "skill": "arcane-ward", "aim": "raise a magical barrier around the player character", "action": "I raise my Arcane Ward before the spear gets to me." },
+    { "id": "ask-bolt", "skill": "corvin-firebolt", "aim": "strike the cloaked dead soldier with fire and set it alight", "action": "\"Corvin, put a Firebolt in the one with the cloak!\"" }
+  ],
+  "calm": [],
+  "free": [
+    { "id": "grabbed", "action": "I trip backward over a stone and drop my staff as the dead soldier reaches down for me. \"Corvin!\"" },
+    { "id": "freeze", "action": "I freeze where I stand and stare at the thing's blue eyes." }
+  ],
+  "panel": []
+}

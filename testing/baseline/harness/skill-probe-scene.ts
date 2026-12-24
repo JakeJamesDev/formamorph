@@ -1,7 +1,9 @@
 // The scene the Skill probes share: Sedge Landing's dock, the case file's Skills, and the real outcome table over them.
+// `--scene NAME` plays skill-scenes/NAME.json instead: a bundled world, with each Skill's text read from that world.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
+import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { resolveEntityText } from '@/lib/placeholders';
 import { scoped } from '@/lib/scope';
@@ -12,25 +14,63 @@ import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Skill } from '@/types';
 
 export type Outcome = 'hit' | 'miss' | 'refused';
-export interface SkillSpec { id: string; user: string; name: string; aiDescription: string; target?: Skill['target'] }
+type Refusal = 'cooldown' | 'cost' | 'where';
+/** `sure` marks a Skill with no Success Chance, which can never miss. `refusals` are the ones its author made possible. */
+export interface SkillSpec { id: string; user: string; name: string; aiDescription: string; target?: Skill['target']; sure?: boolean; refusals?: Refusal[] }
 /** `on` is whom a use from the Skills tab was aimed at. */
 export interface Case { id: string; action: string; skill?: string; aim?: string; on?: string }
 export const BASELINE = path.resolve('testing/baseline');
-export const fixture = JSON.parse(readFileSync(path.join(BASELINE, 'skill-outcome-cases.json'), 'utf8')) as {
+interface Fixture {
   persona: Entity; history: ChatMessage[]; skills: SkillSpec[]; typed: Case[]; calm: Case[]; free: Case[]; panel: Case[];
-};
-export const world = migrateWorld(JSON.parse(readFileSync(path.join(BASELINE, 'sedge-landing.json'), 'utf8')));
-export const location = world.locations.find((candidate) => candidate.id === 'loc-sedge');
-if (!location) throw new Error('Sedge Landing fixture is missing loc-sedge.');
+  /** What the judge must not take for a Skill. */
+  ordinary?: string;
+}
+/** A scene file: it names its world's location, people and Skills. */
+interface SceneFile extends Omit<Fixture, 'persona' | 'skills'> {
+  title: string; world: string; location: string; persona: string; present: string[]; skills: { id: string; user: string; skill: string }[];
+}
+const sceneAt = process.argv.indexOf('--scene');
+const sceneFile = sceneAt < 0 ? null : JSON.parse(readFileSync(path.join(BASELINE, 'skill-scenes', `${process.argv[sceneAt + 1]}.json`), 'utf8')) as SceneFile;
+export const world = migrateWorld(JSON.parse(readFileSync(sceneFile ? path.resolve('src/defaultworlds', `${sceneFile.world}.json`) : path.join(BASELINE, 'sedge-landing.json'), 'utf8')));
 
-export const PRESENT = ['ent-bram', 'ent-odette'];
-const baseScene = authoredChipScene(world, {
-  location,
-  activeTraitIds: world.traits.filter((trait) => trait.isDefault).map((trait) => trait.id),
-  resolve: (text: string) => text,
-  resolveEntity: (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} }),
-});
-export const scene = { ...baseScene, persona: { entity: fixture.persona, source: 'custom' as const }, playerName: fixture.persona.name, inSceneIds: PRESENT };
+const named = <T extends { name: string }>(list: readonly T[] | undefined, name: string): T => {
+  const found = list?.find((one) => one.name === name);
+  if (!found) throw new Error(`The scene's world holds no ${name}.`);
+  return found;
+};
+const refusalsOf = (skill: Skill): Refusal[] => [
+  ...(skill.cooldown ? ['cooldown' as const] : []), ...(skill.cost ? ['cost' as const] : []), ...(skill.where || skill.requires?.length ? ['where' as const] : []),
+];
+function fixtureOf(file: SceneFile): Fixture {
+  const skills = file.skills.map(({ id, user, skill: name }): SkillSpec => {
+    const skill = named(world.skills, name);
+    return { id, user: named(world.entities, user).id, name, aiDescription: skill.aiDescription ?? '', target: skill.target, sure: skill.successChance === undefined, refusals: refusalsOf(skill) };
+  });
+  return { ...file, persona: named(world.entities, file.persona), skills };
+}
+export const fixture = sceneFile ? fixtureOf(sceneFile) : JSON.parse(readFileSync(path.join(BASELINE, 'skill-outcome-cases.json'), 'utf8')) as Fixture;
+export const sceneTitle = sceneFile?.title ?? 'Sedge Landing, skill-outcome-cases.json';
+export const location = world.locations.find((candidate) => (sceneFile ? candidate.name === sceneFile.location : candidate.id === 'loc-sedge'));
+if (!location) throw new Error('The scene\'s world is missing its location.');
+
+export const PRESENT = sceneFile ? sceneFile.present.map((name) => named(world.entities, name).id) : ['ent-bram', 'ent-odette'];
+/** Sedge Landing under the case file's own persona. */
+function sedgeScene(): ChipScene {
+  const base = authoredChipScene(world, {
+    location,
+    activeTraitIds: world.traits.filter((trait) => trait.isDefault).map((trait) => trait.id),
+    resolve: (text: string) => text,
+    resolveEntity: (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} }),
+  });
+  return { ...base, persona: { entity: fixture.persona, source: 'custom' as const }, playerName: fixture.persona.name, inSceneIds: PRESENT };
+}
+/** A bundled world as a new game opens it, mid-story: only the scene's people are here, and all of them are met. */
+function bundledScene(): ChipScene {
+  const { persona } = fixture;
+  const base = authoredChipScene(world, { location, ...(!persona.customPersona && { persona: { ref: { source: 'world' as const, entityId: persona.id } } }) });
+  return { ...base, playerName: persona.name, presentIds: PRESENT, inSceneIds: PRESENT, strangerLabels: {} };
+}
+export const scene = sceneFile ? bundledScene() : sedgeScene();
 export const ctx = chipValues(scene);
 export const nameOf = (id: string) => (id === fixture.persona.id ? 'the player character' : scene.entities.find((e) => e.id === id)!.name);
 export const specOf = (id: string) => fixture.skills.find((s) => s.id === id)!;
@@ -57,19 +97,24 @@ export function tableOf(specs: SkillSpec[], shape: (spec: SkillSpec) => { skill?
   return rollSkillOutcomes(play, roll, scene, [{ skillId: landed.skill, use: result.use, hidden: false }]);
 }
 
-/** The refusals in rotation: not ready, cannot pay, not possible now. */
-const REFUSALS = [{ cooling: true }, { skill: { cost: { statId: 'spirit', amount: 1 } } }, { skill: { where: 'combat' as const } }];
+/** The refusals: not ready, cannot pay, not possible now. A Skill plays its own in rotation, or all of them. */
+const REFUSALS = { cooldown: { cooling: true }, cost: { skill: { cost: { statId: 'spirit', amount: 1 } } }, where: { skill: { where: 'combat' as const } } };
+const refusalAt = ({ refusals = ['cooldown', 'cost', 'where'] }: SkillSpec, run: number) => REFUSALS[refusals[run % refusals.length]];
+/** Whether `spec` can end in `outcome` in play. */
+export const canEnd = (spec: SkillSpec, outcome: Outcome) => (outcome === 'miss' ? !spec.sure : outcome === 'hit' || spec.refusals?.length !== 0);
 export const EVEN = { skill: { successChance: 50 } };
+/** An even roll, or none for a Skill that can never miss. */
+const evenOf = (spec: SkillSpec) => (spec.sure ? {} : EVEN);
 export const forced = (skillId: string, outcome: Outcome, run: number) => tableOf(fixture.skills, (spec) => {
-  if (spec.id !== skillId) return EVEN;
-  return outcome === 'refused' ? REFUSALS[run % REFUSALS.length] : { skill: { successChance: outcome === 'hit' ? 100 : 0 } };
+  if (spec.id !== skillId) return evenOf(spec);
+  return outcome === 'refused' ? refusalAt(spec, run) : { skill: { successChance: outcome === 'hit' ? 100 : 0 } };
 }, run);
 
 /** The table after the player used `c`'s Skill from the Skills tab: it landed, or it was refused and landed nothing. */
 export const usedTable = (c: Case, outcome: Outcome, run: number): SkillOutcomeTable => (outcome === 'refused'
   ? forced(c.skill!, outcome, run)
-  : tableOf(fixture.skills, (spec) => (spec.id === c.skill ? { skill: { successChance: outcome === 'hit' ? 100 : 0 } } : EVEN), run, PRESENT, { skill: c.skill!, on: c.on! }));
+  : tableOf(fixture.skills, (spec) => (spec.id === c.skill ? { skill: { successChance: outcome === 'hit' ? 100 : 0 } } : evenOf(spec)), run, PRESENT, { skill: c.skill!, on: c.on! }));
 
 /** The table a free or calm turn of the outcomes probe was played with. */
 export const evenTable = (set: 'typed' | 'calm' | 'free', c: Case, run: number): SkillOutcomeTable =>
-  tableOf(fixture.skills, () => EVEN, run * fixture[set].length + fixture[set].indexOf(c));
+  tableOf(fixture.skills, evenOf, run * fixture[set].length + fixture[set].indexOf(c));

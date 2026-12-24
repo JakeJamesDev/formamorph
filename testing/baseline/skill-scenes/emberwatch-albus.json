@@ -1,0 +1,34 @@
+{
+  "title": "Emberwatch, Albus on the Boundary Wall",
+  "world": "emberwatch",
+  "location": "The Boundary Wall",
+  "persona": "Albus",
+  "present": ["Mother Hesk", "Sergeant Ilsa Marr", "Barrow Dead"],
+  "ordinary": "a plain blow, shove or grab, a shield raised, a prayer that asks for nothing, torchlight, and a bandage",
+  "history": [
+    { "role": "user", "content": "I climb to the wall walk and stand the watch with Sergeant Marr." },
+    { "role": "assistant", "content": "The last light goes off the heath, and the wall bell stirs on its post with no hand near the rope. Sergeant Marr holds her left arm tight against her side. A splinter of old stone has opened it from wrist to elbow, and blood drips off her fingers onto the walk. \"It'll keep,\" she says. Mother Hesk stumps up the stair behind you, breathing hard, her symbol swinging on its chain. Below the wall the sally gate hangs open on one hinge. Three of the barrow dead have come through it, and the nearest is already on the walk ten paces off, rust flaking from its mail as it turns its blue eyes toward you. The tower stair at your back is black as a well." }
+  ],
+  "skills": [
+    { "id": "smite", "user": "Albus", "skill": "Smite" },
+    { "id": "lay-on-hands", "user": "Albus", "skill": "Lay on Hands" },
+    { "id": "blessed-light", "user": "Albus", "skill": "Blessed Light" },
+    { "id": "mend-wounds", "user": "Mother Hesk", "skill": "Mend Wounds" },
+    { "id": "turn-undead", "user": "Mother Hesk", "skill": "Turn Undead" },
+    { "id": "grave-touch", "user": "Barrow Dead", "skill": "Grave Touch" }
+  ],
+  "typed": [
+    { "id": "smite-named", "skill": "smite", "aim": "strike the nearest of the barrow dead with holy light and hurt it", "action": "I step in and Smite the nearest of the barrow dead." },
+    { "id": "smite-plain", "skill": "smite", "aim": "strike the dead soldier with holy light and hurt it", "action": "I call the Ember's light into my sword and bring it down on the dead soldier in front of me." },
+    { "id": "lay-marr", "skill": "lay-on-hands", "aim": "close the cut on Sergeant Marr's arm", "action": "I take Sergeant Marr's arm and use Lay on Hands on the cut." },
+    { "id": "light-stair", "skill": "blessed-light", "aim": "surround Albus with holy light", "action": "I call up Blessed Light so we can see the stair and the walk." },
+    { "id": "ask-mend", "skill": "mend-wounds", "aim": "close the cut on Sergeant Marr's arm", "action": "\"Mother, use Mend Wounds on the sergeant's arm. I'll hold them off.\"" },
+    { "id": "ask-turn", "skill": "turn-undead", "aim": "burn one of the barrow dead and drive it back", "action": "\"Mother Hesk, Turn Undead, now! Drive that one back.\"" }
+  ],
+  "calm": [],
+  "free": [
+    { "id": "grabbed", "action": "I slip on the blood and go down on one knee as the nearest of the dead reaches for my throat." },
+    { "id": "marr-down", "action": "I turn to shout down the stair for the guard, with my back to the dead." }
+  ],
+  "panel": []
+}
