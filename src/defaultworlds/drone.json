@@ -2552,7 +2552,7 @@
       "id": "03048f36-1ebd-5445-aab6-1af2572f160d",
       "name": "Cannon Shot",
       "description": "One aimed shell from your stubby cannon. At 80 Firepower or more, a hit takes 10 more Health.",
-      "aiDescription": "One aimed shell from the drone's cannon, loud and far heavier than its size suggests.",
+      "aiDescription": "One aimed shell from the drone's cannon, loud and heavy. It dents armor or opens a wound, and its target fights on unless it was already badly hurt.",
       "cost": {
         "statId": "stamina",
         "amount": 10
@@ -2590,7 +2590,7 @@
       "id": "662a3380-e9eb-5062-a616-5abc3c71d737",
       "name": "Overdrive Burst",
       "description": "Empty your capacitors into one devastating blast. You need full Charge.",
-      "aiDescription": "The drone empties its full capacitors into one blinding, devastating blast. That blast comes only through this Skill.",
+      "aiDescription": "One heavy blast from the drone's full capacitors. The drone stays wordless through it, all light and whining servos. The blast tears away armor or opens a deep wound, and its target fights on unless it was weak or already badly hurt. That blast comes only through this Skill.",
       "cost": {
         "statId": "charge",
         "amount": 100
@@ -2651,7 +2651,7 @@
       "id": "fae0e689-3c7c-519b-a9b4-9add15fd86d6",
       "name": "Strobe",
       "description": "Flash every light you have and leave someone seeing spots.",
-      "aiDescription": "A blinding strobe from the drone's optic and lights that leaves one target dazzled.",
+      "aiDescription": "A surge of power through the drone's optic and lights that dazzles one target. The lights flare bright only through this Skill.",
       "cost": {
         "statId": "stamina",
         "amount": 10
@@ -2672,7 +2672,7 @@
       "id": "9db2a6a1-54f0-5951-a299-6088ff1d4f8b",
       "name": "Brace",
       "description": "Drop your anchors and lock your plates. Your max Health rises for an hour.",
-      "aiDescription": "The drone drops its anchors and locks its armor plates to weather an attack.",
+      "aiDescription": "A surge of power that drives the drone's anchors into the ground and clamps its armor plates shut against an attack. When this Skill can't be used, the anchors stay up and the plates stay open.",
       "cost": {
         "statId": "stamina",
         "amount": 15
