@@ -31,7 +31,7 @@ For the **Persona** category, see [How to Pick a Persona](Personas#how-to-pick-a
 - The persona that **Enter World** picks first.
 - The author's default traits.
 - Each World Option on its default.
-- A random starting location. When the persona is one of the world's own entities, you start at its location.
+- A random starting location. When the persona is one of the world's own entities, you start at its location. On **None** or a library persona, you start at the location of the world's **Custom Persona**, if it has one.
 
 No library additions come in, even after **Remember Additions**. The world's own dictionaries are on as the author set them.
 
