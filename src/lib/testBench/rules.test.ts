@@ -3131,8 +3131,10 @@ describe('trait gate rules', () => {
       { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (rows) => ({ skills: [{ ...smite, requires: rows }] }) },
       { rule: 'image-rule-missing-target', subject: '“Pier”, image 1', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, images: [{ data: PICTURE, requires: rows }] }] }) },
       { rule: 'image-rule-missing-target', subject: '“Flask”, image 1', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', images: [{ data: PICTURE, requires: rows }] }] }) },
+      { rule: 'equip-requirement-missing-target', subject: 'Equipping “Flask”', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', equipRequires: rows }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Map Background”, image 2', id: 'map:map:image:1', section: 'media', put: (rows) => ({ worldOverview: { ...base().worldOverview, mapBackground: { images: [{ data: PICTURE }, { data: PICTURE, requires: rows }], frame: { x: 0, y: 0, width: 8, height: 8 }, opacity: 1 } } }) },
     ];
-    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill', 'location image', 'item image'];
+    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill', 'location image', 'item image', 'item Equip Requirements', 'Map Background image'];
     const rowsLost = (i: number, all: TraitRequirement[], over: Partial<RuleWorld> = {}) =>
       only(gates([], { items: [lamp], ...over, ...hosts[i].put([{ all }]) }), hosts[i].rule);
 
@@ -3150,6 +3152,7 @@ describe('trait gate rules', () => {
     const held = (persona: boolean) => ({ entities: [{ ...resident, ...(persona ? { persona } : {}), stats: [mana] }] });
     it.each([
       ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0], ['location image', 5, 1], ['item image', 6, 0],
+      ['item Equip Requirements', 7, 0], ['Map Background image', 8, 1],
     ] as const)('%s: a stat Condition with no owner', (_name, i, whenNoPersona) => {
       expect(rowsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
       expect(rowsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
@@ -5776,6 +5779,7 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'stat-gate-missing-target': 'advanced',
   'location-gate-missing-target': 'simple',
   'skill-requirement-missing-target': 'simple',
+  'equip-requirement-missing-target': 'simple',
   'image-rule-missing-target': 'simple',
   'entity-images-all-hideable': 'simple',
   'image-rule-percent-zero-span': 'simple',

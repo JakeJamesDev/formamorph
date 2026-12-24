@@ -53,7 +53,7 @@ import {
   relabelDataUrl, sniffDataUrlMime,
 } from '@/lib/imageBytes';
 import { formatBytes, type ImageCap } from '@/lib/imageOptim';
-import { worldImageItems, type MediaItem } from '@/lib/mediaIndex';
+import { MAP_PARENT, mediaItemId, worldImageItems, type MediaItem } from '@/lib/mediaIndex';
 import { clamp } from '@/lib/utils';
 import { withoutRoutinePlace } from '@/lib/entityKind';
 import { namedPlacesOf, presenceIn, unreachedRowPlaces, withMembership, type PlacesWorld } from '@/lib/entityPlaces';
@@ -3127,12 +3127,29 @@ const skillRequirementMissingTarget: Rule = {
   })),
 };
 
+const equipRequirementMissingTarget: Rule = {
+  id: 'equip-requirement-missing-target',
+  severity: 'error',
+  section: 'items',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.equipRequirementMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(equipRequirementMissingTarget, world, (world.items ?? []).map((entry) => {
+    const item = namedItem(entry.id, entry.name, world);
+    return { item, subject: i18n.t(($) => $.editor.bench.rules.equipRequirementMissingTarget.equip, { name: item.name }), host: { kind: 'item' }, rows: entry.equipRequires };
+  })),
+};
+
 /** Each Visibility rule of a gallery, numbered by the slots its editor shows. */
 const galleryGatesOf = (links: readonly GalleryLink[], item: FindingItem, host: ClauseHost, world: RuleWorld): LooseGate[] =>
   galleryView(links, world.worldOverview?.mediaList).images.map(({ requires }, i) => ({
     item, host, rows: requires,
     subject: i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.image, { name: item.name, position: i + 1 }),
   }));
+
+/** The Map Background's rules read as a location's do. Each opens its own image in the Media tab. */
+const mapGatesOf = (world: RuleWorld): LooseGate[] =>
+  galleryGatesOf(galleryLinks({ images: world.worldOverview?.mapBackground?.images }), { id: MAP_PARENT.id, name: MAP_PARENT.name, section: 'media' }, { kind: 'persona' }, world)
+    // eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
+    .map((gate, i) => ({ ...gate, item: { ...gate.item, id: mediaItemId(MAP_PARENT, `image:${i}`) } }));
 
 const imageRuleMissingTarget: Rule = {
   id: 'image-rule-missing-target',
@@ -3144,6 +3161,7 @@ const imageRuleMissingTarget: Rule = {
       galleryGatesOf(galleryLinks(e), { ...asItem(e, world), section: 'entities' }, { kind: 'entity', id: e.id, name: e.name }, world)),
     ...(world.locations ?? []).flatMap((l) => galleryGatesOf(locationLinks(l), namedItem(l.id, l.name, world, 'locations'), { kind: 'persona' }, world)),
     ...(world.items ?? []).flatMap((i) => galleryGatesOf(galleryLinks(i), namedItem(i.id, i.name, world, 'items'), { kind: 'item' }, world)),
+    ...mapGatesOf(world),
   ]),
 };
 
@@ -4427,7 +4445,7 @@ export const RULES: readonly Rule[] = [
   traitGroupDefaultsOverMax, traitGroupAlwaysOnOverMax, traitGroupTooSmall, traitGroupMinAboveMax, traitGroupMinUnreachable,
   traitGroupDefaultsBelowMin, traitRequirementNeverUnlockable, traitRequirementUnstable, traitRequirementUnresolved,
   traitRequirementRowNeverHolds, traitRequirementGlobalSameOwner, traitGateReadsOwnStat, requirementPercentZeroSpan, traitDefaultGated,
-  entityGateMissingTarget, statGateMissingTarget, locationGateMissingTarget, skillRequirementMissingTarget, imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
+  entityGateMissingTarget, statGateMissingTarget, locationGateMissingTarget, skillRequirementMissingTarget, equipRequirementMissingTarget, imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
   copyPinRemovedValue, blueprintRefusedField, copyEditedUnused, copyMissing,
   placeholderWeightUnknownValue, wildcardSingleValue,
   placeholderPinUnknownValue, placeholderPinConflict, placeholderPinEntityTie, placeholderPinCycle, placeholderPinSelf,

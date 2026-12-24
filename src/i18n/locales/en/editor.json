@@ -3566,6 +3566,11 @@
         "summary_one": "{{count, number}} Skill requirement names something missing, or has nothing picked",
         "summary_other": "{{count, number}} Skill requirements name something missing, or have nothing picked"
       },
+      "equipRequirementMissingTarget": {
+        "summary_one": "{{count, number}} equip requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} equip requirements name something missing, or have nothing picked",
+        "equip": "Equipping “{{name}}”"
+      },
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} image rule names something missing, or has nothing picked",
         "summary_other": "{{count, number}} image rules name something missing, or have nothing picked",

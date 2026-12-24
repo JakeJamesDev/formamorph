@@ -96,7 +96,8 @@ export function storedBytes(value: string): number {
 /** One key per parent, the prefix of every item id it holds. */
 export const mediaParentKey = (parent: MediaParent): string => `${parent.kind}:${parent.id}`;
 
-const itemId = (parent: MediaParent, key: MediaSlotKey) => `${mediaParentKey(parent)}:${key}`;
+/** A parent slot's item id, which the Media tab selects by. */
+export const mediaItemId = (parent: MediaParent, key: MediaSlotKey) => `${mediaParentKey(parent)}:${key}`;
 
 /** The parent key of a gallery image's item id, or undefined for any other id. */
 export const galleryParentKeyOf = (id: string): string | undefined => /^(.+):image:\d+$/.exec(id)?.[1];
@@ -107,7 +108,7 @@ export const largerCap = (held: ImageCap | undefined, cap: ImageCap): ImageCap =
 function image(parent: MediaParent, key: MediaSlotKey, slot: string, value: string, budget: ImageCap, extra: Partial<MediaItem> = {}): MediaItem {
   const linked = isRemoteImage(value);
   return {
-    id: itemId(parent, key), key, kind: 'image', parent, slot, value,
+    id: mediaItemId(parent, key), key, kind: 'image', parent, slot, value,
     bytes: storedBytes(value), linked, budget,
     // The budget measures decoded image bytes, which a link has none of.
     overBudget: !linked && dataUrlBytes(value) > budget.maxBytes,
@@ -116,7 +117,7 @@ function image(parent: MediaParent, key: MediaSlotKey, slot: string, value: stri
 }
 
 const file = (parent: MediaParent, kind: MediaKind, key: MediaSlotKey, slot: string, value: string, fileName?: string): MediaItem => ({
-  id: itemId(parent, key), key, kind, parent, slot, value, bytes: storedBytes(value), linked: false, overBudget: false,
+  id: mediaItemId(parent, key), key, kind, parent, slot, value, bytes: storedBytes(value), linked: false, overBudget: false,
   ...(fileName ? { fileName } : {}),
 });
 
@@ -192,7 +193,7 @@ function locationMedia(l: GameLocation, media: MediaList | undefined): MediaItem
 }
 
 const blankImage = (parent: MediaParent, key: MediaSlotKey, slot: string): MediaItem => ({
-  id: itemId(parent, key), key, kind: 'image', parent, slot, value: '', bytes: 0, linked: false, budget: capOf(parent), overBudget: false, blank: true,
+  id: mediaItemId(parent, key), key, kind: 'image', parent, slot, value: '', bytes: 0, linked: false, budget: capOf(parent), overBudget: false, blank: true,
 });
 
 /** What each parent kind contributes to the sections: its media, or its empty image slots. */
@@ -230,7 +231,7 @@ function worldMedia(w: MediaWorld): MediaItem[] {
 
 /** A world Avatar's card id. */
 // eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
-export const avatarItemId = (id: string): string => itemId(WORLD_PARENT, `avatar:${id}`);
+export const avatarItemId = (id: string): string => mediaItemId(WORLD_PARENT, `avatar:${id}`);
 
 function avatarMedia(w: MediaWorld): MediaItem[] {
   return Object.entries(w.worldOverview.vrmStore ?? {}).filter(([, vrm]) => vrm.file?.data).map(([id, vrm]) => ({
