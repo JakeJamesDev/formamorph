@@ -1,16 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { useLayoutEffect } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 import { GameActionsProvider, usePlayContext } from '@/contexts/GameActionsContext';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useLibraryPersona, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { renderInGame } from '@/test/gamePanels';
-import { createPlayReads, type PlayWorld } from './playReads';
+import { createPlayReads, type PlayState, type PlayWorld } from './playReads';
 import { createPlayContext, type PlayInputs } from './gameActions/playContext';
 import { playReadsFrom } from './gameActions/playReadsFrom';
 import { frozenPlay } from './gameActions/turnStart';
 import { emptyPlaythrough } from './playthroughState';
 import { useInPlayWorld } from './useInPlayWorld';
+import { useViewedGates } from './useViewedGates';
+import { useGameViewStore } from '@/contexts/GameViewStoreContext';
+import { useViewedLookFollow } from './useViewedFollows';
 import type { Entity, GameLocation } from '@/types';
 
 const evaluations = vi.hoisted(() => ({ count: 0 }));
@@ -67,6 +70,60 @@ describe('the gate memo shared by every reader', () => {
     expect(seen.slice(-HOOK_READERS)).toEqual(Array(HOOK_READERS).fill(true));
     expect(played).toEqual(Array(PLAY_READERS).fill(true));
     expect(evaluations.count).toBe(1);
+  });
+});
+
+describe('the gate memo on a past page', () => {
+  const YARD: GameLocation = { id: 'yard', name: 'Yard' };
+  const turns = [
+    { narration: 'Rain on the yard.', turnId: 't1', weather: 'rain' as const, locationId: 'yard' },
+    { narration: 'The docks dry.', turnId: 't2', locationId: 'docks' },
+  ];
+
+  it('evaluates a past page once for the picture readers and the Avatar look, and keeps the live entry', () => {
+    const viewed: boolean[] = [];
+    const lookWeather: string[] = [];
+    let turnTo: (page: number) => void = () => {};
+    const PictureReader = () => {
+      viewed.push(useViewedGates().inPlay.isEntityOn(GULL));
+      return null;
+    };
+    /** The Avatar look's own follow, which reads the page on each page change. */
+    const Look = () => {
+      const play = usePlayContext();
+      const view = useGameViewStore();
+      const data = useGameData();
+      const { libraryPersona } = useLibraryPersona();
+      // GameData holds every list the gates read under the same names; the view's other PlayWorld fields stay unread.
+      const world = data as unknown as PlayWorld;
+      const readsOf = useCallback((state: PlayState) => {
+        lookWeather.push(state.weather);
+        return createPlayReads(state, world, {
+          libraryPersona, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
+          switches: { timeContext: false, aiClock: false, startWeatherSet: false }, gates: play.gates,
+        });
+      }, [world, libraryPersona, play]);
+      useViewedLookFollow(readsOf, world);
+      useLayoutEffect(() => { turnTo = (page) => view.set('userPage', page); });
+      return null;
+    };
+    renderInGame(<><HookReader />{Array.from({ length: HOOK_READERS }, (_, i) => <PictureReader key={i} />)}<Look /></>, {
+      world: { locations: [DOCKS, YARD], entities: [GULL] }, turns, seed: (g) => g.setCurrentLocation(DOCKS),
+    });
+
+    evaluations.count = 0;
+    lookWeather.length = 0;
+    act(() => turnTo(1));
+    expect(viewed.slice(-HOOK_READERS)).toEqual(Array(HOOK_READERS).fill(true));
+    expect(lookWeather, 'the look read the past page').toContain('rain');
+    expect(evaluations.count, 'evaluations for the past page').toBe(1);
+
+    lookWeather.length = 0;
+    act(() => turnTo(2));
+    expect(viewed.slice(-HOOK_READERS)).toEqual(Array(HOOK_READERS).fill(false));
+    expect(lookWeather, 'the look read the latest page').not.toContain('rain');
+    expect(lookWeather.length).toBeGreaterThan(0);
+    expect(evaluations.count, 'evaluations once back on the latest page').toBe(1);
   });
 });
 

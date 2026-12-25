@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { visibleLocationImages, visibleMapImages } from './imageVisibility';
 import type { Picture } from './layeredImages';
 import { maskEntry } from './weatherMask';
-import { useViewedGateInput } from './useViewedGateInput';
+import { useViewedGates } from './useViewedGates';
 import { useMediaList } from './useMediaList';
 import { useViewedMediaOverrides } from './useMediaOverrides';
 import { useSlotStepper } from './useSlotStepper';
@@ -31,7 +31,7 @@ export interface LocationBackdropView {
 export function useLocationBackdrop(location: Pick<GameLocation, 'id' | 'images'> | null | undefined): LocationBackdropView {
   const locationImageIndex = useGameView('locationImageIndex');
   const setLocationImageIndex = useGameViewSetter('locationImageIndex');
-  const input = useViewedGateInput();
+  const { gateInput: input } = useViewedGates();
   const media = useMediaList();
   const overrides = useViewedMediaOverrides();
   const visible = useMemo(
@@ -54,7 +54,7 @@ export interface MapBackdrop {
 
 /** The Map Background for the turn on screen, or nothing when no image passes its rule. */
 export function useMapBackdrop(overview: Pick<WorldOverview, 'mapBackground' | 'mediaList'>): MapBackdrop | undefined {
-  const input = useViewedGateInput();
+  const { gateInput: input } = useViewedGates();
   const background = overview.mapBackground;
   return useMemo(() => {
     if (!background) return undefined;

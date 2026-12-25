@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
 import { visibleImages } from './imageVisibility';
-import { useViewedGateInput } from './useViewedGateInput';
+import { useViewedGates } from './useViewedGates';
 import { useMediaList } from './useMediaList';
 import { useViewedMediaOverrides } from './useMediaOverrides';
 import { useSlotStepper } from './useSlotStepper';
@@ -15,7 +15,7 @@ import type { Entity } from '@/types';
 export function useEntityGallery(entity?: Pick<Entity, 'id' | 'images'> | null) {
   const entityImageIndex = useGameView('entityImageIndex');
   const setEntityImageIndex = useGameViewSetter('entityImageIndex');
-  const input = useViewedGateInput();
+  const { gateInput: input } = useViewedGates();
   const media = useMediaList();
   const overrides = useViewedMediaOverrides();
   const visible = useMemo(

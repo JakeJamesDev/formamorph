@@ -18,7 +18,7 @@ import { mediaOverrideReader, personaEntityId } from '@/lib/mediaOverrides';
 import { closedTurns } from '@/lib/memoryView';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import { usePresence } from '@/lib/usePresence';
-import { useLiveGateInput } from '@/lib/useViewedGateInput';
+import { useCurrentGates } from '@/lib/useViewedGates';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useAllEntities } from '@/lib/useAllEntities';
 import { cardColors, MentionCardsProvider, mentionCardRows, pickListBase, type CardCorrection } from './MentionCards';
@@ -36,7 +36,7 @@ export function MentionCardsHost({ children }: { children: ReactNode }) {
   const playStore = usePlaythroughStore();
   const { playEntities: authoredEntities, locations: authoredLocations, connections: authoredConnections, worldOverview, worldId } = useGameData();
   const { persona, inPlay, resolvePH, resolveEntityText, currentLocation } = useResolvedWorld();
-  const liveGate = useLiveGateInput();
+  const { gateInput: liveGate } = useCurrentGates();
   const { byId: presenceById } = usePresence();
   const history = usePlaythroughSlice('fullMessageHistory');
   const gameStates = usePlaythroughSlice('gameStates');

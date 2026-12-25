@@ -29,13 +29,13 @@ function useFollow(follow: () => void, inputs: readonly unknown[]) {
 }
 
 /** The state and the page's snapshot on show, as the Playthrough Store and the page hold them now. */
-function useViewedNow() {
+function useViewedNow(locations: readonly GameLocation[]) {
   const playStore = usePlaythroughStore();
   const view = useGameViewStore();
   return () => {
     const state = playStore.snapshot();
     const snapshot = viewedSnapshotOf(state.fullMessageHistory.length, state.gameStates, view.get('userPage'));
-    return { state, snapshot, viewed: viewedStateOf(state, snapshot) };
+    return { state, snapshot, viewed: viewedStateOf(state, snapshot, locations) };
   };
 }
 
@@ -49,7 +49,7 @@ const sameLookInputs = (a: PlayState, b: PlayState): boolean =>
 /** Keeps the three look fields of the Game View Store equal to the look of the turn on screen. */
 export function useViewedLookFollow(readsOf: (state: PlayState) => PlayReads, world: PlayWorld): void {
   const view = useGameViewStore();
-  const viewedNow = useViewedNow();
+  const viewedNow = useViewedNow(world.locations);
   const last = useRef<{ state: PlayState; page: number | null; readsOf: unknown; world: unknown } | null>(null);
   const keys = useRef({ player: '', enabled: '', traits: '' });
   useFollow(() => {
@@ -76,7 +76,7 @@ export function useViewedLookFollow(readsOf: (state: PlayState) => PlayReads, wo
 /** Keeps the ambient sound of the Game View Store on the in-play location on screen. */
 export function useAmbientSoundFollow(readsOf: (state: PlayState) => PlayReads, world: PlayWorld): void {
   const view = useGameViewStore();
-  const viewedNow = useViewedNow();
+  const viewedNow = useViewedNow(world.locations);
   useFollow(() => {
     const { state, snapshot } = viewedNow();
     const id = snapshot?.locationId ?? state.currentLocation?.id;

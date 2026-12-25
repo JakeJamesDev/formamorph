@@ -211,6 +211,16 @@ export interface TurnFixture {
   gameTime?: number;
   /** The running Skill cooldowns when this turn ended. */
   skillCooldowns?: GameState['skillCooldowns'];
+  /** The weather when this turn ended; absent, the starting weather. */
+  weather?: GameState['weather'];
+  /** The World Option values when this turn ended. */
+  worldOptionValues?: GameState['worldOptionValues'];
+  /** The traits switched off when this turn ended. */
+  disabledTraitIds?: GameState['disabledTraitIds'];
+  /** The script-set media when this turn ended. */
+  mediaOverrides?: GameState['mediaOverrides'];
+  /** The characters met or added in play when this turn ended. */
+  discoveredEntities?: GameState['discoveredEntities'];
 }
 
 export interface PanelHarnessOptions {
@@ -287,7 +297,7 @@ export function turnHistory(turns: TurnFixture[]): ChatMessage[] {
 }
 
 /** The per-turn mechanical snapshot paging back reads; only the fields the panels display are filled. */
-function snapshotFixture(turn: TurnFixture, stats: PlayerStat[]): GameState {
+export function snapshotFixture(turn: TurnFixture, stats: PlayerStat[]): GameState {
   return {
     globalStats: turn.stats ?? stats,
     globalTraits: turn.traits ?? [],
@@ -296,6 +306,11 @@ function snapshotFixture(turn: TurnFixture, stats: PlayerStat[]): GameState {
     ...(turn.skillCooldowns ? { skillCooldowns: turn.skillCooldowns } : {}),
     ...(turn.itemInstances ? { itemInstances: turn.itemInstances } : {}),
     ...(turn.entityStatChanges ? { entityStatChanges: turn.entityStatChanges } : {}),
+    ...(turn.weather ? { weather: turn.weather } : {}),
+    ...(turn.worldOptionValues ? { worldOptionValues: turn.worldOptionValues } : {}),
+    ...(turn.disabledTraitIds ? { disabledTraitIds: turn.disabledTraitIds } : {}),
+    ...(turn.mediaOverrides ? { mediaOverrides: turn.mediaOverrides } : {}),
+    ...(turn.discoveredEntities ? { discoveredEntities: turn.discoveredEntities } : {}),
     visibleEntities: turn.scene ?? [],
     ...(turn.locationId ? { locationId: turn.locationId } : {}),
     logEntries: [],

@@ -20,7 +20,7 @@ import { deltasOf } from '@/lib/useStatDeltas';
 import { logTo, writeEntityHidden, writeViewNotes } from '@/lib/playthroughWrites';
 import { writeManualEntityStat, writeManualGlobalStats } from '@/lib/manualStatEdit';
 import type { WorldCalendar } from '@/lib/gameClock';
-import type { Choice, EntityStatChanges, PlayerStat, EntityStatValues, GameState, GenericStates, OwnedTraitStates, WeatherKind } from '@/types';
+import type { Choice, DiscoveredEntity, EntityStatChanges, PlayerStat, EntityStatValues, GameLocation, GameState, GenericStates, OwnedTraitStates, WeatherKind } from '@/types';
 
 // Frozen empties for the past-page fallbacks: a fresh `[]` per render would drive a render loop on a past page.
 const EMPTY_IDS: string[] = [];
@@ -30,6 +30,7 @@ const EMPTY_CHOICES: Choice[] = [];
 const EMPTY_INDICES: number[] = [];
 const NO_GENERIC_STATES: GenericStates = {};
 const EMPTY_ENTITY_STATS: EntityStatValues = {};
+const NO_DISCOVERED: DiscoveredEntity[] = [];
 
 /** The page on show and, while it is a past page with a snapshot, that snapshot. A page with none shows live. */
 export function usePlayPage(): { currentPage: number; totalPages: number; isViewingPast: boolean; viewedSnapshot: GameState | null } {
@@ -49,6 +50,7 @@ const VIEWED = {
   globalTraits: (snap: GameState) => snap.globalTraits,
   disabledTraitIds: (snap: GameState) => snap.disabledTraitIds ?? EMPTY_IDS,
   ownedTraits: (snap: GameState) => snap.ownedTraits ?? EMPTY_OWNED,
+  discoveredEntities: (snap: GameState) => snap.discoveredEntities ?? NO_DISCOVERED,
   entityStats: (snap: GameState) => snap.entityStats ?? EMPTY_ENTITY_STATS,
   bodies: (snap: GameState) => snap.bodies ?? NO_BODIES,
   itemInstances: (snap: GameState) => snap.itemInstances ?? NO_ITEM_INSTANCES,
@@ -64,14 +66,19 @@ const VIEWED = {
   weather: (snap: GameState): WeatherKind => snap.weather ?? START_WEATHER,
 } satisfies { [K in keyof PlaythroughState]?: (snap: GameState) => PlaythroughState[K] | undefined };
 
+/** The location `id` names, else `live`: a page with no location, or one the world has dropped, reads the current place. */
+export const viewedLocationOf = (id: string | undefined, locations: readonly GameLocation[], live: GameLocation | null): GameLocation | null =>
+  (id === undefined || id === live?.id ? live : locations.find((l) => l.id === id) ?? live);
+
 /** `state` with the past page's own value in each slice its snapshot holds; `state` itself on a live page. */
-export function viewedStateOf(state: PlaythroughState, viewedSnapshot: GameState | null): PlaythroughState {
+export function viewedStateOf(state: PlaythroughState, viewedSnapshot: GameState | null, locations: readonly GameLocation[]): PlaythroughState {
   if (!viewedSnapshot) return state;
   const viewed: Record<string, unknown> = { ...state };
   for (const [key, read] of Object.entries(VIEWED)) {
     const past = (read as (snap: GameState) => unknown)(viewedSnapshot);
     if (past !== undefined) viewed[key] = past;
   }
+  viewed.currentLocation = viewedLocationOf(viewedSnapshot.locationId, locations, state.currentLocation);
   // Each key is overwritten with the value its VIEWED reader gives for that slice, so the shape holds.
   return viewed as unknown as PlaythroughState;
 }

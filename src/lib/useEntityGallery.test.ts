@@ -35,15 +35,15 @@ vi.mock('./useMediaList', () => ({
 }));
 
 // The turn on screen: Sedge's Health is the one stat the rules below read.
-vi.mock('./useViewedGateInput', () => ({
-  useViewedGateInput: (): GateInput => ({
+vi.mock('./useViewedGates', () => ({
+  useViewedGates: (): { gateInput: GateInput } => ({ gateInput: {
     global: { traits: [], groups: [] },
     owners: [],
     active: { global: [], owners: {} },
     stats: { global: {}, owners: { sedge: { health: { name: 'Health', value: state.health, min: 0, max: 100 } } } },
     entities: [{ id: 'sedge', name: 'Sedge' }],
     persona: { source: 'none' },
-  }),
+  } }),
 }));
 
 /** The live playthrough the gallery reads its overrides from: the store a game holds. */

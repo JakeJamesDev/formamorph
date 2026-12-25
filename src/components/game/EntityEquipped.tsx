@@ -11,7 +11,7 @@ import { instanceDescription, instanceFacts, instanceName, occupiedSlots, slotRu
 import { visibleWorn } from '@/lib/inventory';
 import { playsAs } from '@/lib/owners';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
-import { useViewedGateInput } from '@/lib/useViewedGateInput';
+import { useViewedGates } from '@/lib/useViewedGates';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
 import type { Entity, ItemInstance } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
@@ -31,7 +31,7 @@ export function EntityEquipped({ entity, settle }: { entity: Entity; settle?: It
   const runtimeItems = usePlaythroughSlice('runtimeItems');
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
-  const gateInput = useViewedGateInput();
+  const { gateInput } = useViewedGates();
   const overrides = useViewedMediaOverrides();
   const editingOf = useRuntimeItemEditing(settle);
   const [viewingId, setViewingId] = useState<string | null>(null);

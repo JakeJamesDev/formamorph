@@ -7,6 +7,7 @@ import { usePlaythroughStore } from '@/contexts/GameplayContext';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import type { GameViewStore } from '@/lib/gameViewState';
+import { snapshotFixture, turnHistory } from '@/test/gamePanels';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { settleSides } from '@/test/sideMotion';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
@@ -78,6 +79,19 @@ const bloat: PlayerStat = {
 } as PlayerStat;
 const keen: Trait = { id: 'keen', name: 'Keen', modifiers: [], playerToggle: true };
 const world = (): World => ({ ...harborWorld({ stats: [bloat] }), traits: [keen] });
+/** A harbor whose gull is on only while Bloat is high. */
+const gatedWorld = (): World => {
+  const base = world();
+  const gull = { id: 'gull', name: 'Gull', locations: base.locations.map((l) => l.id), enabledWhen: [{ all: [{ kind: 'stat' as const, id: 'bloat', operator: '>' as const, value: 40, unit: 'raw' as const }] }] };
+  return { ...base, entities: [...base.entities, gull] };
+};
+/** Two landed turns with the first page on screen. */
+const seedPastPage = () => {
+  const turns = [{ narration: 'The tide turns.', turnId: 'p1' }, { narration: 'The gull calls.', turnId: 'p2' }];
+  gameplay().setFullMessageHistory(turnHistory(turns));
+  gameplay().setGameStates(turns.map((turn) => snapshotFixture(turn, [bloat])));
+  gameplay().setUserPage(1);
+};
 /** Switches the held trait off, or back on. */
 const toggleKeen = (ids: string[]) => (ids.includes(keen.id) ? ids.filter((id) => id !== keen.id) : [...ids, keen.id]);
 
@@ -143,6 +157,8 @@ interface Layout {
   arrange: () => Promise<void>;
   /** The instances mounted: the collapsed right side mounts its rail and its drawer. */
   mounted: Record<Panel, number>;
+  /** The world the layout plays, when the guard's own has too little. */
+  world?: () => World;
 }
 const LAYOUTS: Record<string, Layout> = {
   'desktop docked': { mobile: false, arrange: async () => {}, mounted: { left: 1, middle: 1, right: 1 } },
@@ -156,6 +172,15 @@ const LAYOUTS: Record<string, Layout> = {
     mounted: { left: 1, middle: 1, right: 2 },
   },
   mobile: { mobile: true, arrange: async () => {}, mounted: { left: 1, middle: 1, right: 1 } },
+  'desktop on a past page of a world with gates': {
+    mobile: false,
+    world: gatedWorld,
+    arrange: async () => {
+      await act(async () => { seedPastPage(); });
+      await screen.findByText(/The tide turns/);
+    },
+    mounted: { left: 1, middle: 1, right: 1 },
+  },
 };
 
 /** One write and the renders each mounted instance of a panel owes it. A panel owes one render per slice or field it reads. */
@@ -188,6 +213,10 @@ const WRITES: Write[] = [
   { name: 'isFlashing', write: () => gameplay().setIsFlashing(!gameplay().isFlashing), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'sceneImageProgress', write: () => gameplay().setSceneImageProgress(Math.random()), owed: { left: 0, middle: 1, right: 0 } },
   { name: 'itemRedos', write: () => gameplay().setItemRedos({ ...gameplay().itemRedos }), owed: { left: 0, middle: 0, right: 1 } },
+  { name: 'itemInstances', write: () => gameplay().setItemInstances((items) => [...items]), owed: { left: 1, middle: 0, right: 1 } },
+  { name: 'weather', write: () => gameplay().setWeather((kind) => (kind === 'rain' ? 'clear' : 'rain')), owed: { left: 1, middle: 0, right: 1 } },
+  { name: 'worldOptionValues', write: () => gameplay().setWorldOptionValues((values) => ({ ...values })), owed: { left: 1, middle: 0, right: 1 } },
+  { name: 'entityStats', write: () => gameplay().setEntityStats((values) => ({ ...values })), owed: { left: 1, middle: 0, right: 1 } },
   { name: 'gameTime', write: () => gameplay().setGameTime(gameplay().gameTime + 60), owed: { left: 1, middle: 0, right: 1 } },
   { name: 'globalStats', write: () => gameplay().setGlobalStats((stats) => stats.map((s) => ({ ...s, value: s.value + 1 }))), owed: { left: 1, middle: 1, right: 1 } },
   { name: 'fullMessageHistory', write: () => gameplay().setFullMessageHistory((history) => [...history]), owed: { left: 1, middle: 1, right: 1 } },
@@ -209,11 +238,11 @@ describe('the panel render guard', () => {
   beforeEach(() => { device.mobile = false; });
   afterEach(() => { cleanup(); live = null; view = null; localStorage.clear(); });
 
-  for (const [layout, { mobile, arrange, mounted }] of Object.entries(LAYOUTS)) {
+  for (const [layout, { mobile, arrange, mounted, world: playedWorld = world }] of Object.entries(LAYOUTS)) {
     it(`counts each panel's own renders per write, ${layout}`, async () => {
       device.mobile = mobile;
       mountedAt = Date.now();
-      renderGameViewer(world(), { inGameplay: <Probe />, initialTraits: [keen.id] });
+      renderGameViewer(playedWorld(), { inGameplay: <Probe />, initialTraits: [keen.id] });
       await screen.findByPlaceholderText(/Type your action/);
       await waitFor(() => expect(live).not.toBeNull());
       await arrange();

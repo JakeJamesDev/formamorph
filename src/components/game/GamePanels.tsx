@@ -121,6 +121,7 @@ import { absoluteLabel, clockLabel, daypartAt } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
 import { usePlayOpening } from '@/lib/usePlayOpening';
+import { useViewedGates } from '@/lib/useViewedGates';
 import { logKind } from '@/lib/playLog';
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -1543,11 +1544,12 @@ export const RightPanelBody = ({
   );
   const mediaOverrides = useViewedMediaOverrides();
   const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewedStatsOff, ownerId), [viewedStatsOff]);
+  const { gateInput: pictureGates } = useViewedGates();
   const itemImageOf = React.useCallback((instance: ItemInstance) => {
     const ref = instance.item;
     const item = ref.kind === 'item' ? worldItems?.find((i) => i.id === ref.itemId) : undefined;
-    return item && visibleItemImage(item, instance, gateInput, gameData?.worldOverview.mediaList, mediaOverrides.itemPicture(instance.id));
-  }, [worldItems, gateInput, gameData?.worldOverview.mediaList, mediaOverrides]);
+    return item && visibleItemImage(item, instance, pictureGates, gameData?.worldOverview.mediaList, mediaOverrides.itemPicture(instance.id));
+  }, [worldItems, pictureGates, gameData?.worldOverview.mediaList, mediaOverrides]);
   const inventory = useInventoryPanel(inventorySettle, itemImageOf);
   // Listed actions wait while a turn or an earlier action's scripts run (Q13).
   const actionsBlocked = isWaitingForAI || actionsBusy;

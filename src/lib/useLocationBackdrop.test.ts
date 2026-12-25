@@ -16,15 +16,15 @@ vi.mock('@/contexts/useGameViewSlice', () => ({
 }));
 
 // The turn on screen: Wren is the played persona, and her Health is the stat the rules read.
-vi.mock('./useViewedGateInput', () => ({
-  useViewedGateInput: (): GateInput => ({
+vi.mock('./useViewedGates', () => ({
+  useViewedGates: (): { gateInput: GateInput } => ({ gateInput: {
     global: { traits: [], groups: [] },
     owners: [],
     active: { global: [], owners: {} },
     stats: { global: {}, owners: { wren: { health: { name: 'Health', value: state.health, min: 0, max: 100 } } } },
     entities: [{ id: 'wren', name: 'Wren', persona: true }],
     persona: { source: 'world', entityId: 'wren' },
-  }),
+  } }),
 }));
 
 // A script's override of the square's image, by entry id, and the list it names.
