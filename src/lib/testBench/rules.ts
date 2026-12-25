@@ -19,7 +19,7 @@ import {
 import { labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
 import { travelEnds } from '@/lib/locationGraph';
 import {
-  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, ownedName, pinConflict, pinSourceOwnerId, pinsTargeting,
+  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, ownedName, pinConflict, pinSourceOwnerId, pinsTargeting, strandedLinkPins,
   valuePinners, type PinEditorWorld, type PinFinding, type PinRow, type PinSourceKind,
 } from '@/lib/placeholderPins';
 import { copyOf, effectiveCopy } from '@/lib/blueprints';
@@ -1075,21 +1075,6 @@ const pinUseSource = (row: PinRow, world: RuleWorld): FindingItem =>
     ? { id: row.source.link.linkId, name: row.label, section: 'traits' }
     : { ...pinSourceItem(row, world), name: row.label };
 
-/** Pins stored on a Link that no pin row lists, because the trait or stat they override is gone. Only this
- *  count reads them: the stored work returns with the original. */
-const strandedLinkPins = (world: RuleWorld, listed: ReadonlySet<PlaceholderPin>): PinUse[] =>
-  (world.entities ?? []).flatMap((entity) => [
-    ...(entity.traitLinks ?? []).map((link) => ({
-      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.placeholderPins?.value ?? []),
-    })),
-    ...(entity.statLinks ?? []).map((link) => ({
-      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.descriptors?.value ?? []).flatMap((band) => band.placeholderPins ?? []),
-    })),
-  ].flatMap(({ link, pins }) => pins.filter((pin) => !listed.has(pin)).map((pin): PinUse => ({
-    pin,
-    source: { id: entity.id, name: ownedName(labelOf(entity.name, world), labelOf(link.originalName, world)), section: 'entities' },
-  }))));
-
 const pinUsesByWorld = new WeakMap<RuleWorld, PinUse[]>();
 const pinUsesOf = (world: RuleWorld): PinUse[] => {
   let uses = pinUsesByWorld.get(world);
@@ -1097,7 +1082,10 @@ const pinUsesOf = (world: RuleWorld): PinUse[] => {
     const rows = allPinRowsOf(world);
     uses = [
       ...rows.map((row) => ({ pin: row.pin, source: pinUseSource(row, world) })),
-      ...strandedLinkPins(world, new Set(rows.map((row) => row.pin))),
+      ...strandedLinkPins(pinEditorWorld(world), new Set(rows.map((row) => row.pin))).map(({ entity, link, pin }): PinUse => ({
+        pin,
+        source: { id: entity.id, name: ownedName(labelOf(entity.name, world), labelOf(link.originalName, world)), section: 'entities' },
+      })),
     ];
     pinUsesByWorld.set(world, uses);
   }

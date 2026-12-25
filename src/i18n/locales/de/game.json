@@ -6141,7 +6141,6 @@
     "stopped": "Die Skripte der Welt wurden abgebrochen, bevor sie fertig waren. Ihre Änderungen wurden nicht übernommen."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{name}} von {{owner}}",
     "overview": "Übersicht"
   },
   "publishLimits": {

@@ -277,3 +277,62 @@ describe('a library persona at play', () => {
     expect(garb.values.map((v) => v.text)).toEqual([`plate under ${chip('mira-crest', 'crest')}`, 'a silk robe', 'a sash']);
   });
 });
+
+describe('a carried entity’s own stats, stat groups and stat links', () => {
+  const band = (id: string, description: string, extra = {}) => ({ id, threshold: 50, description, ...extra });
+  const keeper: Entity = {
+    ...mira,
+    stats: [{
+      id: 's', name: `Own ${chip('crest')}`, type: 'number', description: '', min: 0, max: 100, regen: 0,
+      descriptors: [band('b', chip('crest'), { placeholderPins: [{ placeholderId: 'crest', value: 'a lion', valueId: 'v-lion' }] })],
+    }],
+    statGroups: [{ id: 'sg', name: chip('crest'), parentId: null }],
+    statLinks: [{
+      id: 'sl', originalId: 'o', kind: 'stat', originalName: 'Trust', groupId: null,
+      overrides: { o: {
+        description: { value: chip('crest'), blueprint: chip('crest') },
+        descriptors: {
+          value: [band('lb', '', { placeholderPins: [{ placeholderId: 'crest', value: 'a lion', valueId: 'v-lion' }] })],
+          blueprint: [],
+        },
+      } },
+    }],
+    blueprints: [homeGarb, homeCrest],
+  };
+  const read = (e: Entity) => ({
+    name: e.stats![0].name,
+    band: e.stats![0].descriptors![0].description,
+    pin: e.stats![0].descriptors![0].placeholderPins![0],
+    group: e.statGroups![0].name,
+    override: e.statLinks![0].overrides!.o.description,
+    linkPin: e.statLinks![0].overrides!.o.descriptors!.value[0].placeholderPins![0],
+  });
+
+  it('moves them to the world blueprint bound by name', () => {
+    const got = read(bindLibraryEntity(keeper, { ...homeTraits, ...blueprintBindWorld(elsewhere) }));
+    const pinned = { placeholderId: 'n-crest', value: 'a lion', valueId: 'n-lion' };
+    expect(got).toEqual({
+      name: `Own ${chip('n-crest', 'crest')}`, band: chip('n-crest', 'crest'), pin: pinned, group: chip('n-crest', 'crest'),
+      override: { value: chip('n-crest', 'crest'), blueprint: chip('n-crest', 'crest') }, linkPin: pinned,
+    });
+  });
+
+  it('drops a chip and a pin whose blueprint binds nowhere', () => {
+    const gone: Placeholder = { id: 'ghost', name: 'Ghost', values: [value('v-g', 'boo')] };
+    const haunted: Entity = {
+      ...keeper,
+      blueprints: [homeGarb, homeCrest, gone],
+      stats: [{ ...keeper.stats![0], name: `Own ${chip('ghost')}`, descriptors: [band('b', '', { placeholderPins: [{ placeholderId: 'ghost', value: 'boo' }] })] }],
+    };
+    const got = bindLibraryEntity(haunted, { ...homeTraits, ...blueprintBindWorld(elsewhere) });
+    expect(got.stats![0].name).toBe('Own ');
+    expect(got.stats![0].descriptors![0]).not.toHaveProperty('placeholderPins');
+  });
+
+  it('moves them to the plain copy where the world has no such blueprint', () => {
+    const got = read(bindLibraryEntity(keeper, { ...homeTraits, ...blueprintBindWorld(bare) }));
+    expect(got.name).toBe(`Own ${chip('mira-crest', 'crest')}`);
+    expect(got.group).toBe(chip('mira-crest', 'crest'));
+    expect(got.linkPin.placeholderId).toBe('mira-crest');
+  });
+});

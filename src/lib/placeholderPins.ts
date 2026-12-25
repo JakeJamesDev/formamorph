@@ -11,7 +11,7 @@
 import { i18n } from '@/i18n/instance';
 import type {
   CodePins, Entity, GameLocation, Placeholder, PlaceholderGroup, PlaceholderPin, PlaceholderRolls, PlaceholderValue, Stat, StatDescriptor,
-  StatGroup, Trait, TraitGroup, TraitLink, WorldOption,
+  StatGroup, StatLink, Trait, TraitGroup, TraitLink, WorldOption,
 } from '@/types';
 import { BOOLEAN_OFF, BOOLEAN_ON, type OptionPins } from './worldOptions';
 import { encodePlaceholderToken, pinText, placeholderIsChoice, placeholderValueLine, sameMap, VALUE_JOIN } from './placeholders';
@@ -952,6 +952,25 @@ export function pinSourceOwnerId(source: PinSourceRef): string {
  */
 export function pinsTargeting(world: PinEditorWorld, placeholderId: string): PinRow[] {
   return [...(pinIndex(world).byTarget.get(placeholderId) ?? [])];
+}
+
+/** A Pin a Link still stores while the trait or stat it overrides is gone. */
+export interface StrandedPin {
+  entity: Entity;
+  link: TraitLink | StatLink;
+  pin: PlaceholderPin;
+}
+
+/** The Pins on Links that no row in `listed` holds: the stored work returns with the original. */
+export function strandedLinkPins(world: PinEditorWorld, listed: ReadonlySet<PlaceholderPin>): StrandedPin[] {
+  return (world.entities ?? []).flatMap((entity) => [
+    ...(entity.traitLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.placeholderPins?.value ?? []),
+    })),
+    ...(entity.statLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.descriptors?.value ?? []).flatMap((band) => band.placeholderPins ?? []),
+    })),
+  ].flatMap(({ link, pins }) => pins.filter((pin) => !listed.has(pin)).map((pin) => ({ entity, link, pin }))));
 }
 
 /** Every pin every source carries, strongest kind first and in authored order within a kind — what a pass

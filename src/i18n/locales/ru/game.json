@@ -6323,7 +6323,6 @@
     "stopped": "Скрипты мира остановились, не завершив работу. Их изменения не применены."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{name}} ({{owner}})",
     "overview": "Обзор"
   },
   "publishLimits": {

@@ -5,7 +5,8 @@ import { Link2, ArrowUpFromLine, CornerDownRight } from 'lucide-react';
 import { BlueprintIcon } from '@/lib/elementIcons';
 import { OWNER_ICONS } from '@/components/prompt/OwnerHeading';
 import { removePlaceholderGroup } from '@/lib/placeholderGroups';
-import { blueprintMoveRefusal, copyName, type BlueprintRefusal } from '@/lib/placeholderBlueprints';
+import { blueprintMoveRefusal, type BlueprintRefusal } from '@/lib/blueprintMove';
+import { copyName } from '@/lib/placeholderBlueprints';
 import { allPlaceholders, placeholderList, withPlaceholderList } from '@/lib/placeholderHomes';
 import {
   applyPlaceholderDrop, getPlaceholderDropProjection, placeholderRows, placeholderUsedByMap, promotePlaceholder,

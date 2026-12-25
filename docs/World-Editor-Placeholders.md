@@ -254,10 +254,10 @@ Select the **Add to Placeholders** icon button (+), then **Add Blueprints Group*
 
 - **A world has one Blueprints group.** It stays at the top level and holds world placeholders and groups. **Add Blueprints Group** leaves the menu while one exists.
 - **A blueprint is never a World placeholder.** One placeholder never reads different values in different places. With no Custom Persona entity, the player is the one owner, so a blueprint reads its own values there.
-- **A move out of the group is refused while something uses the blueprint.** A trait's text or pin, a blueprint value or a copy counts as a use. The notice names each use.
+- **A move out of the group is refused while something uses the blueprint.** A trait's text or pin, a blueprint value or a copy counts as a use. So does a copy's reworded value, or a pin on a blueprint stat's band. The notice names each use.
 - **Remove the group, and the same check runs.** An unused group removes with no notice.
 
-Move a world placeholder into the group to make it a blueprint. The move is refused while a chip or pin outside the allowed places names it. Places outside them include world text, a location and a stat descriptor.
+Move a world placeholder into the group to make it a blueprint. The move is refused while a chip or pin outside the allowed places names it. Those outside places include world text, locations, items and Travel Hints. Stats, stat groups, World Options and an entity's own traits are outside too. The notice names each use.
 
 ## Copies
 <!-- keywords: appeared on its own, auto created, cant rename, cant move, dimmed option, where did it come, dotted name, leftover, reword for one npc, joins another world -->

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entity, Placeholder, PlaceholderGroup, PlaceholderValue, Trait, TraitGroup, TraitLink } from '@/types';
 import { encodePlaceholderToken } from './placeholders';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { detachLink } from './traitLinks';
 import { applyOwnedTraitDrop } from './traitTree';
 import { copyOf } from './blueprints';
@@ -296,5 +297,39 @@ describe('syncBlueprintCopies: rewrites', () => {
     const owned = trait('own', { aiDescription: chip('ca') });
     const w = world({ entities: [entity('a', { traits: [owned], placeholders: [copy('ca', 'garb')] })] });
     expect(sync(w)).toBe(w.entities);
+  });
+});
+
+describe('a chip in any of the owner’s own Chip Fields keeps its untouched copy', () => {
+  const { world: shared, texts } = chipFieldWorld();
+  const own = texts.filter((t) => /^(entity|own |stat link)/.test(t.field));
+
+  it.each(own)('keeps the copy only $field names', ({ id }) => {
+    // The Placeholder this field names becomes an untouched copy on the entity.
+    const owner = shared.entities![0];
+    const w = world({
+      entities: [{ ...owner, placeholders: [copy(id, 'garb')] }],
+    });
+    expect(sync(w)[0].placeholders?.map((p) => p.id)).toContain(id);
+  });
+
+  it('keeps a copy that only one of the owner’s own values pins', () => {
+    const own = ph('mood', 'Mood', { values: [value('m', 'calm', { pins: [{ placeholderId: 'c1', value: 'x' }] })] });
+    const w = world({ entities: [entity('a', { placeholders: [own, copy('c1', 'garb')] })] });
+    expect(sync(w)[0].placeholders?.map((p) => p.id)).toContain('c1');
+  });
+
+  it('removes an untouched copy that nothing names', () => {
+    const w = world({ entities: [entity('a', { placeholders: [copy('c1', 'garb')] })] });
+    expect(sync(w)[0].placeholders).toBeUndefined();
+  });
+});
+
+describe('a placeholder a blueprint owns', () => {
+  it('gives the owner the copy its value needs', () => {
+    const lining = ph('lining', 'Lining', { ownerId: 'garb', values: [value('lining-v', `lined with ${chip('heritage')}`)] });
+    const lined = { ...garb, values: [value('tabard', `a tabard, ${chip('lining')}`)] };
+    const w = world({ placeholders: [lined, lining, heritage, eyes], entities: [entity('a', { traitLinks: [link('l1', 'paladin')] })] });
+    expect(needs(w, 'a')).toEqual(['garb', 'heritage']);
   });
 });

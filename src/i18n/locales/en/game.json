@@ -6281,7 +6281,6 @@
     "stopped": "The world's scripts stopped before they finished. Their changes didn't apply."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{owner}}'s {{name}}",
     "overview": "Overview"
   },
   "publishLimits": {

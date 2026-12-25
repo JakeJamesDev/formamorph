@@ -411,7 +411,6 @@ src/lib/openings.ts
 src/lib/optionRowMigration.ts
 src/lib/outputLength.ts
 src/lib/outputRun.ts
-src/lib/overviewTexts.ts
 src/lib/ownedStats.ts
 src/lib/ownedTraitState.ts
 src/lib/ownedTraits.ts

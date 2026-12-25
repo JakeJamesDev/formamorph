@@ -5,7 +5,7 @@
 import type { Entity, Placeholder, PlaceholderGroup, PlaceholderPin, Trait, TraitGroup } from '@/types';
 import { canBePlayer, resolveOwners, type Owner, type OwnerWorld } from './owners';
 import { copyOf, effectiveCopy } from './blueprints';
-import { entityTexts } from './entityTexts';
+import { mapChipTexts, mapPins, placeholderValueTexts, readChipTexts, readPins, type PinRecords } from './chipFields';
 import { blueprintIds } from './placeholderBlueprints';
 import { memoByRecord } from './memoByRecord';
 import { directChipTargets, remapPlaceholderIds } from './placeholders';
@@ -21,34 +21,27 @@ export interface CopyWorld extends OwnerWorld {
 /** A copy the author has not edited: no value overrides and no values of its own. Only these are removed. */
 export const isUntouchedCopy = (p: Placeholder): boolean => !!p.blueprintId && !p.values.length && !p.valueOverrides;
 
-/** The fields of a trait or group that hold chips. */
-// eslint-disable-next-line no-restricted-syntax -- record field names
-const TEXT_FIELDS = ['name', 'playerDescription', 'aiDescription'] as const;
-
-const texts = (strings: readonly (string | undefined)[]): string[] => strings.filter((s): s is string => !!s);
-
 /** The placeholder ids a trait's text and pins name. A group has text only. */
 const traitTargets = memoByRecord((item: Trait | TraitGroup): ReadonlySet<string> => {
-  const ids = directChipTargets(texts(TEXT_FIELDS.map((field) => item[field])));
-  for (const pin of ('placeholderPins' in item ? item.placeholderPins : undefined) ?? []) ids.add(pin.placeholderId);
+  const ids = directChipTargets(readChipTexts('trait', item as Trait));
+  for (const pin of readPins('trait', item as Trait)) ids.add(pin.placeholderId);
   return ids;
 });
 
 /** The placeholder ids a placeholder's values name, through their chips and their value pins. */
 const valueTargets = memoByRecord((p: Placeholder): ReadonlySet<string> => {
-  const ids = directChipTargets(p.values.map((v) => v.text));
-  for (const v of p.values) for (const pin of v.pins ?? []) ids.add(pin.placeholderId);
+  const ids = directChipTargets(readChipTexts('placeholder', p));
+  for (const pin of readPins('placeholder', p)) ids.add(pin.placeholderId);
   return ids;
 });
 
-/** The placeholder ids an entity's own text and its own placeholders' values name, reworded ones included. */
+/** The placeholder ids an entity's Chip Fields and Pins name, its own placeholders' included. */
 const ownTargets = memoByRecord((e: Entity): ReadonlySet<string> => {
   const ownPlaceholders = e.placeholders ?? [];
-  return directChipTargets(texts([
-    ...entityTexts(e),
-    ...ownPlaceholders.flatMap((p) => p.values.map((v) => v.text)),
-    ...ownPlaceholders.flatMap((p) => Object.values(p.valueOverrides ?? {}).map((o) => o.text?.value)),
-  ]));
+  const ids = directChipTargets([...readChipTexts('entity', e), ...ownPlaceholders.flatMap(placeholderValueTexts)]);
+  for (const pin of readPins('entity', e)) ids.add(pin.placeholderId);
+  for (const p of ownPlaceholders) for (const pin of readPins('placeholder', p)) ids.add(pin.placeholderId);
+  return ids;
 });
 
 /** Copy id → its blueprint id, across every entity, so a chip at another owner's copy still names a blueprint. */
@@ -103,15 +96,21 @@ export function copyNeeds(world: CopyWorld): Map<string, Map<string, CopyNeed>> 
     for (const id of ownTargets(e)) if (ownCopyIds.has(id)) need(copyBlueprint.get(id)!, { kind: 'own' });
     // What each needed placeholder reaches through its values, as this owner reads it.
     const queue = [...needed.keys()];
+    const nested = new Set<string>();
     while (queue.length) {
       const id = queue.pop()!;
-      const blueprint = byId.get(id);
-      if (!blueprint) continue;
+      const placeholder = byId.get(id);
+      if (!placeholder) continue;
       const mine = copyOf(e, id);
-      const readsAs = mine ? effectiveCopy(mine, blueprint) : blueprint;
+      const readsAs = mine ? effectiveCopy(mine, placeholder) : placeholder;
       for (const target of valueTargets(readsAs)) {
         const b = asBlueprint(target);
-        if (b && !needed.has(b)) { need(b, { kind: 'value', placeholderId: readsAs.id }); queue.push(b); }
+        if (b) {
+          if (!needed.has(b)) { need(b, { kind: 'value', placeholderId: readsAs.id }); queue.push(b); }
+        } else if (byId.get(target)?.ownerId === id && !nested.has(target)) {
+          nested.add(target);
+          queue.push(target);
+        }
       }
     }
     if (needed.size) out.set(e.id, needed);
@@ -120,25 +119,15 @@ export function copyNeeds(world: CopyWorld): Map<string, Map<string, CopyNeed>> 
 }
 
 /** The pins with each target in `idMap` moved; the same list when none is. */
-function remapPins(pins: PlaceholderPin[] | undefined, idMap: Record<string, string>): PlaceholderPin[] | undefined {
-  if (!pins?.some((p) => idMap[p.placeholderId])) return pins;
+function remapPins(pins: PlaceholderPin[], idMap: Record<string, string>): PlaceholderPin[] {
+  if (!pins.some((p) => idMap[p.placeholderId])) return pins;
   return pins.map((p) => (idMap[p.placeholderId] ? { ...p, placeholderId: idMap[p.placeholderId] } : p));
 }
 
 /** The item with its text chips and pins traced through `idMap`; the same object when nothing moved. */
-function remapItem<T extends Trait | TraitGroup>(item: T, idMap: Record<string, string>): T {
-  let out = item;
-  for (const field of TEXT_FIELDS) {
-    const text = item[field];
-    if (!text) continue;
-    const next = remapPlaceholderIds(text, idMap);
-    if (next !== text) out = { ...out, [field]: next };
-  }
-  if ('placeholderPins' in item) {
-    const pins = remapPins(item.placeholderPins, idMap);
-    if (pins !== item.placeholderPins) out = { ...out, placeholderPins: pins };
-  }
-  return out;
+function remapItem<K extends 'trait' | 'traitGroup', T extends PinRecords[K]>(kind: K, item: T, idMap: Record<string, string>): T {
+  const texts = mapChipTexts(kind, item, (text) => remapPlaceholderIds(text, idMap));
+  return kind === 'trait' ? mapPins('trait', texts as Trait, (pins) => remapPins(pins, idMap)) as T : texts;
 }
 
 /**
@@ -171,8 +160,8 @@ export function syncBlueprintCopies(world: CopyWorld, newId: () => string = rand
       const mine = ownCopy.get(blueprintId);
       if (mine && mine !== copyId) idMap[copyId] = mine;
     }
-    const traits = (e.traits ?? []).map((t) => remapItem(t, idMap));
-    const groups = (e.traitGroups ?? []).map((g) => remapItem(g, idMap));
+    const traits = (e.traits ?? []).map((t) => remapItem('trait', t, idMap));
+    const groups = (e.traitGroups ?? []).map((g) => remapItem('traitGroup', g, idMap));
     const sameTraits = traits.every((t, i) => t === e.traits![i]);
     const sameGroups = groups.every((g, i) => g === e.traitGroups![i]);
     if (placeholders === before && sameTraits && sameGroups) return e;

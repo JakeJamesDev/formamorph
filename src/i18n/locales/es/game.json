@@ -6232,7 +6232,6 @@
     "stopped": "Los scripts del mundo se detuvieron antes de terminar. Sus cambios no se aplicaron."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{name}} de {{owner}}",
     "overview": "Resumen general"
   },
   "publishLimits": {

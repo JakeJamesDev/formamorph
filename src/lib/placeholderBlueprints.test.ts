@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { Entity, Placeholder, PlaceholderGroup, PlaceholderValue, Trait, TraitLink } from '@/types';
 import { encodePlaceholderToken } from './placeholders';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { removePlaceholderGroup } from './placeholderGroups';
 import {
-  blueprintIds, blueprintMoveRefusal, blueprintsPlaceholderGroup, copyName, type BlueprintUseWorld,
+  blueprintIds, blueprintsPlaceholderGroup, copyName,
 } from './placeholderBlueprints';
+import { blueprintMoveRefusal, type BlueprintUseWorld } from './blueprintMove';
 
 const chip = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: `p-${id}` });
 const value = (id: string, text: string, extra: Partial<PlaceholderValue> = {}): PlaceholderValue => ({ id, text, ...extra });
@@ -76,6 +78,34 @@ describe('blueprintMoveRefusal: out of Blueprints', () => {
     ['a copy', {
       entities: [entity('e1', { name: 'Albus', placeholders: [ph('c1', 'Class Garb', { blueprintId: 'garb', values: [] })] })],
     }, { kind: 'copy', name: 'Albus.Class Garb' }],
+    ['a Blueprint stat band pin', {
+      statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      stats: [{
+        id: 's', name: 'Grit', type: 'number', description: '', min: 0, max: 100, regen: 0, groupId: 'sbp',
+        descriptors: [{ id: 'b', threshold: 50, description: '', placeholderPins: [{ placeholderId: 'garb', value: 'x' }] }],
+      }],
+    }, { kind: 'stat', name: 'Grit' }],
+    ['a pin on a trait link whose original is gone', {
+      entities: [entity('e1', {
+        name: 'Albus',
+        traitLinks: [{
+          id: 'l', originalId: 'gone', kind: 'trait', originalName: 'Oath', groupId: null,
+          overrides: { gone: { placeholderPins: { value: [{ placeholderId: 'garb', value: 'x' }], blueprint: [] } } },
+        }],
+      })],
+    }, { kind: 'trait', name: "Albus's Oath" }],
+    ['a pin on a stat link whose original is gone', {
+      entities: [entity('e1', {
+        name: 'Albus',
+        statLinks: [{
+          id: 'l', originalId: 'gone', kind: 'stat', originalName: 'Trust', groupId: null,
+          overrides: { gone: { descriptors: {
+            value: [{ id: 'b', threshold: 50, description: '', placeholderPins: [{ placeholderId: 'garb', value: 'x' }] }],
+            blueprint: [],
+          } } },
+        }],
+      })],
+    }, { kind: 'stat', name: "Albus's Trust" }],
     ['a link that overrides its pins', {
       traits: [trait('paladin', { name: 'Paladin' })],
       entities: [entity('e1', {
@@ -203,5 +233,40 @@ describe('blueprintMoveRefusal: into Blueprints', () => {
     const w = world({ placeholders: [garb, heritage, { ...eyes, values: [value('e1', chip('face'))] }, ph('face', 'Face', { ownerId: 'eyes' })] });
     const next = movedTo(w, 'eyes', 'bp');
     expect(blueprintMoveRefusal(w, next)).toBeNull();
+  });
+});
+
+describe('blueprintMoveRefusal over every Chip Field and Pin', () => {
+  const { world: shared, texts, values, pinTargets, snapshots } = chipFieldWorld();
+  /** The fields and Pins the check reads as blueprint-side; a snapshot is no use on either side. */
+  const BLUEPRINT_SIDE = new Set([
+    'trait.name', 'trait.playerDescription', 'trait.aiDescription',
+    'trait group.name', 'trait group.playerDescription', 'trait group.aiDescription',
+    'copy.reworded', 'trait pin target', 'trait link pin target', 'stat link band pin target',
+  ]);
+  const unused = new Set(snapshots.map((s) => s.field));
+
+  it.each([...texts, ...values, ...pinTargets, ...snapshots])('holds $field on its side', ({ field, id }) => {
+    const inside = movedTo(shared, id, 'phbp');
+    const into = blueprintMoveRefusal(shared, inside);
+    const out = blueprintMoveRefusal(inside, shared);
+    const blueprintSide = BLUEPRINT_SIDE.has(field);
+    expect(into?.reason ?? null).toBe(blueprintSide || unused.has(field) ? null : 'into');
+    expect(out?.reason ?? null).toBe(blueprintSide ? 'out' : null);
+  });
+
+  it.each([
+    ['item.name', 'item'], ['connection.aToB', 'connection'], ['own stat group.name', 'stat-group'],
+    ['stat group.aiDescription', 'stat-group'], ['world option pin target', 'option'],
+  ])('names what uses %s as its own kind', (field, kind) => {
+    const { id } = [...texts, ...pinTargets].find((p) => p.field === field)!;
+    expect(blueprintMoveRefusal(shared, movedTo(shared, id, 'phbp'))?.uses.map((u) => u.kind)).toEqual([kind]);
+  });
+
+  it.each([
+    ['connection.aToB', / → Fen Travel Hint$/], ['connection.bToA', /^Fen → .* Travel Hint$/],
+  ])('names the direction of the Travel Hint in %s', (field, direction) => {
+    const { id } = texts.find((p) => p.field === field)!;
+    expect(blueprintMoveRefusal(shared, movedTo(shared, id, 'phbp'))?.uses[0]?.name).toMatch(direction);
   });
 });
