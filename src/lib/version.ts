@@ -928,6 +928,31 @@ export interface WorldStep {
 
 const NOT_ENTITY: WorldStepEntityClass = { kind: 'none' };
 
+// ---- Modifier lists ----
+
+/** One raw trait, Item or Effect with `modifiers` present as an array: the runtime reads the list as always
+ *  there, and a record with none would crash the stat maths. The empty list is what "changes nothing" reads
+ *  as. Idempotent; the same record when it already carries an array. */
+const withModifierArray = (raw: unknown): unknown =>
+  isRecordLike(raw) && !Array.isArray(raw.modifiers) ? { ...raw, modifiers: [] } : raw;
+
+/** One entity with every owned trait carrying its modifier list. The Library entity entry runs this too.
+ *  Idempotent; the same entity when every trait already carries one. */
+export const entityWithTraitModifierArrays = (raw: unknown): unknown =>
+  // eslint-disable-next-line i18next/no-literal-string -- field name
+  withField(raw, 'traits', mapList(withModifierArray));
+
+/** Every world trait, entity trait, Item and Effect carries its modifier list: a hand-authored world or a
+ *  malformed import can carry a listless record, and the runtime's stat reads would crash on it with a type
+ *  error instead of loading. In place, as the other `migrateWorld` steps run. Not version-gated: every world
+ *  already ships the empty list where a trait changes nothing, so filling it in alters no authored content. */
+export function ensureModifierArrays(world: Record<string, unknown>): void {
+  if (Array.isArray(world.traits)) world.traits = mapList(withModifierArray)(world.traits);
+  if (Array.isArray(world.entities)) world.entities = mapList(entityWithTraitModifierArrays)(world.entities);
+  if (Array.isArray(world.items)) world.items = mapList(withModifierArray)(world.items);
+  if (Array.isArray(world.effects)) world.effects = mapList(withModifierArray)(world.effects);
+}
+
 /** The steps every world takes, in order. None is version-gated: shipped worlds carry old shapes under the current version. */
 /* eslint-disable no-restricted-syntax -- developer notes on why a step reads the whole world, never shown */
 export const WORLD_STEPS: readonly WorldStep[] = [
@@ -962,6 +987,7 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migrateTimedRows, entity: NOT_ENTITY },
   { run: migrateItemRows, entity: NOT_ENTITY },
   { run: migrateTraitRows, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityTraitRows, worldPart: 'reads Body rows from world traits' } },
+  { run: ensureModifierArrays, entity: { kind: 'lone', record: 'entity', counterpart: entityWithTraitModifierArrays, worldPart: 'reaches the world trait list, Items and Effects' } },
   { run: migrateOptionRows, entity: NOT_ENTITY },
   { run: migrateStatToggles, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatToggles, worldPart: 'pulls world trait and Option toggles' } },
 ];
