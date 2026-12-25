@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Spec session: test-timing — spec
-Status note: Rulings Q1 to Q22 settled 2026-12-23, then revised the same day after an adversarial review and a mediator check. Q23 added the same day. Tickets 01 to 13.
+Status note: Rulings Q1 to Q22 settled 2026-12-23, then revised the same day after an adversarial review and a mediator check. Q23 added the same day. Tickets 01 to 13. After the trial, the user chose on 2026-12-25 to go on with tickets 08 to 13.
 
 A global workflow for every repo we work in. Its code lives in `~/.claude`. The spec and tickets stay in this tracker, as with the Gate Server Lane effort, because `~/.claude` has no tracker.
 
@@ -61,7 +61,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 | Q7 | **Revised.** A gate miss is at least 2× and at least 5 s over its baseline, twice in a row. A file or test miss is at least 2× and at least 0.5 s over its solo baseline. |
 | Q8 | **Revised.** A baseline drops by itself when a run is faster. Claude may raise it only when the test's diff shows the named work. Any other raise needs the user's yes. |
 | Q9 | **Revised.** A file over 10 s alone is flagged on its first solo run. Files that exist on day one are listed and open no miss. |
-| Q10 | One timing file per repo and machine, in the repo's shared git folder. |
+| Q10 | One timing file per repo and machine, in the repo's shared git folder. Refined on 2026-12-25: that is the command's record. Formamorph's suite history is a second file beside it, because Q3 keeps the two apart and the public repo must run without `~/.claude`. |
 | Q12 | A miss never fails a gate. It prints, and it stays open until it has a cause. |
 | Q13 | Replaced by Q14. |
 | Q14 | The workflow is global. It is not written for formamorph alone. |
@@ -195,7 +195,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 **The hook**
 
 - It refuses a shell command that names a new test file and does not go through the timing command, while that file has no expectation. It names the command to run.
-- A folder run, a full suite and a gate pass. The gate then lists the new tests that have no solo check.
+- A folder run, a full suite and a gate pass. The gate then lists the new tests that have no solo check. A file whose last solo run was "not settled" and that has no stamp has no solo check. In the trial, two such files stayed unnoticed.
 - "New" means new against the main branch, in a repo that has joined.
 - After the first check, any command may run the file.
 
@@ -204,12 +204,16 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 - One untracked JSON file per repo and machine, in the shared git folder, which all worktrees use.
 - An entry per file holds the first and current expectation, the solo baseline, the latest solo run, the open miss, and the raises with date, old value, new value and cause.
 - A write merges into the file on disk and replaces it in one step, because two sessions can write at the same moment.
-- An unreadable record never fails a test run. A broken file is renamed to a dated copy and a new record starts. A locked file is retried, never renamed.
+- An unreadable record never fails a test run. A broken file is renamed to a dated copy and a new record starts. A locked file is retried, never renamed. The suite history also keeps its previous save. After a break it goes on from that save, so it loses one run at most.
 
 **Watching for slowdowns**
 
 - Every solo run through the command is compared with the file's baseline, by Q7. That covers each test, the setup, and the total of the tests that the baseline holds. Startup, load and wall time are left out. The verdict is "slower", and it needs a quiet repeat, as "over" does.
 - A suite run never opens a miss. It names the files to time alone, and the solo run decides. Suite times are compared with a suite reference that holds still, the median of the file's first 5 green suite runs.
+- **Which suite runs count.** References start empty when ticket 09 lands, because the older history mixes solo and suite runs. A file gives a time only when all of it is green, and only from a run with at least as many test files as Vitest has workers. A smaller run is close to a solo run. A run with a shared cause gives none.
+- **Tests added later.** The comparison covers only the tests and the setup that the reference holds. An added test gets its own first 5 runs and then joins.
+- **Shared cause.** More than 10 files over their reference in one run is a shared cause. One line gives the count, names the worst file and replaces the single lines. The run's own log keeps every line. The 10 is a starting number, from logs that held no file counts.
+- **Known gap.** The reference never falls. A file that gets faster and then slowly drifts back is not named by a suite. The check against the last 5 runs still names a sudden jump, and a solo baseline does fall (Q8).
 - The gate runner prints the slow-test and new-test lines under `PASS`. Each line stands alone, without an indent. New tests over budget come first, then tests slower than usual, then tests slow from load. At most 10 lines show, then a count of the rest. A test that fits two groups gets only the first line. When a gate runs a test again after a timeout, only the last run of that test counts for these lines.
 - A gate with a fixed scope is compared with its own past green runs on the same machine. In formamorph those are typecheck and the build gate, and the repo's gate config marks them. With "twice in a row", the logged main-PC runs since 2026-12-15 give 5 misses in 475 typechecks and 2 in 276 build gates.
 - A gate that selects its tests is never compared by its total. The same rule flags 34% of those runs.

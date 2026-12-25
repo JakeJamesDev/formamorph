@@ -25,3 +25,4 @@ The repo's gate config marks which gates have a fixed scope. In formamorph they 
 - [ ] After a test gate, the new test files with no solo check are named, up to a cap.
 - [ ] A repo with no marked gate prints what it prints today.
 - [ ] A replay over the logged runs is reported in `## Landed`, beside the spec's 5 of 475 and 2 of 276.
+- [ ] A new test file whose solo runs were all "not settled" is listed as unchecked, until a run settles it.

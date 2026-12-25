@@ -59,14 +59,39 @@ describe('the warning lines', () => {
     expect(warningLines(rows)).toEqual(['new c', 'regressed b', 'regressed a']);
   });
 
-  it(`stays under the note limit with ${NOTED_WARNINGS} long lines, the count of the rest and ${NOTED_FAILURES} long failed names`, () => {
+  it('puts a file to time alone ahead of the slower tests, and one line in place of eleven', () => {
+    const file = (i) => ({ ...row('file', `f${i}`), times: 2 + i, detail: `detail ${i}` });
+    const rest = [row('loaded', 'a'), row('regressed', 'b'), row('new', 'c')];
+    expect(warningLines([...rest, file(1)])).toEqual(['new c', 'file f1', 'regressed b', 'loaded a']);
+    const shared = warningLines([...rest, ...Array.from({ length: 11 }, (_, i) => file(i))]);
+    expect(shared).toEqual(['new c', expect.stringMatching(/^Shared cause: 11 files .* Worst: detail 10 f10$/)]);
+  });
+
+  it.each([['a surrogate pair', '😀'], ['a family of joined emoji', '👨‍👩‍👧'], ['a flag', '🇩🇪']])('never cuts through %s', (_case, emoji) => {
+    for (let pad = 480; pad <= 500; pad++) {
+      const [line] = warningLines([{ list: 'new', test: 'a', line: 'x'.repeat(pad) + emoji.repeat(9) }]);
+      expect(line.replace(/^x+/, '').replaceAll(emoji, '')).toBe('…');
+      expect(Buffer.byteLength(line)).toBeLessThanOrEqual(503);
+    }
+  });
+
+  it(`stays under the note limit with ${NOTED_WARNINGS} long lines, a long list of new test files, the count of the rest and ${NOTED_FAILURES} long failed names`, () => {
     const long = (i) => `src/a.test.ts > ${'語'.repeat(600)} ${i}`;
     const rows = Array.from({ length: 40 }, (_, i) => row('regressed', long(i)));
     const failed = Array.from({ length: NOTED_FAILURES }, (_, i) => ({ test: `src/a.test.ts > ${'x'.repeat(250)} ${i}` }));
-    const note = testNote('Full selection: why.', { failed }, [], rows);
+    const files = Array.from({ length: 400 }, (_, i) => `src/components/語/${i}.test.tsx`);
+    const note = testNote('Full selection: why.', { failed }, [], rows, files);
     expect(note.warnings).toHaveLength(NOTED_WARNINGS + 1);
     expect(note.warnings.at(-1)).toBe('… and 30 more');
+    expect(note.newTestFileCount).toBe(400);
+    expect(note.newTestFiles).toEqual(files.slice(0, note.newTestFiles.length));
+    expect(note.newTestFiles.length).toBeGreaterThan(50);
     expect(Buffer.byteLength(JSON.stringify(note))).toBeLessThanOrEqual(16_384);
+  });
+
+  it('names the files that hold new tests, and leaves both fields out when there are none', () => {
+    expect(testNote('why', { failed: [] }, [], [], ['a.test.ts'])).toEqual({ selection: 'why', newTestFiles: ['a.test.ts'], newTestFileCount: 1 });
+    expect(testNote('why', { failed: [] }, [], [], [])).toEqual({ selection: 'why' });
   });
 });
 

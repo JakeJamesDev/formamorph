@@ -219,7 +219,7 @@ describe('the gate in a ticket worktree', () => {
     expect(second.status).toBe(0);
     expect(second.stdout).toContain('Narrowed rerun: 3 of');
     expect(second.stdout.split(/\r?\n/)).toContain(second.note.selection);
-    expect(second.note).toEqual({ selection: expect.stringMatching(/^Narrowed rerun: 3 of /) });
+    expect(second.note).toEqual({ selection: expect.stringMatching(/^Narrowed rerun: 3 of /), newTestFiles: second.ran, newTestFileCount: 3 });
     expect(second.ran).toEqual(runs());
     expect(second.record).toMatchObject({ base, tree: second.tree, passed: SELECTED });
     expect(second.again.files).toEqual([ALWAYS, BUNDLES]);

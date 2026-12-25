@@ -1,5 +1,6 @@
 // The note a gate hands the ticket gate runner for its run log entry, through the file `GATE_NOTE` names.
 import { writeFileSync } from 'node:fs';
+import { shownRows } from './suiteReference.mjs';
 
 /** Failed test names a note keeps; `failedCount` holds the full count. */
 export const NOTED_FAILURES = 20;
@@ -7,21 +8,38 @@ export const NOTED_FAILURES = 20;
 /** Warning lines a note keeps before it counts the rest, and the bytes of the longest line. */
 export const NOTED_WARNINGS = 10;
 const WARNING_BYTES = 500;
-const LIST_ORDER = ['new', 'regressed', 'loaded'];
+const LIST_ORDER = ['new', 'file', 'regressed', 'loaded'];
+
+/** Bytes of file paths `newTestFiles` keeps; `newTestFileCount` holds the full count. */
+const NEW_FILE_BYTES = 4000;
 
 /** A line on one row, cut to WARNING_BYTES: the note's limit counts bytes. */
 function fit(line) {
   const flat = line.replace(/\s+/g, ' ');
   if (Buffer.byteLength(flat) <= WARNING_BYTES) return flat;
-  let cut = flat.slice(0, WARNING_BYTES);
-  while (Buffer.byteLength(cut) > WARNING_BYTES) cut = cut.slice(0, -1);
+  let cut = '';
+  let bytes = 0;
+  // By whole characters as a reader sees them: an emoji can be several code points.
+  for (const { segment } of new Intl.Segmenter().segment(flat)) {
+    bytes += Buffer.byteLength(segment);
+    if (bytes > WARNING_BYTES) break;
+    cut += segment;
+  }
   return `${cut}…`;
 }
 
-/** The `warnings` field from the slow-test reporter's rows: one line per test, from its first list in LIST_ORDER. */
+/** The files that hold new tests, up to NEW_FILE_BYTES, and their count. */
+function newTestFields(files) {
+  if (!files.length) return {};
+  let bytes = 0;
+  const kept = files.filter((file) => (bytes += Buffer.byteLength(JSON.stringify(file)) + 1) <= NEW_FILE_BYTES);
+  return { newTestFiles: kept, newTestFileCount: files.length };
+}
+
+/** The `warnings` field from the slow-test reporter's rows: one line per test or file, from its first list in LIST_ORDER. */
 export function warningLines(rows) {
   const byTest = new Map();
-  const ordered = [...rows].sort((a, b) => LIST_ORDER.indexOf(a.list) - LIST_ORDER.indexOf(b.list));
+  const ordered = [...shownRows(rows)].sort((a, b) => LIST_ORDER.indexOf(a.list) - LIST_ORDER.indexOf(b.list));
   for (const row of ordered) if (!byTest.has(row.test)) byTest.set(row.test, row);
   const lines = [...byTest.values()].map(({ line }) => fit(line));
   const rest = lines.length - NOTED_WARNINGS;
@@ -29,16 +47,17 @@ export function warningLines(rows) {
 }
 
 /**
- * The test gate's note: its selection line, the failed tests of a red run, the tests the timeout rerun turned green, and
- * the slow-test warnings.
+ * The test gate's note: its selection line, the failed tests of a red run, the tests the timeout rerun turned green,
+ * the slow-test warnings, and the files that hold new tests.
  */
-export function testNote(selection, { failed }, rerunGreen, warnings = []) {
+export function testNote(selection, { failed }, rerunGreen, warnings = [], newFiles = []) {
   const names = failed.map(({ test }) => test);
   return {
     selection,
     ...(names.length ? { failed: names.slice(0, NOTED_FAILURES), failedCount: names.length } : {}),
     ...(rerunGreen.length ? { rerunGreen } : {}),
     ...(warnings.length ? { warnings: warningLines(warnings) } : {}),
+    ...newTestFields(newFiles),
   };
 }
 

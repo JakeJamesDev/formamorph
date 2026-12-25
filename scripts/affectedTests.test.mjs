@@ -44,7 +44,7 @@ describe('the gate note\'s warnings', () => {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), text);
     };
-    git('init', '--quiet', '-b', 'main');
+    git('init', '--quiet', '-b', 'ticket'); // the gate server's store has no main
     write('.gitignore', 'node_modules\n*.log\n');
     write('package.json', '{}\n');
     write('vitest.config.mjs', "export default { test: { globals: true, projects: [{ extends: true, test: { name: 'node', include: ['**/*.test.ts'], environment: 'node' } }] } };\n");
@@ -70,6 +70,7 @@ describe('the gate note\'s warnings', () => {
       expect.stringMatching(/^New test over budget: .* src\/slow\.test\.ts > added$/),
       expect.stringMatching(/^Slower than usual: .* src\/slow\.test\.ts > slower$/),
     ]);
+    expect(note).toMatchObject({ newTestFiles: ['src/slow.test.ts'], newTestFileCount: 1 });
   }, 60_000);
 
   // The first run of the file is slow and one test times out, so the gate reruns it; the rerun's sleeps differ.
@@ -102,6 +103,7 @@ describe('the gate note\'s warnings', () => {
     const { status, note } = warned(sleeps('quick', 0), { [KEY('quick')]: [1, 1, 1, 1, 1] });
     expect(status).toBe(0);
     expect(note).not.toHaveProperty('warnings');
+    expect(note).not.toHaveProperty('newTestFiles');
   }, 60_000);
 });
 

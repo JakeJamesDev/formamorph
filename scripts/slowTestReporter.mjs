@@ -1,13 +1,14 @@
 // Vitest reporter that warns about slow tests and separates load from real slowness. The main process times a
 // fixed CPU loop through the run; a test's duration divided by the load at its time is its idle cost, which is
-// compared with that test's own recent runs. History lives in node_modules/.cache, outside git. A test with few
-// recorded runs, in a file changed since the merge base with main, gets a warning past its level's budget.
+// compared with that test's own recent runs, and a file's with its first suite runs. A test with few recorded runs,
+// in a file changed since the merge base with main, gets a warning past its level's budget.
 // Nothing here fails a run.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { readHistory, updateHistory } from './slowTestHistory.mjs';
+import { emptyHistory, historyPlace, logRun, readHistory, updateHistory } from './slowTestHistory.mjs';
+import { SETUP, addSuiteRun, hundredths, isShared, judgeFiles, median, shownRows } from './suiteReference.mjs';
 import { levelOf } from './testLedgerRecords.mjs';
 import { ALWAYS_RUN } from './testSelection.mjs';
 import { testKey } from './testRetry.mjs';
@@ -21,8 +22,7 @@ const HISTORY_RUNS = 5;
 const LINE_CAP = 10;
 /** Idle cost past this multiple of the test's own recent median is a regression, not load. */
 export const REGRESSION = 2;
-export const HISTORY_FILE = 'node_modules/.cache/formamorph-slow-tests.json';
-const CACHE_FILE = path.resolve(HISTORY_FILE);
+export { median };
 
 /** Milliseconds one fixed unit of CPU work takes right now. */
 export function calibrate() {
@@ -33,14 +33,15 @@ export function calibrate() {
   return hash === 0 ? ms + 1 : ms; // keeps the loop from being optimized away
 }
 
-export const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-
 /** How many times slower than idle the machine ran over [start, end]; the run's median when no sample falls inside. */
 export function loadFactor(samples, start, end, reference) {
   const inside = samples.filter((s) => s.at >= start && s.at <= end).map((s) => s.ms);
   const ms = inside.length ? median(inside) : samples.length ? median(samples.map((s) => s.ms)) : reference;
   return Math.max(1, ms / reference);
 }
+
+/** A test's duration with load taken out. */
+const idleMs = (t, samples, reference) => t.duration / loadFactor(samples, t.startTime, t.startTime + t.duration, reference);
 
 /**
  * Sorts the tests over the threshold: `regressed` ran at least REGRESSION times its recent idle median even with
@@ -70,22 +71,34 @@ export function classify(tests, samples, reference, threshold, history) {
 export function recordRun(history, tests, samples, reference) {
   const next = { ...history };
   for (const t of tests) {
-    const idle = t.duration / loadFactor(samples, t.startTime, t.startTime + t.duration, reference);
+    const idle = idleMs(t, samples, reference);
     next[t.key] = [...(history[t.key] ?? []), Math.round(idle)].slice(-HISTORY_RUNS);
   }
   return next;
+}
+
+/** Each file's parts for `judgeFiles`, with load taken out. `duration` covers the file's tests and its setup. */
+export function fileParts(files, samples, reference) {
+  return files.filter(({ tests }) => tests.length).map(({ file, duration, tests }) => {
+    const start = Math.min(...tests.map((t) => t.startTime));
+    const end = Math.max(...tests.map((t) => t.startTime + t.duration));
+    // Concurrent tests can sum to more than their file.
+    const setup = Math.max(0, duration - tests.reduce((total, t) => total + t.duration, 0));
+    const parts = new Map([[SETUP, setup / loadFactor(samples, start, end, reference)]]);
+    // Two tests may share a name.
+    for (const t of tests) parts.set(t.name, (parts.get(t.name) ?? 0) + idleMs(t, samples, reference));
+    return { file, parts: Object.fromEntries(parts) };
+  });
 }
 
 /** Each test past its level's budget at idle, with its level, idle cost and budget. */
 export function overBudget(tests, samples, reference, alwaysRun = ALWAYS_RUN) {
   return tests.flatMap((t) => {
     const level = levelOf(t.file, alwaysRun);
-    const idle = t.duration / loadFactor(samples, t.startTime, t.startTime + t.duration, reference);
+    const idle = idleMs(t, samples, reference);
     return idle >= BUDGET_MS[level] ? [{ ...t, level, idle, budget: BUDGET_MS[level] }] : [];
   });
 }
-
-const hundredths = (value) => Math.round(value * 100) / 100;
 
 /** The run's load, and each failed test's duration and the load over its own window, keyed like the rerun log. */
 export function loadReport(failed, samples, reference) {
@@ -110,10 +123,13 @@ export function newTests(tests, history, changedIn) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
-/** The `files` that changed since the merge base with main, renamed and untracked ones too; null outside a repo or a main. */
+/**
+ * The `files` that changed since the merge base with main, renamed and untracked ones too; null outside a repo or a main.
+ * A gate names its base commit, since the gate server's store has no main.
+ */
 export function changedFiles(files, cwd = process.cwd()) {
   try {
-    const base = git(cwd, 'merge-base', 'HEAD', 'main').trim();
+    const base = git(cwd, 'merge-base', 'HEAD', process.env.RUN_TESTS_BASE || 'main').trim();
     const root = git(cwd, 'rev-parse', '--show-toplevel').trim();
     const changed = new Set([
       ...git(root, 'diff', '--name-only', '-z', base).split('\0'),
@@ -125,30 +141,37 @@ export function changedFiles(files, cwd = process.cwd()) {
   }
 }
 
-/** One run's verdicts: the slow tests as `classify` sorts them, and `fresh`, the new tests past their level's budget. */
-export function assess(tests, samples, reference, threshold, history, changedIn = changedFiles) {
-  const fresh = newTests(overBudget(tests, samples, reference), history, changedIn);
-  return { ...classify(tests, samples, reference, threshold, history), fresh };
+/**
+ * One run's verdicts: the slow tests as `classify` sorts them, `fresh`, the new tests past their level's budget, and
+ * `newFiles`, every file that holds a new test. `failed` tests count only there.
+ */
+export function assess(tests, samples, reference, threshold, history, { changedIn = changedFiles, failed = [] } = {}) {
+  const added = newTests([...tests, ...failed], history, changedIn);
+  const passed = new Set(tests);
+  const fresh = overBudget(added.filter((t) => passed.has(t)), samples, reference);
+  return { ...classify(tests, samples, reference, threshold, history), fresh, newFiles: [...new Set(added.map((t) => t.file))].sort() };
 }
 
 /** The history to judge a run against; an unreadable one only makes the comparison less exact. */
-function historyFrom(file) {
+function historyFrom(place) {
   try {
-    return readHistory(file);
+    return readHistory(place);
   } catch {
-    return { calibrationMs: undefined, tests: {} };
+    return emptyHistory();
   }
 }
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const times = (t) => `${(t.idle / t.usual).toFixed(1)}×`;
+const slowerText = (t) => `${seconds(t.idle)} idle vs ${seconds(t.usual)} (${t.times.toFixed(1)}×)`;
 const overText = (t) => `${seconds(t.idle)} idle, ${t.level} budget ${seconds(t.budget)}`;
 
 /** A row per warned test for the gate note: the list it belongs to, its key, and a line that reads on its own. */
-export function warningRows({ fresh, regressed, loaded }) {
+export function warningRows({ fresh, files = [], regressed, loaded }) {
   const row = (list, t, text) => ({ list, test: t.key, line: `${text}  ${t.key}` });
   return [
     ...fresh.map((t) => row('new', t, `New test over budget: ${overText(t)}`)),
+    ...files.map((f) => ({ ...row('file', { key: f.file }, `Time this file alone, it is slower than its first suite runs: ${slowerText(f)}`), times: f.times, detail: slowerText(f) })),
     ...regressed.map((t) => row('regressed', t, `Slower than usual: ${seconds(t.idle)} idle vs ${seconds(t.usual)} (${times(t)})`)),
     ...loaded.map((t) => row('loaded', t, `Slow from load: ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)`)),
   ];
@@ -159,15 +182,28 @@ function printCapped(lines) {
   if (lines.length > LINE_CAP) console.log(`  … and ${lines.length - LINE_CAP} more`);
 }
 
+const repoPath = (testModule) => path.relative(process.cwd(), testModule.moduleId).replace(/\\/g, '/');
+
+/** The run's green files, for `fileParts`. */
+const greenFiles = (testModules) => testModules.filter((testModule) => testModule.state() === 'passed').map((testModule) => ({
+  file: repoPath(testModule),
+  duration: testModule.diagnostic().duration,
+  tests: [...testModule.children.allTests('passed')].map((test) => ({ name: test.fullName, ...test.diagnostic() })),
+}));
+
 export default class SlowTestReporter {
   samples = [];
   tests = [];
   failed = [];
   threshold = 2000;
+  workers = Infinity;
+  filtered = false;
   timer;
 
   onInit(vitest) {
     this.threshold = vitest.config.slowTestThreshold ?? this.threshold;
+    this.workers = vitest.config.maxWorkers ?? this.workers;
+    this.filtered = Boolean(vitest.config.testNamePattern);
     this.samples.push({ at: Date.now(), ms: calibrate() });
     this.timer = setInterval(() => this.samples.push({ at: Date.now(), ms: calibrate() }), SAMPLE_EVERY_MS);
     this.timer.unref();
@@ -177,43 +213,68 @@ export default class SlowTestReporter {
     const { duration, startTime } = testCase.diagnostic() ?? {};
     const { state } = testCase.result();
     if (typeof duration !== 'number' || (state !== 'passed' && state !== 'failed')) return;
-    const file = path.relative(process.cwd(), testCase.module.moduleId).replace(/\\/g, '/');
+    const file = repoPath(testCase.module);
     const row = { key: testKey(file, testCase.fullName), file, duration, startTime };
     (state === 'passed' ? this.tests : this.failed).push(row);
   }
 
-  onTestRunEnd() {
+  onTestRunEnd(testModules) {
     clearInterval(this.timer);
-    const cache = historyFrom(CACHE_FILE);
+    const place = historyPlace();
+    const cache = historyFrom(place);
     const fastest = Math.min(...this.samples.map((s) => s.ms));
     const reference = cache.calibrationMs === undefined ? fastest : Math.min(cache.calibrationMs, fastest);
     // Under scripts/runTests.mjs, every call is judged against the history from before the first one.
-    const past = process.env.RUN_TESTS_HISTORY ? historyFrom(process.env.RUN_TESTS_HISTORY).tests : cache.tests;
-    const verdicts = assess(this.tests, this.samples, reference, this.threshold, past);
-    const { regressed, loaded, heavy, fresh } = verdicts;
+    const past = process.env.RUN_TESTS_HISTORY ? historyFrom({ file: process.env.RUN_TESTS_HISTORY }) : cache;
+    const files = fileParts(greenFiles(testModules), this.samples, reference);
+    const { over, judged } = judgeFiles(files, past.suite);
+    const verdicts = { ...assess(this.tests, this.samples, reference, this.threshold, past.tests, { failed: this.failed }), files: over };
+    const { regressed, loaded, heavy, fresh, newFiles } = verdicts;
+    const shared = isShared(over.length);
+    const rows = warningRows(verdicts);
+    const runLoad = loadFactor(this.samples, -Infinity, Infinity, reference);
+    // A run with fewer files than workers, or with most tests filtered out, times its files almost as if alone.
+    const isReference = testModules.length >= Math.max(2, this.workers) && !this.filtered && !shared;
     try {
-      updateHistory(CACHE_FILE, ({ calibrationMs = reference, tests }) => (
-        { calibrationMs: Math.min(calibrationMs, reference), tests: recordRun(tests, this.tests, this.samples, reference) }));
+      const trouble = updateHistory(place, ({ calibrationMs = reference, tests, suite }) => ({
+        calibrationMs: Math.min(calibrationMs, reference),
+        tests: recordRun(tests, this.tests, this.samples, reference),
+        suite: isReference ? addSuiteRun(suite, files) : suite,
+      }));
+      if (trouble) console.log(`\n⚠ ${trouble}`);
     } catch (error) {
       console.log(`\n⚠ Test times not saved: ${error.message}`);
+    }
+    try {
+      logRun(place, {
+        at: new Date().toISOString(), files: testModules.length, judged, over: over.length, shared, load: hundredths(runLoad), lines: rows.map(({ line }) => line),
+      });
+    } catch (error) {
+      console.log(`\n⚠ Test run not logged: ${error.message}`);
     }
     // scripts/runTests.mjs names this file and copies it into the rerun log.
     if (process.env.RUN_TESTS_LOAD) writeFileSync(process.env.RUN_TESTS_LOAD, JSON.stringify(loadReport(this.failed, this.samples, reference)));
     // scripts/runTests.mjs hands these to the gate note.
     if (process.env.RUN_TESTS_WARNINGS) {
       const ran = [...this.tests, ...this.failed].map((t) => t.key);
-      writeFileSync(process.env.RUN_TESTS_WARNINGS, JSON.stringify({ ran, rows: warningRows(verdicts) }));
+      writeFileSync(process.env.RUN_TESTS_WARNINGS, JSON.stringify({ ran, rows, newFiles }));
     }
     if (fresh.length) {
       console.log(`\n⚠ New tests over budget: ${fresh.length}`);
       printCapped(fresh.map((t) => `  ⚠ ${overText(t)}  ${t.key}`));
     }
+    if (shared) {
+      console.log(`\n⚠ ${shownRows(rows).at(-1).line}`);
+    } else if (over.length) {
+      console.log(`\n⚠ Files to time alone, slower than their first suite runs: ${over.length}`);
+      printCapped(over.map((f) => `  ⚠ ${slowerText(f)}  ${f.file}`));
+    }
 
     const total = regressed.length + loaded.length + heavy;
     if (!total) return;
-    const runLoad = loadFactor(this.samples, -Infinity, Infinity, reference);
     console.log(`\nSlow tests: ${total} over ${seconds(this.threshold)} at load ${runLoad.toFixed(1)}×. ` +
       `${regressed.length} slower than their recent runs, ${loaded.length} slow from load, ${heavy} as usual.`);
+    if (shared) return;
     printCapped([
       ...regressed.map((t) => `  ⚠ ${seconds(t.idle)} idle vs ${seconds(t.usual)} usual (${times(t)})  ${t.key}`),
       ...loaded.map((t) => `  · ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)  ${t.key}`),
