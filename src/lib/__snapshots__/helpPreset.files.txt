@@ -342,7 +342,6 @@ src/lib/itemGroupTree.ts
 src/lib/itemInstanceKeys.ts
 src/lib/itemRowMigration.ts
 src/lib/itemScriptTemplates.ts
-src/lib/itemTexts.ts
 src/lib/items.ts
 src/lib/jsonFileWorkerUtils.ts
 src/lib/keptTargets.ts

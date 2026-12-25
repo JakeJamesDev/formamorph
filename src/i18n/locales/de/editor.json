@@ -426,6 +426,7 @@
     "skippedChipHit": "Chip übersprungen. Ändere einen Chip in seinen „Chip-Optionen“.",
     "skippedFieldChip": "Übersprungen: {{field}} kann keinen Chip aufnehmen",
     "skippedFieldBlueprintChip": "Übersprungen: {{field}} kann keinen Vorlagen-Chip aufnehmen",
+    "skippedContainsItself": "Übersprungen: {{item}} kann sich nicht selbst enthalten",
     "skippedRefused": "Übersprungen: {{item}} kann diesen Wert für {{field}} nicht annehmen. {{reason}}.",
     "replaced": "{{matches}} in {{fields}} ersetzt.",
     "replacedSkippedChip_one": "{{count, number}} in {{fields}} übersprungen, die keinen Chip aufnehmen können.",

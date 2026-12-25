@@ -1,4 +1,4 @@
-import { encodePlaceholderToken } from '@/lib/placeholders';
+import { encodePlaceholderToken, type PlaceholderMode } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
 import type { RuleWorld } from '@/lib/testBench/rules';
 import type { Placeholder, PlaceholderPin } from '@/types';
@@ -15,7 +15,7 @@ export interface Placed {
  * holds each state the editor guard needs: a locked location, an entity with its own traits and stats, a linked
  * stat, a Copy and a regex entry.
  */
-export function chipFieldWorld() {
+export function chipFieldWorld(mode: PlaceholderMode = 'world') {
   const placeholders: Placeholder[] = [];
   const texts: Placed[] = [];
   const values: Placed[] = [];
@@ -29,7 +29,7 @@ export function chipFieldWorld() {
     placeholders.push({ id, name: field, values: phValues([`${field} one`, `${field} two`]) });
     return id;
   };
-  const token = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: `at ${id}` });
+  const token = (id: string) => encodePlaceholderToken({ id, mode, placementId: `at ${id}` });
   const chip = (field: string) => token(mint(texts, field));
   const valueChip = (field: string) => token(mint(values, field));
   const snapshot = (field: string) => token(mint(snapshots, field));

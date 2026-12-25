@@ -454,6 +454,7 @@
     "skippedChipHit": "Se omitió un chip. Cambia un chip en sus “Opciones del chip”.",
     "skippedFieldChip": "Omitido: {{field}} no admite chips",
     "skippedFieldBlueprintChip": "Omitido: {{field}} no admite chips de plantilla",
+    "skippedContainsItself": "Omitido: {{item}} no puede contenerse a sí mismo",
     "skippedRefused": "Omitido: {{item}} no admite ese {{field}}. {{reason}}.",
     "replaced": "Se reemplazaron {{matches}} en {{fields}}.",
     "replacedSkippedChip_one": "Se omitió {{count, number}} en {{fields}} que no admiten chips.",

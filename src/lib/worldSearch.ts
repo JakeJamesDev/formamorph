@@ -1,9 +1,10 @@
 import { i18n } from '@/i18n/instance';
 import { openingFieldKey, setOpeningText } from '@/lib/openings';
 import { entityOwnerKey, locationOwnerKey, WORLD_OWNER_KEY } from '@/lib/openingsTab';
-import { decodePlaceholderToken, describePlaceholders, parsePlaceholderText } from '@/lib/placeholders';
+import { decodePlaceholderToken, describePlaceholders, directChipTargets, parsePlaceholderText } from '@/lib/placeholders';
+import { takesChips, LIST_PATHS, type ChipRecordKind, type ChipRecords } from '@/lib/chipFields';
 import { builtinForToken, builtinRowLabel } from '@/lib/builtinPlaceholders';
-import { qualifiedPlaceholderName } from '@/lib/placeholderTree';
+import { placeholderCycleExclusions, qualifiedPlaceholderName } from '@/lib/placeholderTree';
 import { foldSeparators, labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
 import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
 import { personaTargetLabel, unknownTargetLabel, YOU_TARGET } from '@/lib/entityRelationships';
@@ -69,7 +70,7 @@ export interface SearchTarget {
    *  editor is edited as chips, and an entry often repeats its item's name verbatim — so which of the two
    *  a hit belongs to cannot be read off the text. */
   inChipList: boolean;
-  /** The reason the field's own checks reject `next`, or null; a replace leaves a rejected field as it is.
+  /** The notice line when the field's own checks reject `next`, or null; a replace leaves a rejected field as it is.
    *  `written` holds the text this pass already wrote, keyed `itemKey#fieldKey`. */
   refuses?: (next: string, written?: ReadonlyMap<string, string>) => string | null;
   value: string;
@@ -210,6 +211,11 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
 
   type Where = Pick<SearchTarget, 'tab' | 'itemId' | 'itemLabel' | 'chipCapable' | 'blueprintChips'>;
 
+  /** `where` for a field of a Chip Field record; the table says whether the box takes a chip. */
+  const chipField = <K extends ChipRecordKind>(
+    where: Omit<Where, 'chipCapable'>, kind: K, path: string, record?: ChipRecords[K],
+  ): Where => ({ ...where, chipCapable: takesChips(kind, path, record) });
+
   /**
    * Bind one record's fields. `set` describes an edit as a pure update of the record, so the same
    * description serves a lone write and a merged one.
@@ -239,11 +245,12 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       values: string[] | undefined,
       set: (record: T, next: string[]) => T,
       read: (record: T) => string[],
+      refuses?: (i: number) => SearchTarget['refuses'],
     ) => {
       values?.forEach((entry, i) => {
         if (!entry) return;
         add(where, `${fieldKey}[${i}]`, fieldLabel, entry, (draft, next) =>
-          set(draft, read(draft).map((v, j) => (j === i ? next : v))), { inChipList: true });
+          set(draft, read(draft).map((v, j) => (j === i ? next : v))), { inChipList: true, refuses: refuses?.(i) });
       });
     };
     return { add, addEach };
@@ -274,24 +281,24 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add, addEach } = bind('overview', ov, src.updateWorldOverview);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...ovWhere, chipCapable: false }, 'name', i18n.t(($) => $.editor.worldOverviewManager.worldName), ov.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(ovWhere, 'overview', 'name'), 'name', i18n.t(($) => $.editor.worldOverviewManager.worldName), ov.name, (r, v) => ({ ...r, name: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...ovWhere, chipCapable: false }, 'author', i18n.t(($) => $.editor.worldOverviewManager.author), ov.author, (r, v) => ({ ...r, author: v }));
+    add(chipField(ovWhere, 'overview', 'author'), 'author', i18n.t(($) => $.editor.worldOverviewManager.author), ov.author, (r, v) => ({ ...r, author: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    addEach({ ...ovWhere, chipCapable: false }, 'tags', i18n.t(($) => $.editor.worldOverviewManager.tags), ov.tags, (r, v) => ({ ...r, tags: v }), (r) => r.tags ?? []);
+    addEach(chipField(ovWhere, 'overview', 'tags.*'), 'tags', i18n.t(($) => $.editor.worldOverviewManager.tags), ov.tags, (r, v) => ({ ...r, tags: v }), (r) => r.tags ?? []);
     // Uses the plain prompt vocabulary rather than the placeholder one, so a chip here stays inert text.
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...ovWhere, chipCapable: false }, 'description', i18n.t(($) => $.editor.worldDetailsManager.playerDescription), ov.description, (r, v) => ({ ...r, description: v }));
-    add({ ...ovWhere, chipCapable: true }, 'systemPrompt', i18n.t(($) => $.editor.worldDetailsManager.aiDescription), ov.systemPrompt, (r, v) => ({ ...r, systemPrompt: v }));
+    add(chipField(ovWhere, 'overview', 'description'), 'description', i18n.t(($) => $.editor.worldDetailsManager.playerDescription), ov.description, (r, v) => ({ ...r, description: v }));
+    add(chipField(ovWhere, 'overview', 'systemPrompt'), 'systemPrompt', i18n.t(($) => $.editor.worldDetailsManager.aiDescription), ov.systemPrompt, (r, v) => ({ ...r, systemPrompt: v }));
     // The two readmes share one caption ("Readme") and are told apart by their tab, so their labels carry
     // which one — the breadcrumb is all the author has to go on once both hold the same phrase.
-    add({ ...ovWhere, chipCapable: true }, 'introReadme', i18n.t(($) => $.editor.worldDetailsManager.introductionReadme), ov.introReadme, (r, v) => ({ ...r, introReadme: v }));
+    add(chipField(ovWhere, 'overview', 'introReadme'), 'introReadme', i18n.t(($) => $.editor.worldDetailsManager.introductionReadme), ov.introReadme, (r, v) => ({ ...r, introReadme: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...ovWhere, chipCapable: true }, 'readme', i18n.t(($) => $.editor.worldDetailsManager.gameplayReadme), ov.readme, (r, v) => ({ ...r, readme: v }));
+    add(chipField(ovWhere, 'overview', 'readme'), 'readme', i18n.t(($) => $.editor.worldDetailsManager.gameplayReadme), ov.readme, (r, v) => ({ ...r, readme: v }));
     // One target per custom prompt the author has actually stored — a tab still tracking the preset holds
     // no world text to find, and replacing into it would silently freeze a prompt nobody wrote.
     WORLD_PROMPT_KINDS.forEach((kind) => {
-      add({ ...ovWhere, chipCapable: true }, worldPromptFieldKey(kind),
+      add(chipField(ovWhere, 'overview', worldPromptFieldKey(kind)), worldPromptFieldKey(kind),
         customPromptCaption(kind), storedWorldPrompt(ov, kind),
         (r, v) => ({ ...r, promptOverrides: setWorldPromptOverride(r.promptOverrides, kind, { text: v }) }));
     });
@@ -301,20 +308,22 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   // Each owner's openings sit on the Openings tab under its row: the world, then locations, then entities.
   // The default opening is not world text and is never a target.
   function addOpenings<T extends SearchRecord & { openings?: Opening[] }>(
-    itemKey: string, record: T, commit: (record: T) => void, itemId: string, itemLabel: string,
+    kind: 'overview' | 'location' | 'entity', itemKey: string, record: T, commit: (record: T) => void, itemId: string, itemLabel: string,
   ) {
     const { add } = bind(itemKey, record, commit);
     (record.openings ?? []).forEach((opening, i) => {
-      add({ tab: TAB.openings, itemId, itemLabel, chipCapable: true }, openingFieldKey(opening.id), i18n.t(($) => $.editor.openingsPanel.openingNumber, { number: i + 1 }), opening.text,
+      add(chipField({ tab: TAB.openings, itemId, itemLabel }, kind, LIST_PATHS.openings), openingFieldKey(opening.id), i18n.t(($) => $.editor.openingsPanel.openingNumber, { number: i + 1 }), opening.text,
         (r, v) => ({ ...r, ...setOpeningText(r, opening.id, v) }));
     });
   }
   // eslint-disable-next-line i18next/no-literal-string -- record identity key
-  if (ov) addOpenings('overview', ov, src.updateWorldOverview, WORLD_OWNER_KEY, i18n.t(($) => $.editor.worldSearch.thisWorld));
+  if (ov) addOpenings('overview', 'overview', ov, src.updateWorldOverview, WORLD_OWNER_KEY, i18n.t(($) => $.editor.worldSearch.thisWorld));
   (src.locations ?? []).forEach((location) => addOpenings(
+    'location',
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     `location:${location.id}`, location, src.updateLocation, locationOwnerKey(location.id), labeled(location.name, i18n.t(($) => $.editor.worldSearch.untitled.location))));
   (src.entities ?? []).forEach((entity) => addOpenings(
+    'entity',
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     `entity:${entity.id}`, entity, src.updateEntity, entityOwnerKey(entity.id), labeled(entity.name, i18n.t(($) => $.editor.worldSearch.untitled.entity))));
 
@@ -324,12 +333,12 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add } = bind(`stat:${stat.id}`, stat, src.updateStat);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'name', i18n.t(($) => $.editor.statManager.name), stat.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(where, 'stat', 'name'), 'name', i18n.t(($) => $.editor.statManager.name), stat.name, (r, v) => ({ ...r, name: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'description', i18n.t(($) => $.editor.statManager.description), stat.description, (r, v) => ({ ...r, description: v }));
+    add(chipField(where, 'stat', 'description'), 'description', i18n.t(($) => $.editor.statManager.description), stat.description, (r, v) => ({ ...r, description: v }));
     stat.descriptors?.forEach((d, i) => {
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add({ ...where, chipCapable: true }, `descriptors[${i}].description`, i18n.t(($) => $.editor.worldSearch.descriptor), d.description,
+      add(chipField(where, 'stat', 'descriptors.*bands.description'), `descriptors[${i}].description`, i18n.t(($) => $.editor.worldSearch.descriptor), d.description,
         (r, v) => ({ ...r, descriptors: (r.descriptors ?? []).map((x, j) => (j === i ? { ...x, description: v } : x)) }));
     });
   });
@@ -339,8 +348,8 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add } = bind(`statGroup:${group.id}`, group, (next) => src.updateStatGroup?.(next));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'name', i18n.t(($) => $.editor.statGroupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
-    add({ ...where, chipCapable: true }, 'aiDescription', i18n.t(($) => $.editor.statGroupManager.aiFacingDescription), group.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    add(chipField(where, 'statGroup', 'name'), 'name', i18n.t(($) => $.editor.statGroupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(where, 'statGroup', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.statGroupManager.aiFacingDescription), group.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
   });
 
   // ── Entities ──────────────────────────────────────────────────────────────
@@ -356,25 +365,25 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add, addEach } = bind(`entity:${entity.id}`, entity, src.updateEntity);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'name', i18n.t(($) => $.editor.entityFields.name), entity.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(where, 'entity', 'name'), 'name', i18n.t(($) => $.editor.entityFields.name), entity.name, (r, v) => ({ ...r, name: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    addEach({ ...where, chipCapable: true }, 'aliases', i18n.t(($) => $.editor.entityFields.aliases), entity.aliases, (r, v) => ({ ...r, aliases: v }), (r) => r.aliases ?? []);
-    add({ ...where, chipCapable: true }, 'playerDescription', i18n.t(($) => $.editor.entityFields.playerFacingDescription), entity.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
-    add({ ...where, chipCapable: true }, 'aiDescription', i18n.t(($) => $.editor.entityFields.aiFacingDescription), entity.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
-    add({ ...where, chipCapable: true }, 'aiSummary', i18n.t(($) => $.editor.entityFields.aiFacingSummary), entity.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
+    addEach(chipField(where, 'entity', 'aliases.*'), 'aliases', i18n.t(($) => $.editor.entityFields.aliases), entity.aliases, (r, v) => ({ ...r, aliases: v }), (r) => r.aliases ?? []);
+    add(chipField(where, 'entity', 'playerDescription'), 'playerDescription', i18n.t(($) => $.editor.entityFields.playerFacingDescription), entity.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
+    add(chipField(where, 'entity', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.entityFields.aiFacingDescription), entity.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    add(chipField(where, 'entity', 'aiSummary'), 'aiSummary', i18n.t(($) => $.editor.entityFields.aiFacingSummary), entity.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
     if (src.advanced !== false) {
-      add({ ...where, chipCapable: true }, 'strangerName', i18n.t(($) => $.editor.entityFields.strangerName), entity.strangerName, (r, v) => ({ ...r, strangerName: v.trim() ? v : undefined }));
-      add({ ...where, chipCapable: true }, 'strangerDescription', i18n.t(($) => $.editor.entityFields.strangerDescription), entity.strangerDescription,
+      add(chipField(where, 'entity', 'strangerName'), 'strangerName', i18n.t(($) => $.editor.entityFields.strangerName), entity.strangerName, (r, v) => ({ ...r, strangerName: v.trim() ? v : undefined }));
+      add(chipField(where, 'entity', 'strangerDescription'), 'strangerDescription', i18n.t(($) => $.editor.entityFields.strangerDescription), entity.strangerDescription,
         (r, v) => ({ ...r, strangerDescription: v.trim() ? v : undefined }));
     }
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'pronouns', i18n.t(($) => $.editor.entityFields.pronouns), entity.pronouns, (r, v) => ({ ...r, pronouns: v }));
+    add(chipField(where, 'entity', 'pronouns'), 'pronouns', i18n.t(($) => $.editor.entityFields.pronouns), entity.pronouns, (r, v) => ({ ...r, pronouns: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: false }, 'type', i18n.t(($) => $.editor.entityFields.type), entity.type, (r, v) => ({ ...r, type: v }));
-    add({ ...where, chipCapable: false }, 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), entity.imageTags, (r, v) => ({ ...r, imageTags: v }));
+    add(chipField(where, 'entity', 'type'), 'type', i18n.t(($) => $.editor.entityFields.type), entity.type, (r, v) => ({ ...r, type: v }));
+    add(chipField(where, 'entity', 'imageTags'), 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), entity.imageTags, (r, v) => ({ ...r, imageTags: v }));
     (entity.relationships ?? []).forEach(({ targetId, label }, i) => {
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add({ ...where, chipCapable: true }, `relationships[${i}].label`, i18n.t(($) => $.editor.worldSearch.relationshipTo, { name: relationshipTargetName(targetId) }), label,
+      add(chipField(where, 'entity', 'relationships.*.label'), `relationships[${i}].label`, i18n.t(($) => $.editor.worldSearch.relationshipTo, { name: relationshipTargetName(targetId) }), label,
         (r, v) => ({ ...r, relationships: (r.relationships ?? []).map((row, j) => (j === i ? { ...row, label: v } : row)) }));
     });
   });
@@ -391,18 +400,17 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   if (updateItem) {
     (src.items ?? []).forEach((item) => {
       const where = { tab: TAB.items, itemId: item.id, itemLabel: labeled(item.name, i18n.t(($) => $.editor.worldSearch.untitled.item)) };
-      const text = { ...where, chipCapable: true };
       const plain = { ...where, chipCapable: false };
       // eslint-disable-next-line i18next/no-literal-string -- record identity key
       const { add } = bind(`item:${item.id}`, item, updateItem);
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add(text, 'name', i18n.t(($) => $.editor.itemManager.name), item.name, (r, v) => ({ ...r, name: v }));
-      add(plain, 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), item.imageTags, (r, v) => ({ ...r, imageTags: v }));
-      add(text, 'playerDescription', i18n.t(($) => $.editor.entityFields.playerFacingDescription), item.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
-      add(text, 'aiDescription', i18n.t(($) => $.editor.entityFields.aiFacingDescription), item.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
-      add(text, 'aiSummary', i18n.t(($) => $.editor.entityFields.aiFacingSummary), item.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
-      add(text, 'unidentifiedName', i18n.t(($) => $.editor.itemManager.unidentifiedName), item.unidentifiedName, (r, v) => ({ ...r, unidentifiedName: v }));
-      add(text, 'unidentifiedDescription', i18n.t(($) => $.editor.itemManager.unidentifiedDescription), item.unidentifiedDescription,
+      add(chipField(where, 'item', 'name'), 'name', i18n.t(($) => $.editor.itemManager.name), item.name, (r, v) => ({ ...r, name: v }));
+      add(chipField(where, 'item', 'imageTags'), 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), item.imageTags, (r, v) => ({ ...r, imageTags: v }));
+      add(chipField(where, 'item', 'playerDescription'), 'playerDescription', i18n.t(($) => $.editor.entityFields.playerFacingDescription), item.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
+      add(chipField(where, 'item', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.entityFields.aiFacingDescription), item.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+      add(chipField(where, 'item', 'aiSummary'), 'aiSummary', i18n.t(($) => $.editor.entityFields.aiFacingSummary), item.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
+      add(chipField(where, 'item', 'unidentifiedName'), 'unidentifiedName', i18n.t(($) => $.editor.itemManager.unidentifiedName), item.unidentifiedName, (r, v) => ({ ...r, unidentifiedName: v }));
+      add(chipField(where, 'item', 'unidentifiedDescription'), 'unidentifiedDescription', i18n.t(($) => $.editor.itemManager.unidentifiedDescription), item.unidentifiedDescription,
         (r, v) => ({ ...r, unidentifiedDescription: v }));
       // The item's own scripts, which the Scripts tab doesn't list; they open on the item panel's Scripts tab.
       if (src.advanced !== false) (item.scripts ?? []).forEach((script, i) => addScript(add, plain, script, { key: `scripts[${i}].`, nested: true }));
@@ -480,11 +488,11 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add } = bind(`location:${location.id}`, location, src.updateLocation);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add({ ...where, chipCapable: true }, 'name', i18n.t(($) => $.editor.locationManager.name), location.name, (r, v) => ({ ...r, name: v }));
-    add({ ...where, chipCapable: true }, 'playerDescription', i18n.t(($) => $.editor.locationManager.playerDescription), location.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
-    add({ ...where, chipCapable: true }, 'aiDescription', i18n.t(($) => $.editor.locationManager.aiDescription), location.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
-    add({ ...where, chipCapable: true }, 'aiSummary', i18n.t(($) => $.editor.locationManager.aiSummary), location.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
-    add({ ...where, chipCapable: false }, 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), location.imageTags, (r, v) => ({ ...r, imageTags: v }));
+    add(chipField(where, 'location', 'name'), 'name', i18n.t(($) => $.editor.locationManager.name), location.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(where, 'location', 'playerDescription'), 'playerDescription', i18n.t(($) => $.editor.locationManager.playerDescription), location.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
+    add(chipField(where, 'location', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.locationManager.aiDescription), location.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    add(chipField(where, 'location', 'aiSummary'), 'aiSummary', i18n.t(($) => $.editor.locationManager.aiSummary), location.aiSummary, (r, v) => ({ ...r, aiSummary: v }));
+    add(chipField(where, 'location', 'imageTags'), 'imageTags', i18n.t(($) => $.editor.imageTagsField.imageTags), location.imageTags, (r, v) => ({ ...r, imageTags: v }));
   });
 
   // A leg is found on the panel of the location it leaves. A linked pair is one target on its first leg,
@@ -499,7 +507,7 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       connectionLegs(connection).forEach(({ key, from, to, leg }) => {
         if (linked && key === 'bToA') return;
         add(
-          { tab: TAB.locations, itemId: from, itemLabel: locationName(from), chipCapable: true },
+          chipField({ tab: TAB.locations, itemId: from, itemLabel: locationName(from) }, 'connection', `${key}.hint`),
           travelHintFieldKey(connection.id, key), i18n.t(($) => $.editor.locationConnections.travelHintTo, { name: locationName(to) }), leg.hint,
           (r, v) => (linked ? withLink(withHint(r, key, v), key) : withHint(r, key, v)),
         );
@@ -510,13 +518,13 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   // ── Traits ────────────────────────────────────────────────────────────────
   (src.traits ?? []).forEach((trait) => {
     const where = { tab: TAB.traits, itemId: trait.id, itemLabel: labeled(trait.name, i18n.t(($) => $.editor.worldSearch.untitled.trait)) };
-    const text = { ...where, chipCapable: true, blueprintChips: acceptsBlueprintChips({ kind: 'trait', owned: false }, src) };
+    const text = { ...where, blueprintChips: acceptsBlueprintChips({ kind: 'trait', owned: false }, src) };
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add } = bind(`trait:${trait.id}`, trait, src.updateTrait);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(text, 'name', i18n.t(($) => $.editor.traitManager.name), trait.name, (r, v) => ({ ...r, name: v }));
-    add(text, 'playerDescription', i18n.t(($) => $.editor.traitManager.playerFacingDescription), trait.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
-    add(text, 'aiDescription', i18n.t(($) => $.editor.traitManager.aiFacingDescription), trait.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    add(chipField(text, 'trait', 'name'), 'name', i18n.t(($) => $.editor.traitManager.name), trait.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(text, 'trait', 'playerDescription'), 'playerDescription', i18n.t(($) => $.editor.traitManager.playerFacingDescription), trait.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
+    add(chipField(text, 'trait', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.traitManager.aiFacingDescription), trait.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
     trait.placeholderPins?.forEach((pin, i) => {
       // eslint-disable-next-line i18next/no-literal-string -- record field key
       add({ ...where, chipCapable: false }, `placeholderPins[${i}].value`, i18n.t(($) => $.editor.pinValueField.pinnedValueLabel), pin.value,
@@ -529,13 +537,13 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   });
   (src.traitGroups ?? []).forEach((group) => {
     const where = { tab: TAB.traits, itemId: group.id, itemLabel: labeled(group.name, i18n.t(($) => $.editor.worldSearch.untitled.group)) };
-    const text = { ...where, chipCapable: true, blueprintChips: acceptsBlueprintChips({ kind: 'trait', owned: false }, src) };
+    const text = { ...where, blueprintChips: acceptsBlueprintChips({ kind: 'trait', owned: false }, src) };
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add } = bind(`traitGroup:${group.id}`, group, src.updateTraitGroup);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(text, 'name', i18n.t(($) => $.editor.groupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
-    add(text, 'playerDescription', i18n.t(($) => $.editor.groupManager.playerDescription), group.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
-    add(text, 'aiDescription', i18n.t(($) => $.editor.groupManager.aiDescription), group.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
+    add(chipField(text, 'traitGroup', 'name'), 'name', i18n.t(($) => $.editor.groupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(text, 'traitGroup', 'playerDescription'), 'playerDescription', i18n.t(($) => $.editor.groupManager.playerDescription), group.playerDescription, (r, v) => ({ ...r, playerDescription: v }));
+    add(chipField(text, 'traitGroup', 'aiDescription'), 'aiDescription', i18n.t(($) => $.editor.groupManager.aiDescription), group.aiDescription, (r, v) => ({ ...r, aiDescription: v }));
   });
 
   // ── Dictionaries ──────────────────────────────────────────────────────────
@@ -548,38 +556,50 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record field key
     addBook({ ...bookWhere, chipCapable: false }, 'description', i18n.t(($) => $.editor.dictionaryBookFields.description), book.description, (r, v) => ({ ...r, description: v }));
     (book.entries ?? []).forEach((entry) => {
-      // A regex entry drops the chip vocabulary, so its keys and value can't take a chip replacement.
-      const chip = !entry.useRegex;
       const where = { tab: TAB.dictionary, itemId: entry.id, itemLabel: labeled(entry.name, i18n.t(($) => $.editor.worldSearch.untitled.entry)) };
       // eslint-disable-next-line i18next/no-literal-string -- record identity key
       const { add, addEach } = bind(`entry:${entry.id}`, entry, src.updateDictionaryEntry);
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add({ ...where, chipCapable: chip }, 'name', i18n.t(($) => $.editor.dictionaryManager.name), entry.name, (r, v) => ({ ...r, name: v }));
+      add(chipField(where, 'entry', 'name', entry), 'name', i18n.t(($) => $.editor.dictionaryManager.name), entry.name, (r, v) => ({ ...r, name: v }));
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      addEach({ ...where, chipCapable: chip }, 'key', i18n.t(($) => $.editor.dictionaryManager.triggerKeywords), entry.key, (r, v) => ({ ...r, key: v }), (r) => r.key ?? []);
-      addEach({ ...where, chipCapable: chip }, 'secondaryKeys', i18n.t(($) => $.editor.dictionaryManager.secondaryKeywords), entry.secondaryKeys,
+      addEach(chipField(where, 'entry', 'key.*', entry), 'key', i18n.t(($) => $.editor.dictionaryManager.triggerKeywords), entry.key, (r, v) => ({ ...r, key: v }), (r) => r.key ?? []);
+      addEach(chipField(where, 'entry', LIST_PATHS.secondaryKeys, entry), 'secondaryKeys', i18n.t(($) => $.editor.dictionaryManager.secondaryKeywords), entry.secondaryKeys,
         (r, v) => ({ ...r, secondaryKeys: v }), (r) => r.secondaryKeys ?? []);
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add({ ...where, chipCapable: chip }, 'value', i18n.t(($) => $.editor.dictionaryManager.value), entry.value, (r, v) => ({ ...r, value: v }));
+      add(chipField(where, 'entry', 'value', entry), 'value', i18n.t(($) => $.editor.dictionaryManager.value), entry.value, (r, v) => ({ ...r, value: v }));
     });
   });
 
   // ── Placeholders ──────────────────────────────────────────────────────────
+  // A chip that would make a placeholder contain itself is refused, read over the values this pass already wrote.
+  const containsItself = (ph: Placeholder, label: string, i: number) => (next: string, written?: ReadonlyMap<string, string>) => {
+    const had = directChipTargets([ph.values[i].text]);
+    const added = [...directChipTargets([next])].filter((id) => !had.has(id));
+    if (!added.length) return null;
+    const list = everyPlaceholder.map((p) => ({
+      ...p, values: (p.values ?? []).map((v, j) => ({ ...v, text: written?.get(writtenKey(`placeholder:${p.id}`, `values[${j}]`)) ?? v.text })),
+    }));
+    const excluded = placeholderCycleExclusions(list, ph.id);
+    if (!added.some((id) => excluded.has(id))) return null;
+    return i18n.t(($) => $.editor.editorFindBar.skippedContainsItself, {
+      item: label,
+    });
+  };
   (src.placeholders ?? []).forEach((ph) => {
-    const where = { tab: TAB.placeholders, itemId: ph.id, itemLabel: labeled(ph.name, i18n.t(($) => $.editor.worldSearch.untitled.placeholder)), chipCapable: false };
+    const where = { tab: TAB.placeholders, itemId: ph.id, itemLabel: labeled(ph.name, i18n.t(($) => $.editor.worldSearch.untitled.placeholder)) };
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add, addEach } = bind(`placeholder:${ph.id}`, ph, src.updatePlaceholder);
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(where, 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
+    add(chipField(where, 'placeholder', 'name'), 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
     // Each value edits its own text; the record's id stays, so its weight and its trait pins follow it and
     // there is nothing to carry across.
     // `?? []` throughout: hand-edited world JSON can omit the field the type calls required, and the scan
     // runs in the editor's render, so a missing list has to be nothing to search rather than a blank editor.
-    const valuesWhere = { ...where, blueprintChips: acceptsBlueprintChips({ kind: 'values', placeholderId: ph.id }, src) };
+    const valuesWhere = { ...chipField(where, 'placeholder', LIST_PATHS.values), blueprintChips: acceptsBlueprintChips({ kind: 'values', placeholderId: ph.id }, src) };
     // eslint-disable-next-line i18next/no-literal-string -- record field key
     addEach(valuesWhere, 'values', i18n.t(($) => $.editor.placeholderManager.values), (ph.values ?? []).map((v) => v.text),
       (r, next) => ({ ...r, values: (r.values ?? []).map((v, i) => ({ ...v, text: next[i] ?? v.text })) }),
-      (r) => (r.values ?? []).map((v) => v.text));
+      (r) => (r.values ?? []).map((v) => v.text), (i) => containsItself(ph, where.itemLabel, i));
   });
   const updatePlaceholderGroup = src.updatePlaceholderGroup;
   if (updatePlaceholderGroup) {
@@ -638,7 +658,9 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       const refuses = (name: string, written?: ReadonlyMap<string, string>) => {
         const others = (src.tools ?? []).map((t) => ({ ...t, name: written?.get(writtenKey(`tool:${t.id}`, 'name')) ?? t.name }));
         const problem = draftProblems({ ...tool, name }, others, [], { world: true }).name;
-        return problem && toolNameProblemText(problem, true);
+        return problem && i18n.t(($) => $.editor.editorFindBar.skippedRefused, {
+          item: where.itemLabel, field: i18n.t(($) => $.game.toolEditor.name).toLowerCase(), reason: toolNameProblemText(problem, true),
+        });
       };
       // eslint-disable-next-line i18next/no-literal-string -- record field key
       add(where, 'name', i18n.t(($) => $.game.toolEditor.name), tool.name, (r, v) => ({ ...r, name: v }), { refuses });

@@ -437,6 +437,7 @@
     "skippedChipHit": "Skipped a chip. Change a chip in its “Chip Options”.",
     "skippedFieldChip": "Skipped: {{field}} can’t hold a chip",
     "skippedFieldBlueprintChip": "Skipped: {{field}} can’t hold a blueprint chip",
+    "skippedContainsItself": "Skipped: {{item}} can’t contain itself",
     "skippedRefused": "Skipped: {{item}} can’t take that {{field}}. {{reason}}.",
     "replaced": "Replaced {{matches}} across {{fields}}.",
     "replacedSkippedChip_one": "{{count, number}} skipped in {{fields}} that can’t hold a chip.",

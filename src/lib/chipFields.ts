@@ -62,6 +62,9 @@ export const ENTITY_OWNS = [
   ['traits', 'trait'], ['traitGroups', 'traitGroup'], ['stats', 'stat'], ['statLinks', 'statLink'], ['statGroups', 'statGroup'],
 ] as const;
 
+/** Dotted list paths a caller passes to `takesChips`: written inline, the lint reads them as UI text. */
+export const LIST_PATHS = { openings: 'openings.*.text', secondaryKeys: 'secondaryKeys.*', values: 'values.*.text' } as const;
+
 /** True when the field at `path` takes Chips on this record. A regex entry's keyword boxes take none. */
 export function takesChips<K extends ChipRecordKind>(kind: K, path: string, record?: ChipRecords[K]): boolean {
   if (kind === 'entry' && (record as DictionaryEntry | undefined)?.useRegex && /^(key|secondaryKeys)\./.test(path)) return false;

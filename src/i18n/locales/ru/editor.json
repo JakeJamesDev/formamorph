@@ -482,6 +482,7 @@
     "skippedChipHit": "Чип пропущен. Чип меняется в его «Опциях чипа».",
     "skippedFieldChip": "Пропущено: в поле {{field}} не может быть чипа",
     "skippedFieldBlueprintChip": "Пропущено: в поле {{field}} не может быть чипа заготовки",
+    "skippedContainsItself": "Пропущено: {{item}} не может содержать сам себя",
     "skippedRefused": "Пропущено: {{item}} не принимает такое значение ({{field}}). {{reason}}.",
     "replaced": "Заменено: {{matches}} (затронуто: {{fields}}).",
     "replacedSkippedChip_one": "Пропущено в полях, где не может быть чипа ({{fields}}): {{count, number}}.",

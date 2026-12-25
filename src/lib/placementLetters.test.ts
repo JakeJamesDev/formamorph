@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import type { Placeholder } from '@/types';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { phValues } from '@/test/placeholderValues';
 import { encodePlaceholderToken, decodePlaceholderToken, type PlaceholderMode } from './placeholders';
 import {
-  placementLetter, placementLetters, worldPlacementTexts, entityPlacementTexts, dictionaryPlacementTexts,
-  worldPlacementLetters, entityPlacementLetters, dictionaryPlacementLetters, chipPathName, chipPlaceholderNames,
+  placementLetter, placementLetters, worldPlacementLetters, entityPlacementLetters, dictionaryPlacementLetters, chipPathName, chipPlaceholderNames,
   placementDisplayName, labelPlaceholders, sameLetters, EMPTY_LETTERS,
 } from './placementLetters';
 
@@ -75,108 +75,120 @@ describe('sameLetters', () => {
   });
 });
 
-describe('the document walk', () => {
-  it('runs entities, locations, travel hints, traits, stats, dictionaries, then placeholder values', () => {
-    const texts = worldPlacementTexts({
-      entities: [{ id: 'e', name: 'ent', aliases: ['ent-alias'], playerDescription: 'ent-pd', pronouns: 'ent-pro',
-        relationships: [{ targetId: 'you', label: 'ent-rel' }] }],
-      locations: [{ id: 'l', name: 'loc', aiSummary: 'loc-ais' }],
-      connections: [{ id: 'c', a: 'l', b: 'l2', aToB: { hint: 'hint-ab' }, bToA: { hint: 'hint-ba' } }],
-      traits: [{ id: 't', name: 'trait', modifiers: [] }],
-      traitGroups: [{ id: 'g', name: 'group', parentId: null }],
-      stats: [{
-        id: 's', name: 'stat', type: 'number', description: 'stat-desc', min: 0, max: 1, regen: 0,
-        // Listed high band first: the walk runs bands by threshold, the order the player meets them in.
-        descriptors: [{ id: 'hi', threshold: 1, description: 'band-hi' }, { id: 'lo', threshold: 0, description: 'band-lo' }],
-      }],
-      dictionaries: [{ id: 'd', name: 'book', entries: [{ id: 'en', name: 'entry', key: ['k1'], value: 'val' }] }],
-      worldOverview: { systemPrompt: 'sys' } as never,
-      placeholders: [P('p', 'ph', ['value'])],
-    });
-    expect(texts).toEqual([
-      'ent', 'ent-alias', 'ent-pd', 'ent-pro', 'ent-rel', 'loc', 'loc-ais', 'hint-ab', 'hint-ba', 'trait', 'group', 'stat',
-      'stat-desc', 'band-lo', 'band-hi',
-      'entry', 'k1', 'val', 'sys', 'value',
-    ]);
+describe('the letters of a world', () => {
+  const shared = chipFieldWorld('unique');
+  const letters = worldPlacementLetters(shared.world);
+  /** Field names in the order the walk lettered them. */
+  const order = [...letters.keys()].map((id) => id.replace('at ph ', ''));
+
+  it('letters every Unique chip in a Chip Field and a value, and no snapshot or Pin text', () => {
+    const at = (field: string) => `at ph ${field}`;
+    // A regex entry's keyword boxes take no chips from the editor, but a chip already there still rolls.
+    for (const { field } of [...shared.texts, ...shared.values]) expect(letters.has(at(field)), field).toBe(true);
+    for (const { field } of [...shared.snapshots, ...shared.pinTexts]) expect(letters.has(at(field)), field).toBe(false);
   });
 
-  it('letters a Unique chip in a descriptor after the one in the stat name', () => {
-    const letters = worldPlacementLetters({
-      stats: [{
-        id: 's', name: chip('town', 's-name'), type: 'number', description: '', min: 0, max: 1, regen: 0,
-        descriptors: [{ id: 'b', threshold: 1, description: `Far from ${chip('town', 's-band')}` }],
-      }],
-      placeholders: [TOWN],
-    });
-    expect(letters.get('s-name')).toBe('A');
-    expect(letters.get('s-band')).toBe('B');
+  it.each([
+    ['an entity’s own fields, then its traits, trait groups, stats, stat links and stat groups',
+      ['entity.openings', 'own trait.name', 'own trait group.name', 'own stat.name', 'stat link.description', 'own stat group.name', 'item.name']],
+    ['an unidentified item’s fields in table order', ['item.name', 'item.unidentifiedName', 'item.playerDescription', 'item.unidentifiedDescription']],
+    ['Locked Text before Openings', ['location.description', 'location.lockedText', 'location.imageTags', 'location.openings']],
+    ['the collections, with stat groups after stats and Travel Hints after locations',
+      ['location.openings', 'connection.aToB', 'connection.bToA', 'trait.name', 'trait group.name', 'stat.name', 'stat.descriptors',
+        'stat group.name', 'entry.name', 'overview.systemPrompt', 'overview.narrationPrompt', 'copy.reworded']],
+  ])('runs %s', (_, fields) => {
+    expect(order.filter((field) => fields.includes(field))).toEqual(fields);
   });
 
-  it('letters a Unique chip in a custom prompt, after the ones in the overview prose', () => {
-    const letters = worldPlacementLetters({
-      worldOverview: {
-        systemPrompt: `Set in ${chip('town', 'ov-prose')}.`,
-        promptOverrides: { choicesPrompt: `Offer replies set in ${chip('town', 'ov-prompt')}.` },
-      } as never,
-      placeholders: [TOWN],
+  it('walks entities, locations and traits as their trees list them, not as their arrays are stored', () => {
+    const walked = worldPlacementLetters({
+      entityGroups: [{ id: 'g', name: 'Kin', parentId: null, order: 1 }],
+      entities: [
+        { id: 'later', name: chip('town', 'e-later'), groupId: 'g', order: 0 },
+        { id: 'first', name: chip('town', 'e-first'), groupId: null, order: 0 },
+      ],
+      traitGroups: [{ id: 'tg', name: chip('town', 'group'), parentId: null, order: 1 }],
+      traits: [
+        { id: 't-later', name: chip('town', 't-later'), groupId: 'tg', modifiers: [], order: 0 },
+        { id: 't-first', name: chip('town', 't-first'), groupId: null, modifiers: [], order: 0 },
+      ],
     });
-    expect(letters.get('ov-prose')).toBe('A');
-    expect(letters.get('ov-prompt')).toBe('B');
+    expect([...walked.keys()]).toEqual(['e-first', 'e-later', 't-first', 't-later', 'group']);
+  });
+
+  it('letters a character’s own traits and stats as its panel lists them, a stat Link in its row', () => {
+    const entity = {
+      id: 'e', name: 'n',
+      traits: [
+        { id: 't2', name: chip('town', 'trait-2'), modifiers: [], order: 1 },
+        { id: 't1', name: chip('town', 'trait-1'), modifiers: [], order: 0 },
+      ],
+      stats: [
+        { id: 's3', name: chip('town', 'stat-3'), type: 'number' as const, description: '', min: 0, max: 1, regen: 0, descriptors: [], order: 2 },
+        { id: 's1', name: chip('town', 'stat-1'), type: 'number' as const, description: '', min: 0, max: 1, regen: 0, descriptors: [], order: 0 },
+      ],
+      statLinks: [{
+        id: 'link', originalId: 'o', kind: 'stat' as const, originalName: 'O', groupId: null, order: 1,
+        overrides: { o: { description: { value: chip('town', 'stat-2'), blueprint: '' } } },
+      }],
+    };
+    const listed = ['trait-1', 'trait-2', 'stat-1', 'stat-2', 'stat-3'];
+    expect([...worldPlacementLetters({ entities: [entity] }).keys()]).toEqual(listed);
+    expect([...entityPlacementLetters(entity).keys()]).toEqual(listed);
+  });
+
+  it('letters stat bands by threshold, the order the player meets them in', () => {
+    const walked = worldPlacementLetters({
+      stats: [{
+        id: 's', name: 'stat', type: 'number', description: '', min: 0, max: 1, regen: 0,
+        descriptors: [{ id: 'hi', threshold: 1, description: chip('town', 'hi') }, { id: 'lo', threshold: 0, description: chip('town', 'lo') }],
+      }],
+    });
+    expect([...walked.keys()]).toEqual(['lo', 'hi']);
   });
 
   it('reads a world whose collections are absent without throwing', () => {
-    expect(worldPlacementTexts({})).toEqual([]);
+    expect([...worldPlacementLetters({})]).toEqual([]);
   });
 
-  it('walks entities and traits as their trees list them, not as their arrays are stored', () => {
-    // The array holds `later` first; the tree puts it under a group after `first`, and `(A)` has to sit
-    // above `(B)` in the list the author reads.
-    const texts = worldPlacementTexts({
-      entityGroups: [{ id: 'g', name: 'Kin', parentId: null, order: 1 }],
-      entities: [
-        { id: 'later', name: 'later', groupId: 'g', order: 0 },
-        { id: 'first', name: 'first', groupId: null, order: 0 },
-      ],
-      traitGroups: [{ id: 'tg', name: 'Origins', parentId: null, order: 1 }],
-      traits: [
-        { id: 't-later', name: 't-later', groupId: 'tg', modifiers: [], order: 0 },
-        { id: 't-first', name: 't-first', groupId: null, modifiers: [], order: 0 },
-      ],
-    });
-    expect(texts).toEqual(['first', 'later', 't-first', 't-later', 'Origins']);
-  });
+  it('reads an edited record again and no other', () => {
+    let reads = 0;
+    const untouched = { id: 'l', get name() { reads += 1; return chip('town', 'p-loc'); } };
+    const world = { entities: [{ id: 'e', name: chip('town', 'p-ent') }], locations: [untouched] };
+    expect(worldPlacementLetters(world).get('p-loc')).toBe('B');
+    const first = reads;
+    expect(first).toBeGreaterThan(0);
 
-  it('letters a whole world as the text walk does, and again after an edit replaces one record', () => {
-    const world = {
-      entities: [{ id: 'e', name: chip('town', 'p-ent') }],
-      locations: [{ id: 'l', name: chip('town', 'p-loc') }],
-      connections: [{ id: 'c', a: 'l', b: 'l2', aToB: { hint: `to ${chip('town', 'p-hint')}` } }],
-      traits: [{ id: 't', name: chip('town', 'p-trait'), modifiers: [] }],
-      stats: [{ id: 's', name: chip('town', 'p-stat'), type: 'number' as const, description: '', min: 0, max: 1, regen: 0, descriptors: [] }],
-      dictionaries: [{ id: 'd', name: 'book', entries: [{ id: 'en', name: chip('town', 'p-entry'), key: [], value: '' }] }],
-      worldOverview: { systemPrompt: chip('town', 'p-ov') } as never,
-      placeholders: [P('p', 'ph', [chip('town', 'p-value')]), TOWN],
-    };
-    const letters = worldPlacementLetters(world);
-    expect([...letters]).toEqual([...placementLetters(worldPlacementTexts(world))]);
-    expect(letters.get('p-hint')).toBe('C');
-    expect(letters.get('p-trait')).toBe('D');
-    expect(letters.get('p-value')).toBe('H');
-
-    // A chip added to the entity, which the walk already read once, moves every later letter.
     const edited = { ...world, entities: [{ id: 'e', name: `${chip('town', 'p-ent')} ${chip('town', 'p-new')}` }] };
     const after = worldPlacementLetters(edited);
     expect(after.get('p-new')).toBe('B');
-    expect(after.get('p-value')).toBe('I');
-    expect([...after]).toEqual([...placementLetters(worldPlacementTexts(edited))]);
+    expect(after.get('p-loc')).toBe('C');
+    expect(reads).toBe(first);
+  });
+});
+
+describe('the letters of a library item', () => {
+  const a = chip('town', 'own');
+  const shared = [P('s', 'Shared', [chip('town', 'shared')])];
+
+  it('letters what a character or a book carries after its own fields, so no letter in its name moves', () => {
+    const entity = { id: 'e', name: a, placeholders: [P('p', 'ph', [chip('town', 'scoped')])], sharedPlaceholders: shared };
+    expect([...entityPlacementLetters(entity).keys()]).toEqual(['own', 'scoped', 'shared']);
+    const book = { id: 'd', name: 'b', entries: [{ id: 'en', name: a, key: [], value: '' }], sharedPlaceholders: shared };
+    expect([...dictionaryPlacementLetters(book).keys()]).toEqual(['own', 'shared']);
+    expect(entityPlacementLetters(entity).get('own')).toBe(entityPlacementLetters({ id: 'e', name: a }).get('own'));
   });
 
-  it('bundles the walk and the lettering for a world and for a library item', () => {
-    const a = chip('town', 'e1');
-    const b = chip('town', 'e2');
-    expect(worldPlacementLetters({ entities: [{ id: 'e', name: a }], locations: [{ id: 'l', name: b }] }).get('e2')).toBe('B');
-    expect(entityPlacementLetters({ id: 'e', name: b }).get('e2')).toBe('A');
-    expect(dictionaryPlacementLetters({ id: 'd', name: 'b', entries: [{ id: 'en', name: b, key: [], value: '' }] }).get('e2')).toBe('A');
+  it('letters a carried Copy’s reworded values after its plain ones, and a character’s own records', () => {
+    const copy: Placeholder = {
+      ...P('c', 'Copy', [chip('town', 'plain')]), blueprintId: 'bp',
+      valueOverrides: { v: { text: { value: chip('town', 'reworded'), blueprint: '' } } },
+    };
+    const entity = {
+      id: 'e', name: 'n', placeholders: [copy],
+      traits: [{ id: 't', name: chip('town', 'own-trait'), modifiers: [] }],
+    };
+    expect([...entityPlacementLetters(entity).keys()]).toEqual(['own-trait', 'plain', 'reworded']);
   });
 });
 
@@ -196,14 +208,6 @@ describe('chipPathName and chipPlaceholderNames', () => {
     expect(chipPlaceholderNames(`${labeled} by ${drilled}`, [TOWN, molly, hair])).toEqual(['Town Name', 'Molly › Hair']);
     expect(chipPlaceholderNames(chip('gone', 'g'), [TOWN])).toEqual([]);
     expect(chipPlaceholderNames('plain', [TOWN])).toEqual([]);
-  });
-
-  it('walks a library character and a library book over their own fields and carried values', () => {
-    expect(entityPlacementTexts({ id: 'e', name: 'n', aiSummary: 's', placeholders: [P('p', 'ph', ['v'])] }))
-      .toEqual(['n', 's', 'v']);
-    expect(dictionaryPlacementTexts({
-      id: 'd', name: 'b', entries: [{ id: 'en', name: 'entry', key: [], value: 'val' }], placeholders: [P('p', 'ph', ['v'])],
-    })).toEqual(['entry', 'val', 'v']);
   });
 });
 

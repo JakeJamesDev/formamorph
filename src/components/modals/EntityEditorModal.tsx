@@ -36,6 +36,7 @@ import { placeholderStore, PlaceholderStoreProvider } from '@/contexts/Placehold
 import { NoWorld } from '@/contexts/GameDataContext';
 import { RuleSourceContext } from '@/contexts/RuleSourceContext';
 import { directChipTargets } from '@/lib/placeholders';
+import { readChipTexts } from '@/lib/chipFields';
 import { carriedPlaceholders, splitCarriedPlaceholders } from '@/lib/placeholderHomes';
 import { exportedLibraryLinks } from '@/lib/componentExportLinks';
 import { exportEntityCard } from '@/lib/entityFile';
@@ -165,13 +166,7 @@ const EntityEditorModal = ({
         const cur = carriedPlaceholders(prev);
         return splitCarriedPlaceholders(prev, typeof action === 'function' ? action(cur) : action);
       })),
-    placedIds: () => {
-      const e = entityRef.current;
-      return directChipTargets([
-        e?.name, ...(e?.aliases ?? []), e?.playerDescription, e?.aiDescription, e?.aiSummary, e?.imageTags, e?.pronouns,
-        ...(e?.relationships ?? []).map((r) => r.label),
-      ].filter((t): t is string => !!t));
-    },
+    placedIds: () => directChipTargets(entityRef.current ? readChipTexts('entity', entityRef.current) : []),
     ...(ownId && { owner: { kind: 'entity' as const, id: ownId } }),
   }), [pool, ownId]);
 

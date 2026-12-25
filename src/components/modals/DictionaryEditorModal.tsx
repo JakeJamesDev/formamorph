@@ -25,6 +25,7 @@ import { EditorPreviewRollsProvider } from '@/contexts/EditorPreviewRollsContext
 import { placeholderStore, PlaceholderStoreProvider } from '@/contexts/PlaceholderStoreContext';
 import { NoWorld } from '@/contexts/GameDataContext';
 import { directChipTargets } from '@/lib/placeholders';
+import { readChipTexts } from '@/lib/chipFields';
 import { carriedPlaceholders, splitCarriedPlaceholders } from '@/lib/placeholderHomes';
 import { dictionaryPlacementLetters, EMPTY_LETTERS, labelPlaceholders, type PlacementLetters } from '@/lib/placementLetters';
 import { PlacementLettersProvider } from '@/contexts/PlacementLettersContext';
@@ -219,8 +220,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
         return splitCarriedPlaceholders(b, typeof action === 'function' ? action(cur) : action);
       }))),
     placedIds: () => directChipTargets(
-      dictionariesRef.current.flatMap((b) => b.entries).flatMap((e) =>
-        [e.name ?? '', ...(e.key ?? []), ...(e.secondaryKeys ?? []), e.value ?? '']),
+      dictionariesRef.current.flatMap((b) => b.entries).flatMap((e) => readChipTexts('entry', e)),
     ),
   }), [bookPlaceholders, setDictionaries]);
 

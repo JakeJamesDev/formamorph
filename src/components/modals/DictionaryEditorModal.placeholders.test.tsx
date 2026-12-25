@@ -99,6 +99,11 @@ const modalStores = () => stores.filter((s): s is PlaceholderStore => s !== null
 beforeEach(() => { stores.length = 0; });
 
 describe('the library dictionary editor’s own placeholder store', () => {
+  it('keeps a placeholder an entry names from being taken by a drop', async () => {
+    await open();
+    expect([...(modalStores().at(-1)?.placedIds?.() ?? [])]).toEqual(['p1']);
+  });
+
   it('labels an entry’s chip with the book’s placeholder, not the world’s', async () => {
     await open();
     const list = document.querySelector('[data-list-detail]')!.children[0] as HTMLElement;
