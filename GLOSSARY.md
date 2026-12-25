@@ -630,6 +630,10 @@ _Avoid_: start handler, game init
 What every gate reads before turn one, under the player's setup picks: the persona, the trait picks, the **World Option** values, the cast, the stats those picks start with, the starting **Item Instances**, and the world's Default Time and Default Weather. A starting equip counts as worn, even when the item's own requirement then leaves it carried. The stat effects of starting items do not count. Enter World, the start of a new game and the **Test Bench** read the same Setup Gates, so they agree on which traits, characters and **Starting Locations** are open. A new game draws its **Drawn Opening** later, so these gates read none; the Test Bench can add the one the author picked.
 _Avoid_: start gates, setup state, starting world
 
+**Viewed Gates**:
+What pictures, trait gates and Skills read for the turn on the page the player is viewing: that turn's traits, stats, **Item Instances**, clock, weather, **World Option** values and place, and the characters who were on at that turn. On the latest page that is the current turn. A picture, a trait gate or a Skill that reads a stat switched off at that turn fails its **Condition**; the Enabled and Lock gates still read such a stat by its value. The exits and locks that a past page shows are that turn's too. The **persona** is the one played now, because a save does not record it for each turn. Mention cards read the current turn on every page.
+_Avoid_: turn gates (the gates a turn was sent with), page gates, live gates
+
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
