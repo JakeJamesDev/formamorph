@@ -32,7 +32,7 @@ const cachePort = portArg < 0 ? '5173' : process.argv[portArg].split('=')[1] ?? 
 const viteCaches = path.resolve(import.meta.dirname, 'node_modules/.vite')
 const devCacheDir = path.join(viteCaches, `${path.basename(import.meta.dirname)}-${cachePort}`)
 const testCacheDir = path.join(viteCaches, `${path.basename(import.meta.dirname)}-vitest`)
-pruneViteCaches(viteCaches, [devCacheDir, testCacheDir])
+pruneViteCaches(viteCaches, [devCacheDir, testCacheDir], import.meta.dirname)
 // A worktree's linked node_modules resolves outside its root, where Vite refuses files such as the QuickJS wasm.
 const servedRoots = [searchForWorkspaceRoot(process.cwd()), realpathSync(path.resolve(import.meta.dirname, 'node_modules'))]
 
