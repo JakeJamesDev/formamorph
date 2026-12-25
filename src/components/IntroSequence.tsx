@@ -7,12 +7,8 @@ import { readRootMode, readRootTheme } from '@/lib/useRootSnapshot';
 import { useBackStop } from '@/hooks/useBackStop';
 import IndeterminateProgress from '@/components/ui/indeterminate-progress';
 
-/** A frame under this counts as steady; it passes 60 Hz and anything faster. */
-const SETTLE_FRAME_MS = 20;
-/** Steady frames in a row that mean the menu has settled. */
-const SETTLE_FRAMES = 8;
-/** The longest the intro waits for `ready` and steady frames. */
-const SETTLE_MAX_MS = 4000;
+/** The longest the intro waits for `ready`. */
+const HOLD_MAX_MS = 4000;
 /** How long the hold lasts before the waiting bar shows, so a fast machine never sees it. */
 const WAIT_HINT_MS = 600;
 /** The overlay's opacity ceiling. Below 1, the menu underneath rasterizes while covered, not all at once when the fade starts. */
@@ -342,26 +338,24 @@ export function IntroSequence({
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let staticTimer = 0;
 
-    // Hold on the backdrop until `ready` and the menu underneath stops costing frames, so boot work doesn't
-    // land inside the animation. Capped, so a slow machine still gets the intro.
-    let settleSince = 0, steady = 0, lastSettle = 0;
-    const settle = (now: number) => {
+    // Hold on the backdrop until `ready`, so boot work doesn't land inside the animation. Capped, so a slow
+    // machine still gets the intro. Frame pace never decides: a steady 30 fps screen would wait out the cap.
+    let heldSince = 0;
+    const hold = (now: number) => {
       if (cancelled) return;
-      if (!settleSince) {
-        settleSince = now;
+      if (!heldSince) {
+        heldSince = now;
         readColors();
         background();
       }
-      steady = readyRef.current && lastSettle && now - lastSettle < SETTLE_FRAME_MS ? steady + 1 : 0;
-      lastSettle = now;
-      if (now - settleSince >= WAIT_HINT_MS) wait.style.opacity = '1';
-      if (steady >= SETTLE_FRAMES || now - settleSince >= SETTLE_MAX_MS) {
+      if (now - heldSince >= WAIT_HINT_MS) wait.style.opacity = '1';
+      if (readyRef.current || now - heldSince >= HOLD_MAX_MS) {
         wait.style.opacity = '0';
         start = performance.now();
         rafId = requestAnimationFrame(frame);
         return;
       }
-      rafId = requestAnimationFrame(settle);
+      rafId = requestAnimationFrame(hold);
     };
 
     // Load the puffy face, then start (canvas sampling needs it ready or it silently falls back to mono).
@@ -375,7 +369,7 @@ export function IntroSequence({
         staticTimer = window.setTimeout(finish, PACE === 'cine' ? 1600 : 900);
         return;
       }
-      rafId = requestAnimationFrame(settle);
+      rafId = requestAnimationFrame(hold);
     };
     // eslint-disable-next-line i18next/no-literal-string -- a font data URL
     new FontFace(INTRO_FONT_FAMILY, `url(data:font/woff2;base64,${INTRO_FONT_BASE64})`, { weight: '700' })

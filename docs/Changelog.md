@@ -90,12 +90,13 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
     - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
     - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
-  - **Personas:**
-    - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
-    - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
   - **Welcome Intro:**
     - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
+    - **The welcome intro now starts as soon as your worlds load, even on a screen below 50 fps.** Remote Desktop is one example. Before, the Getting Ready bar stayed up for four seconds there, on a replay too.
+  - **Personas:**
+    - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
+    - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
