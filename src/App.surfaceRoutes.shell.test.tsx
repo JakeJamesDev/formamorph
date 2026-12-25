@@ -14,6 +14,9 @@ vi.mock('@/views/VRMViewer', async () => {
   return { default: forwardRef(() => null) };
 });
 
+// The intro animates a canvas jsdom cannot draw, and closes on a device without one. This stand-in stays open.
+vi.mock('@/components/IntroSequence', () => ({ IntroSequence: () => null }));
+
 const shellWorld: StoredWorldRecord = {
   id: 'shell-world', name: 'Shell World',
   data: {
