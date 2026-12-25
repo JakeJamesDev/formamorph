@@ -415,8 +415,9 @@ export function IntroSequence({
         style={{ fontSize: 'clamp(15px, 2.6vw, 26px)', letterSpacing: '0.04em', willChange: 'transform, opacity' }}
       >
         <span ref={kickerTextRef} />
-        <span ref={caretRef} className="ml-0.5 inline-block animate-pulse text-primary">
-          ▌
+        {/* The pulse sits on an inner span because its animation overrides an inline opacity. */}
+        <span ref={caretRef}>
+          <span className="ml-0.5 inline-block animate-pulse text-primary">▌</span>
         </span>
       </div>
       <div

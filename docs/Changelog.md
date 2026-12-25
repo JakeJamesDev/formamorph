@@ -85,6 +85,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Personas:**
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
+  - **Welcome Intro:**
+    - **The welcome intro now spells Formamorph in the logo's colors.** “morph” runs from violet to rose. “Forma” is white in dark mode and black in light mode. Each blob matches its letter.
+    - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
   - **World Editor:**
     - **A read-only field in the World Editor no longer takes a Chip from the palette.** An example is the Name of a linked trait.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
@@ -110,7 +113,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
   - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens, and counts a library persona's default traits.
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
-  - **The welcome intro now spells Formamorph in the logo's colors.** “morph” runs from violet to rose. “Forma” is white in dark mode and black in light mode. Each blob matches its letter.
   - **Random Placeholder text on locked locations, unidentified items and entity stats now stays the same all game.** This includes text pinned by a World Option or a linked stat. An older save gets its values when you load it.
   - **World Doctor no longer calls a placeholder unused when a script reads it by name.** When a script can read any placeholder, the unused row has no Fix and names the script.
 - **🛠️ Developer tooling**
