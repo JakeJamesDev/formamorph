@@ -97,7 +97,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 7. As a session, I want a slow result repeated before it counts, so that a busy moment or a cold cache does not open a miss.
 8. As a session, I want "not settled" when the machine is too busy to tell, so that I do not hunt for a bug that is not there.
 9. As a session, I want a red run to give no time verdict, so that I can write the failing test first.
-10. As a session, I want a miss to show test time, setup time and startup time apart, so that I start in the right place.
+10. As a session, I want a miss to show test time, setup time, startup time and the load of one file apart, so that I start in the right place.
 11. As the user, I want a simple check that takes 2 s flagged on its first green run, so that it never becomes normal.
 12. As the user, I want the kind, the amount and the limit printed beside the result, so that I can see an inflated estimate.
 13. As the user, I want a corrected expectation to name the work behind it, so that a reason can be checked against the test.
@@ -143,35 +143,37 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 - It prints the expected time and the limit before it starts the runner. It then runs the file and reads each test's time, the file's total and the wall time.
 - Under the limit, it stamps the baseline and prints one line.
 - Over the limit, it runs the file up to two more times and takes the fastest run. Load and a cold cache only add time, so a run under the limit passes on any machine.
-- A run counts whole: the one with the lowest file total. When every run is over, a run inside the startup limit counts before a faster one outside it, so a cold first run cannot hide a slow test. Times of single tests are never mixed across runs.
+- A run counts whole: the one with the lowest file total. When every run is over, a run inside the startup and load limits counts before a faster one outside them, so a cold first run cannot hide a slow test. Times of single tests are never mixed across runs.
 - A repeat run on a quiet machine that is still over proves the file is over. With no quiet repeat, the result is "not settled". Nothing is stamped, and the file stays on the unchecked list. Otherwise the file is over, and a miss opens when the slow test is new.
 - A red run gives no time verdict. The expectation is kept for the first green run.
-- A miss shows three parts: tests, setup (the file total minus its tests) and startup.
+- A miss shows its parts apart: tests, setup (the file total minus its tests), startup, and the load of one file.
 - It also lists open misses, closes one with a cause, raises a baseline, and lists existing tests and past corrections.
 - A file that has an expectation needs no kind on later runs. Before the first green run, the session may restate the kind or the amount, and the first one stays in the record.
 
-**Kinds and starting limits.** From files that each ran alone (ticket 05), approved by the user on 2026-12-23. The last two columns replay them over each repo's suite times, scaled to solo times. They leave out startup:
+**Kinds and starting limits.** From files that each ran alone (ticket 05), approved by the user on 2026-12-23. The last two columns replay them over each repo's suite times, scaled to solo times. They leave out startup. The component and screen limits changed the same day, after the trial, with the user's yes:
 
 | Repo and kind | Expected, later / first | Limit, later tests | Limit, first test in a file | Startup limit | Tests over | Files over |
 |---|---|---|---|---|---|---|
 | formamorph: pure logic | 1 / 4 ms | 30 ms | 60 ms | 2,100 ms | 541 (2.0%) | 180 of 986 |
 | formamorph: script or child process | 7 / 3 ms | 150 ms | 150 ms | 300 ms | 101 (6.9%) | 19 of 60 |
 | formamorph: source scan | 11 / 7 ms | 400 ms | 400 ms | 800 ms | 26 (3.9%) | 4 of 25 |
-| formamorph: component | 25 / 150 ms | 200 ms | 600 ms | 2,500 ms | 875 (8.1%) | 173 of 883 |
-| formamorph: full screen | 127 / 596 ms | 800 ms | 1,300 ms | 3,400 ms | 164 (5.9%) | 63 of 271 |
+| formamorph: component | 25 / 150 ms | 300 ms | 700 ms | none, see below | 479 (4.4%) | 100 of 886 |
+| formamorph: full screen | 127 / 596 ms | 1,000 ms | 1,600 ms | none, see below | 83 (2.9%) | 37 of 273 |
 | FormamorphServer: logic | 1 / 2 ms | 100 ms | 200 ms | 800 ms | 34 (12.5%) | 2 of 10 |
 | FormamorphServer: server, per 10 requests | 3 / 16 ms | 50 ms | 70 ms | 900 ms | 260 (4.4%) | 61 of 213 |
 | FormamorphServer: script | 91 / 222 ms | 350 ms | 350 ms | 800 ms | 1 (2.6%) | 1 of 3 |
 
 - The expected time is the median of the solo sample.
 - About 76 of the 427 test files added in the last 30 days would be over. That is an estimate from a sample of 15 files, made with the limits before ticket 05.
-- An amount multiplies the later-test limit. The first test's extra allowance is added once, because warm-up happens once: 3 renders give 600 ms, and 1,000 ms for the first test. For pure logic no amount is accepted; a heavy test there needs a reason.
+- An amount multiplies the later-test limit. The first test's extra allowance is added once, because warm-up happens once: 3 renders give 900 ms, and 1,300 ms for the first test. For pure logic no amount is accepted; a heavy test there needs a reason.
 - Setup has a limit too: the kind's first-test limit. An amount or a wait does not raise it.
 - A real wait is stated in milliseconds for the whole file. It covers the time that all tests together spend over their limits, so one wait does not excuse every test. A test that could use a controlled clock has no reason to wait.
 - Each repo has its own limits. A repo that joins sets them from its own replay.
 - A limit changes only with the user's yes. The list of corrections by kind is the evidence for it.
-- Startup has its own limit for each kind. Slow imports and top-level waits count as startup. The limit is 1.5 times the kind's largest normal startup, and at most 2 s over its smallest one, so a 2 s top-level wait is always over. An amount or a wait does not raise it.
-- For full screens that cap is lower than some normal startups: 5 of 10 healthy sampled files are over on startup alone. The user approved this. The trial shows if those flags are useful.
+- Startup has its own limit for each kind except component and screen. Slow imports and top-level waits count as startup. The limit is 1.5 times the kind's largest normal startup, and at most 2 s over its smallest one, so a 2 s top-level wait is always over. An amount or a wait does not raise it.
+- Component and screen files load much of the app, and healthy ones start in 0.5 to 7 s. The trial showed that few of their startup flags are useful. So the command prints their startup and does not judge it.
+- Those two kinds have a load limit instead: 500 ms for the test file, and for each repo file that it imports, without that file's own imports. A 2 s top-level wait is still over, and the command names the file that waits. An amount or a wait does not raise this limit.
+- The load times come from an experimental Vitest option. When a run has none, the command says that it did not check the limit. FormamorphServer does not use the option, because its files load with `require`, which gives no time for one file alone.
 - The sample scales each limit by the median of solo time to suite time for the same tests. The replay sorts files by folder, which is only close to the truth, so the sample checks what each file really does.
 - FormamorphServer has the kinds logic, server and script. No file there scans source as its main work. A server test's amount counts in tens of requests, because an ordinary test makes several.
 
@@ -206,7 +208,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 
 **Watching for slowdowns**
 
-- Every solo run through the command is compared with the file's baseline, by Q7. That covers each test, the setup, and the total of the tests that the baseline holds. Startup and wall time are left out. The verdict is "slower", and it needs a quiet repeat, as "over" does.
+- Every solo run through the command is compared with the file's baseline, by Q7. That covers each test, the setup, and the total of the tests that the baseline holds. Startup, load and wall time are left out. The verdict is "slower", and it needs a quiet repeat, as "over" does.
 - A suite run never opens a miss. It names the files to time alone, and the solo run decides. Suite times are compared with a suite reference that holds still, the median of the file's first 5 green suite runs.
 - The gate runner prints the slow-test and new-test lines under `PASS`. Each line stands alone, without an indent. New tests over budget come first, then tests slower than usual, then tests slow from load. At most 10 lines show, then a count of the rest. A test that fits two groups gets only the first line. When a gate runs a test again after a timeout, only the last run of that test counts for these lines.
 - A gate with a fixed scope is compared with its own past green runs on the same machine. In formamorph those are typecheck and the build gate, and the repo's gate config marks them. With "twice in a row", the logged main-PC runs since 2026-12-15 give 5 misses in 475 typechecks and 2 in 276 build gates.
@@ -245,7 +247,7 @@ The solo sample of step 2 takes no file from these groups or from the check grou
 1. **Two passes.** Every file goes through the command twice, and the verdicts are compared word for word. Before the first pass, each file gets the kind of work it really does, with amount 1 and no wait. A file that is "not settled" in one pass only counts as a disagreement.
 2. **Planted slow tests.** Temporary copies get a known fault, and are never committed: a 2 s delay in an arithmetic test, a 2 s once-per-file setup, and a slow case added to an old file.
 3. **Every flag is investigated.** Each flagged file ends as "could be faster, with the cause", "slow for a named reason", or "nothing to learn". The trial lists the fixes and makes none. A flagged file is over or slower in at least one pass. A named reason is work that can be counted or profiled, and that is clearly more than an ordinary test of that kind does. A file just over its limit with ordinary work is "nothing to learn", and so is a flag that only a wrong kind caused. The mark counts every flag, and the report also shows the share for startup alone.
-4. **Real use.** The next three tickets that add tests use the command. For each new file, the report shows the expectation written before the run beside the result. Existing files cannot test this step.
+4. **Real use.** The next three tickets that add tests use the command. For each new file, the report shows the expectation written before the run beside the result. Existing files cannot test this step. A file counts only when its expectation was written before any run of it, a plain Vitest run included. The record cannot show an earlier plain run, so the session reads the transcripts.
 
 | Question | Pass mark | If it fails |
 |---|---|---|

@@ -1,21 +1,24 @@
 # Test Timing: Trial Report
 
-Ticket: [06, existing tests](issues/06-trial-existing-tests.md). The trial's design and its rulings are in the [spec](spec.md).
+Tickets: [06, existing tests](issues/06-trial-existing-tests.md) and [07, new tests](issues/07-trial-new-tests-and-report.md). The trial's design and its rulings are in the [spec](spec.md).
 
 ## Results
 
-The passes ran on the main PC on 2026-12-23, one file at a time, from 20:27 to 21:09.
+The passes over 90 existing files ran on the main PC on 2026-12-23, one file at a time, from 20:27 to 21:09. [New test files](#real-use-new-test-files) were timed from that night to 2026-12-24.
 
 | Question | Result | Pass mark | Verdict |
 |---|---|---|---|
 | Are the planted slow tests caught? | 3 of 3, two of them on a second try | All of them | Met |
 | Do the two passes agree? | 86 of 90 files, 95.6% | At least 95% | Met, by one file |
-| Are the flags useful? | 22 of 39 flagged files, 56% | At least half | Met overall, missed for component and screen |
-| Is it worth the wait? | 22.9 and 19.6 minutes a pass; 1.7 s for a typical file | The user decides | Open |
+| Are the flags useful? | 22 of 39 flagged files, 56% | At least half | Met overall. Failed for component (29%) and screen (25%), so their [limits changed](#what-changed-after-the-trial). |
+| Is it worth the wait? | 22.9 and 19.6 minutes a pass; 1.7 s for a typical existing file; 1.2 to 3.7 s for a new file's stamped run | The user decides | Open |
+
+Real use has no pass mark. **Of 13 new test files, only 4 had their expectation written before any run.** All 4 met it: three logic files and one component file.
 
 **Words used**
 
 - **Stamped:** the file is fine, and the command recorded that. **Over:** a part of it passed its limit three times. **Not settled:** the machine was too busy to say.
+- **Met:** the new file passed its limit with the expectation that the command first recorded. **Corrected:** a session changed that expectation.
 - **Kind:** the type of work a test file does. It sets the limits: logic, script, scan, component or screen.
 - **Startup:** the time to load a test file, before its first test runs.
 - **Miss:** the entry the command opens for a new slow test, which then needs a cause.
@@ -23,9 +26,78 @@ The passes ran on the main PC on 2026-12-23, one file at a time, from 20:27 to 2
 **What stands out**
 
 - **The useful flags are in the script, scan and logic files.** Component and screen flags are mostly startup times that a test author cannot change.
-- **All 7 `GameViewer` files in the trial are over on startup, in both passes.** A new one like them would open a miss at once, whatever its author does.
+- **All 7 `GameViewer` files in the trial are over on startup, in both passes.** Under the trial's limits, a new one like them would open a miss at once, whatever its author does.
 - **A busy machine stops the command from settling.** It caused 3 of the 4 disagreements, two stopped attempts and two reruns of planted tests.
 - **One line fixes six of the flagged files, or part of each.** They run in jsdom and do not need it.
+
+## Real use: new test files
+
+A file counts only when its expectation was written before any run of it, a plain Vitest run included. The record cannot show an earlier plain run, so the session transcripts were read. That check looked for commands that name the file, so a folder run would not show.
+
+Times are for one test: the first test in the file, and the slowest later test.
+
+| Kind | Expected, first / later | Limit, first / later |
+|---|---|---|
+| logic | 4 / 1 ms | 60 / 30 ms |
+| component | 150 / 25 ms | 700 / 300 ms |
+
+| Group | Files | Result |
+|---|---|---|
+| Expectation before any run | 4 | 4 met |
+| A plain run came first | 4 | 2 met, 1 met only on a later run, 1 corrected |
+| Never used the command | 5 | No expectation |
+
+**This is the main finding: only 4 of 13 files followed the rule.** It is evidence for the hook in [ticket 08](issues/08-refuse-an-untimed-first-run.md).
+
+### Expectation before any run
+
+This is the sample for part 4 of the trial. It holds four landings, so the three that the ticket needs are there.
+
+| File (landing) | Expected | First green result | Outcome |
+|---|---|---|---|
+| `scripts/specListDecision.test.mjs` (`ef408ec4c`) | logic | 8.7 and 1.5 ms, CPU 99% | Met |
+| `src/lib/logoGradient.test.ts` (`c7aa183ca`) | logic | 1.2 and 0.9 ms, CPU 15% | Met |
+| `scripts/keptProtectionSandboxes.test.mjs` (`c7c16a2be`) | logic | 7.4 and 5.0 ms, CPU 21% | Met |
+| `src/components/IntroSequence.test.tsx` (`4caab3983`) | component | 357 and 7.7 ms, CPU 9% | Met |
+
+No file was corrected, so none shows a direction of error.
+
+**Limits of this sample:**
+
+- It has three logic files and one component file.
+- It says nothing about new script, scan or screen tests.
+- All four are easy files that met their limit. They do not show that an expectation catches a slow new test. Only the [planted faults](#planted-slow-tests) show that.
+
+### A plain run came first
+
+These results are not in the headline count.
+
+| File (landing) | Plain run | Through the command | Outcome |
+|---|---|---|---|
+| `src/lib/placeholderScriptUses.test.ts` (`5450a4f9d`) | Green | logic: 4.4 and 1.0 ms, CPU 60% | Met |
+| `src/lib/testBench/rules.scriptUses.test.ts` (`5450a4f9d`) | Green | logic: 17.7 and 15.4 ms, CPU 42% | Met |
+| `electron/downloadLoad.test.mjs` (`40e80accb`) | Green, first test 2,224 ms | logic: not settled at 874 ms, later 1.4 and 0.7 ms | Met only on a later run |
+| `src/lib/aiSetup/loadModelByHand.test.tsx` (`40e80accb`) | Red | logic: 315 ms against 60. Component: 366 and 4.4 ms. | Corrected, upward |
+
+- **The correction,** on 2026-12-24: logic → component. "It renders a hook with renderHook, so it needs the DOM; the first test pays the jsdom start cost." The spec session made it.
+- **`downloadLoad`:** the first run through the command used jsdom, at CPU 98–100%. Its writer then added `// @vitest-environment node`. The later run used Node, at CPU 21%. Which change caused the drop is not isolated.
+- **Both "not settled" files** (`downloadLoad` and `loadModelByHand`, CPU 97–100%) stayed unstamped until the spec session ran them again, about 2.5 hours later.
+- **Met does not mean close.** The slowest later test in `rules.scriptUses` took 15 times its expected 1 ms, under a limit of 30 ms.
+- **Not from numbered tickets:** `ef408ec4c` and `40e80accb`. The spec session told the user that it counts them, and the user did not object.
+
+### Never used the command
+
+These new test files landed after ticket 06 and have no entry in the timing record.
+
+| File | Landing |
+|---|---|
+| `src/lib/keptTargets.test.ts` | `b1bc158bc` |
+| `src/lib/droneSkills.test.ts` | `6d18289d5` |
+| `src/lib/chipFields.test.ts` | `511f78487` |
+| `src/views/WorldEditor.blueprintExport.test.tsx` | `d7c2cec53` |
+| `src/components/game/viewedGates.pictures.test.tsx` | `e5f44aeb4` |
+
+It was not checked which of those sessions were asked to use the command.
 
 ## Planted slow tests
 
@@ -119,7 +191,7 @@ Each cause was tested by a temporary edit in the clone. Nothing was changed in t
 
 The clone starts files about 15% slower than the worktree, so compare each pair only with itself.
 
-**Why jsdom costs a first test 320–410 ms.** `src/test/setup.ts` loads two app modules after each jsdom test, and the first test pays for the load. With that step off, the first test of `buildWiki` took 2 ms. Every `.test.mjs` file runs in jsdom unless its first line says `// @vitest-environment node`.
+**Why jsdom costs a first test 320–410 ms.** `src/test/setup.ts` loads two app modules after each jsdom test, and the first test pays for the load. With that step off, the first test of `buildWiki` took 2 ms. At the time of the trial, every `.test.mjs` file ran in jsdom unless its first line said `// @vitest-environment node`. Since `431d28c67`, they run in Node by default.
 
 ### Slow for a named reason
 
@@ -172,10 +244,42 @@ The process counts leave out the runner's own worker.
 
 ## What the marks say to do next
 
-The marks for planted tests, agreement and overall use are met. Two things are for the user and the spec to decide:
+- **Planted slow tests and agreement:** met.
+- **Useful flags:** met overall. The failed kinds, component and screen, got [new limits](#what-changed-after-the-trial), replayed on the check group first.
+- **Worth the wait:** the user decides.
+- **Real use:** changes no limit.
 
-1. **Component and screen limits.** Both kinds miss the one-half mark on their own. The spec's answer is to change the limits that fail, and here that is the startup limit. This trial changes no limit.
-2. **Is it worth the wait?** The command costs seconds on a normal file. On a busy machine it often cannot settle a slow file.
+**This trial's view: go on with tickets 08 to 13.** The planted faults show that the command catches a slow test. Real use shows that sessions do not reliably use it first, and ticket 08 addresses that.
+
+Its hook acts only on a shell command that names the file. A file that only a folder run or a gate runs still gets through, and the gate lists it.
+
+## What changed after the trial
+
+The user approved new limits for component and screen on 2026-12-23. The results above keep the limits that the trial used.
+
+| Kind | Limit, later / first test | Startup limit | Load limit for one file |
+|---|---|---|---|
+| component | 200 / 600 → 300 / 700 ms | 2,500 ms → none | none → 500 ms |
+| screen | 800 / 1,300 → 1,000 / 1,600 ms | 3,400 ms → none | none → 500 ms |
+
+**Why.** Most of these flags were total startup, and a test author cannot make the app load faster. A slow top-level wait still has to be caught, so the new limit looks at one file at a time and leaves out its imports.
+
+**Checked on files that the trial did not use.** 59 component and screen files, 29 of them from the check group, ran alone in 13 minutes.
+
+| Limits | Files flagged |
+|---|---|
+| The trial's | 26 of 59 |
+| The new ones | 6 of 59 |
+
+- From reading those 6 files, 5 flags are useful and 1 is ordinary work. The files were not profiled.
+- The slowest load of one file was 219 ms.
+- The rest of the check group was not run, because the limits of its kinds did not change.
+
+**Checked with planted faults.** A 2 s top-level wait is over in a component test (2,014 ms) and in a helper that a screen test imports (2,000 ms). The command names the right file both times.
+
+**On the trial's own files,** the new limits flag 28 files instead of 39, and 20 of those flags are useful (71%). Two useful flags are lost: `useInventoryPanel.actionList` and `saveActions.itemInstances`. Only their total startup was slow.
+
+**Component and screen after the change.** Of their 4 remaining flags on those files, 2 are useful, 50%. That comes from subtracting the logic, script and scan flags from the totals above. It is too few files to judge either kind.
 
 ## Rules, written before pass 1
 
