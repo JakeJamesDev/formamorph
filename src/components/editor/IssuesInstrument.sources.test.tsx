@@ -175,7 +175,7 @@ describe('Issues instrument: a withheld Fix', () => {
     } as unknown as RuleWorld;
     const groups = groupFindings(runRules(scripted).filter((f) => f.ruleId === 'placeholder-unused'));
     renderIssues({}, [], {}, groups);
-    expect(screen.getByText(/^Fix is off because .+ can read any placeholder$/)).toBeInTheDocument();
+    expect(screen.getByText(/^“Fix” is off because .+ can read any placeholder$/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Fix/ })).not.toBeInTheDocument();
   });
 });

@@ -72,7 +72,7 @@ export const PROMPT_COPY = [
 ]
 
 /** Script rewrites, sandbox source and record field paths: every string in them is code. */
-export const CODE_TEXT = ['src/lib/{chipFields,chipWorld}.ts', 'src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
+export const CODE_TEXT = ['src/lib/{chipFields,chipWorld,placeholderScriptUses}.ts', 'src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
 
 /**
  * Sample worlds behind the chip preview and the Tool Try It, and sample turns that editor runs and the reveal

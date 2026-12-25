@@ -3252,7 +3252,7 @@
         "summary_one": "{{count, number}} placeholders are defined but never used",
         "summary_other": "{{count, number}} placeholders are defined but never used",
         "message": "“{{name}}” is defined but never used",
-        "fixOff": "Fix is off because {{scripts}} can read any placeholder",
+        "fixOff": "“Fix” is off because {{scripts}} can read any placeholder",
         "namesAndMore_one": "{{names}} and {{count, number}} more",
         "namesAndMore_other": "{{names}} and {{count, number}} more"
       },

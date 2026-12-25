@@ -212,12 +212,7 @@ export function bindCarriedBlueprints(entity: Entity, world: BlueprintBindWorld)
     };
   });
 
-  const texts: Entity = { ...mapChipTexts('entity', rest, toBound.text, { own: false }), placeholders };
-  if (texts.traits) texts.traits = texts.traits.map((t) => mapChipTexts('trait', t, toBound.text));
-  if (texts.traitGroups) texts.traitGroups = texts.traitGroups.map((g) => mapChipTexts('traitGroup', g, toBound.text));
-  if (texts.stats) texts.stats = texts.stats.map((s) => mapChipTexts('stat', s, toBound.text));
-  if (texts.statGroups) texts.statGroups = texts.statGroups.map((g) => mapChipTexts('statGroup', g, toBound.text));
-  if (texts.statLinks) texts.statLinks = texts.statLinks.map((l) => mapChipTexts('statLink', l, toBound.text));
+  const texts: Entity = { ...mapChipTexts('entity', rest, toBound.text), placeholders };
   return { entity: mapPins('entity', texts, toBound.pins), dropped };
 }
 

@@ -98,7 +98,7 @@ const stranded: Array<[string, (code: string) => Partial<RuleWorld>, string]> = 
         overrides: { gone: { scripts: { value: [script(code)], blueprint: [] } } },
       }],
     }],
-  }), 'Fix is off because “Molly · After the AI” can read any placeholder'],
+  }), '“Fix” is off because “Molly · After the AI” can read any placeholder'],
   ['trait Link', (code) => ({
     entities: [{
       id: 'e', name: 'Molly', traitLinks: [{
@@ -106,7 +106,7 @@ const stranded: Array<[string, (code: string) => Partial<RuleWorld>, string]> = 
         overrides: { gone: { scripts: { value: [script(code)], blueprint: [] } } },
       }],
     }],
-  }), 'Fix is off because “Molly · After the AI” can read any placeholder'],
+  }), '“Fix” is off because “Molly · After the AI” can read any placeholder'],
 ];
 
 describe('a script on a Link whose original is gone', () => {
@@ -134,7 +134,7 @@ describe('World Doctor where a script can read any placeholder', () => {
         }],
       }],
     });
-    expect(unused(world)[0].fixOff).toBe('Fix is off because “Sway” (After the AI) on “Trust” of “Molly” can read any placeholder');
+    expect(unused(world)[0].fixOff).toBe('“Fix” is off because “Sway” (After the AI) on “Trust” of “Molly” can read any placeholder');
   });
 
   const open = 'return placeholders[self.name];';
@@ -145,7 +145,7 @@ describe('World Doctor where a script can read any placeholder', () => {
     const [row] = groupFindings(unused(world));
     expect(row.findings).toHaveLength(1);
     expect(row.fixable).toBe(false);
-    expect(row.fixOff).toBe('Fix is off because “Weather” (After the AI) on the world can read any placeholder');
+    expect(row.fixOff).toBe('“Fix” is off because “Weather” (After the AI) on the world can read any placeholder');
     expect(applyRuleFix(world, 'placeholder-unused')).toBe(world);
   });
 
@@ -155,7 +155,7 @@ describe('World Doctor where a script can read any placeholder', () => {
       tools: [tool(open)],
     });
     expect(unused(world)[0].fixOff).toBe(
-      'Fix is off because “Sway” (After the AI) on “Grit” of “Molly” and “Weigh · Before the AI” can read any placeholder');
+      '“Fix” is off because “Sway” (After the AI) on “Grit” of “Molly” and “Weigh · Before the AI” can read any placeholder');
   });
 
   it('names the first three scripts and counts the rest', () => {

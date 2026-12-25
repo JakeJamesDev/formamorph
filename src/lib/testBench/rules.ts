@@ -623,14 +623,14 @@ const pinEditorWorld = (world: RuleWorld): PinEditorWorld => {
   return editor;
 };
 
-/** Every pin in the world, walked once per world object — four rules read the same list. A fresh Add
- *  Placeholder Pin row names no placeholder yet, so it is an edit in progress rather than a pin to check. */
+/** Every pin in the world, walked once per world object — four rules read the same list. */
 const allPinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
 const allPinRowsOf = (world: RuleWorld): PinRow[] => {
   let rows = allPinRowsByWorld.get(world);
   if (!rows) allPinRowsByWorld.set(world, (rows = allPinRows(pinEditorWorld(world))));
   return rows;
 };
+/** Those rows without a fresh Add Placeholder Pin row: it names no placeholder yet, so there is no pin to check. */
 const pinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
 const pinRowsOf = (world: RuleWorld): PinRow[] => {
   let rows = pinRowsByWorld.get(world);

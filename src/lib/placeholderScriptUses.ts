@@ -15,7 +15,6 @@ export interface ScriptPlaceholderUses {
   open: boolean;
 }
 
-/* eslint-disable i18next/no-literal-string -- syntax node names and script names, code */
 const mapName = 'placeholders';
 
 /** The expressions between `open` and its closing bracket, comments and parentheses aside. */

@@ -3113,7 +3113,7 @@
         "summary_one": "{{count, number}} Platzhalter ist definiert, wird aber nie verwendet",
         "summary_other": "{{count, number}} Platzhalter sind definiert, werden aber nie verwendet",
         "message": "„{{name}}“ ist definiert, wird aber nie verwendet",
-        "fixOff": "Beheben ist aus, weil jeder Platzhalter durch Folgendes lesbar ist: {{scripts}}",
+        "fixOff": "„Beheben“ ist aus, weil jeder Platzhalter durch Folgendes lesbar ist: {{scripts}}",
         "namesAndMore_one": "{{names}} und {{count, number}} mehr",
         "namesAndMore_other": "{{names}} und {{count, number}} mehr"
       },

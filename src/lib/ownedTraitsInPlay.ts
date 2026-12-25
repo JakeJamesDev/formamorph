@@ -6,6 +6,7 @@ import type {
 import { inCast, playsAs, resolveOwners, type Owner, type OwnerWorld } from './owners';
 import { copyLookup, customPersonaEntity, readerFor, type CopyLookup, type CopyReader } from './blueprints';
 import { characterAsPlayer } from './builtinPlaceholders';
+import { readChipTexts } from './chipFields';
 import { entityTexts } from './entityTexts';
 import { bindBlueprintPins, bindStatPins, collectPins, type EntityPinStats, type PinnableStat, type PinSources } from './placeholderPins';
 import { blueprintIds } from './placeholderBlueprints';
@@ -484,8 +485,8 @@ export function ownerPriming(world: OwnerWorld, library: readonly Entity[], shar
     .filter((t) => t.placeholderPins?.length)
     .map((t) => bindBlueprintPins(t, blueprints, reader))));
   const copyTexts = owners.flatMap((owner) => {
-    const own = [...owner.traits, ...owner.groups].flatMap((item) => [item.name, item.playerDescription, item.aiDescription]);
-    const texts = [...own, ...(owner.entity ? entityTexts(owner.entity) : [])].filter((text): text is string => !!text);
+    const own = [...owner.traits.flatMap((t) => readChipTexts('trait', t)), ...owner.groups.flatMap((g) => readChipTexts('traitGroup', g))];
+    const texts = [...own, ...(owner.entity ? entityTexts(owner.entity) : [])];
     return texts.length ? readersOf(owner).map((reader) => ({ texts, copies: copyLookup(blueprints, reader) })) : [];
   });
   return { pinTraits, copyTexts };

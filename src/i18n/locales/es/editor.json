@@ -3227,7 +3227,7 @@
         "summary_many": "{{count, number}} marcadores están definidos pero nunca se usan",
         "summary_other": "{{count, number}} marcadores están definidos pero nunca se usan",
         "message": "“{{name}}” está definido pero nunca se usa",
-        "fixOff": "Corregir está desactivado porque cualquier marcador puede leerse desde: {{scripts}}",
+        "fixOff": "“Corregir” está desactivado porque cualquier marcador puede leerse desde: {{scripts}}",
         "namesAndMore_one": "{{names}} y {{count, number}} más",
         "namesAndMore_many": "{{names}} y {{count, number}} más",
         "namesAndMore_other": "{{names}} y {{count, number}} más"
