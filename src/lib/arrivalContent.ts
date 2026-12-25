@@ -15,7 +15,7 @@ import { isEmbeddedLayered } from '@/lib/portableLayered';
 import { morphCardImage } from '@/lib/morphArtCanvas';
 import { carriedBlueprints } from '@/lib/blueprintTravel';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
-import { chipTexts, stable, type LinkableContent } from '@/lib/linkedContent';
+import { stable, type LinkableContent } from '@/lib/linkedContent';
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import ModelStorageService from '@/services/ModelStorageService';
 import type { Entity, Opening } from '@/types';
@@ -174,11 +174,7 @@ export async function mergeCardIntoHeld(
 function withKeptFieldPlaceholders(merged: Entity, held: Entity, kept: Record<string, unknown>): Entity {
   const have = new Set(carriedPlaceholders(merged).map((p) => p.id));
   const pool = carriedPlaceholders(held);
-  const texts = chipTexts({ ...kept, id: held.id, name: '' });
-  // A copy's reworded values reach placeholders of their own.
-  const reworded = sharedPlaceholdersUsed(texts, [], pool)
-    .flatMap((p) => Object.values(p.valueOverrides ?? {}).flatMap((o) => (o.text ? [o.text.value] : [])));
-  const missing = sharedPlaceholdersUsed([...texts, ...reworded], [], pool).filter((p) => !have.has(p.id));
+  const missing = sharedPlaceholdersUsed({ ...kept, id: held.id, name: '' }, [], pool).filter((p) => !have.has(p.id));
   if (!missing.length) return merged;
   const owned = new Set((held.placeholders ?? []).map((p) => p.id));
   const mine = missing.filter((p) => owned.has(p.id));

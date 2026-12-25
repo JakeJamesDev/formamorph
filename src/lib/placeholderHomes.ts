@@ -1,6 +1,9 @@
 import { randomUUID } from '@/lib/uuid';
 import { ancestors } from './ancestors';
-import { mapChipTexts, mapPins, type ChipRecordKind, type ChipRecords, type PinRecordKind, type PinRecords } from './chipFields';
+import {
+  mapChipTexts, mapPins, placeholderValueTexts, readChipTexts, readPins,
+  type ChipRecordKind, type ChipRecords, type PinRecordKind, type PinRecords,
+} from './chipFields';
 import { buildTree, flattenTree } from './groupTree';
 import {
   absorbPlaceholders, collectUsedPlaceholders, pinRepointer, remapPlaceholderIds, remapValuePins, remintPlaceholderDef,
@@ -195,15 +198,19 @@ export function splitCarriedPlaceholders<T extends { placeholders?: Placeholder[
   } as T;
 }
 
-/** The shared placeholders an off-world export has to carry beside `owned`: everything `texts` and the owned
- *  values reach in `available` that is not the item's own — through their chips, and through the
- *  placeholders their pins hold, which no chip need place. */
-export function sharedPlaceholdersUsed(texts: string[], owned: readonly Placeholder[], available: Placeholder[]): Placeholder[] {
+/** The shared placeholders an off-world `item` has to carry beside `owned`: everything its Chip Fields, its
+ *  Pins and the owned records reach in `available` that is not the item's own. */
+export function sharedPlaceholdersUsed(
+  item: Entity | Dictionary, owned: readonly Placeholder[], available: Placeholder[],
+): Placeholder[] {
   const ownedIds = new Set(owned.map((p) => p.id));
+  const book = 'entries' in item;
+  const texts = book ? item.entries.flatMap((entry) => readChipTexts('entry', entry)) : readChipTexts('entity', item);
+  const pins = [...(book ? [] : readPins('entity', item)), ...owned.flatMap((p) => readPins('placeholder', p))];
   const reached = collectUsedPlaceholders(
-    [...texts, ...owned.flatMap((p) => (p.values ?? []).map((v) => v.text))],
+    [...texts, ...owned.flatMap(placeholderValueTexts), ...pins.map((pin) => pin.value)],
     available,
-    owned.flatMap((p) => (p.values ?? []).flatMap((v) => (v.pins ?? []).map((pin) => pin.placeholderId))),
+    pins.map((pin) => pin.placeholderId),
   );
   return reached.filter((p) => !ownedIds.has(p.id));
 }

@@ -10,7 +10,6 @@ import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
 import { emptyImportReport, type ImportReport } from './importReport';
 import type { WorldAssociation } from './compatibleWorlds';
 import type { ComponentFileLinks, ComponentFileSource } from './componentFileLinks';
-import { chipTexts } from './linkedContent';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from './placeholderHomes';
 import { portablePlaceholders } from './placeholderGroups';
 
@@ -55,7 +54,7 @@ export function buildDictionaryFile(
 ): DictionaryFile {
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(book.placeholders ?? []);
-  const shared = portablePlaceholders(sharedPlaceholdersUsed(chipTexts(book), owned, available));
+  const shared = portablePlaceholders(sharedPlaceholdersUsed(book, owned, available));
   const body = {
     name: book.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),

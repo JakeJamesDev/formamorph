@@ -13,7 +13,7 @@ import { defaultAction, needsReview, type UpdateAction } from '@/lib/componentUp
 import { i18n } from '@/i18n/instance';
 import { contentLinkState, type ContentLinkState } from '@/lib/contentLink';
 import { getDownloadState } from '@/lib/downloadState';
-import { chipTexts, unlink, type LinkableContent } from '@/lib/linkedContent';
+import { unlink, type LinkableContent } from '@/lib/linkedContent';
 import { allPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
 import { componentKind, type DependencyRow, type InstalledSource } from '@/lib/worldDependencies';
 import type { LibraryKind } from '@/lib/librarySources';
@@ -244,7 +244,7 @@ export function protectedCopies(
  * The author's new world with every protected copy standing in for the version it publishes.
  *
  * The player's copy goes in whole — its own id, its own placeholders, its own content — because what the
- * review promised is that it survives unchanged. A shared placeholder its chips reach that the new world
+ * review promised is that it survives unchanged. A shared placeholder its chips or pins reach that the new world
  * lacks is carried across under the same id, so those chips still resolve. A copy the author removed from
  * the world outright is put back rather than dropped: the row said the content is kept.
  *
@@ -274,7 +274,7 @@ export function keepInstalledCopies<T extends WorldContentSlices>(
     const revised = reviseCopy(prior.item, chosen);
     const kept = 'entries' in revised ? revised : settleInWorld(revised, groups, locations);
 
-    for (const placeholder of sharedPlaceholdersUsed(chipTexts(kept), kept.placeholders ?? [], pool)) {
+    for (const placeholder of sharedPlaceholdersUsed(kept, kept.placeholders ?? [], pool)) {
       if (sharedIds.has(placeholder.id)) continue;
       sharedIds.add(placeholder.id);
       shared.push(placeholder);

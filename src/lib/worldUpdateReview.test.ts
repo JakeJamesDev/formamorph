@@ -182,6 +182,23 @@ describe('keepInstalledCopies', () => {
     });
   });
 
+  it('carries across the placeholders a kept copy’s own traits and Pins use', () => {
+    const pinned: Entity = {
+      ...mine,
+      traits: [{
+        id: 't', name: '{{ph:ph-trait:world:x1}}', modifiers: [],
+        placeholderPins: [{ placeholderId: 'ph-pinned', value: '{{ph:ph-text:world:x2}}' }],
+      }],
+    };
+    const held = ['ph-trait', 'ph-pinned', 'ph-text', 'ph-unused'].map((id) => placeholder(id, id));
+
+    const next = keepInstalledCopies(
+      worldWith({ entities: [theirs] }), { entities: [pinned], placeholders: held }, protect('unlink'),
+    );
+
+    expect(next.placeholders?.map((p) => p.id)).toEqual(['ph-trait', 'ph-pinned', 'ph-text']);
+  });
+
   it('leaves an unprotected copy exactly as the author published it', () => {
     const next = keepInstalledCopies(worldWith({ entities: [theirs] }), { entities: [mine] }, []);
 

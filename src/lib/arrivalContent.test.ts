@@ -219,6 +219,41 @@ describe('mergeCardIntoHeld', () => {
   });
 });
 
+describe('mergeCardIntoHeld and a kept field’s Pins', () => {
+  it('keeps the placeholders a kept field reaches through a value’s Pin and that Pin’s text', async () => {
+    const ph = (id: string, values: { text: string; pins?: { placeholderId: string; value: string }[] }[]) =>
+      ({ id, name: id, values: values.map((v, i) => ({ id: `${id}-${i}`, ...v })) });
+    const held: Entity = {
+      ...base, strangerName: '{{ph:p1:world:x1}}',
+      sharedPlaceholders: [
+        ph('p1', [{ text: 'masked', pins: [{ placeholderId: 'p2', value: '{{ph:p3:world:x3}}' }] }]),
+        ph('p2', [{ text: 'calm' }]), ph('p3', [{ text: 'tide' }]), ph('p4', [{ text: 'unused' }]),
+      ],
+    };
+    const { entity, openingIds } = await exportThenImport(held);
+
+    const merged = await mergeCardIntoHeld(entity, held, { links, openingIds });
+
+    expect(merged.sharedPlaceholders?.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('keeps what a kept Copy’s reworded value names when the card no longer has the Copy', async () => {
+    const reworded = {
+      id: 'p1', name: 'garb', blueprintId: 'bp', values: [],
+      valueOverrides: { v: { text: { value: '{{ph:p2:world:x2}}', blueprint: 'robe' } } },
+    };
+    const held: Entity = {
+      ...base, strangerName: '{{ph:p1:world:x1}}', placeholders: [reworded],
+      sharedPlaceholders: [{ id: 'p2', name: 'cloth', values: [{ id: 'v2', text: 'wool' }] }],
+    };
+    const { entity, openingIds } = await exportThenImport(base);
+
+    const merged = await mergeCardIntoHeld(entity, held, { links, openingIds });
+
+    expect(merged.sharedPlaceholders?.map((p) => p.id)).toEqual(['p2']);
+  });
+});
+
 describe('the fields a card cannot carry', () => {
   it('together with the card cover every entity field', () => {
     // `Required` fails typecheck for a new field; this test then fails until the card or the list covers it.

@@ -3,7 +3,6 @@ import { comparableOwnedStats } from '@/lib/portableStats';
 import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableRequirement, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
 import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
 import { followedLibraryId } from '@/lib/publishLinks';
-import { entityTexts } from '@/lib/entityTexts';
 import { withEntityRules } from '@/lib/entityRules';
 import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
@@ -152,20 +151,6 @@ export function withoutWorldFields<T extends LinkableContent>(item: T): Partial<
   const shed: Record<string, unknown> = { ...item };
   for (const field of WORLD_OWNED_FIELDS) delete shed[field];
   return shed as Partial<T>;
-}
-
-/**
- * Every authored string on one item that can hold a chip.
- *
- * The one list, so a placeholder sweep and an export cannot disagree about which fields a copy's chips
- * live in. Media, ids and the world-owned fields carry no text.
- */
-export function chipTexts(item: LinkableContent): string[] {
-  if ('entries' in item) {
-    return item.entries
-      .flatMap((entry) => [entry.name ?? '', ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value ?? '']);
-  }
-  return entityTexts(item).filter((text): text is string => !!text);
 }
 
 /** How a comparison reads Conditions: `world` is the copy's, and `named` names both sides from it first. */

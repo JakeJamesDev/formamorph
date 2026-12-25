@@ -18,7 +18,6 @@ import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryEntity } from './version
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
 import type { WorldAssociation } from './compatibleWorlds';
 import { readComponentFileLinks, type ComponentFileLinks, type ComponentFileSource } from './componentFileLinks';
-import { chipTexts } from './linkedContent';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from './placeholderHomes';
 import { portablePlaceholders } from './placeholderGroups';
 import type { Dictionary, MediaList, OnMap } from '@/types';
@@ -133,9 +132,8 @@ export function buildEntityCardData(
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(entity.placeholders ?? []);
   const blueprints = portablePlaceholders(carriedBlueprints(entity, available));
-  // The blueprints' values, and the copies' reworded ones, reach shared placeholders too.
-  const reworded = owned.flatMap((p) => Object.values(p.valueOverrides ?? {}).flatMap((o) => (o.text ? [o.text.value] : [])));
-  const shared = portablePlaceholders(sharedPlaceholdersUsed([...chipTexts(entity), ...reworded], [...owned, ...blueprints], available));
+  // The blueprints' values reach shared placeholders too.
+  const shared = portablePlaceholders(sharedPlaceholdersUsed(entity, [...owned, ...blueprints], available));
   const [primary, ...extras] = portableImages(entity, world, media);
   const enabledWhen = portableEnabledGate(entity, world);
   const gatedStats = portableStatGates(entity, world);

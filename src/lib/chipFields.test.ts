@@ -7,6 +7,8 @@ import { readChipTexts, readPins, takesChips } from './chipFields';
 import { dropEntityBlueprintChips } from './blueprintChips';
 import { duplicateEntityNode } from './entityGroupTree';
 import { duplicateItem } from './items';
+import { buildEntityCardData, parseEntityCardData } from './entityFile';
+import { buildDictionaryFile, parseDictionaryFile } from './dictionaryFile';
 import {
   adoptBookPlaceholders, adoptEntityPlaceholders, allPlaceholders, repointLinked, repointRecord,
 } from './placeholderHomes';
@@ -143,10 +145,11 @@ describe('the field table', () => {
   });
 });
 
+/** Every Placeholder the JSON names, in a chip or a Pin. It reads the text, not the field table. */
+const named = (value: unknown) =>
+  [...JSON.stringify(value).matchAll(/\{\{ph:([^:}]+):|"placeholderId":"([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+
 describe('a copy or an import over every Chip Field and Pin', () => {
-  /** Every Placeholder the JSON names, in a chip or a Pin. It reads the text, not the field table. */
-  const named = (value: unknown) =>
-    [...JSON.stringify(value).matchAll(/\{\{ph:([^:}]+):|"placeholderId":"([^"]+)"/g)].map((m) => m[1] ?? m[2]);
   const { world } = chipFieldWorld();
   const [entity] = world.entities!;
   const [book] = world.dictionaries!;
@@ -228,5 +231,71 @@ describe('a copy or an import over every Chip Field and Pin', () => {
     const { entity: kept, dropped } = dropEntityBlueprintChips(entity, gone);
     expect(dropped).toBe(2);
     expect(named(kept).filter((id) => gone.has(id))).toEqual(['ph own trait.name', 'ph own stat.name']);
+  });
+});
+
+describe('an export over every Chip Field and Pin', () => {
+  const { world, texts, values, pinTexts, pinTargets, snapshots } = chipFieldWorld();
+  const [entity] = world.entities!;
+  const [book] = world.dictionaries!;
+  const available = [...world.placeholders!, ...entity.placeholders!];
+  const card = buildEntityCardData(entity, available);
+  const file = buildDictionaryFile(book, available);
+  const carried = new Set(card.sharedPlaceholders!.map((p) => p.id));
+  const booked = new Set(file.sharedPlaceholders!.map((p) => p.id));
+
+  const inCard = [
+    ...texts.filter(({ field }) => /^(entity\.|own |stat link\.)/.test(field)),
+    ...values.filter(({ field }) => field === 'copy.reworded'),
+    ...[...pinTargets, ...pinTexts].filter(({ field }) => /^(own |trait link |stat link band )/.test(field)),
+  ];
+  const inBook = texts.filter(({ field }) => /^(entry\.|regex entry\.)/.test(field));
+
+  it.each(inCard)('a character card carries $field', ({ id }) => {
+    expect(carried).toContain(id);
+  });
+
+  it.each(inBook)('a dictionary file carries $field', ({ id }) => {
+    expect(booked).toContain(id);
+  });
+
+  it.each(snapshots)('a card leaves behind $field, which only an Override snapshot names', ({ id }) => {
+    expect(carried).not.toContain(id);
+  });
+
+  it('leaves behind a placeholder nothing in the record uses', () => {
+    expect(carried).not.toContain('ph location.name');
+    expect(booked).not.toContain('ph location.name');
+  });
+
+  /** The named ids that no list holds, apart from snapshot-only ones and the Blueprint, which ticket 08's travel carries. */
+  const missing = (value: unknown, lists: Placeholder[]) => {
+    const held = new Set([...lists.map((p) => p.id), ...snapshots.map((s) => s.id), 'bp']);
+    return named(value).filter((id) => !held.has(id));
+  };
+
+  it('imports a card into an empty world with no chip or Pin at a missing placeholder', () => {
+    const read = parseEntityCardData(JSON.parse(JSON.stringify(card)));
+    const { entity: added, toAdd } = adoptEntityPlaceholders(read, []);
+    expect(named(added).length).toBeGreaterThanOrEqual(inCard.length);
+    expect(missing([added, toAdd], [...added.placeholders!, ...toAdd])).toEqual([]);
+  });
+
+  // The snapshot side of an Override holds Pins too, and every Pin travels (D12).
+  it.each(['trait link', 'stat link'] as const)('a card carries a Pin on a %s snapshot', (kind) => {
+    const pins = [{ placeholderId: 'ph location.name', value: 'x' }];
+    const snapshot = kind === 'trait link'
+      ? { traitLinks: [{ ...entity.traitLinks![0], overrides: { oath: { placeholderPins: { value: [], blueprint: pins } } } }] }
+      : { statLinks: [{ ...entity.statLinks![0], overrides: { original: { descriptors: {
+        value: [], blueprint: [{ id: 'b', threshold: 50, description: '', placeholderPins: pins }],
+      } } } }] };
+    const sent = buildEntityCardData({ ...entity, ...snapshot }, available).sharedPlaceholders!;
+    expect(sent.map((p) => p.id)).toContain('ph location.name');
+  });
+
+  it('imports a dictionary into an empty world with no chip at a missing placeholder', () => {
+    const { book: added, toAdd } = adoptBookPlaceholders(parseDictionaryFile(JSON.parse(JSON.stringify(file))), []);
+    expect(named(added).length).toBeGreaterThanOrEqual(inBook.length);
+    expect(missing([added, toAdd], toAdd)).toEqual([]);
   });
 });

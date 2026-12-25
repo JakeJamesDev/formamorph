@@ -1,4 +1,4 @@
-import { mapPins } from './chipFields';
+import { mapPins, readChipTexts } from './chipFields';
 import { randomUUID } from "@/lib/uuid";
 import { i18n } from '@/i18n/instance';
 import type { Placeholder, PlaceholderPin, PlaceholderRolls, PlaceholderValue } from '@/types';
@@ -339,7 +339,7 @@ export function directChipTargets(texts: readonly string[]): Set<string> {
 export function reachablePlaceholderIds(
   ids: Iterable<string>,
   placeholders: readonly Placeholder[],
-  { throughPins = false }: { throughPins?: boolean } = {},
+  { forExport = false }: { forExport?: boolean } = {},
 ): Set<string> {
   const byId = new Map(placeholders.map((p) => [p.id, p]));
   const used = new Set<string>();
@@ -350,8 +350,10 @@ export function reachablePlaceholderIds(
     used.add(id);
     for (const value of byId.get(id)?.values ?? []) {
       queue.push(...chipIdsIn(value.text));
-      if (throughPins) for (const pin of value.pins ?? []) queue.push(pin.placeholderId);
+      if (forExport) for (const pin of value.pins ?? []) queue.push(pin.placeholderId, ...chipIdsIn(pin.value));
     }
+    const found = byId.get(id);
+    if (forExport && found) queue.push(...readChipTexts('copy', found).flatMap(chipIdsIn));
   }
   return used;
 }
@@ -366,7 +368,7 @@ export function collectUsedPlaceholders(
   texts: string[], available: Placeholder[], also: Iterable<string> = [],
 ): Placeholder[] {
   const used = reachablePlaceholderIds(
-    [...texts.flatMap((text) => chipIdsIn(text)), ...also], available, { throughPins: true },
+    [...texts.flatMap((text) => chipIdsIn(text)), ...also], available, { forExport: true },
   );
   return available.filter((p) => used.has(p.id));
 }
