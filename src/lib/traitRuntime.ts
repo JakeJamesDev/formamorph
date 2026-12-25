@@ -80,6 +80,7 @@ export type TraitWorld = {
   optionValues?: GateInput['optionValues'];
   /** The stats whose Enabled gate failed at the last commit, per holder. Absent ⇒ every gate holds. */
   statGatesOff?: StatGatesOff;
+  knownNames?: GateInput['knownNames'];
 } & (
   | { entities?: readonly GateEntity[]; global?: undefined; owners?: undefined }
   /** Global scope's tree and every present entity owner as the gate module reads them (see lib/owners).
@@ -947,6 +948,7 @@ export const traitGateInput = (state: GateStatState, world: TraitWorld): GateInp
   ...(world.optionValues ? { optionValues: world.optionValues } : {}),
   ...grantInput(state.ownedTraits),
   entities: world.entities ?? [],
+  ...(world.knownNames ? { knownNames: world.knownNames } : {}),
   persona: world.persona ?? { source: 'none' },
   originals: { traits: world.traits, groups: world.groups },
   reader: 'player',

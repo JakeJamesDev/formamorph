@@ -12,7 +12,7 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { ITEM_ICON_NONE } from '@/lib/itemIcons';
 import { INITIAL_SOURCE_TURN_ID } from '@/lib/runtimeCharacters';
 import { renderInGame, statFixture, type Gameplay, type PanelHarnessOptions, type TurnFixture } from '@/test/gamePanels';
-import type { Entity, ItemInstance, Stat, Trait, TraitRequirement, World } from '@/types';
+import type { Entity, ItemInstance, Skill, Stat, Trait, TraitRequirement, World } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -92,6 +92,8 @@ const gatedGrit = { ...grit, enabledWhen: WHEN_RAIN } as Stat;
 const boGrit: TraitRequirement = { kind: 'stat', id: 'grit', operator: '>', value: 50, owner: entityOwner('bo'), ...raw };
 const boOath: TraitRequirement = { kind: 'trait', id: 'oath', name: 'Oath', owner: entityOwner('bo') };
 const libraryBo = bo({ locations: [] });
+/** Bo under a name that holds a placeholder, which reads "Captain Bo". */
+const captainBo = bo({ name: '{{ph:rank:world:p1}} Bo', placeholders: [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }] });
 /** Bo with no gate of their own, so only the stat's gate moves. */
 const boUngated = bo({ stats: [gatedGrit], enabledWhen: undefined });
 
@@ -327,7 +329,39 @@ const STAT_ROWS: Reader = {
   },
 };
 
-READERS.push(TRAITS_TAB, STAT_ROWS);
+/** The Custom Persona entity, which holds the player's Skills. */
+const PLAYER: Entity = { id: 'you', name: 'You', customPersona: true, skills: ['probe'] };
+const skill = (id: string, name: string, requires?: TraitRequirement): Skill => ({
+  id, name, description: '', target: 'self', rows: [], ...(requires && { requires: [{ all: [requires] }] }),
+});
+
+/** `options` on the Skills tab, with `skills` in the world and the player holding `probe`. */
+function onSkills(options: PanelHarnessOptions, skills: Skill[]): PanelHarnessOptions {
+  const seed = options.seed!;
+  return {
+    ...options,
+    world: { ...options.world, skills, entities: [...(options.world!.entities as Entity[]), PLAYER] },
+    seed: (g) => { seed(g); g.setActiveTab('skills'); },
+  };
+}
+
+/** The listed rows' text in the Skills region `name`, without the Use button's. */
+const skillLines = (name: string) => within(screen.getByRole('region', { name })).queryAllByRole('listitem')
+  .map((item) => item.textContent!.replace(/Use$/, ''));
+
+const SKILLS_LIST: Reader = {
+  name: 'the Skills list', pictures: PORTRAIT,
+  answer: () => {
+    const [line] = skillLines('Your Skills');
+    if (!line) return 'none';
+    return line === 'Probe' ? 'ruled' : 'plain';
+  },
+  show: (options, row) => {
+    rightPanel(onSkills(options, [{ ...skill('probe', 'Probe'), requires: [{ all: row.rule }] }]));
+  },
+};
+
+READERS.push(TRAITS_TAB, STAT_ROWS, SKILLS_LIST);
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
@@ -438,7 +472,7 @@ describe('the Traits tab on a past page', () => {
   it.each([
     {
       name: 'a character off today, by a name that holds a placeholder', turn: { weather: 'rain' as const, oath: true }, latest: { oath: true },
-      cast: [bo({ name: '{{ph:rank:world:p1}} Bo', placeholders: [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }] })],
+      cast: [captainBo],
       line: 'Unlocked by: Captain Bo has Oath.',
     },
     {
@@ -449,5 +483,70 @@ describe('the Traits tab on a past page', () => {
     const row: Case = { name: '', rule: [boOath], shows: [true, false], cast, past: turn, latest };
     TRAITS_TAB.show(stageOf(row, 1), row);
     expect(lockLine()).toBe(line);
+  });
+});
+
+describe('the Skills list on a past page', () => {
+  const boOathGrant: Trait = { ...oath, modifiers: [{ id: 'g1', kind: 'skill', skillId: 'granted' }] };
+  /** Page 1, on the Skills tab, with Bo listed beside Ash. */
+  const show = (row: Case, skills: Skill[], ashSkills: string[], picked: 'bo' | 'ash' = 'bo') => {
+    const listed = withInScene(stageOf(row, 1), 'bo', 'Bo');
+    const seed = listed.seed!;
+    const options = { ...listed, seed: (g: Gameplay) => { seed(g); g.setSelectedEntityId(picked); } };
+    const entities = (options.world!.entities as Entity[]).map((entity) => (entity.id === 'ash' ? { ...entity, skills: ashSkills } : entity));
+    rightPanel(onSkills({ ...options, world: { ...options.world, entities } }, skills));
+  };
+
+  it('lets a character who was off then read their own trait, and no one else read it (D8)', () => {
+    const row: Case = {
+      name: '', rule: [], shows: [true, true], cast: [bo({ traits: [boOathGrant], skills: ['own'] })],
+      past: { oath: true }, latest: { weather: 'rain', oath: true },
+    };
+    const skills = [skill('probe', 'Probe', boOath), skill('own', 'Own', boOath), skill('theirs', 'Theirs', boOath), skill('granted', 'Granted')];
+    show(row, skills, ['theirs']);
+    expect(skillLines('Your Skills')).toEqual(['ProbeRequires: Bo has Oath.']);
+    // The trait grant of one who was off then still lists.
+    expect(skillLines('Bo Skills')).toEqual(['Own', 'Granted']);
+    cleanup();
+    show(row, skills, ['theirs'], 'ash');
+    expect(skillLines('Ash Skills')).toEqual(['TheirsRequires: Bo has Oath.']);
+  });
+
+  const unnamedOnBoth = 'a missing entity has Oath.';
+
+  it.each([
+    { name: 'off then and on today', latest: { weather: 'rain' as const, oath: true }, said: 'Captain Bo has Oath.' },
+    { name: 'off on both', latest: { oath: true }, said: unnamedOnBoth },
+  ])('names one $name on a Skill and a trait lock line only as far as today does', ({ latest, said }) => {
+    const row: Case = { name: '', rule: [boOath], shows: [false, false], cast: [captainBo], past: { oath: true }, latest };
+    rightPanel(onSkills(stageOf(row, 1), [skill('probe', 'Probe', boOath)]));
+    expect(skillLines('Your Skills')).toEqual([`ProbeRequires: ${said}`]);
+    cleanup();
+    TRAITS_TAB.show(stageOf(row, 1), row);
+    expect(lockLine()).toBe(`Requires: ${said}`);
+  });
+
+  it('names a character off today by a name that holds a placeholder', () => {
+    const row: Case = { name: '', rule: [], shows: [true, false], cast: [captainBo], past: { weather: 'rain' }, latest: { oath: true } };
+    rightPanel(onSkills(stageOf(row, 1), [skill('probe', 'Probe', boOath)]));
+    expect(skillLines('Your Skills')).toEqual(['ProbeRequires: Captain Bo has Oath.']);
+  });
+
+  it('names a persona who was off then on a playing-as lock line', () => {
+    const asBo: TraitRequirement = { kind: 'playingAs', id: 'bo' };
+    const row: Case = { name: '', rule: [asBo], shows: [false, false], cast: [{ ...captainBo, persona: true }], past: {}, latest: { weather: 'rain' } };
+    TRAITS_TAB.show(stageOf(row, 1), row);
+    expect(lockLine()).toContain('Captain Bo');
+  });
+
+  it('lets a character with no traits, off then, read themselves by name (D8)', () => {
+    const boKey: TraitRequirement = { kind: 'item', id: 'key', status: 'owned', owner: entityOwner('bo') };
+    const held = instance('bo-key', 'key', entityOwner('bo'));
+    const row: Case = {
+      name: '', rule: [], shows: [true, true], cast: [bo({ traits: [], skills: ['own'] })],
+      past: { items: [held] }, latest: { weather: 'rain' },
+    };
+    show(row, [skill('own', 'Own', boKey), skill('theirs', 'Theirs', boKey)], ['theirs']);
+    expect(skillLines('Bo Skills')).toEqual(['Own']);
   });
 });

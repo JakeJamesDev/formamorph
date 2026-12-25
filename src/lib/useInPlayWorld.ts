@@ -3,15 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { GameActionsContext } from '@/contexts/GameActionsContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
-import { offStatsOf, sameVerdicts, statGateHolders, type GateVerdicts } from '@/lib/inPlayGates';
+import { offStatsOf, sameVerdicts, type GateVerdicts } from '@/lib/inPlayGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
 import { gateLibraryOf, gateOthersOf, gateReachIn, inPlaySourceOf, statHoldersOf } from '@/lib/playReads';
 import { playGateInput, type GateMoment } from '@/lib/statGates';
-import { daypartAt } from '@/lib/gameClock';
 import { usePlayOpening } from '@/lib/usePlayOpening';
 import type { GateInput } from '@/lib/traitGates';
-import { useCalendar, usePlayPage, useViewed } from '@/contexts/usePlayView';
 import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /** The verdicts and the gate input they came from: the same pair while the ids the verdicts switch off and lock
@@ -20,36 +18,6 @@ function useSameVerdicts(next: { verdicts: GateVerdicts; gate: GateInput | undef
   const last = useRef(next);
   if (last.current.verdicts !== next.verdicts && !sameVerdicts(last.current.verdicts, next.verdicts)) last.current = next;
   return last.current;
-}
-
-/** The stat gates of the turn on screen: `live` on the latest page; on a past page, read against that turn's own
- *  traits, stats, items, clock and Option values, as play read them then. */
-export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
-  const { traits, traitGroups, playEntities, items, options, playStats } = useGameData();
-  const { isViewingPast } = usePlayPage();
-  const viewTraits = useViewed('globalTraits');
-  const viewDisabledTraitIds = useViewed('disabledTraitIds');
-  const viewOwnedTraits = useViewed('ownedTraits');
-  const viewStats = useViewed('globalStats');
-  const viewEntityStats = useViewed('entityStats');
-  const viewWorldOptionValues = useViewed('worldOptionValues');
-  const viewItemInstances = useViewed('itemInstances');
-  const viewGameTime = useViewed('gameTime');
-  const viewWeather = useViewed('weather');
-  const calendar = useCalendar();
-  const personaRef = usePlaythroughSlice('personaRef');
-  const opening = usePlayOpening();
-  const holders = useMemo(() => statGateHolders(playStats, playEntities), [playStats, playEntities]);
-  return useMemo(() => {
-    if (!isViewingPast || !holders.length) return live;
-    return offStatsOf(holders, playGateInput({
-      traits: viewTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, stats: viewStats, entityStats: viewEntityStats,
-      daypart: daypartAt(viewGameTime, calendar), weather: viewWeather, itemInstances: viewItemInstances, optionValues: viewWorldOptionValues,
-    }, { traits, traitGroups, entities: playEntities, items, options, persona: personaRef, opening }));
-  }, [
-    live, isViewingPast, holders, traits, traitGroups, playEntities, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats,
-    personaRef, viewGameTime, calendar, viewWeather, opening, items, viewItemInstances, options, viewWorldOptionValues,
-  ]);
 }
 
 /** The entities in play beyond the world's own, and every holder with a gated stat. */

@@ -1,70 +1,60 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useGameActions } from '@/contexts/GameActionsContext';
-import { useCalendar, usePlayPage, useViewAppliedTraitValues, useViewed, useViewModifiers } from '@/contexts/usePlayView';
+import { usePlayPage, useViewed, useViewModifiers } from '@/contexts/usePlayView';
 import { useGameView } from '@/contexts/useGameViewSlice';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { isWaiting, waitingSkillIds } from '@/lib/actionList';
-import { daypartAt } from '@/lib/gameClock';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { worldEntitiesOf } from '@/lib/persona';
 import { skillPlayOf } from '@/lib/skillPlay';
 import { skillRows, worldStatIn, type SkillRowView } from '@/lib/skillRows';
 import { entityOwner, heldSkills, YOU, type SkillPlay } from '@/lib/skillUse';
-import { refreshChosenTraits } from '@/lib/traitEffects';
-import { traitForceScope, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { useViewedStatGatesOff } from '@/lib/useInPlayWorld';
+import { traitForceScope } from '@/lib/traitRuntime';
+import { useViewedGates } from '@/lib/useViewedGates';
+import { listedReadsOf } from '@/lib/viewedGates';
 import { usePresence } from '@/lib/usePresence';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
-import { usePlayOpening } from '@/lib/usePlayOpening';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import type { SlotOwner } from '@/lib/bodies';
+import type { GateInput } from '@/lib/traitGates';
 import type { SkillUseControls } from './skills/SkillsTab';
 
-/** The shown turn's game as a Skill Use reads it. `present` is who is at the shown turn's location. */
-function useViewedSkillPlay(present: readonly string[]): SkillPlay {
+/** The shown turn's game as a Skill Use reads it, and the gates each holder's own Conditions read. `present` is who
+ *  is at the shown turn's location. */
+function useViewedSkillPlay(present: readonly string[]): { play: SkillPlay; gatesOf: (entityId: string) => GateInput } {
   const data = useGameDataOptional();
   const personaRef = usePlaythroughSlice('personaRef');
-  const { traits, traitGroups, entities: cast, persona, traitEntities, traitLibrary, viewStats, inPlay } = useResolvedWorld();
-  const chosen = useViewed('globalTraits');
-  const disabledTraitIds = useViewed('disabledTraitIds');
+  const { traits, traitGroups, entities: cast, persona, traitEntities, traitLibrary, playNames } = useResolvedWorld();
+  const viewed = useViewedGates(playNames);
   const ownedTraits = useViewed('ownedTraits');
-  const appliedValues = useViewAppliedTraitValues();
   const entityStats = useViewed('entityStats');
   const cooldowns = useViewed('skillCooldowns');
   const now = useViewed('gameTime');
-  const weather = useViewed('weather');
-  const optionValues = useViewed('worldOptionValues');
   const itemInstances = useViewed('itemInstances');
   const modifiers = useViewModifiers();
-  const calendar = useCalendar();
-  const opening = usePlayOpening();
-  const statGatesOff = useViewedStatGatesOff(inPlay.offStats);
   return useMemo(() => {
     const ref = personaRef ?? { source: 'none' as const };
     const worldCast = worldEntitiesOf(cast, persona);
     // Whoever can hold a Skill: the cast first, then the library's and the unplayed Custom Persona's.
     const holders = [...worldCast, ...(persona ? [persona.entity] : []), ...traitLibrary, ...(data?.entities ?? [])];
     const entities = holders.filter((entity, i) => holders.findIndex((one) => one.id === entity.id) === i);
-    const traitState: TraitRuntimeState = {
-      traits: refreshChosenTraits(chosen, traits), disabledTraitIds, ownedTraits, appliedValues, stats: viewStats, entityStats,
-    };
-    const gateWorld: TraitWorld = {
-      traits, groups: traitGroups, entities: worldCast, persona: ref, daypart: daypartAt(now, calendar), weather, opening,
-      ...(data?.items ? { items: data.items } : {}), itemInstances, options: data?.options, optionValues, statGatesOff,
-      ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary, ownedTraits),
-    };
-    return skillPlayOf({
-      skills: data?.skills ?? [], persona: ref, entities, present, entityStats, cooldowns, now, traits: traitState, gateWorld,
+    const listed = listedReadsOf(viewed, {
+      owners: inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary, ownedTraits).owners,
+      entities: worldCast,
+    });
+    const play = skillPlayOf({
+      skills: data?.skills ?? [], persona: ref, entities, present, entityStats, cooldowns, now,
+      traits: viewed.traitState, gateWorld: listed.gateWorld,
       grants: {
-        traits: traitForceScope(traitState, gateWorld), instances: itemInstances ?? [], ledger: modifiers,
+        traits: traitForceScope(viewed.traitState, listed.listedWorld), instances: itemInstances ?? [], ledger: modifiers,
         items: data?.items ?? [], effects: data?.effects ?? [],
       },
     });
+    return { play, gatesOf: listed.inputOf };
   }, [
-    data?.skills, data?.items, data?.effects, modifiers, data?.options, data?.entities, personaRef, cast, persona, present, entityStats, cooldowns, now, chosen, traits,
-    disabledTraitIds, ownedTraits, appliedValues, viewStats, traitGroups, calendar, weather, opening, itemInstances, optionValues,
-    statGatesOff, traitEntities, traitLibrary,
+    viewed, data?.skills, data?.items, data?.effects, data?.entities, modifiers, personaRef, cast, persona, present, entityStats,
+    cooldowns, now, traits, traitGroups, traitEntities, traitLibrary, ownedTraits, itemInstances,
   ]);
 }
 
@@ -74,7 +64,7 @@ export function useSkillRows() {
   const { currentPage, isViewingPast } = usePlayPage();
   const { lookAround } = usePresence(isViewingPast ? currentPage : undefined);
   const present = useStableIds(lookAround.map((row) => row.entity.id));
-  const play = useViewedSkillPlay(present);
+  const { play, gatesOf } = useViewedSkillPlay(present);
   const resolve = usePlaceholderResolver();
   const actionList = usePlaythroughSlice('actionList');
   // A past page shows its own turn, where nothing waits.
@@ -86,8 +76,9 @@ export function useSkillRows() {
   const rowsOf = useCallback((entityId: string | null, text: (raw: string) => string = resolve): SkillRowView[] => {
     const user: SlotOwner = entityId === null ? { kind: 'you' } : { kind: 'entity', id: entityId };
     const stranger = lookAround.some((row) => row.entity.id === entityId && !row.met);
-    return skillRows(user, play, { text, worldStat, stranger, ...(entityId === null && { waiting }) });
-  }, [play, resolve, worldStat, lookAround, waiting]);
+    const read = entityId === null ? play : { ...play, gates: gatesOf(entityId) };
+    return skillRows(user, read, { text, worldStat, stranger, ...(entityId === null && { waiting }) });
+  }, [play, gatesOf, resolve, worldStat, lookAround, waiting]);
 
   const holdsSkills = useCallback((entityId: string) => heldSkills({ kind: 'entity', id: entityId }, play).length > 0, [play]);
 

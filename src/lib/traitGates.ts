@@ -133,6 +133,8 @@ export interface GateInput {
    *  offers none and no listed key reads as missing. */
   openings?: readonly OpeningPickGroup[];
   entities: readonly GateEntity[];
+  /** Entity id → name, for entities this input does not hold. A lock line can name them; no Condition reads them. */
+  knownNames?: ReadonlyMap<string, string>;
   persona: PersonaRef;
   /** Every world trait and group a requirement can name, whether or not a present owner holds it. Absent,
    *  only the owners' items resolve. */
@@ -382,7 +384,7 @@ function index(input: GateInput) {
   const unlinkedStat = (id: string): boolean => !!input.blueprintStats?.[id] && !(stats && scopedEntries(stats).some(([, set]) => id in set));
   const options = new Map(valuedOptions(input.worldOptions).map((option) => [option.id, option]));
   return {
-    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, played, reader: input.reader, globalTree: globalScopeTree(input.global),
+    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, knownNames: input.knownNames, played, reader: input.reader, globalTree: globalScopeTree(input.global),
     daypart: input.daypart ?? OPENING_DAYPART, weather: input.weather ?? 'clear', options, optionValues: input.optionValues,
     opening: input.opening ?? null, openingLabels: input.openings && openingLabelMap(input.openings),
   };
@@ -692,7 +694,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     // The player's view says "you" for any owner that is the played entity (Q18).
     if (owner && isPlayed(owner.id)) return YOU;
     if (owner) {
-      const name = entityName(owner.id, idx);
+      const name = entityName(owner.id, idx) ?? idx.knownNames?.get(owner.id);
       return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(req)) };
     }
     // A target the world does not hold reads the persona on a persona host.
@@ -729,8 +731,8 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
       }
       case 'option': return optionClause(req);
       case 'playingAs': {
-        const entity = idx.entities.get(req.id);
-        const target = part('target', entity?.name ?? req.name ?? words.missing.persona, !entity);
+        const name = idx.entities.get(req.id)?.name ?? idx.knownNames?.get(req.id);
+        const target = part('target', name ?? req.name ?? words.missing.persona, name === undefined);
         return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, req.not, lead), { target });
       }
       default: return ownedClause(req, host, lead, locale);

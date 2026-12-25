@@ -53,10 +53,12 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - **D4.** A turn saved before a field existed reads that field's empty value, as today. On such a page "owns the Lantern" fails. A turn with no recorded location reads the current one. A page with no snapshot shows the current turn. Both are as today.
 - **D5.** The stat rows of the panels use the same stat gates as today's Traits tab. On a past page, the stat rows of a met or library character therefore follow that turn's gates.
 - **D6.** A script's picture still wins over the Visibility rules, and it already follows the viewed turn.
-- **D7.** The place of a past page is that turn's place, also when it is off now. The backdrop, the Sheltered flag, the weather mask and the ambient sound read it (Weather Q28).
-- **D8.** A character who is listed on a past page but was off at that turn keeps the locks on their own rows, as today. The Conditions of others that read this character fail (Q2).
+- **D7.** The place of a past page is that turn's place, also when it is off now. The backdrop, the Sheltered flag, the weather mask and the ambient sound read it (Weather Q28). An ambience that a script set follows too: a past page reads that turn's override for its own place. The world's music stays live (ticket 04 question, 2026-12-25).
+- **D8.** A character who is listed on a past page but was off at that turn keeps the locks on their own rows, as today. The Conditions of others that read this character fail (Q2). The same holds for their own Skills: a Condition on a holder's own Skill reads that holder. Each such character is added alone, so no other row reads them (ticket 03 question, 2026-12-25).
 - **D9.** The Enabled and Lock gates still read a switched-off stat by its value. Q1 is about pictures, and it brings them into line with trait gates and Skills.
 - **D10.** The Local Map of a past page still shows no characters (Local Map Q8). A place that the world no longer has cannot be shown, so that page reads the current place, as today.
+- **D11.** A location's lock line shows resolved names on every page, with today's pins. The latest page shows a raw chip today when a gate names something by a placeholder. One change to the shared lock line fixes both (ticket 04 question, 2026-12-25).
+- **D12.** A lock line or a Skill's reason line on a past page names a character who was off at that turn but is on today. Only the name is known: the Condition still fails (Q2). A character who is off at that turn and today keeps the wording of the latest page, "a missing entity" (ticket 03 finding, 2026-12-25).
 
 ## User Stories
 

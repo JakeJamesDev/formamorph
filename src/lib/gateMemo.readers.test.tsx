@@ -81,7 +81,7 @@ describe('the gate memo on a past page', () => {
     { narration: 'The docks dry.', turnId: 't2', locationId: 'docks' },
   ];
 
-  it('evaluates a past page once for the picture readers, the Traits tab and the Avatar look, and keeps the live entry', () => {
+  it('evaluates a past page once for the picture readers, the Traits tab, the Skills list and the Avatar look, and keeps the live entry', () => {
     const viewed: boolean[] = [];
     const lookWeather: string[] = [];
     let turnTo: (page: number) => void = () => {};

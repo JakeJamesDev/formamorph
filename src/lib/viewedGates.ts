@@ -69,24 +69,55 @@ export interface ListedOwners {
   entities: readonly Entity[];
 }
 
+export interface ListedReads {
+  /** The turn's world with every listed owner in it, for what no gate decides. */
+  listedWorld: OwnedTraitWorld;
+  /** The turn's world and gate input for every row but an off owner's own. */
+  gateWorld: OwnedTraitWorld;
+  gateInput: GateInput;
+  /** The listed owners who were off at that turn. */
+  offThen: ListedOwners['owners'];
+  /** The gate input the Conditions on `ownerId`'s own rows read. */
+  inputOf: (ownerId: string) => GateInput;
+}
+
 /**
- * The turn's gates for a panel that lists today's cast. A listed owner who was off at that turn keeps the locks on
- * their own rows; the others' Conditions that read them still fail. `world` holds every listed owner.
+ * The turn's gates for a panel that lists today's cast. A listed owner who was off at that turn reads themselves on
+ * their own rows; the others' Conditions that read them still fail, and name them.
  */
-export function listedGatesOf(view: ViewedGates, listed: ListedOwners): { world: TraitWorld; states: GateStates } {
+export function listedReadsOf(view: ViewedGates, listed: ListedOwners): ListedReads {
   const onThen = new Set(view.world.owners.map((owner) => owner.id));
   const offThen = listed.owners.filter((owner) => !onThen.has(owner.id));
-  const worldWith = (added: ListedOwners['owners']): OwnedTraitWorld => {
-    const ids = new Set(added.map((owner) => owner.id));
-    return {
-      ...view.world, owners: [...view.world.owners, ...added],
-      entities: [...view.world.entities, ...listed.entities.filter((entity) => ids.has(entity.id))],
-    };
+  const named: OwnedTraitWorld = {
+    ...view.world, knownNames: new Map([...listed.entities, ...listed.owners].map((one) => [one.id, one.name])),
   };
-  // Each is added alone, so one who was off never reads another as on.
+  const gateInput = traitGateInput(view.traitState, named);
+  const entitiesThen = new Set(view.world.entities.map((entity) => entity.id));
+  const worldWith = (added: ListedOwners['owners'], ids: readonly string[] = added.map((owner) => owner.id)): OwnedTraitWorld => ({
+    ...named, owners: [...named.owners, ...added],
+    entities: [...named.entities, ...listed.entities.filter((entity) => ids.includes(entity.id) && !entitiesThen.has(entity.id))],
+  });
+  return {
+    listedWorld: offThen.length ? worldWith(offThen) : named,
+    gateWorld: named,
+    gateInput,
+    offThen,
+    // Each is added alone, so one who was off never reads another as on.
+    inputOf: (ownerId) => {
+      const owner = offThen.find((one) => one.id === ownerId);
+      // A listed entity with no traits is no owner, and reads itself all the same.
+      const wasOff = owner || (!entitiesThen.has(ownerId) && listed.entities.some((entity) => entity.id === ownerId));
+      return wasOff ? traitGateInput(view.traitState, worldWith(owner ? [owner] : [], [ownerId])) : gateInput;
+    },
+  };
+}
+
+/** {@link listedReadsOf} as the lock lines take it: every listed owner's states. */
+export function listedGatesOf(view: ViewedGates, listed: ListedOwners): { world: TraitWorld; states: GateStates } {
+  const { listedWorld, offThen, gateInput, inputOf } = listedReadsOf(view, listed);
   const states = offThen.reduce((all, owner) => {
-    const own = gateStates(traitGateInput(view.traitState, worldWith([owner])), 'ui').owners[owner.id];
+    const own = gateStates(inputOf(owner.id), 'ui').owners[owner.id];
     return own ? withPart(all, owner.id, own) : all;
-  }, gateStates(view.gateInput, 'ui'));
-  return { world: offThen.length ? worldWith(offThen) : view.world, states };
+  }, gateStates(gateInput, 'ui'));
+  return { world: listedWorld, states };
 }
