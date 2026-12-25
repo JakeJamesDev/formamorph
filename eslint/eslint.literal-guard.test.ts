@@ -1,7 +1,7 @@
 import { Linter } from 'eslint';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import config from './eslint.config.js';
+import config from '../eslint.config.js';
 import { CATALOG_CODE, LITERAL_GUARD_OPTIONS, LITERAL_GUARD_SURFACES, literalGuardConfig } from './eslint.literal-guard.js';
 
 const GUARD = 'i18next/no-literal-string';

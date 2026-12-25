@@ -1,3 +1,4 @@
+import path from 'node:path'
 import i18next from 'eslint-plugin-i18next'
 import { DOM_TAGS } from 'eslint-plugin-i18next/lib/constants.js'
 import { RAW_TEXT_SIZE_FILES, RAW_TEXT_SIZE_SELECTORS } from './eslint.raw-text-size.js'
@@ -435,7 +436,7 @@ export function literalGuardConfig(surfaces = LITERAL_GUARD_SURFACES) {
         files: surface.files,
         ignores: [...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY, ...ENGLISH_GUIDE, ...CATALOG_CODE],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
-        languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+        languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: path.resolve(import.meta.dirname, '..') } },
         plugins: { i18next: i18nextNarrowed, 'literal-guard': literalGuard },
       }
       const rules = (selectors) => ({

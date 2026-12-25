@@ -63,7 +63,7 @@ export const composedForwardRefRule = {
     messages: {
       unforwarded:
         '<{{name}}> is composed through `{{prop}}`, so it is handed a ref. Wrap it in React.forwardRef '
-        + '(and pass the ref down), then add it to REF_SAFE_COMPOSED_CHILDREN in eslint.composed-forwardref.js. '
+        + '(and pass the ref down), then add it to REF_SAFE_COMPOSED_CHILDREN in eslint/eslint.composed-forwardref.js. '
         + 'Without it the control can silently stop working — typecheck will not catch it.',
     },
   },

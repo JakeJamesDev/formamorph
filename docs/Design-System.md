@@ -889,7 +889,7 @@ The [scrollbar and list inventory](../docs-internal/designs/design-system/rich-l
 
 ### Scroll guard
 
-A lint rule, [`formamorph/no-native-scroller`](../eslint.no-native-scroller.js), fails when a source file under `src` holds a native overflow scroller (`overflow-auto`, `overflow-y-auto`, `overflow-x-auto`, `overflow-scroll`, or the inline style). The file passes only when it carries one allow comment. Importing `ScrollArea` exempts nothing, so a file that mixes both needs the comment too. The check works per file, so one comment covers every native scroller in that file. Put the comment on its own line. The end of the file keeps it clear of other edits:
+A lint rule, [`formamorph/no-native-scroller`](../eslint/eslint.no-native-scroller.js), fails when a source file under `src` holds a native overflow scroller (`overflow-auto`, `overflow-y-auto`, `overflow-x-auto`, `overflow-scroll`, or the inline style). The file passes only when it carries one allow comment. Importing `ScrollArea` exempts nothing, so a file that mixes both needs the comment too. The check works per file, so one comment covers every native scroller in that file. Put the comment on its own line. The end of the file keeps it clear of other edits:
 
 ```ts
 // scroll-guard: allow popover-list: popover-hosted; dialog scroll lock can intercept wheel input

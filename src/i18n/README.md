@@ -852,7 +852,7 @@ From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qps', probe: 'u
 
 ## The literal guard
 
-The literal guard keeps inline English out of the three client surfaces: the game app (`src/`), the account site (`site/`) and the desktop shell (`electron/`). It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint.literal-guard.js`](../../eslint.literal-guard.js).
+The literal guard keeps inline English out of the three client surfaces: the game app (`src/`), the account site (`site/`) and the desktop shell (`electron/`). It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint/eslint.literal-guard.js`](../../eslint/eslint.literal-guard.js).
 
 - 🎯 In every file of the three surfaces, every string with a letter is an error unless an exemption names it: JSX text, expressions in JSX, props, handlers, plain modules, templates.
 - 🔕 Outside them (the landing page, scripts, tests), it does not run.
@@ -874,7 +874,7 @@ The selectors use the same word patterns, callees, attributes and object keys as
 
 ### Exempt a string
 
-Text the player never reads passes by rule. Add to the lists in [`eslint.literal-guard.js`](../../eslint.literal-guard.js) only when a whole kind of string is not player text:
+Text the player never reads passes by rule. Add to the lists in [`eslint/eslint.literal-guard.js`](../../eslint/eslint.literal-guard.js) only when a whole kind of string is not player text:
 
 | Exemption | Passes | List |
 |---|---|---|

@@ -1,8 +1,9 @@
 import { Linter, RuleTester } from 'eslint';
+import path from 'node:path';
 import * as lucide from 'lucide-react';
 import tseslint from 'typescript-eslint';
 import { afterAll, describe, expect, it } from 'vitest';
-import config from './eslint.config.js';
+import config from '../eslint.config.js';
 import { MAPPED_ICONS, elementIconImportRule } from './eslint.element-icon-import.js';
 import { fieldCaptionPropRule } from './eslint.field-caption-prop.js';
 import { moduleBoundaryRule } from './eslint.module-boundary.js';
@@ -171,8 +172,8 @@ tester.run('no-raw-entity-list', noRawEntityListRule, {
 // CI=true flips typescript-estree to single-run programs, which crash the checker on these cases.
 const TYPED_PROGRAM = {
   projectService: false,
-  project: './eslint.rules.tsconfig.json',
-  tsconfigRootDir: import.meta.dirname,
+  project: './eslint/eslint.rules.tsconfig.json',
+  tsconfigRootDir: path.resolve(import.meta.dirname, '..'),
   disallowAutomaticSingleRunInference: true,
 };
 const typedTester = new RuleTester({ languageOptions: { parser: tseslint.parser, parserOptions: TYPED_PROGRAM } });

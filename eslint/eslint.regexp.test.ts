@@ -1,7 +1,7 @@
 import { Linter } from 'eslint';
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import config, { TEST_BENCH_REGEX_FILES } from './eslint.config.js';
+import config, { TEST_BENCH_REGEX_FILES } from '../eslint.config.js';
 
 const RULES = ['regexp/no-super-linear-backtracking', 'regexp/no-super-linear-move'];
 // Untyped, so no file needs a TypeScript project load; the repo's one type-aware rule goes off with it.
