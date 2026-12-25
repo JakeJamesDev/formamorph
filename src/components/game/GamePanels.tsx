@@ -28,9 +28,8 @@ import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { traitOrderIndex, activeStatEnabled, refreshChosenTraits, statsOffFor } from '@/lib/traitEffects';
-import { useViewedStatGatesOff } from '@/lib/useInPlayWorld';
-import { listableGlobalTraits, ownerStatTraitSources, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { traitOrderIndex, activeStatEnabled, statsOffFor } from '@/lib/traitEffects';
+import { listableGlobalTraits, ownerStatTraitSources } from '@/lib/traitRuntime';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 import { useModifierBreakdowns } from './useModifierBreakdowns';
 import { useStatCallouts } from './modifierCallouts';
@@ -114,14 +113,13 @@ import { EditTextModal } from '../modals/EditTextModal';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
 import type { Entity, GameLocation, ItemInstance, Stat, StatGroup, Trait } from '@/types';
-import { gateStates } from '@/lib/traitGates';
 import { worldEntitiesOf } from '@/lib/persona';
 
-import { absoluteLabel, clockLabel, daypartAt } from '@/lib/gameClock';
+import { absoluteLabel, clockLabel } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
-import { usePlayOpening } from '@/lib/usePlayOpening';
 import { useViewedGates } from '@/lib/useViewedGates';
+import { listedGatesOf } from '@/lib/viewedGates';
 import { logKind } from '@/lib/playLog';
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -156,7 +154,7 @@ import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptPromptLine, ScriptTellLines } from './ScriptPromptLine';
 import { shownTells } from './ScriptImage';
 import { useMediaList } from '@/lib/useMediaList';
-import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewAppliedTraitValues, useViewEntityFollowers, useViewEntityStatChanges, useViewLocationId, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
+import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewEntityFollowers, useViewEntityStatChanges, useViewLocationId, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
 import { useStatDeltaBars } from '@/contexts/GameplayContext';
 
 /** The Entity View slide, on the nav rail's curve. */
@@ -1420,10 +1418,8 @@ export const RightPanelBody = ({
   const weather = useViewed('weather');
   const calendar = useCalendar();
   const viewLocationId = useViewLocationId();
-  const savedTraits = useViewed('globalTraits');
   const viewDisabledTraitIds = useViewed('disabledTraitIds');
   const viewOwnedTraits = useViewed('ownedTraits');
-  const viewAppliedTraitValues = useViewAppliedTraitValues();
   const viewEntityStatChanges = useViewEntityStatChanges();
   const viewEntityStats = useViewed('entityStats');
   const viewStatChanges = useViewStatChanges();
@@ -1436,10 +1432,9 @@ export const RightPanelBody = ({
   const heldEntityStats = usePlaythroughSlice('entityStats');
   const personaRef = usePlaythroughSlice('personaRef');
   const worldItems = useGameDataOptional()?.items;
-  const worldOptions = useGameDataOptional()?.options;
   const {
     locations, traits, traitGroups, viewStats: globalStats, currentLocation, resolveTraitText, resolveEntityText,
-    entities: cast, persona, traitEntities, traitLibrary, codeEntities, inPlay,
+    entities: cast, persona, traitEntities, traitLibrary, codeEntities, playNames,
   } = useResolvedWorld();
   // In Chat a scroll moves the viewed turn, so the stat rows snap to it.
   const snapStats = useStatsSnap({ page: currentPage, totalPages }, useNarrationLayout() === 'chat');
@@ -1454,9 +1449,10 @@ export const RightPanelBody = ({
   // The traits actually in force on the viewed turn, and the stats they leave live. A switched-off trait
   // keeps its row (so it can be switched back on) but stops contributing anything.
   const disabledTraits = React.useMemo(() => new Set(viewDisabledTraitIds), [viewDisabledTraitIds]);
-  // The save froze each chosen trait as the world stood on turn 1, so its authoring is re-read from the
-  // world — otherwise a trait made switchable after this playthrough began would never get its control.
-  const globalTraits = React.useMemo(() => refreshChosenTraits(savedTraits, traits), [savedTraits, traits]);
+  // Who is on, which stats are off and the trait state, as the viewed turn's gates read them.
+  const viewed = useViewedGates(playNames);
+  // Its chosen traits are re-read from the world, so a trait made switchable after turn 1 gets its control.
+  const { traits: globalTraits } = viewed.traitState;
   const heldTraitIds = React.useMemo(() => new Set(globalTraits.map((t) => t.id)), [globalTraits]);
   // The one tree from the owner resolver: the player's rows at the top, then a node per present owner with
   // its owned traits and links expanded. A trait under two owners is two rows, told apart by their node.
@@ -1507,44 +1503,24 @@ export const RightPanelBody = ({
     const held = globalTraits.filter((t) => heldRows.has(t.id));
     return [...(isViewingPast ? held : listableGlobalTraits(held, globalRows, globalOrder)), ...entityRows];
   }, [isViewingPast, globalTraits, traitTree, viewOwnedTraits]);
-  // The played world entity is out of the cast, and a "playing as" gate has to find it. Time Conditions read
-  // the viewed turn's clock.
-  const daypart = daypartAt(gameTime, calendar);
-  const opening = usePlayOpening();
-  // The turn on screen's stat gates: a past page reads its own.
-  const viewedStatsOff = useViewedStatGatesOff(inPlay.offStats);
-  const gateWorld = React.useMemo<TraitWorld>(() => ({
-    traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' }, daypart, weather, opening,
-    ...(worldItems ? { items: worldItems } : {}), itemInstances, options: worldOptions, optionValues: viewWorldOptionValues,
-    statGatesOff: viewedStatsOff,
-    ...inPlayOwners(ownerWorld, personaRef, traitLibrary, viewOwnedTraits),
-  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, viewedStatsOff, ownerWorld, traitLibrary, viewOwnedTraits]);
-  const viewTraitState = React.useMemo(
-    () => ({ traits: globalTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, appliedValues: viewAppliedTraitValues }),
-    [globalTraits, viewDisabledTraitIds, viewOwnedTraits, viewAppliedTraitValues],
-  );
-  const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewedStatsOff, null)), [globalStats, viewedStatsOff]);
-  // Stat Conditions read the viewed turn's stats.
-  const gateInput = React.useMemo(
-    () => traitGateInput({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
-    [viewTraitState, globalStats, viewEntityStats, gateWorld],
+  // Today's listed owners, whose rows a past page draws whether or not they were on then.
+  const listedOwners = React.useMemo(
+    () => ({ owners: inPlayOwners(ownerWorld, personaRef, traitLibrary, viewOwnedTraits).owners, entities: worldEntitiesOf(cast, persona) }),
+    [ownerWorld, personaRef, traitLibrary, viewOwnedTraits, cast, persona],
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
-  const traitGates = React.useMemo(() => gateStates(gateInput, 'ui'), [gateInput, i18n.language]);
+  const { world: gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
+  const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewed.offStats, null)), [globalStats, viewed.offStats]);
   const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
   const calloutOf = useStatCallouts();
-  const traitSourceOf = React.useMemo(
-    () => traitSourcesOf({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
-    [traitSourcesOf, viewTraitState, globalStats, viewEntityStats, gateWorld],
-  );
-  const forceState = React.useMemo(() => ({ ...viewTraitState, entityStats: viewEntityStats }), [viewTraitState, viewEntityStats]);
+  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, gateWorld), [traitSourcesOf, viewed, gateWorld]);
   const globalBreakdowns = React.useMemo(
-    () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(forceState, gateWorld, null)),
-    [statBreakdownsOf, globalStats, forceState, gateWorld],
+    () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(viewed.traitState, gateWorld, null), gateWorld),
+    [statBreakdownsOf, globalStats, viewed, gateWorld],
   );
   const mediaOverrides = useViewedMediaOverrides();
-  const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewedStatsOff, ownerId), [viewedStatsOff]);
-  const { gateInput: pictureGates } = useViewedGates();
+  const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewed.offStats, ownerId), [viewed.offStats]);
+  const { gateInput: pictureGates } = viewed;
   const itemImageOf = React.useCallback((instance: ItemInstance) => {
     const ref = instance.item;
     const item = ref.kind === 'item' ? worldItems?.find((i) => i.id === ref.itemId) : undefined;
@@ -1663,7 +1639,7 @@ export const RightPanelBody = ({
 
   /** One owner's stat rows, under its own groups. Keyed by owner, so a pick starts every row's band flash fresh. */
   const ownerStatRows = (owner: StatPanelOwner) => {
-    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(forceState, gateWorld, owner.entity.id));
+    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, gateWorld, owner.entity.id), gateWorld);
     return (
     <StatGroupSections
       key={owner.entity.id}

@@ -14,6 +14,7 @@ import { useInPlayWorld } from './useInPlayWorld';
 import { useViewedGates } from './useViewedGates';
 import { useGameViewStore } from '@/contexts/GameViewStoreContext';
 import { useViewedLookFollow } from './useViewedFollows';
+import { RightPanel } from '@/components/game/GamePanels';
 import type { Entity, GameLocation } from '@/types';
 
 const evaluations = vi.hoisted(() => ({ count: 0 }));
@@ -80,7 +81,7 @@ describe('the gate memo on a past page', () => {
     { narration: 'The docks dry.', turnId: 't2', locationId: 'docks' },
   ];
 
-  it('evaluates a past page once for the picture readers and the Avatar look, and keeps the live entry', () => {
+  it('evaluates a past page once for the picture readers, the Traits tab and the Avatar look, and keeps the live entry', () => {
     const viewed: boolean[] = [];
     const lookWeather: string[] = [];
     let turnTo: (page: number) => void = () => {};
@@ -107,8 +108,8 @@ describe('the gate memo on a past page', () => {
       useLayoutEffect(() => { turnTo = (page) => view.set('userPage', page); });
       return null;
     };
-    renderInGame(<><HookReader />{Array.from({ length: HOOK_READERS }, (_, i) => <PictureReader key={i} />)}<Look /></>, {
-      world: { locations: [DOCKS, YARD], entities: [GULL] }, turns, seed: (g) => g.setCurrentLocation(DOCKS),
+    renderInGame(<><HookReader />{Array.from({ length: HOOK_READERS }, (_, i) => <PictureReader key={i} />)}<Look /><RightPanel onLocationClick={() => {}} onTravel={() => {}} /></>, {
+      world: { locations: [DOCKS, YARD], entities: [GULL] }, turns, seed: (g) => { g.setCurrentLocation(DOCKS); g.setActiveTab('traits'); },
     });
 
     evaluations.count = 0;

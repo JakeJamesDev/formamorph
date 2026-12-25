@@ -262,8 +262,9 @@ export interface PlayCast {
 }
 
 export function playCastOf(
-  state: Pick<PlayState, 'personaRef' | 'discoveredEntities'>, world: PlayWorld, libraryPersona: Entity | null, names: PlayNames,
-  inPlay: InPlayWorld,
+  state: Pick<PlayState, 'personaRef' | 'discoveredEntities'>,
+  world: Pick<PlayWorld, 'traits' | 'traitGroups' | 'playEntities' | 'items' | 'options'>,
+  libraryPersona: Entity | null, names: PlayNames, inPlay: InPlayWorld,
 ): PlayCast {
   const worldEntities = names.cast(inPlay.entities);
   const libraryEntities = libraryPersona ? names.entities([libraryPersona]) : [];
@@ -290,6 +291,9 @@ export const traitStateFrom = (
   cascadeOffTraitIds: state.cascadeOffTraitIds, ownedTraits: state.ownedTraits, entityStats: state.entityStats,
 });
 
+/** A trait world that holds each owner's tree. */
+export type OwnedTraitWorld = Extract<TraitWorld, { owners: object }>;
+
 export interface GatedWorldInput {
   /** The persona the gates read under. */
   ref: PersonaRef | undefined;
@@ -313,7 +317,7 @@ export interface GatedWorldInput {
 
 /** The authored world every owner's trait gates read: the traits, the groups, who the player is, each present
  *  owner's tree under that persona, and the story clock's daypart. */
-export const gatedWorldFrom = ({ ref, personaRef, world, ...at }: GatedWorldInput): TraitWorld => ({
+export const gatedWorldFrom = ({ ref, personaRef, world, ...at }: GatedWorldInput): OwnedTraitWorld => ({
   traits: world.traits, groups: at.traitGroups, persona: ref ?? { source: 'none' }, daypart: at.daypart, weather: at.weather,
   opening: at.opening, items: world.items, itemInstances: at.itemInstances, options: world.options, optionValues: at.optionValues,
   statGatesOff: at.offStats,

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LeftPanel, RightPanel } from './GamePanels';
 import { GameBackdrop, GameLocationDialog } from './GameViewLayers';
@@ -18,7 +18,7 @@ vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 vi.mock('@/views/ModelViewer', () => ({ default: () => <div /> }));
 
-// The Viewed Gates table: one world, two turns, and the answer each page owes, run against every picture reader.
+// The Viewed Gates table: one world, two turns, and the answer each page owes, run against every reader that shows it.
 
 const png = (tag: string) => `data:image/png;base64,${btoa(tag)}`;
 const picture = (tag: string) => ({ ruled: png(`${tag} ruled`), plain: png(`${tag} plain`) });
@@ -81,6 +81,8 @@ interface Case {
   cast?: Entity[];
   /** Adds a second location that is on only in rain, to strand whoever is only there. */
   attic?: true;
+  /** The gated stat the rule reads, whose row the panels show exactly while it holds. */
+  statRow?: { ownerId: 'ash' | 'bo'; name: string };
 }
 
 const owns = (status: 'owned' | 'equipped' = 'owned'): TraitRequirement => ({ kind: 'item', id: 'key', status, owner: you });
@@ -93,6 +95,9 @@ const libraryBo = bo({ locations: [] });
 /** Bo with no gate of their own, so only the stat's gate moves. */
 const boUngated = bo({ stats: [gatedGrit], enabledWhen: undefined });
 
+const ASH_ROW = { ownerId: 'ash' as const, name: 'Health' };
+const BO_ROW = { ownerId: 'bo' as const, name: 'Grit' };
+
 const CASES: Case[] = [
   { name: 'an owned item', rule: [owns()], past: { items: [key()] }, latest: {}, shows: [true, false] },
   { name: 'a worn item', rule: [owns('equipped')], past: { items: [key(true)] }, latest: { items: [key()] }, shows: [true, false] },
@@ -102,11 +107,11 @@ const CASES: Case[] = [
   { name: 'the weather', rule: [{ kind: 'weather', kinds: ['rain'] }], past: { weather: 'rain' }, latest: {}, shows: [true, false] },
   { name: 'a World Option', rule: [{ kind: 'option', id: 'zeal', operator: '>', value: 5 }], past: { zeal: 9 }, latest: { zeal: 1 }, shows: [true, false] },
   {
-    name: 'a stat switched off on the latest page', rule: [ashHurt], ashStats: gatedHealth,
+    name: 'a stat switched off on the latest page', statRow: ASH_ROW, rule: [ashHurt], ashStats: gatedHealth,
     past: { health: 10, weather: 'rain' }, latest: { health: 10 }, shows: [true, false],
   },
   {
-    name: 'a stat switched off on the past page', rule: [ashHurt], ashStats: gatedHealth,
+    name: 'a stat switched off on the past page', statRow: ASH_ROW, rule: [ashHurt], ashStats: gatedHealth,
     past: { health: 10 }, latest: { health: 10, weather: 'rain' }, shows: [false, true],
   },
   { name: 'a trait of a character on then, off now', rule: [boOath], cast: [bo()], past: { weather: 'rain', oath: true }, latest: { oath: true }, shows: [true, false] },
@@ -124,21 +129,21 @@ const CASES: Case[] = [
     attic: true, past: { weather: 'rain', oath: true }, latest: { oath: true }, shows: [true, false],
   },
   {
-    name: 'a gated stat of a library character, world with no gated stat', rule: [boGrit],
+    name: 'a gated stat of a library character, world with no gated stat', statRow: BO_ROW, rule: [boGrit],
     past: { weather: 'rain', added: [boUngated] },
     latest: { added: [boUngated] }, shows: [true, false],
   },
   {
-    name: 'a gated stat of a library character, world with a gated stat', rule: [boGrit], worldStats: [{ ...vigor, enabledWhen: WHEN_RAIN } as Stat],
+    name: 'a gated stat of a library character, world with a gated stat', statRow: BO_ROW, rule: [boGrit], worldStats: [{ ...vigor, enabledWhen: WHEN_RAIN } as Stat],
     past: { added: [boUngated] },
     latest: { weather: 'rain', added: [boUngated] }, shows: [false, true],
   },
   {
-    name: 'a gated stat of a character met in play, world with no gated stat', rule: [boGrit],
+    name: 'a gated stat of a character met in play, world with no gated stat', statRow: BO_ROW, rule: [boGrit],
     past: { weather: 'rain', met: [boUngated] }, latest: { met: [boUngated] }, shows: [true, false],
   },
   {
-    name: 'a gated stat of a character met in play, world with a gated stat', rule: [boGrit], worldStats: [{ ...vigor, enabledWhen: WHEN_RAIN } as Stat],
+    name: 'a gated stat of a character met in play, world with a gated stat', statRow: BO_ROW, rule: [boGrit], worldStats: [{ ...vigor, enabledWhen: WHEN_RAIN } as Stat],
     past: { met: [boUngated] }, latest: { weather: 'rain', met: [boUngated] }, shows: [false, true],
   },
   {
@@ -224,11 +229,15 @@ const noop = () => {};
 interface Reader {
   name: string;
   pictures: { ruled: string; plain: string };
+  /** The cases whose answer this reader can show; absent, all of them. */
+  reads?: (row: Case) => boolean;
+  /** What the screen holds; absent, which of `pictures` is drawn. */
+  answer?: (row: Case) => ReturnType<typeof answer>;
   /** The card takes the current turn on every page. */
   current?: true;
   /** The picture is an Item Instance's, so a page with no recorded items has none. */
   ofItem?: true;
-  show: (options: PanelHarnessOptions) => void;
+  show: (options: PanelHarnessOptions, row: Case) => void;
 }
 
 const READERS: Reader[] = [
@@ -272,16 +281,65 @@ const READERS: Reader[] = [
   },
 ];
 
+const rightPanel = (options: PanelHarnessOptions) => renderInGame(<RightPanel onLocationClick={noop} onTravel={noop} />, options);
+
+/** `options` with `traits` held by the player on every turn, and the panel on `tab`. */
+function onTab(options: PanelHarnessOptions, tab: 'traits' | 'stats', traits: Trait[] = []): PanelHarnessOptions {
+  const seed = options.seed!;
+  return {
+    ...options,
+    world: { ...options.world, traits },
+    turns: options.turns!.map((turn) => ({ ...turn, traits })),
+    seed: (g) => { seed(g); g.setGlobalTraits(traits); g.setActiveTab(tab); },
+  };
+}
+
+/** A player trait gated by the case's rule; its lock line is the Traits tab's answer. */
+const probe = (rule: TraitRequirement[]): Trait => ({ id: 'probe', name: 'Probe', modifiers: [], playerToggle: true, requires: [{ all: rule }] });
+const lockLine = () => screen.queryByText(/^(Requires:|Unlocked by:|Locked$)/)?.textContent ?? '';
+
+const TRAITS_TAB: Reader = {
+  name: 'the Traits tab', pictures: PORTRAIT,
+  answer: () => {
+    if (lockLine().startsWith('Unlocked by')) return 'ruled';
+    return lockLine() ? 'plain' : 'none';
+  },
+  show: (options, row) => { rightPanel(onTab(options, 'traits', [probe(row.rule)])); },
+};
+
+/** `options` with `name` in every scene, so the entity picker lists them. */
+function withInScene(options: PanelHarnessOptions, id: string, name: string): PanelHarnessOptions {
+  const seed = options.seed!;
+  const scene = [{ name: 'Ash', revealed: true }, ...(name === 'Ash' ? [] : [{ name, revealed: true }])];
+  return {
+    ...options,
+    turns: options.turns!.map((turn) => ({ ...turn, scene, entities: scene.map((c) => c.name) })),
+    seed: (g) => { seed(g); g.setVisibleEntities(scene); g.setMetEntities(['ash', id]); g.setSelectedEntityId(id); },
+  };
+}
+
+const STAT_ROWS: Reader = {
+  name: 'the stat rows', pictures: PORTRAIT, reads: (row) => !!row.statRow,
+  answer: ({ statRow }) => (screen.queryByText(statRow!.name) ? 'ruled' : 'plain'),
+  show: (options, { statRow }) => {
+    const name = statRow!.ownerId === 'ash' ? 'Ash' : 'Bo';
+    rightPanel(withInScene(onTab(options, 'stats'), statRow!.ownerId, name));
+  },
+};
+
+READERS.push(TRAITS_TAB, STAT_ROWS);
+
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe.each(READERS)('$name reads the turn its page holds', (reader) => {
-  it.each(CASES)('$name', async (row) => {
+  it.each(CASES.filter(reader.reads ?? (() => true)))('$name', async (row) => {
     const answers: string[] = [];
     for (const [page, turn] of [[1, row.past], [2, row.latest]] as const) {
-      reader.show(stageOf(row, page));
+      reader.show(stageOf(row, page), row);
+      const read = () => reader.answer?.(row) ?? answer(reader.pictures);
       const undrawn = reader.ofItem && turn.noItems;
-      if (!undrawn) await waitFor(() => expect(answer(reader.pictures)).not.toBe('none'));
-      answers.push(answer(reader.pictures));
+      if (!undrawn) await waitFor(() => expect(read()).not.toBe('none'));
+      answers.push(read());
       cleanup();
     }
     const owed = row.shows.map((ruled, i) => {
@@ -324,10 +382,72 @@ describe('what follows or beats the ruled picture on a past page', () => {
       const options = stageOf(rained, page);
       options.world!.worldOverview!.mediaList = { script: { kind: 'image', name: 'Script', data: png('script') } } as never;
       options.turns![0].mediaOverrides = overrides as never;
-      reader.show(options);
+      reader.show(options, rained);
       await waitFor(() => expect(answer(reader.pictures) === 'none').toBe(page === 1));
       expect(document.body.innerHTML.includes(png('script'))).toBe(page === 1);
       cleanup();
     }
+  });
+});
+
+describe('the Traits tab on a past page', () => {
+  const vow = (requires: TraitRequirement): Trait => ({ id: 'vow', name: 'Vow', modifiers: [], requires: [{ all: [requires] }] });
+  const vigorHigh: TraitRequirement = { kind: 'stat', id: 'vigor', operator: '>', value: 50, owner: you, ...raw };
+  const cyOath: TraitRequirement = { kind: 'trait', id: 'seal', name: 'Seal', owner: entityOwner('cy') };
+  /** Page 1 of a playthrough whose characters hold their traits, with `id` picked. */
+  const stageHeld = (row: Case, page: number, id: string, name: string, chosen: Record<string, string[]>) => {
+    const options = withInScene(onTab(stageOf(row, page), 'traits'), id, name);
+    const ownedTraits = Object.fromEntries(Object.entries(chosen).map(([owner, ids]) => [owner, { chosen: ids, disabled: [] }]));
+    const seed = options.seed!;
+    return { ...options, turns: options.turns!.map((turn) => ({ ...turn, ownedTraits })), seed: (g: Gameplay) => { seed(g); g.setOwnedTraits(ownedTraits); } };
+  };
+  const card = () => screen.getByRole('group', { name: 'Bo' });
+
+  it('keeps the locks on the own rows of a character who was off then', () => {
+    const row: Case = {
+      name: '', rule: [], shows: [true, true], cast: [bo({ traits: [vow(vigorHigh)] })],
+      past: { vigor: 10 }, latest: { weather: 'rain' },
+    };
+    rightPanel(stageHeld(row, 1, 'bo', 'Bo', { bo: ['vow'] }));
+    expect(within(card()).getByText(/^Requires:/)).toBeInTheDocument();
+  });
+
+  it('does not let one who was off then read another who was off then', () => {
+    const cy: Entity = { id: 'cy', name: 'Cy', locations: ['yard'], enabledWhen: WHEN_RAIN, traits: [{ id: 'seal', name: 'Seal', modifiers: [] }] };
+    const row: Case = {
+      name: '', rule: [], shows: [true, true], cast: [bo({ traits: [vow(cyOath)] }), cy], past: {}, latest: { weather: 'rain' },
+    };
+    rightPanel(stageHeld(row, 1, 'bo', 'Bo', { bo: ['vow'], cy: ['seal'] }));
+    expect(within(card()).getByText(/^Requires:/)).toBeInTheDocument();
+  });
+
+  it('names the trait of a character off today on a stat breakdown line', () => {
+    const drill: Trait = { id: 'drill', name: 'Drill', modifiers: [{ id: 'r1', kind: 'stat', statId: 'vigor', facet: 'max', amount: 5 }] };
+    const row: Case = { name: '', rule: [], shows: [true, true], cast: [bo({ traits: [drill] })], past: { weather: 'rain' }, latest: {} };
+    rightPanel(onTab(stageHeld(row, 1, 'bo', 'Bo', { bo: ['drill'] }), 'stats'));
+    fireEvent.click(screen.getByText('Vigor'));
+    expect(within(screen.getByRole('group', { name: /Vigor/ })).getByText('Drill')).toBeInTheDocument();
+  });
+
+  it('lists no character who is off today, whoever was on then', () => {
+    const row: Case = { name: '', rule: [], shows: [true, true], cast: [bo()], past: { weather: 'rain' }, latest: {} };
+    rightPanel(stageHeld(row, 1, 'bo', 'Bo', { bo: ['oath'] }));
+    expect(screen.queryByRole('group', { name: 'Bo' })).toBeNull();
+  });
+
+  it.each([
+    {
+      name: 'a character off today, by a name that holds a placeholder', turn: { weather: 'rain' as const, oath: true }, latest: { oath: true },
+      cast: [bo({ name: '{{ph:rank:world:p1}} Bo', placeholders: [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }] })],
+      line: 'Unlocked by: Captain Bo has Oath.',
+    },
+    {
+      name: 'a library character deleted since', turn: { weather: 'rain' as const, oath: true, added: [libraryBo] },
+      latest: { weather: 'rain' as const, oath: true }, cast: [], line: 'Unlocked by: Bo has Oath.',
+    },
+  ])('names $name in a lock line', ({ turn, latest, cast, line }) => {
+    const row: Case = { name: '', rule: [boOath], shows: [true, false], cast, past: turn, latest };
+    TRAITS_TAB.show(stageOf(row, 1), row);
+    expect(lockLine()).toBe(line);
   });
 });

@@ -166,6 +166,7 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - Mention cards that follow the page (Character Mentions Q46).
 - The gates of a turn while it lands, and those of a re-roll. The Turn Landing and the Turn Replay own them.
 - The Conditions that read a trait of a character met in play. They fail on every page today, and this spec does not change that.
+- The Conditions that read a stat of a character who is off. They read the character's stored value on every page, for pictures and for trait gates (found by ticket 01). A trait of that character fails instead. Triage this when the spec closes.
 - The gates before turn one. Setup Gates own them.
 - The Test Bench and World Doctor.
 - An editor warning for a picture ruled on a stat that has its own Enabled gate.
