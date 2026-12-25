@@ -49,6 +49,37 @@ function oklabToSrgb([L, a, b]: Triple): Triple {
   ];
 }
 
+const toHex = (rgb: Triple) => '#' + rgb.map((c) => byte(c).toString(16).padStart(2, '0')).join('');
+
+/** A color in OKLab's polar form: `l` 0..1, `c` from 0 at gray, `h` in degrees. */
+export interface Oklch {
+  l: number;
+  c: number;
+  h: number;
+}
+
+/** `#rrggbb` as OKLCH, or null when it is not one. */
+export function hexToOklch(hex: string): Oklch | null {
+  const rgb = parseHex(hex);
+  if (!rgb) return null;
+  const [l, a, b] = srgbToOklab(rgb);
+  return { l, c: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+
+/** OKLCH as `#rrggbb`. A color sRGB can't show loses chroma until it fits, so its lightness and hue hold. */
+export function oklchToHex({ l, c, h }: Oklch): string {
+  const rad = (h * Math.PI) / 180;
+  const at = (chroma: number) => oklabToSrgb([l, chroma * Math.cos(rad), chroma * Math.sin(rad)]);
+  const fits = (rgb: Triple) => rgb.every((v) => v >= -0.0005 && v <= 1.0005);
+  if (fits(at(c))) return toHex(at(c));
+  let low = 0, high = c;
+  for (let i = 0; i < 16; i++) {
+    const mid = (low + high) / 2;
+    if (fits(at(mid))) low = mid; else high = mid;
+  }
+  return toHex(at(low));
+}
+
 /** `from` moved toward `to` by `t` (clamped to [0, 1]) in OKLab, as `#rrggbb`. An unreadable `to` leaves `from`. */
 export function mixOklab(from: string, to: string, t: number): string {
   const a = parseHex(from);
@@ -59,7 +90,7 @@ export function mixOklab(from: string, to: string, t: number): string {
   const la = srgbToOklab(a);
   const lb = srgbToOklab(b);
   const mixed = oklabToSrgb([0, 1, 2].map((i) => la[i] + (lb[i] - la[i]) * share) as Triple);
-  return '#' + mixed.map((c) => byte(c).toString(16).padStart(2, '0')).join('');
+  return toHex(mixed);
 }
 
 /** One stat's pull on a color: toward `target` by `t`. */

@@ -86,7 +86,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
   - **Welcome Intro:**
-    - **The welcome intro now spells Formamorph in the logo's colors.** “morph” runs from violet to rose. “Forma” is white in dark mode and black in light mode. Each blob matches its letter.
+    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
   - **World Editor:**
     - **A read-only field in the World Editor no longer takes a Chip from the palette.** An example is the Name of a linked trait.

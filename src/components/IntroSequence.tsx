@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useEffect, useRef, useState } from 'react';
 import { INTRO_FONT_BASE64, INTRO_FONT_FAMILY } from '@/lib/introFont';
-import { readRootMode } from '@/lib/useRootSnapshot';
+import { LOGO_STOPS, logoStops, type LogoStops } from '@/lib/logoGradient';
+import { readRootMode, readRootTheme } from '@/lib/useRootSnapshot';
 import { useBackStop } from '@/hooks/useBackStop';
 import IndeterminateProgress from '@/components/ui/indeterminate-progress';
 
@@ -19,11 +20,6 @@ const NEVER_OPAQUE = 0.999;
 const WORD = 'Formamorph';
 /** The logo splits after "Forma": plain letters, then "morph" in the gradient. */
 const FORMA_LENGTH = 5;
-/** The logo gradient's violet, pink and rose, the same stops as `--fm-g1..3` in `hosting/site-header.css`. */
-const LOGO_STOPS = {
-  dark: ['#a78bfa', '#f0abfc', '#fb7185'],
-  light: ['#7c3aed', '#c026d3', '#e11d48'],
-} as const;
 
 /**
  * First-run welcome animation: a field of gooey blobs popcorns in, magnetizes into place, and merges into
@@ -32,7 +28,7 @@ const LOGO_STOPS = {
  * Two SVG-filtered canvas layers — a themed background and a blob layer behind a metaball goo filter
  * (blur + alpha threshold) — plus the real letterforms drawn onto the goo layer so they read crisply while
  * still liquefying at the edges. The backdrop and "Forma" follow the live app theme; "morph" wears the logo
- * gradient in its light or dark stops, and each blob takes the color of the letter it lands in.
+ * gradient turned to the theme's hue, and each blob takes the color of the letter it lands in.
  *
  * Cinematic on first run (with the "Welcome To…" kicker); snappy + kicker-less on easter-egg replay. Honors
  * reduced-motion (static final frame). Not skippable — both passes are short enough not to warrant it.
@@ -90,19 +86,26 @@ export function IntroSequence({
     let cancelled = false;
 
     // ---------- theme colors (read live from CSS tokens; HSL triplets → hsl()) ----------
-    const COL = { stage0: '#0b0a09', stage1: '#141210', forma: '#f5f5f5', stops: LOGO_STOPS.dark as readonly string[] };
+    const COL = { stage0: '#0b0a09', stage1: '#141210', forma: '#f5f5f5', stops: LOGO_STOPS.dark as LogoStops };
+    const triple = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const token = (name: string, fallback: string) => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const raw = triple(name);
       if (!raw) return fallback;
       const parts = raw.split(/\s+/);
       // eslint-disable-next-line i18next/no-literal-string -- a CSS color
       return parts.length === 3 ? `hsl(${parts[0]}, ${parts[1]}, ${parts[2]})` : raw;
     };
+    let stopsKey = '';
     const readColors = () => {
       COL.stage0 = token('--background', COL.stage0);
       COL.stage1 = token('--card', COL.stage1);
       COL.forma = token('--foreground', COL.forma);
-      COL.stops = LOGO_STOPS[readRootMode()];
+      const theme = readRootTheme(), mode = readRootMode();
+      const tokens = { dialogue: triple('--dialogue'), background: triple('--background'), card: triple('--card') };
+      const key = [theme, mode, tokens.dialogue, tokens.background, tokens.card].join();
+      if (key === stopsKey) return;
+      stopsKey = key;
+      COL.stops = logoStops(theme, mode, tokens);
     };
     readColors();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blendColor, mixOklab, oklabLightness } from "./oklab";
+import { blendColor, hexToOklch, mixOklab, oklabLightness, oklchToHex } from "./oklab";
 
 describe("oklabLightness", () => {
   it("runs from 0 at black to 1 at white", () => {
@@ -9,6 +9,22 @@ describe("oklabLightness", () => {
 
   it("puts sRGB mid gray near 0.6, not 0.5", () => {
     expect(oklabLightness(128, 128, 128)).toBeCloseTo(0.5999, 3);
+  });
+});
+
+describe("OKLCH", () => {
+  it("returns a color sRGB can show unchanged", () => {
+    for (const hex of ["#a78bfa", "#e11d48", "#000000", "#ffffff", "#5ee4ba"]) expect(oklchToHex(hexToOklch(hex)!)).toBe(hex);
+  });
+  it("drops only chroma from a color sRGB can't show", () => {
+    const shown = hexToOklch(oklchToHex({ l: 0.7, c: 0.4, h: 200 }))!;
+    expect(shown.l).toBeCloseTo(0.7, 2);
+    expect(shown.h).toBeCloseTo(200, 0);
+    expect(shown.c).toBeGreaterThan(0.1);
+    expect(shown.c).toBeLessThan(0.2);
+  });
+  it("has no reading for a color that isn't hex", () => {
+    expect(hexToOklch("red")).toBeNull();
   });
 });
 
