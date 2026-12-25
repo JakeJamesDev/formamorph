@@ -1,7 +1,7 @@
 import { randomUUID } from '@/lib/uuid';
 import { ancestors } from './ancestors';
 import {
-  mapChipTexts, mapPins, placeholderValueTexts, readChipTexts, readPins,
+  carrierTexts, mapChipTexts, mapPins, placeholderValueTexts, readPins,
   type ChipRecordKind, type ChipRecords, type PinRecordKind, type PinRecords,
 } from './chipFields';
 import { buildTree, flattenTree } from './groupTree';
@@ -204,11 +204,9 @@ export function sharedPlaceholdersUsed(
   item: Entity | Dictionary, owned: readonly Placeholder[], available: Placeholder[],
 ): Placeholder[] {
   const ownedIds = new Set(owned.map((p) => p.id));
-  const book = 'entries' in item;
-  const texts = book ? item.entries.flatMap((entry) => readChipTexts('entry', entry)) : readChipTexts('entity', item);
-  const pins = [...(book ? [] : readPins('entity', item)), ...owned.flatMap((p) => readPins('placeholder', p))];
+  const pins = [...('entries' in item ? [] : readPins('entity', item)), ...owned.flatMap((p) => readPins('placeholder', p))];
   const reached = collectUsedPlaceholders(
-    [...texts, ...owned.flatMap(placeholderValueTexts), ...pins.map((pin) => pin.value)],
+    [...carrierTexts(item), ...owned.flatMap(placeholderValueTexts), ...pins.map((pin) => pin.value)],
     available,
     pins.map((pin) => pin.placeholderId),
   );

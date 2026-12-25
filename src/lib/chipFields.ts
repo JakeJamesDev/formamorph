@@ -4,7 +4,7 @@
 
 import { sortedDescriptors } from './statDescriptorGeometry';
 import type {
-  Connection, DictionaryEntry, Entity, GameLocation, Item, Placeholder, PlaceholderPin, Stat, StatGroup, StatLink,
+  Connection, Dictionary, DictionaryEntry, Entity, GameLocation, Item, Placeholder, PlaceholderPin, Stat, StatGroup, StatLink,
   Trait, TraitGroup, TraitLink, WorldOverview,
 } from '@/types';
 
@@ -174,6 +174,13 @@ export function readChipTexts<K extends ChipRecordKind>(
   }
   return out;
 }
+
+/** Every text a book's entries place Chips in. */
+export const bookTexts = (book: Dictionary): string[] => (book.entries ?? []).flatMap((entry) => readChipTexts('entry', entry));
+
+/** Every text a character or a book places Chips in, a character's own records included. */
+export const carrierTexts = (item: Entity | Dictionary): string[] =>
+  ('entries' in item ? bookTexts(item) : readChipTexts('entity', item));
 
 /** The record with `map` over each non-blank text, snapshots included. The same object when nothing changes. */
 export function mapChipTexts<K extends ChipRecordKind, T extends ChipRecords[K]>(

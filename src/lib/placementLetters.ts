@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import type { Dictionary, Entity, Placeholder } from '@/types';
-import { CHIP_FIELDS, placeholderValueTexts, readChipTexts, type ChipRecordKind, type ChipRecords } from './chipFields';
+import { bookTexts, CHIP_FIELDS, placeholderValueTexts, readChipTexts, type ChipRecordKind, type ChipRecords } from './chipFields';
 import { ownedChipRefs, worldChipRefs, type ChipWorld } from './chipWorld';
 import {
   decodePlaceholderToken, hasPlaceholders, lonePlaceholderToken, parsePlaceholderText, PLACEHOLDER_PATH_SEPARATOR,
@@ -113,7 +113,7 @@ function entityPlacementTexts(entity: Entity): string[] {
 /** A library book's texts: its entries, then the values it carries. */
 function dictionaryPlacementTexts(book: Dictionary): string[] {
   return [
-    ...(book.entries ?? []).flatMap((entry) => readChipTexts('entry', entry)),
+    ...bookTexts(book),
     ...carriedPlaceholders(book).flatMap(placeholderValueTexts),
   ];
 }

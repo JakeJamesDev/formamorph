@@ -1,4 +1,4 @@
-import { readChipTexts } from './chipFields';
+import { carrierTexts } from './chipFields';
 import { carriedPlaceholders } from './placeholderHomes';
 import { allPinTexts } from './placeholderPins';
 import { primeRolls, resolveEntityText, resolvePlaceholders, weightedPick, type PlaceholderPick } from './placeholders';
@@ -10,13 +10,6 @@ import type { Dictionary, Entity, Placeholder, PlaceholderRolls } from '@/types'
 export type LibraryCarrier = Entity | Dictionary;
 
 const isBook = (item: LibraryCarrier): item is Dictionary => 'entries' in item;
-
-/** Every text a book places chips in. */
-const bookTexts = (book: Dictionary): string[] => book.entries.flatMap((en) => readChipTexts('entry', en));
-
-/** Every text a library item places chips in. */
-const carrierTexts = (item: LibraryCarrier): string[] =>
-  (isBook(item) ? bookTexts(item) : readChipTexts('entity', item));
 
 /** The session's Placeholder Set: the world's list, then each library item's pool, the first copy of an id
  *  winning. The world list comes back as itself when the items add nothing. */
