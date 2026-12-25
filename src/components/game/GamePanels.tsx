@@ -1511,11 +1511,11 @@ export const RightPanelBody = ({
     [ownerWorld, personaRef, traitLibrary, viewOwnedTraits, cast, persona],
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
-  const { world: gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
+  const { listedWorld, gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
   const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewed.offStats, null)), [globalStats, viewed.offStats]);
   const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
   const calloutOf = useStatCallouts();
-  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, gateWorld), [traitSourcesOf, viewed, gateWorld]);
+  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, listedWorld), [traitSourcesOf, viewed, listedWorld]);
   const globalBreakdowns = React.useMemo(
     () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(viewed.traitState, gateWorld, null), gateWorld),
     [statBreakdownsOf, globalStats, viewed, gateWorld],
@@ -1641,7 +1641,7 @@ export const RightPanelBody = ({
 
   /** One owner's stat rows, under its own groups. Keyed by owner, so a pick starts every row's band flash fresh. */
   const ownerStatRows = (owner: StatPanelOwner) => {
-    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, gateWorld, owner.entity.id), gateWorld);
+    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, listedWorld, owner.entity.id), listedWorld);
     return (
     <StatGroupSections
       key={owner.entity.id}

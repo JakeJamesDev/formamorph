@@ -133,8 +133,8 @@ export interface GateInput {
    *  offers none and no listed key reads as missing. */
   openings?: readonly OpeningPickGroup[];
   entities: readonly GateEntity[];
-  /** Entity id → name, for entities this input does not hold. A lock line can name them; no Condition reads them. */
-  knownNames?: ReadonlyMap<string, string>;
+  /** Owners a lock line can name, with their traits and groups, though this input may not hold them. No Condition reads them. */
+  knownOwners?: readonly GateOwner[];
   persona: PersonaRef;
   /** Every world trait and group a requirement can name, whether or not a present owner holds it. Absent,
    *  only the owners' items resolve. */
@@ -309,6 +309,11 @@ function index(input: GateInput) {
     const rivals = new Map(owner.traits.map((t) => [t.id, new Set(exclusiveSiblings(t, owner.traits, owner.groups))]));
     owners.set(owner.id, { owner, traits, groups, below, rivals });
   }
+  const known = {
+    owner: new Map(input.knownOwners?.map((owner) => [owner.id, owner.name])),
+    trait: new Map(input.knownOwners?.flatMap((owner) => owner.traits).map((trait) => [trait.id, trait])),
+    group: new Map(input.knownOwners?.flatMap((owner) => owner.groups).map((group) => [group.id, group])),
+  };
   const entities = new Map(input.entities.map((entity) => [entity.id, entity]));
   const played = playedEntityIds(input.persona, input.entities);
   // Picks move values, never which stats exist, so any set names them.
@@ -384,7 +389,7 @@ function index(input: GateInput) {
   const unlinkedStat = (id: string): boolean => !!input.blueprintStats?.[id] && !(stats && scopedEntries(stats).some(([, set]) => id in set));
   const options = new Map(valuedOptions(input.worldOptions).map((option) => [option.id, option]));
   return {
-    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, knownNames: input.knownNames, played, reader: input.reader, globalTree: globalScopeTree(input.global),
+    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, known, played, reader: input.reader, globalTree: globalScopeTree(input.global),
     daypart: input.daypart ?? OPENING_DAYPART, weather: input.weather ?? 'clear', options, optionValues: input.optionValues,
     opening: input.opening ?? null, openingLabels: input.openings && openingLabelMap(input.openings),
   };
@@ -694,7 +699,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     // The player's view says "you" for any owner that is the played entity (Q18).
     if (owner && isPlayed(owner.id)) return YOU;
     if (owner) {
-      const name = entityName(owner.id, idx) ?? idx.knownNames?.get(owner.id);
+      const name = entityName(owner.id, idx) ?? idx.known.owner.get(owner.id);
       return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(req)) };
     }
     // A target the world does not hold reads the persona on a persona host.
@@ -731,7 +736,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
       }
       case 'option': return optionClause(req);
       case 'playingAs': {
-        const name = idx.entities.get(req.id)?.name ?? idx.knownNames?.get(req.id);
+        const name = idx.entities.get(req.id)?.name ?? idx.known.owner.get(req.id);
         const target = part('target', name ?? req.name ?? words.missing.persona, name === undefined);
         return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, req.not, lead), { target });
       }
@@ -760,7 +765,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
       const checks = [req.state?.trim(), req.identity].filter((check): check is string => !!check);
       return checks.length ? shapeParts(words.withChecks, { clause, checks: part('checks', words.checks(checks, locale)) }) : clause;
     }
-    const known = req.kind === 'trait' ? idx.traitNames.get(req.id) : idx.groupNames.get(req.id);
+    const known = (req.kind === 'trait' ? idx.traitNames : idx.groupNames).get(req.id) ?? idx.known[req.kind].get(req.id)?.name;
     const target = flawed(part('target', known ?? req.name ?? words.missing[req.kind], known === undefined), ownerless && 'owner');
     // A no-owner Condition on global scope names no one: "Paladin is active", "No trait in Combat is active" (Q25).
     return shapeParts(formOf(shapeFor(shapes[req.kind], subject), req.not, lead), { ...named, target });
@@ -856,7 +861,7 @@ function rowStatesOf(
       const stat = req.kind === 'stat' ? idx.statOf(req, host, read) : null;
       const unresolved = isUnresolved(req, idx) || (req.kind === 'stat' && (!stat || !!stat.inert));
       // An item held only as a hidden Item Instance stays out of the player's line (Q63, Q115).
-      const hidden = req.kind === 'trait' ? idx.hiddenTraits.has(req.id)
+      const hidden = req.kind === 'trait' ? idx.hiddenTraits.has(req.id) || (!idx.traitNames.has(req.id) && isHidden(idx.known.trait.get(req.id) ?? {}))
         : req.kind === 'item' ? !req.not && idx.itemHeld(req, host.owner) && !idx.itemHeld(req, host.owner, true)
           : req.kind === 'option' ? idx.options.get(req.id)?.shownToPlayer === false
             // An Opening names a story route, so the player's line never shows it (Q23).

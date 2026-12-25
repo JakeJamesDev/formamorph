@@ -13,7 +13,7 @@ import {
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { withPart } from '@/lib/scope';
 import { refreshChosenTraits } from '@/lib/traitEffects';
-import { traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
+import { traitGateInput, type TraitRuntimeState } from '@/lib/traitRuntime';
 import { gateStates, type GateInput, type GateStates } from '@/lib/traitGates';
 import type { Entity } from '@/types';
 
@@ -89,7 +89,8 @@ export function listedReadsOf(view: ViewedGates, listed: ListedOwners): ListedRe
   const onThen = new Set(view.world.owners.map((owner) => owner.id));
   const offThen = listed.owners.filter((owner) => !onThen.has(owner.id));
   const named: OwnedTraitWorld = {
-    ...view.world, knownNames: new Map([...listed.entities, ...listed.owners].map((one) => [one.id, one.name])),
+    // An entity with no traits is no owner, so it is known by its name alone.
+    ...view.world, knownOwners: [...listed.entities.map(({ id, name }) => ({ id, name, traits: [], groups: [] })), ...listed.owners],
   };
   const gateInput = traitGateInput(view.traitState, named);
   const entitiesThen = new Set(view.world.entities.map((entity) => entity.id));
@@ -112,12 +113,12 @@ export function listedReadsOf(view: ViewedGates, listed: ListedOwners): ListedRe
   };
 }
 
-/** {@link listedReadsOf} as the lock lines take it: every listed owner's states. */
-export function listedGatesOf(view: ViewedGates, listed: ListedOwners): { world: TraitWorld; states: GateStates } {
-  const { listedWorld, offThen, gateInput, inputOf } = listedReadsOf(view, listed);
+/** {@link listedReadsOf} as the lock lines take it, with every listed owner's states. */
+export function listedGatesOf(view: ViewedGates, listed: ListedOwners): Pick<ListedReads, 'listedWorld' | 'gateWorld'> & { states: GateStates } {
+  const { listedWorld, gateWorld, offThen, gateInput, inputOf } = listedReadsOf(view, listed);
   const states = offThen.reduce((all, owner) => {
     const own = gateStates(inputOf(owner.id), 'ui').owners[owner.id];
     return own ? withPart(all, owner.id, own) : all;
   }, gateStates(gateInput, 'ui'));
-  return { world: listedWorld, states };
+  return { listedWorld, gateWorld, states };
 }

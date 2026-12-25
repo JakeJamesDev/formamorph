@@ -63,7 +63,6 @@ interface Stage {
   past?: Partial<TurnFixture>;
   latest?: Partial<TurnFixture>;
   now?: Flags;
-  tab?: boolean;
   map?: boolean;
   weather?: World['worldOverview']['weather'];
 }

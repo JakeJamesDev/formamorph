@@ -57,7 +57,6 @@ interface Turn {
   noItems?: boolean;
   vigor?: number;
   health?: number;
-  grit?: number;
   gameTime?: number;
   weather?: TurnFixture['weather'];
   zeal?: number;
@@ -186,7 +185,7 @@ function stageOf({ rule, past, latest, ashStats, worldStats, cast = [], attic }:
     locationId: 'yard',
     scene: [{ name: 'Ash', revealed: true }],
     stats: [{ ...vigor, value: turn.vigor ?? 90 }],
-    entityStats: { ash: [{ ...health, value: turn.health ?? 90 }], bo: [{ ...grit, value: turn.grit ?? 90 }] },
+    entityStats: { ash: [{ ...health, value: turn.health ?? 90 }], bo: [{ ...grit, value: 90 }] },
     ...(turn.noItems ? {} : { itemInstances: [...DISPLAY, ...(turn.items ?? [])] }),
     gameTime: turn.gameTime ?? 0,
     ...(turn.weather ? { weather: turn.weather } : {}),
@@ -463,6 +462,19 @@ describe('the Traits tab on a past page', () => {
     expect(within(screen.getByRole('group', { name: /Vigor/ })).getByText('Drill')).toBeInTheDocument();
   });
 
+  it('leaves the trait of a character off then out of the player\'s stat breakdown, and lists it once they are on', () => {
+    const drill: Trait = { id: 'drill', name: 'Drill', modifiers: [{ id: 'r1', kind: 'stat', statId: 'vigor', facet: 'max', amount: 5 }] };
+    const row: Case = { name: '', rule: [], shows: [true, true], cast: [bo({ traits: [drill] })], past: {}, latest: { weather: 'rain' } };
+    const drillLines = [1, 2].map((page) => {
+      rightPanel(onTab(stageHeld(row, page, 'bo', 'Bo', { bo: ['drill'] }), 'stats'));
+      fireEvent.click(screen.getByText('Vigor'));
+      const lines = within(screen.getByRole('group', { name: /Vigor/ })).queryAllByText('Drill').length;
+      cleanup();
+      return lines;
+    });
+    expect(drillLines).toEqual([0, 1]);
+  });
+
   it('lists no character who is off today, whoever was on then', () => {
     const row: Case = { name: '', rule: [], shows: [true, true], cast: [bo()], past: { weather: 'rain' }, latest: {} };
     rightPanel(stageHeld(row, 1, 'bo', 'Bo', { bo: ['oath'] }));
@@ -526,6 +538,36 @@ describe('the Skills list on a past page', () => {
     expect(lockLine()).toBe(`Requires: ${said}`);
   });
 
+  // The editor stores no name on a Condition, so the words come from the character as they are today.
+  const unstored = (kind: 'trait' | 'group', id: string, not?: true): TraitRequirement => ({ kind, id, owner: entityOwner('bo'), ...(not && { not }) });
+  const RANK = [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }];
+
+  it.each([
+    { name: 'a trait', who: bo(), req: unstored('trait', 'oath'), tab: 'Requires: Bo has Oath.', reason: 'Requires: Bo has Oath.' },
+    { name: 'a trait they must not have', who: bo(), req: unstored('trait', 'oath', true), tab: "Requires: Bo doesn't have Oath.", reason: "Requires: Bo doesn't have Oath." },
+    {
+      name: 'a trait whose name holds a placeholder', who: bo({ placeholders: RANK, traits: [{ ...oath, name: '{{ph:rank:world:p1}} Oath' }] }),
+      req: unstored('trait', 'oath'), tab: 'Requires: Bo has Captain Oath.', reason: 'Requires: Bo has Captain Oath.',
+    },
+    {
+      name: 'a trait group', who: bo({ traits: [{ ...oath, groupId: 'vows' }], traitGroups: [{ id: 'vows', name: 'Vows', parentId: null }] } as Partial<Entity>),
+      req: unstored('group', 'vows'), tab: 'Requires: Bo has a trait in Vows.', reason: 'Requires: Bo has a trait in Vows.',
+    },
+    { name: 'a stat', who: bo(), req: { ...boGrit, operator: '<' } as TraitRequirement, tab: "Requires: Bo's Grit is below 50.", reason: "Requires: Bo's Grit is below 50." },
+    { name: 'a Hidden trait, unnamed', who: bo({ traits: [{ ...oath, mode: 'hidden' }] }), req: unstored('trait', 'oath'), tab: 'Locked', reason: 'Requirements not met' },
+  ])('reads $name of a character off then and on today, and keeps the lock (D12)', ({ who, req, tab, reason }) => {
+    // On page 2 the character is on without the trait, which is the wording to match.
+    const row: Case = { name: '', rule: [req], shows: [false, false], cast: [who], past: {}, latest: { weather: 'rain', oath: 'not' in req } };
+    for (const page of [1, 2]) {
+      TRAITS_TAB.show(stageOf(row, page), row);
+      expect(lockLine()).toBe(tab);
+      cleanup();
+      rightPanel(onSkills(stageOf(row, page), [skill('probe', 'Probe', req)]));
+      expect(skillLines('Your Skills')).toEqual([`Probe${reason}`]);
+      cleanup();
+    }
+  });
+
   it('names a character off today by a name that holds a placeholder', () => {
     const row: Case = { name: '', rule: [], shows: [true, false], cast: [captainBo], past: { weather: 'rain' }, latest: { oath: true } };
     rightPanel(onSkills(stageOf(row, 1), [skill('probe', 'Probe', boOath)]));
@@ -548,5 +590,8 @@ describe('the Skills list on a past page', () => {
     };
     show(row, [skill('own', 'Own', boKey), skill('theirs', 'Theirs', boKey)], ['theirs']);
     expect(skillLines('Bo Skills')).toEqual(['Own']);
+    cleanup();
+    show(row, [skill('own', 'Own', boKey), skill('theirs', 'Theirs', boKey)], ['theirs'], 'ash');
+    expect(skillLines('Ash Skills')).toEqual(['TheirsRequires: Bo owns Key.']);
   });
 });
