@@ -3228,11 +3228,11 @@
         "namesAndMore_other": "{{names}} y {{count, number}} más"
       },
       "placeholderPinnedUnused": {
-        "summary_one": "{{count, number}} marcador está fijado por rasgos pero no se coloca en ningún texto",
-        "summary_many": "{{count, number}} marcadores están fijados por rasgos pero no se colocan en ningún texto",
-        "summary_other": "{{count, number}} marcadores están fijados por rasgos pero no se colocan en ningún texto",
-        "traitItem": "{{name}} (fija {{pinned}})",
-        "message": "“{{name}}” está fijado por {{traits}} pero no se coloca en ningún texto, así que el valor fijado nunca se muestra"
+        "summary_one": "{{count, number}} marcador está fijado pero no se coloca en ningún texto",
+        "summary_many": "{{count, number}} marcadores están fijados pero no se colocan en ningún texto",
+        "summary_other": "{{count, number}} marcadores están fijados pero no se colocan en ningún texto",
+        "sourceItem": "{{name}} (fija {{pinned}})",
+        "message": "“{{name}}” está fijado por {{sources}} pero no se coloca en ningún texto, así que el valor fijado nunca se muestra"
       },
       "thenSeparator": ", luego ",
       "statLookup": {

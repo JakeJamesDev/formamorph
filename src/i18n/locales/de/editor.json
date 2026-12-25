@@ -3113,10 +3113,10 @@
         "namesAndMore_other": "{{names}} und {{count, number}} mehr"
       },
       "placeholderPinnedUnused": {
-        "summary_one": "{{count, number}} Platzhalter wird von Eigenschaften fixiert, steht aber in keinem Text",
-        "summary_other": "{{count, number}} Platzhalter werden von Eigenschaften fixiert, stehen aber in keinem Text",
-        "traitItem": "{{name}} (fixiert {{pinned}})",
-        "message": "„{{name}}“ wird von {{traits}} fixiert, steht aber in keinem Text, daher erscheint der fixierte Wert nie"
+        "summary_one": "{{count, number}} Platzhalter wird fixiert, steht aber in keinem Text",
+        "summary_other": "{{count, number}} Platzhalter werden fixiert, stehen aber in keinem Text",
+        "sourceItem": "{{name}} (fixiert {{pinned}})",
+        "message": "„{{name}}“ wird von {{sources}} fixiert, steht aber in keinem Text, daher erscheint der fixierte Wert nie"
       },
       "thenSeparator": ", dann ",
       "statLookup": {

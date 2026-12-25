@@ -1006,15 +1006,15 @@
     },
     "bench.rules.placeholderPinnedUnused.message": {
       "state": "draft",
-      "hash": "647aba8408cbae2b"
+      "hash": "a99ac7edfc588826"
+    },
+    "bench.rules.placeholderPinnedUnused.sourceItem": {
+      "state": "draft",
+      "hash": "849979801265ee34"
     },
     "bench.rules.placeholderPinnedUnused.summary": {
       "state": "draft",
-      "hash": "0a852684342fd99d"
-    },
-    "bench.rules.placeholderPinnedUnused.traitItem": {
-      "state": "draft",
-      "hash": "849979801265ee34"
+      "hash": "2da6c427bb2bb402"
     },
     "bench.rules.placeholderReferenceCycle.loop": {
       "state": "draft",

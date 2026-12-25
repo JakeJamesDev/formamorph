@@ -19,7 +19,7 @@ import {
 import { labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
 import { travelEnds } from '@/lib/locationGraph';
 import {
-  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, pinConflict, pinSourceOwnerId, pinsTargeting,
+  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, ownedName, pinConflict, pinSourceOwnerId, pinsTargeting,
   valuePinners, type PinEditorWorld, type PinFinding, type PinRow, type PinSourceKind,
 } from '@/lib/placeholderPins';
 import { copyOf, effectiveCopy } from '@/lib/blueprints';
@@ -625,11 +625,17 @@ const pinEditorWorld = (world: RuleWorld): PinEditorWorld => {
 
 /** Every pin in the world, walked once per world object — four rules read the same list. A fresh Add
  *  Placeholder Pin row names no placeholder yet, so it is an edit in progress rather than a pin to check. */
+const allPinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
+const allPinRowsOf = (world: RuleWorld): PinRow[] => {
+  let rows = allPinRowsByWorld.get(world);
+  if (!rows) allPinRowsByWorld.set(world, (rows = allPinRows(pinEditorWorld(world))));
+  return rows;
+};
 const pinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
 const pinRowsOf = (world: RuleWorld): PinRow[] => {
   let rows = pinRowsByWorld.get(world);
   if (!rows) {
-    rows = allPinRows(pinEditorWorld(world)).filter((row) => row.pin.placeholderId);
+    rows = allPinRowsOf(world).filter((row) => row.pin.placeholderId);
     pinRowsByWorld.set(world, rows);
   }
   return rows;
@@ -1057,32 +1063,78 @@ const chipUnknownPlaceholder: Rule = {
   },
 };
 
+/** A pin as this count reads it: the pin, and the item that opens its source. */
+interface PinUse {
+  pin: PlaceholderPin;
+  source: FindingItem;
+}
+
+/** A listed pin's source, named as the Values tab names it. A link's override opens on the link's row. */
+const pinUseSource = (row: PinRow, world: RuleWorld): FindingItem =>
+  row.source.kind === 'trait' && row.source.link
+    ? { id: row.source.link.linkId, name: row.label, section: 'traits' }
+    : { ...pinSourceItem(row, world), name: row.label };
+
+/** Pins stored on a Link that no pin row lists, because the trait or stat they override is gone. Only this
+ *  count reads them: the stored work returns with the original. */
+const strandedLinkPins = (world: RuleWorld, listed: ReadonlySet<PlaceholderPin>): PinUse[] =>
+  (world.entities ?? []).flatMap((entity) => [
+    ...(entity.traitLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.placeholderPins?.value ?? []),
+    })),
+    ...(entity.statLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.descriptors?.value ?? []).flatMap((band) => band.placeholderPins ?? []),
+    })),
+  ].flatMap(({ link, pins }) => pins.filter((pin) => !listed.has(pin)).map((pin): PinUse => ({
+    pin,
+    source: { id: entity.id, name: ownedName(labelOf(entity.name, world), labelOf(link.originalName, world)), section: 'entities' },
+  }))));
+
+const pinUsesByWorld = new WeakMap<RuleWorld, PinUse[]>();
+const pinUsesOf = (world: RuleWorld): PinUse[] => {
+  let uses = pinUsesByWorld.get(world);
+  if (!uses) {
+    const rows = allPinRowsOf(world);
+    uses = [
+      ...rows.map((row) => ({ pin: row.pin, source: pinUseSource(row, world) })),
+      ...strandedLinkPins(world, new Set(rows.map((row) => row.pin))),
+    ];
+    pinUsesByWorld.set(world, uses);
+  }
+  return uses;
+};
+
 /** Every text in the world a chip token can sit in. "Never used" has to mean unmentioned *anywhere*, so this is
  *  wider than the Chip Fields: a chip parked in a box that takes none still keeps its placeholder. */
 const allChipTexts = (world: RuleWorld): Array<string | undefined> => [
   ...worldChipRecords(world).flatMap((row) => row.texts),
   world.worldOverview?.description,
   ...(world.statUpdates ?? []).map((u) => u.prompt),
-  ...allPinRows(pinEditorWorld(world)).map((row) => row.pin.value),
+  ...pinUsesOf(world).map((use) => use.pin.value),
 ];
 
-/** The placeholders no chip anywhere references, each with the traits still pinning it. A pin is authored
- *  intent, not a placement — any pin entry counts, empty value included — so the two rules over this list
- *  exactly partition "unplaced", and the delete-fix can never orphan a pin. A blueprint is placed wherever
- *  a copy of it is, and a copy is never listed: it exists because a trait needs it (see lib/blueprintCopies). */
-const unplacedPlaceholders = (world: RuleWorld): Array<{ placeholder: Placeholder; pinnedBy: Trait[] }> => {
+/** The placeholders no chip anywhere references, each with the sources that pin it. A pin is authored
+ *  intent, not a placement: any row naming a placeholder counts, empty value included. So the two rules over
+ *  this list exactly partition "unplaced", and the delete-fix can never orphan a pin. A blueprint is placed or
+ *  pinned wherever a copy of it is, and a copy is never listed: it exists because a trait needs it (see
+ *  lib/blueprintCopies). */
+const unplacedPlaceholders = (world: RuleWorld): Array<{ placeholder: Placeholder; pinnedBy: FindingItem[] }> => {
   const placed = chipIds(allChipTexts(world));
   const all = allPlaceholders(world);
   const { names } = scriptUsesOf(world);
   for (const p of all) if (names.has(p.name)) placed.add(p.id);
   for (const p of all) if (p.blueprintId && placed.has(p.id)) placed.add(p.blueprintId);
+  const blueprintOf = new Map(all.flatMap((p) => (p.blueprintId ? [[p.id, p.blueprintId] as const] : [])));
+  const pinned = new Map<string, FindingItem[]>();
+  for (const { pin, source } of pinUsesOf(world)) {
+    const id = blueprintOf.get(pin.placeholderId) ?? pin.placeholderId;
+    const sources = pinned.get(id);
+    if (sources) sources.push(source);
+    else pinned.set(id, [source]);
+  }
   return all
     .filter((p) => !p.blueprintId && !placed.has(p.id))
-    .map((placeholder) => ({
-      placeholder,
-      pinnedBy: everyTrait(world).filter((t) =>
-        (t.placeholderPins ?? []).some((pin) => pin.placeholderId === placeholder.id)),
-    }));
+    .map((placeholder) => ({ placeholder, pinnedBy: pinned.get(placeholder.id) ?? [] }));
 };
 
 const placeholderUnused: Rule = {
@@ -1111,7 +1163,7 @@ const placeholderUnused: Rule = {
   },
 };
 
-/** The forgot-to-place case: a trait wires a value in, but no text carries the chip, so the pinned value
+/** The forgot-to-place case: a pin sets a value, but no text carries the chip, so the pinned value
  *  is never seen. No fix — only the author knows where the chip belongs. */
 const placeholderPinnedUnused: Rule = {
   id: 'placeholder-pinned-unused',
@@ -1120,26 +1172,36 @@ const placeholderPinnedUnused: Rule = {
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.summary, { count }),
   check: (world) => {
-    const flagged = unplacedPlaceholders(world).filter(({ pinnedBy }) => pinnedBy.length > 0);
-    // A trait's chip carries every flagged placeholder it pins. The grouped row dedups items by id, so a
-    // trait pinning two of them goes beside only the first — the label, not adjacency, says which is whose.
-    const flaggedNames = new Map(flagged.map(({ placeholder }) =>
-      [placeholder.id, placeholderItem(placeholder.id, world).name]));
-    const traitItem = (t: Trait): FindingItem => {
-      const pinned = (t.placeholderPins ?? [])
-        .map((pin) => flaggedNames.get(pin.placeholderId))
-        .filter((name): name is string => name !== undefined);
-      const base = namedItem(t.id, t.name, world, 'traits');
-      return { ...base, name: i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.traitItem, { name: base.name, pinned: listNames(pinned.map(quote)) }) };
-    };
-    return flagged.map(({ placeholder, pinnedBy }) => {
-      const item = placeholderItem(placeholder.id, world);
+    const flagged = unplacedPlaceholders(world)
+      .filter(({ pinnedBy }) => pinnedBy.length > 0)
+      .map(({ placeholder, pinnedBy }) => ({ item: placeholderItem(placeholder.id, world), pinnedBy }));
+    // The grouped row dedups items by id, so each record gets one entry that names every source on it and
+    // every flagged placeholder those sources pin.
+    const bySource = new Map<string, { source: FindingItem; labels: Set<string>; pinned: Set<string> }>();
+    for (const { item, pinnedBy } of flagged) {
+      for (const source of pinnedBy) {
+        const record = bySource.get(source.id) ?? { source, labels: new Set<string>(), pinned: new Set<string>() };
+        record.labels.add(source.name);
+        record.pinned.add(quote(item.name));
+        bySource.set(source.id, record);
+      }
+    }
+    const merged = new Map([...bySource].map(([id, { source, labels, pinned }]) => [id, {
+      ...source,
+      name: i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.sourceItem, {
+        name: listNames([...labels]), pinned: listNames([...pinned]),
+      }),
+    }]));
+    return flagged.map(({ item, pinnedBy }) => {
+      // A flagged placeholder that also pins one is a source record too, and its entry has to say so.
+      const items = new Map([[item.id, merged.get(item.id) ?? item]]);
+      for (const { id } of pinnedBy) items.set(id, merged.get(id)!);
       return finding(
         placeholderPinnedUnused,
         i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.message, {
-          name: item.name, traits: listNames(pinnedBy.map((t) => namedItem(t.id, t.name, world).name)),
+          name: item.name, sources: listNames([...new Set(pinnedBy.map((source) => source.name))]),
         }),
-        [item, ...pinnedBy.map(traitItem)],
+        [...items.values()],
       );
     });
   },

@@ -536,7 +536,7 @@ function editorOwners(world: PinEditorWorld): { owner: Owner; entity: Entity }[]
 const ownersCache = new WeakMap<PinEditorWorld, { owner: Owner; entity: Entity }[]>();
 
 /** A row's name under the entity that owns it: "Mira's Brave". */
-const ownedName = (owner: string, name: string): string => i18n.t(($) => $.game.placeholderPins.ownedName, { owner, name });
+export const ownedName = (owner: string, name: string): string => i18n.t(($) => $.game.placeholderPins.ownedName, { owner, name });
 
 /** One trait as a source row, named with its owner when an entity owns it. */
 function traitEntry(name: ReturnType<typeof labeler>, trait: Trait, entity: Entity | null): PinSourceEntry<'trait'> {

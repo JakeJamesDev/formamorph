@@ -25,6 +25,7 @@ import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
 import { entityImages } from '@/lib/entityImages';
 import { coverData } from '@/lib/mediaImages';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 
 /** A described entity at the starting location — what keeps the completeness rules quiet about a fixture
  *  that is about something else entirely. */
@@ -1856,7 +1857,7 @@ describe('the pinned-but-unplaced rule', () => {
     // The placeholder is the defect; each pinning trait rides along as its own way in, labeled with
     // what it pins so the chip reads on its own.
     expect(found[0].items.map((i) => [i.id, i.section])).toEqual([['p1', undefined], ['t1', 'traits']]);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue”)');
     expect(found[0].message).toContain('Hue');
     expect(found[0].message).toContain('Dyed');
   });
@@ -1874,7 +1875,7 @@ describe('the pinned-but-unplaced rule', () => {
       ] })],
     }), 'placeholder-pinned-unused');
     expect(found).toHaveLength(2);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue” and “Tint”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue” and “Tint”)');
     expect(found[1].items[1].name).toBe(found[0].items[1].name);
   });
 
@@ -1890,7 +1891,7 @@ describe('the pinned-but-unplaced rule', () => {
       ] })],
     }), 'placeholder-pinned-unused');
     expect(found).toHaveLength(1);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue”)');
   });
 
   it('says nothing once the pinned placeholder is placed somewhere', () => {
@@ -1921,6 +1922,95 @@ describe('the pinned-but-unplaced rule', () => {
   it('offers no fix — only the author knows where the chip belongs', () => {
     expect(isRuleFixable('placeholder-pinned-unused')).toBe(false);
     expect(applyRuleFix(pinnedOnly, 'placeholder-pinned-unused')).toBe(pinnedOnly);
+  });
+});
+
+describe('World Doctor on a placeholder that only a pin holds', () => {
+  const hue = { id: 'p1', name: 'Hue', values: phValues(['red', 'blue']) };
+  const tint = { id: 'p2', name: 'Tint', values: phValues(['warm', 'cool']) };
+  const red = { placeholderId: 'p1', value: 'red' };
+  const warm = { placeholderId: 'p2', value: 'warm' };
+  const band = (id: string, placeholderPins: PlaceholderPin[]) => ({ id, threshold: 50, description: '', placeholderPins });
+  const trust = (over: Partial<Stat> = {}): Stat => ({
+    id: 'trust', name: 'Trust', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...over,
+  });
+  const linkedBand = {
+    id: 'e', name: 'Molly', statLinks: [{
+      id: 'l', originalId: 'trust', kind: 'stat' as const, originalName: 'Trust', groupId: null,
+      overrides: { trust: { descriptors: { value: [band('b', [red])], blueprint: [] } } },
+    }],
+  };
+  const linkedTrait = {
+    id: 'e', name: 'Molly', traitLinks: [{
+      id: 'l', originalId: 'oath', kind: 'trait' as const, originalName: 'Oath', groupId: null,
+      overrides: { oath: { placeholderPins: { value: [red], blueprint: [] } } },
+    }],
+  };
+  const pinned = (w: RuleWorld) => only(w, 'placeholder-pinned-unused');
+  const entries = (w: RuleWorld) => groupFindings(pinned(w))[0]?.items.map((i) => [i.id, i.name, i.section]);
+
+  it('keeps the placeholder of every kind of pin through Fix, and the text each pin holds', () => {
+    const { world, pinTargets, pinTexts } = chipFieldWorld();
+    const after = new Set(allPlaceholders(applyRuleFix(world, 'placeholder-unused')).map((p) => p.id));
+    const warned = new Set(pinned(world).map((f) => f.items[0].id));
+    for (const { field, id } of pinTargets) {
+      expect(after, field).toContain(id);
+      expect(warned, field).toContain(id);
+    }
+    for (const { field, id } of pinTexts) expect(after, field).toContain(id);
+  });
+
+  it.each([
+    ['stat Link band', linkedBand],
+    ['trait Link', linkedTrait],
+  ])('keeps a placeholder that a %s pins after the original is gone', (_kind, entity) => {
+    const world = base({ placeholders: [hue], entities: [entity] });
+    expect(allPlaceholders(applyRuleFix(world, 'placeholder-unused')).map((p) => p.id)).toEqual(['p1']);
+    const original = entity === linkedBand ? 'Trust' : 'Oath';
+    expect(entries(world)).toEqual([['p1', 'Hue', undefined], ['e', `Molly's ${original} (pins “Hue”)`, 'entities']]);
+  });
+
+  it('names a working link’s pin once, and opens it on the link’s owner', () => {
+    const world = base({ placeholders: [hue], stats: [trust()], entities: [linkedBand] });
+    expect(entries(world)?.slice(1)).toEqual([['e', 'Molly\'s Trust ≤ 50 (pins “Hue”)', 'entities']]);
+  });
+
+  it('opens a working trait Link’s pin on the link’s own row, not on the original trait', () => {
+    const world = base({
+      placeholders: [hue], entities: [linkedTrait],
+      traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      traits: [trait({ id: 'oath', name: 'Oath', groupId: 'tbp' })],
+    });
+    expect(entries(world)?.slice(1)).toEqual([['l', 'Trait: Molly\'s Oath (pins “Hue”)', 'traits']]);
+  });
+
+  it('gives two sources on one record a single entry that names every pinned placeholder', () => {
+    const world = base({ placeholders: [hue, tint], stats: [trust({ descriptors: [band('a', [red]), { ...band('b', [warm]), threshold: 80 }] })] });
+    expect(entries(world)?.filter(([id]) => id === 'trust')).toEqual([
+      ['trust', 'Trust ≤ 50 and Trust ≤ 80 (pins “Hue” and “Tint”)', 'stats'],
+    ]);
+  });
+
+  it('says what a pinned placeholder pins itself, on its one entry', () => {
+    const world = base({ placeholders: [{ ...hue, values: [{ id: 'v', text: 'red', pins: [warm] }] }, tint], locations: [{ id: 'fen', name: 'Fen', placeholderPins: [red] }] });
+    expect(entries(world)?.find(([id]) => id === 'p1')?.[1]).toContain('(pins “Tint”)');
+  });
+
+  it('warns once on the blueprint when its copies are pinned', () => {
+    const copy = (id: string) => ({ id, name: 'Garb', blueprintId: 'garb', values: [] });
+    const world = base({
+      placeholders: [{ id: 'garb', name: 'Garb', values: phValues(['robe', 'mail']) }],
+      entities: [{ id: 'e', name: 'Molly', placeholders: [copy('c1'), copy('c2')] }],
+      locations: [{ id: 'fen', name: 'Fen', placeholderPins: [{ placeholderId: 'c1', value: 'robe' }, { placeholderId: 'c2', value: 'mail' }] }],
+    });
+    expect(pinned(world).map((f) => f.items[0].id)).toEqual(['garb']);
+    expect(only(world, 'placeholder-unused')).toEqual([]);
+  });
+
+  it('does not count a pin row that names no placeholder', () => {
+    const world = base({ placeholders: [hue], locations: [{ id: 'fen', name: 'Fen', placeholderPins: [{ placeholderId: '', value: 'red' }] }] });
+    expect(only(world, 'placeholder-unused')).toHaveLength(1);
+    expect(pinned(world)).toEqual([]);
   });
 });
 

@@ -3252,10 +3252,10 @@
         "namesAndMore_other": "{{names}} and {{count, number}} more"
       },
       "placeholderPinnedUnused": {
-        "summary_one": "{{count, number}} placeholders are pinned by traits but placed in no text",
-        "summary_other": "{{count, number}} placeholders are pinned by traits but placed in no text",
-        "traitItem": "{{name}} (pins {{pinned}})",
-        "message": "“{{name}}” is pinned by {{traits}} but placed in no text, so the pinned value never shows"
+        "summary_one": "{{count, number}} placeholders are pinned but placed in no text",
+        "summary_other": "{{count, number}} placeholders are pinned but placed in no text",
+        "sourceItem": "{{name}} (pins {{pinned}})",
+        "message": "“{{name}}” is pinned by {{sources}} but placed in no text, so the pinned value never shows"
       },
       "thenSeparator": ", then ",
       "statLookup": {
