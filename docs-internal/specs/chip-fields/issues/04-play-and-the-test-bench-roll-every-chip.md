@@ -1,6 +1,6 @@
 # 04: Play and the Test Bench Roll Every Chip
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

@@ -1,6 +1,6 @@
 # 09: Letters, Find and Drops Match the Boxes
 
-Status: ready-for-human
+Status: done
 Blocked by: 03, 04
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

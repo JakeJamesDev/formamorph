@@ -81,18 +81,21 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
     - **World Doctor now finds a requirement that names something missing on more than traits and entity images.** It also checks entities, Routines, stats, locations, Skills, equip requirements, and item, location and Map Background images. It reports a missing item, World Option, trait, stat or opening, and a time, weather or opening with nothing picked.
     - **World Doctor no longer reports a requirement on the player's stat when a persona has that stat.** This applies to traits, images and Layered Images.
-    - **World Doctor now keeps placeholders used only in location openings, locked text, unidentified items, stats, or overrides.** It also reports missing placeholders there. Dragging one of those placeholders onto another now shares it instead of moving it.
+    - **World Doctor no longer calls a placeholder unused when a field, pin or script uses it.** Its Fix could delete one. A pinned placeholder in no text now gets a warning that names each pin. When a script can read any placeholder, there is no Fix.
+    - **World Doctor now reports missing placeholders in location openings, locked text, unidentified items, stats and overrides.** Dragging a placeholder that one of those uses onto another now shares it instead of moving it.
+  - **Placeholders:**
+    - **Random placeholder text on locked locations, unidentified items and entity stats now stays the same all game.** This includes text pinned by a World Option or a linked stat. An older save gets its values when you load it.
+    - **Duplicated and imported entities and duplicated items now use their own placeholders in every field.** Stranger text, unidentified text, own stats, traits and pins no longer point at the original's. **Save Connections** updates them too.
+    - **Exported characters and dictionaries now carry every placeholder their own content uses.** This includes pinned placeholders and ones used only in a character's traits or stats. Card replacement and library updates keep them too.
+    - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
+    - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
+    - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
   - **Personas:**
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
   - **Welcome Intro:**
     - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
-  - **World Editor:**
-    - **A read-only field in the World Editor no longer takes a Chip from the palette.** An example is the Name of a linked trait.
-    - **Duplicated and imported entities and duplicated items now use their own placeholders in every field.** Stranger text, unidentified text, own stats, traits and pins no longer point at the original's. **Save Connections** updates them too.
-  - **Placeholders:**
-    - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
@@ -116,17 +119,12 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
   - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens, and counts a library persona's default traits.
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
-  - **Random Placeholder text on locked locations, unidentified items and entity stats now stays the same all game.** This includes text pinned by a World Option or a linked stat. An older save gets its values when you load it.
-  - **World Doctor no longer calls a placeholder unused when a script reads it by name.** When a script can read any placeholder, the unused row has no Fix and names the script.
-  - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
-  - **Exported characters and dictionaries now carry every placeholder their own content uses.** This includes pinned placeholders and ones used only in a character's traits or stats. Card replacement and library updates keep them too.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.
   - **The story clock probe saves run records and has 70 new scenes for sleep, spoken times and longer turns.** `time-delta-probe.cli.ts` takes `--arms` to pick the requests and `--parallel` to run several at once.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
-  - **World Doctor's Fix no longer deletes a pinned placeholder.** A placeholder that is pinned but placed in no text now gets a warning that names and opens each pin.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.

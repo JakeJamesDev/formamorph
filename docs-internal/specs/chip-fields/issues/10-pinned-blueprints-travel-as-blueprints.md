@@ -1,6 +1,6 @@
 # 10: Pinned Blueprints Travel as Blueprints
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-24: a Blueprint that only a stat Link band Pin names travels as an ordinary shared Placeholder, so import points the Pin at a new Placeholder outside Blueprints (D6).
 Blocked by: none
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)

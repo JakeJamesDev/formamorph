@@ -1,6 +1,7 @@
 # Spec: Chip Fields
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-24, tickets 01-10 done, last landing d7c2cec533. Review: one import gap fixed by ticket 10, small fixes in aefe0d2a4, spec text corrected. 1 gap deferred to the backlog. Gates green on 2026-12-24.
 Spec session: chip-fields — spec
 
 One list names every authored text field that accepts Placeholder Chips. World Doctor, the play rolls, the Test Bench, the letters, the Blueprints check, Find, import, export and duplicate all use it, so none of them misses a field.
