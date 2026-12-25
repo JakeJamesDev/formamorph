@@ -183,7 +183,6 @@ function boxName(frame: string): string {
   return parts.length === 3 ? `${parts[0]}/${parts[2]}` : frame;
 }
 
-const tick = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 0); }));
 const probeCount = (box: HTMLElement) =>
   `${box.textContent}${(box as HTMLInputElement).value ?? ''}`.split(PROBE).length - 1;
 
@@ -196,11 +195,11 @@ async function probeBoxes(seen: Set<HTMLElement>, found: Set<string>) {
     if (seen.has(box) || !box.isConnected) continue;
     seen.add(box);
     const before = probeCount(box);
-    fireEvent.focusOut(document.activeElement ?? document.body);
-    await tick();
+    // A box that takes no Chip leaves the palette on an earlier box, so only this box's own count matters.
     fireEvent.focusIn(box);
-    const chip = within(document.querySelector<HTMLElement>('[data-chip-palette]')!)
-      .getByRole('button', { name: PROBE });
+    // A DOM lookup, because a role query computes every button's name and costs more than the insert.
+    const chip = Array.from(document.querySelectorAll<HTMLElement>('[data-chip-palette] button'))
+      .find((button) => button.textContent === PROBE)!;
     await act(async () => { fireEvent.click(chip); });
     if (probeCount(box) === before) continue;
     const frame = fieldOf(box);
