@@ -1,13 +1,14 @@
 import { randomUUID } from '@/lib/uuid';
 import { ancestors } from './ancestors';
+import { mapChipTexts, mapPins, type ChipRecordKind, type ChipRecords, type PinRecordKind, type PinRecords } from './chipFields';
 import { buildTree, flattenTree } from './groupTree';
 import {
-  absorbPlaceholders, collectUsedPlaceholders, relinkedPin, remapPlaceholderIds, remapValuePins, remintPlaceholderDef,
+  absorbPlaceholders, collectUsedPlaceholders, pinRepointer, remapPlaceholderIds, remapValuePins, remintPlaceholderDef,
   SHARED_PATH_SEP,
 } from './placeholders';
 import { holderOf, ownedDescendants } from './placeholderTree';
 import type {
-  Dictionary, DictionaryEntry, Entity, EntityGroup, Item, Placeholder, PlaceholderGroup, PlaceholderPin, TraitLink,
+  Dictionary, Entity, EntityGroup, Item, Placeholder, PlaceholderGroup,
 } from '@/types';
 
 /**
@@ -375,24 +376,33 @@ export function withPlaceholderList(world: PlaceholderHomesWorld, home: Placehol
   return withOwnerList(current, home, () => list);
 }
 
-/** The def with every reference in it re-aimed through `idMap`: a chip in a value, its `ownerId`, and the
- *  segments of a shared-weight key below the root (the root is one of the def's own value ids). A chip at
- *  something the map does not name is left as written. Value pins are settled by `remapValuePins`, which
- *  needs the new target's values and so runs once the whole list exists. */
+/** The def with every reference in it re-aimed through `idMap`: a chip in a value or a reworded value, its
+ *  `ownerId`, and the segments of a shared-weight key below the root (the root is one of the def's own value
+ *  ids). A chip at something the map does not name is left as written. Value pins are settled by
+ *  `remapValuePins`, which needs the new target's values and so runs once the whole list exists. */
 export function remapPlaceholderRefs(p: Placeholder, idMap: Record<string, string>): Placeholder {
-  const values = (p.values ?? []).map((v) => ({ ...v, text: remapPlaceholderIds(v.text, idMap) }));
+  const text = (t: string) => remapPlaceholderIds(t, idMap);
+  const next = mapChipTexts('copy', mapChipTexts('placeholder', p, text), text);
+  const ownerId = p.ownerId && (idMap[p.ownerId] ?? p.ownerId);
   const sharedWeights = p.sharedWeights && Object.fromEntries(
     Object.entries(p.sharedWeights).map(([key, map]) => {
       const [root, ...under] = key.split(SHARED_PATH_SEP);
       return [[root, ...under.map((id) => idMap[id] ?? id)].join(SHARED_PATH_SEP), map] as const;
     }),
   );
-  return {
-    ...p,
-    values,
-    ...(p.ownerId ? { ownerId: idMap[p.ownerId] ?? p.ownerId } : {}),
-    ...(sharedWeights ? { sharedWeights } : {}),
-  };
+  const moved = !!sharedWeights && Object.keys(p.sharedWeights!).some((key) => !(key in sharedWeights));
+  if (ownerId === p.ownerId && !moved) return next;
+  return { ...next, ...(ownerId ? { ownerId } : {}), ...(sharedWeights ? { sharedWeights } : {}) };
+}
+
+/** Each value's new id on a re-minted list, which keeps both the placeholders and their values in order. */
+function remintedValueIds(before: readonly Placeholder[], after: readonly Placeholder[]): Record<string, string> {
+  const ids: Record<string, string> = {};
+  before.forEach((p, i) => (p.values ?? []).forEach((v, j) => {
+    const next = after[i]?.values[j];
+    if (next) ids[v.id] = next.id;
+  }));
+  return ids;
 }
 
 /**
@@ -402,11 +412,14 @@ export function remapPlaceholderRefs(p: Placeholder, idMap: Record<string, strin
  * the list is left as written, so a pin at a shared placeholder still holds it. `idMap` is old id → new id,
  * for the owner's own texts.
  */
-export function remintScopedPlaceholders(list: readonly Placeholder[]): { placeholders: Placeholder[]; idMap: Record<string, string> } {
+export function remintScopedPlaceholders(
+  list: readonly Placeholder[],
+): { placeholders: Placeholder[]; idMap: Record<string, string>; valueIds: Record<string, string> } {
   const idMap: Record<string, string> = {};
   for (const p of list) idMap[p.id] = randomUUID();
   const copied = list.map((p) => ({ ...remapPlaceholderRefs(remintPlaceholderDef(p), idMap), id: idMap[p.id] }));
-  return { placeholders: remapValuePins(copied, idMap, copied), idMap };
+  const valueIds = remintedValueIds(list, copied);
+  return { placeholders: remapValuePins(copied, idMap, copied, false, valueIds), idMap, valueIds };
 }
 
 /** What adopting an off-world item into a world produces: the item as the world keeps it, and the shared
@@ -416,6 +429,8 @@ interface Adopted<T> {
   toAdd: Placeholder[];
   /** Every carried id → the id it resolves to in this world, for the item's own texts. */
   idMap: Record<string, string>;
+  /** Each owned value's old id → its new one, for the item's own pins. */
+  valueIds: Record<string, string>;
   /** The carried *shared* ids only, each against the world def it landed on — the record a linked copy
    *  stores so the same reference survives the source renaming it. */
   connections: Record<string, string>;
@@ -436,12 +451,12 @@ function adoptCarried<T extends { placeholders?: Placeholder[]; sharedPlaceholde
 ): Adopted<T> {
   const owned = item.placeholders ?? EMPTY;
   const shared = item.sharedPlaceholders ?? EMPTY;
-  if (!owned.length && !shared.length) return { item, toAdd: [], idMap: {}, connections: {}, unmatched: [] };
+  if (!owned.length && !shared.length) return { item, toAdd: [], idMap: {}, valueIds: {}, connections: {}, unmatched: [] };
   const minted = remintScopedPlaceholders(owned);
   // A shared def may hold an owned one as a value or a pin; it compares against the world by what its
   // chips mean.
   const carried = remapValuePins(
-    shared.map((p) => remapPlaceholderRefs(p, minted.idMap)), minted.idMap, minted.placeholders,
+    shared.map((p) => remapPlaceholderRefs(p, minted.idMap)), minted.idMap, minted.placeholders, false, minted.valueIds,
   );
   const { toAdd, idMap: sharedMap, unmatched } = absorbPlaceholders(carried, [...worldShared], connections);
   const aimed = minted.placeholders.map((p) => remapPlaceholderRefs(p, sharedMap));
@@ -453,159 +468,69 @@ function adoptCarried<T extends { placeholders?: Placeholder[]; sharedPlaceholde
   const { placeholders: _owned, sharedPlaceholders: _shared, ...rest } = item;
   // The spread keeps every other field, so the shape is T again; only the two carried lists moved.
   const adopted = (placeholders.length ? { ...rest, placeholders } : rest) as T;
-  return { item: adopted, toAdd: added, idMap: { ...minted.idMap, ...sharedMap }, connections: sharedMap, unmatched };
+  return {
+    item: adopted, toAdd: added, idMap: { ...minted.idMap, ...sharedMap }, valueIds: minted.valueIds,
+    connections: sharedMap, unmatched,
+  };
 }
 
 /** {@link adoptCarried} for a character card, with its chips re-aimed. */
 export function adoptEntityPlaceholders(
   entity: Entity, worldShared: readonly Placeholder[], connections?: Record<string, string>,
-): Omit<Adopted<Entity>, 'item' | 'idMap'> & { entity: Entity } {
-  const { item, toAdd, idMap, ...resolved } = adoptCarried(entity, worldShared, connections);
+): Omit<Adopted<Entity>, 'item' | 'idMap' | 'valueIds'> & { entity: Entity } {
+  const { item, toAdd, idMap, valueIds, ...resolved } = adoptCarried(entity, worldShared, connections);
   if (item === entity) return { entity, toAdd, ...resolved };
   const pool = [...(item.placeholders ?? []), ...worldShared, ...toAdd];
-  // The re-mint keeps each owned list in order, so a value's new id sits at its old place.
-  const valueIds: Record<string, string> = {};
-  (entity.placeholders ?? []).forEach((p, i) => {
-    const next = item.placeholders?.[i];
-    if (next?.id === idMap[p.id]) p.values.forEach((v, j) => { if (next.values[j]) valueIds[v.id] = next.values[j].id; });
-  });
-  return { entity: remapOwnedTraitRefs(remapEntityChips(item, idMap), idMap, pool, valueIds), toAdd, ...resolved };
+  return { entity: repointRecord('entity', item, idMap, pool, valueIds), toAdd, ...resolved };
 }
 
 /** {@link adoptCarried} for a dictionary file, with its entries' chips re-aimed. */
 export function adoptBookPlaceholders(
   book: Dictionary, worldShared: readonly Placeholder[], connections?: Record<string, string>,
-): Omit<Adopted<Dictionary>, 'item' | 'idMap'> & { book: Dictionary } {
-  const { item, toAdd, idMap, ...resolved } = adoptCarried(book, worldShared, connections);
+): Omit<Adopted<Dictionary>, 'item' | 'idMap' | 'valueIds'> & { book: Dictionary } {
+  const { item, toAdd, idMap, valueIds: _ids, ...resolved } = adoptCarried(book, worldShared, connections);
   return { book: item === book ? book : remapBookChips(item, idMap), toAdd, ...resolved };
 }
 
-const remapText = (text: string | undefined, idMap: Record<string, string>) => (text ? remapPlaceholderIds(text, idMap) : text);
-const remapTexts = (texts: string[] | undefined, idMap: Record<string, string>) => texts?.map((t) => remapPlaceholderIds(t, idMap));
-const sameTexts = (a: string[] | undefined, b: string[] | undefined) => a === b || (!!a && !!b && sameElements(a, b));
-
-/** The entity with every chip in its own fields re-aimed through `idMap`; the same object when nothing maps. */
-export const remapEntityChips = (entity: Entity, idMap: Record<string, string>): Entity =>
-  mapEntityChips(entity, (text) => remapPlaceholderIds(text, idMap));
-
-/** The entity with `map` over each of its own chip fields; the same object when nothing changes. */
-export function mapEntityChips<T extends Entity>(entity: T, map: (text: string) => string): T {
-  const one = (text: string | undefined) => (text ? map(text) : text);
-  const next: T = {
-    ...entity,
-    name: one(entity.name) ?? entity.name,
-    ...(entity.aliases ? { aliases: entity.aliases.map(map) } : {}),
-    ...(entity.playerDescription !== undefined ? { playerDescription: one(entity.playerDescription) } : {}),
-    ...(entity.aiDescription !== undefined ? { aiDescription: one(entity.aiDescription) } : {}),
-    ...(entity.aiSummary !== undefined ? { aiSummary: one(entity.aiSummary) } : {}),
-    ...(entity.imageTags !== undefined ? { imageTags: one(entity.imageTags) } : {}),
-    ...(entity.pronouns !== undefined ? { pronouns: one(entity.pronouns) } : {}),
-    ...(entity.relationships ? { relationships: entity.relationships.map((r) => ({ ...r, label: one(r.label) ?? r.label })) } : {}),
-    ...(entity.openings ? { openings: entity.openings.map((o) => ({ ...o, text: one(o.text) ?? o.text })) } : {}),
-  };
-  const same = next.name === entity.name && sameTexts(next.aliases, entity.aliases)
-    && next.playerDescription === entity.playerDescription && next.aiDescription === entity.aiDescription
-    && next.aiSummary === entity.aiSummary && next.imageTags === entity.imageTags
-    && next.pronouns === entity.pronouns
-    && sameTexts(next.relationships?.map((r) => r.label), entity.relationships?.map((r) => r.label))
-    && sameTexts(next.openings?.map((o) => o.text), entity.openings?.map((o) => o.text));
-  return same ? entity : next;
-}
-
-// eslint-disable-next-line no-restricted-syntax -- field names, not text
-const TRAIT_TEXT_FIELDS = ['name', 'playerDescription', 'aiDescription'] as const;
-
-/** The item with `text` over each chip field; the same object when nothing changes. */
-function mapItemText<T extends { name: string; playerDescription?: string; aiDescription?: string }>(item: T, text: (t: string) => string): T {
-  let out = item;
-  for (const field of TRAIT_TEXT_FIELDS) {
-    const before = item[field];
-    const after = before && text(before);
-    if (after !== before) out = { ...out, [field]: after };
-  }
-  return out;
-}
-
-/** The link with `pins` over each pin override, its snapshot included; the same link when nothing changes. */
-function mapLinkPins(link: TraitLink, pins: (list: PlaceholderPin[]) => PlaceholderPin[]): TraitLink {
-  let changed = false;
-  const overrides = link.overrides && Object.fromEntries(Object.entries(link.overrides).map(([id, o]) => {
-    if (!o.placeholderPins) return [id, o];
-    const value = pins(o.placeholderPins.value);
-    const blueprint = pins(o.placeholderPins.blueprint);
-    if (value === o.placeholderPins.value && blueprint === o.placeholderPins.blueprint) return [id, o];
-    changed = true;
-    return [id, { ...o, placeholderPins: { value, blueprint } }];
-  }));
-  return changed ? { ...link, overrides } : link;
-}
-
 /**
- * The entity with its owned traits' and groups' text mapped through `text`, and every pin list its owned
- * traits and its links' overrides hold mapped through `pins`. `pins` returns the list itself when nothing
- * moves. The same entity when nothing changes.
+ * The record with every chip and pin re-aimed through `idMap`; the same object when nothing maps. `available`
+ * and `valueIds` settle a moved pin's value (see `pinRepointer`).
  */
-export function mapOwnedTraitRefs(
-  entity: Entity, text: (t: string) => string, pins: (list: PlaceholderPin[]) => PlaceholderPin[],
-): Entity {
-  const traits = entity.traits?.map((t) => {
-    const out = mapItemText(t, text);
-    const placeholderPins = t.placeholderPins && pins(t.placeholderPins);
-    if (placeholderPins === t.placeholderPins) return out;
-    const { placeholderPins: _p, ...rest } = out;
-    return placeholderPins?.length ? { ...rest, placeholderPins } : rest;
-  });
-  const traitGroups = entity.traitGroups?.map((g) => mapItemText(g, text));
-  const traitLinks = entity.traitLinks?.map((l) => mapLinkPins(l, pins));
-  const same = <T>(a: T[] | undefined, b: T[] | undefined) => !a || a.every((x, i) => x === b![i]);
-  if (same(traits, entity.traits) && same(traitGroups, entity.traitGroups) && same(traitLinks, entity.traitLinks)) return entity;
-  return { ...entity, ...(traits ? { traits } : {}), ...(traitGroups ? { traitGroups } : {}), ...(traitLinks ? { traitLinks } : {}) };
-}
-
-/**
- * {@link mapOwnedTraitRefs} re-aiming every chip and pin through `idMap`. A moved pin takes its value's new id
- * from `valueIds`, else re-binds it by value text against its new target in `available`; at a copy it keeps
- * it, since a copy keeps its blueprint's value ids.
- */
-export function remapOwnedTraitRefs(
-  entity: Entity, idMap: Record<string, string>, available: readonly Placeholder[], valueIds: Record<string, string> = {},
-): Entity {
-  const byId = new Map(available.map((p) => [p.id, p]));
-  const pins = (list: PlaceholderPin[]) => (list.some((p) => idMap[p.placeholderId])
-    ? list.map((p) => {
-      const to = idMap[p.placeholderId];
-      if (!to) return p;
-      const target = byId.get(to);
-      const aimed = { ...p, placeholderId: to };
-      if (!target) return aimed;
-      if (p.valueId && valueIds[p.valueId]) return { ...aimed, valueId: valueIds[p.valueId] };
-      return target.blueprintId ? aimed : relinkedPin(aimed, target);
-    })
-    : list);
-  return mapOwnedTraitRefs(entity, (t) => remapPlaceholderIds(t, idMap), pins);
+export function repointRecord<K extends ChipRecordKind, T extends ChipRecords[K]>(
+  kind: K, record: T, idMap: Record<string, string>, available: readonly Placeholder[] = [],
+  valueIds: Record<string, string> = {},
+): T {
+  const text = (t: string) => remapPlaceholderIds(t, idMap);
+  const mapped = mapChipTexts(kind, record, text) as PinRecords[PinRecordKind];
+  return mapPins(kind as PinRecordKind, mapped, pinRepointer(idMap, available, valueIds)) as T;
 }
 
 /** The book with every chip in its entries re-aimed through `idMap`; the same object when nothing maps. */
 export function remapBookChips(book: Dictionary, idMap: Record<string, string>): Dictionary {
-  let changed = false;
-  const entries = book.entries.map((e): DictionaryEntry => {
-    const next: DictionaryEntry = {
-      ...e,
-      ...(e.name !== undefined ? { name: remapText(e.name, idMap) } : {}),
-      ...(e.key ? { key: remapTexts(e.key, idMap) } : {}),
-      ...(e.secondaryKeys ? { secondaryKeys: remapTexts(e.secondaryKeys, idMap) } : {}),
-      ...(e.value !== undefined ? { value: remapText(e.value, idMap) } : {}),
-    };
-    const same = next.name === e.name && sameTexts(next.key, e.key) && sameTexts(next.secondaryKeys, e.secondaryKeys) && next.value === e.value;
-    if (!same) changed = true;
-    return same ? e : next;
-  });
-  return changed ? { ...book, entries } : book;
+  const entries = book.entries.map((e) => repointRecord('entry', e, idMap));
+  return entries.some((e, i) => e !== book.entries[i]) ? { ...book, entries } : book;
 }
 
-/** A duplicated entity with placeholders of its own: fresh records, and its chips pointed at the copies. */
+/**
+ * A library copy whose connections now answer differently: every chip and pin it holds follows `idMap`, those
+ * of its own placeholders included. `available` is what the world holds once the repair lands.
+ */
+export function repointLinked<T extends Entity | Dictionary>(
+  kind: 'entity' | 'dictionary', linked: T, idMap: Record<string, string>, available: readonly Placeholder[],
+): T {
+  const own = linked.placeholders;
+  const pool = [...available, ...(own ?? [])];
+  const next = (kind === 'entity'
+    ? repointRecord('entity', linked as Entity, idMap, pool)
+    : remapBookChips(linked as Dictionary, idMap)) as T;
+  if (!own) return next;
+  const settled = remapValuePins(own.map((p) => remapPlaceholderRefs(p, idMap)), idMap, pool);
+  return sameElements(own, settled) ? next : { ...next, placeholders: settled };
+}
+
+/** A duplicated entity with placeholders of its own: fresh records, and its chips and pins pointed at the copies. */
 export function duplicateEntityPlaceholders(entity: Entity): Entity {
   if (!entity.placeholders?.length) return entity;
-  const { placeholders, idMap } = remintScopedPlaceholders(entity.placeholders);
-  return remapEntityChips({ ...entity, placeholders }, idMap);
+  const { placeholders, idMap, valueIds } = remintScopedPlaceholders(entity.placeholders);
+  return repointRecord('entity', { ...entity, placeholders }, idMap, placeholders, valueIds);
 }

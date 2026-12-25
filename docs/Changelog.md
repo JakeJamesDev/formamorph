@@ -90,6 +90,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
   - **World Editor:**
     - **A read-only field in the World Editor no longer takes a Chip from the palette.** An example is the Name of a linked trait.
+    - **Duplicated and imported entities and duplicated items now use their own placeholders in every field.** Stranger text, unidentified text, own stats, traits and pins no longer point at the original's. **Save Connections** updates them too.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.

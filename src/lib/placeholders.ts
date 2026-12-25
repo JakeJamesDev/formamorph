@@ -1,3 +1,4 @@
+import { mapPins } from './chipFields';
 import { randomUUID } from "@/lib/uuid";
 import { i18n } from '@/i18n/instance';
 import type { Placeholder, PlaceholderPin, PlaceholderRolls, PlaceholderValue } from '@/types';
@@ -441,42 +442,46 @@ export function remintPlaceholderDef(ph: Placeholder): Placeholder {
 }
 
 /**
- * Every value pin in `list` settled against a copy or an import: a pin at a placeholder `idMap` renames
- * follows the rename, and its `valueId` re-binds by value text against the new target in `available` —
- * the stored id named a value of the original, so nothing else can carry it across. A pin the map does not
- * name keeps its id, so a pin that follows a rename still does. With `dropUnknown`, a pin whose target
- * `available` does not hold goes, which is what an import wants: nothing left pointing at an id this world
- * lacks. Records with no pins keep their identity.
+ * Each pin of a list moved through `idMap`, its text's chips too; the same list when nothing moves. A moved
+ * pin takes its value's new id from `valueIds`. Without one, a pin at a copy keeps its id, since a copy keeps
+ * its blueprint's value ids, and any other re-binds by value text against its new target in `available`. With
+ * `dropUnknown`, a pin whose target `available` does not hold goes, which is what an import wants.
  */
-export function remapValuePins(
-  list: readonly Placeholder[],
-  idMap: Record<string, string>,
-  available: readonly Placeholder[],
+export function pinRepointer(
+  idMap: Record<string, string>, available: readonly Placeholder[], valueIds: Record<string, string> = {},
   dropUnknown = false,
-): Placeholder[] {
+): (list: PlaceholderPin[]) => PlaceholderPin[] {
   const byId = new Map(available.map((p) => [p.id, p]));
-  const settle = (pin: PlaceholderPin): PlaceholderPin | null => {
+  const repoint = (held: PlaceholderPin): PlaceholderPin | null => {
+    const value = held.value && remapPlaceholderIds(held.value, idMap);
+    const pin = value === held.value ? held : { ...held, value };
     const to = idMap[pin.placeholderId] ?? pin.placeholderId;
     const target = byId.get(to);
     if (dropUnknown && !target) return null;
     if (to === pin.placeholderId) return pin;
     const aimed = { ...pin, placeholderId: to };
+    if (pin.valueId && valueIds[pin.valueId]) return { ...aimed, valueId: valueIds[pin.valueId] };
+    if (target?.blueprintId) return aimed;
     if (target) return relinkedPin(aimed, target);
     const { valueId: _stale, ...rest } = aimed;
     return rest;
   };
-  return list.map((ph) => {
-    if (!(ph.values ?? []).some((v) => v.pins?.length)) return ph;
-    return {
-      ...ph,
-      values: ph.values.map((v) => {
-        if (!v.pins?.length) return v;
-        const pins = v.pins.map(settle).filter((p): p is PlaceholderPin => p !== null);
-        const { pins: _old, ...rest } = v;
-        return pins.length ? { ...rest, pins } : rest;
-      }),
-    };
-  });
+  return (list) => {
+    const next = list.map(repoint).filter((pin): pin is PlaceholderPin => pin !== null);
+    return next.length === list.length && next.every((pin, i) => pin === list[i]) ? list : next;
+  };
+}
+
+/** Every value pin in `list` settled by {@link pinRepointer}. A record nothing moves keeps its identity. */
+export function remapValuePins(
+  list: readonly Placeholder[],
+  idMap: Record<string, string>,
+  available: readonly Placeholder[],
+  dropUnknown = false,
+  valueIds: Record<string, string> = {},
+): Placeholder[] {
+  const pins = pinRepointer(idMap, available, valueIds, dropUnknown);
+  return list.map((ph) => mapPins('placeholder', ph, pins));
 }
 
 /** Rewrite chip tokens' placeholder ids via `idMap` — the chip's root, and the target of every explicit-pick

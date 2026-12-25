@@ -37,7 +37,7 @@ import {
 } from '@/lib/librarySources';
 import { describePlaceholders } from '@/lib/placeholders';
 import {
-  adoptBookPlaceholders, adoptEntityPlaceholders, remapBookChips, remapEntityChips,
+  adoptBookPlaceholders, adoptEntityPlaceholders, repointLinked,
 } from '@/lib/placeholderHomes';
 import {
   planConnections, suggestedChoices, unresolvedReferences,
@@ -562,7 +562,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     setConnect({ rows, pending: [], repair: { copy, source } });
   }, []);
 
-  /** Write a repair: the world gains what the author created, and the copy's chips follow its new answers. */
+  /** Write a repair: the world gains what the author created, and the copy's chips and pins follow its new answers. */
   const commitRepair = useCallback((flow: ConnectFlow, plan: ConnectionPlan) => {
     const current = latest.current;
     const repair = flow.repair;
@@ -571,7 +571,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     plan.newLocations.forEach(current.addLocation);
     const held = repair.copy.link?.connections ?? {};
     const connections = { ...held, ...plan.placeholders, ...plan.locations };
-    // The copy's chips point at what the reference used to resolve to here, so they follow it to the new one.
+    // The copy's chips and pins point at what the reference used to resolve to here, so they follow it to the new one.
     const chipMap: Record<string, string> = {};
     for (const row of flow.rows) {
       const before = held[row.key];
@@ -579,10 +579,11 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       if (before && after && row.kind === 'placeholder') chipMap[before] = after;
     }
     const link = { ...repair.copy.link, connections };
+    const available = [...current.worldPlaceholders, ...plan.newPlaceholders];
     if (kindOf(repair.copy) === 'dictionary') {
-      updateDictionary({ ...remapBookChips(repair.copy as Dictionary, chipMap), link });
+      updateDictionary({ ...repointLinked('dictionary', repair.copy as Dictionary, chipMap, available), link });
     } else {
-      const entity = remapEntityChips(repair.copy as Entity, chipMap);
+      const entity = repointLinked('entity', repair.copy as Entity, chipMap, available);
       if (entity.kind) {
         // The routine is the source's, carried afresh, so a repair lands where a new add would.
         const placeIds = new Set([...current.locations, ...plan.newLocations].map((l) => l.id));

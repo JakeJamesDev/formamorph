@@ -4,7 +4,8 @@
 import type { CopyValueOverrides, Entity, Placeholder, PlaceholderPin, PlaceholderValue } from '@/types';
 import { effectiveCopy } from './blueprints';
 import { dropBlueprintChips } from './blueprintChips';
-import { mapEntityChips, mapOwnedTraitRefs, type PlaceholderHomesWorld } from './placeholderHomes';
+import { mapChipTexts, mapPins } from './chipFields';
+import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { worldBlueprints } from './placeholderBlueprints';
 import { decodePlaceholderToken, PLACEHOLDER_TOKEN_SOURCE, remapPlaceholderIds } from './placeholders';
 import { uniqueNamed } from './carriedBinding';
@@ -171,8 +172,12 @@ export function bindCarriedBlueprints(entity: Entity, world: BlueprintBindWorld)
     };
   });
 
-  const fields = mapEntityChips(rest, toBound.text);
-  return { entity: mapOwnedTraitRefs({ ...fields, placeholders }, toBound.text, toBound.pins), dropped };
+  // Owned traits, groups and trait links bind here; a chip in an own stat or stat group stays as written.
+  const bound: Entity = { ...mapChipTexts('entity', rest, toBound.text, { own: false }), placeholders };
+  if (bound.traits) bound.traits = bound.traits.map((t) => mapPins('trait', mapChipTexts('trait', t, toBound.text), toBound.pins));
+  if (bound.traitGroups) bound.traitGroups = bound.traitGroups.map((g) => mapChipTexts('traitGroup', g, toBound.text));
+  if (bound.traitLinks) bound.traitLinks = bound.traitLinks.map((l) => mapPins('traitLink', l, toBound.pins));
+  return { entity: bound, dropped };
 }
 
 /** Each text override with `text` over its value. Its snapshot is `target`'s value where the copy bound by

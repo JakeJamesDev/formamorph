@@ -1,6 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { remintScopedPlaceholders } from '@/lib/placeholderHomes';
+import { mapChipTexts } from '@/lib/chipFields';
 import { remapPlaceholderIds, remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -250,19 +251,6 @@ export const wholeCount = (raw: string): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-/** The item with `map` over each of its chip fields. */
-const mapItemChips = (item: Item, map: (text: string) => string): Item => {
-  const one = (text: string | undefined) => (text ? map(text) : text);
-  return {
-    ...item,
-    name: map(item.name),
-    playerDescription: one(item.playerDescription),
-    aiDescription: one(item.aiDescription),
-    aiSummary: one(item.aiSummary),
-    imageTags: one(item.imageTags),
-  };
-};
-
 /** `items` with a copy of `id` right after it: fresh ids for the item, its rows and its placeholders, and its
  *  Unique chips drawn anew. The same list when no item has the id. */
 export function duplicateItem(items: readonly Item[], id: string): { items: Item[]; newId: string } {
@@ -279,7 +267,7 @@ export function remintItemCopy(copy: Item): Item {
   const next: Item = { ...copy, modifiers: fresh(copy.modifiers) };
   if (!next.placeholders?.length) return next;
   const { placeholders, idMap } = remintScopedPlaceholders(next.placeholders);
-  return mapItemChips({ ...next, placeholders }, (text) => remapPlaceholderIds(text, idMap));
+  return mapChipTexts('item', { ...next, placeholders }, (text) => remapPlaceholderIds(text, idMap));
 }
 
 /** How many items equip into the slot. */

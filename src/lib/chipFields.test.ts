@@ -3,11 +3,16 @@ import { i18n } from '@/i18n/instance';
 import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { phValues } from '@/test/placeholderValues';
 import { applyRuleFix, chipBearingTexts, runRules, type RuleWorld } from './testBench/rules';
-import { readChipTexts, takesChips } from './chipFields';
-import { allPlaceholders } from './placeholderHomes';
+import { readChipTexts, readPins, takesChips } from './chipFields';
+import { dropEntityBlueprintChips } from './blueprintChips';
+import { duplicateEntityNode } from './entityGroupTree';
+import { duplicateItem } from './items';
+import {
+  adoptBookPlaceholders, adoptEntityPlaceholders, allPlaceholders, repointLinked, repointRecord,
+} from './placeholderHomes';
 import { commitPlaceholderDrop } from './placeholderTree';
 import { directChipTargets, encodePlaceholderToken, remapPlaceholderIds } from './placeholders';
-import type { Placeholder } from '@/types';
+import type { Entity, Placeholder } from '@/types';
 
 const ids = (world: RuleWorld) => new Set(allPlaceholders(world).map((p) => p.id));
 const found = (world: RuleWorld, rule: string) => runRules(world).filter((f) => f.ruleId === rule);
@@ -122,11 +127,106 @@ describe('the field table', () => {
     expect(bare.has('ph own stat.name')).toBe(false);
   });
 
+  it('reads every Pin of an entity’s own records, Link Overrides included', () => {
+    const entity = chipFieldWorld().world.entities![0];
+    expect(readPins('entity', entity).map((pin) => pin.placeholderId).sort()).toEqual(
+      ['own stat band', 'own trait', 'stat link band', 'trait link'].map((at) => `ph ${at} pin target`));
+    expect(readPins('entity', entity, { own: false })).toEqual([]);
+  });
+
   it('answers that a regex entry’s keywords take no chip', () => {
     const [plain, regex] = chipFieldWorld().world.dictionaries![0].entries;
     expect(takesChips('entry', 'key.*', plain)).toBe(true);
     expect(takesChips('entry', 'key.*', regex)).toBe(false);
     expect(takesChips('entry', 'value', regex)).toBe(true);
     expect(takesChips('item', 'kind')).toBe(false);
+  });
+});
+
+describe('a copy or an import over every Chip Field and Pin', () => {
+  /** Every Placeholder the JSON names, in a chip or a Pin. It reads the text, not the field table. */
+  const named = (value: unknown) =>
+    [...JSON.stringify(value).matchAll(/\{\{ph:([^:}]+):|"placeholderId":"([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+  const { world } = chipFieldWorld();
+  const [entity] = world.entities!;
+  const [book] = world.dictionaries!;
+  const copy = entity.placeholders![0];
+  const shared = world.placeholders!.filter((p) => p.id !== 'bp');
+  const originals = new Set([copy.id, ...shared.map((p) => p.id)]);
+  const owned: Entity = { ...entity, placeholders: [copy, ...shared] };
+
+  /** `after` names as many Placeholders as `before`, none of them an original. */
+  const expectRepointed = (before: unknown, after: unknown) => {
+    expect(named(after).filter((id) => originals.has(id))).toEqual([]);
+    expect(named(after)).toHaveLength(named(before).length);
+  };
+
+  it('duplicates a character onto its own Placeholders', () => {
+    const { entities } = duplicateEntityNode([], [owned], owned.id);
+    expectRepointed(owned, entities[1]);
+  });
+
+  it('moves a duplicated Pin to the copy’s value', () => {
+    const hue: Placeholder = { id: 'hue', name: 'Hue', values: phValues(['red', 'blue']) };
+    const source: Entity = {
+      id: 'e', name: 'Albus', placeholders: [hue],
+      traits: [{ id: 't', name: 'T', modifiers: [], placeholderPins: [{ placeholderId: 'hue', value: 'an old spelling', valueId: 'v:blue' }] }],
+    };
+    // The same Pin on a value, and one on a value at a Copy, which holds its Blueprint's value ids.
+    const worn: Placeholder = { id: 'worn', name: 'Garb', blueprintId: 'bp', values: [] };
+    const face: Placeholder = {
+      id: 'face', name: 'Face', values: [{ id: 'v:face', text: 'round', pins: [
+        { placeholderId: 'hue', value: 'an old spelling', valueId: 'v:blue' },
+        { placeholderId: 'worn', value: 'robe', valueId: 'v:robe' },
+      ] }],
+    };
+    const made = duplicateEntityNode([], [{ ...source, placeholders: [hue, worn, face] }], 'e').entities[1];
+    const [def, copied, pinner] = made.placeholders!;
+    expect(pinner.values[0].pins).toEqual([
+      { placeholderId: def.id, value: 'an old spelling', valueId: def.values[1].id },
+      { placeholderId: copied.id, value: 'robe', valueId: 'v:robe' },
+    ]);
+    expect(made.traits![0].placeholderPins).toEqual([{ placeholderId: def.id, value: 'an old spelling', valueId: def.values[1].id }]);
+  });
+
+  it('imports a character onto the imported Placeholders', () => {
+    const card: Entity = { ...entity, sharedPlaceholders: shared };
+    const { entity: added, toAdd } = adoptEntityPlaceholders(card, []);
+    expectRepointed([entity, shared], [added, toAdd]);
+  });
+
+  it('imports a dictionary onto the imported Placeholders, regex entries included', () => {
+    const file = { ...book, sharedPlaceholders: shared };
+    const { book: added, toAdd } = adoptBookPlaceholders(file, []);
+    expectRepointed([book, shared], [added, toAdd]);
+  });
+
+  it('duplicates an item onto its own Placeholders', () => {
+    const item = { ...world.items![0], placeholders: shared };
+    expectRepointed(item, duplicateItem([item], item.id).items[1]);
+  });
+
+  const moved = Object.fromEntries([...originals].map((id) => [id, `new ${id}`]));
+
+  it('repairs a library copy’s connections, its own Placeholders included', () => {
+    const held = { ...owned, placeholders: [copy, ...shared] };
+    // The ids of its own Placeholders stay; only what they point at moves.
+    expectRepointed(held, repointLinked('entity', held, moved, []));
+    const lore = { ...book, placeholders: shared };
+    expectRepointed(lore, repointLinked('dictionary', lore, moved, []));
+  });
+
+  it('returns the same object when nothing maps', () => {
+    const other = { nobody: 'else' };
+    expect(repointRecord('entity', entity, other)).toBe(entity);
+    expect(repointLinked('entity', owned, other, [])).toBe(owned);
+    expect(repointLinked('dictionary', book, other, [])).toBe(book);
+  });
+
+  it('drops a Blueprint Chip from Stranger text on import, and keeps the own trait’s and own stat’s', () => {
+    const gone = new Set(['ph entity.strangerName', 'ph entity.strangerDescription', 'ph own trait.name', 'ph own stat.name']);
+    const { entity: kept, dropped } = dropEntityBlueprintChips(entity, gone);
+    expect(dropped).toBe(2);
+    expect(named(kept).filter((id) => gone.has(id))).toEqual(['ph own trait.name', 'ph own stat.name']);
   });
 });
