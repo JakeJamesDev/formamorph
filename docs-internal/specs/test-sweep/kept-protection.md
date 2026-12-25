@@ -115,7 +115,7 @@ node scripts/keptProtection.mjs project --module src/lib/saveOrdering.ts --mutan
 ### Setup notes
 
 - **Sandbox:** in `.stryker-tmp` in the main checkout, holding the top-level entries git tracks. Never inside a worktree, because removing a worktree would follow a junction a killed run left behind.
-- **One run per module at a time.** A new run clears that module's old sandboxes, and a sweep ticket holds its family alone.
+- **One run per module at a time.** A new run clears that module's old sandboxes, and a sweep ticket holds its family alone. It also clears any module's sandbox older than 24 hours, which a killed run left behind.
 - **`node_modules`:** Stryker's search skips a worktree's junction, so a build step links the main checkout's, and the tool cuts that link before it deletes the sandbox.
 - **Timeouts:** `timeoutMS` is 30 s, so a peer's load is not read as a kill.
 
