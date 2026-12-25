@@ -2,8 +2,8 @@
 const MAX_PIXELS = 4_500_000;
 
 /** Opens the graphics card. A software renderer cannot keep up with a full-screen shader, so it is refused. */
-export function openGl(canvas: HTMLCanvasElement): WebGL2RenderingContext {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, failIfMajorPerformanceCaveat: true });
+export function openGl(canvas: HTMLCanvasElement, antialias = false): WebGL2RenderingContext {
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias, failIfMajorPerformanceCaveat: true });
   if (!gl) throw new Error('No WebGL2');
   return gl;
 }

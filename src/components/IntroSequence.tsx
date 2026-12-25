@@ -13,6 +13,7 @@ type MakeScene = (layers: IntroLayers, pace: IntroPace, onLost: () => void) => I
 const SCENES: Record<IntroKind, () => Promise<MakeScene>> = {
   shapeshifter: async () => (await import('./intro/shapeshifter/shapeshifterScene')).createShapeshifterScene,
   quill: async () => (await import('./intro/quill/quillScene')).createQuillScene,
+  popupBook: async () => (await import('./intro/popupBook/popupBookScene')).createPopupBookScene,
 };
 
 /** The longest the intro waits for `ready`, and for its scene to load. */
@@ -23,9 +24,9 @@ const WAIT_HINT_MS = 600;
 const STILL_MS: Record<IntroPace, number> = { cine: 1600, snap: 900 };
 
 /**
- * First-run welcome animation, over the menu it hands off to. Two scenes take turns (`pickIntro`): a drop
- * that changes shape and bursts into the logo, and a quill that writes it and spills its ink. Both follow the live app
- * theme.
+ * First-run welcome animation, over the menu it hands off to. Three scenes take turns (`pickIntro`): a drop
+ * that changes shape and bursts into the logo, a quill that writes it and spills its ink, and a pop-up book whose pages
+ * turn into it. All follow the live app theme.
  *
  * This overlay owns what they share: the hold until the worlds load, the "Welcome To…" line, the backdrop, the colors
  * and the end. When the scene can't load or draw, gooey blobs pour into the logo instead.

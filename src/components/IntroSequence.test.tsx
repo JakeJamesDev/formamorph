@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroSequence } from './IntroSequence';
 import { INTRO_KINDS, type AnyIntro, type IntroKind } from './intro/introPick';
 import type { IntroScene } from './intro/introScene';
+import type { createPopupBookScene } from './intro/popupBook/popupBookScene';
 import type { createQuillScene } from './intro/quill/quillScene';
 import type { createShapeshifterScene } from './intro/shapeshifter/shapeshifterScene';
 
@@ -22,6 +23,10 @@ const mockScenes = () => {
   vi.doMock('./intro/shapeshifter/shapeshifterScene', async (importActual) => {
     await sceneLoad;
     return { createShapeshifterScene: standIn((await importActual<{ createShapeshifterScene: typeof createShapeshifterScene }>()).createShapeshifterScene) };
+  });
+  vi.doMock('./intro/popupBook/popupBookScene', async (importActual) => {
+    await sceneLoad;
+    return { createPopupBookScene: standIn((await importActual<{ createPopupBookScene: typeof createPopupBookScene }>()).createPopupBookScene) };
   });
 };
 
@@ -145,6 +150,7 @@ describe.each(INTRO_KINDS)('the %s intro', (kind) => {
   afterEach(() => {
     vi.doUnmock('./intro/quill/quillScene');
     vi.doUnmock('./intro/shapeshifter/shapeshifterScene');
+    vi.doUnmock('./intro/popupBook/popupBookScene');
   });
 
   /** Opens the intro and waits until its code has loaded. */
@@ -154,7 +160,7 @@ describe.each(INTRO_KINDS)('the %s intro', (kind) => {
     await settle();
     return view;
   };
-  /** Plays past the end of either intro. */
+  /** Plays past the end of any intro. */
   const playOut = () => { for (let i = 0; i < 300; i++) { started = false; play(50, 50); } };
 
   it('plays to its end, ends once, and is remembered as the last one', async () => {

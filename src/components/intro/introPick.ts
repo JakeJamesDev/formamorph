@@ -1,7 +1,10 @@
 import type { IntroPace } from './introScene';
 
-/** The welcome intros that take turns: a drop that changes shape and bursts into the logo, and a quill that writes it. */
-export const INTRO_KINDS = ['shapeshifter', 'quill'] as const;
+/**
+ * The welcome intros, in the order they take turns: a drop that changes shape and bursts into the logo, a quill that
+ * writes it, and a pop-up book whose pages turn into it.
+ */
+export const INTRO_KINDS = ['shapeshifter', 'quill', 'popupBook'] as const;
 export type IntroKind = (typeof INTRO_KINDS)[number];
 /** The blobs need no graphics card, so they stand in where the others cannot draw. */
 export type AnyIntro = IntroKind | 'blobs';
@@ -10,13 +13,12 @@ export type AnyIntro = IntroKind | 'blobs';
 export const INTRO_SEEN_KEY = 'FORMAMORPH_introSeen';
 const INTRO_LAST_KEY = 'FORMAMORPH_introLast';
 
-/** The intro to play now: either one on a new device, then the one that did not play last. */
+/** The intro to play now: any one on a new device, then the one after the last. */
 export function pickIntro(): IntroKind {
   let last: string | null = null;
   try { last = localStorage.getItem(INTRO_LAST_KEY); } catch { /* private mode — pick as on a new device */ }
-  if (last === 'shapeshifter') return 'quill';
-  if (last === 'quill') return 'shapeshifter';
-  return Math.random() < 0.5 ? 'shapeshifter' : 'quill';
+  const played = INTRO_KINDS.findIndex((kind) => kind === last), count = INTRO_KINDS.length;
+  return INTRO_KINDS[played < 0 ? Math.floor(Math.random() * count) : (played + 1) % count];
 }
 
 /** Records the intro that really played, so the next one differs. */
