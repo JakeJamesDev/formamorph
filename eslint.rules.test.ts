@@ -167,10 +167,15 @@ tester.run('no-raw-entity-list', noRawEntityListRule, {
   ],
 });
 
-// Type-aware: each case stands in for a real file outside the module, so the project resolves `@/types`.
-const typedTester = new RuleTester({
-  languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
-});
+// Type-aware cases load only the `@/types` closure; the repo's whole program costs 15 s cold.
+// CI=true flips typescript-estree to single-run programs, which crash the checker on these cases.
+const TYPED_PROGRAM = {
+  projectService: false,
+  project: './eslint.rules.tsconfig.json',
+  tsconfigRootDir: import.meta.dirname,
+  disallowAutomaticSingleRunInference: true,
+};
+const typedTester = new RuleTester({ languageOptions: { parser: tseslint.parser, parserOptions: TYPED_PROGRAM } });
 const OUTSIDE = 'src/lib/entityPresence.ts';
 const typed = (code: string) => `import type { Entity, World } from '@/types';\n${code}`;
 
@@ -245,10 +250,13 @@ tester.run('type-only-module', typeOnlyModuleRule, {
   ],
 });
 
-// The one type-aware rule costs a project load per file, so only its own rows run it.
+// The config's project service loads the whole repo, so no row uses it; only the typed rule's rows get a program.
 const TYPED_RULE = 'formamorph/no-raw-entity-places';
-const UNTYPED: Linter.Config = { languageOptions: { parserOptions: { projectService: false } }, rules: { [TYPED_RULE]: 'off' } };
-const configFor = (typed: boolean) => (typed ? config : [...config, UNTYPED]) as Linter.Config[];
+const NO_SERVICE: Linter.Config = { languageOptions: { parserOptions: { projectService: false } } };
+const UNTYPED: Linter.Config = { rules: { [TYPED_RULE]: 'off' } };
+const typedBlock = (config as Linter.Config[]).find((block) => block.rules?.[TYPED_RULE]);
+const TYPED: Linter.Config = { files: typedBlock?.files, ignores: typedBlock?.ignores, languageOptions: { parserOptions: TYPED_PROGRAM } };
+const configFor = (typed: boolean) => [...config, NO_SERVICE, typed ? TYPED : UNTYPED] as Linter.Config[];
 
 /** The rule ids the repo's own config reports for `code` at `filename`; `typed` runs the type-aware rule too. */
 const lint = (code: string, filename: string, typed = false) =>
