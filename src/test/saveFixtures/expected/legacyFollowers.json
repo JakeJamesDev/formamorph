@@ -121,6 +121,7 @@
     "itemInstances": [],
     "itemEffects": {},
     "modifiers": {},
+    "skillCooldowns": {},
     "bodies": {},
     "runtimeItems": [],
     "statDeltas": {
@@ -250,8 +251,10 @@
     "scriptTells": {},
     "mentionReadings": {},
     "mentionCorrections": {},
-    "openingAction": null,
+    "openingAction": "START GAME",
     "drawnOpening": null,
+    "playthroughSeed": null,
+    "openingRecord": {},
     "pendingAttachments": [],
     "actionList": [],
     "sentActions": {},
@@ -263,7 +266,6 @@
     "personaRef": {
       "$undefined": true
     },
-    "milestoneSelection": null,
     "turnTextEdits": {},
     "memoryNotes": []
   },

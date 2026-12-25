@@ -44,6 +44,28 @@ describe('runStatCodeTurn with player prompts', () => {
     expect(asked).toEqual([{ kind: 'ask', question: 'Door?', options: ['Left', 'Right'], multiple: false }]);
   });
 
+  it('hands the player a chain’s one-way notices and its prompt in the order the scripts run (Q18)', async () => {
+    const asked: string[] = [];
+    // Each answer lands a tick later, as the player's would.
+    const prompts: ScriptPromptHost = {
+      prompt: (request) => {
+        const seen: ScriptPromptRequest = request;
+        asked.push(seen.kind === 'confirm' ? `confirm ${seen.question}` : `${seen.kind} ${'text' in seen ? seen.text : ''}`);
+        return new Promise((resolve) => { setTimeout(() => resolve((request.kind === 'confirm' ? true : undefined) as never), 0); });
+      },
+    };
+    const out = await runStatCodeTurn(turn({
+      stats: [
+        stat({ id: 'a', scripts: boxScripts({ after: `player.tell('A told'); player.toast('A toasted');` }) }),
+        stat({ id: 'b', scripts: boxScripts({ after: `player.tell('B told'); const sure = player.confirm('B asks'); player.tell('B after'); return sure ? 70 : 0;` }) }),
+        stat({ id: 'c', scripts: boxScripts({ after: `player.toast('C toasted'); return 30;` }) }),
+      ],
+      prompts,
+    }));
+    expect(asked).toEqual(['tell A told', 'toast A toasted', 'tell B told', 'confirm B asks', 'tell B after', 'toast C toasted']);
+    expect([valueOf(out.stats, 'b'), valueOf(out.stats, 'c')]).toEqual([70, 30]);
+  });
+
   it('lands nothing from a script whose prompt was closed, while another script’s write still lands', async () => {
     const prompts: ScriptPromptHost = { prompt: () => Promise.reject(new PromptCanceled()) };
     const out = await runStatCodeTurn(turn({

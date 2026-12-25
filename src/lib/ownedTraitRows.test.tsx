@@ -1,12 +1,11 @@
 // An owned trait keeps the rows the save applied, as a global trait does (Q7): the world's later edits rename it but
 // never rebalance it.
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
 import { openingFold, type OpeningFoldWorld } from './openingState';
 import { inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
 import { recordOwnedModifiers, type RecordOwned } from './ownedTraitState';
 import { applyCodeTraitSwitches, type GatedTraitResult, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
-import { useSettleOnSaveLoad } from './useSettleOnSaveLoad';
+import { settleOnLoad } from './settleOnLoad';
 import type { Entity, GameLocation, GameState, OwnedTraitStates, PersonaRef, Stat, Trait } from '@/types';
 import { traitRows } from '@/test/traitRows';
 
@@ -100,11 +99,7 @@ describe('a save written before owned traits recorded their rows', () => {
     const history = { states: [oldPage], commit: vi.fn<(states: GameState[]) => void>() };
     const trees = allOwnerTrees(ownerWorldOf(world));
     const recordOwned: RecordOwned = (owned) => recordOwnedModifiers(owned, trees);
-    const { rerender } = renderHook(
-      ({ loads }) => useSettleOnSaveLoad(loads, true, oldSave, () => playWorld(world, oldSave.ownedTraits), (t) => t.name, commit, history, undefined, recordOwned),
-      { initialProps: { loads: 0 } },
-    );
-    rerender({ loads: 1 });
+    settleOnLoad(oldSave, playWorld(world, oldSave.ownedTraits), (t) => t.name, commit, history, undefined, recordOwned);
     return { state: commit.mock.calls[0]?.[0].state, pages: history.commit.mock.calls[0]?.[0] };
   };
 

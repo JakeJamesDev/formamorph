@@ -99,14 +99,16 @@ function contextJumpText(tab: PromptTab, hint: string): string {
     case 'narration': return i18n.t(($) => $.game.requestAnatomy.contextJump.narration, { hint });
     case 'thinking': return i18n.t(($) => $.game.requestAnatomy.contextJump.thinking, { hint });
     case 'choices': return i18n.t(($) => $.game.requestAnatomy.contextJump.choices, { hint });
+    case 'statpick': return i18n.t(($) => $.game.requestAnatomy.contextJump.statpick, { hint });
     case 'statupdates': return i18n.t(($) => $.game.requestAnatomy.contextJump.statupdates, { hint });
+    case 'itempick': return i18n.t(($) => $.game.requestAnatomy.contextJump.itempick, { hint });
     case 'inventory': return i18n.t(($) => $.game.requestAnatomy.contextJump.inventory, { hint });
+    case 'skilluses': return i18n.t(($) => $.game.requestAnatomy.contextJump.skilluses, { hint });
     case 'location': return i18n.t(($) => $.game.requestAnatomy.contextJump.location, { hint });
     case 'movecheck': return i18n.t(($) => $.game.requestAnatomy.contextJump.movecheck, { hint });
     case 'narratedmove': return i18n.t(($) => $.game.requestAnatomy.contextJump.narratedmove, { hint });
     case 'entitylocation': return i18n.t(($) => $.game.requestAnatomy.contextJump.entitylocation, { hint });
     case 'summary': return i18n.t(($) => $.game.requestAnatomy.contextJump.summary, { hint });
-    case 'milestone': return i18n.t(($) => $.game.requestAnatomy.contextJump.milestone, { hint });
     case 'timepassed': return i18n.t(($) => $.game.requestAnatomy.contextJump.timepassed, { hint });
     case 'timeopening': return i18n.t(($) => $.game.requestAnatomy.contextJump.timeopening, { hint });
     case 'weather': return i18n.t(($) => $.game.requestAnatomy.contextJump.weather, { hint });

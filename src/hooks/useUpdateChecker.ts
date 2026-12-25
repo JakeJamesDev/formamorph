@@ -42,7 +42,8 @@ export function useUpdateChecker(channel: UpdateChannel): UpdateChecker {
     const r = res.result;
     assets.current = androidAssets(r.release);
     if (r.available && r.latestVersion) {
-      dispatch({ type: 'CHECK_RESULT', available: true, latestVersion: r.latestVersion, changelog: r.changelog ?? '', at: Date.now() });
+      const missingLauncher = await updateBridge()?.missingLauncher?.();
+      dispatch({ type: 'CHECK_RESULT', available: true, latestVersion: r.latestVersion, changelog: r.changelog ?? '', missingLauncher, at: Date.now() });
       // If this exact version was already downloaded in a prior session (staged on disk), resume at the
       // apply offer instead of making the user re-download.
       const stripV = (v: string) => v.replace(/^v/, '');

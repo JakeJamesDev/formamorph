@@ -58,6 +58,7 @@ Settled in the grill on 2026-11-19. The prototype is on branch `prototype/whats-
 - **Q29 Preview behavior** (ticket 05): the preview reads the newest release's live body, then the cached one, and never the bundled file. It parses with the Q28 tolerance. The link stays hidden until the body parses. The link sits in the available-update banner beside Download. It swaps the What's New tab in place for the new version's tiles, under a muted "previewing" line with a link back to the installed version. The header, tabs, Recent Changes and footer stay. Closing the dialog, switching tabs, or leaving the available phase returns to the installed summary. The labels follow the Writing Guide.
 - **Q30 Startup holds** (ticket 04): every open of What's New writes the seen record, manual opens included. What's New waits for the welcome intro, the First-Time Flow step, the AI setup gate and the age gate, so two dialogs never stack. While What's New is due or open, the CUDA engine notice stays held, as the event poster does. The AI setup gate counts while it is pending: on the built-in engine, What's New waits for the model to finish loading (10–30 s on a large model), never stacking over a gate that opens late. On a load, What's New starts the release fetch through the shared in-flight fetch.
 - **Q31 Recent Changes window** (ticket 03): the window is the three newest released sections at or below the installed version. Only an exact version match is tinted, so a pre-release or unreleased build shows no tint. A released section with no 👤 entries shows its heading and the extractor's muted maintenance line. The green tint for an uninstalled newer version is dropped; the update preview (Q29) covers newer versions.
+- **Q32 Intro placement** (2026-12-21): every intro paragraph shows above the tiles, in the same text size. The later paragraphs describe the tiles, so they read as out of order below them.
 - **Q17 Source order**: the app reads the summary from the GitHub release for the installed version first. The bundled copy is the fallback when the fetch fails, times out, or does not parse.
 
 ## User Stories
@@ -106,9 +107,9 @@ Settled in the grill on 2026-11-19. The prototype is on branch `prototype/whats-
   ```markdown
   # Formamorph v3.7.0
 
-  First intro paragraph: the lead under the tabs.
+  First intro paragraph, under the tabs.
 
-  Further intro paragraphs: small text under the tiles.
+  Further intro paragraphs, right below it and above the tiles.
 
   ## Major
 

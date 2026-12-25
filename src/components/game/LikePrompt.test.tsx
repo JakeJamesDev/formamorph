@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { toast } from 'react-toastify';
 import { LikePrompt } from './LikePrompt';
@@ -30,7 +30,6 @@ vi.mock('@/services/WorldStorageService', async (importOriginal) => {
   return {
     ...actual,
     default: {
-      fetchListingLikeState: vi.fn(),
       setRemoteWorldLiked: vi.fn(),
       setAnonymousWorldLiked: vi.fn(),
     },
@@ -39,13 +38,6 @@ vi.mock('@/services/WorldStorageService', async (importOriginal) => {
 
 const service = vi.mocked(WorldStorageService);
 
-/** The ordinary case: a listing this reader may like, on a server that takes a guest's like. */
-function readsAsLikeable() {
-  service.fetchListingLikeState.mockResolvedValue({
-    status: 'ok', liked: false, ownListing: false, anonymousLikes: true,
-  });
-}
-
 beforeEach(() => {
   localStorage.clear();
   auth.signedIn = false;
@@ -53,27 +45,24 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** Render the card and wait for the listing read to settle, whichever way it settles. */
-async function show() {
+/** Render the card as the slot does, over a listing the hook has already read. */
+function show() {
   const onClosed = vi.fn();
   render(<LikePrompt listingId="listing-1" worldName="Sedge Landing" onClosed={onClosed} />);
-  await waitFor(() => expect(service.fetchListingLikeState).toHaveBeenCalledWith('listing-1'));
   return onClosed;
 }
 
 describe('the in-game like prompt', () => {
-  it('asks about a listing this reader may like', async () => {
-    readsAsLikeable();
-    await show();
-    expect(await screen.findByText('Enjoying Sedge Landing?')).toBeInTheDocument();
+  it('asks about the listing it is given', () => {
+    show();
+    expect(screen.getByText('Enjoying Sedge Landing?')).toBeInTheDocument();
   });
 
   it('sends a guest press to the anonymous route and stops asking', async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockResolvedValue({ liked: true, likes: 4 });
-    const onClosed = await show();
+    const onClosed = show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(service.setAnonymousWorldLiked).toHaveBeenCalledWith('listing-1', true));
     expect(service.setRemoteWorldLiked).not.toHaveBeenCalled();
@@ -84,11 +73,10 @@ describe('the in-game like prompt', () => {
 
   it("sends a signed-in press to the account route, so the player's liked list stays complete", async () => {
     auth.signedIn = true;
-    readsAsLikeable();
     service.setRemoteWorldLiked.mockResolvedValue({ liked: true, likes: 4 });
-    await show();
+    show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(service.setRemoteWorldLiked).toHaveBeenCalledWith('listing-1', true));
     expect(service.setAnonymousWorldLiked).not.toHaveBeenCalled();
@@ -96,10 +84,9 @@ describe('the in-game like prompt', () => {
   });
 
   it('stops asking when the player turns it down, and sends no like', async () => {
-    readsAsLikeable();
-    const onClosed = await show();
+    const onClosed = show();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Not Now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
 
     expect(promptedListings().has('listing-1')).toBe(true);
     expect(onClosed).toHaveBeenCalled();
@@ -107,73 +94,11 @@ describe('the in-game like prompt', () => {
     expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
   });
 
-  it('never asks about a listing the reader already likes, and stops asking about it', async () => {
-    service.fetchListingLikeState.mockResolvedValue({
-      status: 'ok', liked: true, ownListing: false, anonymousLikes: true,
-    });
-    const onClosed = await show();
-
-    await waitFor(() => expect(onClosed).toHaveBeenCalled());
-    expect(promptedListings().has('listing-1')).toBe(true);
-    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
-  });
-
-  it("never asks a signed-in author about their own listing", async () => {
-    auth.signedIn = true;
-    service.fetchListingLikeState.mockResolvedValue({
-      status: 'ok', liked: false, ownListing: true, anonymousLikes: true,
-    });
-    await show();
-
-    await waitFor(() => expect(promptedListings().has('listing-1')).toBe(true));
-    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
-  });
-
-  it('goes quiet about a listing that is no longer there', async () => {
-    service.fetchListingLikeState.mockResolvedValue({ status: 'gone' });
-    await show();
-
-    await waitFor(() => expect(promptedListings().has('listing-1')).toBe(true));
-    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
-  });
-
-  it('leaves the question open when nothing answered', async () => {
-    service.fetchListingLikeState.mockResolvedValue({ status: 'unreachable' });
-    const onClosed = await show();
-
-    await waitFor(() => expect(service.fetchListingLikeState).toHaveBeenCalled());
-    expect(promptedListings().has('listing-1')).toBe(false);
-    expect(onClosed).toHaveBeenCalled();
-    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
-  });
-
-  it('asks a guest nothing on a server that takes no anonymous like, and leaves the question open', async () => {
-    service.fetchListingLikeState.mockResolvedValue({
-      status: 'ok', liked: false, ownListing: false, anonymousLikes: false,
-    });
-    await show();
-
-    await waitFor(() => expect(service.fetchListingLikeState).toHaveBeenCalled());
-    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
-    expect(promptedListings().has('listing-1')).toBe(false);
-  });
-
-  it('still asks a signed-in player on a server that takes no anonymous like', async () => {
-    auth.signedIn = true;
-    service.fetchListingLikeState.mockResolvedValue({
-      status: 'ok', liked: false, ownListing: false, anonymousLikes: false,
-    });
-    await show();
-
-    expect(await screen.findByTestId('like-prompt')).toBeInTheDocument();
-  });
-
   it('reports a like that did not send, and leaves the question open', async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockRejectedValue(new TypeError('Failed to fetch'));
-    const onClosed = await show();
+    const onClosed = show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(toastTexts(vi.mocked(toast.error))).toEqual(["That like didn't send. Try again on a later turn.View Details →"]);
@@ -183,52 +108,48 @@ describe('the in-game like prompt', () => {
   });
 
   it('offers the way past the connection cap, and leaves the question open', async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockRejectedValue(
       new AnonymousLikeRefused(ANONYMOUS_LIKE_CODES.ADDRESS_CAP, 'capped'),
     );
-    await show();
+    show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('Log in')));
     expect(promptedListings().has('listing-1')).toBe(false);
   });
 
   it('goes quiet about a listing that went quiet between the read and the press', async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockRejectedValue(
       new AnonymousLikeRefused(ANONYMOUS_LIKE_CODES.NOT_VISIBLE, 'gone'),
     );
-    await show();
+    show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(promptedListings().has('listing-1')).toBe(true));
     expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("goes quiet about a guest's own listing, which only the press can discover", async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockRejectedValue(
       new AnonymousLikeRefused(ANONYMOUS_LIKE_CODES.ACCOUNT_OWN_LISTING, 'yours'),
     );
-    await show();
+    show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(promptedListings().has('listing-1')).toBe(true));
     expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('says nothing about a switch-off between the read and the press, and leaves the question open', async () => {
-    readsAsLikeable();
     service.setAnonymousWorldLiked.mockRejectedValue(
       new AnonymousLikeRefused(ANONYMOUS_LIKE_CODES.OFF, 'off'),
     );
-    await show();
+    show();
 
-    fireEvent.click(await screen.findByRole('button', { name: /like/i }));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
 
     await waitFor(() => expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument());
     expect(promptedListings().has('listing-1')).toBe(false);
@@ -238,7 +159,39 @@ describe('the in-game like prompt', () => {
 
   it('asks nothing at all while there is no listing to ask about', () => {
     render(<LikePrompt listingId={null} worldName="Sedge Landing" />);
-    expect(service.fetchListingLikeState).not.toHaveBeenCalled();
     expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
+  });
+
+  it('draws nothing while hidden, and asks again after', () => {
+    const prompt = (hidden: boolean) => <LikePrompt listingId="listing-1" worldName="Sedge Landing" hidden={hidden} />;
+    const { rerender } = render(prompt(true));
+    expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument();
+    rerender(prompt(false));
+    expect(screen.getByTestId('like-prompt')).toBeInTheDocument();
+  });
+
+  it('asks again about a listing offered a second time, after it closed with no mark', async () => {
+    service.setAnonymousWorldLiked.mockRejectedValue(new TypeError('Failed to fetch'));
+    const prompt = (listingId: string | null) => <LikePrompt listingId={listingId} worldName="Sedge Landing" />;
+    const { rerender } = render(prompt('listing-1'));
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
+    await waitFor(() => expect(screen.queryByTestId('like-prompt')).not.toBeInTheDocument());
+    rerender(prompt(null));
+    rerender(prompt('listing-1'));
+    expect(screen.getByTestId('like-prompt')).toBeInTheDocument();
+  });
+
+  it('records a like that lands after the card unmounted', async () => {
+    let land = () => {};
+    service.setAnonymousWorldLiked.mockReturnValue(new Promise((resolve) => {
+      land = () => resolve({ liked: true, likes: 4 });
+    }));
+    const onClosed = vi.fn();
+    const { unmount } = render(<LikePrompt listingId="listing-1" worldName="Sedge Landing" onClosed={onClosed} />);
+    fireEvent.click(screen.getByRole('button', { name: /like/i }));
+    unmount();
+    await act(async () => land());
+    expect(promptedListings().has('listing-1')).toBe(true);
+    expect(onClosed).toHaveBeenCalled();
   });
 });

@@ -17,7 +17,8 @@
     "light": "Светлая",
     "dark": "Тёмная",
     "system": "Системная",
-    "signOut": "Выйти"
+    "signOut": "Выйти",
+    "language": "Язык"
   },
   "translate": {
     "title": "Исправить текст Formamorph",

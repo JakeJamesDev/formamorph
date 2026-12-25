@@ -1,13 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGameData } from './GameDataContext';
-import { primeRolls, weightedPick } from '@/lib/placeholders';
-import { ownerPriming } from '@/lib/ownedTraitsInPlay';
-import { allPinTexts, valuePinRollChips } from '@/lib/placeholderPins';
-import { entityTexts } from '@/lib/entityTexts';
-import { itemTexts } from '@/lib/itemTexts';
-import { overviewTexts } from '@/lib/overviewTexts';
-import { connectionHints } from '@/lib/connectionEditing';
-import { bookTexts, libraryPlaceholderSet, primeLibraryRolls } from '@/lib/libraryPlaceholders';
+import { primePlayRolls } from '@/lib/playRolls';
+import { libraryPlaceholderSet, primeLibraryRolls } from '@/lib/libraryPlaceholders';
 import { sameElements } from '@/lib/placeholderHomes';
 import type { Dictionary, Entity, Placeholder, PlaceholderRolls } from '@/types';
 
@@ -84,7 +78,8 @@ export function PlaceholderSessionProvider({ children }: { children: ReactNode }
   const [persona, setPersonaState] = useState<Entity | null>(null);
   const [additions, setAdditions] = useState<LibraryAdditions>(NO_ADDITIONS);
   const {
-    worldOverview, entities, items, locations, connections, dictionaries, stats, traits, traitGroups, placeholders: worldPlaceholders,
+    worldOverview, entities, entityGroups, items, locations, connections, dictionaries, stats, statGroups, traits, traitGroups,
+    options, placeholders: worldPlaceholders,
   } = useGameData();
   const placeholders = useMemo(
     () => libraryPlaceholderSet(worldPlaceholders, libraryItems(persona, additions)),
@@ -158,44 +153,27 @@ export function PlaceholderSessionProvider({ children }: { children: ReactNode }
 
   // Eager priming: roll every Wildcard placement across the world's authored text once the session opens,
   // so resolution stays a pure lookup everywhere else. Names are primed alongside descriptions — a name
-  // resolved from an unprimed roll would draw a new value on every render. Trait pins are chip-capable and
-  // read the moment their trait is on, so their chips are primed too, whichever traits get picked.
+  // resolved from an unprimed roll would draw a new value on every render. Pins are chip-capable and read the
+  // moment their source is on, so their chips are primed too, whichever sources get picked.
   useEffect(() => {
     if (!sessionActive || placeholders.length === 0) return;
-    // Each owner's tree: owned text and linked originals, and pins bound for that owner.
-    const library = [...(persona ? [persona] : []), ...additions.characters];
-    const perOwner = ownerPriming({ traits, traitGroups, entities }, library, worldPlaceholders);
-    const texts = [
-      ...overviewTexts(worldOverview),
-      ...entities.flatMap(entityTexts),
-      // One roll per item, shared by every Item Instance of it.
-      ...items.flatMap(itemTexts),
-      ...locations.flatMap((l) => [l.name, l.playerDescription, l.aiDescription, l.aiSummary, l.description, l.imageTags]),
-      ...connections.flatMap(connectionHints),
-      ...[...dictionaries, ...additions.books].flatMap(bookTexts),
-      ...stats.flatMap((s) => [s.name, s.description, ...(s.descriptors ?? []).map((d) => d.description)]),
-      ...traits.flatMap((t) => [t.name, t.playerDescription, t.aiDescription]),
-      ...traitGroups.flatMap((g) => [g.name, g.playerDescription, g.aiDescription]),
-      ...library.flatMap(entityTexts),
-      ...perOwner.texts,
-    ].filter((t): t is string => !!t);
+    const world = {
+      worldOverview, entities, entityGroups, items, locations, connections, dictionaries, stats, statGroups, traits,
+      traitGroups, options, placeholders: worldPlaceholders,
+    };
+    const content = {
+      placeholders, characters: [...(persona ? [persona] : []), ...additions.characters], books: additions.books,
+    };
     // Keep the previous object when nothing new was rolled. `primeRolls` always returns a fresh object, and
     // this effect depends on `rolls` so a save restoring mid-session gets its missing placements primed —
     // without the identity guard those two facts are a render loop.
-    // A placeholder whose values pin something reads its own world roll, so it gets one whether or not any
-    // text places it.
-    const pinTexts = allPinTexts({
-      traits: [...traits, ...perOwner.pinTraits], entities: [...entities, ...library], locations, stats, placeholders,
-    });
     setRolls((prev) => {
-      let next = primeRolls(placeholders, [...texts, ...valuePinRollChips(placeholders)], prev, weightedPick, pinTexts);
-      // A blueprint chip in trait text rolls each owner's copy, so each owner's text is walked again through it.
-      for (const { texts: own, copies } of perOwner.copyTexts) next = primeRolls(placeholders, own, next, weightedPick, pinTexts, copies);
+      const next = primePlayRolls(world, content, prev);
       return sameRolls(prev, next) ? prev : next;
     });
   }, [
-    sessionActive, rolls, placeholders, worldPlaceholders, entities, items, locations, connections, dictionaries, stats, traits, traitGroups,
-    worldOverview, persona, additions,
+    sessionActive, rolls, placeholders, worldPlaceholders, entities, entityGroups, items, locations, connections, dictionaries,
+    stats, statGroups, traits, traitGroups, options, worldOverview, persona, additions,
   ]);
 
   return (

@@ -1,0 +1,356 @@
+{
+  "send": null,
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {
+      "bram/open/stats": {
+        "trust": 15
+      },
+      "brave": {
+        "mood": 5
+      },
+      "steady": {}
+    },
+    "beforeBoxShare": {},
+    "bodies": {},
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": null,
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [],
+    "drawnOpening": null,
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {
+      "bram": "harbor"
+    },
+    "entityStatBaseline": {
+      "bram": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "trust",
+          "max": 100,
+          "min": 0,
+          "name": "Trust",
+          "regen": 0,
+          "starting": 20,
+          "type": "number",
+          "value": 35
+        }
+      ]
+    },
+    "entityStats": {
+      "bram": [
+        {
+          "baseMax": 100,
+          "baseMin": 0,
+          "baseRegen": 0,
+          "description": "",
+          "descriptors": [],
+          "id": "trust",
+          "max": 100,
+          "min": 0,
+          "name": "Trust",
+          "regen": 0,
+          "starting": 20,
+          "type": "number",
+          "value": 35
+        }
+      ]
+    },
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {},
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 52
+      },
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "enabledWhen": [
+          {
+            "all": [
+              {
+                "id": "hard",
+                "kind": "option"
+              }
+            ]
+          }
+        ],
+        "id": "grit",
+        "max": 100,
+        "min": 0,
+        "name": "Grit",
+        "regen": 0,
+        "starting": 1,
+        "type": "number",
+        "value": 1
+      },
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "enabledWhen": [
+          {
+            "all": [
+              {
+                "id": "brave",
+                "kind": "trait"
+              }
+            ]
+          }
+        ],
+        "id": "calm",
+        "max": 100,
+        "min": 0,
+        "name": "Calm",
+        "regen": 0,
+        "starting": 2,
+        "type": "number",
+        "value": 2
+      },
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "enabledWhen": [
+          {
+            "all": [
+              {
+                "id": "brave",
+                "kind": "trait",
+                "not": true
+              }
+            ]
+          }
+        ],
+        "id": "dread",
+        "max": 100,
+        "min": 0,
+        "name": "Dread",
+        "regen": 0,
+        "starting": 3,
+        "type": "number",
+        "value": 3
+      }
+    ],
+    "globalTraits": [
+      {
+        "id": "brave",
+        "modifiers": [
+          {
+            "amount": 5,
+            "facet": "value",
+            "id": "brave-mood",
+            "kind": "stat",
+            "statId": "mood"
+          }
+        ],
+        "name": "brave"
+      },
+      {
+        "id": "steady",
+        "modifiers": [],
+        "name": "steady",
+        "requires": [
+          {
+            "all": [
+              {
+                "id": "pace",
+                "kind": "option",
+                "valueId": "fast"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {},
+    "itemInstances": [],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Applied trait: brave"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Applied trait: steady"
+      },
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {},
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {},
+      "positions": {
+        "bram": "harbor"
+      }
+    },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {
+          "hard": true,
+          "pace": "fast"
+        },
+        "ownedTraits": {
+          "bram": [
+            "open"
+          ]
+        },
+        "startLogLines": 3,
+        "traits": [
+          "brave",
+          "steady"
+        ]
+      }
+    },
+    "ownedTraits": {
+      "bram": {
+        "chosen": [
+          "open"
+        ],
+        "modifiers": {
+          "open": [
+            {
+              "amount": 15,
+              "facet": "value",
+              "id": "open-trust",
+              "kind": "stat",
+              "statId": "trust"
+            }
+          ]
+        }
+      }
+    },
+    "personaRef": {
+      "source": "none"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [],
+    "runtimeDictionaries": [
+      {
+        "enabled": true,
+        "entries": [],
+        "id": "id-2",
+        "name": "Default"
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [
+      "bram"
+    ],
+    "sentActions": {},
+    "skillCooldowns": {},
+    "startHour": null,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {
+      "bram": {
+        "lastRun": 480,
+        "startId": "start-1"
+      }
+    },
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {
+      "hard": true,
+      "pace": "fast"
+    }
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "Begin the story: write the opening scene now. Establish where the player character is and what is happening around them, then stop on a concrete image, action, or line of dialogue. Do not ask the player what to do or list options - a separate step handles that.",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderInGame, renderRightPanel, statFixture, type Gameplay } from '@/test/gamePanels';
 import { EntityEffects } from './EntityEffects';
 import { RightPanel } from './GamePanels';
-import { ModifierCalloutsProvider, useModifierCalloutHost } from './modifierCallouts';
+import { useModifierCalloutHost } from './modifierCallouts';
 import { settleInstants, settleModifiers, type EffectEvent } from '@/lib/modifierSettle';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
@@ -109,16 +109,9 @@ describe('RightPanel — callouts', () => {
   const tonic = effect('tonic', 'Healing Tonic', 'vigor', 12);
   /** The live game's host over the panel: what a commit announces reaches the touched row. */
   function Hosted({ onHost }: { onHost: (announce: (events: readonly EffectEvent[]) => void) => void }) {
-    const { announce, lookup } = useModifierCalloutHost((text) => text);
+    const { announce } = useModifierCalloutHost((text) => text);
     onHost(announce);
-    return (
-      <ModifierCalloutsProvider value={lookup}>
-        <RightPanel
-          onLocationClick={vi.fn()} onToggleTrait={vi.fn()} onChangeWorldOption={vi.fn()} onPersonaChange={vi.fn()}
-          traitCascade={null} onDismissTraitCascade={vi.fn()} onRegenerateStats={vi.fn()} sceneImageJob={null}
-        />
-      </ModifierCalloutsProvider>
-    );
+    return <RightPanel onLocationClick={vi.fn()} onTravel={vi.fn()} />;
   }
 
   it('names the cause and the change over the touched stat row, and on no other', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { remadePins, withLaterMemory, withoutTurnMemory, withTurnMemoryBack } from './scriptMemory';
-import { addNamedWrites, playerEdit } from './namedMemories';
+import { remadePins, withLaterMemory } from './scriptMemory';
+import { addNamedWrites } from './namedMemories';
 import { addScriptPins } from './scriptPins';
 import type { MemoryNote } from './memoryOverrides';
 import type { AITurnResult } from '@/types';
@@ -27,26 +27,6 @@ describe('withLaterMemory', () => {
 
   it('leaves a turn alone when the run wrote no turn memory', () => {
     expect(withLaterMemory(TURN, { minutes: 5 }, [], 't')).toBe(TURN);
-  });
-});
-
-describe('withTurnMemoryBack', () => {
-  const older = addNamedWrites([], [], 's', [{ name: 'Ledger', text: 'Sealed.' }], 2);
-  const then = addScriptPins(addNamedWrites(older, [], 't', [{ name: 'Ledger', text: 'Open.' }, { name: 'Door', text: 'Ajar.' }], 4), 't', ['A'], 4);
-  const { notes: reset } = withoutTurnMemory(then, [], 't', { pins: [A] });
-
-  it('puts every note back over what the re-roll already landed', () => {
-    const landed = addScriptPins(addNamedWrites(reset, [], 't', [{ name: 'Ledger', text: 'Burned.' }, { name: 'New', text: 'x' }], 4), 't', ['B'], 4);
-    expect(reset).toEqual(older);
-    expect(withTurnMemoryBack(landed, then, reset, 't')).toEqual(then);
-  });
-
-  it('keeps a note the player wrote and an edit they made during the re-roll', () => {
-    const note = { id: 'n1', text: 'Mine.', anchorTurn: 4 };
-    const now = [...playerEdit(reset, reset[0].id, 'By hand.'), note];
-    const back = withTurnMemoryBack(now, then, reset, 't');
-    expect(back.find(({ name }) => name === 'Ledger')?.text).toBe('By hand.');
-    expect(back.map(({ text }) => text)).toEqual(['By hand.', 'Ajar.', 'A', 'Mine.']);
   });
 });
 

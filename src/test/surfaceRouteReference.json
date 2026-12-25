@@ -457,6 +457,15 @@
       "leavePrompt": false,
       "titles": []
     },
+    "worldEditor.skills": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
     "worldEditor.dictionary": {
       "screen": "mainMenu",
       "dialog": null,
@@ -712,6 +721,15 @@
       "leavePrompt": false,
       "titles": []
     },
+    "worldEditorBench.skills": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
     "settingsPrompts.narration": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -803,6 +821,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.statpick": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.statpick",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.statupdates": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -816,12 +847,38 @@
         "Settings"
       ]
     },
+    "settingsPrompts.itempick": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.itempick",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.inventory": {
       "screen": "mainMenu",
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
         "settingsPrompts.inventory",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.skilluses": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.skilluses",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -886,7 +943,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timepassed",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -899,7 +956,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timeopening",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -926,19 +983,6 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.summary",
-        "settingsPromptSurfaces.anatomy"
-      ],
-      "leavePrompt": false,
-      "titles": [
-        "Settings"
-      ]
-    },
-    "settingsPrompts.milestone": {
-      "screen": "mainMenu",
-      "dialog": "settings",
-      "tabs": [
-        "settings.prompts",
-        "settingsPrompts.milestone",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -1087,6 +1131,15 @@
       ]
     },
     "gameViewer.effects": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.skills": {
       "screen": "mainMenu",
       "dialog": "menu",
       "tabs": [],
@@ -1670,6 +1723,17 @@
         "World Editor"
       ]
     },
+    "worldEditor.skills": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.skills"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
     "worldEditor.dictionary": {
       "screen": "gameViewer",
       "dialog": "worldEditor",
@@ -1975,6 +2039,19 @@
         "World Editor"
       ]
     },
+    "worldEditorBench.skills": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.skills"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
     "settingsPrompts.narration": {
       "screen": "gameViewer",
       "dialog": "settings",
@@ -2066,6 +2143,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.statpick": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.statpick",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.statupdates": {
       "screen": "gameViewer",
       "dialog": "settings",
@@ -2079,12 +2169,38 @@
         "Settings"
       ]
     },
+    "settingsPrompts.itempick": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.itempick",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.inventory": {
       "screen": "gameViewer",
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
         "settingsPrompts.inventory",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.skilluses": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.skilluses",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2149,7 +2265,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timepassed",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2162,7 +2278,7 @@
       "dialog": "settings",
       "tabs": [
         "settings.prompts",
-        "settingsPrompts.narration",
+        "settingsPrompts.timeopening",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2189,19 +2305,6 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.summary",
-        "settingsPromptSurfaces.anatomy"
-      ],
-      "leavePrompt": false,
-      "titles": [
-        "Settings"
-      ]
-    },
-    "settingsPrompts.milestone": {
-      "screen": "gameViewer",
-      "dialog": "settings",
-      "tabs": [
-        "settings.prompts",
-        "settingsPrompts.milestone",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,
@@ -2354,6 +2457,15 @@
       "dialog": null,
       "tabs": [
         "gameViewer.effects"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.skills": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.skills"
       ],
       "leavePrompt": false,
       "titles": []

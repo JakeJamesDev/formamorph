@@ -49,6 +49,14 @@ describe('buildWorldPublish', () => {
     expect(attempt.allowed && attempt.payload).toMatchObject({ kind: 'world', name: seeded.data.worldOverview.name });
   });
 
+  it('allows a bundled world that a community download replaced', async () => {
+    await WorldStorageService.loadDefaultWorlds(SEED, bundledWorlds);
+    const seeded = await libraryRecord('rampage');
+    await WorldStorageService.storeWorld({ ...seeded, sourceId: 'srv-1', dirty: false, downloadedAt: '2026-12-02T00:00:00.000Z' });
+
+    expect(buildWorldPublish(await libraryRecord('rampage')).allowed).toBe(true);
+  });
+
   it('allows a world the player wrote, edited or not', async () => {
     await WorldStorageService.loadDefaultWorlds(SEED, bundledWorlds);
     const bundled = await libraryRecord('rampage');

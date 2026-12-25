@@ -23,10 +23,10 @@ export function useEditingDraft<T>(
     setDraft(normalize ? normalize(item) : item);
   }, [item, normalize]);
 
-  /** Merge a patch into the draft and write the merged result through. */
+  /** Merge a patch into the draft and write the merged result through. A function patch reads the newest draft. */
   const apply = useCallback(
-    (patch: Partial<T>) => {
-      const next = { ...latest.current, ...patch };
+    (patch: Partial<T> | ((draft: T) => Partial<T>)) => {
+      const next = { ...latest.current, ...(typeof patch === 'function' ? patch(latest.current) : patch) };
       latest.current = next;
       setDraft(next);
       write(next);

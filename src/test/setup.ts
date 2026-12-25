@@ -98,6 +98,18 @@ if (typeof Blob !== 'undefined' && typeof Blob.prototype.text === 'undefined') {
   };
 }
 
+// Same gap for `stream()`: a restore decompresses a picked backup with it.
+if (typeof Blob !== 'undefined' && typeof Blob.prototype.stream === 'undefined') {
+  Blob.prototype.stream = function stream(this: Blob): ReadableStream<Uint8Array<ArrayBuffer>> {
+    return new ReadableStream({
+      start: async (controller) => {
+        controller.enqueue(new Uint8Array(await this.arrayBuffer()));
+        controller.close();
+      },
+    });
+  };
+}
+
 // jsdom implements no layout, so Range has no `getBoundingClientRect` (browsers do). Lexical measures the
 // selection range to scroll it into view after restoring a history entry, and the miss surfaces as an
 // unhandled error *after* the test that caused it — a real failure elsewhere would be lost in that noise.

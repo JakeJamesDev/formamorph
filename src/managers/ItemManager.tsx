@@ -224,7 +224,7 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
  * Right-panel editor for one item: Profile, Descriptions, Properties, Effects and, in Advanced mode, its own
  * Placeholders. The panel remounts per item, so the tab and the open placeholder arrive as props.
  */
-const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField }: {
+const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField }: {
   item: Item;
   tab: ItemPanelTab;
   onTabChange: (tab: ItemPanelTab) => void;
@@ -232,6 +232,8 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
   onPlaceholderIdChange: (id: string | null) => void;
   onOpenWorldPlaceholder: (id: string) => void;
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab, for the Add menu's line with no Skills. */
+  onOpenSkills?: () => void;
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
@@ -325,7 +327,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
       </PanelTabContent>
 
       <PanelTabContent value="effects">
-        <ItemModifiersField item={draft} apply={apply} onOpenEffects={onOpenEffects} />
+        <ItemModifiersField item={draft} apply={apply} onOpenEffects={onOpenEffects} onOpenSkills={onOpenSkills} />
       </PanelTabContent>
 
       <PanelTabContent value="requirements">

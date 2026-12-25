@@ -1,6 +1,6 @@
 # Stat Panel Tabs
 
-Status: ready-for-agent
+Status: done
 Status note: Shape settled by prototype on branch `prototype/stat-panel` (see Further Notes). Third panel to take the Panel Tab Strip pattern after entities and locations; it reuses their editor-held tab slot, tab hint, and focus-field handling, and it is the point where the duplicated find-focus path becomes one helper.
 
 ## Problem Statement

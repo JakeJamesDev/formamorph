@@ -20,6 +20,9 @@
   },
   "turn": "Turno {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} acción",
+    "count_many": "{{count, number}} acciones",
+    "count_other": "{{count, number}} acciones",
     "title": "Desde el último turno",
     "onlyYou": "Solo tú",
     "forTheAi_one": "{{count, number}} para la IA",
@@ -84,6 +87,11 @@
     "editAvatar": "Editar avatar",
     "noDescription": "No hay descripción."
   },
+  "itemEdit": {
+    "slotLocked": "Bloqueada mientras está equipado",
+    "slotLockedBy": "Bloqueada mientras lo tiene equipado: {{names}}",
+    "you": "tú"
+  },
   "equipped": {
     "title": "Equipado",
     "nothing": "No hay nada equipado.",
@@ -91,6 +99,8 @@
   },
   "entityList": {
     "following": "Te siguen",
+    "hide": "Ocultar {{name}}",
+    "show": "Mostrar {{name}}",
     "remove": "Quitar {{name}}"
   },
   "item": {
@@ -103,7 +113,8 @@
     "currentLocation": "Lugar actual: {{name}}",
     "unknown": "Desconocido",
     "description": "Descripción:",
-    "connected": "Lugares conectados:"
+    "connected": "Lugares conectados:",
+    "recenter": "Centrar el mapa"
   },
   "locationMap": {
     "unknown_one": "{{count, number}} desconocido",
@@ -151,9 +162,7 @@
     },
     "noMatch": "Ninguna memoria coincide con eso.",
     "recentLabel": "Memorias recientes",
-    "recent": "Recientes",
-    "forget": "Olvidar esta memoria",
-    "pin": "Fijar esta memoria"
+    "recent": "Recientes"
   },
   "mentions": {
     "wrongCharacter": "¿Personaje equivocado?",
@@ -162,6 +171,25 @@
     "current": "Actual",
     "notListed": "No está en la lista",
     "notCharacter": "No es un personaje"
+  },
+  "clockWait": {
+    "trigger": "Cambiar la hora de la historia, {{time}}",
+    "add": "+{{span}}",
+    "subtract": "−{{span}}",
+    "addLabel": "Agregar {{span}}",
+    "until": "Hasta",
+    "untilLabel": "Hasta: {{daypart}}",
+    "reset": "Restablecer",
+    "cancel": "Cancelar",
+    "confirm": "Esperar",
+    "waitTab": "Esperar",
+    "setTab": "Fijar hora",
+    "setConfirm": "Fijar hora",
+    "day": "Día {{day}}",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente",
+    "preview": "{{time}} · {{daypart}} · {{change}}",
+    "noChange": "Sin cambios"
   },
   "personaRow": {
     "none": "Ninguna",
@@ -277,6 +305,8 @@
     "pickUpItem": "Recoger {{name}}",
     "drop": "Soltar",
     "pickUp": "Recoger",
+    "deleteItem": "Eliminar {{name}}",
+    "delete": "Eliminar",
     "giveItem": "Dar {{name}}",
     "noEntities": "No hay entidades en la escena.",
     "giveTo": "Dar a",
@@ -381,6 +411,7 @@
       "movedTo": "Te moviste al lugar: {{location}}",
       "startingIn": "Empiezas en el lugar: {{location}}",
       "stoppedAi": "Detuviste la IA.",
+      "notLandedAgain": "Se quitó “{{action}}” de “Desde el último turno” porque no podía volver a ocurrir después de “Regenerar estadísticas”.",
       "sceneTagsFailed": "Fallaron las etiquetas de la escena",
       "sceneImageFailed": "Falló la imagen de escena",
       "unequippedNoFit_one": "Se desequipó {{count, number}} objeto que ya no cabe",
@@ -424,6 +455,7 @@
       "exitToMainMenu": "Salir al menú principal",
       "musicOff": "Desactivar música",
       "musicOn": "Activar música",
+      "musicVolume": "Volumen de la música",
       "showUi": "Mostrar interfaz",
       "hideUi": "Ocultar interfaz",
       "railStory": "Historia",

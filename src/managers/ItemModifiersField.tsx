@@ -4,10 +4,10 @@ import { SentenceListToken } from '@/components/ui/sentence-token';
 import { i18n } from '@/i18n/instance';
 import { Hint } from '@/components/ui/typography';
 import { fieldFrame } from '@/lib/historyField';
-import { ITEM_WHEN_LABEL } from '@/lib/items';
+import { ITEM_WHEN_LABEL, itemHoldsRow } from '@/lib/items';
 import type { Item, ItemModifierRow, ItemTiming } from '@/types';
 import { AddModifierMenu, type AddModifierWhen } from './AddModifierMenu';
-import { ModifierSentence, blankModifierRow, withDuration } from './ModifierSentence';
+import { MODIFIER_KINDS, ModifierSentence, blankModifierRow, withDuration } from './ModifierSentence';
 import { useModifierWorld } from './modifierWorld';
 
 /** The item's Whens, in the order the list sorts by, each with its hint. */
@@ -42,11 +42,13 @@ function whenTokenLabel(t: TFunction<'editor'>, when: ItemTiming): string {
 const actsOnce = (when: ItemTiming) => when === 'firstObtain' || when === 'used';
 
 /** The item's rows as sentences, grouped by When with space between groups; "Add a modifier…" ends the list. */
-export function ItemModifiersField({ item, apply, onOpenEffects }: {
+export function ItemModifiersField({ item, apply, onOpenEffects, onOpenSkills }: {
   item: Item;
   apply: (patch: Partial<Item>) => void;
   /** Opens the World Editor's Effects tab; absent, the Add menu names it without a link. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab; absent, the Add menu names it without a link. */
+  onOpenSkills?: () => void;
 }) {
   const { t } = useTranslation('editor');
   const { effects } = useModifierWorld();
@@ -85,8 +87,9 @@ export function ItemModifiersField({ item, apply, onOpenEffects }: {
                           label={whenTokenLabel(t, row.when)} search={t(($) => $.editor.itemModifiersField.searchWhens)}
                           value={row.when} onPick={(next) => moveTo(row, next)}
                           rows={WHENS.map(({ value, label }) => {
-                            const full = row.kind === 'body' && value !== row.when && hasBody(value);
-                            return { key: value, value, name: label, disabled: full, hint: full ? t(($) => $.editor.itemModifiersField.hasBody) : undefined };
+                            const hint = !itemHoldsRow(row.kind, value) ? t(($) => $.editor.itemModifiersField.notForSkills)
+                              : row.kind === 'body' && value !== row.when && hasBody(value) ? t(($) => $.editor.itemModifiersField.hasBody) : undefined;
+                            return { key: value, value, name: label, disabled: !!hint, hint };
                           })}
                         >{whenPhrase(t, row.when)}</SentenceListToken>
                       </span>
@@ -100,7 +103,7 @@ export function ItemModifiersField({ item, apply, onOpenEffects }: {
         </div>
       )}
       <AddModifierMenu
-        whens={WHENS} onOpenEffects={onOpenEffects} onAdd={add}
+        whens={WHENS} kinds={MODIFIER_KINDS} offers={itemHoldsRow} onOpenEffects={onOpenEffects} onOpenSkills={onOpenSkills} onAdd={add}
         hasBody={hasBody}
       />
     </div>

@@ -58,6 +58,10 @@ describe('parseTurns', () => {
     expect(parseTurns(pair('a2', { turnId: 't2', narration: 'g2' }))[0].timeDelta).toBeUndefined();
   });
 
+  it('carries the signed clock offset through, for the stamps', () => {
+    expect(parseTurns(pair('a1', { turnId: 't1', narration: 'g1', timeDelta: 1, clockOffset: -3 }))[0].clockOffset).toBe(-3);
+  });
+
   it('skips unparseable assistant turns', () => {
     const history = [user('a1'), { role: 'assistant', content: 'not json {' } as ChatMessage];
     expect(parseTurns(history)).toEqual([]);
@@ -457,6 +461,37 @@ describe('buildBandedHistory memory limit', () => {
     expect(buildBandedHistory(planner).bandTurnIds).toEqual([...narration, 't9', 't10', 't11']);
     const long = turnsOf(12).map((t) => ({ ...t, summary: `${t.summary} ${'x'.repeat(392)}` }));
     expect(buildBandedHistory({ ...planner, turns: long, contextWindow: 650 }).bandTurnIds).toEqual(['t9', 't10', 't11']);
+  });
+});
+
+describe('buildBandedHistory passing moments', () => {
+  const base = { contextWindow: 32000, promptTokens: 0, maxTokens: 0, verbatimFloor: 1, rehydrateCap: 0, keywords: [], actionEntities: [], recapPrompt: 'Recap.' };
+  const turns = Array.from({ length: 9 }, (_, i) => bandTurn(i + 1));
+  const relevanceScores = new Map(turns.map((t, i) => [t.turnId!, 1 - i / 10]));
+  const minorIds = new Set(['t1', 't2', 't3', 't5', 't8']);
+  const limited = { ...base, turns, memoryLimit: 100, memoryPriority: 0.5, relevanceScores, minorIds };
+
+  it('leave below the limit, and the opening, the newest two and the pins stay', () => {
+    const { bandTurnIds, counts } = buildBandedHistory({ ...limited, pinnedIds: new Set(['t3']) });
+    expect(bandTurnIds).toEqual(['t1', 't3', 't4', 't6', 't7', 't8']);
+    expect(counts.turnsRelevanceDropped).toBe(2);
+  });
+
+  it('give their places to other memories', () => {
+    expect(buildBandedHistory({ ...limited, memoryLimit: 5 }).bandTurnIds).toEqual(['t1', 't4', 't6', 't7', 't8']);
+  });
+
+  it.each([
+    ['no limit', { memoryLimit: null }],
+    ['all newest', { memoryPriority: 0 }],
+    ['no scores yet', { relevanceScores: null }],
+  ])('stay with %s', (_, over) => {
+    expect(buildBandedHistory({ ...limited, ...over }).bandTurnIds).toHaveLength(8);
+  });
+
+  it('leave Planning with the same memories as narration', () => {
+    const planning = buildBandedHistory({ ...limited, memoryFloor: 1, verbatimFloor: 0 });
+    expect(planning.bandTurnIds).toEqual([...buildBandedHistory(limited).bandTurnIds, 't9']);
   });
 });
 

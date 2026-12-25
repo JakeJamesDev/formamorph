@@ -93,15 +93,6 @@ export interface HostedActiveFigures {
   averageDay: number | null;
 }
 
-/** One platform and version's active installs. The month counts an install under its first build that month. */
-export interface HostedInstallBuild {
-  platform: string;
-  version: string;
-  today: number;
-  yesterday: number;
-  month: number;
-}
-
 /** Settled cost over what admission reserved. `ratio` is null with nothing reserved. */
 export interface HostedReservation {
   calls: number;
@@ -124,25 +115,33 @@ export interface HostedPromptTypeUsage {
   failed: number;
 }
 
-export interface HostedLanguageCount {
-  language: string;
-  count: number;
+/** One platform and version over the range. `averageDay` covers full days, so a build first seen today reads 0. */
+export interface HostedRangeBuild {
+  platform: string;
+  version: string;
+  today: number;
+  averageDay: number;
 }
 
-/** One UTC month of Active Installs. A server without the language counts omits `languages`. */
-export interface HostedInstallMonth {
-  /** `YYYY-MM`. */
-  month: string;
-  /** Each list is sorted most first. */
-  languages?: { device: HostedLanguageCount[]; ai: HostedLanguageCount[] };
+export interface HostedRangeLanguage {
+  language: string;
+  averageDay: number;
+}
+
+/** Active installs over the range, as the mean of its full days since counting began. `averageDay` is null with none. */
+export interface HostedInstallRange {
+  averageDay: number | null;
+  builds: HostedRangeBuild[];
+  languages: { device: HostedRangeLanguage[]; ai: HostedRangeLanguage[] };
 }
 
 /** Sums and call timings for a range of UTC days. It names no account. */
 export interface HostedUsageReport {
   since: string;
-  /** The budget week that `tiers` and `heaviest` cover. */
-  week: { since: string; resetAt: string };
-  activeUsers: { installs: HostedActiveFigures; accounts: HostedActiveFigures; builds: HostedInstallBuild[] };
+  /** The budget week that `tiers` and `heaviest` cover. `accounts` made a call in it. */
+  week: { since: string; resetAt: string; accounts: number };
+  activeUsers: { installs: HostedActiveFigures; accounts: HostedActiveFigures };
+  installs: HostedInstallRange;
   totals: { calls: number; turns: number; accounts: number; costMicros: number; failed: number; providerMicros: number; cachedShare: number | null };
   days: HostedUsageDay[];
   promptTypes: HostedPromptTypeUsage[];
@@ -152,6 +151,8 @@ export interface HostedUsageReport {
   slowest: { startedAt: string; promptType: string | null; firstTokenMs: number | null; maxGapMs: number | null; tokensPerSecond: number | null; status: string; failure: string | null }[];
   heaviest: { tier: SupporterTier; turns: number; costMicros: number; budgetShare: number | null }[];
   offer: { step: string; count: number }[];
+  /** First-time setup and the Semantic Model notice. Absent from a server that does not count them yet. */
+  setupSteps?: { step: string; count: number }[];
   reservations: { overall: HostedReservation; promptTypes: (HostedReservation & { promptType: string | null })[] };
   /** Per build. A null version is a call that sent no readable client header. */
   clients: { clientVersion: string | null; calls: number; turns: number; costMicros: number; turnsWithoutNarration: number }[];
@@ -172,8 +173,6 @@ export interface HostedAiAdminApi {
   fetchPause(): Promise<HostedPause>;
   liftPause(): Promise<HostedPause>;
   fetchUsageReport(days: number): Promise<HostedUsageReport>;
-  /** Newest month first. */
-  fetchInstallMonths(): Promise<HostedInstallMonth[]>;
 }
 
 /** The server's value, with the lists and objects a form reads always present. */
@@ -255,12 +254,6 @@ class HostedAiAdminService implements HostedAiAdminApi {
   async fetchUsageReport(days: number): Promise<HostedUsageReport> {
     const response = await fetch(`${this.base}/hosted-ai/admin/usage-report?days=${days}`, { headers: authHeaders() });
     return (await unwrap<{ data: HostedUsageReport }>(response, 'Failed to read the usage report')).data;
-  }
-
-  async fetchInstallMonths(): Promise<HostedInstallMonth[]> {
-    // `days` only sizes the day list, which this read drops.
-    const response = await fetch(`${this.base}/active-installs?days=1`, { headers: authHeaders() });
-    return (await unwrap<{ data: { months: HostedInstallMonth[] } }>(response, 'Failed to read the active installs')).data.months;
   }
 }
 

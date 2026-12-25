@@ -1,6 +1,6 @@
 import { BrainCircuit, Stethoscope, Zap } from 'lucide-react';
 import { i18n } from '@/i18n/instance';
-import { OpeningIcon } from '@/lib/elementIcons';
+import { OpeningIcon, SkillIcon } from '@/lib/elementIcons';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /** The Test Bench's instrument tabs, in order. Single source of truth: the Bench's tab strip renders from
@@ -16,6 +16,7 @@ export const BENCH_TABS = [
   { value: 'triggers', label: fixedEnglish('Triggers'), icon: Zap, lens: { persona: true, location: true, opening: true } },
   { value: 'aiContext', label: fixedEnglish('AI Context'), icon: BrainCircuit, lens: { persona: true, location: true, opening: true } },
   { value: 'opening', label: fixedEnglish('Opening'), icon: OpeningIcon, lens: { persona: true, location: false, opening: false } },
+  { value: 'skills', label: fixedEnglish('Skills'), icon: SkillIcon, lens: { persona: true, location: true, opening: true } },
 ] as const;
 
 export type BenchTab = (typeof BENCH_TABS)[number]['value'];
@@ -27,6 +28,7 @@ export function benchTabLabel(tab: BenchTab): string {
     case 'triggers': return i18n.t(($) => $.editor.bench.tabs.triggers);
     case 'aiContext': return i18n.t(($) => $.editor.bench.tabs.aiContext);
     case 'opening': return i18n.t(($) => $.editor.bench.tabs.opening);
+    case 'skills': return i18n.t(($) => $.editor.bench.tabs.skills);
   }
 }
 

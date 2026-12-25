@@ -185,14 +185,12 @@ export function offStatsOf(holders: readonly StatGateHolder[], gate: GateInput):
   return global.size || Object.keys(owners).length ? { global, owners } : NO_STATS;
 }
 
-/** Whether an authoring lens, which knows only its trait picks, persona and Option values, answers the Condition.
- *  An empty Opening, time or weather list never holds whatever the lens knows. */
+/** Whether an authoring lens, which knows its picks, persona, Option values, starting items and start time and
+ *  weather, answers the Condition. An empty Opening list never holds whatever the lens knows. */
 const lensAnswers = (c: TraitRequirement): boolean => {
   switch (c.kind) {
-    case 'trait': case 'group': case 'option': case 'playingAs': return true;
+    case 'trait': case 'group': case 'option': case 'playingAs': case 'item': case 'time': case 'weather': return true;
     case 'opening': return !c.openings.length;
-    case 'time': return !c.dayparts.length;
-    case 'weather': return !c.kinds.length;
     default: return false;
   }
 };

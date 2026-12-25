@@ -3,10 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { migrateWorld } from '@/lib/version';
 import {
-  createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, MAIN_ACTION,
+  createProbeTransport, LOCAL_PROBE_ENDPOINT, MAIN_ACTION,
   prepareNarrationToolCallCase, runNarrationToolCallTrial,
   type ProbeTrialEvidence,
 } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const description = "Retrieve full authored descriptions for world entities you plan to portray. The available summaries identify entities but omit their detailed lore. Use this tool when that entity's full description is not already in context. Supply names from the available-entity list.";
 const cases = [
@@ -57,12 +58,9 @@ const save = () => writeFileSync(path, `${JSON.stringify({
   prepared: live ? undefined : prepared, trials,
 }, null, 2)}\n`);
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Model inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ key: string; loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find((item) => item.loaded_instances.some(({ id }) => id === model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, model);
   if (!modelMetadata) throw new Error(`Requested model is not loaded: ${model}`);
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   for (const job of jobs) {
     const trial = await runNarrationToolCallTrial({ ...job.input, transport });
     trials.push({ arm: job.arm, scenario: job.scenario.id, seed: job.seed, trial });

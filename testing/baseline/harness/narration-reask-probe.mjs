@@ -20,6 +20,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callMessages, FREEZE_RE, QUOTE_RE } from "./planner-probe-lib.mjs";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -38,7 +40,7 @@ const repPen = numArg("--reppen", 1);
 const seed = numArg("--seed", 7);
 const controls = new Set((strArg("--control", "") || "").split(",").filter(Boolean).map(Number));
 const model = strArg("--model", "cydonia-24b-v4.3@q4_k_m");
-const endpoint = strArg("--endpoint", "http://127.0.0.1:1234/v1/chat/completions");
+const endpoint = strArg("--endpoint", LOCAL_CHAT_ENDPOINT);
 const maxTokens = numArg("--max", 600);
 
 // The B arm's edits, selected by --fix. Each pair asserts its target exists so a drifted export or
@@ -182,19 +184,15 @@ function stripPlan(messages) {
 // a fresh one-line digest (the shipped present-tense summary prompt, temp 0, cached per narration) —
 // reproduces memory-digest banding on the recorded context, testing digests as the attractor mitigation.
 const band = numArg("--band", 0);
-const grabTpl = (src, name) => {
-  const m = src.match(new RegExp(`export const ${name} = \`([\\s\\S]*?)\`;`));
-  if (!m) throw new Error(`could not grab ${name} from GamePrompts.ts`);
-  return m[1];
-};
+
 const promptsSrc = band ? await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8") : "";
-const SUMMARY_SYSTEM = band ? grabTpl(promptsSrc, "defaultSummaryPrompt") : "";
-const SUMMARY_USER = band ? grabTpl(promptsSrc, "defaultSummaryUserPrompt") : "";
+const SUMMARY_SYSTEM = band ? fillPrompt(readPrompt(promptsSrc, "defaultSummaryPrompt")) : "";
+const SUMMARY_USER = band ? readPrompt(promptsSrc, "defaultSummaryUserPrompt") : "";
 const digestCache = new Map();
 async function digestOf(action, narration) {
   const key = narration;
   if (digestCache.has(key)) return digestCache.get(key);
-  const user = SUMMARY_USER.replace("<PLAYER ACTION>", action).replace("<NARRATION>", narration);
+  const user = fillPrompt(SUMMARY_USER, { "<PLAYER ACTION>": action, "<NARRATION>": narration });
   const out = (await callMessages(
     { endpoint, model, token: "", maxTokens: 200, seed, repPen: 1, temp: 0 },
     [{ role: "system", content: SUMMARY_SYSTEM }, { role: "user", content: user }],

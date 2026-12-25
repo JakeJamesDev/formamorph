@@ -18,6 +18,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -96,16 +97,8 @@ const CASES = [
 ];
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
-const MARKDOWN_ON = grab("MARKDOWN_ON");
 const OOC_DIRECTIVE = grab("defaultOocDirectivePrompt");
 // The base arm reconstructs the pre-change system prompt by stripping the OOC guideline line.
 const SYS_BASE = SYS.split("\n").filter((l) => !/square-bracket/i.test(l)).join("\n");
@@ -114,21 +107,20 @@ if (SYS_BASE === SYS) throw new Error("OOC guideline not found in defaultSystemP
 const renderEntities = (entities) =>
   entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
 const renderSys = (sysText, c) =>
-  sysText
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  fillPrompt(sysText, {
+    "<WORLD DESCRIPTION>": world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
 
 const ARMS = {
   base: { sys: SYS_BASE, rider: false },

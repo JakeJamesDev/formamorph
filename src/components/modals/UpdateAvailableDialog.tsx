@@ -20,6 +20,7 @@ import { applyUpdate, liveCopyFor, liveWorldFor, type LiveWorld } from '@/lib/co
 import { contentLinkLabel } from '@/lib/contentLink';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import { loadVrmLookup } from '@/lib/libraryVrm';
+import type { NamedHash } from '@/lib/vrmPickMatch';
 import { loadMediaLookup } from '@/lib/libraryMedia';
 import { useMountedRef } from '@/lib/useMountedRef';
 import WorldStorageService from '@/services/WorldStorageService';
@@ -186,8 +187,11 @@ export interface IncomingFile {
   /** The sentence the review opens with. */
   description: string;
   /** Write the incoming content into the library item. Run once before the rows are applied, so every
-   *  world updates to the revision the item then holds. Must be safe to run again after a retry. */
-  commit: () => Promise<void>;
+   *  world updates to the revision the item then holds. Must be safe to run again after a retry.
+   *  Returns the content as stored, or null where nothing was written and the review is over. */
+  commit: () => Promise<LinkableContent | null>;
+  /** An Avatar the file carries and the library lacks, under the id the content picks it by. */
+  avatar?: [string, NamedHash];
 }
 
 export interface UpdateAvailableDialogProps {
@@ -248,7 +252,8 @@ export function UpdateAvailableDialog({
         loadMediaLookup([copy, sourceData].flatMap((side) => (side && !('entries' in side) ? [side] : [])), mediaList),
       ]);
       if (!mounted.current) return;
-      setDiffs((held) => ({ ...held, [key]: copy ? diffContent(copy, sourceData, vrm, locations, media) : null }));
+      const lookup = incoming?.avatar ? { ...vrm, library: new Map([...vrm.library, incoming.avatar]) } : vrm;
+      setDiffs((held) => ({ ...held, [key]: copy ? diffContent(copy, sourceData, lookup, locations, media) : null }));
     } catch {
       setDiffs((held) => ({ ...held, [key]: null }));
     }
@@ -259,11 +264,18 @@ export function UpdateAvailableDialog({
     setApplying(true);
     const broke: Record<string, string> = {};
     let done = 0;
+    // What a world takes: a file's content is what the commit stored, not what it arrived as.
+    let data = sourceData;
     // The library item takes the incoming content first: a world told to update follows that item, so
     // updating a world before the item holds the revision would leave the two disagreeing.
     if (incoming) {
       try {
-        await incoming.commit();
+        const stored = await incoming.commit();
+        if (!stored) {
+          if (mounted.current) setApplying(false);
+          return;
+        }
+        data = stored;
       } catch (error) {
         setApplying(false);
         toastError(error, t(($) => $.game.updateAvailable.couldNotSaveImported));
@@ -272,7 +284,7 @@ export function UpdateAvailableDialog({
     }
     for (const row of targets) {
       try {
-        await applyUpdate(row, actions[rowKey(row)] ?? defaultAction(row.state), source, sourceData, live);
+        await applyUpdate(row, actions[rowKey(row)] ?? defaultAction(row.state), source, data, live);
         done += 1;
       } catch (error) {
         broke[rowKey(row)] = (error as Error).message || t(($) => $.game.updateAvailable.couldNotUpdateWorld, { world: row.worldName });

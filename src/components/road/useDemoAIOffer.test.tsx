@@ -1,12 +1,12 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { useCallback, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import type { CharacterMentionsState } from '@/lib/coref/characterMentions';
 import type { Contributor } from '@/lib/coref/correctionContribution';
 import {
   demoAITurnCount, engineTurnCount, isContributeAsked, isDemoAICardSeen, markContributeAsked, isEngineCardSeen, isMentionsCardSeen, isMentionsOfferAccepted, markDemoAICardSeen,
-  markEngineCardSeen, markMentionsCardSeen, mentionsTurnCount,
-} from '@/lib/firstTimeFlowStore';
+  markEngineCardSeen, markMentionsCardSeen, mentionsTurnCount, startCardGap } from '@/lib/firstTimeFlowStore';
 import { hostedSession } from '@/lib/hostedAi/hostedSession';
 import { HOSTED_STATE_URL } from '@/lib/hostedAi/hostedUrls';
 import { BUILTIN_ENGINE_PRESET_ID, DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
@@ -14,7 +14,7 @@ import type { VramClass } from '@/lib/vramClass';
 import AuthService from '@/services/AuthService';
 import { funnelPosts } from '@/test/funnelPosts';
 import {
-  useCardTurnCounts, useDemoAIOfferAvailable, useDemoAIStoryCard, useEngineStoryCard, useMentionsStoryCard, useStoryCards,
+  countCardTurn, useCardTurnCounts, useDemoAIOfferAvailable, useDemoAIStoryCard, useEngineStoryCard, useMentionsStoryCard, useStoryCards,
   type CommittedTurn,
 } from './useDemoAIOffer';
 
@@ -283,12 +283,13 @@ describe('useEngineStoryCard', () => {
     expect(isEngineCardSeen()).toBe(false);
   });
 
-  it('is not blocked by the Demo AI card, and does not block it', () => {
+  it('is not blocked by the Demo AI card, and does not block it past the gap', () => {
     markDemoAICardSeen();
     mountEngine();
     expect(showing()).toBe(true);
     cleanup();
     localStorage.removeItem('FORMAMORPH_demoAICardSeen');
+    for (let i = 0; i < 5; i += 1) countCardTurn({ narrationIsDemoAI: false, narrationIsBuiltInEngine: true, isOpeningTurn: false, isNewTurn: true });
     render(<SettingsProvider><EngineOffer turnCount={5} settled /></SettingsProvider>);
     act(() => settings.selectTextEndpointPreset(DEFAULT_TEXT_PRESET_ID));
     expect(isEngineCardSeen()).toBe(true);
@@ -455,39 +456,115 @@ describe('useMentionsStoryCard', () => {
 
 describe('useStoryCards', () => {
   let cards: ReturnType<typeof useStoryCards>;
-  function Cards({ demoAI, mentions, settled }: { demoAI: number; mentions: number; settled: boolean }) {
+  let offerListing: (listingId: string | null) => void;
+  let runTurn: (running: boolean) => void;
+  function Cards({ initial }: { initial: string | null }) {
     settings = useSettings();
-    cards = useStoryCards({ turns: { demoAI, engine: 0, mentions }, settled });
+    const turns = useCardTurnCounts();
+    // As `useLikePrompt` holds it: it offers a listing, and a close drops it.
+    const [listingId, setListingId] = useState(initial);
+    offerListing = setListingId;
+    const [running, setRunning] = useState(false);
+    runTurn = setRunning;
+    cards = useStoryCards({ turns, settled: !running, running, like: { listingId, closed: useCallback(() => setListingId(null), []), worldId: 'world-1', longEnough: () => true } });
     return null;
   }
-  const mountCards = (demoAI: number, mentionsTurns: number) => {
-    const tree = (d: number, m: number) => <SettingsProvider><Cards demoAI={d} mentions={m} settled /></SettingsProvider>;
-    const view = render(tree(demoAI, mentionsTurns));
-    return { update: (d: number, m: number) => view.rerender(tree(d, m)) };
+  const mountCards = (listingId: string | null = null) => render(<SettingsProvider><Cards initial={listingId} /></SettingsProvider>);
+  const NEW: CommittedTurn = { narrationIsDemoAI: true, narrationIsBuiltInEngine: false, isOpeningTurn: false, isNewTurn: true };
+  const play = (turns: number) => {
+    for (let i = 0; i < turns; i += 1) {
+      act(() => runTurn(true));
+      act(() => { countCardTurn(NEW); runTurn(false); });
+    }
   };
-  const onScreen = () => [cards.demo.showing, cards.mentions.showing];
+  const onScreen = () => [
+    cards.demo.showing && 'demo', cards.mentions.showing && 'mentions', cards.like.listingId && 'like',
+  ].filter(Boolean);
 
-  it('gives a turn both cards are due on to the Formamorph AI card, and the mentions card the next turn after it', () => {
-    const view = mountCards(5, 5);
-    expect(onScreen()).toEqual([true, false]);
-    expect(isMentionsCardSeen()).toBe(false);
-    act(() => cards.demo.dismiss());
-    expect(onScreen()).toEqual([false, false]);
-    view.update(6, 6);
-    expect(onScreen()).toEqual([false, true]);
+  it('keeps the Formamorph AI card 5 player turns behind the mentions card, from the turn that card showed', () => {
+    const view = mountCards();
+    play(3);
+    expect(onScreen()).toEqual(['mentions']);
+    play(2);
+    act(() => cards.mentions.dismiss());
+    // An opening and a regenerate are no player turn.
+    act(() => countCardTurn({ ...NEW, isOpeningTurn: true }));
+    act(() => countCardTurn({ ...NEW, isNewTurn: false }));
+    play(2);
+    expect(onScreen()).toEqual([]);
+    expect(isDemoAICardSeen()).toBe(false);
+    // Another game on this device keeps the count.
+    view.unmount();
+    mountCards();
+    expect(onScreen()).toEqual([]);
+    play(1);
+    expect(onScreen()).toEqual(['demo']);
   });
 
-  it('keeps the slot for an open mentions card: a Formamorph AI card due later waits for the turn after it closes', () => {
-    const view = mountCards(3, 3);
-    expect(onScreen()).toEqual([false, true]);
-    view.update(5, 5);
-    expect(onScreen()).toEqual([false, true]);
-    expect(isDemoAICardSeen()).toBe(false);
-    expect(funnelPosts()).toEqual([]);
+  it('takes the Formamorph AI card, then the mentions card, then the like prompt when all are due on one turn', () => {
+    // A gap holds everything back, so the three come due on the same settled turn.
+    startCardGap();
+    for (let i = 0; i < 4; i += 1) countCardTurn(NEW);
+    mountCards('listing-1');
+    expect(onScreen()).toEqual([]);
+    play(1);
+    expect(onScreen()).toEqual(['demo']);
+    expect(cards.like.listingId).toBeNull();
+    act(() => cards.demo.dismiss());
+    play(4);
+    expect(onScreen()).toEqual([]);
+    play(1);
+    expect(onScreen()).toEqual(['mentions']);
     act(() => cards.mentions.dismiss());
-    expect(onScreen()).toEqual([false, false]);
-    view.update(6, 6);
-    expect(onScreen()).toEqual([true, false]);
-    expect(funnelPosts()).toEqual(['demo_offer_shown']);
+    play(4);
+    expect(cards.like.listingId).toBeNull();
+    play(1);
+    expect(cards.like.listingId).toBe('listing-1');
+  });
+
+  it('keeps an open card its place: a later card and the like prompt wait until it closes', () => {
+    mountCards();
+    play(3);
+    act(() => offerListing('listing-1'));
+    play(7);
+    expect(onScreen()).toEqual(['mentions']);
+    expect(funnelPosts()).toEqual([]);
+    expect(cards.like.listingId).toBeNull();
+    act(() => cards.mentions.dismiss());
+    // The mentions card held the slot past the gap, so the next settled turn is free.
+    play(1);
+    expect(onScreen()).toEqual(['demo']);
+  });
+
+  it('keeps the like prompt its place, and makes the next card wait 5 turns after it showed', () => {
+    mountCards('listing-1');
+    // A load or a return to the game runs no turn.
+    expect(cards.like.listingId).toBeNull();
+    play(1);
+    expect(cards.like.listingId).toBe('listing-1');
+    play(9);
+    expect(onScreen()).toEqual(['like']);
+    act(() => cards.like.close());
+    play(1);
+    expect(onScreen()).toEqual(['demo']);
+  });
+
+  it('starts the gap when the like prompt shows', () => {
+    mountCards('listing-1');
+    play(1);
+    act(() => cards.like.close());
+    play(4);
+    expect(onScreen()).toEqual([]);
+    play(1);
+    expect(onScreen()).toEqual(['demo']);
+  });
+
+  it('holds an answer that comes after its turn settled until the next turn settles', () => {
+    mountCards();
+    play(1);
+    act(() => offerListing('listing-1'));
+    expect(cards.like.listingId).toBeNull();
+    play(1);
+    expect(cards.like.listingId).toBe('listing-1');
   });
 });

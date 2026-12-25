@@ -2,9 +2,10 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { TURN_CHROME_ENTER_MS, turnChromeEnterMs } from '@/lib/turnChrome';
 import { DEFAULT_REVEAL_MIN_DURATION } from '@/lib/narrationRevealConfig';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** When a turn's choices release on the helper's default turn end and on the app's own, counted on a fake clock. */
 
@@ -17,8 +18,8 @@ vi.mock('react-toastify', () => ({
 
 const NARRATION = 'The ferry bell rings twice across the water.';
 const CHOICES = ['Ring the bell', 'Wait at the dock'];
-let play: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { play = useGameplay(); return null; };
+let play: TestGameplay | null = null;
+const Probe = () => { play = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!play) throw new Error('no gameplay yet');
   return play;

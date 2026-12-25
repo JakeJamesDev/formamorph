@@ -2,21 +2,22 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { turnActivity } from '@/lib/turnActivity';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-const Expose = ({ expose }: { expose: (g: ReturnType<typeof useGameplay>) => void }) => {
-  expose(useGameplay());
+const Expose = ({ expose }: { expose: (g: TestGameplay) => void }) => {
+  expose(useTestGameplay());
   return null;
 };
 
 describe('the turn activity outside the game view', () => {
   it('follows the turn, and ends when the game view goes', async () => {
-    let live: ReturnType<typeof useGameplay> | null = null;
+    let live: TestGameplay | null = null;
     const view = render(
       <GameDataProvider>
         <PlaceholderSessionProvider>

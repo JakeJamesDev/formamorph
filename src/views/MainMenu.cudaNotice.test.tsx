@@ -1,7 +1,8 @@
 import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
-import { resetTutorials } from '@/lib/tutorials';
+import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
+import { pastClickGuard } from '@/test/clickGuard';
 import { CUDA_PROMPT_SEEN_KEY, CudaNoticeHost } from '@/components/menu/CudaNotice';
 import type { CudaStatus, LocalLlmState } from '@/lib/imageGen/desktop';
 
@@ -64,8 +65,6 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   resetTutorials();
-  // An engine that starts has a model, so the player already went through the AI setup nudge.
-  localStorage.setItem('FORMAMORPH_aiSetupSeen', '1');
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', vi.fn(async () => answer({ data: [] })));
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -168,15 +167,51 @@ describe('the CUDA notice on the main menu', () => {
     expect(notice()).toBeInTheDocument();
   });
 
-  it('holds back while the load is still deciding whether the AI is usable, then shows', async () => {
+  describe('beside the Semantic Model notice', () => {
+    const semantic = () => screen.queryByRole('region', { name: 'Semantic Model' });
+    beforeEach(() => { TUTORIALS.filter((t) => t.screen === 'mainMenu').forEach((t) => markTutorialSeen(t.id)); });
+
+    it('goes first when it is due first, and the notice follows after the click guard', async () => {
+      stubDesktop(NOT_INSTALLED);
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('data-state', 'open');
+      document.body.appendChild(dialog);
+      renderMainMenu();
+      await startEngine();
+      act(() => { dialog.remove(); });
+      expect(await screen.findByRole('region', { name: 'CUDA Engine' })).toBeInTheDocument();
+      expect(semantic()).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
+      await settle();
+      expect(semantic()).not.toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: 'Semantic Model' })).toBeInTheDocument();
+    });
+
+    it('waits when the notice is already open', async () => {
+      stubDesktop(NOT_INSTALLED);
+      renderMainMenu();
+      await screen.findByRole('region', { name: 'Semantic Model' });
+      await startEngine();
+      expect(notice()).not.toBeInTheDocument();
+      expect(semantic()).toBeInTheDocument();
+
+      await pastClickGuard();
+      fireEvent.click(screen.getByRole('button', { name: 'Keep It' }));
+      await settle();
+      expect(notice()).not.toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: 'CUDA Engine' })).toBeInTheDocument();
+    });
+  });
+
+  it('shows while the first load still runs', async () => {
     stubDesktop(NOT_INSTALLED);
     renderMainMenu();
     await settle();
-    pushEngine(engine('loading'));
-    await settle();
     expect(notice()).not.toBeInTheDocument();
 
-    pushEngine(engine('ready'));
+    pushEngine(engine('loading'));
 
     expect(await screen.findByRole('region', { name: 'CUDA Engine' })).toBeInTheDocument();
   });

@@ -10,7 +10,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import EditorModalShell from './EditorModalShell';
 import { FieldColumn } from './FieldColumn';
 import { DETAIL_PALETTE_CLASS, LIBRARY_EDITOR_CONTENT_CLASS } from './libraryEditorLayout';
-import { EntityDescriptionFields, EntityProfileFields } from '@/managers/EntityFields';
+import { EntityDescriptionFields, EntityProfileFields, EntityStrangerDescriptionField } from '@/managers/EntityFields';
+import EntityRelationshipsField from '@/managers/EntityRelationshipsField';
+import { LIBRARY_EDITOR_SHOWS } from '@/lib/libraryEditorShows';
 import { EntityOpenings } from '@/managers/OpeningsPanel';
 import {
   ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, entityEditorTabForField, entityEditorTabLabel, entityPanelTabLabel,
@@ -34,6 +36,7 @@ import { placeholderStore, PlaceholderStoreProvider } from '@/contexts/Placehold
 import { NoWorld } from '@/contexts/GameDataContext';
 import { RuleSourceContext } from '@/contexts/RuleSourceContext';
 import { directChipTargets } from '@/lib/placeholders';
+import { readChipTexts } from '@/lib/chipFields';
 import { carriedPlaceholders, splitCarriedPlaceholders } from '@/lib/placeholderHomes';
 import { exportedLibraryLinks } from '@/lib/componentExportLinks';
 import { exportEntityCard } from '@/lib/entityFile';
@@ -163,13 +166,7 @@ const EntityEditorModal = ({
         const cur = carriedPlaceholders(prev);
         return splitCarriedPlaceholders(prev, typeof action === 'function' ? action(cur) : action);
       })),
-    placedIds: () => {
-      const e = entityRef.current;
-      return directChipTargets([
-        e?.name, ...(e?.aliases ?? []), e?.playerDescription, e?.aiDescription, e?.aiSummary, e?.imageTags, e?.pronouns,
-        ...(e?.relationships ?? []).map((r) => r.label),
-      ].filter((t): t is string => !!t));
-    },
+    placedIds: () => directChipTargets(entityRef.current ? readChipTexts('entity', entityRef.current) : []),
     ...(ownId && { owner: { kind: 'entity' as const, id: ownId } }),
   }), [pool, ownId]);
 
@@ -286,10 +283,25 @@ const EntityEditorModal = ({
                       // Two columns need ~570px, which the field column has from `lg`.
                       // eslint-disable-next-line i18next/no-literal-string -- class list
                       columnsClassName="lg:grid-cols-[18rem_minmax(0,1fr)]"
+                      locations={LIBRARY_EDITOR_SHOWS.relationships && (
+                        <EntityRelationshipsField
+                          entity={entity}
+                          entities={[entity]}
+                          labelOf={(e) => labelPlaceholders(e.name, pool, { letters })}
+                          placeholders={pool}
+                          // eslint-disable-next-line i18next/no-literal-string -- entity field key, not text
+                          onChange={(relationships) => handleChange('relationships', relationships)}
+                        />
+                      )}
                     />
                   </PanelTabContent>
                   <PanelTabContent value="descriptions">
-                    <EntityDescriptionFields value={entity} onChange={handleChange} placeholders={pool} />
+                    <EntityDescriptionFields
+                      value={entity}
+                      onChange={handleChange}
+                      placeholders={pool}
+                      afterPlayer={<EntityStrangerDescriptionField value={entity} onChange={handleChange} placeholders={pool} home="library" />}
+                    />
                   </PanelTabContent>
                   <PanelTabContent value="openings">
                     <EntityOpenings

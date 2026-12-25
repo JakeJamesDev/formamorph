@@ -4,9 +4,14 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { DEFAULT_TEXT_ENDPOINT_VALUES, defaultPresetName, textEndpointPresetCodec } from '@/lib/textEndpointPresets';
+import { beginModelReturn, endModelReturn, getModelReturn } from '@/lib/aiSetup/modelReturn';
+import { LOCAL_MODELS } from '@/lib/localModels';
 import { useEndpointReachable } from '@/lib/useEndpointReachable';
 import { TextEndpointEditor } from './TextEndpointEditor';
 import { activePresetEditor, type TextEndpointEditorModel } from './textEndpointEditorModel';
+
+// The Default preset is the Demo AI. Pinned so a developer's `.env.local` cannot change it.
+vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 
 // The bundled-engine panel talks to Electron IPC; these cases never select the engine.
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
@@ -317,6 +322,43 @@ describe('TextEndpointEditor', () => {
       renderHosted(model);
       await userEvent.setup().click(screen.getByRole('button', { name: 'Reset to Defaults' }));
       expect(model.onReset).toHaveBeenCalledWith('formamorph-ai');
+    });
+  });
+
+  describe('on the Demo AI, while the player waits for their own model', () => {
+    const button = () => screen.queryByRole('button', { name: 'Manage Models…' });
+    beforeEach(() => {
+      localStorage.clear();
+      beginModelReturn(LOCAL_MODELS[0], 'paused');
+    });
+    afterEach(() => endModelReturn());
+
+    it('shows the way to the paused download, until the wait ends', () => {
+      renderEditor();
+      expect(screen.getByRole('combobox')).toHaveTextContent('Demo AI');
+      expect(button()).toBeInTheDocument();
+      act(() => endModelReturn());
+      expect(button()).toBeNull();
+    });
+
+    it.each([
+      ['a click', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('option', { name: 'Demo AI' }))],
+      ['the keyboard', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}')],
+    ])('ends the wait when the Demo AI is picked again with %s', async (_name, pick) => {
+      const user = userEvent.setup();
+      renderEditor();
+      await user.click(screen.getByRole('combobox'));
+      expect(getModelReturn()).not.toBeNull();
+      await pick(user);
+      expect(getModelReturn()).toBeNull();
+    });
+
+    it('keeps the wait when the list closes with no pick', async () => {
+      const user = userEvent.setup();
+      renderEditor();
+      await user.click(screen.getByRole('combobox'));
+      await user.keyboard('{Escape}');
+      expect(getModelReturn()).not.toBeNull();
     });
   });
 

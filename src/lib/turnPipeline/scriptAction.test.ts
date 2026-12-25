@@ -43,7 +43,7 @@ describe('the closed turn count', () => {
 
   it('counts on the scale of memories[].turn, a turn in progress not counted', () => {
     const history = [user('a'), assistant('t1'), user('b'), assistant('t2'), user('c'), assistant('t3'), user('d')];
-    const ledger = buildMemoryLedger({ history, overrides: {}, pins: {}, selection: null, verbatimFloor: 0 });
+    const ledger = buildMemoryLedger({ history, overrides: {}, pins: {}, verbatimFloor: 0 });
     expect(closedTurns(history)).toBe(3);
     expect(scriptMemories(ledger, history).at(-1)?.turn).toBe(closedTurns(history));
   });

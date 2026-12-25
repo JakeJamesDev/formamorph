@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Effect, Entity, Item, Placement, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A stat re-roll's Effect step: expiry, then the Each Turn ticks, as the live turn ran them. */
 
@@ -29,8 +30,8 @@ const worldOf = (effect: Effect, { quantity = 1, scripts = [] }: { quantity?: nu
   return { ...harborWorld({ stats: [stat('vigor', 'Vigor')], entities: [ash] }), items: [item], effects: [effect], placements: [placement], scripts };
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

@@ -1,7 +1,5 @@
-import { applyPreset, emptyEntryDraft, entryDefaults, presetPersonaTargets, withPersonaPick, type EntryTraitWorld, type PresetPlaces } from './entryDraft';
-import { playedEntityIdOf, startLocationIdsOpen } from './inPlayWorld';
+import { applyPreset, entryOpenStartIds, firstEntryDraft, presetPersonaTargets, type EntryTraitWorld, type PresetPlaces } from './entryDraft';
 import { preselectPersona, worldStartPersona } from './personaPick';
-import { scoped } from './scope';
 import { resolveOwners, type Owner, type OwnerWorld } from './owners';
 import type { WorldSlices } from './editorHistory';
 import type { Entity, PresetRow, PresetWorldOption, Trait } from '@/types';
@@ -16,7 +14,7 @@ export interface PresetRowIssue {
 /** What the check reads: the authored world as the editor holds it. */
 export type PresetCheckWorld = Pick<
   WorldSlices,
-  'worldOverview' | 'entities' | 'locations' | 'traits' | 'traitGroups' | 'stats' | 'statGroups' | 'items' | 'placements' | 'slots' | 'bodies' | 'options'
+  'worldOverview' | 'entities' | 'locations' | 'connections' | 'traits' | 'traitGroups' | 'stats' | 'statGroups' | 'items' | 'placements' | 'slots' | 'bodies' | 'options'
 >;
 
 /** The trait trees setup offers (Q42). */
@@ -57,24 +55,18 @@ function targetExists(row: PresetRow, world: PresetCheckWorld, trees: PresetTrai
 
 /** The setup a new game opens on, which every Preset of one world is checked against. */
 function presetSetupOf(world: PresetCheckWorld) {
-  const entryWorld: EntryTraitWorld = { ...world, overview: world.worldOverview, library: [] };
+  const entryWorld: EntryTraitWorld = { ...world, library: [] };
   const places: PresetPlaces = {
     worldEntities: world.entities,
     locations: world.locations,
-    openLocationIds: (draft) => startLocationIdsOpen(
-      world, playedEntityIdOf(draft.persona, world.entities), draft.optionValues, scoped(draft.traitIds, draft.ownedTraitIds),
-    ),
+    openLocationIds: (draft) => entryOpenStartIds(entryWorld, draft),
   };
   const targets = presetPersonaTargets(world.entities);
   const persona = preselectPersona({
     start: worldStartPersona(world.worldOverview), remembered: undefined, globalDefault: undefined,
     available: { world: targets.world.map((e) => e.id), library: [], custom: !!targets.custom },
   });
-  const defaults = { ...emptyEntryDraft(), ...entryDefaults(entryWorld, persona) };
-  const open = places.openLocationIds(defaults);
-  const start = withPersonaPick(defaults, persona, {
-    worldEntities: world.entities, locations: world.locations.filter((l) => open.has(l.id)),
-  });
+  const start = firstEntryDraft(entryWorld, persona, places);
   return { entryWorld, places, start, trees: presetTraitTrees(world) };
 }
 

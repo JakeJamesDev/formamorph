@@ -43,6 +43,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { grab, QUOTE_RE } from "./planner-probe-lib.mjs";
 import { WORLD, PLAYER_TRAIT, LOCATION, ENTITIES, TURNS } from "./dialogue-corpus.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -81,21 +82,21 @@ const TOKEN = modelCfg.apiToken ?? profiles.apiToken ?? "";
 // ── Shipped prompts, corpus-filled ──
 const entMd = ENTITIES.map((e) => `- **${e.name}** (${e.type}): ${e.description}`).join("\n");
 const CAST = ENTITIES.map((e) => e.name);
-const SYSTEM = grab("defaultSystemPrompt")
-  .replaceAll("<LENGTH GUIDANCE>", LENGTH_GUIDANCE)
-  .replaceAll("<MARKDOWN GUIDANCE>", "Write immersive, flowing prose - never a list or menu.")
-  .replaceAll("<WORLD DESCRIPTION>", WORLD)
-  .replaceAll("<DICTIONARY|before>", "N/A")
-  .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${PLAYER_TRAIT}`)
-  .replaceAll("<NOTES>", "None")
-  .replaceAll("<LOCATION|markdown>", `- **name:** ${LOCATION}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|markdown>", entMd)
-  .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-  .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-  .replaceAll("<DICTIONARY>", "N/A");
+const SYSTEM = fillPrompt(grab("defaultSystemPrompt"), {
+  "<LENGTH GUIDANCE>": LENGTH_GUIDANCE,
+  "<WORLD DESCRIPTION>": WORLD,
+  "<DICTIONARY|before>": "N/A",
+  "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+  "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${PLAYER_TRAIT}`,
+  "<NOTES>": "N/A",
+  "<LOCATION|markdown>": `- **name:** ${LOCATION}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|markdown>": entMd,
+  "<ENTITIES|sublocations.markdown>": "N/A",
+  "<ENTITIES|reachable.summary.markdown>": "N/A",
+  "<DICTIONARY>": "N/A",
+});
 const NARRATION_USER = grab("defaultNarrationUserPrompt");
 
 // ── Candidate edits ──
@@ -223,7 +224,7 @@ async function runChain(editKey, run) {
     const { action, expect } = SESSION[t];
     const msgs = [{ role: "system", content: SYS }];
     for (const h of history) msgs.push({ role: "user", content: h.action }, { role: "assistant", content: h.narration });
-    const userMsg = BARE_ACTION_ARMS.has(editKey) ? action : NARRATION_USER.replace("<PLAYER ACTION>", action);
+    const userMsg = BARE_ACTION_ARMS.has(editKey) ? action : fillPrompt(NARRATION_USER, { "<PLAYER ACTION>": action });
     msgs.push({ role: "user", content: userMsg });
     while (msgs.reduce((n, x) => n + x.content.length, 0) > STORY_CAP + SYS.length && msgs.length > 4) msgs.splice(2, 2);
     let narration = "";

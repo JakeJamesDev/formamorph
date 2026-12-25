@@ -1,14 +1,18 @@
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
+import { useGameActions } from '@/contexts/GameActionsContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
+import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { withoutTurnText } from '@/lib/turnTextEdits';
 import { turnCardTriggers } from './MentionCards';
-import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
-import type { SpeakerColors } from '@/lib/quoteSegments';
+
+
 import { revealActive, revealAnimName, revealVars } from '@/lib/narrationRevealConfig';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -17,12 +21,15 @@ import { useSentenceHighlight } from '@/lib/useSentenceHighlight';
 import { usePresence } from '@/lib/usePresence';
 import { numbered, type EntityPresence } from '@/lib/presence';
 import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
+import { mergingClockFrom, sendsEmptyBox } from '@/lib/actionList';
+import { useInventorySettle } from './useInventorySettle';
+import { useAllEntities } from '@/lib/useAllEntities';
+import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { traitOrderIndex, activeStatEnabled, refreshChosenTraits, statsOffFor } from '@/lib/traitEffects';
-import { useViewedStatGatesOff } from '@/lib/useInPlayWorld';
-import { listableGlobalTraits, ownerStatTraitSources, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { traitOrderIndex, activeStatEnabled, statsOffFor } from '@/lib/traitEffects';
+import { listableGlobalTraits, ownerStatTraitSources } from '@/lib/traitRuntime';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 import { useModifierBreakdowns } from './useModifierBreakdowns';
 import { useStatCallouts } from './modifierCallouts';
@@ -43,7 +50,7 @@ import { SentActions } from './ActionListTray';
 import { StatsActions } from './StatsActions';
 import { bubbleActions, choicesActions, playerBubbleActions, withEndpoints } from '@/lib/bubbleActions';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
-import { rewriteTurnAction } from '@/lib/turnHistory';
+import { MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
 import { copyWithToast } from '@/lib/clipboard';
 import { useLiveReasoning } from '@/lib/reasoningStreamStore';
 import { useAutoGrowTextarea } from '@/lib/useAutoGrowTextarea';
@@ -54,14 +61,15 @@ import { Button } from "@/components/ui/button";
 import { Send, RefreshCw, Loader2, Headphones, Square, ChevronUp, X, MoreHorizontal, Check, SlidersHorizontal } from "lucide-react";
 import { WorldOptionsTab } from '@/components/game/WorldOptionsTab';
 import { midGameOptions } from '@/lib/worldOptions';
-import type { ValuedWorldOption, WorldOptionValueOf } from '@/types';
 import type { StoryWidth } from "@/lib/gamePanelPrefs";
-import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
+import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, SkillIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { balanceRows } from '@/lib/currency';
 import { InventoryTab } from './InventoryTab';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
-import { useInventoryPanel, type InventoryPanelSettle } from './useInventoryPanel';
+import { useInventoryPanel } from './useInventoryPanel';
+import { statEditHandler } from '@/lib/actionListHandlers';
 import type { StatFacts } from '@/lib/actionList';
+import type { ActOutcome } from '@/lib/actionListRunner';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { pageTurnId, withoutAttachment, setTurnAttachments, turnAttachments } from '@/lib/actionAttachments';
 import { useAttachmentIntake } from '@/lib/useAttachmentIntake';
@@ -86,36 +94,45 @@ import { useEntityVisualPreference } from '@/lib/useEntityVisualPreference';
 import { useEntityGallery } from '@/lib/useEntityGallery';
 import TtsPlaybackBar from './TtsPlaybackBar';
 import { MemoryPanel, type MemoriesRequest } from './MemoryPanel';
+import { ActionTray, EntryLineSlot, LocationOffer, MemoryBar, StoryCardSlot } from './middleSlots';
+import { useProgressBar } from './useProgressBar';
+import { useEntryLineDue, useStoryCardState } from './useMiddleCards';
+import { DemoAIBadge } from './DemoAINotice';
+import { useSpeakerColors } from './MentionCards';
+import { CHOICES_TEST_ACTION } from '@/lib/revealTestScripts';
 import { SceneImagePanel } from './SceneImagePanel';
 import { ScenePlate } from './ScenePlate';
 import { GAME_LEFT_PANEL_TABS, GAME_RIGHT_PANEL_TABS, LEFT_PANEL_TABS } from './panelTabs';
 import { PanelRail, type PanelPlacement, type RailTab } from './PanelRail';
 import { useDevRoute } from '@/lib/devRouter';
-import type { TTSProgress } from './TTSModal';
+
 import { ConfirmDialog } from '../ConfirmDialog';
 import { HelpButton } from '../HelpButton';
 import { AllowanceRing } from './AllowanceRing';
 import { EditTextModal } from '../modals/EditTextModal';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
-import type { Entity, ItemInstance, PersonaRef, Stat, StatGroup, Trait } from '@/types';
-import { gateStates } from '@/lib/traitGates';
+import type { Entity, GameLocation, ItemInstance, Stat, StatGroup, Trait } from '@/types';
 import { worldEntitiesOf } from '@/lib/persona';
-import type { TraitCascade } from './SetupTraitList';
-import { absoluteLabel, clockLabel, daypartAt } from '@/lib/gameClock';
+
+import { absoluteLabel, clockLabel } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
-import { usePlayOpening } from '@/lib/usePlayOpening';
+import { useViewedGates } from '@/lib/useViewedGates';
+import { useViewedPlaces } from '@/lib/useViewedPlaces';
+import { listedGatesOf } from '@/lib/viewedGates';
 import { logKind } from '@/lib/playLog';
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useSlidePresence } from "@/lib/useSlidePresence";
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
-import { LocationTabBody } from './LocationTabBody';
+import { GameLocationTab } from './GameLocationTab';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
 import { EffectsTab } from './modifiers/EffectsTab';
+import { SkillsTab } from './skills/SkillsTab';
+import { useSkillRows, useSkillUseControls } from './useSkillRows';
 import { visibleWorn } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
 import { StatRow } from './StatRow';
@@ -133,11 +150,13 @@ import { useStatPanelEntity, type StatPanelOwner } from './useStatPanelEntity';
 
 import { parseSavedReasoning } from '@/lib/savedReasoning';
 import { scriptPrompts } from '@/lib/scriptPrompts';
-import { liveTurnTells, NO_SHOWS, placeTells, type ScriptImageTell } from '@/lib/scriptTells';
+import { liveTurnTells, placeTells } from '@/lib/scriptTells';
 import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptPromptLine, ScriptTellLines } from './ScriptPromptLine';
 import { shownTells } from './ScriptImage';
 import { useMediaList } from '@/lib/useMediaList';
+import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewEntityFollowers, useViewEntityStatChanges, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
+import { useStatDeltaBars } from '@/contexts/GameplayContext';
 
 /** The Entity View slide, on the nav rail's curve. */
 const ENTITY_VIEW_SLIDE_MS = 200;
@@ -161,7 +180,8 @@ type EntityViewSubject = { kind: 'entity'; entity: Entity } | { kind: 'played' }
 const PLAYED_SIDE_ID = '__you';
 
 
-export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrangerClick, onRegenerateMemory, onRegenerateDiary, narrationPrompt, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
+/** The unwrapped function, so the render guard counts inside the memo boundary. */
+export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
   /** Opens the Memory tab, then Memories on it; see `MemoryPanel`. */
   memoriesRequest?: MemoriesRequest | null;
   onMemoriesOpened?: () => void;
@@ -175,7 +195,6 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   rowStart?: React.ReactNode;
   /** Landscape only: controls beside the top row's Entity View toggle. */
   rowEnd?: React.ReactNode;
-  entities: Entity[];
   /** A tab an outside request selects. */
   requestedTab?: string;
   /** Changes with each outside request, so a repeat request selects its tab again. */
@@ -183,43 +202,45 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   onEntityClick: (entityId: string) => void;
   /** A stranger's row opened: its entity id and the label the player sees. */
   onStrangerClick?: (entityId: string, label: string) => void;
-  /** Re-run the digest prompt for one turn (Memory Manager's regenerate); owned by GameViewer. */
-  onRegenerateMemory?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
-  onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
-  /** The narration prompt this world actually sends: the world's own unless declined, else the preset's. */
-  narrationPrompt: string;
 }) => {
   const { t } = useTranslation('play');
-  const placesNotes = templateChipKeys(narrationPrompt).has('<NOTES>');
+  const { onRegenerateMemory, onRegenerateDiary } = useGameActions().narrationTools;
+  const entities = useAllEntities();
+  const placesNotes = templateChipKeys(useNarrationPrompt()).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
   // read as a character the world never defined.
   const { entities: authoredEntities, persona } = useResolvedWorld();
   // The played entity heads the Entities tab in every scene; the scene parse never lists it.
   const personaEntity = persona?.entity;
+  // Shared with the stat panel's entity picker.
+  const { logsEndRef } = useGameplay();
+  const setIsEditMode = useGameViewSetter('isEditMode');
+  const selectedEntityId = useGameView('selectedEntityId');
+  const setSelectedEntityId = useGameViewSetter('selectedEntityId');
+  // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
+  // routes to the right place). Notes stay editable on any page.
+  const { viewNotes: playerNotes } = useViewTurn();
+  const { setViewNotes: setPlayerNotes, setEntityHidden } = usePageWrites();
+  // The viewed page's followers, so paging back shows that turn's scene.
+  const entityFollowers = useViewEntityFollowers();
+  const calendar = useCalendar();
+  const logEntries = usePlaythroughSlice('logEntries');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  // A new log line scrolls the log to its end once it has rendered; a remount keeps the reader's place.
+  const scrolledLog = useRef(logEntries);
+  useEffect(() => {
+    if (scrolledLog.current === logEntries) return;
+    scrolledLog.current = logEntries;
+    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [logEntries, logsEndRef]);
+  // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
+  // occasional wrong guess (a place read as a person) needs a way out.
   const {
-    // Aliased to the viewed-page values so paging back shows that turn's scene (they equal the live values
-    // on the latest page).
-    viewEntityFollowers: entityFollowers,
-    logEntries,
-    calendar,
-    logsEndRef,
-    // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
-    // routes to the right place). Notes stay editable on any page.
-    viewNotes: playerNotes,
-    setViewNotes: setPlayerNotes,
-    // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
-    // occasional wrong guess (a place read as a person) needs a way out.
-    setDiscoveredEntities,
-    setSuppressedCharacterNames,
-    setVisibleEntities,
-    setIsEditMode,
-    // Shared with the stat panel's entity picker.
-    selectedEntityId,
-    setSelectedEntityId,
-    setEntityHidden,
-    isWaitingForAI,
-  } = useGameplay();
+    discoveredEntities: setDiscoveredEntities,
+    suppressedCharacterNames: setSuppressedCharacterNames,
+    visibleEntities: setVisibleEntities,
+  } = usePlaythroughStore().setters;
   // The discovered character awaiting delete confirmation, or null.
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
   // Authored cast only — the panel receives authored + discovered together, and the two need telling
@@ -239,7 +260,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   // The played side with no played entity: the legacy fallback's Avatar, shown through the You row.
   const youRow = !personaEntity && !!avatars.played;
   const showable = (entity: Entity | undefined): entity is Entity => !!entity && avatars.shows(entity);
-  const { currentPage, isViewingPast } = useGameplay();
+  const { currentPage, isViewingPast } = usePlayPage();
   const { lookAround } = usePresence(isViewingPast ? currentPage : undefined);
   // A stranger shows its art under its label, as its popup does.
   const asSeen = (entity: Entity): Entity => {
@@ -522,6 +543,9 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   );
 };
 
+/** The Left panel, memoized: it renders again only on a prop or a value it reads. */
+export const LeftPanel = memo(LeftPanelBody);
+
 // One-line anchor height (matches the Send button) and the cap the popover grows to before it scrolls.
 const ACTION_INPUT_LINE_H = 40;
 const ACTION_INPUT_MAX_H = 240;
@@ -589,175 +613,121 @@ const ActionInput = ({
 };
 
 
-/** A slash-command preview's choices: the list so far, and whether its scripted turn has ended. */
-export interface CommandChoices {
-  list: string[];
-  settled: boolean;
-}
+/** The narration text of an assistant message. */
+const parseAssistantMessage = (content: string) => narrationOf(content) ?? '';
 
-export const MiddlePanel = ({
-  narrationBadge,
-  narrationLine,
-  storyCard,
-  parseAssistantMessage,
-  totalPages,
-  handlePageChange,
-  handleSendAction,
-  emptySendHeld = false,
-  handleKeyPress,
-  handleRollback,
-  handleRegenerate,
-  handleRegenerateChoices,
-  handleRegenerateStats,
-  abortGeneration,
-  disabled,
-  sceneImages,
-  sceneTags,
-  sceneTurnId,
-  liveTurnId,
-  liveShows = NO_SHOWS,
-  speakerColors,
-  liveQuotes = null,
-  sceneImageJob,
-  sceneImageProgress,
-  sceneImagePreview,
-  sceneImagesAvailable,
-  onSceneImage,
-  onSceneTags,
-  onCancelSceneImage,
-  onDeleteSceneImage,
+const EMPTY_IMAGES: string[] = [];
+
+/** The Middle panel's unwrapped function (the guard counts inside the memo): the story, its action box and the footer. It reads its own state; the props are placement and openers. */
+export const MiddlePanelBody = ({
   onTTSClick,
   onExportStory,
-  onRegenerateTTS,
-  ttsLoaded,
-  ttsGenerating,
-  ttsProgress,
-  memoryBar,
-  progressBar,
-  likePrompt,
-  locationSuggestion,
-  actionTray,
-  commandPreview,
-  commandChoices = null,
-  commandAction = null,
-  commandRunId = 0,
-  onDismissCommandPreview,
-  onRescanNarration,
+  onOpenDemoAI,
+  onOpenRoadScene,
   storyWidth,
   onStoryWidthChange,
 }: {
   /** The device's story width, picked in the narration options on desktop. Absent on mobile. */
   storyWidth?: StoryWidth;
   onStoryWidthChange?: (width: StoryWidth) => void;
-  /** A status badge that leads the narration options. */
-  narrationBadge?: React.ReactNode;
-  /** A short line at the top of the narration area, in both layouts. */
-  narrationLine?: React.ReactNode;
-  /** The Formamorph AI card, under the latest narration and above the choices, in both layouts. */
-  storyCard?: React.ReactNode;
-  parseAssistantMessage: (content: string) => string;
-  totalPages: number;
-  handlePageChange: (page: number) => void;
-  handleSendAction: () => void;
-  /** Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32). */
-  emptySendHeld?: boolean;
-  handleKeyPress: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  /** Rolls back to `page`, or to the viewed page. */
-  handleRollback: (page?: number) => void;
-  /** Regenerates the turn on `page`, or on the viewed page. */
-  handleRegenerate: (page?: number) => void;
-  handleRegenerateChoices: () => void;
-  handleRegenerateStats: (page?: number) => void;
-  abortGeneration: () => void;
-  disabled: boolean;
-  /** The viewed turn's scene images, oldest first. */
-  sceneImages: string[];
-  /** The tag line those images were drawn from. */
-  sceneTags: string;
-  /** The viewed page's committed turn id (undefined while none) — there is something to draw or tag,
-   *  and the scene panel is remounted per turn so its tag draft can't leak across page navigation. */
-  sceneTurnId?: string;
-  /** The sent turn's id while it runs, before its narration is in the history. */
-  liveTurnId?: string;
-  /** The running reply's During AI Output images, until the reply lands. */
-  liveShows?: readonly ScriptImageTell[];
-  /** Each cast entity's quote color, by id. */
-  speakerColors: SpeakerColors;
-  /** The live turn's quotes read while it streams (Q72); null with none. */
-  liveQuotes?: LiveQuotes | null;
-  /** Which half of the scene pipeline is running, or null. */
-  sceneImageJob: 'tags' | 'image' | null;
-  sceneImageProgress: number | null;
-  /** The provider's live in-progress frame, or null. */
-  sceneImagePreview: string | null;
-  /** False when image generation is switched off app-wide — the affordance disappears with it. */
-  sceneImagesAvailable: boolean;
-  /** Draws the turn on `page`, or the viewed turn. */
-  onSceneImage: (tags?: string, page?: number) => void;
-  /** Re-run the tag pass alone, no image. */
-  onSceneTags: (page?: number) => void;
-  onCancelSceneImage: () => void;
-  onDeleteSceneImage: (turnId: string, index: number) => void;
   onTTSClick: () => void;
   onExportStory: () => void;
-  /** Synthesizes `text`, or the current text. */
-  onRegenerateTTS: (text?: string) => Promise<void> | void;
-  ttsLoaded: boolean;
-  ttsGenerating: boolean;
-  ttsProgress: TTSProgress | null;
-  memoryBar: React.ReactNode;
-  progressBar: React.ReactNode;
-  /** The once-only in-game like prompt, above the pager and in the flow so it covers no narration. */
-  likePrompt?: React.ReactNode;
-  locationSuggestion: React.ReactNode;
-  /** The Action List tray, above the action box in the Pages layout. */
-  actionTray?: React.ReactNode;
-  commandPreview: boolean;
-  /** The preview's choices, or null when it shows narration only. */
-  commandChoices?: CommandChoices | null;
-  /** The preview turn's player action, or null when it has none. */
-  commandAction?: string | null;
-  /** Changes per preview run, so each run starts on a fresh renderer. */
-  commandRunId?: number;
-  onDismissCommandPreview: () => void;
-  /** Rescans a page's edited narration: rebuilds its scene list and returns who took part. */
-  onRescanNarration: (page: number, narration: string) => string[];
+  /** Opens the Demo AI dialog from the narration badge. */
+  onOpenDemoAI: () => void;
+  /** Opens the road scene a story card leads to. */
+  onOpenRoadScene: (scene: 'engine' | 'demo') => void;
 }) => {
   const { t } = useTranslation('play');
   const {
-    displayedMessages,
-    setDisplayedMessages,
-    currentPage,
-    playerInput,
-    setPlayerInput,
-    isWaitingForAI,
-    isRevealingNarration,
-    narrationSettled,
-    isFlashing,
-    isEditMode,
-    setIsEditMode,
-    ttsPlayback,
-    setFullMessageHistory,
-    setTurnTextEdits,
-    globalStats,
-    isViewingPast,
-    viewChoices: choices,
-    choices: latestChoices,
-    fullMessageHistory,
-    viewSelectedChoice,
-    viewContinueUsed,
-    isGameStarted,
-    actionAttachments,
-    setActionAttachments,
-    sentActions,
-    pendingAttachments,
-    setPendingAttachments,
-    scriptTells,
-    correctedReadings,
-  } = useGameplay();
+    turn: { handleSendAction: sendTurn, handleKeyPress: keyTurn, handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, abortGeneration },
+    sceneImage: { onSceneImage, onSceneTags, onCancelSceneImage, onDeleteSceneImage },
+    pageHistory: { handlePageChange },
+    narrationTools: { onRegenerateTTS, onDismissCommandPreview, onRescanNarration, runSlashCommand },
+  } = useGameActions();
+  const history = usePlaythroughSlice('fullMessageHistory');
+  const playerInput = useGameView('playerInput');
+  const setPlayerInput = useGameViewSetter('playerInput');
+  // A slash command runs here; any other input is a turn.
+  const sendAction = () => {
+    const input = playerInput.trim();
+    if (input.startsWith('/') && !isWaitingForAI && !sceneImageJob) {
+      runSlashCommand(input);
+      setPlayerInput('');
+      return;
+    }
+    sendTurn();
+  };
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isWaitingForAI && !sceneImageJob && playerInput.trim().startsWith('/')) {
+      e.preventDefault();
+      sendAction();
+      return;
+    }
+    keyTurn(e);
+  };
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const narrationSettled = useGameView('narrationSettled');
+  const isFlashing = useGameView('isFlashing');
+  const isEditMode = useGameView('isEditMode');
+  const setIsEditMode = useGameViewSetter('isEditMode');
+  const ttsDuration = useGameView('ttsDuration');
+  const ttsActiveSentenceIndex = useGameView('ttsActiveSentenceIndex');
+  const ttsSentenceTexts = useGameView('ttsSentenceTexts');
+  const pendingAttachments = useGameView('pendingAttachments');
+  const setPendingAttachments = useGameViewSetter('pendingAttachments');
+  const { viewChoices: choices, viewSelectedChoice, viewContinueUsed } = useViewTurn();
+  const { currentPage, isViewingPast, totalPages } = usePlayPage();
+  const choicesReady = useGameView('choicesReady');
+  const sceneImageJob = useGameView('sceneImageJob');
+  const sceneImageProgress = useGameView('sceneImageProgress');
+  const sceneImagePreview = useGameView('sceneImagePreview');
+  const liveTurnId = useGameView('liveTurnId');
+  const liveShows = useGameView('liveShows');
+  const liveQuotes = useGameView('liveQuotes');
+  const ttsLoaded = useGameView('voiceLoaded');
+  const ttsGenerating = useGameView('voiceGenerating');
+  const ttsProgress = useGameView('voiceProgress');
+  const commandPreview = useGameView('commandPreview');
+  const commandChoices = useGameView('commandChoices');
+  const commandRunId = useGameView('commandRunId');
+  const commandAction = commandChoices ? CHOICES_TEST_ACTION : null;
+  const speakerColors = useSpeakerColors();
+  const sceneImagesBy = usePlaythroughSlice('sceneImages');
+  const actionList = usePlaythroughSlice('actionList');
+  const progressBar = useProgressBar();
+  const entryLineDue = useEntryLineDue();
+  const storyCards = useStoryCardState();
+  // The messages on the page on show.
+  const displayedMessages = useMemo(
+    () => pageMessages(history, currentPage),
+    [history, currentPage],
+  );
+  const correctedReadings = useCorrectedReadings();
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const globalStats = usePlaythroughSlice('globalStats');
+  const latestChoices = usePlaythroughSlice('choices');
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const isGameStarted = usePlaythroughSlice('isGameStarted');
+  const actionAttachments = usePlaythroughSlice('actionAttachments');
+  const sentActions = usePlaythroughSlice('sentActions');
+  const scriptTells = usePlaythroughSlice('scriptTells');
+  const {
+    fullMessageHistory: setFullMessageHistory,
+    turnTextEdits: setTurnTextEdits,
+    actionAttachments: setActionAttachments,
+  } = usePlaythroughStore().setters;
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
+  const { thinkingMode, imageGenDisabled } = settings;
+  const sceneImagesAvailable = !imageGenDisabled;
+  // A scene render holds the next action too: the image has the graphics card until it's done.
+  const disabled = (isWaitingForAI && !choicesReady) || sceneImageJob !== null;
+  // The images, tags and id of the page being viewed (one turn per page).
+  const viewedTurn = parseTurnContent(fullMessageHistory[pageAssistantIndex(currentPage, MESSAGES_PER_PAGE)]?.content ?? '');
+  const sceneImages = (viewedTurn?.turnId && sceneImagesBy[viewedTurn.turnId]) || EMPTY_IMAGES;
+  const sceneTags = viewedTurn?.sceneTags ?? '';
+  const sceneTurnId = viewedTurn?.turnId;
   // The same change as the Settings row: it also starts or frees the embedding model.
   const changeMemorySummaries = (on: boolean) => {
     setMemoryDigests(on);
@@ -776,6 +746,8 @@ export const MiddlePanel = ({
     setPending: setPendingAttachments,
   });
   const chatLayout = useNarrationLayout() === 'chat';
+  // Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32).
+  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, thinkingMode);
   // The narration fades out above the status strip while it shows.
   const statusShowing = Boolean(progressBar);
   const narrationFade = statusShowing ? NARRATION_FADE_UNDER_STRIP : NARRATION_FADE;
@@ -837,13 +809,14 @@ export const MiddlePanel = ({
   React.useEffect(() => { if (!isWaitingForAI) setChoicesRegenerating(false); }, [isWaitingForAI]);
 
   // Whether TTS has produced playable audio for the current text (drives the frozen top row).
-  const hasAudio = ttsPlayback.duration > 0;
+  const hasAudio = ttsDuration > 0;
 
   // Karaoke highlighter: paint the spoken sentence in the current page's narration as audio plays.
   const narrationRef = useRef<HTMLDivElement>(null);
+  const actionTrayRef = useRef<HTMLElement>(null);
   useSentenceHighlight(narrationRef, {
-    activeSentenceIndex: ttsPlayback.activeSentenceIndex,
-    sentenceTexts: ttsPlayback.sentenceTexts,
+    activeSentenceIndex: ttsActiveSentenceIndex,
+    sentenceTexts: ttsSentenceTexts,
     enabled: ttsHighlight,
   });
 
@@ -889,7 +862,7 @@ export const MiddlePanel = ({
     setEditTarget({ kind: 'action', page, text, turnId: pageTurnId(fullMessageHistory, page) });
     setIsEditMode(true);
   };
-  const playerActionsFor = (turn: ChatPlayerTurn) => playerBubbleActions({ live: turn.live, busy: isWaitingForAI }, {
+  const playerActionsFor = (turn: ChatPlayerTurn) => playerBubbleActions({ live: turn.live, busy: isWaitingForAI, empty: !turn.text.trim() }, {
     edit: () => { editAction(turn.index + 1, turn.text); },
     copy: () => copyWithToast(turn.text),
   });
@@ -937,7 +910,7 @@ export const MiddlePanel = ({
   // The corner holds the whole-story items; the per-turn ones sit on each turn's card. Idle fade: `.narration-tool` in index.css.
   const optionsControl = (
     <div className="absolute top-2 right-2 z-10 flex gap-1">
-      {narrationBadge}
+      <DemoAIBadge onOpen={onOpenDemoAI} />
       <Popover open={toolMenuOpen} onOpenChange={setToolMenuOpen}>
         <Tip tip={t(($) => $.play.panels.moreOptions)}>
           <PopoverTrigger asChild pressOpen>
@@ -1047,7 +1020,7 @@ export const MiddlePanel = ({
       'md:basis-0 min-h-0 flex flex-col bg-background/60 border-border overflow-hidden',
     )}>
       <CardContent className="flex-grow flex flex-col overflow-hidden p-4 sm:p-1">
-        {memoryBar}
+        <MemoryBar />
         {/* Determinate generation progress (sentence X of N) while narration synthesizes; playback
             itself is driven by the TtsPlaybackBar below. */}
         {ttsGenerating && ttsProgress && (
@@ -1090,7 +1063,7 @@ export const MiddlePanel = ({
           {chatLayout ? (
             <div className={`${narrationFrame} flex flex-col`}>
               {optionsControl}
-              {narrationLine}
+              <EntryLineSlot due={entryLineDue} />
               {commandPreview ? (
                 <>
                   {commandPreviewHeader}
@@ -1120,9 +1093,10 @@ export const MiddlePanel = ({
                 playerActionsFor={playerActionsFor}
                 onDeleteSceneImage={onDeleteSceneImage}
                 fadeUnderStrip={statusShowing}
+                trayRef={actionTrayRef}
                 latestFooter={
                   <>
-                    {storyCard}
+                    <StoryCardSlot cards={storyCards} onOpenRoadScene={onOpenRoadScene} />
                     <ScriptPromptLine store={scriptPrompts} layout="chat" className="mb-3" />
                     <ChatChoices
                       stream={playedTurn}
@@ -1145,7 +1119,7 @@ export const MiddlePanel = ({
             viewportProps={{ className: narrationFade }}
           >
             {optionsControl}
-            {narrationLine}
+            <EntryLineSlot due={entryLineDue} />
             {commandPreview && (
               <>
                 {commandPreviewHeader}
@@ -1204,7 +1178,7 @@ export const MiddlePanel = ({
                 onCancel={onCancelSceneImage}
               />
             )}
-            {!commandPreview && !isViewingPast && storyCard}
+            <StoryCardSlot cards={storyCards} onOpenRoadScene={onOpenRoadScene} hidden={commandPreview || isViewingPast} />
             {!commandPreview && <ScriptPromptLine store={scriptPrompts} className="mt-4" />}
             {!commandPreview && (
               <ChoiceRows
@@ -1291,41 +1265,13 @@ export const MiddlePanel = ({
                 }
                 return updatedHistory;
               });
-              // Force update of displayed messages, which hold the viewed page only
-              if (page === currentPage) setDisplayedMessages(prev => {
-                const updatedMessages = [...prev];
-                const assistantMessageIndex = updatedMessages.findIndex(m => m.role === 'assistant');
-                if (assistantMessageIndex !== -1) {
-                  const content = parseTurnContent(updatedMessages[assistantMessageIndex].content);
-                  if (content) {
-                    updatedMessages[assistantMessageIndex] = {
-                      role: 'assistant',
-                      content: JSON.stringify({
-                        ...content,
-                        narration: text
-                      })
-                    };
-                  } else {
-                    updatedMessages[assistantMessageIndex] = {
-                      role: 'assistant',
-                      content: JSON.stringify({
-                        narration: text,
-                        choices: choices,
-                        stat_changes: []
-                      })
-                    };
-                  }
-                }
-                return updatedMessages;
-              });
             }}
           />
           {/* The footer. The status strip floats above it, so a request starting or ending moves nothing. */}
           <div className="relative flex flex-col gap-2">
           {progressBar && <RequestStatusStrip>{progressBar}</RequestStatusStrip>}
           <div className="flex flex-col items-center gap-2">
-            {likePrompt}
-            {locationSuggestion}
+            <LocationOffer />
             {/* Chat has no Pager: the scroll is the one way through the turns. */}
             {!chatLayout && (
               <div {...targetAttribute('gameViewer', 'pager')}>
@@ -1334,7 +1280,7 @@ export const MiddlePanel = ({
             )}
           </div>
           <div className={cn('flex flex-col gap-2', attachDragOver && 'rounded-md ring-2 ring-inset ring-ring')} {...intakeProps}>
-            {!chatLayout && actionTray}
+            <ActionTray trayRef={actionTrayRef} />
             {imageAttachments && (
               <AttachmentThumbs
                 attachments={pendingAttachments}
@@ -1396,7 +1342,7 @@ export const MiddlePanel = ({
                 // The narration's endpoint: the turn's other passes may route elsewhere, and their buttons name theirs.
                 <Tip tip={withEndpointLine(t(($) => $.play.panels.send), endpointTip('narration'))} labelsChild={false}>
                   <Button
-                    onClick={handleSendAction}
+                    onClick={sendAction}
                     disabled={disabled || (!playerInput.trim() && emptySendHeld)}
                     aria-label={t(($) => $.play.panels.send)}
                     className="border-dashed border-2 w-12 px-0"
@@ -1414,6 +1360,9 @@ export const MiddlePanel = ({
   );
 };
 
+/** The Middle panel, memoized: it renders again only on a prop or a value it reads. */
+export const MiddlePanel = memo(MiddlePanelBody);
+
 /** The (None) item's value: Radix Select has no empty item value. */
 // eslint-disable-next-line no-restricted-syntax -- a Select value
 const NO_ENTITY = '__none';
@@ -1424,9 +1373,15 @@ const entityItems = (options: StatPanelOption[]) =>
     <SelectItem key={option.id} value={option.id}>{option.label}{option.you && <YouMark />}</SelectItem>
   ));
 
-export const RightPanel = ({
-  onLocationClick, onToggleTrait, onChangeWorldOption, onPersonaChange, traitCascade, onDismissTraitCascade, onRegenerateStats, sceneImageJob,
-  inventorySettle, actionsBusy = false, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+/** The right rail with its change dots, which only it reads. */
+const DottedRail = (props: Omit<React.ComponentProps<typeof PanelRail>, 'side' | 'dots'>) => (
+  <PanelRail side="right" dots={useGameView('rightDots')} {...props} />
+);
+
+/** The unwrapped function, so the render guard counts inside the memo boundary. */
+export const RightPanelBody = ({
+  onLocationClick, onTravel,
+  collapsed, placement = 'docked', railOpen, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1434,70 +1389,54 @@ export const RightPanel = ({
   placement?: PanelPlacement;
   /** The rail's drawer is open, on the tab the panel shows. */
   railOpen?: boolean;
-  /** The rail tabs that show a change dot. */
-  railDots?: ReadonlySet<string>;
-  /** Told the tab the panel shows while it is open, and null when it closes or collapses to its rail. */
-  onShownTab?: (tab: string | null) => void;
   onRailOpen?: (tab: string) => void;
   onRailClose?: () => void;
   onLocationClick: () => void;
-  /** The live game's equip check and inventory settle for a panel write. Absent ⇒ the operations alone land. */
-  inventorySettle?: InventoryPanelSettle;
-  /** Switch an owner's trait on or off mid-play; owned by GameViewer, which reverses its stat changes. */
-  onToggleTrait: (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null) => void;
-  /** Script runs of an earlier panel action still go, so a listed action waits. */
-  actionsBusy?: boolean;
-  /** Set a mid-game World Option; owned by GameViewer, which lists the change. */
-  onChangeWorldOption: (option: ValuedWorldOption, value: WorldOptionValueOf) => void;
-  /** Settle the traits after the player picks another persona. `name` is that persona's; null for None. */
-  onPersonaChange: (ref: PersonaRef, name: string | null) => void;
-  /** What the player's last trait switch or persona change turned off. */
-  traitCascade: TraitCascade | null;
-  onDismissTraitCascade: () => void;
-  onRegenerateStats: (page: number) => void;
-  sceneImageJob: 'tags' | 'image' | null;
+  /** A click on the Local Map or its list: the game view's `travel`, which lists the move. */
+  onTravel: (to: GameLocation) => ActOutcome | void;
 }) => {
   const { t, i18n } = useTranslation('play');
+  const inventorySettle = useInventorySettle();
+  const actionsBusy = !!useGameView('listBusy');
+  const sceneImageJob = useGameView('sceneImageJob');
+  const traitCascade = usePlaythroughSlice('traitCascade');
+  const mergedClockFrom = mergingClockFrom(usePlaythroughSlice('actionList'));
+  const { onSetClock, onToggleTrait, onChangeWorldOption, onPersonaChange, onDismissTraitCascade } = useGameActions().clockPanel;
+  const onRegenerateStats = useGameActions().turn.handleRegenerateStats;
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
-  const {
-    // Aliased to the viewed-page values (equal to live on the latest page) so paging back shows that
-    // turn's stats/traits/time/deltas read-only. `commitManualStatEdit` writes live and rebaselines the
-    // snapshot — the edit control is disabled while viewing the past, so it only runs on the latest page.
-    viewGameTime: gameTime,
-    viewWeather: weather,
-    calendar,
-    viewLocationId,
-    isViewingPast,
-    isWaitingForAI,
-    isRevealingNarration,
-    currentPage,
-    totalPages,
-    activeTab,
-    setActiveTab,
-    traitsView,
-    setTraitsView,
-    commitManualStatEdit,
-    commitManualEntityStatEdit,
-    viewTraits: savedTraits,
-    viewDisabledTraitIds,
-    viewOwnedTraits,
-    viewAppliedTraitValues,
-    viewEntityStatChanges,
-    viewEntityStats,
-    viewStatChanges,
-    statDeltas,
-    personaRef,
-    setSelectedEntityId,
-    viewItemInstances: itemInstances,
-    viewWorldOptionValues,
-  } = useGameplay();
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const activeTab = useGameView('activeTab');
+  const setActiveTab = useGameViewSetter('activeTab');
+  const traitsView = useGameView('traitsView');
+  const setTraitsView = useGameViewSetter('traitsView');
+  const setSelectedEntityId = useGameViewSetter('selectedEntityId');
+  // The viewed page's stats, traits, time and deltas, read-only on a past page. The manual edits write live and
+  // rebaseline the snapshot; their controls are disabled on a past page.
+  const gameTime = useViewed('gameTime');
+  const { commitManualStatEdit, commitManualEntityStatEdit } = usePageWrites();
+  const { isViewingPast, currentPage, totalPages } = usePlayPage();
+  const weather = useViewed('weather');
+  const calendar = useCalendar();
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewEntityStatChanges = useViewEntityStatChanges();
+  const viewEntityStats = useViewed('entityStats');
+  const viewStatChanges = useViewStatChanges();
+  const statDeltas = useStatDeltaBars();
+  const itemInstances = useViewed('itemInstances');
+  const viewWorldOptionValues = useViewed('worldOptionValues');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const isGameStarted = usePlaythroughSlice('isGameStarted');
+  const heldGlobalStats = usePlaythroughSlice('globalStats');
+  const heldEntityStats = usePlaythroughSlice('entityStats');
+  const personaRef = usePlaythroughSlice('personaRef');
   const worldItems = useGameDataOptional()?.items;
-  const worldOptions = useGameDataOptional()?.options;
+  const resolved = useResolvedWorld();
   const {
-    locations, connections, traits, traitGroups, viewStats: globalStats, currentLocation, resolveTraitText, resolveEntityText,
-    entities: cast, persona, traitEntities, traitLibrary, codeEntities, inPlay,
-  } = useResolvedWorld();
+    traits, traitGroups, viewStats: globalStats, resolveTraitText, resolveEntityText,
+    entities: cast, persona, traitEntities, traitLibrary, codeEntities, playNames,
+  } = resolved;
   // In Chat a scroll moves the viewed turn, so the stat rows snap to it.
   const snapStats = useStatsSnap({ page: currentPage, totalPages }, useNarrationLayout() === 'chat');
   const resolvePH = usePlaceholderResolver();
@@ -1511,9 +1450,11 @@ export const RightPanel = ({
   // The traits actually in force on the viewed turn, and the stats they leave live. A switched-off trait
   // keeps its row (so it can be switched back on) but stops contributing anything.
   const disabledTraits = React.useMemo(() => new Set(viewDisabledTraitIds), [viewDisabledTraitIds]);
-  // The save froze each chosen trait as the world stood on turn 1, so its authoring is re-read from the
-  // world — otherwise a trait made switchable after this playthrough began would never get its control.
-  const globalTraits = React.useMemo(() => refreshChosenTraits(savedTraits, traits), [savedTraits, traits]);
+  // Who is on, which stats are off and the trait state, as the viewed turn's gates read them.
+  const viewed = useViewedGates(playNames);
+  const viewedPlaces = useViewedPlaces(resolved, viewed.inPlay);
+  // Its chosen traits are re-read from the world, so a trait made switchable after turn 1 gets its control.
+  const { traits: globalTraits } = viewed.traitState;
   const heldTraitIds = React.useMemo(() => new Set(globalTraits.map((t) => t.id)), [globalTraits]);
   // The one tree from the owner resolver: the player's rows at the top, then a node per present owner with
   // its owned traits and links expanded. A trait under two owners is two rows, told apart by their node.
@@ -1564,58 +1505,42 @@ export const RightPanel = ({
     const held = globalTraits.filter((t) => heldRows.has(t.id));
     return [...(isViewingPast ? held : listableGlobalTraits(held, globalRows, globalOrder)), ...entityRows];
   }, [isViewingPast, globalTraits, traitTree, viewOwnedTraits]);
-  // The played world entity is out of the cast, and a "playing as" gate has to find it. Time Conditions read
-  // the viewed turn's clock.
-  const daypart = daypartAt(gameTime, calendar);
-  const opening = usePlayOpening();
-  // The turn on screen's stat gates: a past page reads its own.
-  const viewedStatsOff = useViewedStatGatesOff(inPlay.offStats);
-  const gateWorld = React.useMemo<TraitWorld>(() => ({
-    traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' }, daypart, weather, opening,
-    ...(worldItems ? { items: worldItems } : {}), itemInstances, options: worldOptions, optionValues: viewWorldOptionValues,
-    statGatesOff: viewedStatsOff,
-    ...inPlayOwners(ownerWorld, personaRef, traitLibrary, viewOwnedTraits),
-  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, viewedStatsOff, ownerWorld, traitLibrary, viewOwnedTraits]);
-  const viewTraitState = React.useMemo(
-    () => ({ traits: globalTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, appliedValues: viewAppliedTraitValues }),
-    [globalTraits, viewDisabledTraitIds, viewOwnedTraits, viewAppliedTraitValues],
-  );
-  const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewedStatsOff, null)), [globalStats, viewedStatsOff]);
-  // Stat Conditions read the viewed turn's stats.
-  const gateInput = React.useMemo(
-    () => traitGateInput({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
-    [viewTraitState, globalStats, viewEntityStats, gateWorld],
+  // Today's listed owners, whose rows a past page draws whether or not they were on then.
+  const listedOwners = React.useMemo(
+    () => ({ owners: inPlayOwners(ownerWorld, personaRef, traitLibrary, viewOwnedTraits).owners, entities: worldEntitiesOf(cast, persona) }),
+    [ownerWorld, personaRef, traitLibrary, viewOwnedTraits, cast, persona],
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
-  const traitGates = React.useMemo(() => gateStates(gateInput, 'ui'), [gateInput, i18n.language]);
+  const { world: gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
+  const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewed.offStats, null)), [globalStats, viewed.offStats]);
   const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
   const calloutOf = useStatCallouts();
-  const traitSourceOf = React.useMemo(
-    () => traitSourcesOf({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
-    [traitSourcesOf, viewTraitState, globalStats, viewEntityStats, gateWorld],
-  );
-  const forceState = React.useMemo(() => ({ ...viewTraitState, entityStats: viewEntityStats }), [viewTraitState, viewEntityStats]);
+  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, gateWorld), [traitSourcesOf, viewed, gateWorld]);
   const globalBreakdowns = React.useMemo(
-    () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(forceState, gateWorld, null)),
-    [statBreakdownsOf, globalStats, forceState, gateWorld],
+    () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(viewed.traitState, gateWorld, null), gateWorld),
+    [statBreakdownsOf, globalStats, viewed, gateWorld],
   );
   const mediaOverrides = useViewedMediaOverrides();
-  const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewedStatsOff, ownerId), [viewedStatsOff]);
+  const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewed.offStats, ownerId), [viewed.offStats]);
+  const { gateInput: pictureGates } = viewed;
   const itemImageOf = React.useCallback((instance: ItemInstance) => {
     const ref = instance.item;
     const item = ref.kind === 'item' ? worldItems?.find((i) => i.id === ref.itemId) : undefined;
-    return item && visibleItemImage(item, instance, gateInput, gameData?.worldOverview.mediaList, mediaOverrides.itemPicture(instance.id));
-  }, [worldItems, gateInput, gameData?.worldOverview.mediaList, mediaOverrides]);
+    return item && visibleItemImage(item, instance, pictureGates, gameData?.worldOverview.mediaList, mediaOverrides.itemPicture(instance.id));
+  }, [worldItems, pictureGates, gameData?.worldOverview.mediaList, mediaOverrides]);
   const inventory = useInventoryPanel(inventorySettle, itemImageOf);
   // Listed actions wait while a turn or an earlier action's scripts run (Q13).
   const actionsBlocked = isWaitingForAI || actionsBusy;
-  // A manual stat edit lists after it runs (Q1); the controls wait while a turn or an item script runs (Q13).
-  const listedActions = inventorySettle?.actions;
+  // A manual stat edit lists (Q1); the controls wait while a turn or an item script runs (Q13).
   const statsLocked = isWaitingForAI || !!inventorySettle?.busy;
-  const listStatEdit = (facts: StatFacts, commit: () => void) => {
-    const before = listedActions?.snapshot();
-    commit();
-    if (before !== undefined) listedActions?.add(facts, before);
+  const listStatEdit = (facts: StatFacts) => {
+    if (inventorySettle?.act) inventorySettle.act(facts);
+    else {
+      statEditHandler({
+        globalStats: () => heldGlobalStats, entityStats: () => heldEntityStats,
+        commitGlobal: commitManualStatEdit, commitEntity: commitManualEntityStatEdit, revertPage: () => {},
+      }).land(facts);
+    }
   };
   const {
     options: entityOptions, shown: shownEntity, section: entitySection, players: playedOwners, showPicker: entitiesShowStats,
@@ -1636,6 +1561,15 @@ export const RightPanel = ({
     () => (effectsEntity ? effectRowsOf([effectsEntity.id], (text) => resolveEntityText(effectsEntity, text)) : []),
     [effectsEntity, effectRowsOf, resolveEntityText],
   );
+  const { rowsOf: skillRowsOf, holdsSkills } = useSkillRows();
+  const playerSkills = skillRowsOf(null);
+  const skillUse = useSkillUseControls();
+  const entitiesShowSkills = otherOptions.some((option) => holdsSkills(option.id));
+  // Only listed entities follow the pick, as the Effects card does.
+  const skillsEntity = entitiesShowSkills ? entitySection?.entity : undefined;
+  const shownEntitySkills = skillsEntity
+    ? skillRowsOf(skillsEntity.id, (text) => resolveEntityText(skillsEntity, text))
+    : [];
   const hiddenTraitOwners = new Set(otherOptions.filter((option) => option.id !== shownEntity?.id).map((option) => option.id));
   const entityPicker = (
     <div className="flex-shrink-0 px-2 pb-2">
@@ -1683,7 +1617,9 @@ export const RightPanel = ({
     () => ({ world: { stats: gameData?.stats ?? NO_AUTHORED_STATS, statGroups: gameData?.statGroups ?? NO_STAT_GROUPS, entities: cast } }),
     [gameData?.stats, gameData?.statGroups, cast],
   );
-  const shownTab = (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
+  // A world that authors Skills shows the tab, empty or not.
+  const hasSkills = (gameData?.skills?.length ?? 0) > 0;
+  const shownTab = (!hasSkills && activeTab === 'skills') || (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
     || (!hasOptions && activeTab === 'options')
     // eslint-disable-next-line i18next/no-literal-string -- a tab id
     ? 'traits' : activeTab;
@@ -1692,6 +1628,7 @@ export const RightPanel = ({
     ...(hasShownStats ? [{ value: 'stats', icon: StatIcon, label: t(($) => $.play.statusTabs.stats) }] : []),
     { value: 'traits', icon: TraitIcon, label: t(($) => $.play.statusTabs.traits) },
     ...(hasEffects ? [{ value: 'effects', icon: EffectIcon, label: t(($) => $.play.statusTabs.effects) }] : []),
+    ...(hasSkills ? [{ value: 'skills', icon: SkillIcon, label: t(($) => $.play.statusTabs.skills) }] : []),
     ...(hasInventory ? [{ value: 'inventory', icon: ItemIcon, label: t(($) => $.play.statusTabs.inventory) }] : []),
     { value: 'location', icon: LocationIcon, label: t(($) => $.play.statusTabs.location) },
     ...(hasOptions ? [{ value: 'options', icon: SlidersHorizontal, label: t(($) => $.play.statusTabs.options) }] : []),
@@ -1704,7 +1641,7 @@ export const RightPanel = ({
 
   /** One owner's stat rows, under its own groups. Keyed by owner, so a pick starts every row's band flash fresh. */
   const ownerStatRows = (owner: StatPanelOwner) => {
-    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(forceState, gateWorld, owner.entity.id));
+    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, gateWorld, owner.entity.id), gateWorld);
     return (
     <StatGroupSections
       key={owner.entity.id}
@@ -1727,28 +1664,25 @@ export const RightPanel = ({
           callout={isViewingPast ? undefined : { view: calloutOf(owner.entity.id, stat.id) }}
           onCommitValue={(value) => listStatEdit(
             { kind: 'stat', stat: { id: stat.id, name: stat.name }, owner: { id: owner.entity.id, name: owner.entity.name }, from: stat.value, to: value },
-            () => commitManualEntityStatEdit(owner.entity.id, stat.id, value),
           )}
         />
       )}
     />
     );
   };
-  // On a past page show the viewed turn's location (Location tab); live otherwise.
-  const displayLocation = isViewingPast
-    ? (locations.find((l) => l.id === viewLocationId) ?? currentLocation)
-    : currentLocation;
   const showsWeather = hasWeather(gameData?.worldOverview.weather);
 
+  // The open panel or drawer reports the tab it shows, so the rail's dot watch leaves that tab's changes alone.
+  const setShownRightTab = useGameViewSetter('shownRightTab');
   React.useEffect(() => {
-    if (collapsed || !onShownTab) return;
-    onShownTab(shownTab);
-    return () => onShownTab(null);
-  }, [collapsed, shownTab, onShownTab]);
+    if (collapsed) return;
+    setShownRightTab(shownTab);
+    return () => setShownRightTab(null);
+  }, [collapsed, shownTab, setShownRightTab]);
 
   if (collapsed) {
     return (
-      <PanelRail side="right" label={t(($) => $.play.panels.status)} tabs={statusTabs} openTab={railOpen ? shownTab : undefined} dots={railDots} onOpen={onRailOpen} onClose={onRailClose} />
+      <DottedRail label={t(($) => $.play.panels.status)} tabs={statusTabs} openTab={railOpen ? shownTab : undefined} onOpen={onRailOpen} onClose={onRailClose} />
     );
   }
 
@@ -1770,13 +1704,19 @@ export const RightPanel = ({
       <CardContent className="flex flex-col h-full overflow-hidden p-4 sm:p-1">
       <div className="mb-4 sm:mb-1 flex-shrink-0 flex flex-col gap-2">
         {/* The daypart is what the prose is written around; the exact clock waits in the tip. */}
-        <Tip tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)} labelsChild={false}>
-          <p tabIndex={0} className="self-center flex items-center gap-1.5 rounded-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+        <ClockWait
+          gameTime={gameTime}
+          calendar={calendar}
+          mergedFrom={mergedClockFrom}
+          disabled={isViewingPast || actionsBlocked || !isGameStarted}
+          onSetClock={onSetClock}
+          tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!viewedPlaces.place?.sheltered)}` : clockLabel(gameTime, calendar)}
+          label={<>
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}
             {absoluteLabel(gameTime, calendar)}
-          </p>
-        </Tip>
-        <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked} />
+          </>}
+        />
+        <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked || isViewingPast} />
       </div>
 
       <Tabs value={shownTab} onValueChange={setActiveTab} className="w-full flex-grow flex flex-col overflow-hidden">
@@ -1800,7 +1740,7 @@ export const RightPanel = ({
                     nodes={playerLayout}
                     idOf={({ stat }) => stat.id}
                     nameOf={resolvePH}
-                    renderStat={({ stat, index }) => {
+                    renderStat={({ stat }) => {
                       const key = stat.name.toLowerCase();
                       return (
                         <StatRow
@@ -1815,14 +1755,7 @@ export const RightPanel = ({
                           avatarInUse={!!avatars.played}
                           breakdown={globalBreakdowns[stat.id] && { view: globalBreakdowns[stat.id] }}
                           callout={isViewingPast ? undefined : { view: calloutOf(GLOBAL_STATS_HOLDER, stat.id) }}
-                          onCommitValue={(value) => listStatEdit(
-                            { kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value },
-                            () => {
-                              const newStats = [...globalStats];
-                              newStats[index] = { ...stat, value };
-                              commitManualStatEdit(newStats);
-                            },
-                          )}
+                          onCommitValue={(value) => listStatEdit({ kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value })}
                         />
                       );
                     }}
@@ -1917,6 +1850,20 @@ export const RightPanel = ({
             </div>
           </TabsContent>
         )}
+        {hasSkills && (
+          <TabsContent value="skills" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
+            {entitiesShowSkills && entityPicker}
+            <div className="min-h-0 flex-grow">
+              <SkillsTab
+                owners={[
+                  { key: 'you', ownerName: null, rows: playerSkills, use: skillUse },
+                  ...(entitiesShowSkills && shownEntity && entitySection
+                    ? [{ key: shownEntity.id, ownerName: shownEntity.label, rows: shownEntitySkills }] : []),
+                ]}
+              />
+            </div>
+          </TabsContent>
+        )}
         {hasInventory && (
           <TabsContent value="inventory" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
             {entitiesShowInventory && entityPicker}
@@ -1948,14 +1895,13 @@ export const RightPanel = ({
         )}
         <TabsContent value="location" className="flex-grow overflow-hidden">
           <ScrollArea className="h-[calc(100%-1rem)]">
-            <LocationTabBody
-              location={displayLocation}
-              locations={locations}
-              connections={connections}
-              resolveText={resolvePH}
+            <GameLocationTab
+              places={viewedPlaces}
               past={isViewingPast}
+              page={currentPage}
               disabled={actionsBlocked}
               onLocationClick={onLocationClick}
+              onTravel={onTravel}
             />
           </ScrollArea>
         </TabsContent>
@@ -1982,3 +1928,6 @@ export const RightPanel = ({
     </div>
   );
 };
+
+/** The Right panel, memoized: it renders again only on a prop or a value it reads. */
+export const RightPanel = memo(RightPanelBody);

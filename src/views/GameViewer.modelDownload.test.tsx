@@ -5,13 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { SettingsModal } from '@/components/modals/SettingsModal';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteModelVectors } from '@/lib/embeddingCache';
 import { downloads } from '@/lib/downloads/downloadsApp';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The model download that a session starts by itself, and what Settings shows of it. */
 
@@ -34,8 +36,10 @@ function SettingsBeside() {
 }
 
 let addTurn: (id: string) => void;
+let gameplay: ReturnType<typeof useTestGameplay>;
 function Probe() {
-  const { setFullMessageHistory } = useGameplay();
+  gameplay = useTestGameplay();
+  const { setFullMessageHistory } = gameplay;
   addTurn = (turnId) => setFullMessageHistory((before: ChatMessage[]) => [
     ...before,
     { role: 'user', content: 'I wait.' },
@@ -57,13 +61,40 @@ const fail = (message: string) => act(async () => device.fail(message));
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('FORMAMORPH_memoryDefaultsMigrated', '1');
   localStorage.setItem('FORMAMORPH_semanticLore', 'true');
+  markSemanticModelTold();
   device = stubEmbeddingDevice();
 });
 afterEach(async () => {
   cleanup();
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+});
+
+describe('a story on a device where the player was never told of the model', () => {
+  beforeEach(() => localStorage.removeItem('FORMAMORPH_semanticModelTold'));
+
+  it('downloads nothing, and a setting that the player turns on still downloads at once', async () => {
+    await play();
+    await idle();
+    act(() => addTurn('t1'));
+    await idle();
+    expect(device.loads()).toBe(0);
+    openSettings();
+    const lore = screen.getByRole('checkbox', { name: 'Semantic Lore' });
+    fireEvent.click(lore);
+    fireEvent.click(lore);
+    await loads(1);
+    await act(async () => device.finish());
+    expect(isEmbeddingModelReady()).toBe(true);
+  });
+
+  it('opens a model that is on the device', async () => {
+    device = stubEmbeddingDevice({ cached: true });
+    await play();
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
+  });
 });
 
 describe('the model download that a session starts', () => {
@@ -110,6 +141,21 @@ describe('the model download that a session starts', () => {
     await loads(1);
   });
 
+  it('is tried once more for a story that the player loads from the menu', async () => {
+    await play();
+    await loads(1);
+    act(() => addTurn('t1'));
+    await act(async () => { await gameplay.saveGame('slot'); });
+    await fail('network down');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Load Game' })[0]);
+    fireEvent.click(await screen.findByText('slot'));
+    await loads(2);
+    await fail('network down');
+    act(() => addTurn('t2'));
+    await idle();
+    expect(device.loads()).toBe(2);
+  });
+
   it('shows in the Downloads list and the circle, and its Retry there gives the model to play', async () => {
     await play();
     await loads(1);
@@ -152,10 +198,11 @@ describe('the model download that a session starts', () => {
   });
 
   it.each([
-    ['starts for Diary Priority away from Newest', { diaryPriority: '0.5' }, 1],
-    ['does not start for Diary Priority at Newest', { diaryPriority: '0' }, 0],
-    ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false' }, 0],
-    ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off' }, 0],
+    ['starts for Diary Priority away from Newest', { diaryPriority: '0.5', memoryPriority: '0' }, 1],
+    ['does not start for Diary Priority at Newest', { diaryPriority: '0', memoryPriority: '0' }, 0],
+    ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false', memoryPriority: '0' }, 0],
+    ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off', memoryPriority: '0' }, 0],
+    ['starts at the default settings, for Memory Priority', {}, 1],
     ['starts for Memory Priority away from Newest', { memoryPriority: '0.5' }, 1],
     ['does not start for Memory Priority at Newest', { memoryPriority: '0', limitMemories: 'true' }, 0],
     ['does not start for a share with no effect at a limit of 3', { memoryPriority: '1', limitMemories: 'true', memoryLimit: '3' }, 0],
@@ -171,6 +218,7 @@ describe('the model download that a session starts', () => {
 
   it('never starts with every semantic feature off', async () => {
     localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    localStorage.setItem('FORMAMORPH_memoryPriority', '0');
     await play();
     act(() => addTurn('t1'));
     await idle();

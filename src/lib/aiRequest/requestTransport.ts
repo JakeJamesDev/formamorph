@@ -3,7 +3,8 @@ import type { AIRequestType, RequestMessage, Tool, ToolEnabledMap } from '@/type
 import type { AiRequestRecord } from '@/lib/aiContext/requestRecord';
 import { requestStatsOf, type AiRequestStats } from '@/lib/aiContext/requestStats';
 import { stripReasoning } from '@/lib/aiResponse';
-import { trimToLastSentence } from '@/lib/outputLength';
+import { outputReserve, trimToLastSentence } from '@/lib/outputLength';
+import { promptTokensWithin } from '@/lib/turnBanding';
 import { toDebugEndpoint } from '@/lib/promptEndpoints';
 import type { RequestAnatomy } from '@/lib/requestAnatomy';
 import { readStatResponse, type StatRequestSnapshot } from '@/lib/statRequest';
@@ -16,7 +17,7 @@ import { hostedSession as appHostedSession, type HostedSession } from '@/lib/hos
 import { hostedStateSends } from '@/lib/hostedAi/refusals';
 import type { HostedTurn } from '@/lib/hostedAi/hostedTurn';
 import type { FitCallback } from '@/lib/hostedAi/hostedFit';
-import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import type { OverWindow, PromptRoom } from '@/lib/hostedAi/hostedPromptCount';
 import { ABORTED_FINISH_REASON, AiStreamError, isCantFit, LENGTH_FINISH_REASON } from './aiStream';
 import { asTextMessage } from './imageParts';
 import { rejectedEndpointOverride, type RejectedEndpointOverride } from './rejectedOverride';
@@ -48,7 +49,7 @@ export interface TransportRequest {
   textFallback?: Partial<TransportRequest>;
   /** Runs this request's Tools; absent, the request builds its own from the context's snapshot. */
   executeTool?: ToolExecutor;
-  /** Rebuilds the request with a smaller trimmable part when it is over the Formamorph AI window. */
+  /** Rebuilds the request with a smaller trimmable part when it is over its window. */
   fit?: FitCallback<FittedRequest>;
 }
 
@@ -57,6 +58,11 @@ export type FittedRequest = Pick<TransportRequest, 'systemPrompt' | 'messages' |
 
 /** A resolved endpoint, with the preset it resolved to. */
 export type TransportTarget = AiEndpointTarget & { presetId: string | null; presetName: string };
+
+const promptRoomOf = (contextWindow: number, reserve: number): PromptRoom => ({
+  limit: promptTokensWithin(contextWindow, reserve, 0),
+  target: promptTokensWithin(contextWindow, reserve),
+});
 
 /** What the view hands the transport, read once per request. */
 export interface TransportContext {
@@ -170,6 +176,7 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
   const built = build({ systemPrompt, messages, anatomy });
   const spec = fit ? {
     ...built,
+    ...(!target.hosted && target.contextWindow !== undefined && { promptRoom: promptRoomOf(target.contextWindow, outputReserve(built.body.max_tokens)) }),
     fit: (over: OverWindow) => {
       const next = fit(over);
       if (!next) return null;

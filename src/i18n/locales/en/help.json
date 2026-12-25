@@ -415,13 +415,7 @@
   },
   "semantic": {
     "downloadFailed": "Model download failed: {{error}}",
-    "retry": "Retry",
-    "offerLabel": "Semantic Search Offer",
-    "title": "Semantic Search",
-    "recommended": "Recommended",
-    "turnOn": "Turn On",
-    "noThanks": "No Thanks",
-    "dismiss": "Dismiss"
+    "retry": "Retry"
   },
   "chat": {
     "scrollToEnd": "Scroll to End",
@@ -770,6 +764,7 @@
     "location": "Location",
     "item": "Item",
     "effect": "Effect",
+    "skill": "Skill",
     "trait": "Trait",
     "stat": "Stat",
     "script": "Script",

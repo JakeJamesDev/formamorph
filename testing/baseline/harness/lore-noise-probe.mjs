@@ -19,6 +19,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -64,14 +65,7 @@ const CASES = [
 ];
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
 const USER = grab("defaultNarrationUserPrompt");
 
@@ -83,22 +77,22 @@ const renderSys = (c, arm) => {
   // control = the noise entry alone, asked about directly. It exists to prove the uptake regex can fire at
   // all: a 0/0 result is only meaningful once the metric is shown to bite.
   const ids = arm === "noisy" ? [c.want, c.noise] : arm === "control" ? [c.noise] : [c.want];
-  return SYS
-    .replaceAll("<WORLD DESCRIPTION>", world.worldOverview.description)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<DICTIONARY>", loreBlock(ids))
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Vigor:** Winded\n- **Standing:** Outsider")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "- **Identity:** the lowland company's surveyor")
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|summary.markdown>", "- **name:** The Shaft Head")
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", "- **Bracken** - Foreman of the second gallery. (Person)")
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replace(/<[A-Z][A-Z |.a-z]*>/g, "N/A"); // any remaining slot this probe does not model
+  return fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world.worldOverview.description,
+    "<DICTIONARY|before>": "N/A",
+    "<DICTIONARY>": loreBlock(ids),
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Vigor:** Winded\n- **Standing:** Outsider",
+    "<TRAITS DESCRIPTION|markdown>": "- **Identity:** the lowland company's surveyor",
+    "<NOTES>": "N/A",
+    "<LOCATION|summary.markdown>": "- **name:** The Shaft Head",
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": "- **Bracken** - Foreman of the second gallery. (Person)",
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+  });
 };
-const renderUser = (c, arm) => USER.replaceAll("<PLAYER ACTION>", arm === "control" ? c.control : c.action).replace(/<[A-Z][A-Z |.a-z]*>/g, "N/A");
+const renderUser = (c, arm) => fillPrompt(USER, { "<PLAYER ACTION>": arm === "control" ? c.control : c.action });
 
 async function call(sys, user, seed) {
   const headers = { "Content-Type": "application/json" };

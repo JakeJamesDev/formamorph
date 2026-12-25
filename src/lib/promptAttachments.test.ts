@@ -10,7 +10,7 @@ describe('includesAttachments', () => {
   });
 
   it('never sends images to a prompt whose pass lacks the player action', () => {
-    for (const kind of ['diary', 'discoverEntity', 'openingTime', 'sceneTags', 'milestoneSelect'] as const) {
+    for (const kind of ['diary', 'discoverEntity', 'openingTime', 'sceneTags'] as const) {
       expect(includesAttachments({ [kind]: true }, kind), kind).toBe(false);
       expect(sanitizePromptAttachments({ [kind]: true }), kind).toBeUndefined();
     }

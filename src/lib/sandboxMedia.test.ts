@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MediaList, StatRequirement } from '@/types';
+import type { LayeredMediaEntry, MediaList, StatRequirement, Trait } from '@/types';
 import type { GateInput } from './traitGates';
 import { sandboxMediaOf } from './sandboxMedia';
 
@@ -58,5 +58,31 @@ describe('sandboxMediaOf', () => {
 
   it('lists each Generic entity’s copies in Start order, with where each stands', () => {
     expect(mediaAt(50).instances).toEqual({ guard: [{ id: 'north', locationId: 'gate' }, { id: 'south' }] });
+  });
+
+  it('walks the run’s gate trees a fixed number of times, however many Layer Variants the rules read', () => {
+    const owner = (id: string) => ({ id, name: id, groups: [], traits: ['Calm', 'Hurt'].map((name): Trait => ({ id: `${id}-${name}`, name, modifiers: [] })) });
+    const walksFor = (variantsPerLayer: number) => {
+      let walks = 0;
+      // Every walk of the owner list reads its length or iterator; counting those counts the walks.
+      const owners = new Proxy([owner('mira'), owner('hero')], {
+        get: (target, key, receiver) => {
+          if (key === 'length' || key === Symbol.iterator) walks += 1;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const layered: LayeredMediaEntry = { id: 'm-doll', name: 'Doll', kind: 'layered', layers: [{
+        id: 'face', name: 'Face',
+        variants: Array.from({ length: variantsPerLayer }, (_, i) => ({ mediaId: 'm-calm', requires: [{ all: [{ kind: 'trait', id: `never-${i}` }] }] })),
+      }] };
+      const media = sandboxMediaOf({
+        list: { ...list, 'm-doll': layered }, overrides: {},
+        entities: [{ id: 'mira' }, { id: 'hero' }], locations: [{ id: 'gate' }], items: [], itemInstances: [], music: undefined,
+        gate: () => ({ ...gateAt(50), owners }),
+      });
+      for (const build of Object.values(media.layerRules ?? {})) build();
+      return walks;
+    };
+    expect(walksFor(40)).toBe(walksFor(4));
   });
 });

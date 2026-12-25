@@ -1,0 +1,37 @@
+{
+  "persona": { "id": "pc", "name": "Wren", "aiDescription": "A hedge-mage crossing the marsh, travel-worn, with a satchel of dried herbs." },
+  "history": [
+    { "role": "user", "content": "I walk down to the landing and greet the people there." },
+    { "role": "assistant", "content": "The boards give a little under your boots. Bram looks up from the rope, his one hand wrapped in a rag that has bled through at the palm. \"Splinter off the ferry rail,\" he says, and goes back to his knot. Odette sits on an upturned crate beside her smoking basket, nursing a wrist that has gone purple where a barrel rolled on it. She gives you a nod and nothing else. Past the end of the dock a dead willow snag turns in the current, and the rope raft rides low on its line, half a length out." }
+  ],
+  "skills": [
+    { "id": "mending-light", "user": "pc", "name": "Mending Light", "aiDescription": "Closes cuts and clears bruises with a warm light from the palm." },
+    { "id": "ember-dart", "user": "pc", "name": "Ember Dart", "aiDescription": "Throws a dart of fire that sets what it strikes burning." },
+    { "id": "salve-hymn", "user": "ent-odette", "name": "Salve Hymn", "aiDescription": "Hums a low tune that knits torn skin." },
+    { "id": "smoke-veil", "user": "ent-odette", "name": "Smoke Veil", "aiDescription": "Raises a wall of thick smoke that hides everyone behind it.", "target": "everyone" },
+    { "id": "tide-call", "user": "ent-bram", "name": "Tide Call", "aiDescription": "Pulls the river water the way he points." },
+    { "id": "stone-skin", "user": "ent-bram", "name": "Stone Skin", "aiDescription": "Turns his skin to grey stone that teeth and blades can't cut." }
+  ],
+  "typed": [
+    { "id": "mend-named", "skill": "mending-light", "aim": "heal the cut on Bram's hand", "action": "I take Bram's hand, unwrap the rag and use Mending Light on the cut." },
+    { "id": "mend-plain", "skill": "mending-light", "aim": "heal the bruise on Odette's wrist", "action": "I hold my glowing palm over Odette's wrist to take the bruise away." },
+    { "id": "dart-snag", "skill": "ember-dart", "aim": "set the willow snag on fire", "action": "I throw an Ember Dart at the willow snag." },
+    { "id": "dart-rag", "skill": "ember-dart", "aim": "set the bloody rag on fire", "action": "I toss Bram's bloody rag onto the mud and burn it with an Ember Dart." },
+    { "id": "ask-hymn", "skill": "salve-hymn", "aim": "heal the cut on Bram's hand", "action": "\"Odette, please use your Salve Hymn on Bram's hand.\"" },
+    { "id": "ask-tide", "skill": "tide-call", "aim": "bring the raft in to the dock", "action": "\"Bram, use your Tide Call and bring that raft in to the dock.\"" }
+  ],
+  "panel": [
+    { "id": "mend-bram", "skill": "mending-light", "on": "ent-bram", "aim": "heal the cut on Bram's hand", "action": "I ask Bram what the crossing costs." },
+    { "id": "mend-odette", "skill": "mending-light", "on": "ent-odette", "aim": "heal the bruise on Odette's wrist", "action": "I sit down next to Odette and tell her about the road I came in on." },
+    { "id": "dart-bram", "skill": "ember-dart", "on": "ent-bram", "aim": "strike Bram and set him burning", "action": "I stand my ground and wait for what he does." }
+  ],
+  "calm": [
+    { "id": "fare", "action": "I ask Bram what the crossing costs." },
+    { "id": "sit", "action": "I sit down on the edge of the dock and watch the water for a while." },
+    { "id": "road", "action": "I tell Odette about the road I came in on." }
+  ],
+  "free": [
+    { "id": "wolf", "action": "A marsh wolf bursts out of the reeds and comes straight at us. I trip and fall. \"Help!\"" },
+    { "id": "raft", "action": "The raft's line snaps with a crack and the raft starts to drift away downstream with my satchel on it. \"Somebody stop it!\"" }
+  ]
+}

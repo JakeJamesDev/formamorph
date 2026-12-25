@@ -111,6 +111,8 @@ When a time is set, the AI doesn't read it from page one. Page one is written at
 
 Each daypart starts at a fixed hour, and the story starts at that hour. Night starts at 8 in the evening.
 
+The game places entities by that hour. An entity whose schedule brings it to the starting location at night is there for a **Night** start, and can greet the player. **Regenerate Narration** on page one places the entities again for the new opening's hour.
+
 ## Start weather
 <!-- keywords: starting weather, storm opening, rain at start, default weather, opening weather -->
 
@@ -146,6 +148,20 @@ A world uses its openings whenever one has text. To stop an opening from drawing
 
 A world with no opening that can draw plays the default opening.
 
+The player's setup counts too. The game checks each opening with its own **Time** and **Weather**. It also uses the player's traits, persona and Options.
+
+| The opening belongs to | It can draw when |
+|---|---|
+| **This World** | Always |
+| The starting location | The location's **Enabled** requirements are met |
+| An entity (Others opening) | The entity's **Enabled** requirements are met, and it's at the starting location |
+| Your persona (Self opening) | Always |
+| A **Library Additions** entity | The entity's **Enabled** requirements are met |
+
+So an entity that's on only at night can start the game with a **Night** opening, even in a world that starts in the morning.
+
+The game picks the starting location first, with the world's **Default Time** and **Default Weather**. A location that's off then isn't picked, even if it has a **Night** opening. If every starting location is off, the game still starts at one of them, but that location's openings can't draw.
+
 > 💡 **A world saved with openings switched off now draws them.** Older versions had a switch. This version ignores it and removes it from the file when it loads the world.
 
 ## The default opening
@@ -171,13 +187,21 @@ A chance is the share of the whole draw at one starting location. A world with s
 
 A world with one starting location shows chances as at that start. World, location and entity rows add up to 100% together.
 
+An entity's Others opening counts only if the entity can be at the starting location at that opening's [start time](#start-time). The editor checks each [Routine](World-Editor-Entities#routines) and each of its starts that a game can pick:
+
+- A **Wander** row whose list holds the start's location keeps the entity there. Any other **Wander** row counts each location it can pick.
+- A **Patrol** row counts its first stop. An **Away** row counts no location.
+- A start with weight 0 doesn't count while another start in its Routine has weight. A **Generic** entity counts every start.
+- A start with **Follows the Player** counts as at the starting location.
+- **Enabled** and **Requires** don't change anything on this tab.
+
 | The chance shows | Means |
 |---|---|
 | **A percentage** | The row can come up at the start |
 | **0%** | The row has weight 0, or no text |
-| **A dash** | The world has several starts, or the row can't come up at the start |
+| **A dash** | The world has several starts, or the row can't come up there, such as when the entity is elsewhere at the opening's start time |
 
-An entity at no starting location shows a **No Starting Location** badge. A location that isn't a starting location shows it too. Their openings never come up. The **Custom Persona** entity and a **Persona-Only** entity never show this badge. Their Others openings show a **Never Draws** badge: see [Self Openings](#self-openings).
+An entity shows a **No Starting Location** badge when none of its Others openings starts while it can be at a starting location. A location that isn't a starting location shows it too. Their openings never come up. The **Custom Persona** entity and a **Persona-Only** entity never show this badge. Their Others openings show a **Never Draws** badge: see [Self Openings](#self-openings).
 
 With no location marked **Starting Location**, every location counts as one. In a world with no locations, only the world's own openings draw. Other entity groups with Others openings show the **No Starting Location** badge, unless those openings show **Never Draws**.
 
@@ -196,6 +220,11 @@ A location has its own **Openings** tab, its last tab. The rows work the same as
 <!-- keywords: reroll, different start, another beginning, retry first page, cycle greetings, same page again -->
 
 **Regenerate Narration** on page one draws again. The game picks an opening it hasn't shown yet in this session. When every opening has been shown, the draw starts over.
+
+The draw uses the same list as the first one, whatever page one changed. The traits, stats, items, text and starting log lines then match the new opening. Lines you added to the log before your first action stay.
+
+> [!NOTE]
+> A save from an older version keeps its traits, items, places and log. Its list comes from the game as it is now.
 
 - An Opening Narration replaces page one. When the draw comes back with the same page, it stays.
 - An Opening Action clears page one and fills the input box again, with your own edit when the same opening comes back. Send it to start the game.

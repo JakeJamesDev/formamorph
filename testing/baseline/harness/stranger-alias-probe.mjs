@@ -44,7 +44,7 @@ const sp = await load("src/lib/stagedPlanning.ts");
 
 // A template literal's source with its line continuations and `\n` escapes applied, as JS does.
 const unescape = (s) => s.replaceAll("\\\n", "").replaceAll("\\n", "\n");
-const NEW = unescape(grab("defaultThinkingPrompt"));
+const NEW = grab("defaultThinkingPrompt");
 const flag = (f) => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
 /** The planner prompt in another GamePrompts.ts (e.g. `git show <base>:src/components/game/GamePrompts.ts`). */
 function plannerPromptIn(file) {

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import type { EntityVisualKind } from '@/types';
 
 /**
@@ -7,7 +8,8 @@ import type { EntityVisualKind } from '@/types';
  * Passing `undefined` as the next value clears the entry, returning that entity to the default order.
  */
 export function useEntityVisualPreference(entityId?: string) {
-  const { entityVisualPreference, setEntityVisualPreference } = useGameplay();
+  const entityVisualPreference = usePlaythroughSlice('entityVisualPreference');
+  const { entityVisualPreference: setEntityVisualPreference } = usePlaythroughStore().setters;
 
   const onPreferenceChange = useCallback((next: EntityVisualKind | undefined) => {
     if (!entityId) return;

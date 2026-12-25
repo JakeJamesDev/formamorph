@@ -2,7 +2,7 @@
 
 All notable changes to Formamorph. This fork's first line is **2.0.0** — a full TypeScript rebuild of the upstream JavaScript app ([FieryLionite's Formamorph](https://fierylion.itch.io/formamorph), ~v1.2) — with feature parity as the baseline plus new features on top.
 
-> ✅ **3.0.0 – 3.11.1 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.11.1** — the latest released version.
+> ✅ **3.0.0 – 3.12.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.12.0** — the latest released version.
 
 Each release groups changes as **Major** / **Minor**, then **Added** / **Removed** / **Fixed**, and within those by audience: 👤 user-facing · 🛠️ developer tooling · ⚙️ backend. Where two or more additions touch the same feature, they sit together under that feature's name. Fixes sit under the part of the app they touch, such as **In Game** or **World Editor**.
 
@@ -10,70 +10,226 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 ## 🚧 In Progress
 
-_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.11.1** (just released below)._
+_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.12.0** (just released below)._
+
+### Major Changes
+
+#### ➕ Added
+
+- **👤 User-facing**
+  - **Skills:**
+    - **Create Skills in the World Editor's new Skills tab and give them to entities.** Set each Skill's cost, cooldown, target, success chance and results.
+    - **Traits, items and Effects can give a Skill in the World Editor, for as long as they last.** Select **Add Skill** on the **Modifiers** tab. An item gives it while equipped or owned.
+    - **Skills work in play: when the story uses one, its cost and changes happen once.** Write that you use a Skill, or let another entity use one. The **Logs** tab shows each hit, miss and Skill that couldn't be used.
+    - **A new Skills tab shows the Skills you hold.** Each shows its cost, cooldown time left and why it can't be used. An entity’s popup lists its Skills too.
+    - **Use a Skill from the Skills tab, and it takes effect when you send your action.** Pick a target if it needs one. Until you send, **Cancel** takes it back. Then the Skill hits or misses, and the narrator writes what happened.
+    - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
+    - **Emberwatch's classes now give Skills, such as Smite, Mend Wounds, Firebolt and Sneak Attack.** Nearly every entity there has Health, so a Skill can heal or hurt it. The barrow dead have a Skill too. A game you already started gets the Skills.
+    - **The assault drone world's chassis and modules now give Skills, such as Barrage, Brace and Siege Shell.** Every drone has Cannon Shot and Overdrive Burst. Eight of its fighters now have Health, and most have a Skill. At high Firepower, the cannon Skills hit harder. A game you already started gets the Skills.
+- **🛠️ Developer tooling**
+  - **Skills:**
+    - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.
+    - **Two probes measure whether the AI follows Skill results and whether the game finds each use.** `skill-outcomes-probe.cli.ts` plays turns in every Thinking Mode. `skill-pass-probe.cli.ts` checks which Skills a story used, and whether stat updates repeat their changes.
 
 ### Minor Changes
 
 #### ➕ Added
 
 - **👤 User-facing**
-  - **Inventory:**
-    - **Items the story invents can now be worn or wielded, when the world has Bodies.** The AI picks the slot when you find, receive or buy the item. It stays unequipped until you equip it or the story puts it on.
-    - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
-    - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
-    - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
-  - **Wiki:**
-    - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
-    - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.
+  - **Chat Layout:**
+    - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
+    - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
+  - **First-Time Setup:**
+    - **Emberwatch now fills the screen for new players after the intro.** Play Emberwatch starts the world, and Browse Worlds leaves you on the main menu.
+    - **The first step after the intro now shows the Semantic Model download, with a checkbox to turn it off.** The model helps the AI recall earlier events and lore. A story no longer downloads it before you see this. Cancel in Downloads now turns off every setting that uses it.
+    - **The desktop app's first launch now helps you choose an AI model, then play now or wait for it.** Setup shows the model that fits your GPU and its download. Choose **Later** to start on the Demo AI instead.
+    - **A card on the main menu tells existing players once that the Semantic Model downloads, with a Turn Off button.** The model helps the AI recall earlier events and lore. Turn Off also turns off the settings that use it. The card doesn't show if you already have the model.
+    - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
+  - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
+- **🛠️ Developer tooling**
+  - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
+  - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
+- **⚙️ Backend**
+  - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
+
+#### ➖ Removed
+
+- **👤 User-facing**
+  - **Formaquestion no longer shows a Semantic Search card.** Semantic Search still turns on by itself when its model is on your device, unless you turned it off.
+
+#### 🔧 Fixed
+
+- **👤 User-facing**
+  - **Library:**
+    - **Importing one entity or dictionary file asks before it replaces a library copy that has changes.** The update review also says so when worlds use the copy.
+    - **Importing one card over a library entity now keeps its Routines and relationships.** A card also keeps the **Time** and **Weather** of each opening. A file with only a changed Placeholder value now counts as different, not the same.
+    - **Importing several files now keeps your library copies with changes, and names each file it skipped.** The summary counts files you already have separately. A newer version of a file replaces the one you never edited.
+    - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
+    - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
+    - **A library entity's requirements now keep their item or World Option when you add or update it in a world.** Before, the target could go blank, and saving the world could blank it in the library. **Save to Library** also stores the item's name, so another world can match its own. Pick the item again where it is already blank.
+  - **Openings:**
+    - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
+    - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
+    - **Regenerating page one restores the persona you started it with, and a loaded save runs At Game Start scripts again.** Script changes from the first try no longer stay. Page one also waits for a library persona to load. Saves from older versions keep the start they had.
+    - **A new game now places entities by the hour the story starts at, not 8 AM.** A page-one regenerate places them again. In worlds that start at another hour, some openings will start to draw and others will stop.
+    - **The No Starting Location badge and opening chances now follow entity schedules at each opening's start time.** An entity that only visits a starting location at night counts for Night openings, not Morning ones.
+    - **The Test Bench, previews and Test Code now place entities at the hour the story starts.** They leave out locations that are off, and Test Code's clock reads that hour. The Test Bench says when a game's opening chances can differ, and places entities by the trait and persona you pick.
+    - **Regenerating page one after your first persona is deleted now keeps your new persona's starting items and traits.** Switching away and back no longer gives the items again.
+  - **Test Bench:**
+    - **The Test Bench now starts with the same traits, stats and entities as a new game.** Starting items, Default Time and Default Weather count. Editor previews follow too, and code hover cards list the entities that start at a place.
+    - **The Test Bench's Opening tab grays out a Starting Location no new game can use and says why.** Off and locked starts look the same, with the Condition each one needs. The start count leaves them out.
+    - **World Doctor now counts starting items and Default Time when it checks default traits.** It no longer reports a trait or a trait group that a new game starts correctly, and it catches ones it missed.
+    - **World Doctor now finds a requirement that names something missing on more than traits and entity images.** It also checks entities, Routines, stats, locations, Skills, equip requirements, and item, location and Map Background images. It reports a missing item, World Option, trait, stat or opening, and a time, weather or opening with nothing picked.
+    - **World Doctor no longer reports a requirement on the player's stat when a persona has that stat.** This applies to traits, images and Layered Images.
+    - **World Doctor no longer calls a placeholder unused when a field, pin or script uses it.** Its Fix could delete one. A pinned placeholder in no text now gets a warning that names each pin. When a script can read any placeholder, there is no Fix.
+    - **World Doctor now reports missing placeholders in location openings, locked text, unidentified items, stats and overrides.** Dragging a placeholder that one of those uses onto another now shares it instead of moving it.
+  - **Placeholders:**
+    - **Random placeholder text on locked locations, unidentified items and entity stats now stays the same all game.** This includes text pinned by a World Option or a linked stat. An older save gets its values when you load it.
+    - **Duplicated and imported entities and duplicated items now use their own placeholders in every field.** Stranger text, unidentified text, own stats, traits and pins no longer point at the original's. **Save Connections** updates them too.
+    - **Exported characters and dictionaries now carry every placeholder their own content uses.** This includes pinned placeholders and ones used only in a character's traits or stats. Card replacement and library updates keep them too.
+    - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
+    - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
+    - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
+  - **Welcome Intro:**
+    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
+    - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
+    - **The welcome intro now starts as soon as your worlds load, even on a screen below 50 fps.** Remote Desktop is one example. Before, the Getting Ready bar stayed up for four seconds there, on a replay too.
+  - **Personas:**
+    - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
+    - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
+  - **In Game:**
+    - **Past pages now show each turn's own images, from the background and map to entities and items.** World authors: an image whose condition reads a stat that is switched off now hides on every page.
+    - **On a past page, the Traits and Stats tabs now show that turn's trait locks and stat rows.** Lock lines still name anyone who is off or deleted today.
+    - **On a past page, the Skills tab now shows what you and each entity could use on that turn.** The reasons on blocked Skills come from that turn too, so they match the Traits tab.
+    - **Past pages now stay in their own location, even when that location is now switched off.** The background, ambient sound, weather and Location tab match that turn. Lock lines now show each placeholder's value, not its raw code.
+  - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
+  - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
+  - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
+  - **Measured Clock is now on by default, so a short talk takes minutes instead of an hour.** The AI judges how long each turn's events last. It adds one small request per turn. This update turns it on once, unless you changed **Time Per Turn**. In a story you already started, past turns keep their time.
+  - **With Measured Clock on, falling asleep now takes minutes when the scene stops there, instead of a whole night.** A time of day that someone only mentions, such as “come back in the morning”, moves the clock there less often. A prompt preset you saved keeps its old **Clock** prompt.
+  - **In the desktop app, a model that finishes downloading no longer loads after you switch to another AI.** Before, it took GPU memory you weren't using. It also no longer replaces a model you loaded yourself during the download. It stays in your model list, and you can load it there.
+  - **On your own AI server, a long action no longer pushes a turn over the Context Window.** The game now counts your action, the turn plan and Tools before it sends. If they don't fit, it leaves out older memories and turns. The Built-In Engine does this too.
+  - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
+  - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
+  - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
+  - **Restoring a backup now finishes if you leave the main menu.** Before, the restore could stop partway and bring back only some of your items.
+  - **On desktop, merging your old profile now keeps a default world you edited or downloaded.** Before, an untouched copy added later could win over yours.
+  - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
+  - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
+  - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
+  - **Auto backups now keep your last good backup in more cases.** They try a failed startup check again after a minute, remember it if you close the app, and pass over a backup with a future date.
+  - **Backup & Restore now says when the app can't read your library.** Before, it showed “Nothing to back up yet”.
+  - **The app now tells you when your sign-in expires while it's open.** Before, it still showed you as signed in, but your messages stopped updating. A publish window you have open keeps what you entered.
+  - **Community Creations pictures now load once on devices that can't show saved copies.** Before, some Android devices and headsets downloaded each picture twice. After two such pictures, the app stops saving copies until you restart it.
+  - **On AI servers that refuse JSON replies, Stat Updates no longer fails when Stat Pick names only other entities' stats.** The game now asks about your stats as text instead. **Regenerate Stats** does the same.
+  - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
+  - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens, and counts a library persona's default traits.
+  - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
+- **🛠️ Developer tooling**
+  - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
+  - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.
+  - **The story clock probe saves run records and has 70 new scenes for sleep, spoken times and longer turns.** `time-delta-probe.cli.ts` takes `--arms` to pick the requests and `--parallel` to run several at once.
+  - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
+  - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
+- **⚙️ Backend**
+  - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
+  - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.
+
+---
+
+<details>
+<summary><strong>✅ 3.12.0 — Released 2026-12-21</strong> — a map of where you are in the Location tab — wait or set the time from the story clock — auto backups on desktop and Android (click to expand)</summary>
+
+### Minor Changes
+
+#### ➕ Added
+
+- **👤 User-facing**
   - **Formaquestion:**
-    - **In the World Editor, you can ask Formaquestion to check the placeholders of an item or an entity.** It reads each one's type, values and weights. It also now reads Regen in the unit you chose, and whether an item stacks.
+    - **In the World Editor, ask Formaquestion to check your placeholders, or why one always shows one value.** It reads each one's type, values, weights and what pins it. It also now reads Regen in the unit you chose, and whether an item stacks.
     - **In the World Editor, Formaquestion now answers "What does this do?" about the item you have open.** Your AI always gets an open entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script, even one with no name. With **Use the Open Screen** off, it goes only when it matches your question.
-    - **In the World Editor, Formaquestion sends a long item's or stat's open tab first.** Your AI then gets each other tab that fits, and the names of the tabs left out. Item and stat facts now read under the tab names you see.
-    - **In the World Editor, Formaquestion now reads entity, location, trait and dictionary entry facts under your tab names.** It also now gets Quote Color, wander weights, idle times, allowed parameter values and a World Tool's Reply and Stack Calls.
+    - **In the World Editor, Formaquestion now reads facts under the tab names you see, and sends the open tab first.** Your AI then gets each other tab that fits, and the names of the tabs left out. It also now gets Quote Color, wander weights, idle times, allowed parameter values and a World Tool's Reply and Stack Calls.
     - **Formaquestion now reads Effects and answers what gives them.** It also reads every Modifier on traits and how long an item's Effect lasts.
     - **Ask Formaquestion why a dictionary entry doesn't activate, or what a dictionary holds.** It reads the entry's matching settings, and the open dictionary's description, placeholders and entry names.
     - **In the World Editor, you can ask Formaquestion why something is locked, hidden, off or not equippable.** It reads what each rule needs, an item's slots, locked text and every Routine.
-    - **In the World Editor, you can ask Formaquestion about an entity's or a location's whole setup.** It reads Persona, Relationships, linked traits and stats, Starting Items, Placeholder Pins and Openings, so it can tell why one opening starts more often.
-    - **Ask Formaquestion how far the AI can move a stat, or what uses a trait.** In the World Editor, it also reads thresholds, groups, Appearance and Placeholder Pins, so it can tell why a trait can't be picked.
+    - **In the World Editor, you can ask Formaquestion about an entity's or a location's whole setup.** It reads Persona, Relationships, linked traits and stats, Starting Items, Placeholder Pins and Openings, so it can tell why one opening starts more often. It tells apart openings with no name by their first words.
+    - **Ask Formaquestion how far the AI can move a stat, what uses a trait, or what your entities link.** In the World Editor, it also reads thresholds, groups, Appearance and Placeholder Pins, so it can tell why a trait can't be picked. It also finds **Map Background** Visibility rules.
     - **In the World Editor, ask Formaquestion what a tab lists, such as "What items do I have?".** On **Overview** and **Openings** it reads your world's details. On **Equipment Settings** and **Currencies** it reads your slots, currencies and starting items.
     - **Formaquestion now reads what each World Option value and Preset sets.** In the World Editor, ask what a value pins, changes or gives, or what a Preset sets.
-    - **In the World Editor, you can ask Formaquestion why a placeholder always shows one value.** It reads each placeholder's type, values and weights, and what pins it.
-    - **In the World Editor, you can ask Formaquestion which stats and traits your entities link.** On the **Stats** or **Traits** tab, with nothing open, it names each linked one with its entity. For a trait, it also finds **Map Background** Visibility rules.
     - **Ask Formaquestion about the entity or dictionary you edit in your library.** It reads your unsaved edits, the open stat, trait or entry, and the placeholders the item carries, as it does in the World Editor.
     - **Ask Formaquestion who has an item when the game starts.** It names each holder, the count, and any World Option that places the item.
+  - **Backups:**
+    - **Backups now save as a smaller `.json.gz` file, and backing up a large library uses far less memory.** Restore still reads your older `.json` backups. Older versions of Formamorph can't read the new file.
+    - **Backups now hold the Avatars you added, and a restore gives your entities their Avatars back.** Avatars that come with the app stay out. A backup with Avatars in it is larger.
+    - **The desktop app backs up your worlds, saves, library and Avatars to your Documents folder on its own.** It runs at startup once a day, and up to once an hour while you play or make changes. It keeps the last 2 backups. In **Settings** > **Data**, keep up to 7 or turn them off.
+    - **The Android app backs up your worlds, saves, library and Avatars on its own.** It runs as often as on desktop. On Android 11 and newer the files go to `Documents/Formamorph/Backups` and survive an uninstall. Older versions keep them in the app's storage.
+    - **A cleared or damaged library never replaces your last good auto backup.** The desktop and Android apps keep that backup until you restore one and a new backup reads everything. A backup that can't read some items is saved and shows an error that counts them.
+    - **On the web and on Android 10 and older, a card reminds you every 7 days to save a backup.** The card is on the main menu, and shows only when you have something to back up. To stop it, go to **Settings → Data**. On the web, turn off **Backup Reminder**. On Android, set **Auto Backups Kept** to **Off**.
+    - **The desktop and Android apps list your auto backups to restore, and offer the newest when your library is empty.** The offer opens at startup. Pick a backup by date and size, or choose a file. The Avatars that come with Formamorph also return to an empty library.
+  - **Inventory:**
+    - **Items the story invents can now be worn or wielded, when the world has Bodies.** The AI picks the slot when you find, receive or buy the item. It stays unequipped until you equip it or the story puts it on.
+    - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
+    - **Redo in the item's popup puts back an item edit you undid.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
+    - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
+    - **A turn that moves no item and no money now skips the Inventory Updates request.** A short new prompt, **Item Pick**, names the item and money changes first. On Formamorph AI, those turns use less of your weekly allowance. The Inventory prompt is now called Inventory Updates.
   - **Memory Settings:**
     - **You can now limit how many memories the AI reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Memories** and **Memory Priority** replace Semantic Memory and Memory Cap, and keep your choices. When a story outgrows the context window, the opening now stays in and the next oldest memories leave.
     - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** left to send more of the older entries closest to your action. It replaces Diary Recall.
     - **Scene Recall now works by itself, and it can find a scene whose memory the AI didn't get.** It needs only Memory Summaries and the on-device model. In a full context, the scene takes the place of some memories. If it was on without Semantic Memory, where it did nothing, it is now off.
     - **The recall Tool and Regenerate for an invented entity's description now find memories by meaning, with no setting.** They use the on-device model if you already have it. Without it, recall matches by words, and Regenerate uses the diary, newest memories or newest turns. Recall finds diary entries by meaning while Character Diaries is on.
+    - **A new on-device model finds the right memory and lore more often.** Memory Priority, Diary Priority, Scene Recall, Semantic Lore and Semantic Search use it. It downloads once, about 23 MB. In the Test Bench, **Semantic** stays off for a world until you play it once with **Semantic Lore** on.
   - **Downloads:**
     - **Settings now shows how much space Character Mentions and your linked images use, and lets you delete them.** Open Data › Downloads. Deleting a download turns off the setting that uses it. The list replaces Clear Cached Images, and Storage is now called Reset.
     - **A round button shows the progress of your downloads on the main menu and during a game.** Select it to cancel a download or try a failed one again. A red dot marks a download that failed. In a game on mobile, the progress shows on the ⋯ button.
     - **Settings can download the Text to Speech voice model before you play, and delete it.** Open Data › Downloads. A download that starts in the Text to Speech window appears there too, and continues after you close the window.
-    - **On Windows with an NVIDIA card, Settings can now download and delete the CUDA files of the built-in engine.** Open Data › Downloads. The row shows the same download as the engine's own settings. If you cancel it, the next download continues where it stopped.
+    - **On Windows with an NVIDIA card, Settings can download and delete the CUDA files of the built-in engine.** Open Data › Downloads. The row shows the same download as the engine's own settings. If you cancel it, the next download continues where it stopped.
     - **Settings can download and delete the Semantic Model, which finds memories, lore and help sections by meaning.** Open Data › Downloads. Before it deletes the model, it names every setting that turns off. The round button shows the model's progress when it downloads by itself.
+  - **Wiki:**
+    - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
+    - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.
+    - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Hide Entities:**
     - **Hide an entity under Also Here in the Entities tab with its new eye button.** The AI, the map and scripts then treat it as not at your location. Select the button again to show it. It also shows again when you leave the location.
     - **A hidden entity keeps to its routine, so it can walk off while you stay.** It then shows as usual where it goes. A script that moves it or makes it follow you also shows it again.
     - **Name a hidden entity in your action to show it again.** The same turn treats it as here. The story naming it keeps it hidden and out of the scene.
-  - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
-  - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
-  - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
-  - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
-  - **A new on-device model finds the right memory and lore more often.** Memory Priority, Diary Priority, Scene Recall, Semantic Lore and Semantic Search use it. It downloads once, about 23 MB. In the Test Bench, **Semantic** stays off for a world until you play it once with **Semantic Lore** on.
+  - **Story Clock:**
+    - **Select the status panel's clock to wait an hour, a day, or until a time of day.** Time passes at once: stats regen, characters move, and Effects that run out end. The wait shows in the tray above the action box, and Undo reverses it.
+    - **Set the story clock to an exact day and time from the clock's new Set Time tab.** Setting it back fixes a wrong clock without regen or ending Effects. Setting it back to where it started undoes the change.
+    - **Regenerate Stats and Regenerate Choices keep a clock change you made after the turn.** The time passes again after the new stats, so regen counts it once. Undo still reverses it.
+  - **Local Map:**
+    - **The Location tab shows a small map of where you are.** It draws your place and the places it connects to, in the author's layout, and follows you when you move.
+    - **Select a place on the Location tab's map or its list to travel there.** A list choice moves the map to your new place. Otherwise the map and the list stay put until the narrator answers your next action. **Recenter Map** moves both sooner.
+    - **Drag the Location tab's map with any mouse button to see places outside it.** On a touch screen, use two fingers. One finger still scrolls the tab. **Recenter Map** brings the map back.
+  - **Prompts:**
+    - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
+    - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
+    - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
+  - **Stat Updates:**
+    - **A turn that changes no stat now skips the Stat Updates request.** A short new prompt, **Stat Pick**, names the changed stats first. On Formamorph AI, those turns use less of your weekly allowance.
+    - **When a turn changes stats, Stat Updates now asks only about the stats Stat Pick named.** The request leaves out every other stat, so it costs less on Formamorph AI. Regenerate Stats works the same way.
+  - **Quote Colors:**
+    - **Automatic quote colors change in your existing worlds, so two speakers are easier to tell apart.** A large cast now repeats colors only after 21. Authors can also pick from 12 new entity quote colors, for 32 in all.
+    - **In the World Editor, Quote Color now opens a grid of color dots, so authors compare all 32 at once.** A sample quote takes the color you point at. Arrow keys move through the grid.
+  - **A message now tells you when Formamorph finds at start that its saved data was cleared.** The browser or the desktop app clears damaged data by itself, for example after a forced shutdown. To get your data back, use Backup & Restore.
+  - **The location background now fades to the new picture when you travel or step through images.** The new image fades in over the old one in 0.6 seconds. Reduced motion, a loaded save and a newly opened game still change at once.
 - **🛠️ Developer tooling**
-  - **Probe Viewer:**
-    - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
-    - **The Probe Viewer now compares two arms word by word and highlights the scorer's evidence.** Cases sort by gap, worst or best on the primary metric, and narrow windows or runs with three or more arms show one arm at a time, under tabs.
-    - **The Probe Viewer now shows starred cases with their reasons and exports a run as one HTML file.** Star a case with `--star`, filter to starred cases, and write a self-contained page with `--export`.
-    - **The retrieval probe now plays a world on the cloud endpoint and writes its scored turns to the Probe Viewer.** Run `npm run probe:retrieval -- --world emberwatch` to capture and score the name and role-word scripts.
   - **Context Selection:**
-    - **Context Selection picks each turn's world records in code, with a tier per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
-    - **The Entities, Location and Dictionary chips now offer a Selected scope that renders the turn's selection.** Each record shows at its own detail. With no selection, the Entities chip renders the Roster scope, and the other two render the scopes they replace. No default prompt uses it yet.
+    - **Context Selection picks each turn's world records in code, with a tier per record.** The retrieval probe scores this module's picks. Nothing in play uses it yet.
+    - **The Entities, Location and Dictionary chips offer a Selected scope that renders the turn's selection.** Each record shows at its own detail. With no selection, the Entities chip renders the Roster scope, and the other two render the scopes they replace. No default prompt uses it yet.
     - **The narration A/B probe replays captured turns with today's context against Context Selection's.** `npm run probe:narration-ab` scores coverage and tokens on every captured turn, narrates a fixed 40-turn sample, and labels fact errors blind.
-    - **The narration A/B probe now tests one-line entries for the records the selection leaves out.** A third arm lists each one as a single line marked not here. The report counts fact errors on not-here records and stars the evidence turns.
+    - **The narration A/B probe tests one-line entries for the records the selection leaves out.** A third arm lists each one as a single line marked not here. The report counts fact errors on not-here records and stars the evidence turns.
     - **The presence layout probe tests two ways to give every listed person a presence in the narration prompt.** `npm run probe:presence-layout` narrates scripted Emberwatch turns against today's prompt, labels presence errors blind, and stars one example per case and arm.
     - **The narration A/B probe scores requests without narration calls and gives each missing record's cause.** `--requests` runs the sample on Layout H, with recall digests in the recap and top cosines logged. Records count only through their own entry. The selection module gains a Carryover key and an ungated Pronoun setting.
+  - **Probe Viewer:**
+    - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
+    - **The Probe Viewer compares two arms word by word and highlights the scorer's evidence.** Cases sort by gap, worst or best on the primary metric, and narrow windows or runs with three or more arms show one arm at a time, under tabs.
+    - **The Probe Viewer shows starred cases with their reasons and exports a run as one HTML file.** Star a case with `--star`, filter to starred cases, and write a self-contained page with `--export`.
+    - **The retrieval probe plays a world on the cloud endpoint and writes its scored turns to the Probe Viewer.** Run `npm run probe:retrieval -- --world emberwatch` to capture and score the name and role-word scripts.
+  - **Game View Renders:**
+    - **The game panels read their own state, so a store write no longer renders the whole game view.** Left, Middle and Right take layout props only, and each slot reads its stores and Game Actions itself.
+    - **Send and Stop run as Game Actions, so the baseline probe hook plays scripted turns without a render wait.** A send keeps the settings and play state it started with for every request and landing of its turn.
+    - **Regenerate, rollback and both re-rolls run as Game Actions over the stores.** A regenerate sends again in the same call, and the Turn Replay reads the stores when it runs.
+    - **The AI Context dialog reads the captured turns itself, so a request capture no longer renders the game view.** The dialog keeps its page, search and folds in the Game View Store and renders only while it is open.
   - **Story Planning:**
     - **The planning probe fixes 50 test turns and lists the world records each story has not used yet.** `npm run probe:planning -- requests` writes each turn's Thinking off request to the Probe Viewer without a network call.
     - **The planning probe compares five planning setups, from Thinking off to a planner that reads an index of the world.** `npm run probe:planning -- smoke` plans and narrates five turns under each one. Its report lists incomplete replies and the cost of each setup.
@@ -82,6 +238,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The open-item probe can compare Formaquestion's World Editor rules with those of an earlier commit.** Run `npm run probe:world-open -- --old-rules <commit>`. Both arms send the same request, apart from the rules. `--rescore` takes several runs and scores them as one.
   - **The change gate probe tests whether one short AI call can spot turns that change no stat or item.** Run `npx vite-node testing/baseline/harness/change-gate-probe.cli.ts`. It scores 211 labeled turns for changes caught and idle turns skipped. Nothing in play uses the gate yet.
   - **The stat invention probe counts how often the AI changes a stat on a turn that moved none.** Run `npx vite-node testing/baseline/harness/stat-invention-probe.cli.ts`. It also scores real changes caught and Script Tool calls, so a fix for one can't hide a loss in another.
+  - **The stat pick probe tests a short call that names which stats a turn moved before the Stats pass runs.** Run `npx vite-node testing/baseline/harness/stat-pick-probe.cli.ts`. It compares a JSON list, a yes/no per stat and plain text lines.
   - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** A save keeps a valid slot and drops a malformed one.
   - **The choices context probe compares the shipped choices prompt with the fuller one it replaced.** `choices-context-probe.cli.ts` replays captured turns and scores format, talk, gestures and names. The Probe Viewer shows each reply.
   - **The narrated move probe now has a town of 25 places and an arm with the yes-or-no check.** Run `location-narrated-probe.cli.ts` with `--arms narrated,checked` to compare them. The Probe Viewer shows each reply.
@@ -89,35 +246,71 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The app, the help vector build and the probes now load the embedding model through one module, `src/lib/embedder.ts`.** Each call says whether its texts are queries or documents. Seven `.mjs` probes now run with `npx vite-node`, and the diary use probe picks entries with the app's model.
   - **A probe now measures how often narration brings back a hidden entity.** `testing/baseline/harness/hidden-return-probe.cli.ts` compares a hidden arm with a control.
 
+#### ➖ Removed
+
+- **👤 User-facing**
+  - **The story no longer lets memories go, so every memory stays until you forget it.** Memories an older save let go come back, and ones you forgot stay forgotten. Each turn sends one request fewer. In scripts, `kept` now means not forgotten.
+  - **The Milestone Select prompt is gone from Settings → Prompts, since the story no longer sends it.** Presets you saved or imported still load, without its text and settings.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**
+  - **In Game:**
+    - **The portrait of an entity with several images is now centered in the left panel.** Before, a tall picture sat against the left edge.
+    - **Regenerate Stats now keeps the stat edits, trait switches, item actions and travel you made after the turn.** Each one happens again after the new stats. One that can't leaves Since Last Turn, and the log names it. Until the new stats land, your stats, traits and items stay as they were.
+    - **A new story now starts at the time of day its opening action names, such as "two hours past noon".** Before, the AI read the time from the first page alone, and that page often left the time out or changed it.
+    - **You can now undo a use of an item that never runs out.** It joins Since Last Turn like any other use.
+    - **Persona can no longer change while you read an earlier page.** The Change button beside your persona turns off there, as the other panel controls do. Go back to the newest page to change it.
+    - **A turn that ends before its reply now undoes only what its scripts changed.** A trait you switched while the AI was thinking stays switched, unless a script of that turn changed your traits too.
+    - **Memory rows in the Memory tab and Manage Memories now show fewer buttons, and they stay in place.** Each story memory has one pin button that shows your choice and opens **Pin**, **Default** and **Forget**. In Manage Memories, **Regenerate Memory**, **Revert to the Original** and **Delete This Memory** are in the **More** menu.
+    - **A save that fails to load leaves your current game, its world and its Save box as they were.** A save from another installed world now loads with that world's stat groups and character traits, and places its characters by that world's rules.
+    - **On desktop, the collapsed Stats, Traits and Inventory icons show no dot right after you load a save.** Before, a save that plays as a character from your library could show dots for changes the load made itself.
+    - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
+    - **Stats no longer change on quiet turns, such as Emberwatch's Renown while you talk with the captain.** A character's regard changes only their own stats, and only when you help, give to, save, harm, insult or betray them. Worlds with a Tool for stats check each change twice.
+    - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
+    - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
+    - **New games now offer starting locations that need the world's starting time or weather.** Before, a world that starts at night left out a location open only at night, and offered one open only in the morning.
+    - **The game stutters less when a turn ends, and large worlds no longer stall for seconds each turn.** Less of the screen redraws. In worlds whose characters and places appear only under conditions, the game works out who is present once per change.
+    - **When your AI server refuses your API Token or is down, the error now says which.** A refused token links to the connection guide. For a server that isn't responding, it says to try again later. Before, both said only "Failed to process AI request".
+  - **Scripts:**
+    - **Sending an action no longer freezes the game for seconds in worlds with large After the AI Scripts.** A 339 KB Script now takes milliseconds to check, not five seconds.
+    - **The game no longer stalls while a turn's Scripts run, even in worlds with many or very large Scripts.** The avatar keeps moving. Stat edits and item actions you make meanwhile wait, then apply in the order you clicked. If Scripts stop partway, a message says so, and the story stays.
+    - **Turns now end sooner in worlds with many Scripts.** In a world of many small Scripts, they run in about half the time. A Script that only shows you a message or a picture runs faster too.
+    - **Scripts now run faster in worlds with many stats.** Each Script loads only the stats its code names. In a large test world, After the AI Scripts took half the time.
+    - **Scripts that read only their own entity through `owner` now run faster in large worlds.** Such a Script now loads only that entity, not every entity, item and place. A Script that never calls `roll()` also skips loading the world's placeholder rolls.
+    - **Scripts now start again on the next turn after they fail to load, without a reload.** Before, a failed load, such as on a dropped connection, applied only part of a turn's Script changes and broke Scripts until you reloaded. Now none of those Scripts' changes apply, and a message says so.
+    - **A Script's `layers`, images and Placeholders now follow World Option, trait and stat changes from earlier Scripts that turn.** Before, they showed the values from before the turn's Scripts ran.
+    - **A script that applies an Effect or changes an item no longer undoes the turn's other stat changes.** Before, an **After the AI** script that applied an Effect dropped the AI's stat changes and the regen of that turn. Stop now also takes back what a script changed if you press it while scripts run.
   - **Formaquestion:**
     - **Answers offer Insert only on script blocks.** Other code blocks, such as settings or plain text, now show Copy alone.
     - **An entity an answer writes in the World Editor now always shows as a card, never as code.** Long ones, AGE: or SEX: lines, bold labels and a Name below the description now get Add. One with no name, two names or no AI description keeps Add off, and its tip says what's wrong.
     - **In the World Editor, Formaquestion's links open World Options and custom prompts, and answers use new names after a rename.** A renamed effect, body or currency no longer shows its old name. In Simple mode, a link to something only Advanced shows, such as a World Script, switches the editor to Advanced.
+    - **Formaquestion's ⋮ menu now opens beside the button, so a held press no longer picks an option.** Before, near the bottom of the screen, the menu slid over the button, and releasing the press chose the option under it.
     - **Formaquestion now reads very long paragraphs.** Before, a paragraph over 6,000 characters with no line break gave the AI only a message that the text was cut.
   - **Memory Settings:**
     - **Semantic Lore and the choice of relevant memories now work from your first action after you open a story.** Before, they started only after that first turn, so the AI got the newest memories instead of the ones that fit.
     - **The on-device model's download progress and Retry now show in the setting you turned on.** Each setting that uses the model also shows its size until you have it. With Semantic Search on and the model missing, opening Formaquestion now downloads it.
     - **The AI still gets the memories most relevant to your action after you edit one.** Before, one edited memory switched that choice off for the whole story, so the newest memories went in.
-  - **Settings:**
+  - **Character Mentions:**
     - **Character Mentions keeps working with your earlier model when a change of Mentions Model fails.** The setting gives the reason, with Retry beside it. If a model downloads but can't start, the message now says so instead of calling it a failed download.
     - **Character Mentions now loads its model again after a crash during a story.** It then reads the same passage once more. On Auto, it now uses Small when Big can't run on your device, instead of showing an error. A passage read during the speed test no longer makes Big look slow.
-  - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
-  - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
-  - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
-  - **New games now offer starting locations that need the world's starting time or weather.** Before, a world that starts at night left out a location open only at night, and offered one open only in the morning.
+    - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
+  - **Backups:**
+    - **A backup you save now tells you how many items the app couldn't read.** Before, the file missed those items with no message. If the app can read none of the items you select, it shows an error and saves no file.
+    - **Restoring a backup after your library was cleared now brings back the default worlds you changed.** Before, the restore skipped your copy, because Formamorph had already added the original world again. Worlds that you downloaded over a default also come back.
+    - **Importing a backup as a world, save, dictionary or entity now points you to restore it in Settings → Data.** Before, the world import said the file wasn't a valid world file.
+  - **What's New now shows its whole introduction above the highlights.** Before, every paragraph after the first appeared below them, in smaller text.
+  - **The avatar pauses after a game stall instead of snapping.** Hair and skirt no longer fling out when the game moves again after a freeze.
   - **The "Can't apply" warning on a Preset value in the World Editor now follows the world's starting time and weather.** Before, a world that starts at night got a wrong warning on a trait that needs night.
-  - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
-  - **Stats no longer change on quiet turns in worlds where the AI has a Tool for stats, such as Emberwatch.** Before, Renown went up by 1 or 2 on about half of the turns where nothing earned it. Now a second request checks each change the AI reports.
-  - **A script that applies an Effect or changes an item no longer undoes the turn's other stat changes.** Before, an **After the AI** script that applied an Effect dropped the AI's stat changes and the regen of that turn. Stop now also takes back what a script changed if you press it while scripts run.
+  - **App updates no longer replace a world that came with Formamorph after you update it from Community Creations.** You can also publish that world again, and its details now warn you when it runs scripts.
+  - **German menus and settings now use wording that players corrected.** New text in this version is also in German, Spanish and Russian, as AI drafts you can correct.
 - **🛠️ Developer tooling**
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
   - **Screen tests run about 5% faster.** The test setup now reuses one computed style for all reads in the same step, instead of computing it again for each property.
   - **The affected-test and lint gates no longer run on everything when `package.json` gains only an npm script.** A dependency, module type or override change still runs everything.
+  - **Vite no longer leaves a dependency cache behind for each finished worktree and port.** Each Vite start now deletes cache folders in `node_modules/.vite` that nothing used for 7 days. Before, about 180 GB built up in three weeks.
 
----
+</details>
 
 <details>
 <summary><strong>✅ 3.11.1 — Released 2026-12-10</strong> — personas you play own their stats, items and traits — old saves load only their own story — the Test Bench never freezes the World Editor (click to expand)</summary>
@@ -380,7 +573,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
-  - **`memory-story-probe.cli.ts` measures what choosing memories costs a 50-turn story.** It compares keeping every memory with the shipped memory selection, one turn or four at a time, on facts recalled, dialogue and tokens. The milestone selection probe also compares batch sizes and prompts, on a second story set.
+  - **`memory-story-probe.cli.ts` measures what choosing memories costs a 50-turn story.** It compares keeping every memory with the shipped memory selection, one turn or four at a time, on facts recalled, dialogue and tokens.
   - **A new prompt probe measures whether the story AI mentions a timed item boost, such as a potion, later on.** It compares the Effects line against a run without it and against a named Effect, and counts any hours or amounts that leak.
   - **An App-shell test harness renders the whole app on the main menu.** Tests move between screens, send surface requests and the back button, count main-menu renders, and read service call records.
   - **World files store an Option value's stat changes as Modifier rows, like those of items, traits and Effects.** A world from 3.9.0 or earlier converts when you open or import it, and plays the same.

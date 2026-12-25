@@ -232,14 +232,14 @@ Turn on **Show Reasoning** to read what a mode wrote.
 | Setting | What it does |
 |---|---|
 | **Time in Memory** | Shows when **Memory Summaries** is on. Marks each memory with when it happened, such as day and time of day. Without it, the AI guesses how long ago things were. |
-| **Measured Clock** | Lets the events of each turn set how much story time passes. Without it, each action takes the **Time Per Turn**. Adds one small request per turn. |
+| **Measured Clock** | On by default. Lets the events of each turn set how much story time passes. Without it, each action takes the **Time Per Turn**. Adds one small request per turn. |
 | **Time Per Turn** | Shows when **Measured Clock** is off. The story time each turn adds, as an amount and a unit (minutes, hours, days or weeks). The default is 1 hour. Enter 0 to hold the clock still. |
 
 See [When Each Memory Happened](Memory#when-each-memory-happened).
 
 ### Lore
 
-**Advanced.** **Semantic Lore** activates [dictionary](World-Editor-Dictionary) entries by meaning, not only by keyword. Keyword activation doesn't change.
+**Advanced.** **Semantic Lore**, on by default, activates [dictionary](World-Editor-Dictionary) entries by meaning as well as by keyword.
 
 ### Characters
 
@@ -290,14 +290,14 @@ Each row shows one download and its size.
 - With **Mentions Model** on **Auto**, **Character Mentions** uses **Small** when **Big** can't run on your device or runs too slowly. You see no error. **Auto** tries **Big** again when a newer version comes out, or when you select **Auto** again.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
-Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it.
+Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it. It also tries once when you open a story and once when your connection returns. For that, a memory or lore setting must use it, and [the first step](Starting-a-Game#the-first-step) or [the main menu notice](#the-semantic-model-notice) must have shown it to you.
 
 Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
 
 **Semantic Model** has many uses, so its **Cancel** and trash button differ:
 
-- **Cancel** turns off only what waits for the model: the memory and lore settings that use it, **Semantic Search**, or both. If only this list asked for the download, nothing turns off.
-- The trash button turns off every setting that uses the model. You can delete it during a game. The turn in progress finishes.
+- **Cancel** turns off every setting that uses the model, **Semantic Search** included, also when you started the download from this list. It doesn't download again until you ask for it.
+- The trash button turns off the same settings. You can delete the model during a game. The turn in progress finishes.
 
 **CUDA Engine** differs from the other rows:
 
@@ -308,9 +308,33 @@ Without WebGPU, the **Text to Speech** row gives the reason and **Download** is 
 
 While something downloads, you can see its progress from the main menu and from a game too. See [How to Follow a Download](#how-to-follow-a-download).
 
+### The Semantic Model Notice
+<!-- keywords: semantic model is on, card on main menu, popup, why is it downloading, keep it, turn off, new download after update, small model -->
+<!-- route: semanticModelNotice -->
+
+If a memory or lore setting uses the **Semantic Model** and it isn't on your device, a card on the main menu tells you once. The download starts when the card shows.
+
+- **Keep It** closes the card, and the download continues.
+- **Turn Off** stops the download, deletes the files and turns off every setting that uses the model. The card names those settings.
+- **Retry** shows if the download fails. It also tries again when your connection returns or you open a story.
+
+If you start a game with the card open, the card closes and the model stays on. New players see the model in [the first step](Starting-a-Game#the-first-step) instead.
+
 ### Backup
 
-**Backup & Restore** saves your worlds, saves, library entities and library dictionaries to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup file first. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
+**Backup & Restore** saves your worlds, saves, library entities, library dictionaries and Avatars to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup first: an auto backup from a list, or a file. The web version asks for a file. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
+
+**Auto Backups Kept** shows in the desktop app and the Android app, on the main menu and in a game. It sets how many auto backups to keep, from **Off** to 7. The default is 2. A new auto backup replaces the oldest one. See [Auto Backups](Saves-and-Backup#auto-backups).
+
+- When you lower it, a red warning shows how many files you lose. The app deletes the oldest ones when you close Settings.
+- **Off** stops new auto backups and deletes nothing.
+- When you turn it on again, the app makes a backup as Settings closes, if the last one is more than a day old.
+
+Below the slider, you see the backup folder, such as `Documents\Formamorph\Backups`, and the date of your last auto backup. If a backup failed, or an old one couldn't be deleted, you see that too.
+
+On Android 10 and older, **Off** also stops the [backup reminder](Saves-and-Backup#backup-reminder).
+
+**Backup Reminder** takes its place in the web version, which can't make auto backups. It reminds you every 7 days to download a backup. It's on by default. See [Backup Reminder](Saves-and-Backup#backup-reminder).
 
 ### Saves
 

@@ -126,6 +126,7 @@ const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss, onCheckAgain }: {
         {group.newCount > 0 && <><NewMarker />{' '}</>}
         {group.headline}
       </p>
+      {group.fixOff && <Meta as="p">{group.fixOff}</Meta>}
       <div className="mt-1 flex flex-wrap gap-1">
         {group.items.map((item) => (
           // The tip is the clipped name spelled out, so the button keeps naming itself by what it shows.

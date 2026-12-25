@@ -3,6 +3,7 @@
  * object stores), cache a connection, prune by recency, and settle requests and transactions as promises.
  */
 import { atCaller } from './callerStack';
+import { noteDataLoss } from './storageDataLoss';
 
 export interface StoreSpec {
   name: string;
@@ -21,7 +22,8 @@ export function openDatabase(
   const origin = new Error();
   return new Promise((resolve, reject) => {
     const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
+      noteDataLoss(name, event);
       const db = request.result;
       for (const store of stores) {
         if (!db.objectStoreNames.contains(store.name)) {
@@ -144,6 +146,23 @@ export function readOrNull<T>(request: IDBRequest<T>): Promise<T | null> {
 }
 
 /**
+ * One value by key: undefined when it is gone, null when the browser can't read it.
+ *
+ * A failed read counts as an unreadable value only once the store still answers for its key and a second read
+ * fails too. A lost connection or a broken store rejects instead.
+ */
+export async function getReadable(db: IDBDatabase, storeName: string, key: IDBValidKey): Promise<unknown> {
+  const store = () => db.transaction([storeName], 'readonly').objectStore(storeName);
+  try {
+    return await promisifyRequest<unknown>(store().get(key));
+  } catch {
+    const again = store();
+    if ((await promisifyRequest(again.getKey(key))) === undefined) return undefined;
+    return readOrNull<unknown>(again.get(key));
+  }
+}
+
+/**
  * Every value in a store that reads back.
  *
  * A record whose file is lost fails `getAll` for the whole store, so that case reads one key at a time.
@@ -159,6 +178,12 @@ export async function getAllReadable<T extends object>(db: IDBDatabase, storeNam
     rows = await Promise.all(keys.map((key) => readOrNull<unknown>(keyed.get(key))));
   }
   return rows.filter(isReadable) as T[];
+}
+
+/** How many of `keys` the browser can't read. A key that is gone doesn't count. */
+export async function countUnreadable(db: IDBDatabase, storeName: string, keys: string[]): Promise<number> {
+  const values = await Promise.all(keys.map((key) => getReadable(db, storeName, key)));
+  return values.filter((value) => value === null).length;
 }
 
 /**

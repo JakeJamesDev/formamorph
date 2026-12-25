@@ -14,9 +14,14 @@ import {
   defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt, defaultEntityLocationUserPrompt,
   defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
+  defaultStatPickPrompt,
+  defaultItemPickPrompt,
+  defaultItemPickUserPrompt,
+  defaultSkillUsesPrompt,
+  defaultSkillUsesUserPrompt,
+  defaultStatPickUserPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
-  defaultMilestoneSelectPrompt, defaultMilestoneSelectUserPrompt,
   defaultThinkingPrompt, defaultTimePassedPrompt, defaultTimePassedUserPrompt, defaultWeatherPrompt, defaultWeatherUserPrompt,
 } from '@/components/game/GamePrompts';
 
@@ -38,6 +43,7 @@ export const PARITY_SETTINGS: TurnSettings = {
   concurrentTurnRequests: true,
   choicesEnabled: true,
   statUpdatesEnabled: true,
+  worldStatPrompt: false,
   statCount: 3,
   locationChangeEnabled: true,
   locationAutoApply: true,
@@ -51,7 +57,7 @@ export const PARITY_SETTINGS: TurnSettings = {
   describeCharacters: false,
   // The recorded world had no items, so no inventory request was dispatched.
   inventoryDue: false,
-  inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+  inventoryTextPass: false, inventorySlots: [], skillUsesDue: false, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
   imageAttachments: false,
   promptAttachments: {},
   language: 'English',
@@ -80,13 +86,13 @@ export const PARITY_PROMPTS: TurnPrompts = {
   openingCue: OPENING_SCENE_CUE,
   choices: defaultChoicesPrompt,
   choicesUser: defaultChoicesUserPrompt,
+  statPick: defaultStatPickPrompt,
+  statPickUser: defaultStatPickUserPrompt,
   statUpdates: defaultStatUpdatesPrompt,
   statUpdatesUser: defaultStatUpdatesUserPrompt,
   statText: { system: textStatUpdatesPrompt, user: textStatUpdatesUserPrompt },
   summary: defaultSummaryPrompt,
   summaryUser: defaultSummaryUserPrompt,
-  milestoneSelect: defaultMilestoneSelectPrompt,
-  milestoneSelectUser: defaultMilestoneSelectUserPrompt,
   timePassed: defaultTimePassedPrompt,
   timePassedUser: defaultTimePassedUserPrompt,
   openingTime: defaultOpeningTimePrompt,
@@ -102,6 +108,10 @@ export const PARITY_PROMPTS: TurnPrompts = {
   sceneTagsUser: defaultSceneTagsUserPrompt,
   inventory: defaultInventoryPrompt,
   inventoryUser: defaultInventoryUserPrompt,
+  itemPick: defaultItemPickPrompt,
+  itemPickUser: defaultItemPickUserPrompt,
+  skillUses: defaultSkillUsesPrompt,
+  skillUsesUser: defaultSkillUsesUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.
@@ -150,9 +160,6 @@ export const PASS_ID_BY_TYPE: Partial<Record<AIRequestType, TurnPassId>> = {
   diary: 'diary',
 };
 
-/** Recorded types the parity comparisons deliberately leave out. */
-export const DRAINER_TYPES: AIRequestType[] = ['milestoneSelect'];
-
 /** The dock's destinations, as every recorded router prompt lists them. */
 export const PARITY_DESTINATIONS = ['Far Bank', 'The Common Green'];
 
@@ -193,11 +200,11 @@ const RECORDED_SHAPES: Partial<Record<TurnPassId, RecordedShape>> = {
   },
   // Before its closing rule named the player character.
   storyboard: { systemPrompt: (template) => template.replace("- Let the player character's stats", "- Let the player's stats") },
-  // The run predates the schema request: its reply format sat in the system prompt, not after the user message.
+  // The run predates the falling-asleep line and the schema request: its reply format sat in the system prompt, not after the user message.
   timePassed: {
     cap: TURN_PASS_CAPS.timePassedSchema,
     messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: m.content + CLOCK_SCHEMA_FORMAT } : m)),
-    systemPrompt: (template) => `${template.replace(
+    systemPrompt: (template) => `${template.replace(/^- Lying down or falling asleep.*\n/m, '').replace(
       'Decide how long it took.',
       'Decide how long it took, then write that as a count followed by its unit. Always write the count first - a bare unit letter is not an answer. Use m for minutes, h for hours, d for days, w for weeks.',
     )}\n\nYour entire reply is that count and its unit, with nothing before or after it.`,

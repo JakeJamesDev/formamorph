@@ -118,6 +118,10 @@ describe('settings design reference', () => {
     const user = userEvent.setup();
     renderShowcase();
 
+    // Memory Priority and Semantic Lore use the model by default. With both off, each box below is the only use.
+    screen.getByRole('slider', { name: settingsCopy().memoryPriority.label }).focus();
+    await user.keyboard('{End}');
+    await user.click(screen.getByRole('checkbox', { name: settingsCopy().semanticLore.label }));
     const status = screen.getByRole('status');
     for (const label of [settingsCopy().semanticLore.label, settingsCopy().sceneRecall.label]) {
       await user.click(screen.getByRole('checkbox', { name: label }));
@@ -365,7 +369,7 @@ describe('sections bar reference', () => {
     const sections = () => within(region).getByRole('button', { name: /^Sections/ });
     const bar = () => within(region).getByRole('tablist', { name: 'Editor Sections' });
     await user.click(sections());
-    expect(within(bar()).getAllByRole('tab')).toHaveLength(14);
+    expect(within(bar()).getAllByRole('tab')).toHaveLength(15);
     // Lines split the groups; no group name is drawn.
     expect(bar().querySelectorAll('[data-sections-separator]')).toHaveLength(4);
     expect(within(bar()).queryByText('Content')).toBeNull();
@@ -375,7 +379,7 @@ describe('sections bar reference', () => {
 
     await user.click(within(region).getByRole('radio', { name: 'Simple' }));
     await user.click(sections());
-    expect(within(bar()).getAllByRole('tab')).toHaveLength(10);
+    expect(within(bar()).getAllByRole('tab')).toHaveLength(11);
     expect(localStorage).toHaveLength(0);
   });
 });
@@ -388,7 +392,7 @@ describe('nav rail reference', () => {
 
     const region = screen.getByRole('region', { name: 'Nav Rail' });
     const rail = within(region).getByRole('tablist', { name: 'Sample Editor Sections' });
-    expect(within(rail).getAllByRole('tab')).toHaveLength(14);
+    expect(within(rail).getAllByRole('tab')).toHaveLength(15);
     await user.click(within(rail).getByRole('tab', { name: 'Traits' }));
     expect(within(region).getByText('The trait tree beside the selected trait\'s details.')).toBeInTheDocument();
 

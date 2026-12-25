@@ -8,7 +8,7 @@ const accepts = (...levels: ReasoningEffortField[]): ReasoningCapability => reas
 
 const ALL_KINDS: AIRequestType[] = [
   'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
-  'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
+  'summary', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
 ];
 
 describe('reasoningEffortValue', () => {
@@ -217,9 +217,9 @@ describe('a request on an endpoint that refuses off', () => {
 });
 
 describe('per-prompt reasoning', () => {
-  it('ships tiered defaults: narration Global, planning and milestone selection Low, the rest None', () => {
+  it('ships tiered defaults: narration Global, planning Low, the rest None', () => {
     expect(defaultPromptReasoning('narration')).toBe('global');
-    for (const kind of ['thinking', 'director', 'character', 'storyboard', 'milestoneSelect'] as const) {
+    for (const kind of ['thinking', 'director', 'character', 'storyboard'] as const) {
       expect(defaultPromptReasoning(kind)).toBe('low');
     }
     for (const kind of ['summary', 'diary', 'choices', 'statUpdates', 'locationChange', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags'] as const) {

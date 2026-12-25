@@ -18,7 +18,7 @@ export const MAX_OUTPUT_STEP = 8;
 /* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const MAX_OUTPUT_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'summary', 'diary', 'choices', 'sceneTags', 'discoverEntity',
-  'milestoneSelect', 'inventory',
+  'inventory',
 ] as const satisfies readonly (AIRequestType & keyof typeof TURN_PASS_CAPS)[];
 /* eslint-enable no-restricted-syntax */
 

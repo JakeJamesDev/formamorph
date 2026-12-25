@@ -7,7 +7,7 @@ import { useModifierWorld } from './modifierWorld';
 
 /** A trait's or an Effect's rows as sentences with no When or duration, since they last as long as their source;
  *  "Add a modifier…" ends the list. */
-export function ModifiersField<T extends ModifierRow>({ rows, onChange, kinds, statToken, traitOwnerId, onOpenEffects }: {
+export function ModifiersField<T extends ModifierRow>({ rows, onChange, kinds, statToken, traitOwnerId, onOpenEffects, onOpenSkills }: {
   rows: readonly T[];
   onChange: (rows: T[]) => void;
   /** The kinds the Add menu offers. */
@@ -18,6 +18,8 @@ export function ModifiersField<T extends ModifierRow>({ rows, onChange, kinds, s
   traitOwnerId?: string;
   /** Opens the World Editor's Effects tab; absent, the Add menu names it without a link. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab; absent, the Add menu names it without a link. */
+  onOpenSkills?: () => void;
 }) {
   const { t } = useTranslation('editor');
   const { effects } = useModifierWorld();
@@ -39,6 +41,7 @@ export function ModifiersField<T extends ModifierRow>({ rows, onChange, kinds, s
       <AddModifierMenu
         kinds={kinds}
         onOpenEffects={onOpenEffects}
+        onOpenSkills={onOpenSkills}
         hasBody={() => rows.some((row) => row.kind === 'body')}
         onAdd={(kind) => onChange([...rows, blankModifierRow(kind, effects[0]?.id ?? '') as T])}
       />

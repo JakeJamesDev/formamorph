@@ -1,30 +1,24 @@
 import { i18n } from '@/i18n/instance';
 import { ancestors, parentLookup } from '@/lib/ancestors';
-import type { OpeningKey } from './drawnOpening';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { ungatedPick, type RoutinePick } from '@/lib/entityKind';
 import {
-  evaluateGates, gatePick, hasRoutineGate, lockGateOnScreen, worldHasGates, type GateVerdicts, type InPlaySource, type InPlayState,
+  evaluateGates, lockGateOnScreen, type GateVerdicts, type InPlaySource, type InPlayState,
 } from '@/lib/inPlayGates';
-import { setupStatsOf } from '@/lib/setupGateStats';
-import { startRead } from '@/lib/openings';
-import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { gateLine } from '@/lib/traitGateLine';
 import type { StatGatesOff } from '@/lib/traitEffects';
-import { settleDefaults, worldGateInput, type GateActive, type GateInput } from '@/lib/traitGates';
-import type {
-  Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues, WorldOverview,
-} from '@/types';
+import type { GateInput } from '@/lib/traitGates';
+import type { Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef } from '@/types';
 
-/** What the player reads on a locked location: the author's Locked text, still to resolve, or the lock line. */
+/** What the player reads on a locked location: the author's Locked text or the lock line, either still to resolve. */
 export type LockLine = { text: string } | { line: string };
 
 /** The line of a lock with nothing left to show, in the UI Language. */
 export const lockedLine = (): LockLine => ({ line: i18n.t(($) => $.game.inPlayWorld.locked) });
 
-/** A lock line as plain text. */
+/** A lock line as plain text, its chips resolved: a gate line names things as authored. */
 export const lockLinePlain = (line: LockLine, resolveText: (text: string) => string): string =>
-  ('text' in line ? resolveText(line.text) : line.line);
+  resolveText('text' in line ? line.text : line.line);
 
 /**
  * The world as play sees it: the authored world with its gates applied. Every in-play reader of entities and
@@ -76,20 +70,6 @@ export function playedEntityIdOf(persona: PersonaRef | undefined, entities: read
   return customPersonaEntity(entities)?.id ?? null;
 }
 
-/** The travel gate at a world's start under `playedEntityId`, the picked `optionValues` and the start `picks`, for a
- *  reader with no playthrough. */
-export const startTravelGate = (world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive) =>
-  startInPlay(world, playedEntityId, optionValues, picks).canEnter;
-
-/** The ids of the locations a new game may open in under `playedEntityId`, the picked `optionValues` and the start
- *  `picks`: on and unlocked (Q12, Q43, Q55). `library` holds the library persona and added characters. */
-export function startLocationIdsOpen(
-  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
-): Set<string> {
-  const inPlay = startInPlay(world, playedEntityId, optionValues, picks, library);
-  return new Set(inPlay.locations.filter((l) => inPlay.canEnter(null, l.id)).map((l) => l.id));
-}
-
 /** Drops what `keep` refuses; the same array when it refuses nothing, so readers see no new identity. */
 const kept = <T>(list: readonly T[], keep: (item: T) => boolean): T[] => {
   const out = list.filter(keep);
@@ -107,65 +87,6 @@ export function inPlayWorldData<W extends { entities: Entity[]; locations: GameL
   const same = entities.length === world.entities.length && locations.length === world.locations.length
     && connections?.length === world.connections?.length;
   return same ? world : { ...world, entities, locations, ...(connections ? { connections } : {}) };
-}
-
-/** The authored slice a reader with no playthrough gates. */
-type StartWorld = {
-  entities: Entity[]; locations: GameLocation[]; connections?: Connection[];
-  traits?: Trait[]; traitGroups?: TraitGroup[]; stats?: Stat[]; statGroups?: StatGroup[]; options?: WorldOption[];
-  /** Whose Default Time and Default Weather the gates read (Q31). A required key, so no caller leaves it out. */
-  worldOverview: WorldOverview | null | undefined;
-  /** The Test Bench's Opening pick, which an Opening Condition reads. Absent ⇒ none. */
-  benchOpening?: OpeningKey | null;
-};
-
-/** The gate input of a world at its start under `playedEntityId`: the stats the picks start with (Q26),
- *  `optionValues` over each Option's default (Q25), and the traits the new game starts with. Absent `picks`, every
- *  scope holds its default picks. `library` holds the library cast; a played id among it is a library persona. */
-export function startGateInput(
-  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
-): GateInput {
-  const source: Exclude<PersonaRef['source'], 'none'> = library.some((e) => e.id === playedEntityId) ? 'library' : 'world';
-  const persona: PersonaRef = playedEntityId ? { source, entityId: playedEntityId } : { source: 'none' };
-  const traits = world.traits ?? [];
-  const traitGroups = world.traitGroups ?? [];
-  const statsOf = setupStatsOf({ ...world, overview: world.worldOverview }, persona, library, optionValues);
-  const base = {
-    ...worldGateInput({ traits, groups: traitGroups, entities: [...world.entities, ...library] }, persona),
-    ...inPlayOwners({ traits, traitGroups, entities: world.entities }, persona, library),
-    statsOf,
-    ...startRead(null, world.worldOverview),
-    ...(world.options ? { worldOptions: world.options } : {}),
-    ...(optionValues ? { optionValues } : {}),
-    ...(world.benchOpening ? { opening: world.benchOpening } : {}),
-  };
-  const active = picks ?? settleDefaults(base).active;
-  return { ...base, active, stats: statsOf(active) };
-}
-
-/** The Routine pick at a world's start under `playedEntityId`, the picked `optionValues` and the start `picks`:
- *  Sample Placement's (Q18). `library` holds the library cast, whose picks the gates read (Q35). */
-export const startRoutinePick = (
-  world: StartWorld, playedEntityId: string | null = null, optionValues?: WorldOptionValues, picks?: GateActive,
-  library: readonly Entity[] = [],
-): RoutinePick =>
-  (world.entities.some(hasRoutineGate) ? gatePick(startGateInput(world, playedEntityId, optionValues, picks, library)) : ungatedPick);
-
-/** An authored world slice as play sees it at its start with `playedEntityId` as the player, for a reader with no
- *  playthrough. `optionValues` and `picks` are the Test Bench's. */
-export function inPlayWorldOf<W extends StartWorld>(
-  world: W, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive,
-): W {
-  return inPlayWorldData(world, startInPlay(world, playedEntityId, optionValues, picks));
-}
-
-/** The In-Play World at a world's start, for a reader with no playthrough. */
-function startInPlay(
-  world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
-): InPlayWorld {
-  const source = { entities: world.entities, locations: world.locations, connections: world.connections ?? [] };
-  const gate = worldHasGates(world.entities, world.locations) ? startGateInput(world, playedEntityId, optionValues, picks, library) : undefined;
-  return resolveInPlayWorld(source, { playedEntityId, gate });
 }
 
 /** The In-Play World for the authored lists under the playthrough state. */

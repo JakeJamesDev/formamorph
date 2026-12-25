@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LeftPanel } from './GamePanels';
 import { EntityModal } from '@/components/modals/EntityModal';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, statFixture, type TurnFixture } from '@/test/gamePanels';
 import type { EntityStatValues, SceneEntity } from '@/types';
 
@@ -38,7 +38,7 @@ const YARD = { id: 'yard', name: 'Gate Yard', isStarting: true };
 const show = (authored: object, page?: number, preferImage = false) => {
   const entity = { ...authored, locations: ['yard'] };
   return renderInGame(
-  <LeftPanel entities={[entity] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+  <LeftPanel onEntityClick={vi.fn()} />,
   {
     world: { entities: [entity], locations: [YARD] } as never, turns, page,
     seed: (g) => {
@@ -61,7 +61,7 @@ describe('LeftPanel — entity stat morphs', () => {
 
   it('leaves a stat its Enabled gate switched off at rest', () => {
     renderInGame(
-      <LeftPanel entities={[{ ...golem, locations: ['yard'] }] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
+      <LeftPanel onEntityClick={vi.fn()} />,
       {
         world: { entities: [{ ...golem, locations: ['yard'] }], locations: [YARD] } as never, turns,
         seed: (g) => {

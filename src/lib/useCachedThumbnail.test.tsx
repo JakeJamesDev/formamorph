@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 
@@ -197,6 +197,126 @@ describe('useCachedThumbnail', () => {
     // React warns about updating an unmounted component; nothing reached the console.
     expect(errors).not.toHaveBeenCalled();
   });
+});
+
+describe('a device that cannot show pictures from blobs', () => {
+  const card = (file: string) =>
+    render(<hook.CachedThumbnail file={file} url={URL_FOR(file)} updatedAt={10} alt={file} />);
+  const shown = (file: string) => screen.getByAltText(file).getAttribute('src');
+
+  /** Fail the blob of `file`, then load or fail the live picture that replaces it. */
+  const failBlob = async (file: string, live: 'load' | 'error') => {
+    card(file);
+    fireEvent.error(await screen.findByAltText(file));
+    await waitFor(() => expect(shown(file)).toBe(URL_FOR(file)));
+    fireEvent[live](screen.getByAltText(file));
+  };
+
+  it('loads every later picture straight from the server after two failed blobs loaded there', async () => {
+    await failBlob('a', 'load');
+    await failBlob('b', 'load');
+    fetchSpy.mockClear();
+    counts.disk = 0;
+
+    card('c');
+
+    await waitFor(() => expect(shown('c')).toBe(URL_FOR('c')));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(counts.disk).toBe(0);
+  });
+
+  it('keeps blobs after one failed blob', async () => {
+    await failBlob('a', 'load');
+
+    card('c');
+
+    await waitFor(() => expect(screen.getByAltText('c')).toBeInTheDocument());
+    expect(shown('c')).toMatch(/^blob:/);
+  });
+
+  it('keeps blobs after corrupt pictures, which fail from the server too', async () => {
+    await failBlob('a', 'error');
+    await failBlob('b', 'error');
+
+    card('c');
+
+    await waitFor(() => expect(screen.getByAltText('c')).toBeInTheDocument());
+    expect(shown('c')).toMatch(/^blob:/);
+  });
+
+  it('forgets the failed blob, so the next mount goes straight to the server', async () => {
+    await failBlob('a', 'load');
+    cleanup();
+    fetchSpy.mockClear();
+
+    card('a');
+
+    expect(shown('a')).toBe(URL_FOR('a'));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await waitFor(async () => expect(await cache.getThumb('a')).toBeNull());
+  });
+
+  it('counts a download whose body cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchSpy.mockImplementation(async () => {
+      const response = new Response(png(), { status: 200 });
+      vi.spyOn(response, 'blob').mockRejectedValue(new TypeError('Failed to fetch'));
+      return response;
+    });
+    for (const file of ['a', 'b']) {
+      card(file);
+      fireEvent.load(await screen.findByAltText(file));
+    }
+    fetchSpy.mockClear();
+
+    card('c');
+
+    await waitFor(() => expect(shown('c')).toBe(URL_FOR('c')));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not count a blob another card of the file did show', async () => {
+    for (const file of ['a', 'b']) {
+      card(file);
+      await screen.findByAltText(file);
+      card(file);
+      const [first, second] = screen.getAllByAltText(file);
+      fireEvent.error(first);
+      fireEvent.load(second);
+    }
+
+    expect(cache.servesLive('c')).toBe(false);
+  });
+
+  it('does not count a picture whose URL the session had revoked', async () => {
+    for (const file of ['a', 'b']) {
+      card(file);
+      const img = await screen.findByAltText(file);
+      for (let i = 0; i <= cache.MAX_SESSION_ENTRIES; i += 1) cache.rememberThumb(`${file}-${i}`, png(), 1);
+      fireEvent.error(img);
+      await waitFor(() => expect(shown(file)).toBe(URL_FOR(file)));
+      fireEvent.load(screen.getByAltText(file));
+    }
+
+    expect(cache.servesLive('c')).toBe(false);
+  });
+});
+
+it('two cards of one file share its picture', async () => {
+  let answer: (() => void)[] = [];
+  fetchSpy.mockImplementation(() => new Promise<Response>((res) => {
+    answer.push(() => res(new Response(png(), { status: 200 })));
+  }));
+  const first = renderHook(() => hook.useCachedThumbnail('a', URL_FOR('a'), 10));
+  const second = renderHook(() => hook.useCachedThumbnail('a', URL_FOR('a'), 10));
+  await waitFor(() => expect(answer).toHaveLength(2));
+  answer.forEach((run) => run());
+  answer = [];
+
+  await waitFor(() => expect(first.result.current.src).toMatch(/^blob:/));
+  await waitFor(() => expect(second.result.current.src).toBe(first.result.current.src));
+  // Neither card's URL was replaced under the other.
+  expect(revoked).toEqual([]);
 });
 
 describe('CachedThumbnail', () => {

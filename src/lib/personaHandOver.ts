@@ -46,6 +46,18 @@ export function openingSeededOwners(entities: readonly Entity[], persona: Person
 export const fallbackSeededOwners = (entities: readonly Entity[], persona: PersonaRef, ownedTraits: Readonly<OwnedTraitStates>): string[] =>
   [...new Set([...openingSeededOwners(entities, persona), ...Object.keys(ownedTraits)])];
 
+/** The default picks of the `owners` that have none in `ownedTraits`: each scope's defaults settled against the gates,
+ *  as a new game settles them. */
+export function firstDefaults(ownedTraits: Readonly<OwnedTraitStates>, owners: readonly string[], gates: Omit<GateInput, 'active'>): Record<string, string[]> {
+  const unpicked = owners.filter((id) => !ownedTraits[id]);
+  if (!unpicked.length) return {};
+  const { active } = settleDefaults(gates);
+  return Object.fromEntries(unpicked.flatMap((id) => {
+    const chosen = activeOf(active, id);
+    return chosen.length ? [[id, [...chosen]]] : [];
+  }));
+}
+
 /**
  * The state after the played side changes from `from` to `to`. The player slot goes to `from`'s own entity when that
  * entity stops being played; every entity played under `to` and not under `from` hands its Item Instances to the
@@ -90,17 +102,8 @@ export function handOverPersona(
     for (const instance of seededInstances) instances = putInstance(instances, instance, items);
   }
 
-  let ownedTraits = state.ownedTraits;
-  const unpicked = fresh.filter((id) => !ownedTraits[id]);
-  if (unpicked.length) {
-    // As a new game: each scope's defaults settled against the gates, read for the owners that have no picks.
-    const defaults = settleDefaults(world.gates).active;
-    const picks = Object.fromEntries(unpicked.flatMap((id) => {
-      const chosen = activeOf(defaults, id);
-      return chosen.length ? [[id, { chosen: [...chosen] }]] : [];
-    }));
-    if (Object.keys(picks).length) ownedTraits = { ...ownedTraits, ...picks };
-  }
+  const picks = Object.entries(firstDefaults(state.ownedTraits, fresh, world.gates)).map(([id, chosen]) => [id, { chosen }]);
+  const ownedTraits = picks.length ? { ...state.ownedTraits, ...Object.fromEntries(picks) } : state.ownedTraits;
 
   return {
     instances, ownedTraits, seededOwnerIds: fresh.length ? [...state.seededOwnerIds, ...fresh] : state.seededOwnerIds,

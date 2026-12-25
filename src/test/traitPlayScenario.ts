@@ -36,7 +36,7 @@ export function traitPlay(engine: TraitPlayEngine, raw: unknown): TraitPlayStep[
   const persona: PersonaRef = { source: 'none' };
   const groups: TraitGroup[] = world.traitGroups ?? [];
   const tw: TraitWorld = {
-    traits: world.traits, groups, persona, ...engine.inPlayOwners({ traits: world.traits, traitGroups: groups, entities: world.entities }, persona),
+    traits: world.traits, groups, persona, entities: world.entities, ...engine.inPlayOwners({ traits: world.traits, traitGroups: groups, entities: world.entities }, persona),
   } as TraitWorld;
   const owned: OwnedTraitPicks = Object.fromEntries((tw.owners ?? []).map((owner) => [owner.id, owner.traits.filter((t) => t.isDefault).map((t) => t.id)]));
   let state = engine.startingTraitState(

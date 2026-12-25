@@ -91,6 +91,8 @@ export interface EnterWorldWorkspaceProps {
   /** What the last selection change turned off; shown until dismissed or the next change. */
   traitCascade?: TraitCascade | null;
   onDismissTraitCascade?: () => void;
+  /** Lists the Starting Location category with fewer than two starts, after a pick closed. */
+  keepLocationCategory?: boolean;
   onLocationChange: (locationId: string | null) => void;
   onEntityToggle: (entityId: string, selected: boolean) => void;
   onDictionaryItemsChange: (items: DictionarySelectionItem[]) => void;
@@ -180,14 +182,14 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       ...(hasOptions ? [{ kind: 'options' as const, id: 'options', name: t(($) => $.game.enterWorld.workspace.worldOptions) }] : []),
       ...(hasPersonas ? [{ kind: 'persona' as const, id: 'persona', name: t(($) => $.game.enterWorld.persona) }] : []),
       ...traitWorkspace.categories,
-      ...(props.locations.length > 1
+      ...(props.locations.length > 1 || props.keepLocationCategory
         ? [{ kind: 'location' as const, id: 'location', name: t(($) => $.game.enterWorld.startingLocation) }]
         : []),
       ...((props.libraryEntities.length > 0 || props.dictionaryItems.length > 0)
         ? [{ kind: 'library' as const, id: 'library', name: t(($) => $.game.enterWorld.workspace.libraryAdditions) }]
         : []),
     ],
-    [hasOptions, hasPersonas, props.dictionaryItems.length, props.libraryEntities.length, props.locations.length, traitWorkspace, t],
+    [hasOptions, hasPersonas, props.dictionaryItems.length, props.keepLocationCategory, props.libraryEntities.length, props.locations.length, traitWorkspace, t],
   );
   const pickStateOf = (category: TraitCategory) =>
     (category.group ? groupPickState(category.group, category.traits, picksOf(category.entityId)) : null);
@@ -622,7 +624,11 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
                 className="space-y-3"
               >
                 <label htmlFor="setup-location-random" className={choiceRowClass(props.selectedLocationId === null)}>
-                  <RadioGroupItem id="setup-location-random" value="random" aria-label={t(($) => $.game.enterWorld.random)} className="mt-0.5 shrink-0" />
+                  <RadioGroupItem
+                    id="setup-location-random" value="random" aria-label={t(($) => $.game.enterWorld.random)} className="mt-0.5 shrink-0"
+                    // Random also shows for a closed pick, where a click on it must replace that pick.
+                    onClick={() => { if (props.selectedLocationId === null) props.onLocationChange(null); }}
+                  />
                   <span className="block min-w-0 flex-1">
                     <strong className="block text-label font-semibold">{t(($) => $.game.enterWorld.random)}</strong>
                     <Hint as="span" className="mt-1 block">{t(($) => $.game.enterWorld.workspace.randomHint)}</Hint>

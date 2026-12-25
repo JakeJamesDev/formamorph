@@ -15,6 +15,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, callMessages } from "./planner-probe-lib.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -26,15 +27,10 @@ const only = strArg("--only");
 const verbose = argv.includes("--verbose");
 const opts = parseArgs(process.argv);
 
-const grabFrom = (src, name) => {
-  const at = src.indexOf(name + " = `");
-  if (at === -1) throw new Error(`missing ${name}`);
-  const s = src.indexOf("`", at) + 1;
-  return src.slice(s, src.indexOf("`;", s));
-};
+
 const aSrc = await readFile(aPath, "utf8");
 const bSrc = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const prompts = (src) => ({ sys: grabFrom(src, "defaultSummaryPrompt"), user: grabFrom(src, "defaultSummaryUserPrompt") });
+const prompts = (src) => ({ sys: fillPrompt(readPrompt(src, "defaultSummaryPrompt")), user: readPrompt(src, "defaultSummaryUserPrompt") });
 const A = prompts(aSrc), B = prompts(bSrc);
 
 // Authored cross-genre cases. Each narration deliberately mixes durable state with disposable play-by-play,
@@ -90,7 +86,7 @@ const CASES = [
 const JUDGE_SYS = `You check whether a short memory note preserves a list of facts. The note need not use the same words - it preserves a fact if it conveys the same thing, explicitly or by clear implication. For each numbered fact, reply on its own line exactly "<n>: yes" or "<n>: no". Output only those lines.`;
 
 async function digest(P, c) {
-  const user = P.user.replaceAll("<PLAYER ACTION>", c.action).replaceAll("<NARRATION>", c.narration);
+  const user = fillPrompt(P.user, { "<PLAYER ACTION>": c.action, "<NARRATION>": c.narration });
   return (await callMessages({ ...opts, temp: 0, maxTokens: 160 }, [
     { role: "system", content: P.sys }, { role: "user", content: user },
   ])).trim();

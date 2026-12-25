@@ -21,6 +21,7 @@ import { useCatalogDownloads } from '@/lib/useCatalogDownloads';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useSettings } from '@/contexts/SettingsContext';
 import { applyInstalledOrder, saveInstalledOrder } from '@/lib/installedModelOrder';
+import { useMountedRef } from '@/lib/useMountedRef';
 import { useVramStats, resolveOwnVram } from '@/lib/useVramStats';
 import type { LocalLlmState } from '@/lib/imageGen/desktop';
 import { EngineStatusLine, GpuMemoryBox } from '@/components/LocalModelStatus';
@@ -28,9 +29,7 @@ import {
   listLocalInstalled,
   listLocalPartials,
   discardLocalPartial,
-  loadLocalModel,
   stopLocalLlm,
-  downloadLocalModel,
   cancelLocalDownload,
   deleteLocalModel,
   subscribeLocalDownload,
@@ -42,13 +41,14 @@ import {
   countMovableModels,
   moveLocalModels,
   cancelLocalModelMove,
-  DOWNLOAD_PAUSED,
   type LocalDownloadProgress,
   type LocalInstalledModel,
   type LocalModelLocations,
   type LocalMoveProgress,
   type LocalMoveResult,
 } from '@/lib/imageGen/desktop';
+import { loadModelByHand, startAiSetupDownload } from '@/lib/aiSetup/aiSetupStore';
+import { endModelReturn, getModelReturn } from '@/lib/aiSetup/modelReturn';
 import { Tip } from '@/components/ui/tooltip';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 
@@ -456,6 +456,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
   const [moveFlow, setMoveFlow] = useState<MoveFlow | null>(null);
   const [spaceWarning, setSpaceWarning] = useState<{ model: LocalModelInfo; needed: number; free: number } | null>(null);
   const autoedRef = useRef(false);
+  const mountedRef = useMountedRef();
 
   const rootInstalled = useMemo(
     () => new Map(installed.filter((i) => i.source === 'root').map((i) => [i.fileName, i])),
@@ -523,6 +524,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     if (!force) {
       const needed = downloadBytes(m) - (resumeBytes(m) ?? 0);
       const free = await localModelFreeSpace().catch(() => null);
+      if (!mountedRef.current) return;
       if (free !== null && free < needed) {
         setSpaceWarning({ model: m, needed, free });
         return;
@@ -530,20 +532,19 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     }
     // Seed the bar at the resume point so a resumed download doesn't flash back to 0%.
     setProgress({ fileName: m.fileName, received: resumeBytes(m) ?? 0, total: downloadBytes(m), done: false });
-    try {
-      await downloadLocalModel({ url: m.url, fileName: m.fileName, projector: m.projector, autoLoad: localAutoLoad });
-      refresh();
-    } catch (e) {
-      // A pause isn't an error — just refresh so the row shows its resumable partial.
-      if ((e as Error).message.includes(DOWNLOAD_PAUSED)) refresh();
-      else setError((e as Error).message);
-    } finally {
-      setProgress(null);
-    }
+    // A model the player waits for on the Demo AI loads when it finishes, and reports there too.
+    const awaited = getModelReturn()?.model.fileName === m.fileName;
+    const outcome = await startAiSetupDownload(m, { autoLoad: awaited || localAutoLoad, handOff: awaited });
+    if (!mountedRef.current) return;
+    // A pause isn't an error — just refresh so the row shows its resumable partial.
+    if (outcome.status === 'failed') setError(outcome.error);
+    else refresh();
+    setProgress(null);
   };
 
   const discardPartial = async (m: LocalModelInfo) => {
     setBusyFile(m.fileName);
+    endModelReturn(m.fileName);
     try {
       await discardLocalPartial(m.fileName);
       if (m.projector) await discardLocalPartial(projectorFileName(m.fileName));
@@ -554,7 +555,10 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
   const load = async (ref: string) => {
     setBusyFile(ref);
     setError(null);
-    try { await loadLocalModel(ref); } catch (e) { setError((e as Error).message); } finally { setBusyFile(null); }
+    const failure = await loadModelByHand(ref).then(() => null, (e: unknown) => (e as Error).message);
+    if (!mountedRef.current) return;
+    if (failure !== null) setError(failure);
+    setBusyFile(null);
   };
 
   // Changing where we search re-lists immediately so the effect is visible in the same panel.
@@ -612,6 +616,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     setConfirmDelete(null);
     if (!target) return;
     setBusyFile(target.fileName);
+    endModelReturn(target.fileName);
     try { await deleteLocalModel(target.fileName); refresh(); } finally { setBusyFile(null); }
   };
 

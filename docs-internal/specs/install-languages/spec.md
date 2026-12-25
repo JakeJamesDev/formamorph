@@ -62,6 +62,7 @@ The Daily Send carries two more values: the **Device Language** and the **AI Lan
 
 - Ticket 04 ruling (2026-11-27): the Usage tab also calls `GET /api/active-installs`. Clients And Offer gains "Device Language This Month" and "AI Language This Month" ranked-bar lists for the current month, beside "Active Installs This Month", in the same style. There is no month picker. Month history stays in the admin route.
 - If that call fails, or the month has no `languages`, the rest of the tab renders as before and the two lists do not show.
+- Ruling (2026-12-22), replaces the two lines above: both lists follow the 7/14/30-day range and are named "Device Language" and "AI Language". The figures are the mean full day, from `installs` in the usage report. The tab no longer calls `GET /api/active-installs`. Languages under 1% fold into one row. The Device Language list combines a language's regions. The server still stores and reports them apart, as Q2 says.
 
 **Privacy policy**
 

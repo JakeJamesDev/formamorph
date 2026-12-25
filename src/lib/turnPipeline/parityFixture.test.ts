@@ -18,11 +18,11 @@ const fixture = () => validateParityFixture(raw);
 // Every pass the recorded profile turns on. A pass missing here means the capture no longer exercises it.
 const EXPECTED_TYPES: AIRequestType[] = [
   'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates',
-  'locationChange', 'summary', 'milestoneSelect', 'diary', 'timePassed', 'openingTime',
+  'locationChange', 'summary', 'diary', 'timePassed', 'openingTime',
 ];
 // This recording's totals. Re-recording moves them (drainer counts track pacing) — update them with it.
 const EXPECTED_TURNS = 7;
-const EXPECTED_REQUESTS = 86;
+const EXPECTED_REQUESTS = 79;
 
 describe('recorded parity fixture', () => {
   it('is a recording of the Sedge Landing script', () => {

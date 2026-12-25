@@ -173,6 +173,8 @@ At **Start Game**, the game draws one opening. **Quick Start** draws the same wa
 | One or more entities with openings in **Library Additions** | Only the picked entities' Others openings, by weight. They replace the world's openings. |
 | Nothing above | The world's openings, the openings of your starting location, and those of entities at your starting location |
 
+An entity's opening draws only if your setup leaves the entity on at that opening's time and weather. An entity you turned off can't greet you. Your persona's Self openings always can. See [When openings draw](World-Editor-Openings#when-openings-draw).
+
 You start on the default opening in two cases:
 
 - No source has an opening for your start.
@@ -186,11 +188,22 @@ Loading a save draws nothing.
 
 **Regenerate Narration** on page one draws another opening. It doesn't repeat an opening you already saw this session until every opening has come up.
 
+It draws from the openings you could get when you started, even if page one changed your traits, stats or the time. The new opening's traits, stats, items and log lines replace the old ones. A save from an older version keeps its traits, items, places and log.
+
+What you changed before your first action stays:
+
+- Traits you switched on or off.
+- Your persona, your world's options and your location.
+
+The openings in the draw follow your traits, persona and options. They still come from your starting location. A trait that a requirement turned on or off is checked again for the new opening.
+
 | The new draw is | Result |
 |---|---|
 | **Opening Narration** | It replaces page one. |
 | **Opening Action** | The game goes back to the start, with the action in your input box. |
 | The same single Opening Narration | Page one stays as it is. |
+
+If you changed your persona after page one, you go back to the persona you started page one with, and you get its openings. If that persona is no longer in the world or your library, you keep the one you have. When page one stays as it is, your persona stays too.
 
 > [!NOTE]
 > The game remembers the openings you saw for this session only. After a reload, any opening can come up again.

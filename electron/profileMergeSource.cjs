@@ -46,6 +46,7 @@ async function pageSummaries(stores) {
               editedAt: str(v.editedAt),
               downloadedAt: str(v.downloadedAt),
               createdAt: str(v.createdAt),
+              dirty: v.dirty === true || undefined,
               timestamp: str(state.timestamp),
               worldId: str(v.worldId),
               worldName: str(state.worldName),

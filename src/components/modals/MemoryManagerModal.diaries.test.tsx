@@ -23,17 +23,17 @@ const state = vi.hoisted(() => ({
   isMobile: false,
 }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    fullMessageHistory: state.history,
-    memoryPins: {}, setMemoryPins: vi.fn(),
-    milestoneSelection: undefined,
-    turnTextEdits: state.textEdits, setTurnTextEdits: vi.fn(),
-    memoryNotes: [], setMemoryNotes: vi.fn(),
-    gameTime: 0, calendar: undefined,
-    contextMemoryIds: [], rehydratedMemoryIds: [],
-  }),
-}));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
+
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ fullMessageHistory: state.history, turnTextEdits: state.textEdits }));
+  mocks.resetStore = playthrough.reset;
+  return {
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false, characterDiaries: state.characterDiaries }),
 }));
@@ -42,6 +42,7 @@ vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 
 afterEach(() => {
   cleanup();
+  mocks.resetStore();
   Object.assign(state, { history: [], textEdits: {}, characterDiaries: true, isMobile: false });
 });
 

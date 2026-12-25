@@ -26,12 +26,16 @@
       "label": "Hintergrundmusik",
       "description": "Spielt in der Szene die Musik des jeweiligen Orts"
     },
+    "musicVolume": {
+      "label": "Musiklautstärke",
+      "description": "Legt fest, wie laut die Musik spielt"
+    },
     "locationBackground": {
       "label": "Ortshintergrund",
       "description": "Zeigt das Bild des Orts hinter dem Spiel"
     },
     "backgroundFade": {
-      "label": "Hintergrund abblenden",
+      "label": "Hintergrund ausblenden",
       "description": "Blendet das Ortsbild für bessere Lesbarkeit zum Hintergrund hin aus"
     },
     "weatherBackground": {
@@ -45,12 +49,12 @@
       "info": "Nichts wird abgespielt, wenn du einen Spielstand lädst oder ein neues Spiel startest, oder wenn dein Gerät auf reduzierte Bewegung eingestellt ist."
     },
     "narrationLayout": {
-      "label": "Erzähllayout",
+      "label": "Anordnung",
       "description": "Zeigt einen Zug pro Seite oder die ganze Geschichte als Chat",
       "info": "**Seiten** zeigt jeweils einen Zug. Mit den Seitenschaltflächen blätterst du zurück.\n\n**Chat** zeigt alle Züge in einer Liste, durch die du scrollst. Deine Aktionen stehen rechts."
     },
     "narrationReveal": {
-      "label": "Erzähleinblendung",
+      "label": "Einblendungsstil",
       "description": "Legt fest, wie jeder Satz beim Streamen erscheint"
     },
     "aiLanguage": {
@@ -120,7 +124,7 @@
       "info": "Jeder Punkt läuft nach der Erzählung als eigene Anfrage. Schaltest du einen aus, stoppt seine Funktion: die Optionsschaltflächen, Statuswertänderungen oder Ortswechsel. Sein Editor im Tab **Prompts** wird ebenfalls ausgeblendet."
     },
     "moveAutomatically": {
-      "label": "Automatisch wechseln",
+      "label": "Automatischer Ortswechsel",
       "description": "Führt den Ortswechsel aus, bevor die Szene geschrieben wird",
       "info": "Führt den Ortswechsel deiner Aktion zuerst aus, sodass die Szene am neuen Ort erzählt wird. Überspringt die Rückfrage **Ort wechseln: …?**."
     },
@@ -153,9 +157,22 @@
       "description": "Verdichtet ältere Züge, damit lange Geschichten stimmig bleiben",
       "info": "Neuere Züge bleiben wortgetreu; ältere schrumpfen zu einer Zusammenfassung, die die KI weiterhin liest.\n\nFührt pro Zug eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Zusammenfassungen**."
     },
+    "limitMemories": {
+      "label": "Erinnerungen begrenzen",
+      "description": "Begrenzt, wie viele Erinnerungen die KI in jedem Zug liest",
+      "info": "Ein niedrigeres Limit macht jede Anfrage kürzer, aber die KI liest weniger von dem, was vorher passiert ist.\n\n- Ohne Limit liest die KI so viele Erinnerungen, wie in das Kontextfenster passen\n- Eine Szene, die der **Szenenabruf** sendet, zählt nicht zum Limit\n- **Erinnerungspriorität** legt fest, welche Erinnerungen dabei sind",
+      "needsMemorySummaries": "Benötigt „Erinnerungszusammenfassungen“"
+    },
+    "memoryPriority": {
+      "description": "Teilt die Erinnerungen zwischen den neuesten und den relevantesten auf und sendet immer den Anfang",
+      "info": "Die relevantesten Erinnerungen sind die älteren, die deiner Aktion am nächsten kommen. So erinnert sich die KI an ein altes Versprechen, wenn du die Person wiedertriffst.\n\n- Ziehe nach **links**, um mehr davon zu senden. Die neuesten zwei Erinnerungen sind immer dabei.\n- Ohne Limit spielt die Aufteilung erst eine Rolle, wenn nicht mehr alle Erinnerungen hineinpassen\n- Führt ein kleines Modell **auf deinem Gerät** aus. Bis es bereit ist, werden neuere Erinnerungen gesendet.\n- Wenn alles auf **Neueste** steht, ist kein Modell nötig",
+      "needsMemorySummaries": "Benötigt „Erinnerungszusammenfassungen“",
+      "limitTooLow": "Ein Limit von 3 sendet nur den Anfang und die neuesten zwei"
+    },
     "sceneRecall": {
       "description": "Ruft eine ganze frühere Szene ab, wenn deine Aktion zu ihr zurückkehrt",
-      "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Findet jede behaltene Erinnerung, auch eine, die in diesem Zug nicht dabei ist\n- Führt ein kleines Modell **auf deinem Gerät** aus"
+      "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Findet jede behaltene Erinnerung, auch eine, die in diesem Zug nicht dabei ist\n- Führt ein kleines Modell **auf deinem Gerät** aus",
+      "needsMemorySummaries": "Benötigt „Erinnerungszusammenfassungen“"
     },
     "timeInMemory": {
       "label": "Zeit in Erinnerungen",
@@ -185,6 +202,19 @@
       "label": "Charaktertagebücher",
       "description": "Gibt jedem Charakter ein Tagebuch, das seine Motivation prägt",
       "info": "Nach jedem Zug schreibt jeder anwesende Charakter einen **Tagebucheintrag in der Ich-Form**. Die neuesten Einträge eines Charakters fließen in seine Motivation ein.\n\nFührt pro anwesendem Charakter eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Tagebuch**."
+    },
+    "limitDiaryEntries": {
+      "label": "Tagebucheinträge begrenzen",
+      "description": "Begrenzt, wie viele Tagebucheinträge jeder Charakter liest",
+      "info": "Ein Charakter liest sein eigenes Tagebuch, bevor er entscheidet, was er tut.\n\n- Jeder Eintrag fügt der Anfrage jedes Charakters in der Szene Text hinzu\n- Ohne Limit liest ein Charakter sein **ganzes Tagebuch**. Es verbraucht mehr Token, je länger die Geschichte wird.\n- **Tagebuchpriorität** legt fest, welche Einträge dabei sind",
+      "needsCharacterDiaries": "Benötigt „Charaktertagebücher“"
+    },
+    "diaryPriority": {
+      "description": "Teilt das Limit zwischen den neuesten und den relevantesten Einträgen auf",
+      "info": "Die relevantesten Einträge sind die älteren, die deiner Aktion am nächsten kommen. So erinnert sich ein alter Rivale daran, wann du zuletzt eine Klinge gezogen hast.\n\n- Ziehe nach **links**, um mehr davon zu senden. Der neueste Eintrag ist immer dabei.\n- Überspringt einen Eintrag, der einen anderen fast wiederholt, und nimmt den nächstbesten\n- Führt ein kleines Modell **auf deinem Gerät** aus. Bis es bereit ist, werden neuere Einträge gesendet.\n- Wenn alles auf **Neueste** steht, ist kein Modell nötig",
+      "needsCharacterDiaries": "Benötigt „Charaktertagebücher“",
+      "needsLimit": "Alle Einträge sind dabei, solange „Tagebucheinträge begrenzen“ aus ist",
+      "limitTooLow": "Ein Limit von 1 sendet nur den neuesten Eintrag"
     },
     "continueTheStory": {
       "label": "Geschichte fortsetzen",
@@ -547,7 +577,20 @@
     "backupRestore": {
       "label": "Sichern & Wiederherstellen",
       "description": "Speichert deine Daten in einer Datei oder stellt sie daraus wieder her",
-      "info": "Eine Sicherung enthält deine Welten, Spielstände, Bibliotheks-Entitäten und Bibliotheks-Wörterbücher. Leg eine an, bevor du die App aktualisierst oder auf ein neues Gerät wechselst."
+      "info": "Eine Sicherung enthält deine Welten, Spielstände, Bibliotheks-Entitäten, Bibliotheks-Wörterbücher und Avatare. Leg eine an, bevor du die App aktualisierst oder auf ein neues Gerät wechselst."
+    },
+    "autoBackupsKept": {
+      "label": "Anzahl automatischer Sicherungen",
+      "description": "Behält so viele automatische Sicherungen deiner Daten und ersetzt die älteste",
+      "info": "Eine automatische Sicherung ist eine Datei mit denselben Daten wie **Sichern**. Damit bekommst du deine Daten zurück, falls sie je verloren gehen.\n- Läuft beim Start der App, wenn deine letzte automatische Sicherung mehr als einen Tag alt ist\n- Läuft, nachdem du gespielt oder deine Bibliothek geändert hast, höchstens einmal pro Stunde\n- Lässt die Standardwelten aus, die du nicht geändert hast\n- **Aus** stoppt neue Sicherungen und behält die vorhandenen Dateien"
+    },
+    "autoBackupsKeptWithReminder": {
+      "info": "Eine automatische Sicherung ist eine Datei mit denselben Daten wie **Sichern**. Damit bekommst du deine Daten zurück, falls sie je verloren gehen.\n- Läuft beim Start der App, wenn deine letzte automatische Sicherung mehr als einen Tag alt ist\n- Läuft, nachdem du gespielt oder deine Bibliothek geändert hast, höchstens einmal pro Stunde\n- Lässt die Standardwelten aus, die du nicht geändert hast\n- Erinnert dich alle 7 Tage daran, eine Sicherungsdatei zu speichern\n- **Aus** stoppt die Erinnerung und neue Sicherungen und behält die vorhandenen Dateien"
+    },
+    "backupReminder": {
+      "label": "Sicherungserinnerung",
+      "description": "Erinnert dich alle 7 Tage daran, eine Sicherung herunterzuladen",
+      "info": "Dein Browser kann deine Welten und Spielstände löschen. Die Webversion kann keine automatischen Sicherungen erstellen. Lade daher eine Sicherung herunter, um eine Kopie davon zu behalten."
     },
     "authoringTour": {
       "label": "Autoren-Rundgang",
@@ -559,6 +602,20 @@
       "description": "Sendet eine tägliche Zählung, die bei der Entscheidung hilft, wohin die Entwicklungszeit fließt",
       "info": "Tägliche Zählungen zeigen, wie viele Spieler jeden Tag und jeden Monat zurückkommen, und auf welchen Plattformen und App-Versionen. Sie zeigen, welche Plattformen den meisten Support brauchen und ob ein Update Spieler hält oder verliert.\n- Sendet eine zufällige ID für diese Kopie der App, dazu App-Version und Plattform\n- Sendet deine Gerätesprache\n- Sendet deine Einstellung **KI-Sprache** als Sprache aus ihrer Liste oder als „other“, nie den Text, den du eingibst\n- Der Server speichert eine verschleierte Form der ID und behält nach jedem Monat nur Summen\n- Sendet keine Spieldaten, Welten oder Kontodaten\n- Beginnt, nachdem du die Warnung zu Inhalten für Erwachsene akzeptiert hast"
     }
+  },
+  "autoBackup": {
+    "off": "Aus",
+    "deletesOnClose_one": "Löscht deine älteste automatische Sicherung, wenn du die Einstellungen schließt",
+    "deletesOnClose_other": "Löscht deine {{count, number}} ältesten automatischen Sicherungen, wenn du die Einstellungen schließt",
+    "folder": "Sicherungsordner: {{folder}}",
+    "lastBackup": "Letzte automatische Sicherung: {{date}}",
+    "noBackups": "Noch keine automatischen Sicherungen",
+    "failed": "Automatische Sicherung fehlgeschlagen ({{date}}): {{reason}}",
+    "failedDiskFull": "Automatische Sicherung fehlgeschlagen ({{date}}): Die Festplatte ist voll",
+    "failedNoAccess": "Automatische Sicherung fehlgeschlagen ({{date}}): Die App kann nicht in diesem Ordner speichern",
+    "failedDelete": "Eine alte automatische Sicherung konnte nicht gelöscht werden ({{date}})",
+    "failedSkipped_one": "Die automatische Sicherung ({{date}}) hat {{count, number}} Element ausgelassen, das sie nicht lesen konnte",
+    "failedSkipped_other": "Die automatische Sicherung ({{date}}) hat {{count, number}} Elemente ausgelassen, die sie nicht lesen konnte"
   },
   "buttons": {
     "resetSizeSpacing": "Größe & Abstand zurücksetzen",
@@ -728,6 +785,7 @@
     "toolsHint": "Lässt die KI beim Schreiben Informationen nachschlagen",
     "memoryTitle": "Erinnerung",
     "memoryHint": "Legt fest, was die KI aus früheren Zügen behält",
+    "descriptionWithSize": "{{description}} ({{megabytes, number}} MB Download)",
     "downloadFailed": "Modell-Download fehlgeschlagen: {{error}}",
     "retry": "Erneut versuchen",
     "timeTitle": "Zeit",
@@ -747,6 +805,15 @@
     "days_other": "Tage",
     "weeks_one": "Woche",
     "weeks_other": "Wochen"
+  },
+  "prioritySlider": {
+    "newest": "Neueste",
+    "newestCount": "Neueste: {{entries, number}}",
+    "newestPercent": "Neueste: {{percent, number}} %",
+    "relevant": "Relevanteste",
+    "relevantCount": "Relevanteste: {{entries, number}}",
+    "relevantPercent": "Relevanteste: {{percent, number}} %",
+    "spoken": "{{newest}}, {{relevant}}"
   },
   "presetOptionName": {
     "supporterPreset": "Unterstützer-Voreinstellung"
@@ -796,6 +863,7 @@
     "backupTitle": "Sicherung",
     "savesTitle": "Spielstände",
     "authoringTitle": "Weltenbau",
+    "resetTitle": "Zurücksetzen",
     "privacyTitle": "Datenschutz",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",

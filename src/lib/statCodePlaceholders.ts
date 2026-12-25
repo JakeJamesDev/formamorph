@@ -1,4 +1,4 @@
-import type { CodePins, Dictionary, Entity, OwnedTraitStates, Placeholder, PlaceholderRolls, PlayerStat, Trait } from '@/types';
+import type { CodePins, Dictionary, Entity, OwnedTraitStates, Placeholder, PlaceholderRolls, PlayerStat, Trait, WorldOptionValues } from '@/types';
 import type { PlaceholderOwnerRef, PlaceholderOwners } from './placeholderHomes';
 import { libraryPlaceholderSet } from './libraryPlaceholders';
 import {
@@ -23,6 +23,8 @@ export interface PinState {
   stats: readonly PlayerStat[];
   /** The run's entity owners' stats, by owner id, whose bands pin too. */
   entityStats?: Readonly<Record<string, readonly PlayerStat[]>>;
+  /** The World Option values the run left. Absent, the turn's. */
+  optionValues?: WorldOptionValues;
 }
 
 /** The placeholders one stat-code run reads, and what they resolve under. */
@@ -48,7 +50,7 @@ export interface StatCodePlaceholderSet {
   /** The pins in force once a run's writes land: the playthrough's own pin walk over the Code Pins, traits and
    *  stats a During AI Output sentence leaves, which the next sentence reads. Absent, `pins` stands. */
   pinsAfter?: (state: PinState) => Readonly<Record<string, string>>;
-  /** Chooser for `roll()` and for any placeholder with no roll yet. Defaults to the weighted draw. */
+  /** Chooser for any placeholder with no roll yet. Defaults to the weighted draw; `roll()` always takes that draw. */
   pick?: PlaceholderPick;
 }
 
@@ -142,12 +144,7 @@ export function sandboxPlaceholders(set: StatCodePlaceholderSet): SandboxPlaceho
       value: placeholderKindNoun(ph) === 'Object' ? objectValue(ph, reading, set) : reading.value,
       values: reading.values,
       text: reading.value,
-      roll: () => {
-        if (!values.length) return '';
-        const drawn = pick(values, weights);
-        const at = values.findIndex((v) => v.text === drawn);
-        return at >= 0 ? reading.values[at] : drawn;
-      },
+      draw: { values, ...(weights && { weights }), resolved: reading.values },
     });
   });
 

@@ -163,6 +163,103 @@ describe('fetchUserProfile', () => {
   });
 });
 
+describe('a profile reply that outlives its session', () => {
+  /** Start a profile read under `old`, and hand back the answer to it. */
+  const readUnder = (old: string) => {
+    AuthService.token = old;
+    localStorage.setItem('authToken', old);
+    let answer: (response: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((r) => { answer = r; }));
+    const read = AuthService.fetchUserProfile();
+    return { read, answer: (response: Response) => answer(response) };
+  };
+
+  it('leaves a newer sign-in alone when the old token is refused', async () => {
+    const { read, answer } = readUnder('old');
+    vi.mocked(fetch).mockResolvedValueOnce(res({ token: 'new', user: { username: 'ann' } }));
+    await AuthService.login('ann', 'pw');
+
+    answer(res({}, false, 401));
+
+    expect(await read).toMatchObject({ username: 'ann' });
+    expect(AuthService.token).toBe('new');
+    expect(localStorage.getItem('authToken')).toBe('new');
+  });
+
+  it('leaves a sign-in another tab wrote to storage alone', async () => {
+    const { read, answer } = readUnder('old');
+    localStorage.setItem('authToken', 'new');
+
+    answer(res({}, false, 401));
+    await read;
+
+    expect(localStorage.getItem('authToken')).toBe('new');
+  });
+
+  it('does not bring back an account that signed out meanwhile', async () => {
+    const { read, answer } = readUnder('old');
+    AuthService.logout();
+
+    answer(res({ user: { username: 'bob' } }));
+
+    expect(await read).toBeNull();
+    expect(AuthService.getCurrentUser()).toBeNull();
+    expect(localStorage.getItem('currentUser')).toBeNull();
+  });
+});
+
+describe('endIfExpired', () => {
+  const profileReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/auth/me')).length;
+  beforeEach(() => {
+    AuthService.token = 'tok';
+    localStorage.setItem('authToken', 'tok');
+    vi.mocked(fetch).mockClear();
+  });
+
+  it('ends the session once when the profile read is refused too', async () => {
+    vi.mocked(fetch).mockResolvedValue(res({}, false, 401));
+    const ended = vi.fn();
+    const stop = AuthService.onSessionEnded(ended);
+
+    expect(await AuthService.endIfExpired('tok')).toBe(true);
+    stop();
+
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(AuthService.token).toBeNull();
+  });
+
+  it.each([[200, true], [403, false], [500, false]])('keeps the session when the profile read answers %i', async (status, ok) => {
+    vi.mocked(fetch).mockImplementation(async () => res({ user: { username: 'bob' } }, ok, status));
+
+    expect(await AuthService.endIfExpired('tok')).toBe(false);
+    expect(AuthService.token).toBe('tok');
+  });
+
+  it('keeps the session when the network drops', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+
+    expect(await AuthService.endIfExpired('tok')).toBe(false);
+    expect(AuthService.token).toBe('tok');
+  });
+
+  it('asks nothing about a token already replaced', async () => {
+    expect(await AuthService.endIfExpired('older')).toBe(false);
+    expect(profileReads()).toBe(0);
+    expect(AuthService.token).toBe('tok');
+  });
+
+  it('joins a profile read already in flight', async () => {
+    vi.mocked(fetch).mockResolvedValue(res({}, false, 401));
+    const read = AuthService.fetchUserProfile();
+
+    expect(await AuthService.endIfExpired('tok')).toBe(false);
+    await read;
+
+    expect(profileReads()).toBe(1);
+    expect(AuthService.token).toBeNull();
+  });
+});
+
 describe('changePassword', () => {
   it('adopts the replacement token the server issues', async () => {
     // The server retires every token signed under the old password, this session's included. Keeping the

@@ -100,7 +100,9 @@ export function watchClientVersion(
 
   window.fetch = async (...args: Parameters<typeof fetch>): Promise<Response> => {
     const [input, init] = args;
-    if (!urlOf(input).startsWith(apiUrl)) return previous(...args);
+    const url = urlOf(input);
+    // A thumbnail needs none of these headers, and any of them costs each picture a CORS preflight.
+    if (!url.startsWith(apiUrl) || url.startsWith(`${apiUrl}/thumbnails/`)) return previous(...args);
 
     // Seeded from whichever of the two carries the caller's own headers, so a `Request` handed straight
     // to `fetch` keeps its Authorization. The rest of that `Request` — method, body — survives because

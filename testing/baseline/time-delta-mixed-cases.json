@@ -1,0 +1,254 @@
+[
+  {
+    "id": "porch-visit-old-soldier",
+    "start": 14.5,
+    "action": "I sit down on the porch step next to Harlan and ask him to tell me about the war.",
+    "narration": "Harlan snorts and nudges the jug toward you with his boot. \"Which part? The marching or the dying?\"\n\nHe starts with the marching. He tells you about the mud at Corrow Ford, the quartermaster who sold their blankets, the boy from his own village who could whistle any tune after hearing it once. When the sun creeps under the eaves and into your eyes you both drag your chairs to the other end of the porch, and he picks up exactly where he left off.\n\nHis daughter brings out bread and cold mutton. You eat while he draws the siege lines in the dust with a stick, rubs them out, and draws them again the way they looked a month later. The shadows of the fence posts stretch across the yard. The goats come in on their own and complain until somebody milks them.\n\nHe is quieter by the time he gets to the bridge. You don't interrupt. The hills go purple, then gray, and then you can't see them at all. Somewhere behind you the daughter lights a lamp, and its glow falls through the doorway onto the old man's hands.\n\n\"So that was that,\" Harlan says, to the dark where the yard used to be. \"The boy who whistled. I never did learn where they put him.\"",
+    "min": 4,
+    "max": 7,
+    "why": "The talk runs from 14:30 until the hills have vanished in the dark and a lamp is lit, about 19:30-20:30, so roughly 5-6 hours."
+  },
+  {
+    "id": "ledger-reading-in-the-archive",
+    "start": 22,
+    "action": "I light the lamp and start reading through the harbor ledgers from the first shelf.",
+    "narration": "The first ledger is all salt and timber. So is the second. You turn the pages with the flat of your thumb, copying anything that mentions the Marrowgate Company onto a scrap of paper, and set each finished volume on the floor beside your chair.\n\nThe pile grows. You refill the lamp from the can by the door and sit down again. Rain comes, drums on the skylight for a good long while, and moves off over the bay. Your scrap of paper is full on both sides, so you begin another. By the bottom shelf your eyes are burning and the ink seems to swim, and still there is nothing but salt, timber, salt.\n\nThen, in a clerk's cramped hand, you find it: forty crates of \"church candles\" delivered to a street that has never had a church.\n\nYou lean back, and only then notice that you can read the page without the lamp. The skylight has turned from black to a dull pearl. Down on the quay the gulls have started up, and a cart is rattling out toward the fish market. You pinch out the wick, tear the page free as quietly as you can, and fold it into your coat.",
+    "min": 6.5,
+    "max": 9.5,
+    "why": "Reading starts at 22:00 and ends when the skylight has gone pale and the quay is waking, about 5:30-6:30, so roughly 8 hours."
+  },
+  {
+    "id": "freighter-galley-card-game",
+    "start": 19,
+    "action": "I pull up a crate and tell Oduya to deal me in.",
+    "narration": "\"Your funeral,\" Oduya says, and the cards come skating across the galley table.\n\nYou lose the first few hands on purpose, to see who gloats. It's Pell. After that you play properly. The pile of washers in front of you swells, shrinks, and swells again. Pell goes broke, borrows from the cook, goes broke a second time and stays to heckle. Someone brews a pot of coffee, and later someone brews another, stronger and worse than the first.\n\nPeople drift in as they come off watch and drift out again to their bunks. The navigator plays a dozen hands standing up, wins most of them, and leaves without a word. The cook tells the story of the Ceres customs inspector, all of it, including the part with the goat. Between deals you hear about Oduya's brother, the debt, and the reason she never takes contracts near Titan anymore.\n\nAt last she squares the deck and slides it back into its tin. There are only three of you left at the table, and the cups are cold.\n\n\"That's the whole evening gone,\" she says, looking at your mountain of washers. \"And you've got my good wrench on top of it. Double or nothing tomorrow?\"",
+    "min": 2.5,
+    "max": 5.5,
+    "why": "Starting at 19:00, a game that uses up the whole evening with two pots of coffee and people coming off watch ends around 22:00-24:00."
+  },
+  {
+    "id": "mending-nets-with-grandmother",
+    "start": 9,
+    "action": "I sit on the floor with Nana Issa and help her mend the nets.",
+    "narration": "She shows you the knot once, slaps your wrist when you get it wrong, and shows you again. After that she says very little. The torn net lies across both your laps, and you work inward from opposite edges, hole after hole, while the kettle mutters and the square of sunlight from the window slides across the boards.\n\nYour fingers grow raw, then clever. She hums something with no end to it.\n\nYou tie off the last gap just as the chapel begins to ring noon. Nana Issa holds the net up against the light, grunts, and lets it fall. \"It will hold a fish,\" she says. \"Maybe two.\"",
+    "min": 2.25,
+    "max": 4,
+    "why": "The mending goes from 9:00 to the noon bell, which is 3 hours."
+  },
+  {
+    "id": "sergeant-and-the-suspect",
+    "start": 23.5,
+    "action": "I put the recorder on the table and ask Dominic to start from the beginning.",
+    "narration": "He starts from the beginning. Then he starts from a different beginning. You let him talk, change the tape, and take him back through it, and each time the story loses another piece: the taxi, the cousin, the phone call that nobody made.\n\nYour partner brings sandwiches. Dominic cries for a while and then eats two of them. You change the tape again. The radiator clanks itself cold, and the ashtray fills.\n\nWhen he finally says her name, he says it to the window, where the blinds have begun to show thin gray stripes and the first buses are groaning past. \"She was already in the water,\" he whispers. You reach over and switch off the recorder.",
+    "min": 4.5,
+    "max": 8,
+    "why": "The interview begins at 23:30 and the confession comes as first light shows in the blinds and the first buses run, about 5:00-6:30."
+  },
+  {
+    "id": "rowboat-on-the-summer-lake",
+    "start": 12.5,
+    "action": "I row us out to the middle of the lake, drop a line and just enjoy the quiet with Wren.",
+    "narration": "The oars drip, then stop dripping. Out here the shore is only a green line, and the water is so clear that you can watch your hook sink until it turns into a spark.\n\nNothing bites. Neither of you minds. Wren lies back with her hat over her face and trails her fingers in the lake, and now and then she asks a question that doesn't need an answer. You eat the pears. The boat turns slowly, so that the sun is on your neck, then on your cheek, then on your knees.\n\nLater there is a perch, small and furious, and you let it go. Later still Wren rows for a while, badly, in a wide circle, and laughs until she has to put the oars down. Clouds pile up over the far ridge and come to nothing. Your shoulders have started to sting, and the bottom of the boat is littered with pear cores and apricot stones.\n\nWhen the swallows come down to skim the water you realize that the light has gone orange. The sun is sitting right on the treetops, and the cabin windows on the shore are all on fire with it.\n\n\"We should go in before it sets,\" says Wren, and doesn't move. The two of you watch the last bright sliver slip behind the pines.",
+    "min": 5,
+    "max": 8.5,
+    "why": "They are on the lake from 12:30 until the sun goes down, about 18:00-20:30 in summer, so roughly 6-8 hours."
+  },
+  {
+    "id": "moving-into-the-new-flat",
+    "start": 13,
+    "action": "I carry the first box up the stairs and get started on moving in.",
+    "narration": "There is no elevator, of course. The first box is books, because the first box is always books, and by the fifth trip you've learned which stair creaks and which neighbor's dog objects to you.\n\nOnce the van is empty you drive it back to the rental lot, ride the bus home, and look at the wall of cardboard in your living room. You find the kettle first. Then you build the bed frame, take it apart because the slats are upside down, and build it again. The windows go dark while you're lining the kitchen shelves. You eat noodles standing at the counter, straight from the carton, and go back to it: towels, plates, the lamp with the cracked base, a whole box labeled MISC that turns out to be chargers.\n\nYou set the clock on the oven last, checking it against your phone. Ten past eleven. The living room has a floor again.\n\nYou don't bother looking for the sheets. You drop onto the bare mattress with your jacket for a blanket and one shoe still on. Through the wall the dog gives a single sleepy woof. You mean to get up and turn off the hall light. Your eyes close instead, and the hum of the strange refrigerator follows you down into sleep.",
+    "min": 9,
+    "max": 11.5,
+    "why": "The move starts at 13:00, the oven clock is set at 23:10, and the character falls asleep right after, so a little over 10 hours."
+  },
+  {
+    "id": "forging-the-bell-clapper",
+    "start": 16,
+    "action": "I tie on the leather apron and begin forging the new clapper for the abbey bell.",
+    "narration": "The bar goes into the coals dull as a dead branch and comes out the color of a peach. You hammer, turn, hammer, and shove it back into the fire. Bettany works the bellows and keeps quiet, which is why you like having Bettany.\n\nThe neck takes shape first. It's too thin, so you fold it back and draw it out again. Customers put their heads in at the door, see your face, and go away. The street outside empties and turns blue and then black, and Bettany hangs a second lantern from the beam without being asked. Sweat dries on you in white lines. You break the old hammer's handle, curse, and carry on with the spare.\n\nThe ball is the hard part. You weld it on heat by heat, listening more than looking, until it rings under the hammer the way it should. You lower it into the trough, and the whole forge vanishes in steam. As the hiss dies you hear the watch on the wall calling midnight.\n\nBettany has already gone up. You bank the fire, scrub your arms in the bucket, and climb to the loft with your knees shaking. The straw smells of last summer. You lie down on your side, your ears still ringing, and are asleep before you've pulled up the blanket.",
+    "min": 7,
+    "max": 10,
+    "why": "Work runs from 16:00 to the midnight call, then a short wash before falling asleep, so a little over 8 hours."
+  },
+  {
+    "id": "coolant-loop-repair-shift",
+    "start": 8,
+    "action": "I clip on my tether, open the service duct and start replacing the coolant seals.",
+    "narration": "There are sixty-one seals in the loop, and every one of them has welded itself to its collar. You cut, scrape, seat, torque, and crawl on. Lunch is a paste tube eaten upside down.\n\nThe relief crew comes on shift to find your boots still sticking out of the duct. Vasquez offers to take over. You tell her there's only one junction left, and it's nearly true. She passes you tools until the pressure light finally goes green.\n\nYou float back to your bunk, zip the bag to your chin, and don't even manage to dim the light. Sleep takes you with the wrench still in your hand.",
+    "min": 7,
+    "max": 12,
+    "why": "The work fills a full shift from 8:00 until the relief crew arrives, about 8 hours, plus some extra time on the last junction before sleep."
+  },
+  {
+    "id": "village-wedding-dance",
+    "start": 18,
+    "action": "I take the bride's aunt by the hand and join the dancing.",
+    "narration": "The aunt dances like a woman putting out a fire. You survive her, and then the cousins, and then a miller who insists on leading. There's plum brandy between the reels. The musicians stop to eat and start again louder, the children are carried off to bed one by one, and the candles on the long tables are replaced and burn down once more.\n\nMidnight is well behind you when the fiddler snaps his last string and the final few guests cheer him for it. You find the ladder to the hayloft on your second try. You fall into the hay with ribbons still knotted round your wrists, and you're snoring almost at once.",
+    "min": 6,
+    "max": 9.5,
+    "why": "Dancing begins at 18:00 and ends well after midnight, about 0:30-2:30, with sleep only starting at the end."
+  },
+  {
+    "id": "planning-the-warehouse-break-in",
+    "start": 15,
+    "action": "I spread the map on the table and go over the plan with the crew.",
+    "narration": "\"The guard changes at midnight,\" you say, putting a bottle cap on the east gate. \"That's when we go in. Not before.\"\n\nTomas wants to know about the dogs. You tell him about the dogs. Ilse makes you repeat the route twice, tracing it with a chewed pencil, and then finds the flaw in it: the drain grate opens outward. You argue, move three bottle caps, and argue some more until everybody has stopped shaking their heads.\n\n\"So, midnight,\" says Ilse, folding the map along its old creases. She glances at the afternoon sun on the wall. \"Which leaves us plenty of time to find a crowbar.\"",
+    "min": 0.15,
+    "max": 1,
+    "why": "Only the planning talk happens, with a few questions and one argument, and it is still afternoon at the end; midnight is when the job will start."
+  },
+  {
+    "id": "burying-the-dead-at-tarn-mill",
+    "start": 12.5,
+    "action": "I take a shovel from the wall and start digging graves behind the mill.",
+    "narration": "\"They came at dawn,\" the miller's widow tells you, though you haven't asked. \"Yesterday. We thought it was the mist moving.\" She stays a while longer, watching the blade go in, and then walks back to the house to wash the bodies.\n\nThe ground is all roots for the first foot and clay after that. You finish one grave and step across to begin the next. A boy of about twelve appears with a spade too big for him and digs at your side without giving his name. When your palms split you wrap them in strips from your shirt. When the water bucket is empty the boy fills it, and later he fills it again.\n\nThey carry the dead out one at a time, sewn into flour sacks. There are nine. For each of them the widow says a few words, the same few words, and you and the boy put the earth back.\n\nBy the last mound your shadow lies long and thin across all the others. The sun is going down red behind the broken mill wheel, and the swifts are screaming around the roof. The boy leans his spade against the wall next to yours.\n\n\"Will they come back?\" he asks.\n\nYou look at the road, where the light is already failing, and you don't know what to tell him.",
+    "min": 4.5,
+    "max": 8,
+    "why": "Digging and burying nine people runs from 12:30 to sunset, about 18:00-19:30; the dawn attack was the day before and is not part of the passage."
+  },
+  {
+    "id": "suit-fitting-before-the-gala",
+    "start": 10,
+    "action": "I walk into the tailor's and tell him I need a suit for tonight's gala.",
+    "narration": "\"Tonight,\" repeats Mr. Abernathy, in the voice of a man being told about a death. \"The gala begins at eight, sir. Tonight.\"\n\nBut he is already circling you with the tape. He rejects the navy, then the charcoal, then your shoes. You stand on the little box with your arms out while he pins and mutters. A dark green jacket comes out of a back room, too broad in the shoulders, and he takes it away to his machine and leaves you with a stack of yachting magazines.\n\nYou read about yachts. You read about more yachts. The machine stutters behind the curtain, stops, and stutters again. He comes back, makes you put the jacket on, hisses through his teeth, and disappears with it once more. The apprentice brings you tea, and much later takes away the cold cup.\n\nOn the third fitting Mr. Abernathy steps back and says nothing at all, which you gather is praise. The jacket sits on you as if it had been poured.\n\nYou pay a sum you decide not to think about. Outside, the cafés have put their boards out and office workers are queuing for lunch, and you squeeze through them with the suit bag held high over your head, already wondering how to get a pistol past the door tonight.",
+    "min": 1.5,
+    "max": 3.75,
+    "why": "The fitting starts at 10:00 and ends when office workers are queuing for lunch, about 12:00-13:15; the gala at eight is still ahead."
+  },
+  {
+    "id": "loading-the-sledge-for-the-crossing",
+    "start": 21,
+    "action": "I start getting the sledge ready for the crossing.",
+    "narration": "\"Ice is hardest at dawn,\" Yrsa says. \"We leave then, or we don't leave.\"\n\nSo you pack. It takes four trips to the shed and back through the snow: tent, oil, dried fish, the coil of good rope. You lash it all down, decide the weight is wrong, and unload half of it to begin again. One of the runners is rough, so you turn the sledge on its side and work wax into the wood until it's slick beneath your thumb.\n\nYrsa has warmed some broth by the time you come in stamping your feet. You drink it by the stove, boots steaming. \"Now go to bed,\" she says.",
+    "min": 0.5,
+    "max": 2.25,
+    "why": "Four trips, packing twice, waxing a runner and a bowl of broth take about an hour or a bit more; dawn is only the planned departure."
+  },
+  {
+    "id": "caravan-over-the-high-pass",
+    "start": 6.5,
+    "action": "I shoulder my pack and set off with the caravan over the pass.",
+    "narration": "The mules know the way better than the drivers do. You walk behind the last of them with frost crunching underfoot, and the village shrinks to a handful of roofs, then to a smudge of smoke, then to nothing.\n\nThe path climbs through larches and out onto bare scree. You help push a cart over a washout, wheel by wheel, and stand bent double afterward with your lungs on fire. The company halts beneath an overhang to eat cheese and hard bread with the sun directly overhead. Nobody talks much. The drover's wife checks the mules' feet, one after another, and then you're moving again.\n\nAt the summit there's a cairn, and everyone adds a stone to it. The wind up there tries to take your hood off along with your head. Going down is worse than going up: your knees ache, the gravel slides, and a mule called Bishop sits down and has to be bribed.\n\nThen the valley opens, and there's Karsholt with its long gray wall. You hear the horn that means the gates are closing for the night. The drovers break into a run, whistling and slapping rumps, and you run with them. You come stumbling in under the arch as the last red edge of the sun drops out of sight behind the peaks you've just crossed.",
+    "min": 10,
+    "max": 13.5,
+    "why": "The caravan leaves at 6:30 and reaches the gates at sunset, about 18:00-19:00, so close to 12 hours."
+  },
+  {
+    "id": "barge-down-the-reed-river",
+    "start": 7.5,
+    "action": "I pay the bargeman and ride with him down to Sallow Landing.",
+    "narration": "The barge smells of onions and is full of them. You find a seat between two sacks, and the bargeman leans on his pole and lets the river do its slow work.\n\nReeds slide by, then willows, then reeds. You pass a heron, a drowned fence, and a woman beating laundry who shouts something rude at the bargeman and gets something ruder back. At the lock you wait for a grain boat to come through ahead of you.\n\nIt takes most of the morning to reach Sallow Landing. The bargeman tosses his rope over a post, and then he tosses you an onion. \"For the road,\" he says.",
+    "min": 2.5,
+    "max": 5,
+    "why": "Leaving at 7:30, a trip that takes most of the morning ends around 10:30-12:00."
+  },
+  {
+    "id": "desert-highway-delivery",
+    "start": 9,
+    "action": "I lock the case in the trunk and drive out to the Calloway ranch.",
+    "narration": "The city lets go of you slowly: warehouses, then car lots, then a billboard for a lawyer with too many teeth. After that there's only the road, straight as a ruled line, and the heat wobbling above it.\n\nIt's four hours to the ranch, and the radio gives up in the first. You drive with the window down and one eye on the mirror. A silver pickup sits behind you for a long stretch, near enough that you can see the driver's sunglasses, and then it turns off at a gravel quarry and you start breathing again.\n\nYou stop for gas at a place with one pump and no name. The kid at the register counts your change twice. You buy a bottle of water, drink all of it in the shade of the building, buy another, and check the trunk. The case is still there. It's still humming.\n\nThe last stretch is dirt road and cattle grids. Your teeth rattle. Dust hangs behind you like a flag, so nobody at the ranch can be surprised when you pull up at the gate, and nobody is. Two men with rifles are waiting for you in the full white glare of the day.\n\n\"You're late,\" says the taller one. He holds out his hand for the keys.",
+    "min": 3.75,
+    "max": 5.5,
+    "why": "The text says the drive is four hours, and the gas stop and slight lateness add a little to that."
+  },
+  {
+    "id": "clearing-the-flooded-cellar",
+    "start": 13,
+    "action": "I roll up my sleeves and start clearing out Madame Orsini's flooded cellar.",
+    "narration": "First the water, bucket by bucket, up the steps and into the gutter. Then what the water was hiding: a carpet of black silt, ruined turnips, a wine rack, and a drowned rat the size of a boot. You shovel it into sacks and haul them to the cart until your back stops complaining and simply goes numb.\n\nMadame Orsini inspects the bare flagstones with a candle held high. She finds a corner you missed, and you do the corner.\n\nWhen you climb out into the street for the last time, the air is cool, and the lamplighter is working his way along the row of houses. She counts the coins into your filthy hand.",
+    "min": 4.5,
+    "max": 8,
+    "why": "The job starts at 13:00 and ends as the street lamps are being lit in the evening, about 18:00-20:00."
+  },
+  {
+    "id": "noise-in-the-nursery",
+    "start": 22,
+    "action": "I check the locks one more time and go to bed.",
+    "narration": "Front door, back door, the little window in the pantry. All locked. You leave the landing light on, feeling foolish about it, and get under the cold covers. The house ticks as it cools. You listen for a while, and then you're no longer listening.\n\nYou dream of your mother calling you in for dinner. She calls again, and the voice is wrong, and you're awake.\n\nThe landing light is off.\n\nYou lie perfectly still. Downstairs the grandfather clock clears its throat and strikes, one, two, three, and the last note takes a long time to fade. In the silence after it you hear the thing that must have woken you. It's the rocking chair in the nursery, creaking slowly back and forth. There hasn't been a child in this house for thirty years. You had that chair carried up to the attic the day you moved in.\n\nYou put your feet on the floorboards. They're wet. A trail of small damp prints leads from your side of the bed to the door, which you closed, and which is now standing open by the width of a hand.\n\nThe creaking stops.\n\n\"You were asleep,\" says a small voice from the end of the hall, a little reproachfully. \"I waited and waited.\"",
+    "min": 4,
+    "max": 6,
+    "why": "The character goes to bed at 22:00 and hears the clock strike three shortly after waking, which is 5 hours."
+  },
+  {
+    "id": "sharing-the-watch-in-the-ruins",
+    "start": 21,
+    "action": "I tell Brannoch I'll take the first watch and settle down by the broken wall.",
+    "narration": "Brannoch is snoring before you've found a comfortable stone. You sit with your sword over your knees and count the noises: owl, wind, the drip in the cistern, Brannoch. The fire sinks to a heap of red eyes. When your chin has hit your chest for the third time you give up and kick his foot.\n\n\"Mm. Anything?\"\n\n\"An owl.\"\n\nYou roll yourself in his warm blanket and drop into sleep like a stone into a well. It seems no time at all before he's shaking you. There are lights moving, he says, far down the valley. You crouch side by side and watch them, a string of torches winding along the river road, until they go behind the hill and don't come out again. He lies down. You sit up. The moon crosses the gap in the roof. After a while he takes your place without a word, and you doze again, badly, waking at every crack of a twig.\n\nThe last time you open your eyes, there's color in the world. The wall is gray, the moss on it green, and a thin yellow line is spreading along the eastern hills. Brannoch is squatting over the fire pit, blowing on the ashes with his hair full of leaves.\n\n\"Morning,\" he says. \"We're both still alive. I'm as surprised as you are.\"",
+    "min": 7.5,
+    "max": 10.5,
+    "why": "They trade watches from 21:00 until the sun is about to rise, about 5:30-6:30, so roughly 9 hours in all."
+  },
+  {
+    "id": "back-to-sleep-in-the-guesthouse",
+    "start": 3,
+    "action": "I get up to see what that banging is.",
+    "narration": "It's only the shutter. You wrestle the hook back into its eye with numb fingers, stub your toe on the washstand, and crawl under the quilt again. For a while you lie staring at the ceiling, sure that you're awake for good, going over everything you should have said to the magistrate.\n\nThe next thing you know there are bars of sunlight across the bed, and the smell of frying bacon is coming up through the floor. Someone is laughing down in the yard. Your toe still hurts.",
+    "min": 3,
+    "max": 6.5,
+    "why": "The character is up at 3:00, falls asleep again and wakes in full sunlight at breakfast time, about 7:00-8:30."
+  },
+  {
+    "id": "asking-for-a-room-at-the-drowned-hen",
+    "start": 20.5,
+    "action": "I go up to the innkeeper and ask for a room for the night.",
+    "narration": "The innkeeper of the Drowned Hen looks at your boots, then at the puddle around your boots, then at your face.\n\n\"One room left,\" she says. \"It's over the kitchen, so you'll sleep warm, and you'll wake when the baker does, whether you like it or not. That's well before dawn.\" She pulls a ledger from under the bar and licks the end of her pencil. \"Three silver. Breakfast's at sunrise, and if you aren't down for it the dog gets yours.\"\n\nYou count the coins out onto the wood. She bites one, for form's sake, and hands you an iron key tied to a chicken bone.\n\n\"Name?\"\n\nYou give her one. She writes it down without believing it.\n\n\"The last fellow in that bed slept for two days,\" she adds. \"Turned out to be dead. We've changed the sheets.\" A man on the nearest stool laughs into his beer; he has plainly heard this one before. \"Doors are barred at midnight. Anyone knocking after that is a ghost or a drunk, and I don't open to either.\"\n\nShe jerks her head toward the staircase, already reaching for the next empty mug. The key is cold and slightly greasy in your palm. Behind you the common room goes on roaring, and rain rattles against the glass.",
+    "min": 0.02,
+    "max": 0.3,
+    "why": "Only a short exchange at the bar and a payment happen; the night, dawn, midnight and two days are all just talked about."
+  },
+  {
+    "id": "past-the-sleeping-sentry",
+    "start": 0.25,
+    "action": "I creep past the sleeping guard and try to lift the keys from his belt.",
+    "narration": "He sleeps the way big men do, mouth open, one hand on his belly, as if he'd been at it since supper. You put each foot down on its outer edge. The torch behind him spits, and you freeze until the snore comes round again.\n\nThe ring is hooked over a brass stud. You lift it with two fingers, holding the keys together so that they can't sing, and draw it free. He smacks his lips. He mutters something about morning, and about somebody named Greta. Then he sinks back down.\n\nYou're through the door with the keys against your chest before you dare to breathe.",
+    "min": 0.02,
+    "max": 0.3,
+    "why": "Sneaking a few steps, lifting a key ring and slipping out of a door takes minutes; the guard's sleep is only background."
+  },
+  {
+    "id": "waking-up-in-the-medbay",
+    "start": 10,
+    "action": "I open my eyes and ask the medic what happened to me.",
+    "narration": "\"Ah. There you are,\" says the medic. She shines a light into one of your eyes and then the other, and doesn't seem to like either. \"You were brought in last night with a hole in your suit and about as much oxygen in you as a brick. You've been asleep for eleven hours. I'd have given you twelve, but you snore.\"\n\nYou try to sit up. The ceiling tilts, and she puts a hand flat on your sternum and presses you back down without any effort at all.\n\n\"The others?\" you ask.\n\nShe checks the drip instead of answering. Then she sighs and rolls her stool closer. \"Kessler's fine. Kessler's been in here twice, asking for his jacket back. We haven't found Amari. They sent the drones out again at six this morning, and they'll keep looking until tonight. After that...\" She lifts one shoulder.\n\nYou look at the jacket folded on the chair. There's a burn across the sleeve that wasn't there before.\n\n\"The commander wants your statement this afternoon,\" the medic says. \"I told her tomorrow. We'll see which of us is scarier.\" She presses a cup into your hand, and it's water, and it's the best thing you've ever tasted. \"Slowly. Small sips. Now, how many fingers am I holding up?\"",
+    "min": 0.02,
+    "max": 0.35,
+    "why": "The passage is one bedside conversation of a few minutes after waking; the eleven hours of sleep were over before it began."
+  },
+  {
+    "id": "ambush-at-the-toll-bridge",
+    "start": 16.5,
+    "action": "I draw my axe and charge the one with the crossbow.",
+    "narration": "He gets the shot off. It's a bad one, snatched, and the bolt hums past your ear and cracks against the parapet. Then you're on him. The crossbow comes up as a shield, your axe goes through the stock of it, and he falls backward over his own feet, yelling for somebody called Dunn.\n\nDunn is the large one. He comes at you from the left with a boat hook, and the point rips through your sleeve and a little of what's inside it. You grab the shaft below the iron and pull. He's stronger than you are, so you stop pulling and shove instead, and the bridge rail catches him behind the thighs. For a moment he hangs there, arms going round like a windmill. Then he's gone, and there's a splash, and a great deal of swearing from below.\n\nThe third man, the one who had asked so politely for the toll, looks at the pieces of the crossbow. He looks at you. He lays his knife down on the planks with exaggerated care.\n\n\"Bridge is free today,\" he says.\n\nBlood is running down to your wrist, warm and not very fast. The first man is crawling after his hat. Under the arch, Dunn has discovered that the river is only waist-deep, and he's wading for the bank with weed on his shoulders.",
+    "min": 0.01,
+    "max": 0.2,
+    "why": "A quick brawl with three men and one line of surrender lasts a few minutes at most."
+  },
+  {
+    "id": "buying-a-used-respirator",
+    "start": 11,
+    "action": "I ask the stallholder how much she wants for the respirator.",
+    "narration": "\"Ninety,\" she says, not looking up from her soldering.\n\nYou turn it over. The left filter is cracked, and you hold it under her nose until she does look up. \"Sixty,\" she says. You put it down and take one step away. \"Forty-five, and I'll throw in a filter that works.\"\n\nShe digs through a biscuit tin for the filter, screws it in, and makes you try the seal. The straps smell of somebody else's fear. It fits. You touch your chit to her reader, it chirps, and she's back at her soldering before you've closed your bag.",
+    "min": 0.03,
+    "max": 0.35,
+    "why": "A short haggle, a filter change and a payment take somewhere between a few minutes and a quarter of an hour."
+  },
+  {
+    "id": "searching-the-professors-study",
+    "start": 17,
+    "action": "I search the professor's study from top to bottom.",
+    "narration": "You begin with the desk, since everyone hides things in the desk. The top drawers hold pens, a stapler, and an astonishing number of rubber bands. The bottom one is locked. You leave it for the moment and do the shelves instead, tipping each row of books forward to look behind it, and get nothing for your trouble but dust and a dead moth.\n\nUnder the rug there are floorboards, and they're all nailed down. The painting of the lighthouse has only wall behind it. You feel along the underside of the chair, shake out the curtains, and take the cushions off the window seat, where you find a torn theater ticket and slip it into your pocket.\n\nBack to the drawer. The lock is old, and a bent paper clip persuades it after a few tries. Inside there's a bottle of gin, two glasses, and a bundle of letters tied with kitchen string. They're all in the same handwriting. They're all addressed to the professor's wife, and none of them has ever been opened.\n\nThe bundle is thicker at one end than it should be. You work a finger between the envelopes and draw out a small flat key with a number stamped on it: 114. Downstairs the front door opens, and you hear someone wiping their feet on the mat.",
+    "min": 0.15,
+    "max": 1,
+    "why": "A thorough search of one room, including picking a simple lock, takes roughly a quarter to three quarters of an hour."
+  },
+  {
+    "id": "crossing-the-city-to-the-temple",
+    "start": 10.5,
+    "action": "I walk across town to the Temple of Scales.",
+    "narration": "You leave the tanners' quarter by the lower gate, glad to have the smell behind you, and follow the canal as far as the bridge of masks. The market is in the way, so you go through it, elbows out, one hand on your purse. Beyond it the streets climb. The houses get whiter, the beggars get fewer, and the guards begin to look at you twice.\n\nThe temple stands at the very top, at the end of a flight of steps that seems designed to discourage the lazy. You arrive short of breath. A novice sweeping the threshold bows and asks if you've come to be weighed.",
+    "min": 0.3,
+    "max": 1.25,
+    "why": "A walk from a lower quarter through a market and uphill to the far side of a city takes about half an hour to an hour."
+  }
+]

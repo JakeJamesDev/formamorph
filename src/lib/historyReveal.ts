@@ -51,6 +51,8 @@ const sliceTabs: Partial<Record<SliceName, RevealTab>> = {
   tools: 'tools',
   effects: 'effects',
   effectGroups: 'effects',
+  skills: 'skills',
+  skillGroups: 'skills',
   options: 'options',
 };
 

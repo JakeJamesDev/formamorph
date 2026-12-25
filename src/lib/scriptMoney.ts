@@ -10,7 +10,9 @@ import { clamp } from '@/lib/utils';
 import type { Currency, Item, ItemInstance, PlayerStat, RuntimeItem, Slot } from '@/types';
 
 /** What one script run reads and settles money over: the chain's state, which the run's own writes then move. */
-export interface ScriptMoneyState extends MoneyOwners {
+export interface ScriptMoneyState extends Omit<MoneyOwners, 'statsOn'> {
+  /** The stats switched off, by id: the world's, then each owner's by owner id. Absent, every stat is on. */
+  statsOff?: { world: readonly string[]; owners: Readonly<Record<string, readonly string[]>> };
   currencies: readonly Currency[];
   items: readonly Item[];
   /** The items by the names a stated price reads them under. */
@@ -29,6 +31,14 @@ const statKey = (ownerId: string | null, statId: string) => JSON.stringify([owne
 
 /** A script's money: payments plan over the chain's state and the run's own writes so far. */
 export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
+  const off = state.statsOff;
+  const owners: MoneyOwners = {
+    ...state,
+    statsOn: (ownerId, stats) => {
+      const ids = off && (ownerId === null ? off.world : off.owners[ownerId]);
+      return stats.filter((stat) => !ids?.includes(stat.id));
+    },
+  };
   // An instance this run made has no id until the script lands, so the run's plans can't spend it.
   const known = new Set(state.instances.map((instance) => instance.id));
   const started = state.stats;
@@ -42,8 +52,8 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
   /** Each stat a payment moved, with the payments' net change. */
   const touched = new Map<string, { ownerId: string | null; statId: string; delta: number }>();
 
-  const playerOwner = (statId: string) => moneyReading(state, stats).playerOwner(statId);
-  const reading = (held: readonly ItemInstance[]) => moneyReading(state, stats).stateOver(held);
+  const playerOwner = (statId: string) => moneyReading(owners, stats).playerOwner(statId);
+  const reading = (held: readonly ItemInstance[]) => moneyReading(owners, stats).stateOver(held);
   const currencyOf = (id: string) => state.currencies.find((currency) => currency.id === id);
   const find = (from: PaymentStats, ownerId: string | null, statId: string) =>
     (ownerId === null ? from.globalStats : from.entityStats[ownerId] ?? []).find((other) => other.id === statId);

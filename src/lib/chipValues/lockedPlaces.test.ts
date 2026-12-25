@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { authoredChipScene, type AuthoredWorld } from './authoredScene';
 import { chipValues } from './chipValues';
-import { resolveInPlayWorld, startGateInput } from '../inPlayWorld';
+import { resolveInPlayWorld } from '../inPlayWorld';
+import { setupAt } from '@/test/setupWorld';
 import type { Entity, GameLocation, WorldOption, WorldOverview } from '@/types';
 
 /**
@@ -24,7 +25,7 @@ function chips(open: boolean) {
   const authored = world;
   const inPlay = resolveInPlayWorld(
     { entities: authored.entities ?? [], locations: authored.locations ?? [], connections: [] },
-    { playerAt: 'square', gate: startGateInput({ entities: [], locations: authored.locations ?? [], options: [gateOption(open)], worldOverview: undefined }, null) },
+    { playerAt: 'square', gate: setupAt({ locations: authored.locations ?? [], options: [gateOption(open)] }).gate() },
   );
   const scene = authoredChipScene(authored, { location: square });
   return chipValues({ ...scene, canEnter: (id) => inPlay.canEnter('square', id) });

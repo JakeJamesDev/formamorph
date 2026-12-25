@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 import { forceOff } from '@/test/inPlayOverride';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePresence } from '@/lib/usePresence';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { phValues } from '@/test/placeholderValues';
 import type { Presence } from '@/lib/presence';
-import type { DiscoveredEntity, Entity, GameLocation, Placeholder, PlayerStat, World } from '@/types';
-import { oneRoutine } from '@/test/routines';
+import { ghost, mira, world, wren } from '@/test/inPlayFixture';
+import type { DiscoveredEntity, Entity, Placeholder, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * Reader coverage: an entity and a location the In-Play World resolver turns off reach no in-play reader.
@@ -24,29 +25,9 @@ vi.mock('react-toastify', () => ({
   ToastContainer: () => null,
 }));
 
-const HARBOR = { id: 'harbor', name: 'Harbor', isStarting: true } as GameLocation;
-const MARKET = { id: 'market', name: 'Market' } as GameLocation;
-const CELLAR = { id: 'cellar', name: 'Cellar' } as GameLocation;
-const unique = (id: string, name: string, at: string): Entity => ({
-  id, name, kind: 'unique', locations: [at], knownIn: ['harbor'],
-  routines: oneRoutine([{ id: `${id}-start`, place: at, weight: 1, schedule: [] }]),
-});
-// Mira stands here; Wren and Ghost one step away at the Market, both known at the Harbor.
-const mira = unique('mira', 'Mira', 'harbor');
-const wren = unique('wren', 'Wren', 'market');
-const ghost = unique('ghost', 'Ghost', 'market');
-const world: World = {
-  ...harborWorld({ entities: [mira, wren, ghost] }),
-  locations: [HARBOR, MARKET, CELLAR],
-  connections: [
-    { id: 'quay', a: 'harbor', b: 'market', aToB: {}, bToA: {} },
-    { id: 'stair', a: 'harbor', b: 'cellar', aToB: {}, bToA: {} },
-  ],
-};
-
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let presence: Presence | null = null;
-const Probe = () => { live = useGameplay(); presence = usePresence(); return null; };
+const Probe = () => { live = useTestGameplay(); presence = usePresence(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -130,7 +111,7 @@ describe('an entity and a location the resolver turns off', () => {
   it('are placed by no save load', async () => {
     forceOff({ entities: ['ghost'] });
     await start();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'save-off'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'save-off' }); });
     const saved = gameplay().entityPositions.ghost;
     cleanup();
     live = null;
@@ -208,21 +189,5 @@ describe('the readers outside the cast', () => {
     stubMoveEndpoint('The tide turns.', {});
     await playTurn(gameplay, 'Look around');
     expect(statValue('SeesDrifter')).toBe(1);
-  });
-});
-
-describe('the new-game start pick', () => {
-  // The Cellar is the only starting location, so the pick falls back to the rest once it is off.
-  const cellarStart: World = { ...world, locations: [{ ...CELLAR, isStarting: true }, { ...HARBOR, isStarting: false }] };
-
-  it('never starts in a location the resolver turns off', async () => {
-    forceOff({ locations: ['cellar'] });
-    await start(cellarStart);
-    expect(gameplay().currentLocation?.id).toBe('harbor');
-  });
-
-  it('starts there while it is on', async () => {
-    await start(cellarStart);
-    expect(gameplay().currentLocation?.id).toBe('cellar');
   });
 });

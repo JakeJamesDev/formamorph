@@ -3,7 +3,7 @@ import { changes } from '@/test/memoryChanges';
 import type { AITurnResult, ChatMessage } from '@/types';
 import { parseTurns, buildBandedHistory, buildVerbatimHistory, type BandTurn } from './turnBanding';
 import { applyMemoryOverrides, activeNotes, PLAYER_EDIT_IMPORTANCE, type MemoryOverrides } from './memoryOverrides';
-import { milestoneCandidates, resolveMilestoneKeep, resolveMilestoneDrop } from './milestoneMemory';
+import { milestoneCandidates, memoryEligibility } from './milestoneMemory';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, MEMORY_FILTER_COUNT_LABELS, type MemoryRow, type MemoryFilter } from './memoryView';
 
 const user = (content: string): ChatMessage => ({ role: 'user', content });
@@ -98,13 +98,13 @@ describe('activeNotes', () => {
   });
 });
 
-describe('overrides through the selector', () => {
-  it('a deleted memory is not a selection candidate at all', () => {
+describe('overrides through the memory candidates', () => {
+  it('a deleted memory is not a candidate at all', () => {
     const turns = applyMemoryOverrides(parseTurns(history()), changes({ deleted: ['t2'] }));
     expect(milestoneCandidates(turns).map((t) => t.turnId)).toEqual(['t1', 't3', 't4']);
   });
 
-  it('the selector judges the edited text, not the original', () => {
+  it('a candidate carries the edited text, not the original', () => {
     const turns = applyMemoryOverrides(parseTurns(history()), changes({
       edits: { t2: { text: 'what the player wrote', source: 'player' } },
     }));
@@ -112,30 +112,9 @@ describe('overrides through the selector', () => {
     expect(milestoneCandidates(turns).map((t) => t.summary)).not.toContain('s2');
   });
 
-  it('a keep pin holds an edited memory even when the selector dropped it', () => {
-    const turns = applyMemoryOverrides(parseTurns(history()), changes({
-      edits: { t3: { text: 'mine', source: 'player' } },
-    }));
-    const cands = milestoneCandidates(turns);
-    const selection = { seen: new Set(['t2', 't3', 't4']), selected: new Set<string>() };
-    // Without the auto-pin the selector's verdict would let it go...
-    expect(resolveMilestoneKeep(cands, selection, {}).has('t3')).toBe(false);
-    // ...with it (what editing writes), it stays.
-    expect(resolveMilestoneKeep(cands, selection, { t3: 'keep' }).has('t3')).toBe(true);
-  });
-
-  it('the oldest-memory guard slides to the next survivor when the opening is deleted', () => {
-    const selection = { seen: new Set(['t1', 't2', 't3', 't4']), selected: new Set<string>() };
-    const before = milestoneCandidates(applyMemoryOverrides(parseTurns(history()), {}));
-    // The guard force-keeps the opening against a drop-everything verdict.
-    expect([...resolveMilestoneKeep(before, selection, {})]).toEqual(['t1']);
-    const after = milestoneCandidates(applyMemoryOverrides(parseTurns(history()), changes({ deleted: ['t1'] })));
-    expect([...resolveMilestoneKeep(after, selection, {})]).toEqual(['t2']);
-  });
-
   it('a deleted memory never reaches the drop set (it is gone, not dropped)', () => {
     const turns = applyMemoryOverrides(parseTurns(history()), changes({ deleted: ['t2'] }));
-    const drop = resolveMilestoneDrop(milestoneCandidates(turns), null, {});
+    const { drop } = memoryEligibility(milestoneCandidates(turns), { t2: 'drop' });
     expect(drop.has('t2')).toBe(false);
   });
 });
@@ -222,8 +201,8 @@ describe('notes in the assembled history', () => {
 });
 
 describe('buildMemoryLedger', () => {
-  const ledger = (overrides: MemoryOverrides, pins = {}, selection: { seen: string[]; selected: string[] | null } | null = null) =>
-    buildMemoryLedger({ history: history(), overrides, pins, selection, verbatimFloor: 1 });
+  const ledger = (overrides: MemoryOverrides, pins = {}, context?: { bandIds: string[] }) =>
+    buildMemoryLedger({ history: history(), overrides, pins, verbatimFloor: 1, context });
 
   it('lists every memory chronologically with its turn number', () => {
     const { rows, totalCount } = ledger({});
@@ -250,9 +229,18 @@ describe('buildMemoryLedger', () => {
     expect(rows[2]).toMatchObject({ isNote: true, kept: true });
   });
 
-  it('counts a let-go memory as not kept', () => {
-    const { keptCount } = ledger({}, {}, { seen: ['t2', 't3'], selected: ['t2'] });
-    expect(keptCount).toBe(3); // t1 (opening guard), t2 (kept), t4 (unseen) — t3 was let go
+  it('shows each pin as kept, let go or held', () => {
+    // t1 forgotten; the band carried t3 only, so pinned t2 sat this turn out; t4 rides verbatim.
+    const { rows, keptCount } = ledger({}, { t2: 'keep', t1: 'drop' }, { bandIds: ['t3'] });
+    const state = (id: string) => {
+      const r = rows.find((row) => row.id === id)!;
+      return (['held', 'letGo', 'summary', 'verbatim'] as const).filter((f) => matchesMemoryFilter(r, f));
+    };
+    expect(state('t1')).toEqual(['letGo']);
+    expect(state('t2')).toEqual(['held']);
+    expect(state('t3')).toEqual(['summary']);
+    expect(state('t4')).toEqual(['verbatim']);
+    expect(keptCount).toBe(3);
   });
 
   it('puts the Recent divider where the verbatim floor begins', () => {
@@ -319,7 +307,7 @@ describe('matchesMemoryFilter', () => {
 
 describe('buildMemoryLedger context marking', () => {
   const ledger = (context?: { bandIds?: string[]; rehydratedIds?: string[] }, overrides: MemoryOverrides = {}) =>
-    buildMemoryLedger({ history: history(), overrides, pins: {}, selection: null, verbatimFloor: 1, context }).rows;
+    buildMemoryLedger({ history: history(), overrides, pins: {}, verbatimFloor: 1, context }).rows;
 
   it('marks nothing before a turn has reported a band', () => {
     expect(ledger().every((r) => !r.inContext && !r.asScene)).toBe(true);
@@ -332,9 +320,9 @@ describe('buildMemoryLedger context marking', () => {
   });
 
   it('separates kept-but-not-sent from let-go — the two states the panel has to tell apart', () => {
-    // t2 is kept by the selector yet lost its band slot this turn; nothing marks it as let go.
+    // t2 is kept yet lost its band slot this turn; nothing marks it as let go.
     const rows = buildMemoryLedger({
-      history: history(), overrides: {}, pins: {}, selection: null, verbatimFloor: 1,
+      history: history(), overrides: {}, pins: {}, verbatimFloor: 1,
       context: { bandIds: ['t1'] },
     }).rows;
     const t2 = rows.find((r) => r.id === 't2')!;
@@ -364,10 +352,10 @@ describe('buildMemoryLedger time stamps', () => {
     ...pair('a4', { turnId: 't4', summary: 's4', timeDelta: 24 }),
   ];
   const stamped = (history: ChatMessage[], nowHours: number, overrides: MemoryOverrides = {}) =>
-    buildMemoryLedger({ history, overrides, pins: {}, selection: null, verbatimFloor: 1, clock: { nowHours } }).rows;
+    buildMemoryLedger({ history, overrides, pins: {}, verbatimFloor: 1, clock: { nowHours } }).rows;
 
   it('leaves every row unstamped when no clock is passed', () => {
-    const { rows } = buildMemoryLedger({ history: measured(), overrides: {}, pins: {}, selection: null, verbatimFloor: 1 });
+    const { rows } = buildMemoryLedger({ history: measured(), overrides: {}, pins: {}, verbatimFloor: 1 });
     expect(rows.every((r) => r.stamp === undefined)).toBe(true);
   });
 

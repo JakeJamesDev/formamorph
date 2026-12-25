@@ -11,10 +11,11 @@ import type { AppliedTraitValues } from '@/lib/traitRuntime';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityHides, EntityPositions,
   EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
-  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
-  PlayerStat, RuntimeItem, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
+  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OpeningRecord, OpeningSetup, OwnedTraitStates, PersonaRef, PlaceholderRolls,
+  PlayerStat, RuntimeItem, SceneEntity, SkillCooldowns, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
-import { numberStat, PIER } from './worlds';
+import { openingBeforeOf } from '@/lib/saveCodec';
+import { numberStat, PIER, RESTLESS, STEADY } from './worlds';
 
 /** The live values a playthrough sets, by the provider's names. The turn's entity stat changes run from `entityStatBaseline` to `entityStats`. */
 export interface Playthrough {
@@ -42,6 +43,7 @@ export interface Playthrough {
   runtimeItems?: RuntimeItem[];
   itemEffects?: ItemEffectLedger;
   modifiers?: ModifierLedger;
+  skillCooldowns?: SkillCooldowns;
   bodies?: BodyRuntime;
   visibleEntities?: SceneEntity[];
   discoveredEntities?: DiscoveredEntity[];
@@ -66,7 +68,6 @@ export interface Playthrough {
   memoryPins?: Record<string, 'keep' | 'drop'>;
   entityVisualPreference?: EntityVisualPreference;
   personaRef?: PersonaRef;
-  milestoneSelection?: { seen: string[]; selected: string[] | null };
   turnTextEdits?: TurnTextEdits;
   memoryNotes?: MemoryNote[];
   sceneImages?: Record<string, string[]>;
@@ -78,6 +79,9 @@ export interface Playthrough {
   actionListed?: boolean;
   openingAction?: string;
   drawnOpening?: OpeningKey;
+  playthroughSeed?: string;
+  /** The setup of its opening record, whose `before` is a snapshot of the playthrough. */
+  openingSetup?: OpeningSetup;
   /** Runtime only, never written: set so a later load shows that it resets them. */
   entityImageIndex?: Record<string, number>;
   locationImageIndex?: Record<string, number>;
@@ -103,7 +107,7 @@ const NO_BYTES = 'data:image/webp;base64,';
 /** A playthrough with every field set. */
 export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   globalStats: [grit(40)],
-  globalTraits: [{ id: 'steady', name: 'Steady', modifiers: [] }, { id: 'restless', name: 'Restless', modifiers: [] }],
+  globalTraits: [STEADY, RESTLESS],
   disabledTraitIds: ['restless'],
   appliedTraitValues: { steady: { grit: 5 } },
   cascadeOffTraitIds: { global: ['restless'], owners: { wren: ['brave'] } },
@@ -126,6 +130,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   runtimeItems: [{ id: 'pebble', name: 'Pebble' }],
   itemEffects: { firstObtained: { wren: ['lamp'] } },
   modifiers: { wren: [{ copyId: 'copy-1', origin: { kind: 'row', itemId: 'lamp', rowId: 'glow' }, startedAt: 60, values: { calm: 1 } }] },
+  skillCooldowns: { wren: { 'steady-hand': 96 } },
   bodies: { sourcesOn: [{ kind: 'trait', ownerId: null, traitId: 'steady' }] },
   visibleEntities: [{ name: 'Wren', revealed: true }, { name: 'Bram', alias: 'the cook', revealed: false }],
   discoveredEntities: [{ entity: { id: 'runtime-kit', name: 'Kit' }, locationId: 'pier', sourceTurnId: 'turn-2' }],
@@ -149,7 +154,6 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   memoryPins: { 'turn-1': 'keep' },
   entityVisualPreference: { wren: 'image' },
   personaRef: { source: 'world', entityId: 'wren' },
-  milestoneSelection: { seen: ['turn-1'], selected: ['turn-1'] },
   turnTextEdits: { 'turn-1': { memory: { text: 'The tide was high.', source: 'player' } } },
   memoryNotes: [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }],
   sceneImages: { 'turn-1': [NO_BYTES] },
@@ -162,6 +166,8 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   actionListed: true,
   openingAction: 'I walk the pier.',
   drawnOpening: { ownerId: null, openingId: 'dawn', locationId: 'pier' },
+  playthroughSeed: 'full-seed',
+  openingSetup: { traits: ['steady'], ownedTraits: { wren: ['restless'] }, options: { hard: true }, mintedIds: ['minted-1'], startLogLines: 1 },
   entityImageIndex: { wren: 1 },
   locationImageIndex: { pier: 1 },
   selectedEntityId: 'wren',
@@ -182,16 +188,18 @@ export const actionListOf = (snapshot: ActionSnapshot): ListedAction<ActionSnaps
   { id: 'use-lamp', facts: { kind: 'use', item: { key: 'lamp', name: 'Lamp' }, instanceId: 'lamp-1' }, count: 1, hidden: false, snapshots: [snapshot] },
 ];
 
-/** The rollback states, the Action List and the sent list `p` holds, each from one `snapshot` of it. */
+/** The rollback states, the Action List, the sent list and the opening record `p` holds, each from one `snapshot` of it. */
 export function playedStates(p: Playthrough, snapshot: GameState): {
   rollbackStates: GameState[];
   actionList: ListedAction<ActionSnapshot>[];
   sentActions: SentActionMap<ActionSnapshot>;
+  openingRecord: OpeningRecord;
 } {
   const listed: ActionSnapshot = { state: snapshot, persona: p.personaRef ?? null };
   return {
     rollbackStates: Array.from({ length: p.rollbackStates ?? 0 }, () => snapshot),
     actionList: p.actionListed ? actionListOf(listed) : [],
     sentActions: p.actionListed ? { 'turn-2': { told: true, entries: actionListOf(listed), after: listed } } : {},
+    openingRecord: p.openingSetup ? { setup: p.openingSetup, before: openingBeforeOf(snapshot, listed.persona) } : {},
   };
 }

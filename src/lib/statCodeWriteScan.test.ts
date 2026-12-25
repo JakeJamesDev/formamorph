@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SELF_WRITABLE_FIELDS } from './statCodeExecutor';
-import { SCANNED_STAT_FIELDS, scanStatLookups, scanStatWrites } from './statCodeWriteScan';
+import { namesTurn, SCANNED_STAT_FIELDS, scanStatLookups, scanStatWrites } from './statCodeWriteScan';
 
 describe('scanStatWrites', () => {
   it('reads the fields the sandbox lets code write', () => {
@@ -144,5 +144,33 @@ describe('scanStatLookups', () => {
   it('still reads a call on the stat itself, and skips comments and strings', () => {
     expect(scanStatLookups('stats.Health.value.toFixed(1);')).toEqual([{ root: 'stats', stat: 'Health' }]);
     expect(scanStatLookups('// stats.Vigro.value\nconst tip = "owner.stats.Rgae";')).toEqual([]);
+  });
+});
+
+describe('comment and string blanking', () => {
+  it('reads a bracket key behind an optional step with spaces on every side', () => {
+    expect(scanStatLookups('stats ?. [ "Luck" ] .value;\nowner.stats\n?.[\n`Rage`\n];')).toEqual([
+      { root: 'stats', stat: 'Luck' },
+      { root: 'owner', stat: 'Rage' },
+    ]);
+    expect(scanStatLookups('stats ? . [ "Luck" ];\nstats + [ "Rage" ];')).toEqual([]);
+  });
+
+  it('scans in time linear in the code length', () => {
+    // An After the AI Script full of string literals, both bracket keys and plain strings.
+    const unit = 'if (stats["Mood"].value > 2) log("a calm line of text", \'more\');\n';
+    const script = (bytes: number) => unit.repeat(Math.ceil(bytes / unit.length));
+    const small = script(75_000);
+    const large = script(300_000);
+    const fastest = { small: Infinity, large: Infinity };
+    for (let run = 0; run < 3; run++) {
+      for (const size of ['small', 'large'] as const) {
+        const started = performance.now();
+        namesTurn(size === 'small' ? small : large);
+        fastest[size] = Math.min(fastest[size], performance.now() - started);
+      }
+    }
+    // Four times the code: about four times the work when linear, sixteen when quadratic.
+    expect(fastest.large / fastest.small).toBeLessThan(8);
   });
 });

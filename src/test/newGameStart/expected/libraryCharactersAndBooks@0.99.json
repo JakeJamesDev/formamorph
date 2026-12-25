@@ -1,0 +1,236 @@
+{
+  "send": {
+    "action": "START GAME",
+    "writtenNarration": "Odette sets down her canvas satchel at flood tide."
+  },
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {},
+    "beforeBoxShare": {},
+    "bodies": {},
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": {
+      "bodyMorphs": {
+        "Height": 0.4
+      },
+      "currentHairStyle": "short",
+      "hairColor": "#112233",
+      "hairLength": 1
+    },
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [
+      {
+        "entity": {
+          "id": "odette",
+          "knownIn": [],
+          "locations": [],
+          "name": "Odette",
+          "openings": [
+            {
+              "id": "od1",
+              "kind": "narration",
+              "text": "Odette sets down her {{ph:satchel:world:od1}} satchel at {{ph:tide:world:od1-tide}} tide."
+            }
+          ],
+          "placeholders": [
+            {
+              "id": "satchel",
+              "name": "satchel",
+              "roll": true,
+              "values": [
+                {
+                  "id": "satchel-leather",
+                  "text": "leather"
+                },
+                {
+                  "id": "satchel-canvas",
+                  "text": "canvas"
+                }
+              ]
+            }
+          ]
+        },
+        "locationId": "harbor",
+        "sourceTurnId": "initial"
+      }
+    ],
+    "drawnOpening": {
+      "openingId": "od1",
+      "ownerId": "odette"
+    },
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {
+      "bram": "harbor"
+    },
+    "entityStatBaseline": {},
+    "entityStats": {},
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {},
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 50
+      }
+    ],
+    "globalTraits": [],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {},
+    "itemInstances": [],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {},
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {},
+      "positions": {
+        "bram": "harbor"
+      }
+    },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
+    "ownedTraits": {},
+    "personaRef": {
+      "source": "none"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [
+      "odette"
+    ],
+    "runtimeDictionaries": [
+      {
+        "entries": [],
+        "id": "world-book",
+        "name": "Harbor Lore"
+      },
+      {
+        "entries": [],
+        "id": "tide-book",
+        "name": "Tides",
+        "placeholders": [
+          {
+            "id": "tide",
+            "name": "tide",
+            "roll": true,
+            "values": [
+              {
+                "id": "tide-ebb",
+                "text": "ebb"
+              },
+              {
+                "id": "tide-flood",
+                "text": "flood"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [
+      "bram",
+      "odette"
+    ],
+    "sentActions": {},
+    "skillCooldowns": {},
+    "startHour": null,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {
+      "bram": {
+        "lastRun": 480,
+        "startId": "start-1"
+      }
+    },
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {}
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}

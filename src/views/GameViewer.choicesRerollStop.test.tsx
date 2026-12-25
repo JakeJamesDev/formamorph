@@ -2,12 +2,13 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { callingTool, offerToolsToNarration } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import type { PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A Stop during a choices re-roll puts the turn's own choices back, and the stopped re-roll writes nothing more. */
 
@@ -70,8 +71,8 @@ const worldOf = (scripts: readonly Script[]): World => ({
   scripts,
 } as unknown as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -323,12 +324,12 @@ describe('a stopped choices re-roll', () => {
 
   it('lands nothing and puts nothing back over a save loaded while the re-roll ran', async () => {
     await start([BOX, BOARD]);
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     send('I go on.');
     await landed(3);
     await rerollHeldAt('before');
-    await act(async () => { await gameplay().loadGame(id, [{ id: 'harbor', name: 'Harbor' }]); });
+    await act(async () => { await gameplay().loadGame(id); });
     await runOut();
     const loaded = turnState();
     expect(loaded.choices).toEqual(['Wait 2', 'Go 2', 'Board 2']);
@@ -339,7 +340,7 @@ describe('a stopped choices re-roll', () => {
 
   it('leaves the AI context entries of a loaded save alone', async () => {
     const turn = await start([]);
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     cleanup();
     live = null;

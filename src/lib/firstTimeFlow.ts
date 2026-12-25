@@ -2,6 +2,7 @@
  * What the First-Time Flow shows next, answered from plain facts. Callers read the facts and render the answer.
  */
 
+import type { DownloadPhase } from '@/lib/downloads/downloads';
 import type { VramClass } from '@/lib/vramClass';
 import { compareReleaseVersions, isPatchRelease, summaryVersion } from '@/lib/whatsNew/releaseKind';
 
@@ -16,6 +17,16 @@ export interface FirstRunFacts {
 
 export function firstRunStepDue({ introSeenAtLaunch, firstRunStepSeen }: FirstRunFacts): boolean {
   return !introSeenAtLaunch && !firstRunStepSeen;
+}
+
+/** Where first-time setup starts: with the choice of an AI model, or with the world alone. */
+export type SetupStart = 'ai' | 'world';
+
+/** Null while the engine's state is unknown. `usesEngine`: the Built-In Engine is the active AI. */
+export function setupStart({ usesEngine, reachable }: { usesEngine: boolean; reachable: boolean | null }): SetupStart | null {
+  if (!usesEngine) return 'world';
+  if (reachable === null) return null;
+  return reachable ? 'world' : 'ai';
 }
 
 export interface EntryLineFacts {
@@ -109,6 +120,19 @@ export function mentionsCardDue(facts: MentionsCardFacts): boolean {
   return earned(mentionsOfferAvailable(facts), facts, MENTIONS_CARD_TURNS);
 }
 
+/** Player turns between two offers: a story card or the like prompt. */
+const CARD_GAP_TURNS = 5;
+
+/** `turnsSinceCard` is null on a device where no offer showed yet. */
+export function cardGapPassed(turnsSinceCard: number | null): boolean {
+  return turnsSinceCard === null || turnsSinceCard >= CARD_GAP_TURNS;
+}
+
+/** The like prompt is last in line: it takes the slot only past the gap, when no card holds or claims it. */
+export function likePromptTakesSlot({ turnsSinceCard, cardHolds }: { turnsSinceCard: number | null; cardHolds: boolean }): boolean {
+  return !cardHolds && cardGapPassed(turnsSinceCard);
+}
+
 export interface AiSetupFacts {
   vramClass: VramClass;
   hostedAvailable: boolean;
@@ -144,4 +168,25 @@ export function whatsNewRecordOnly(facts: WhatsNewFacts): boolean {
   const { introSeenAtLaunch, seenVersion, installedVersion, devBuild } = facts;
   if (devBuild || !introSeenAtLaunch || seenVersion === null || whatsNewDue(facts)) return false;
   return compareReleaseVersions(seenVersion, installedVersion) < 0;
+}
+
+/** An automatic download of the Semantic Model waits until the player was told of it, and runs only for a setting that uses it. */
+export function semanticDownloadMayStart({ told, needed, onDevice }: { told: boolean; needed: boolean; onDevice: boolean }): boolean {
+  return told && needed && !onDevice;
+}
+
+export interface SemanticNoticeFacts {
+  introSeenAtLaunch: boolean;
+  /** Setup or this notice already told the player about the Semantic Model. */
+  told: boolean;
+  /** A game setting uses the model. */
+  needed: boolean;
+  /** What the device holds; null until it is read this launch. */
+  phase: DownloadPhase | null;
+}
+
+/** An existing player hears once about a model that their stories use and do not have. Null while the device decides it. */
+export function semanticNoticeDue({ introSeenAtLaunch, told, needed, phase }: SemanticNoticeFacts): boolean | null {
+  if (!introSeenAtLaunch || told || !needed) return false;
+  return phase && (phase === 'absent' || phase === 'failed');
 }

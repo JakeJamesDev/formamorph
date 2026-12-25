@@ -25,8 +25,8 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { assertUnclipped, prepareGame, verifyGame } from './lib/demoGame.mjs';
-import { heroTurn } from './lib/heroTurn.mjs';
+import { GAME_SCENE, assertUnclipped, prepareGame, verifyGame } from './lib/demoGame.mjs';
+import { HERO_WORLD, heroScenes, heroTurn } from './lib/heroTurn.mjs';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -51,12 +51,8 @@ const HELP_QUESTION = arg('question', 'How do I import a world someone shared?')
 const only = arg('only', '').split(',').filter(Boolean);
 const wanted = new Set(only.length ? only : ALL);
 
-const HERO_WORLD = 'src/defaultworlds/emberwatch.json';
 const HERO_PALETTE = 'graphite';
 const HERO_VIEWPORT = { width: 1600, height: 900 };
-// The new item lands between the gear and the coin.
-const HERO_GEAR = [['Healing Draught', 1], ['Hooded Lantern', 1]];
-const HERO_COIN = [['Silver', 3], ['Copper', 12]];
 
 const AVATAR_ALT = 'build-assets/alternate-avatar.vrm';
 
@@ -80,7 +76,7 @@ function smiling(glb) {
   head.write('JSON', 16, 'latin1');
   return Buffer.concat([head, chunk, bin]);
 }
-const SCENE = JSON.parse(readFileSync(arg('scene', 'scripts/fixtures/site-game.json'), 'utf8'));
+const SCENE = JSON.parse(readFileSync(arg('scene', GAME_SCENE), 'utf8'));
 const VERIFY_ONLY = process.argv.includes('--verify-only');
 
 const write = (path, buf) => {
@@ -289,9 +285,7 @@ const captureHero = async () => {
     return [stat.name, { min: stat.min, max: stat.max, start, startDescriptor: bandAt(stat, start),
       ...(change !== undefined && { end: start + change, endDescriptor: bandAt(stat, start + change) }) }];
   }));
-  const scene = { location: 'The Cinder and Crown', entity: 'Wenna Tallow', opening: 'Firelight and noise fill the Cinder and Crown.',
-    action: turn.action, narration: turn.narration, choices: turn.choices, items: [...HERO_GEAR, ...HERO_COIN], noGlobalStats: true };
-  const withItem = { ...scene, items: [...HERO_GEAR, [turn.newItem, 1], ...HERO_COIN] };
+  const { scene, withItem } = heroScenes(turn);
   const out = `${OUT}/shots/hero`;
   const layout = { size: { w: HERO_VIEWPORT.width, h: HERO_VIEWPORT.height }, colors: {} };
   let geometry = null;
@@ -359,8 +353,6 @@ try {
     }, null, { timeout: 180000 });
     await p.mouse.move(VIEWPORT.width / 2, 20);
     await p.waitForTimeout(4000); // the reveal finishes and the pill fades
-    await p.clickIfVisible('No Thanks'); // the Semantic Search offer covers the answer
-    await p.waitForTimeout(800);
     await sweep(p, '01-library');
     await p.close();
   }

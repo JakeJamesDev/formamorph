@@ -6,7 +6,7 @@ import { kindOf, loadLinkedSources, replaceLibraryItemContent, toLibraryItem } f
 import { traitWorldOf } from '@/lib/portableTraits';
 import { loadVrmLookup, withLibraryPick } from '@/lib/libraryVrm';
 import { loadMediaLookup } from '@/lib/libraryMedia';
-import type { Entity, GameLocation, MediaList, Placeholder, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup, WorldVrmStore } from '@/types';
+import type { Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup, WorldOption, WorldVrmStore } from '@/types';
 
 /** What a world save hands over: its content, the combined placeholder pool its chips point at, its
  *  locations, which an entity's membership is named against, and its traits, which owned trait requirements
@@ -15,12 +15,17 @@ export interface WorldToWriteBack extends WorldContent {
   /** The writing world's id, which a marked item's source world must match. */
   worldId: string;
   placeholders: Placeholder[];
+  /** The folders that say which placeholders are Blueprints. */
+  placeholderGroups: PlaceholderGroup[] | undefined;
   locations: GameLocation[];
   traits: Trait[];
   traitGroups: TraitGroup[];
   /** The world's stats, which a stat Condition's global item is read against. */
   stats?: Stat[];
   statGroups?: StatGroup[];
+  /** The world's items and Options, which the Conditions that point at one are named against. */
+  items: Item[];
+  options: WorldOption[];
   /** The world's Avatar store, which a copy's Avatar pick names. */
   vrmStore?: WorldVrmStore;
   /** The world's Media List, which a copy's gallery links name. */
@@ -60,7 +65,8 @@ export async function planOwnedWriteBack(world: WorldToWriteBack): Promise<Owned
   const linkedEntities = world.entities.filter((entity) => entity.link?.libraryId);
   const [vrm, media] = await Promise.all([loadVrmLookup(world.vrmStore), loadMediaLookup([...linkedEntities, ...sourceEntities], world.mediaList)]);
   const marked = new Map(sources.flatMap((source) => (source.supporterCopy ? [[source.id, source.supporterCopy] as const] : [])));
-  const plan = planWriteBack(world, sources, (copy) => toLibraryItem(copy, world.placeholders, world.locations, world, world.mediaList), traitWorldOf(world), vrm, media)
+  const traitWorld = traitWorldOf(world);
+  const plan = planWriteBack(world, sources, (copy) => toLibraryItem(copy, world.placeholders, world.locations, traitWorld, world.mediaList), traitWorld, vrm, media)
     .filter((step) => world.supporterCopy === null || marked.get(step.source.id)?.sourceWorldId === world.worldId);
   if (!plan.length) return NOTHING_TO_WRITE;
   const revision = new Date().toISOString();

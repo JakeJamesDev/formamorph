@@ -5,8 +5,7 @@ import { BackupRestoreDialog } from './BackupRestoreDialog';
 
 const backup = vi.hoisted(() => ({
   listBackupItems: vi.fn(),
-  buildBackup: vi.fn(async () => ({})),
-  saveBackup: vi.fn(async () => {}),
+  saveBackup: vi.fn(async () => 0),
 }));
 vi.mock('@/lib/backup', async (importOriginal) => ({ ...(await importOriginal<object>()), ...backup }));
 
@@ -17,8 +16,11 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('backing up with a Supporter Copy in the library', () => {
   it('lists it disabled with the reason, leaves it unselected, and selects every other world', async () => {
     backup.listBackupItems.mockResolvedValue({
-      worlds: [{ id: 'plain', label: 'Plain Fen' }, { id: 'copy', label: 'Supporter Fen', blocked: REASON }],
-      saves: [], entities: [], dictionaries: [],
+      items: {
+        worlds: [{ id: 'plain', label: 'Plain Fen' }, { id: 'copy', label: 'Supporter Fen', blocked: REASON }],
+        saves: [], entities: [], dictionaries: [], avatars: [],
+      },
+      unreadable: 0,
     });
     render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 
@@ -32,7 +34,7 @@ describe('backing up with a Supporter Copy in the library', () => {
     fireEvent.click(all);
     fireEvent.click(all);
     fireEvent.click(screen.getByRole('button', { name: 'Save backup' }));
-    await waitFor(() => expect(backup.buildBackup).toHaveBeenCalledTimes(1));
-    expect([...(backup.buildBackup.mock.calls[0] as unknown as [{ worlds: Set<string> }])[0].worlds]).toEqual(['plain']);
+    await waitFor(() => expect(backup.saveBackup).toHaveBeenCalledTimes(1));
+    expect([...(backup.saveBackup.mock.calls[0] as unknown as [{ worlds: Set<string> }])[0].worlds]).toEqual(['plain']);
   });
 });

@@ -22,12 +22,12 @@ const author: Entity = {
   statLinks: [{ id: 'l1', originalId: 'trust', kind: 'stat', originalName: 'Trust', groupId: null, overrides: { trust: { value: { value: 9, blueprint: 5 } } } }],
 };
 const card = parseEntityCardData(JSON.parse(JSON.stringify(
-  buildEntityCardData(author, undefined, {}, undefined, { traits: [], traitGroups: [], entities: [author], ...authoring }),
+  buildEntityCardData(author, undefined, {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [author], ...authoring }),
 )));
 
 // The world the character joins names the same Blueprint with ids of its own.
 const receiving = {
-  traits: [], traitGroups: [], entities: [] as Entity[], placeholders: [], blueprints: [],
+  traits: [], traitGroups: [], entities: [] as Entity[], placeholders: [], blueprints: [], items: [], options: [],
   stats: [stat('w-trust', { name: 'Trust', groupId: 'bp', value: 7 })], statGroups: [bp],
 };
 

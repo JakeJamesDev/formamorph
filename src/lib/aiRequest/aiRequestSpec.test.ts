@@ -318,9 +318,9 @@ describe('reasoning budget on LM Studio — the cap and the hint travel together
 
   it('caps each prompt from its own stored value or shipped tier', () => {
     const snap = snapshot(lmStudioReasoning(), {
-      reasoningEngaged: true, promptReasoningBudget: { milestoneSelect: 60 },
+      reasoningEngaged: true, promptReasoningBudget: { storyboard: 60 },
     });
-    expect(buildRequestBody(snap, call({ requestType: 'milestoneSelect' }))).toMatchObject({ thinking_budget_tokens: 480 });
+    expect(buildRequestBody(snap, call({ requestType: 'storyboard' }))).toMatchObject({ thinking_budget_tokens: 480 });
     expect(buildRequestBody(snap, call({ requestType: 'director' }))).toMatchObject({ thinking_budget_tokens: 600 });
     expect(buildRequestBody(snap, call({ requestType: 'statUpdates' }))).toMatchObject({ thinking_budget_tokens: 0 });
   });
@@ -398,8 +398,8 @@ describe('reasoning split — budget where the record says, effort everywhere el
   });
 
   it('budgets every prompt from its stored value or shipped tier', () => {
-    const snap = snapshot(localEngine(), { promptReasoningBudget: { narration: 50, milestoneSelect: 60 } });
-    expect(buildRequestBody(snap, call({ requestType: 'milestoneSelect' }))).toMatchObject({ thinking_budget_tokens: 600 });
+    const snap = snapshot(localEngine(), { promptReasoningBudget: { narration: 50, storyboard: 60 } });
+    expect(buildRequestBody(snap, call({ requestType: 'storyboard' }))).toMatchObject({ thinking_budget_tokens: 600 });
     expect(buildRequestBody(snap, call({ requestType: 'director' }))).toMatchObject({ thinking_budget_tokens: 750 });
     expect(buildRequestBody(snap, call({ requestType: 'statUpdates' }))).toMatchObject({ thinking_budget_tokens: 0 });
   });
@@ -626,12 +626,12 @@ describe('reasoning budget base — the thinking rides on top of the answer', ()
   const levelOnly = (over: Partial<AiEndpointTarget> = {}) =>
     external({ reasoning: { ...accepts('none', 'low', 'high'), reasons: true, dialect: 'openai' }, ...over });
 
-  it('budgets Milestone Select from its routed endpoint and keeps its whole answer cap', () => {
+  it('budgets Storyboard from its routed endpoint and keeps its whole answer cap', () => {
     const snap = snapshot(lmStudioReasoning({ maxTokens: 512 }), {
-      resolveTarget: (kind) => (kind === 'milestoneSelect' ? routed(1024) : lmStudioReasoning({ maxTokens: 512 })),
-      promptReasoning: { milestoneSelect: 'low' },
+      resolveTarget: (kind) => (kind === 'storyboard' ? routed(1024) : lmStudioReasoning({ maxTokens: 512 })),
+      promptReasoning: { storyboard: 'low' },
     });
-    expect(buildRequestBody(snap, call({ requestType: 'milestoneSelect', maxTokensOverride: 300 })))
+    expect(buildRequestBody(snap, call({ requestType: 'storyboard', maxTokensOverride: 300 })))
       .toMatchObject({ thinking_budget_tokens: 768, max_tokens: 1068 });
   });
 
@@ -726,12 +726,12 @@ describe('reasoning budget base — the thinking rides on top of the answer', ()
 
   it('sends a no-budget target the Thought Ceiling whatever the prompt’s own percent', () => {
     const snap = (pct: number) => snapshot(levelOnly(), {
-      reasoningEngaged: true, reasoningEffort: 'high', promptReasoningBudget: { milestoneSelect: pct },
+      reasoningEngaged: true, reasoningEffort: 'high', promptReasoningBudget: { storyboard: pct },
     });
-    const milestone = call({ requestType: 'milestoneSelect', maxTokensOverride: 300 });
-    // Milestone Select ships at Low, not Global.
-    expect(buildRequestBody(snap(50), milestone).max_tokens).toBe(300 + 1024);
-    expect(buildRequestBody(snap(200), milestone).max_tokens).toBe(300 + 1024);
+    const capped = call({ requestType: 'storyboard', maxTokensOverride: 300 });
+    // Storyboard ships at Low, not Global.
+    expect(buildRequestBody(snap(50), capped).max_tokens).toBe(300 + 1024);
+    expect(buildRequestBody(snap(200), capped).max_tokens).toBe(300 + 1024);
   });
 
   it('sends no max_tokens where nothing caps the answer, room or not', () => {
@@ -768,9 +768,9 @@ describe('reasoning budget base — the thinking rides on top of the answer', ()
     });
     const body = buildRequestBody(
       snapshot(gemini, { reasoningEngaged: true, reasoningEffort: 'high' }),
-      call({ requestType: 'milestoneSelect', maxTokensOverride: 300 }),
+      call({ requestType: 'storyboard', maxTokensOverride: 300 }),
     );
-    // Milestone Select ships at Low, not Global.
+    // Storyboard ships at Low, not Global.
     expect(body).toMatchObject({ google: { thinking_config: { thinking_budget: 1024 } }, max_tokens: 300 + 1024 });
   });
 

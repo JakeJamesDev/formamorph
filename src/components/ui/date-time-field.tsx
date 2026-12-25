@@ -66,7 +66,7 @@ function parseTime(time: string): { hour: number; minute: number } {
 }
 
 /** Whether the format locale writes hours on a 12-hour clock, and so needs a meridiem beside them. */
-function usesTwelveHourClock(): boolean {
+export function usesTwelveHourClock(): boolean {
   return dateFormat({ hour: 'numeric' }).resolvedOptions().hour12 ?? false;
 }
 
@@ -90,8 +90,8 @@ function TimeColumn({ children }: { children: ReactNode }) {
     <div
       data-time-column=""
       // w-12 + gap-1: 40px-wide cells with a touch more air between rows, so the 32px-tall numbers read as
-      // squares rather than slabs.
-      className="flex h-56 w-12 flex-col gap-1 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      // squares rather than slabs. relative: the column is the offset parent `centerInColumn` measures against.
+      className="relative flex h-56 w-12 flex-col gap-1 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {children}
     </div>
@@ -133,7 +133,7 @@ function TimeCell({ selected, label, onClick, disabled = false }: { selected: bo
  * Every click writes through and the popover stays open, so an hour, a minute and a half of the day are
  * three separate corrections rather than one transaction to confirm.
  */
-function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
+export function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
   time: string; hour12: boolean; onCommit: (next: string) => void; hourDisabled?: (hour: number) => boolean;
 }) {
   const { t } = useTranslation('shared');
@@ -145,6 +145,8 @@ function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
   const pickHour = (shown: number) => onCommit(`${pad(hourOf(shown))}:${pad(minute)}`);
   const pickMinute = (next: number) => onCommit(`${pad(hour)}:${pad(next)}`);
   const pickMeridiem = (pm: boolean) => onCommit(`${pad((hour % 12) + (pm ? 12 : 0))}:${pad(minute)}`);
+  // A half of the day with no hour the column takes is offered but not taken, like its hours.
+  const halfDisabled = (pm: boolean) => !!hourDisabled && HOURS_24.slice(pm ? 12 : 0, pm ? 24 : 12).every(hourDisabled);
 
   return (
     <div className="flex gap-1">
@@ -179,8 +181,8 @@ function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
           value={isPM ? 'pm' : 'am'}
           onValueChange={(next) => next && pickMeridiem(next === 'pm')}
         >
-          <ToggleGroupItem value="am" className="h-8 w-12">{t(($) => $.shared.dateTime.am)}</ToggleGroupItem>
-          <ToggleGroupItem value="pm" className="h-8 w-12">{t(($) => $.shared.dateTime.pm)}</ToggleGroupItem>
+          <ToggleGroupItem value="am" className="h-8 w-12" disabled={halfDisabled(false)}>{t(($) => $.shared.dateTime.am)}</ToggleGroupItem>
+          <ToggleGroupItem value="pm" className="h-8 w-12" disabled={halfDisabled(true)}>{t(($) => $.shared.dateTime.pm)}</ToggleGroupItem>
         </ToggleGroup>
       )}
     </div>

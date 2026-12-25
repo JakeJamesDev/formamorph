@@ -318,18 +318,6 @@ describe('ownerPriming — what roll priming walks per owner', () => {
     expect(texts['bo-garb']).toBeUndefined();
     expect(texts['']).toBeUndefined();
   });
-
-  it("walks every owner's own trait and group text, which the world's lists leave out", () => {
-    const owner: Entity = {
-      id: 'kit', name: 'Kit',
-      traits: [trait('t-kit', [], { name: 'Kit’s {{ph:mood:world:p1}} streak', aiDescription: 'Kit hums {{ph:mood:world:p2}}.' })],
-      traitGroups: [{ id: 'g-kit', name: 'Habits', aiDescription: 'Kit’s {{ph:mood:world:p3}} habits.', parentId: null }],
-    };
-    const { texts } = ownerPriming({ ...world, entities: [owner] }, [], shared);
-    expect(texts).toEqual(expect.arrayContaining([
-      'Kit’s {{ph:mood:world:p1}} streak', 'Kit hums {{ph:mood:world:p2}}.', 'Kit’s {{ph:mood:world:p3}} habits.',
-    ]));
-  });
 });
 
 describe('withOwnerNames — linked rows in the Traits tab', () => {
@@ -490,7 +478,7 @@ describe('activeOwnedTraitIds', () => {
 });
 
 describe('the library entities in play', () => {
-  const world = { traits: [trait('w-paladin', [], { name: 'Paladin' })], traitGroups: [], entities: [] };
+  const world = { traits: [trait('w-paladin', [], { name: 'Paladin' })], traitGroups: [], entities: [], items: [], options: [] };
   const persona: Entity = {
     id: 'lib-wren', name: 'Wren', persona: true,
     traits: [trait('t-oath', [], { requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }] })],

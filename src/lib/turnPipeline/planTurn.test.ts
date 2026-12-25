@@ -31,6 +31,7 @@ describe('planTurn', () => {
       'narration',
       'narratedMove',
       'choices',
+      'statPick',
       'statUpdates',
       'summary',
       'timePassed',
@@ -78,7 +79,7 @@ describe('planTurn', () => {
       expect(serial).not.toContain('diary');
       expect(serial).not.toContain('discoverEntity');
       // The player-facing passes still run either way.
-      expect(serial).toEqual(['locationAuto', 'entityLocationAuto', 'director', 'character', 'storyboard', 'narration', 'narratedMove', 'choices', 'statUpdates', 'timePassed']);
+      expect(serial).toEqual(['locationAuto', 'entityLocationAuto', 'director', 'character', 'storyboard', 'narration', 'narratedMove', 'choices', 'statPick', 'statUpdates', 'timePassed']);
     });
   });
 

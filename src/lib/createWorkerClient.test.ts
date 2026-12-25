@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createWorkerClient, WorkerTimeoutError } from './createWorkerClient';
+import { createWorkerClient, WorkerFailedError, WorkerMessageError, WorkerTimeoutError } from './createWorkerClient';
 
 // Minimal Worker stub: captures the posted payload and lets a test emit a matching reply.
 class FakeWorker {
@@ -113,6 +113,29 @@ describe('createWorkerClient', () => {
     await expect(b).rejects.toThrow('Worker failed to load');
   });
 
+  it('marks a worker error as the worker failing, and a reply error as not', async () => {
+    let worker: FakeWorker | null = null;
+    const client = createWorkerClient(() => (worker = new FakeWorker()) as unknown as Worker);
+    const replied = client.run({ foo: 1 });
+    worker!.emit({ type: 'error', id: worker!.lastMessage!.id, error: { message: 'bad input' } });
+    await expect(replied).rejects.not.toBeInstanceOf(WorkerFailedError);
+    const crashed = client.run({ foo: 2 });
+    worker!.emitEvent('error', { message: 'crashed' });
+    await expect(crashed).rejects.toBeInstanceOf(WorkerFailedError);
+  });
+
+  it('rejects as the worker failing when the worker cannot be built', async () => {
+    const client = createWorkerClient(() => { throw new Error('no workers here'); });
+    await expect(client.run({ foo: 1 })).rejects.toEqual(new WorkerFailedError('no workers here'));
+  });
+
+  it('sends a message that awaits no reply', () => {
+    let worker: FakeWorker | null = null;
+    const client = createWorkerClient(() => (worker = new FakeWorker()) as unknown as Worker);
+    client.send({ kind: 'answer', call: 1 });
+    expect(worker!.lastMessage).toEqual({ kind: 'answer', call: 1 });
+  });
+
   it('keeps the worker after a messageerror, which leaves it healthy', async () => {
     const built: FakeWorker[] = [];
     const client = createWorkerClient(() => {
@@ -124,10 +147,28 @@ describe('createWorkerClient', () => {
     const pending = client.run({ foo: 1 });
     built[0].emitEvent('messageerror');
     await expect(pending).rejects.toThrow('could not be deserialized');
+    await expect(pending).rejects.toBeInstanceOf(WorkerMessageError);
     expect(built[0].terminated).toBe(false);
 
     client.run({ foo: 2 });
     expect(built).toHaveLength(1); // same instance reused
+  });
+
+  it('stops the worker after a messageerror when the client asks to, and builds a fresh one next call', async () => {
+    const built: FakeWorker[] = [];
+    const client = createWorkerClient(() => {
+      const w = new FakeWorker();
+      built.push(w);
+      return w as unknown as Worker;
+    }, { dropOnMessageError: true });
+
+    const pending = client.run({ foo: 1 });
+    built[0].emitEvent('messageerror');
+    await expect(pending).rejects.toBeInstanceOf(WorkerMessageError);
+    expect(built[0].terminated).toBe(true);
+
+    void client.run({ foo: 2 });
+    expect(built).toHaveLength(2);
   });
 });
 

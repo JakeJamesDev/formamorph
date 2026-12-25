@@ -2,11 +2,12 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import type { ChatMessage, Entity, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** When a Trait Switches on a mounted game: the player's toggle fires it both ways; setup and a load do not. */
 
@@ -33,7 +34,7 @@ let showOptions = () => {};
 let history: ChatMessage[] = [];
 let notes: MemoryNote[] = [];
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   stats = play.globalStats;
   traitsOn = play.globalTraits.filter((t) => !play.disabledTraitIds.includes(t.id)).map((t) => t.id).sort();
   showTraits = () => play.setActiveTab('traits');

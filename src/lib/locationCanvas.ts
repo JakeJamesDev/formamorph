@@ -620,7 +620,7 @@ export function multiDropIntents(
 }
 
 /** How far the pointer may travel and still have stayed put: a mouse is held on a surface, a finger is not. */
-const CLICK_SLOP = 4;
+export const CLICK_SLOP = 4;
 export const TOUCH_SLOP = 12;
 /** How long a finger rests on a location before the press is a hold rather than a tap on its way to being. */
 export const LONG_PRESS_MS = 500;

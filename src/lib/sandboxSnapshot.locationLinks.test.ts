@@ -115,15 +115,23 @@ describe('location parent, children and exits', () => {
   });
 });
 
-describe('location links stay on the host until read', () => {
+describe('location links ship only with the locations a run reaches (Q8)', () => {
   const linksSpy = () => vi.fn((): SandboxLocationLinks => ({ parent: 'Town', children: [], exits: [{ name: 'Town', hint: '', distance: 'nearby', oneWay: false }] }));
 
-  it('builds none for a run that reads no link', async () => {
+  it('builds none for a run that never reaches a location', async () => {
+    const links = linksSpy();
+    const places = { locations: [{ id: 'mill', name: 'Old Mill', links }], location: { id: 'mill', name: 'Old Mill' } };
+    const res = await executeStatCode('return 1;', [], null, { places, args: {} });
+    expect(res.reply).toBe('1');
+    expect(links).not.toHaveBeenCalled();
+  });
+
+  it('builds a location’s links once when the run ships, read or not', async () => {
     const links = linksSpy();
     const places = { locations: [{ id: 'mill', name: 'Old Mill', links }], location: { id: 'mill', name: 'Old Mill' } };
     const res = await executeStatCode('return location.name;', [], null, { places, args: {} });
     expect(res.reply).toBe('Old Mill');
-    expect(links).not.toHaveBeenCalled();
+    expect(links).toHaveBeenCalledTimes(1);
   });
 
   it('builds a location’s links once for its entry and for location', async () => {

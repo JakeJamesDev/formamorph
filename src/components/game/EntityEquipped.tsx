@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { ItemRowArt } from '@/components/ItemIconArt';
 import { Meta } from '@/components/ui/typography';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { instanceWorthFacts } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
@@ -11,12 +11,13 @@ import { instanceDescription, instanceFacts, instanceName, occupiedSlots, slotRu
 import { visibleWorn } from '@/lib/inventory';
 import { playsAs } from '@/lib/owners';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
-import { useViewedGateInput } from '@/lib/useViewedGateInput';
+import { useViewedGates } from '@/lib/useViewedGates';
 import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
 import type { Entity, ItemInstance } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
 import { PanelSubheader } from './PanelOwnerCard';
 import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEditing';
+import { useViewed } from '@/contexts/usePlayView';
 
 /**
  * An entity's visible equipped items, each under its slot (Q31, Q116), each opening its popup. Carried and
@@ -25,10 +26,12 @@ import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEdit
  */
 export function EntityEquipped({ entity, settle }: { entity: Entity; settle?: ItemEditSettle }) {
   const { t } = useTranslation('play');
-  const { viewItemInstances, personaRef, runtimeItems } = useGameplay();
+  const viewItemInstances = useViewed('itemInstances');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const runtimeItems = usePlaythroughSlice('runtimeItems');
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
-  const gateInput = useViewedGateInput();
+  const { gateInput } = useViewedGates();
   const overrides = useViewedMediaOverrides();
   const editingOf = useRuntimeItemEditing(settle);
   const [viewingId, setViewingId] = useState<string | null>(null);

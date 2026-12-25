@@ -26,9 +26,9 @@ export const breakdownGroups: readonly { id: string; readonly label: string; typ
   {
     id: 'tracking',
     get label() { return i18n.t(($) => $.game.breakdownRollup.groups.tracking); },
-    types: ['statUpdates', 'locationChange', 'moveCheck', 'narratedMove', 'entityLocation', 'discoverEntity', 'timePassed', 'openingTime', 'weather', 'sceneTags'],
+    types: ['statPick', 'statUpdates', 'locationChange', 'moveCheck', 'narratedMove', 'entityLocation', 'discoverEntity', 'timePassed', 'openingTime', 'weather', 'sceneTags', 'skillUses'],
   },
-  { id: 'inventory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.inventory); }, types: ['inventory'] },
+  { id: 'inventory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.inventory); }, types: ['itemPick', 'inventory'] },
   { id: 'memory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.memory); }, types: ['summary', 'milestoneSelect', 'diary'] },
   { id: 'help', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.help); }, types: ['help', 'descriptionSummary', 'descriptionBridge', 'imageTags'] },
 ];

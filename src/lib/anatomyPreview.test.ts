@@ -95,6 +95,8 @@ const contextTextOf = (blocks: AnatomyBlock[], label: string) =>
 
 const MODES: ThinkingMode[] = ['off', 'precall', 'inline', 'staged'];
 
+const DRAWN_TABS = allGroupedTabs();
+
 describe('current built-in Headers through production request builders', () => {
   it.each(['markdown', 'labels', 'xml'] as const)('%s: tiles every request and renders current user Headers', sectionStyle => {
     const values = buildStyledValues(PROMPT_TEXT_DEFAULTS, sectionStyle);
@@ -112,7 +114,7 @@ describe('current built-in Headers through production request builders', () => {
       turn,
     };
     for (const thinkingMode of MODES) {
-      for (const tab of allGroupedTabs()) {
+      for (const tab of DRAWN_TABS) {
         const requests = hub(tab, {}, prompts, { sectionStyle, thinkingMode });
         expect(requests.length, tab).toBeGreaterThan(0);
         for (const request of requests) {
@@ -392,10 +394,10 @@ describe('anatomyToggleAvailability', () => {
 /** Which template each prompt's hub renders as its system prompt, so an edit to it can be traced through. */
 const SYSTEM_TEMPLATE: Record<string, string> = {
   narration: 'system', thinking: 'thinking', director: 'director', character: 'character',
-  storyboard: 'storyboard', choices: 'choices', statupdates: 'statUpdates',
+  storyboard: 'storyboard', choices: 'choices', statpick: 'statPick', statupdates: 'statUpdates', itempick: 'itemPick',
   location: 'locationChange', movecheck: 'moveCheck', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
   timepassed: 'timePassed', timeopening: 'openingTime', weather: 'weather', scenetags: 'sceneTags',
-  discover: 'discoverEntity', milestone: 'milestoneSelect', inventory: 'inventory',
+  discover: 'discoverEntity', inventory: 'inventory', skilluses: 'skillUses',
 };
 
 /** The same prompts with one template swapped for a marker that still carries a chip, so both the authored
@@ -410,7 +412,7 @@ const withMarker = (tab: string, marker: string): AnatomyPreviewPrompts => {
 };
 
 describe('every prompt in the rail has a hub', () => {
-  const TABS = allGroupedTabs();
+  const TABS = DRAWN_TABS;
 
   it.each(TABS)('draws the request %s is part of', (tab) => {
     const requests = hub(tab);
@@ -515,20 +517,6 @@ describe('the fan-out hubs', () => {
     const user = requests[0].blocks[requests[0].blocks.length - 1];
     expect(user.content).toContain('Wren');
     expect(user.runs.some((r) => r.chip === '<FIRST PASSAGE>')).toBe(true);
-  });
-});
-
-describe('the milestone selector hub', () => {
-  it('draws a request over a kept list and a fresh list, with the reply format appended and no caption', () => {
-    const requests = hub('milestone');
-    expect(requests.map((r) => r.type)).toEqual(['milestoneSelect']);
-    // When it is sent is the description's line; a caption here would say it twice.
-    expect(requests[0].caption).toBeUndefined();
-    const user = requests[0].blocks[requests[0].blocks.length - 1];
-    expect(user.content).toMatch(/^Moments already in memory, oldest first:\n1\. .+\n\nNew moments to judge:\n2\. .+\n3\. .+\n\nReply with three lines:/);
-    expect(user.runs.map((r) => r.chip ?? r.contextLabel)).toEqual(
-      expect.arrayContaining(['<REMEMBERED MOMENTS>', '<NEW MOMENTS>', 'reply-format']),
-    );
   });
 });
 

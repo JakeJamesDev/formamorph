@@ -27,6 +27,32 @@ describe('the world detector', () => {
     expect(detectWorldFormat(null)).toBe(1);
   });
 
+  describe('on scripts that read Skills', () => {
+    const formatOf = (code: string) => detectWorldFormat({ worldOverview: { name: 'W' }, scripts: [{ id: 's', timing: 'after', code }] });
+
+    it.each([
+      'const skills = 3; stats.Health.value = skills;',
+      'let skills = {}; skills.Fire = 1; stats.Health.value = skills.Fire;',
+      'function best(skills) { return skills.length; }',
+      'const note = "Her skills. grew";',
+      '// Counts the skills.',
+      'const sheet = { skills: 2 }; stats.Health.value = 1;',
+      'let a,\n  skills; skills = [1]; stats.Health.value = skills.length;',
+      'const { skills } = persona.stats; stats.Health.value = skills.value;',
+    ])('leaves an author\u2019s own word alone: %s', (code) => { expect(formatOf(code)).toBeLessThan(16); });
+
+    it.each([
+      'for (const one of owner.skills) { if (one.usable) break; }',
+      'if (entities.Mira.skills.length) stats.Health.value = 1;',
+      'const mend = skills["Mend"];',
+      'const skills = owner.skills; if (skills.length) stats.Health.value = 1;',
+      'const { skills } = persona; stats.Health.value = skills.length;',
+      'for (const name of Object.keys(skills)) { stats.Health.value += 1; }',
+      'if (args.targets[0].skills.length) stats.Health.value = 1;',
+      'let a\nif (skills.Mend.id) a = 1',
+    ])('finds the read in: %s', (code) => { expect(formatOf(code)).toBe(16); });
+  });
+
   it('ignores the macro inside embedded image data', () => {
     expect(detectWorldFormat({ worldOverview: { name: 'W', thumbnail: 'data:text/plain,{{user}}' } })).toBe(1);
   });

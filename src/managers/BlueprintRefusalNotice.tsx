@@ -5,7 +5,7 @@ import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import { joinedList as joined } from '@/components/editor/joinedList';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { i18n } from '@/i18n/instance';
-import type { BlueprintRefusal, BlueprintUse } from '@/lib/placeholderBlueprints';
+import type { BlueprintRefusal, BlueprintUse } from '@/lib/blueprintMove';
 import type { Placeholder } from '@/types';
 
 const KIND_LABEL: Record<BlueprintUse['kind'], () => string> = {
@@ -13,11 +13,15 @@ const KIND_LABEL: Record<BlueprintUse['kind'], () => string> = {
   blueprint: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.blueprint),
   copy: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.copy),
   entity: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.entity),
+  item: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.item),
   location: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.location),
+  connection: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.connection),
   stat: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.stat),
+  'stat-group': () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.statGroup),
   'stat-update': () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.statUpdate),
   entry: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.entry),
   overview: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.overview),
+  option: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.option),
   placeholder: () => i18n.t(($) => $.editor.blueprintRefusalNotice.kinds.placeholder),
 };
 

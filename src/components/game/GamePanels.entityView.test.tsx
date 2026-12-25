@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LeftPanel } from './GamePanels';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, statFixture, worldFixture, type Gameplay } from '@/test/gamePanels';
 import { resetVrmViewerStub, vrmViewerRenders } from '@/test/stubs/vrmViewer';
 import type { CharacterData, Entity, EntityStatValues, SceneEntity, WorldVrmStore } from '@/types';
@@ -51,7 +51,7 @@ const show = ({ cast: authored, scene, overview = {}, seed }: {
   const onEntityClick = vi.fn();
   const cast = hereAll(authored);
   const view = renderInGame(
-    <LeftPanel entities={cast} onEntityClick={onEntityClick} narrationPrompt={defaultSystemPrompt} />,
+    <LeftPanel onEntityClick={onEntityClick} />,
     {
       world: { entities: cast, locations: [YARD], worldOverview: { ...worldFixture().worldOverview, vrmStore: store, ...overview } } as never,
       seed: (g) => {

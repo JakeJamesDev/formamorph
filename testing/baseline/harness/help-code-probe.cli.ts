@@ -30,6 +30,7 @@
 // Usage: npx vite-node testing/baseline/harness/help-code-probe.cli.ts --
 //          [--endpoint URL] [--model default] [--token T] [--runs 8] [--parallel 4] [--only id,id] [--arms a,b] [--alt FILE,FILE] [--docs-alt PAGE=FILE] [--tools] [--show]
 import { execSync } from 'node:child_process';
+import { routerLoad } from './localEndpoint.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sidebar from '../../../docs/_Sidebar.md?raw';
@@ -196,7 +197,7 @@ function lmsLoad(): { parallel: number; contextLength: number } | null {
   }
 }
 
-/** The most requests that fit the loaded context at once: LM Studio shares it across its slots, so two in flight each get half. */
+/** The most requests that fit the loaded context at once: the server shares it across its slots, so two in flight each get half. */
 const safeParallel = (load: { parallel: number; contextLength: number }, largestPrompt: number, maxTokens: number) =>
   Math.max(1, Math.min(load.parallel, Math.floor(load.contextLength / (largestPrompt + maxTokens))));
 
@@ -253,11 +254,11 @@ console.log(`help-code-probe · ${endpoint} · model ${model} (root ${modelRoot}
 const started = Date.now();
 // The first question runs alone: it is the smoke line, and its largest request sizes the slots the rest may use.
 const first = await jobs[0]();
-const load = lmsLoad();
+const load = (await routerLoad(endpoint, model)) ?? lmsLoad();
 let limit = parallel;
 if (load && first.sample) {
   limit = Math.min(parallel, safeParallel(load, first.sample.largestPrompt, DEFAULT_HELP_OPTIONS.answer.maxTokens));
-  console.log(`lms ps: parallel ${load.parallel}, context ${load.contextLength} · largest request ${first.sample.largestPrompt} + ${DEFAULT_HELP_OPTIONS.answer.maxTokens} tokens · running ${limit} at a time${limit < parallel ? ` (asked ${parallel})` : ''}`);
+  console.log(`Slots: parallel ${load.parallel}, context ${load.contextLength} · largest request ${first.sample.largestPrompt} + ${DEFAULT_HELP_OPTIONS.answer.maxTokens} tokens · running ${limit} at a time${limit < parallel ? ` (asked ${parallel})` : ''}`);
 }
 const rows = [first, ...(await pool(jobs.slice(1), limit))];
 console.log(`${rows.length} questions in ${((Date.now() - started) / 1000).toFixed(0)}s, ${rows.filter((r) => r.error).length} failed`);

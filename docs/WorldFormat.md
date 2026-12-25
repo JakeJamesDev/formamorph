@@ -106,6 +106,8 @@ The import adds a new world. It never replaces the world you exported. Import sk
 | `placements` | | [Placement](#starting-items)[] | The Starting Items. Absent = none |
 | `effects` | | [Effect](#effects)[] | The world's Effects. Absent = none |
 | `effectGroups` | | [Group](#effect-groups)[] | Editor-only groups for Effects. Absent = none |
+| `skills` | | [Skill](#skills)[] | The world's Skills. Absent = none |
+| `skillGroups` | | [Group](#skill-groups)[] | Editor-only groups for Skills. Absent = none |
 
 A stored world also has an `id`. Export leaves it out, and import gives the world a new one.
 
@@ -230,13 +232,13 @@ Each stat is a number the game tracks. A stat in the top-level `stats` is global
 ### Scripts
 <!-- keywords: scripts, beforeCode, code field, before the ai, after the ai, during ai output, at game start, when a trait switches, run order, timing -->
 
-A script is one box of code with a timing. A stat, a trait, an item and the world each hold a `scripts` list.
+A script is one box of code with a timing. A stat, a trait, an item, an Effect, a Skill and the world can each hold a `scripts` list.
 
 | Field | Req. | Type | Meaning |
 |---|---|---|---|
 | `id` | ✓ | String | Unique id |
 | `name` | | String | The script's name. Absent = the owner and timing name it |
-| `timing` | ✓ | `"before"` \| `"after"` \| `"output"` \| `"start"` \| `"switch"` | When it runs. `"before"` runs before the AI's turn, and its changes reach that turn's prompt. `"after"` runs after the AI's changes and regen. `"output"` runs on each completed narration sentence. `"start"` runs once on a new game's opening turn. `"switch"` runs when a trait turns on or off. An item takes [its own timings](#items) |
+| `timing` | ✓ | `"before"` \| `"after"` \| `"output"` \| `"start"` \| `"switch"` | When it runs. `"before"` runs before the AI's turn, and its changes reach that turn's prompt. `"after"` runs after the AI's changes and regen. `"output"` runs on each completed narration sentence. `"start"` runs once on a new game's opening turn. `"switch"` runs when a trait turns on or off. An item takes [its own timings](#items), and a Skill takes `"used"` |
 | `code` | ✓ | String | The JavaScript |
 | `order` | | Number | Run position within the timing. Scripts with an `order` run first, lowest first. The rest run after them, world scripts first, then each stat's in stat order |
 
@@ -464,6 +466,7 @@ A connection needs at least one leg. Both legs = two-way. A leg has one optional
 | `openings` | | [Opening](#openings)[] | The entity's own openings |
 | `openingWeights` | | Object | Draw weight per opening `id`, as in `worldOverview` |
 | `placeholders` | | [Placeholder](#placeholders)[] | Placeholders the entity owns, and its [copies](#copies) |
+| `skills` | | String[] | The `id`s of the world's [Skills](#skills) the entity has, in order. The app keeps an `id` the world doesn't have, and it does nothing. Absent = none |
 | `traits` | | [Trait](#traits)[] | Traits the entity owns. They describe it to the AI. They are the player's when the player plays it |
 | `traitGroups` | | [TraitGroup](#trait-groups)[] | Groups for the entity's own traits |
 | `traitLinks` | | [TraitLink](#trait-links)[] | Links to Blueprints traits and groups |
@@ -828,6 +831,49 @@ Editor-only groups for Effects.
 | `name` | ✓ | String | The group name |
 | `parentId` | ✓ | String \| `null` | The parent group's `id`. `null` = the top level |
 | `order` | | Number | The order among the Effects and groups with the same parent |
+
+## Skills
+<!-- keywords: skill object, skill cost key, skill cooldown, result rows, removeEffects, skillGroups, skill groupId, successChance -->
+
+A Skill is a named action an entity can take. See [World Editor: Skills](World-Editor-Skills) for how each field behaves. The user is whoever uses the Skill.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique id |
+| `name` | ✓ | String | The name |
+| `description` | ✓ | String | What the player reads |
+| `aiDescription` | | String | What the AI reads |
+| `cost` | | `{ "statId", "amount" }` | What a use takes from the user's stat. `amount` is above 0. Absent = free |
+| `cooldown` | | Number | Story hours before the same user can use it again. Absent = none |
+| `requires` | | [Requirement row](#trait-requirements)[] | Any one row that holds lets the user use it. A condition with no `owner` reads the user. Absent = always |
+| `target` | ✓ | `"self"` \| `"one"` \| `"allies"` \| `"enemies"` \| `"everyone"` | **The User**, **One Entity**, **All Allies**, **All Enemies** or **All Entities Here** |
+| `where` | | `"combat"` \| `"outOfCombat"` | When it can be used. Absent = both |
+| `successChance` | | Number | The chance to hit, in percent, from 0. Absent = always hits |
+| `rows` | ✓ | Object[] | What a hit does, as [Skill rows](#skill-rows) in the author's order |
+| `scripts` | | [Script](#scripts)[] | Code that runs after each use, on a hit and on a miss. The timing is `"used"`. Absent = none |
+| `groupId` | | String \| `null` | Editor-only. The [Skill group's](#skill-groups) `id`. Absent or `null` = the top level |
+| `order` | | Number | Editor-only. The order among the Skills and groups in the same place |
+
+### Skill Rows
+
+The app drops a row of any other kind, a `"stat"` row with a `"time"` or `"permanent"` `duration`, and a row that lacks one of its kind's fields. For a timed change, a trait or a Body, use an `"effect"` row.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique id |
+| `kind` | ✓ | `"stat"` \| `"effect"` \| `"removeEffects"` | What the row does |
+| `on` | | `"user"` | The row acts on the user. Absent = the target |
+| `statId` | | String | `"stat"` only: the stat with this `id` |
+| `facet` | | `"value"` \| `"max"` | `"stat"` only: the part of the stat it changes |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `effectId` | | String | `"effect"` only: the [Effect](#effects) it applies |
+| `power` | | Number | `"effect"` only: multiplies the Effect's stat amounts. Absent = 1 |
+| `duration` | | Object | `"effect"` only: `{ "kind": "time", "hours": N }`, `{ "kind": "instant" }` or `{ "kind": "permanent" }`. Absent = the Effect's own duration |
+| `pick` | | Object | `"removeEffects"` only: `{ "kind": "effect", "effectId": "…" }` ends one Effect, and `{ "kind": "tag", "tag": "…" }` ends every Effect with the tag |
+
+### Skill Groups
+
+Editor-only groups for Skills. The fields match [Effect groups](#effect-groups).
 
 ## Currencies
 

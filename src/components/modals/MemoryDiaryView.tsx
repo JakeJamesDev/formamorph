@@ -9,6 +9,7 @@ import type { DiaryEntry } from '@/lib/diaryView';
 import { diaryHoldsMemory } from '@/lib/turnDigest';
 import { cn } from '@/lib/utils';
 import { i18n } from '@/i18n/instance';
+import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
 import { RegeneratePreview } from './RegeneratePreview';
 
 /** What a diary entry's controls do. The window owns the state; this view only shows it. */
@@ -36,9 +37,7 @@ export interface DiaryEntryActions {
 const shown = (text: string) => (text.trim() && diaryHoldsMemory(text.trim()) ? text : i18n.t(($) => $.game.memoryDiary.nothingNotable));
 
 /** One character's diary in Memories: each entry under its turn's memory, oldest first. */
-export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHidden, actions }: {
-  /** The diary's name as its row shows it. */
-  name: string;
+export function MemoryDiaryView({ entries, memoryByTurn, emptyText, showHidden, actions }: {
   /** The entries to list, already filtered. */
   entries: readonly DiaryEntry[];
   /** Each turn's memory as the ledger reads it; a turn without one shows no context line. */
@@ -87,7 +86,7 @@ export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHi
                         </div>
                       )}
                     </div>
-                    {entry.aiEntry && <EntryControls name={name} entry={entry} actions={actions} />}
+                    {entry.aiEntry && <EntryControls entry={entry} actions={actions} />}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <span className="text-[9px] text-muted-foreground">{t(($) => $.game.memoryDiary.turnNumber, { number: entry.turnNumber })}</span>
@@ -114,8 +113,9 @@ export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHi
 export const Slot = () => <span className="h-6 w-6" aria-hidden />;
 
 /** The AI entry's controls, each in a fixed slot. Script lines have none. */
-function EntryControls({ name, entry, actions }: { name: string; entry: DiaryEntry; actions: DiaryEntryActions }) {
+function EntryControls({ entry, actions }: { entry: DiaryEntry; actions: DiaryEntryActions }) {
   const { t } = useTranslation('game');
+  const endpointTip = useEndpointTip();
   const regenerating = actions.regeneratingKey === entry.key;
   if (entry.deleted) {
     return (
@@ -144,18 +144,19 @@ function EntryControls({ name, entry, actions }: { name: string; entry: DiaryEnt
         </Button>
       </Tip>
       {actions.onRegenerate && (regenerating ? (
-        <Tip tip={t(($) => $.game.memoryDiary.cancelRewrite)}>
+        <Tip tip={t(($) => $.game.memoryDiary.stopRegenerating)}>
           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={actions.onCancelRegenerate}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </Tip>
       ) : <Slot />)}
       {actions.onRegenerate && (
-        <Tip tip={t(($) => $.game.memoryDiary.rewriteEntry, { name })}>
+        <Tip tip={withEndpointLine(t(($) => $.game.memoryDiary.regenerateEntry), endpointTip('diary'))}>
           <Button
             variant="ghost"
             size="icon"
             className="h-6 w-6"
+            aria-label={t(($) => $.game.memoryDiary.regenerateEntry)}
             disabled={actions.regenerateBlocked}
             onClick={() => actions.onRegenerate?.(entry)}
           >

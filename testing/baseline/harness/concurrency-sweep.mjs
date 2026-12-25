@@ -1,3 +1,4 @@
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 // Concurrency sweep — finds a model's useful-concurrency knee on a given endpoint. For each concurrency
 // level c, it fires c identical-length requests AT ONCE, waits for all, and measures aggregate throughput
 // (summed completion tokens ÷ wall-clock). Throughput rises with c, then plateaus once the GPU is
@@ -12,7 +13,7 @@
 
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "http://127.0.0.1:1234/v1/chat/completions");
+const endpoint = argVal("--endpoint", LOCAL_CHAT_ENDPOINT);
 const model = argVal("--model", "silver-siren-12b");
 const levels = argVal("--levels", "1,2,4,8,12,16").split(",").map((n) => parseInt(n.trim())).filter((n) => n > 0);
 const rounds = Number(argVal("--rounds", "3"));

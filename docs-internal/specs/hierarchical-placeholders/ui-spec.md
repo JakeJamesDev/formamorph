@@ -1,6 +1,6 @@
 # Hierarchical Placeholders — UI/UX Spec
 
-Status: ready-for-agent
+Status: done
 
 Backend spec: `spec.md` (tickets 01–03, resolved). This spec covers the authoring and display
 surfaces deferred from it.

@@ -21,6 +21,10 @@
   },
   "turn": "Ход {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} действие",
+    "count_few": "{{count, number}} действия",
+    "count_many": "{{count, number}} действий",
+    "count_other": "{{count, number}} действия",
     "title": "С прошлого хода",
     "onlyYou": "Только для вас",
     "forTheAi_one": "{{count, number}} для ИИ",
@@ -87,6 +91,11 @@
     "editAvatar": "Изменить аватар",
     "noDescription": "Описания нет."
   },
+  "itemEdit": {
+    "slotLocked": "Нельзя изменить, пока предмет экипирован",
+    "slotLockedBy": "Нельзя изменить, пока предмет экипирован. Носят: {{names}}",
+    "you": "вы"
+  },
   "equipped": {
     "title": "Экипировка",
     "nothing": "Ничего не экипировано.",
@@ -94,6 +103,8 @@
   },
   "entityList": {
     "following": "Следуют за вами",
+    "hide": "Скрыть: {{name}}",
+    "show": "Показать: {{name}}",
     "remove": "Убрать: {{name}}"
   },
   "item": {
@@ -106,7 +117,8 @@
     "currentLocation": "Текущая локация: {{name}}",
     "unknown": "Неизвестно",
     "description": "Описание:",
-    "connected": "Связанные локации:"
+    "connected": "Связанные локации:",
+    "recenter": "Центрировать карту"
   },
   "locationMap": {
     "unknown_one": "{{count, number}} неизвестная",
@@ -163,9 +175,7 @@
     },
     "noMatch": "Подходящих воспоминаний нет.",
     "recentLabel": "Недавние воспоминания",
-    "recent": "Недавние",
-    "forget": "Забыть это воспоминание",
-    "pin": "Закрепить это воспоминание"
+    "recent": "Недавние"
   },
   "mentions": {
     "wrongCharacter": "Не тот персонаж?",
@@ -174,6 +184,25 @@
     "current": "Текущий",
     "notListed": "Нет в списке",
     "notCharacter": "Не персонаж"
+  },
+  "clockWait": {
+    "trigger": "Изменить время истории, {{time}}",
+    "add": "+{{span}}",
+    "subtract": "−{{span}}",
+    "addLabel": "Добавить {{span}}",
+    "until": "До",
+    "untilLabel": "До периода «{{daypart}}»",
+    "reset": "Сбросить",
+    "cancel": "Отмена",
+    "confirm": "Ждать",
+    "waitTab": "Ждать",
+    "setTab": "Задать время",
+    "setConfirm": "Задать время",
+    "day": "День {{day}}",
+    "previousDay": "Предыдущий день",
+    "nextDay": "Следующий день",
+    "preview": "{{time}} · {{daypart}} · {{change}}",
+    "noChange": "Без изменений"
   },
   "personaRow": {
     "none": "Нет",
@@ -293,6 +322,8 @@
     "pickUpItem": "Подобрать: {{name}}",
     "drop": "Выбросить",
     "pickUp": "Подобрать",
+    "deleteItem": "Удалить: {{name}}",
+    "delete": "Удалить",
     "giveItem": "Отдать: {{name}}",
     "noEntities": "В сцене нет сущностей.",
     "giveTo": "Кому отдать",
@@ -399,6 +430,7 @@
       "movedTo": "Переход в локацию: {{location}}",
       "startingIn": "Начало в локации: {{location}}",
       "stoppedAi": "Вы остановили ИИ.",
+      "notLandedAgain": "«{{action}}» убрано из списка «С прошлого хода»: после «Перегенерировать параметры» это не могло произойти снова.",
       "sceneTagsFailed": "Не удалось создать теги сцены",
       "sceneImageFailed": "Не удалось создать изображение сцены",
       "unequippedNoFit_one": "Снят {{count, number}} предмет, который больше не подходит",
@@ -443,6 +475,7 @@
       "exitToMainMenu": "Выйти в главное меню",
       "musicOff": "Выключить музыку",
       "musicOn": "Включить музыку",
+      "musicVolume": "Громкость музыки",
       "showUi": "Показать интерфейс",
       "hideUi": "Скрыть интерфейс",
       "railStory": "История",

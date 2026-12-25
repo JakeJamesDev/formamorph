@@ -50,7 +50,7 @@ export function useLocalTreeCollapse(): TreeCollapse {
 /** What a list with a Collapse All button holds. */
 export type CollapseNoun =
   | 'bodies' | 'connections' | 'effects' | 'entities' | 'entries' | 'groups' | 'items'
-  | 'locations' | 'openings' | 'placeholders' | 'scripts' | 'stats' | 'traits' | 'values';
+  | 'locations' | 'openings' | 'placeholders' | 'scripts' | 'skills' | 'stats' | 'traits' | 'values';
 
 /** What a List Editor adapter offers its toolbar's Collapse All button. */
 export type ListCollapse = {

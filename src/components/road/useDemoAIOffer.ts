@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
-  cardDue, countsAsCardTurn, engineCardDue, engineOfferAvailable, mentionsCardDue, mentionsOfferAvailable, offerAvailable,
+  cardDue, cardGapPassed, countsAsCardTurn, engineCardDue, engineOfferAvailable, likePromptTakesSlot, mentionsCardDue,
+  mentionsOfferAvailable, offerAvailable,
 } from '@/lib/firstTimeFlow';
 import {
+  cardGapTurnCount, recordCardGapTurn, startCardGap,
   demoAITurnCount, engineTurnCount, isDemoAICardSeen, isEngineCardSeen, isMentionsCardSeen, markDemoAICardSeen, markEngineCardSeen,
   markMentionsCardSeen, markMentionsOfferAccepted, mentionsTurnCount, recordDemoAITurn, recordEngineTurn, recordMentionsTurn,
 } from '@/lib/firstTimeFlowStore';
@@ -39,19 +41,50 @@ export interface CommittedTurn {
   isNewTurn: boolean;
 }
 
-/** Every card's turn count, and one call that adds a committed turn to each card it counts for. */
-export function useCardTurnCounts() {
-  const [demoAI, setDemoAI] = useState(demoAITurnCount);
-  const [engine, setEngine] = useState(engineTurnCount);
-  const [mentions, setMentions] = useState(mentionsTurnCount);
-  const countTurn = useCallback(({ narrationIsDemoAI, narrationIsBuiltInEngine, isOpeningTurn, isNewTurn }: CommittedTurn) => {
-    const turn = { isOpeningTurn, isNewTurn };
-    if (countsAsCardTurn({ ...turn, onCardAI: narrationIsDemoAI, cardSeen: isDemoAICardSeen() })) setDemoAI(recordDemoAITurn());
-    if (countsAsCardTurn({ ...turn, onCardAI: narrationIsBuiltInEngine, cardSeen: isEngineCardSeen() })) setEngine(recordEngineTurn());
-    // Character Mentions counts turns on any AI.
-    if (countsAsCardTurn({ ...turn, onCardAI: true, cardSeen: isMentionsCardSeen() })) setMentions(recordMentionsTurn());
-  }, []);
-  return { demoAI, engine, mentions, countTurn };
+interface CardTurnCounts { demoAI: number; engine: number; mentions: number }
+
+const cardTurnListeners = new Set<() => void>();
+let cardTurnSnapshot: CardTurnCounts | null = null;
+
+const readCardTurnCounts = (): CardTurnCounts => {
+  const next = { demoAI: demoAITurnCount(), engine: engineTurnCount(), mentions: mentionsTurnCount() };
+  const held = cardTurnSnapshot;
+  if (held && held.demoAI === next.demoAI && held.engine === next.engine && held.mentions === next.mentions) return held;
+  cardTurnSnapshot = next;
+  return next;
+};
+
+const subscribeCardTurns = (listener: () => void) => {
+  cardTurnListeners.add(listener);
+  return () => { cardTurnListeners.delete(listener); };
+};
+
+const notifyCardTurns = () => { for (const listener of [...cardTurnListeners]) listener(); };
+
+/** Starts the gap the next offer waits for: an offer shows now. */
+function takeCardGap(): void {
+  startCardGap();
+  notifyCardTurns();
+}
+
+const readCardGapOpen = () => cardGapPassed(cardGapTurnCount());
+const useCardGapOpen = (): boolean => useSyncExternalStore(subscribeCardTurns, readCardGapOpen);
+
+/** Adds a committed turn to each card it counts for, and to the gap between offers. */
+export function countCardTurn({ narrationIsDemoAI, narrationIsBuiltInEngine, isOpeningTurn, isNewTurn }: CommittedTurn): void {
+  const turn = { isOpeningTurn, isNewTurn };
+  if (countsAsCardTurn({ ...turn, onCardAI: narrationIsDemoAI, cardSeen: isDemoAICardSeen() })) recordDemoAITurn();
+  if (countsAsCardTurn({ ...turn, onCardAI: narrationIsBuiltInEngine, cardSeen: isEngineCardSeen() })) recordEngineTurn();
+  // Character Mentions counts turns on any AI.
+  if (countsAsCardTurn({ ...turn, onCardAI: true, cardSeen: isMentionsCardSeen() })) recordMentionsTurn();
+  if (!isOpeningTurn && isNewTurn) recordCardGapTurn();
+  notifyCardTurns();
+}
+
+/** Every card's turn count, and the call that adds a committed turn; a reader renders when a turn adds to a count. */
+export function useCardTurnCounts(): CardTurnCounts & { countTurn: typeof countCardTurn } {
+  const counts = useSyncExternalStore(subscribeCardTurns, readCardTurnCounts);
+  return useMemo(() => ({ ...counts, countTurn: countCardTurn }), [counts]);
 }
 
 interface CardTurn {
@@ -70,8 +103,8 @@ interface EarnedCardInputs extends CardTurn {
 }
 
 /**
- * Shows the card once `due` holds on a settled turn, writing its seen record and funnel step on that first show.
- * A card that yields waits for a later turn than the last one it yielded on. `claimed` holds from the settled
+ * Shows the card once `due` holds on a settled turn past the gap, writing its seen record and funnel step on that
+ * first show. A card that yields waits for a later turn than the last one it yielded on. `claimed` holds from the settled
  * turn the card is due while it shows, so another card can yield to it.
  */
 function useEarnedCard({ due, available, turnCount, settled, yieldTo = false, markSeen, step }: EarnedCardInputs) {
@@ -80,10 +113,12 @@ function useEarnedCard({ due, available, turnCount, settled, yieldTo = false, ma
   useEffect(() => {
     if (yieldTo) setYieldedAt(turnCount);
   }, [yieldTo, turnCount]);
-  const dueNow = due && !yieldTo && yieldedAt !== turnCount;
+  const gapOpen = useCardGapOpen();
+  const dueNow = due && gapOpen && !yieldTo && yieldedAt !== turnCount;
   useEffect(() => {
     if (!settled || !dueNow) return;
     markSeen();
+    takeCardGap();
     if (step) sendFunnelStep(step);
     setEarned(true);
   }, [settled, dueNow, markSeen, step]);
@@ -153,19 +188,65 @@ export function useMentionsStoryCard(turn: CardTurn) {
 
   // Ready once answered, or turned off again in Settings, ends the download view.
   const finished = accepted && ((status === 'ready' && !asking) || !enabled || !english);
-  return { showing: card.showing && !finished, accepted, accept, dismiss: card.dismiss, asking, answer };
+  return { showing: card.showing && !finished, claimed: card.claimed && !finished, accepted, accept, dismiss: card.dismiss, asking, answer };
+}
+
+/** The like prompt's candidate, from `useLikePrompt`. */
+interface LikeCandidate {
+  listingId: string | null;
+  closed: () => void;
+  /** The world on screen. */
+  worldId: string | null;
+  /** Whether the playthrough on screen has the turns that the prompt needs. */
+  longEnough: () => boolean;
 }
 
 /**
- * The game view's story cards, one on screen at a time. A Formamorph AI card due on the same turn as the Character
- * Mentions card wins it (Q52); otherwise the card on screen keeps the slot (Q55).
+ * The game view's story cards and the like prompt, one on screen at a time and each a gap apart. On one turn a
+ * Formamorph AI card goes first, then the Character Mentions card, then the like prompt; the offer on screen
+ * keeps the slot until it closes.
  */
-export function useStoryCards({ turns, settled }: { turns: { demoAI: number; engine: number; mentions: number }; settled: boolean }) {
-  // The mentions card's slot as of the last commit; it shows only on a turn neither other card claims.
+export function useStoryCards({ turns, settled, running, like }: {
+  turns: CardTurnCounts;
+  settled: boolean;
+  running: boolean;
+  like: LikeCandidate;
+}) {
+  // The mentions card's slot as of the last commit.
   const [mentionsOpen, setMentionsOpen] = useState(false);
-  const demo = useDemoAIStoryCard({ turnCount: turns.demoAI, settled, yieldTo: mentionsOpen });
-  const engine = useEngineStoryCard({ turnCount: turns.engine, settled, yieldTo: mentionsOpen });
-  const mentions = useMentionsStoryCard({ turnCount: turns.mentions, settled, yieldTo: demo.claimed || engine.claimed });
+  // The listing whose prompt holds the slot, and the world it is about.
+  const [likeOffer, setLikeOffer] = useState<{ listingId: string; worldId: string | null } | null>(null);
+  const taken = likeOffer !== null;
+  const { listingId, closed, worldId, longEnough } = like;
+  // A loaded save takes the prompt down. A regenerate drops a turn for a moment, so the turns count only once settled.
+  const tooShort = useMemo(() => taken && settled && !longEnough(), [taken, settled, longEnough]);
+  if (likeOffer && (likeOffer.worldId !== worldId || tooShort)) setLikeOffer(null);
+  const demo = useDemoAIStoryCard({ turnCount: turns.demoAI, settled, yieldTo: mentionsOpen || taken });
+  const engine = useEngineStoryCard({ turnCount: turns.engine, settled, yieldTo: mentionsOpen || taken });
+  const mentions = useMentionsStoryCard({ turnCount: turns.mentions, settled, yieldTo: demo.claimed || engine.claimed || taken });
   useEffect(() => setMentionsOpen(mentions.showing), [mentions.showing]);
-  return { demo, engine, mentions };
+
+  // The prompt arrives only as a turn settles, as a card does: an answer that comes later waits for the next one.
+  const cardHolds = demo.claimed || engine.claimed || mentions.claimed;
+  const ranRef = useRef(false);
+  useEffect(() => {
+    if (running) ranRef.current = true;
+  }, [running]);
+  useEffect(() => {
+    if (!settled || !ranRef.current) return;
+    ranRef.current = false;
+    if (!listingId || !likePromptTakesSlot({ turnsSinceCard: cardGapTurnCount(), cardHolds })) return;
+    takeCardGap();
+    setLikeOffer({ listingId, worldId });
+  }, [settled, listingId, cardHolds, worldId]);
+
+  const close = useCallback(() => {
+    setLikeOffer(null);
+    closed();
+  }, [closed]);
+
+  return {
+    demo, engine, mentions,
+    like: { listingId: likeOffer?.listingId ?? null, close },
+  };
 }

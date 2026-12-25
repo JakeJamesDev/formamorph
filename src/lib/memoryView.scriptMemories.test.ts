@@ -30,7 +30,7 @@ const calendar: WorldCalendar = { hoursPerDay: 24, startHour: 8 };
 // A Custom line added after turn 3, when the history held six messages.
 const overrides: MemoryOverrides = changes({ deleted: ['t4'], notes: [{ id: 'n1', text: 'The bridge is out.', anchorTurn: 6 }] });
 const ledgerOf = (clock?: { nowHours: number; calendar?: WorldCalendar }) => buildMemoryLedger({
-  history, overrides, pins: { t2: 'keep', t3: 'drop' }, selection: null, verbatimFloor: 1, clock,
+  history, overrides, pins: { t2: 'keep', t3: 'drop' }, verbatimFloor: 1, clock,
   context: { bandIds: ['t1'] },
 });
 
@@ -82,7 +82,7 @@ describe('scriptMemories', () => {
       edits[`t${i}`] = { text: `Edited memory ${i}.`, source: 'player' };
     }
     const ledger = buildMemoryLedger({
-      history: long, overrides: changes({ edits }), pins: {}, selection: null, verbatimFloor: 1, context: { bandIds: ['t1'] },
+      history: long, overrides: changes({ edits }), pins: {}, verbatimFloor: 1, context: { bandIds: ['t1'] },
     });
     const entries = scriptMemories(ledger, long);
     expect(entries).toHaveLength(400);

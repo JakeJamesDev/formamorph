@@ -189,7 +189,7 @@ describe('item Condition State and identity (Q22, Q45)', () => {
   it('round-trips through a character card', () => {
     const req = ring('owned', { state: 'lit', identity: 'identified' });
     const entity = { id: 'ash', name: 'Ash', description: '', traits: [T('Cursed', { requires: [{ all: [req] }] })] } as Entity;
-    const home = traitWorldOf({ traits: [], entities: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
+    const home = traitWorldOf({ traits: [], entities: [], options: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
     const card = JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, home)));
     expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...req, name: 'Cursed Ring' });
   });
@@ -230,7 +230,7 @@ describe('entity files', () => {
   it('round-trips through a character card with its status, owner and Not', () => {
     const req = ring('equipped', { owner: { kind: 'you' }, not: true });
     const entity = { ...ash, traits: [T('Cursed', { requires: [{ all: [req] }] })] } as Entity;
-    const home = traitWorldOf({ traits: [], entities: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
+    const home = traitWorldOf({ traits: [], entities: [], options: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
     const card = JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, home)));
     expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...req, name: 'Cursed Ring' });
     const bad = JSON.parse(JSON.stringify(card).replace('"equipped"', '"worn"'));
@@ -238,10 +238,10 @@ describe('entity files', () => {
   });
 
   it('stores an item by name and rebinds it by name in another world', () => {
-    const world = traitWorldOf({ traits: [], entities: [ash], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
+    const world = traitWorldOf({ traits: [], entities: [ash], options: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
     const carried = portableOwnedTraits(ash, world).traits![0].requires![0].all[0];
     expect(carried).toMatchObject({ kind: 'item', id: 'ring', name: 'Cursed Ring', status: 'equipped' });
-    const other = traitWorldOf({ traits: [], entities: [], items: [{ id: 'ring-2', name: 'Cursed Ring' }] })!;
+    const other = traitWorldOf({ traits: [], entities: [], options: [], items: [{ id: 'ring-2', name: 'Cursed Ring' }] })!;
     const bound = bindOwnedTraits({ ...ash, traits: [T('Cursed', { requires: [{ all: [carried] }] })] }, other);
     expect(bound.traits![0].requires![0].all[0]).toMatchObject({ kind: 'item', id: 'ring-2', status: 'equipped' });
   });

@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Main's backend choice over fake sources: what main gathers reaches the policy.
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';

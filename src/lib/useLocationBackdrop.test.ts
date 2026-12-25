@@ -8,25 +8,23 @@ import type { GalleryImage, StatRequirement } from '@/types';
 type IndexMap = Record<string, number>;
 const state = vi.hoisted(() => ({ health: 50, override: undefined as string | undefined, picks: {} as IndexMap }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    locationImageIndex: state.picks,
-    setLocationImageIndex: (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
-      state.picks = typeof update === 'function' ? update(state.picks) : update;
-    },
-  }),
+vi.mock('@/contexts/useGameViewSlice', () => ({
+  useGameView: () => state.picks,
+  useGameViewSetter: () => (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
+    state.picks = typeof update === 'function' ? update(state.picks) : update;
+  },
 }));
 
 // The turn on screen: Wren is the played persona, and her Health is the stat the rules read.
-vi.mock('./useViewedGateInput', () => ({
-  useViewedGateInput: (): GateInput => ({
+vi.mock('./useViewedGates', () => ({
+  useViewedGates: (): { gateInput: GateInput } => ({ gateInput: {
     global: { traits: [], groups: [] },
     owners: [],
     active: { global: [], owners: {} },
     stats: { global: {}, owners: { wren: { health: { name: 'Health', value: state.health, min: 0, max: 100 } } } },
     entities: [{ id: 'wren', name: 'Wren', persona: true }],
     persona: { source: 'world', entityId: 'wren' },
-  }),
+  } }),
 }));
 
 // A script's override of the square's image, by entry id, and the list it names.

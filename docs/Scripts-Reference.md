@@ -12,7 +12,7 @@ A script can use only these objects. In the table, a word in angle brackets is a
 | --- | --- | --- | --- |
 | `self` | `id`, `category`, `name`, `type`, `description`, `enabled`, `min`, `max`, `value`, `regen`, `hidden`, `descriptor`, `previous`, `delta` | `self.value` | `self.value = <n>` |
 | `stats` | `id`, `category`, `name`, `type`, `description`, `enabled`, `min`, `max`, `value`, `regen`, `hidden`, `descriptor`, `previous`, `delta` | `stats.<Stat>.value` | `stats.<Stat>.value = <n>` |
-| `owner` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `owner.stats.<Stat>.value` | `owner.stats.<Stat>.value = <n>` |
+| `owner` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `skills`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `owner.stats.<Stat>.value` | `owner.stats.<Stat>.value = <n>` |
 | `clock` | `day`, `daypart`, `hour`, `minute`, `deltaHours`, `elapsedHours`, `previous`, `advance()` | `clock.day` | `clock.advance(<n>)` |
 | `turn` | `action`, `number`, `narration`, `choices` | `turn.number` | `turn.choices = [<text>]`, After the AI only |
 | `opening` | `category`, `id`, `name`, `owner`, `kind`, `self`, `time`, `weather`, `text` | `opening.name` | Read-only |
@@ -22,13 +22,14 @@ A script can use only these objects. In the table, a word in angle brackets is a
 | `memories` | `id`, `category`, `turn`, `timestamp`, `day`, `daypart`, `text`, `name`, `custom`, `kept`, `inContext`, `pinned`, `forgotten`, `append()`, `pin()`, `forget()`, `edit()`, `remove()` | `memories.length` | `memories.pin(<text>)` |
 | `notes` | — | `notes` | Read-only |
 | `traits` | `enabled`, `acquired`, `id`, `category`, `name`, `mode`, `available`, `group`, `playerToggle` | `traits.<Trait>.enabled` | `traits.<Trait>.enabled = true` |
-| `persona` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances` | `persona.traits.<Trait>.enabled` | `persona.traits.<Trait>.enabled = true` |
-| `entities` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `entities.<Entity>.stats.<Stat>.value` | `entities.<Entity>.traits.<Trait>.enabled = true` |
+| `persona` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `skills`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances` | `persona.traits.<Trait>.enabled` | `persona.traits.<Trait>.enabled = true` |
+| `entities` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `skills`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `entities.<Entity>.stats.<Stat>.value` | `entities.<Entity>.traits.<Trait>.enabled = true` |
 | `placeholders` | `id`, `name`, `value`, `values`, `text`, `roll()`, `pin()`, `unpin()` | `placeholders.<Placeholder>.text` | `placeholders.<Placeholder>.pin(<text>)` |
 | `dictionaries` | `id`, `category`, `name`, `enabled`, `entries`, `placeholders` | `dictionaries.<Dictionary>.enabled` | `dictionaries.<Dictionary>.enabled = true` |
 | `items` | `id`, `category`, `name`, `unidentifiedName`, `unidentifiedDescription`, `placeholders`, `instances`, `give()` | `items.<Item>.instances.length` | `items.<Item>.give(persona)` |
 | `currencies` | `id`, `category`, `name`, `kind`, `balance()`, `pay()` | `currencies.<Currency>.balance(persona)` | `currencies.<Currency>.pay(persona, null, <n>)` |
 | `effects` | `id`, `category`, `name`, `description`, `tags`, `apply()`, `remove()` | `effects.<Effect>.tags` | `effects.<Effect>.apply(persona)` |
+| `skills` | `id`, `category`, `name`, `description` | `skills.<Skill>.description` | Read-only |
 | `options` | — | `options.<Option>` | `options.<Option> = true` |
 | `world` | `music`, `weather` | `world.music`, `world.weather` | `world.music = "<Sound>"`, `world.weather = "<Kind>"` |
 | `console` | `log()` | — | `console.log(<text>)` |
@@ -579,6 +580,7 @@ When the player plays no entity, `persona` is an empty entry:
 | `stats` | The entity's own stats by name. Entries take writes |
 | `items` | The Item Instances the entity owns. See [Items](#items). Read-only |
 | `effects` | The Effects the entity has, soonest end first. See [Effects](#effects). Read-only |
+| `skills` | The Skills the entity has, each with whether it can use it now. See [Skills](#skills). Read-only |
 | `body` | The entity's Body in force, or `null`. Assign a Body name to set its base Body. See [Bodies](#bodies) |
 | `image` | The name of the Media List image the entity shows first, or `null`. Assign an image's name to show it. See [Media](#media) |
 | `sound` | The name of the Media List sound the entity plays, or `null`. Assign a sound's name to play it. See [Media](#media) |
@@ -920,6 +922,40 @@ effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 - **Test Code applies nothing.** It lists each call with its holder.
 - **Each entity runs its Effects' Each Turn scripts in the order of the Scripts tab's Each Turn view.** All copies of a dragged Effect run together. Effects no one has dragged run after the dragged ones, in the order the entity got them.
 
+### Skills
+<!-- keywords: skills, skill, spell, ability, cooldown, hours left, usable, can use, ready, has skill, knows spell, skill script, on hit, on miss -->
+<!-- route: worldEditorSkill.scripts -->
+
+`skills` holds every [Skill](World-Editor-Skills) of the world by code name. Each entry has `id`, `category`, `name` and `description`.
+
+Each entity entry and `persona` has its own `skills`: a list of the Skills it has, those a trait, an item or an Effect gives included.
+
+| Field | What it is |
+| --- | --- |
+| `name` | The Skill's name |
+| `usable` | True when the entity could use the Skill now. It checks the cost, the cooldown, the requirements, **Where** and whether there is a target |
+| `hoursLeft` | The story hours until the cooldown ends, or `null` when the Skill is ready |
+
+```javascript
+// The healer warns the player when Mend isn't ready.
+const mend = entities.Healer.skills.find((skill) => skill.name === skills.Mend.name);
+if (mend && mend.hoursLeft !== null) player.tell(`Mend is ready in ${mend.hoursLeft} hours.`);
+```
+
+A Skill's own script runs **When Used**. For a Skill the story used, that's after the turn's other changes. For one the player used from the **Skills** tab, it's before the **Before the AI** scripts. `self` is the Skill's entry and `owner` is whoever used it. See [Args](#args) for `args.targets` and `args.hit`. Of two targets that share a code name, `args.targets` lists only the later one. The user is always listed when it is a target.
+
+```javascript
+// When Used, on Drain Life: a miss tires the user, and a hit poisons each target.
+if (!args.hit) owner.stats.Stamina.value -= 5;
+else args.targets.forEach((target) => effects.Poisoned.apply(target, 2));
+```
+
+- **A script can't write to Skills.** Both lists are read-only. To give an entity a Skill, switch on a trait or apply an Effect that has it.
+- **`skills` on an entity reads the start of the script.** A change in the same script doesn't update it.
+- **An After the AI script reads a Skill the story used this turn as ready.** That cooldown starts after the timing. A Skill used from the **Skills** tab is already on cooldown.
+- **Scripts see every Skill an entity has**, those a Hidden Effect gives included.
+- **Test Code** runs the script as the **Test User**, on a hit or a miss. A Skill with the target **One Entity** has **Test Target** too. Every other Skill reaches the entities it would at the start of the story. **All Enemies** reaches none.
+
 ### World Options
 <!-- keywords: options, world options, setting, switch, flag, choice, on or off, setup, unlock, open a door, hidden flag -->
 
@@ -1203,7 +1239,7 @@ When a script switches a trait, its **When a Trait Switches** scripts run at onc
 **Test Code** reads a sample. In a trait's own script, `trait` is that trait. In other scripts, it is the world's first trait in tree order, read as switched on, or a blank trait. `args.by` reads `'player'`.
 
 ### Args
-<!-- keywords: args, arguments, trigger, what started the run, item event quantity, use target, who gave it, gift from player, where it came from, where it went, cause, by story player script rule, purchase, bought, sold, price paid, shop buy, sale not a gift, self.event, args empty, args read-only -->
+<!-- keywords: args, arguments, trigger, what started the run, item event quantity, use target, skill targets, skill hit or miss, who gave it, gift from player, where it came from, where it went, cause, by story player script rule, purchase, bought, sold, price paid, shop buy, sale not a gift, self.event, args empty, args read-only -->
 
 `args` holds what started the run. It's read-only, and it exists in every script.
 
@@ -1212,6 +1248,8 @@ When a script switches a trait, its **When a Trait Switches** scripts run at onc
 | A [World Tool](ScriptsGuide#world-tools) script | The values the AI sent, such as `args.<Parameter>` |
 | An item script | The fields of the item event, below |
 | A **When a Trait Switches** script | `by`: what switched the trait (see [Trait](#trait)) |
+| An Effect's **Each Turn** script | `minutes`: the story minutes the turn took |
+| A Skill's **When Used** script | The fields of the use, below |
 | Any other script | Nothing. It's an empty object |
 
 An item script's `args`:
@@ -1252,6 +1290,14 @@ Only the story buys. A buy runs When Gained for the buyer and, when the seller's
 - `price` is what the whole buy cost, in the Currency's base unit. A buy of 2 that runs When Gained twice reads the same price both times. `currency` is the Currency's name.
 - Both are `null` when the buy moved no money: the story set no price, the item's **Value** is 0, or the Currency is **Name Only**.
 - A sale by the player reads `args.from === persona` with a purchase. Check `args.purchase` to tell a sale from a gift.
+
+A Skill script's `args`:
+
+| Field | What it is |
+| --- | --- |
+| `by` | `'story'`: the story used the Skill. `'player'`: the player used it from the **Skills** tab |
+| `targets` | The entities the use was aimed at, as a list of entries. The player is the `persona` entry. A miss lists them too |
+| `hit` | True on a hit, false on a miss |
 
 **Test Code** gives an item script a sample event: a quantity of 1, `by` as `'story'`, `from` and `to` as `null`, no purchase, and no target.
 
@@ -1526,7 +1572,7 @@ Each memory in the list has these fields. All are read-only.
 | `text` | The text as the Memory panel shows it, edits included |
 | `name` | The name a script pinned the memory under, or `""` |
 | `custom` | True for a **Custom** memory |
-| `kept` | True when the story keeps the memory. Recall can still leave it out of a turn |
+| `kept` | True unless the memory is forgotten. A kept memory can still be left out of a turn |
 | `inContext` | True when the memory went to the AI on the last turn |
 | `pinned` | True when the memory is pinned to stay |
 | `forgotten` | True when the memory is pinned to go |
@@ -1535,8 +1581,8 @@ Four calls on a memory write the Memory panel's verdicts. The writes apply when 
 
 | Call | What it does |
 | --- | --- |
-| `pin()` | Pins the memory to stay, as **Pin This Memory** does |
-| `forget()` | Pins the memory to go, as **Forget This Memory** does |
+| `pin()` | Pins the memory to stay, as **Pin** does in the Memory tab |
+| `forget()` | Pins the memory to go, as **Forget** does in the Memory tab |
 | `edit(text)` | Rewrites the memory, as an edit in the Memory Manager does. A summary keeps its original and is pinned to stay |
 | `remove()` | Erases the memory, as **Delete This Memory** does. The player can restore it in the Memory Manager. A named memory keeps its name |
 
@@ -1548,9 +1594,9 @@ Four calls on a memory write the Memory panel's verdicts. The writes apply when 
 // The vault opened, so the story keeps the fact for good.
 if (stats.Keys.value >= 3) memories.pin("The vault under the chapel is open.");
 
-// Pin the newest summary that the story has not kept.
+// Pin the newest summary if it did not go to the AI last turn.
 const last = memories.filter((m) => !m.custom).at(-1);
-if (last && !last.kept) last.pin();
+if (last && !last.inContext) last.pin();
 ```
 
 ### Notes

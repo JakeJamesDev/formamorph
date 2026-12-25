@@ -42,7 +42,7 @@ describe('owner-tree link parity', () => {
 
   /** The entity's portable lists, and its lists bound back into its world by id and by stored name. */
   const linkRecord = ({ w, e }: (typeof entities)[number]) => {
-    const traitWorld = traitWorldOf(w);
+    const traitWorld = traitWorldOf({ ...w, items: w.items, options: w.options });
     if (!traitWorld) throw new Error('A bundled world without traits');
     const portableTraits = portableOwnedTraits(e, traitWorld);
     const portableStats = portableOwnedStats(e, statLists(w));

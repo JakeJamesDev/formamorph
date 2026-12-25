@@ -2,8 +2,14 @@
  * The turn-one playthrough read: the world at turn one, read as the Script Landing reads a playthrough. The Test
  * Bench, Test Code and the bundled-world tests build their runs through it (Script Landing Q11, Q23).
  */
-import { assembleScriptRun, heldItemsOf, worldHolding, type AuthoredData, type LiveCodeState, type PlaythroughRead } from './scriptLanding';
-import { authoringFoldOf, openingFold, openingPlayedEntity, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
+import {
+  assembleScriptRun, playthroughReadOf, worldHolding, type AssemblyReads, type AuthoredData, type PlaythroughRead,
+} from './scriptLanding';
+import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
+import { liveItemsOf, traitStateFrom } from '@/lib/playReads';
+import type { InventoryReads } from './scriptLanding';
+import { authoredStartHour } from '@/lib/openings';
+import { authoringFoldOf, defaultCalendar, openingFold, openingPlayedEntity, openingSlices, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
 import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { resolveEntityText, resolveOwnerText, resolvePlaceholders, type PlaceholderMode, type ResolveOptions } from '@/lib/placeholders';
 import { traitScopedPins } from '@/lib/placeholderPins';
@@ -33,7 +39,7 @@ export interface TurnOneRun {
   prompts?: ScriptPromptHost;
 }
 
-/** The world at turn one as one playthrough read, and the authored data beside it. */
+/** The world at turn one as one playthrough read over its own store, and the authored data beside it. */
 export interface TurnOne {
   read: PlaythroughRead;
   authored: AuthoredData;
@@ -53,7 +59,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     traits = [], traitGroups = [], stats: worldStats = [], statGroups = [], placeholders: shared = [], items = [], locations = [], connections = [],
   } = world;
   const { stats: authoredStats, entities } = playStatWorld({ stats: worldStats, statGroups, entities: world.entities ?? [] });
-  const library = inPlayLibrary({ traits, traitGroups, entities }, persona?.libraryEntity, persona?.characters ?? []);
+  const library = inPlayLibrary({ traits, traitGroups, entities, items, options: world.options ?? [] }, persona?.libraryEntity, persona?.characters ?? []);
   // Pins read only the entities that are on, as play's do.
   const inPlay = resolveInPlayWorld({ entities, locations, connections }, {
     playedEntityId: playedEntityIdOf(ref, entities), playerAt: opened.places?.location?.id, gate: fold.gate,
@@ -96,34 +102,35 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     items, slots: world.slots ?? [], bodies: world.bodies,
     entities: bodyPickEntities(entities, entities.filter((e) => e.persona), entities.find((e) => e.customPersona) ?? null),
   };
-  const liveItems = heldItemsOf({
-    instances: opened.itemInstances ?? [], ledger: fold.itemEffects.ledger, modifiers: fold.itemEffects.modifiers, bodies: fold.bodies,
+  // Turn one's own store, seeded from the fold; the run reads it as play reads its own.
+  const store = createPlaythroughStore({
+    ...emptyPlaythrough(),
+    ...openingSlices(fold),
+    weather: opened.weather?.current ?? gated.weather ?? 'clear', worldOptionValues: optionValues, personaRef: ref,
+    metEntities: [...opened.ownerTraits.metIds ?? []], currentLocation: locations.find((l) => l.id === startId) ?? null,
+    startHour: world.livePlaces ? null : authoredStartHour(null, world.worldOverview),
   });
+  const seeded = store.snapshot();
   const settleWorldOf = (w: TraitWorld) => ({
     items, effects: world.effects, traits: w, entities, nameOf: (t: Trait) => resolveTraitText(t, t.name),
     resolve: (text: string) => resolveFor(pinSet.world, text), bodies: inventoryWorld,
   });
-  const ownedTraits = traitState.ownedTraits ?? {};
-  const code: LiveCodeState = {
-    codePins: {}, loreToggles: {}, mediaOverrides: {}, pins: pinSet.world, chosenTraits: traitState.traits,
-    disabledTraitIds: [...traitState.disabledTraitIds], appliedTraitValues: traitState.appliedValues,
-    cascadeOffTraitIds: traitState.cascadeOffTraitIds ?? {}, ownedTraits,
-    statTraits: statTraitsInForce({ traits: traitState.traits, disabledTraitIds: traitState.disabledTraitIds, ownedTraits, entityStats: fold.entityStats }, gated),
-  };
-  const sources = drawnOpeningSourcesOf(world);
-  const read: PlaythroughRead = {
-    source: 'live', statEnabled: opened.enabled, entityStats: fold.entityStats, code, liveItems, traitState,
-    location: locations.find((l) => l.id === startId) ?? null,
-    weather: opened.weather?.current ?? gated.weather ?? 'clear',
-    inSceneIds: [], metIds: [...opened.ownerTraits.metIds ?? []], memories: NO_MEMORIES, notes: undefined,
-    turn: sampleTurn(world.worldOverview, timing),
-    opening: sandboxOpeningOf(resolveDrawnOpening(opening, sources), (text, owner) => (owner
-      ? resolveEntityFor(pinSet, owner, text) : resolveFor(pinSet.world, text))),
-    places: {
-      positions: opened.positions, genericPositions: opened.genericPositions, hides: opened.hides, followers: opened.followers, waiting: opened.waiting, routineNow: opened.routineNow,
-    },
-    generics: book.generics, effectNow: 0, discovered: [], worldOptionValues: optionValues, persona: ref,
-    optionsNow: () => optionValues, gatedWorld, pinsFor,
+  const liveTraits = () => traitStateFrom(seeded, seeded.globalStats, seeded.globalTraits);
+  const liveItems = () => liveItemsOf(seeded);
+  // Its gates and owners are the fold's own.
+  const reads: AssemblyReads = {
+    traitState: liveTraits, liveItems, gatedWorld, settleWorldOf, recordOwned: (owned) => owned,
+    inventoryReads: (effectTime): InventoryReads => ({
+      traits, world: inventoryWorld, items, effects: world.effects, persona: seeded.personaRef, gameTime: seeded.gameTime, gatedWorld,
+      settleWorldOf, liveTraits, liveItems, liveRuntimeItems: () => seeded.runtimeItems, effectTime,
+    }),
+    statEnabled: () => opened.enabled,
+    chosenTraits: () => seeded.globalTraits,
+    statTraits: () => statTraitsInForce({
+      traits: seeded.globalTraits, disabledTraitIds: seeded.disabledTraitIds, ownedTraits: seeded.ownedTraits, entityStats: seeded.entityStats,
+    }, gated),
+    metIds: () => [...seeded.metEntities],
+    optionValues: () => seeded.worldOptionValues,
     inForceOn: (held, entityStats, over) => statTraitsInForce(
       { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
       worldHolding(gated, undefined, over),
@@ -133,14 +140,22 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
       values, statOwnerEntities({ world: entities, library: libraryIn(w) }), w.persona, (id) => statsOffFor(w.statGatesOff, id),
     ),
     libraryIn,
+  };
+  const sources = drawnOpeningSourcesOf(world);
+  const read = playthroughReadOf(seeded, reads, {
+    pins: pinSet.world, location: seeded.currentLocation,
+    inSceneIds: [], memories: NO_MEMORIES, notes: undefined,
+    turn: sampleTurn(world.worldOverview, timing),
+    opening: sandboxOpeningOf(resolveDrawnOpening(opening, sources), (text, owner) => (owner
+      ? resolveEntityFor(pinSet, owner, text) : resolveFor(pinSet.world, text))),
+    places: {
+      positions: opened.positions, genericPositions: opened.genericPositions, hides: opened.hides, followers: opened.followers, waiting: opened.waiting, routineNow: opened.routineNow,
+    },
+    generics: book.generics, effectNow: 0, discovered: [], pinsFor,
     resolvePH: (text) => resolveFor(pinSet.world, text), resolveFor,
     resolveEntityText: (entity, text) => resolveEntityFor(pinSet, entity, text), resolveEntityFor, resolveTraitText,
     prompts: () => prompts ?? scriptPrompts,
-    inventoryAt: () => ({
-      traits, world: inventoryWorld, items, effects: world.effects, persona: ref, gameTime: 0, gatedWorld, settleWorldOf,
-      liveTraits: () => traitState, liveItems: () => liveItems, liveRuntimeItems: () => [], effectTime: () => null,
-    }),
-  };
+  }, { source: 'live' }, () => null);
   const scriptTab: ScriptTreeWorld = {
     scripts: world.scripts, stats: worldStats, statGroups, traits, traitGroups, entities: world.entities ?? [], placeholders,
   };
@@ -148,7 +163,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     traits, stats: authoredStats, statEntities: statOwnerEntities({ world: entities, library }), entities: { world: entities, library },
     scripts: world.scripts, scriptTab, placeholders: { placeholders, owners: placeholderOwners(world), dictionaries: world.dictionaries ?? [], rolls },
     locations, connections, mediaList: world.worldOverview?.mediaList, music: world.worldOverview?.bgm,
-    weather: world.worldOverview?.weather, items, slots: world.slots ?? [], effects: world.effects,
+    weather: world.worldOverview?.weather, items, slots: world.slots ?? [], effects: world.effects, skills: world.skills,
     currencies: world.currencies ?? [], placements: world.placements ?? [], inventoryWorld,
   };
   return { read, authored };
@@ -159,5 +174,6 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
 export function turnOneTurn(world: TurnOneWorld, timing: RunTiming, run: TurnOneRun = {}): StatCodeTurn {
   const { read, authored } = turnOneRead(world, timing, run);
   const stats = read.traitState.stats;
-  return assembleScriptRun(authored, read, { before: stats, afterAsks: stats, asks: [], clock: turnOneClock(timing), timing }).turn;
+  const calendar = world.livePlaces ? undefined : defaultCalendar(world.worldOverview);
+  return assembleScriptRun(authored, read, { before: stats, afterAsks: stats, asks: [], clock: { ...turnOneClock(timing), ...(calendar && { calendar }) }, timing }).turn;
 }

@@ -2,10 +2,11 @@ import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { storyMinute } from '@/lib/gameClock';
 import type { Entity, GameLocation, World } from '@/types';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Routines in play on a mounted game: who moves while the player is elsewhere, and who stays while the player is there. */
 
@@ -32,9 +33,9 @@ const worldStartingAt = (start: string): World => ({
   locations: [VILLAGE, HUT, WELL].map((l) => ({ ...l, ...(l.id === start && { isStarting: true }) })),
 } as unknown as World);
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 

@@ -1,4 +1,4 @@
-import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
+import { LibraryStore, lockedRecordRow, type GuardedRecord, type StoredRecord, type WriteGuard } from './LibraryStore';
 import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
 import { migrateCarriedPlaceholders, migrateLibraryDictionary } from '@/lib/version';
@@ -76,6 +76,11 @@ class DictionaryStorageService {
   /** Upsert a dictionary by `id`; `createdAt` is sticky (stamped once), `lastAccessed` bumped each store. */
   storeDictionary(dictionary: StoredDictionaryRecord): Promise<void> {
     return this.store.store(dictionary);
+  }
+
+  /** {@link storeDictionary}, only while `guard` holds. Returns whether it was written. */
+  storeDictionaryIf(dictionary: GuardedRecord<Dictionary>, guard: WriteGuard): Promise<boolean> {
+    return this.store.storeIf(dictionary, guard);
   }
 
   /** Remove a dictionary from the library by `id`. */

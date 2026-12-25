@@ -7,7 +7,6 @@
 
 import type { WorldAssociation } from '@/lib/compatibleWorlds';
 import { untitledWorldName, type ComponentFileSource } from '@/lib/componentFileLinks';
-import type { LibraryItemSummary } from '@/lib/librarySources';
 
 /** One world a component file is offered for, and where that world stands here. */
 export interface AssociationRow {
@@ -75,9 +74,9 @@ export const onlineRows = (rows: readonly AssociationRow[]): AssociationRow[] =>
  * @param library - This machine's items in the file's own library
  * @returns The item to review the file against, or undefined for a component that is new here
  */
-export function heldLibraryItem(
-  source: ComponentFileSource | undefined, library: readonly LibraryItemSummary[],
-): LibraryItemSummary | undefined {
+export function heldLibraryItem<T extends { id: string; sourceId?: string }>(
+  source: ComponentFileSource | undefined, library: readonly T[],
+): T | undefined {
   if (!source) return undefined;
   const listing = source.sourceId?.trim();
   const byListing = listing ? library.find((item) => item.sourceId === listing) : undefined;

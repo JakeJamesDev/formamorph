@@ -1,11 +1,13 @@
 // Vitest reporter that warns about slow tests and separates load from real slowness. The main process times a
 // fixed CPU loop through the run; a test's duration divided by the load at its time is its idle cost, which is
-// compared with that test's own recent runs. History lives in node_modules/.cache, outside git. A test new since
-// the merge base with main that runs past its level's budget gets a warning; nothing here fails a run.
+// compared with that test's own recent runs. History lives in node_modules/.cache, outside git. A test with few
+// recorded runs, in a file changed since the merge base with main, gets a warning past its level's budget.
+// Nothing here fails a run.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { readHistory, updateHistory } from './slowTestHistory.mjs';
 import { levelOf } from './testLedgerRecords.mjs';
 import { ALWAYS_RUN } from './testSelection.mjs';
 import { testKey } from './testRetry.mjs';
@@ -19,7 +21,8 @@ const HISTORY_RUNS = 5;
 const LINE_CAP = 10;
 /** Idle cost past this multiple of the test's own recent median is a regression, not load. */
 export const REGRESSION = 2;
-const CACHE_FILE = path.resolve('node_modules/.cache/formamorph-slow-tests.json');
+export const HISTORY_FILE = 'node_modules/.cache/formamorph-slow-tests.json';
+const CACHE_FILE = path.resolve(HISTORY_FILE);
 
 /** Milliseconds one fixed unit of CPU work takes right now. */
 export function calibrate() {
@@ -94,77 +97,62 @@ export function loadReport(failed, samples, reference) {
 }
 
 /**
- * The tests that are new against the base: `baseText` maps each test file changed since the base to its text there,
- * or null when the file is new. A file missing from the map is unchanged. A title absent from the base text is new.
+ * The new tests: fewer than HISTORY_RUNS recorded runs, in a file that `changedIn` names. A history with no test at all,
+ * as in CI, has no new test. `changedIn` runs only when some test is short of history, and returns null when it cannot tell.
  */
-export function newTests(tests, baseText) {
-  return tests.filter((t) => {
-    if (!(t.file in baseText)) return false;
-    const text = baseText[t.file];
-    return text === null || !text.replace(/\\(.)/g, '$1').includes(t.title);
-  });
-}
-
-/** Each changed path mapped to its path at the base, from `git diff --name-status -z`: a rename's old path, null when added. */
-export function basePaths(nameStatus) {
-  const tokens = nameStatus.split('\0').filter(Boolean);
-  const paths = {};
-  for (let i = 0; i < tokens.length; i++) {
-    const status = tokens[i];
-    if (/^[RC]/.test(status)) {
-      paths[tokens[i + 2]] = tokens[i + 1];
-      i += 2;
-    } else {
-      paths[tokens[++i]] = status === 'A' ? null : tokens[i];
-    }
-  }
-  return paths;
+export function newTests(tests, history, changedIn) {
+  if (!Object.keys(history).length) return [];
+  const short = tests.filter((t) => (history[t.key]?.length ?? 0) < HISTORY_RUNS);
+  if (!short.length) return [];
+  const changed = changedIn(short.map((t) => t.file));
+  return changed ? short.filter((t) => changed.has(t.file)) : [];
 }
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
-/** Changed test files mapped to their text at the merge base with main, null for added ones; null outside a repo or a main. */
-export function readBaseText(files, cwd = process.cwd()) {
+/** The `files` that changed since the merge base with main, renamed and untracked ones too; null outside a repo or a main. */
+export function changedFiles(files, cwd = process.cwd()) {
   try {
     const base = git(cwd, 'merge-base', 'HEAD', 'main').trim();
     const root = git(cwd, 'rev-parse', '--show-toplevel').trim();
-    const basePath = basePaths(git(root, 'diff', '--name-status', '-M', '-z', base));
-    for (const file of git(root, 'ls-files', '--others', '--exclude-standard', '-z').split('\0')) if (file) basePath[file] = null;
-    const baseText = {};
-    for (const file of new Set(files)) {
-      const repoPath = path.relative(root, path.resolve(cwd, file)).replace(/\\/g, '/');
-      if (!(repoPath in basePath)) continue;
-      try {
-        baseText[file] = basePath[repoPath] === null ? null : git(root, 'show', `${base}:${basePath[repoPath]}`);
-      } catch {
-        baseText[file] = null;
-      }
-    }
-    return baseText;
+    const changed = new Set([
+      ...git(root, 'diff', '--name-only', '-z', base).split('\0'),
+      ...git(root, 'ls-files', '--others', '--exclude-standard', '-z').split('\0'),
+    ]);
+    return new Set(files.filter((file) => changed.has(path.relative(root, path.resolve(cwd, file)).replace(/\\/g, '/'))));
   } catch {
     return null;
   }
 }
 
-function readCache() {
+/** One run's verdicts: the slow tests as `classify` sorts them, and `fresh`, the new tests past their level's budget. */
+export function assess(tests, samples, reference, threshold, history, changedIn = changedFiles) {
+  const fresh = newTests(overBudget(tests, samples, reference), history, changedIn);
+  return { ...classify(tests, samples, reference, threshold, history), fresh };
+}
+
+/** The history to judge a run against; an unreadable one only makes the comparison less exact. */
+function historyFrom(file) {
   try {
-    const cache = JSON.parse(readFileSync(CACHE_FILE, 'utf8'));
-    return { calibrationMs: cache.calibrationMs, tests: cache.tests ?? {} };
+    return readHistory(file);
   } catch {
     return { calibrationMs: undefined, tests: {} };
   }
 }
 
-function writeCache(cache) {
-  try {
-    mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
-    writeFileSync(CACHE_FILE, JSON.stringify(cache));
-  } catch {
-    // A missing cache only makes the next run's comparison less exact.
-  }
-}
-
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+const times = (t) => `${(t.idle / t.usual).toFixed(1)}×`;
+const overText = (t) => `${seconds(t.idle)} idle, ${t.level} budget ${seconds(t.budget)}`;
+
+/** A row per warned test for the gate note: the list it belongs to, its key, and a line that reads on its own. */
+export function warningRows({ fresh, regressed, loaded }) {
+  const row = (list, t, text) => ({ list, test: t.key, line: `${text}  ${t.key}` });
+  return [
+    ...fresh.map((t) => row('new', t, `New test over budget: ${overText(t)}`)),
+    ...regressed.map((t) => row('regressed', t, `Slower than usual: ${seconds(t.idle)} idle vs ${seconds(t.usual)} (${times(t)})`)),
+    ...loaded.map((t) => row('loaded', t, `Slow from load: ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)`)),
+  ];
+}
 
 function printCapped(lines) {
   for (const line of lines.slice(0, LINE_CAP)) console.log(line);
@@ -190,31 +178,36 @@ export default class SlowTestReporter {
     const { state } = testCase.result();
     if (typeof duration !== 'number' || (state !== 'passed' && state !== 'failed')) return;
     const file = path.relative(process.cwd(), testCase.module.moduleId).replace(/\\/g, '/');
-    const row = { key: testKey(file, testCase.fullName), file, title: testCase.name, duration, startTime };
+    const row = { key: testKey(file, testCase.fullName), file, duration, startTime };
     (state === 'passed' ? this.tests : this.failed).push(row);
-  }
-
-  /** Warns about each new test past its level's budget; reads git only when some test is past one. */
-  reportNewOverBudget(reference) {
-    const over = overBudget(this.tests, this.samples, reference);
-    if (!over.length) return;
-    const baseText = readBaseText(over.map((t) => t.file));
-    const named = baseText ? newTests(over, baseText) : [];
-    if (!named.length) return;
-    console.log(`\n⚠ New tests over budget: ${named.length}`);
-    printCapped(named.map((t) => `  ⚠ ${seconds(t.idle)} idle, ${t.level} budget ${seconds(t.budget)}  ${t.key}`));
   }
 
   onTestRunEnd() {
     clearInterval(this.timer);
-    const cache = readCache();
+    const cache = historyFrom(CACHE_FILE);
     const fastest = Math.min(...this.samples.map((s) => s.ms));
     const reference = cache.calibrationMs === undefined ? fastest : Math.min(cache.calibrationMs, fastest);
-    const { regressed, loaded, heavy } = classify(this.tests, this.samples, reference, this.threshold, cache.tests);
-    writeCache({ calibrationMs: reference, tests: recordRun(cache.tests, this.tests, this.samples, reference) });
+    // Under scripts/runTests.mjs, every call is judged against the history from before the first one.
+    const past = process.env.RUN_TESTS_HISTORY ? historyFrom(process.env.RUN_TESTS_HISTORY).tests : cache.tests;
+    const verdicts = assess(this.tests, this.samples, reference, this.threshold, past);
+    const { regressed, loaded, heavy, fresh } = verdicts;
+    try {
+      updateHistory(CACHE_FILE, ({ calibrationMs = reference, tests }) => (
+        { calibrationMs: Math.min(calibrationMs, reference), tests: recordRun(tests, this.tests, this.samples, reference) }));
+    } catch (error) {
+      console.log(`\n⚠ Test times not saved: ${error.message}`);
+    }
     // scripts/runTests.mjs names this file and copies it into the rerun log.
     if (process.env.RUN_TESTS_LOAD) writeFileSync(process.env.RUN_TESTS_LOAD, JSON.stringify(loadReport(this.failed, this.samples, reference)));
-    this.reportNewOverBudget(reference);
+    // scripts/runTests.mjs hands these to the gate note.
+    if (process.env.RUN_TESTS_WARNINGS) {
+      const ran = [...this.tests, ...this.failed].map((t) => t.key);
+      writeFileSync(process.env.RUN_TESTS_WARNINGS, JSON.stringify({ ran, rows: warningRows(verdicts) }));
+    }
+    if (fresh.length) {
+      console.log(`\n⚠ New tests over budget: ${fresh.length}`);
+      printCapped(fresh.map((t) => `  ⚠ ${overText(t)}  ${t.key}`));
+    }
 
     const total = regressed.length + loaded.length + heavy;
     if (!total) return;
@@ -222,7 +215,7 @@ export default class SlowTestReporter {
     console.log(`\nSlow tests: ${total} over ${seconds(this.threshold)} at load ${runLoad.toFixed(1)}×. ` +
       `${regressed.length} slower than their recent runs, ${loaded.length} slow from load, ${heavy} as usual.`);
     printCapped([
-      ...regressed.map((t) => `  ⚠ ${seconds(t.idle)} idle vs ${seconds(t.usual)} usual (${(t.idle / t.usual).toFixed(1)}×)  ${t.key}`),
+      ...regressed.map((t) => `  ⚠ ${seconds(t.idle)} idle vs ${seconds(t.usual)} usual (${times(t)})  ${t.key}`),
       ...loaded.map((t) => `  · ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)  ${t.key}`),
     ]);
   }

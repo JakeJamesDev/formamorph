@@ -15,7 +15,7 @@ const stage = (hidden: boolean) => ({ stats: [vigor, rage(hidden)], seed: (g: Ga
 describe('RightPanel — a stat a script hides or shows', () => {
   it('shows a stat unhidden this turn with this turn’s change chips and no notice', () => {
     const view = renderRightPanel({}, stage(true));
-    act(() => { view.gameplay().statDeltas.show(null, { rage: 4 }); });
+    act(() => { view.showStatDeltas(null, { rage: 4 }); });
     expect(screen.queryByText('Rage')).not.toBeInTheDocument();
     expect(screen.queryByText('+4')).not.toBeInTheDocument();
     act(() => { view.gameplay().setGlobalStats([vigor, rage(false)]); });
@@ -25,7 +25,7 @@ describe('RightPanel — a stat a script hides or shows', () => {
 
   it('takes a stat a script hides off the panel, with its change chips', () => {
     const view = renderRightPanel({}, stage(false));
-    act(() => { view.gameplay().statDeltas.show(null, { rage: 4 }); });
+    act(() => { view.showStatDeltas(null, { rage: 4 }); });
     expect(screen.getByText('+4')).toBeInTheDocument();
     act(() => { view.gameplay().setGlobalStats([vigor, rage(true)]); });
     expect(screen.queryByText('Rage')).not.toBeInTheDocument();

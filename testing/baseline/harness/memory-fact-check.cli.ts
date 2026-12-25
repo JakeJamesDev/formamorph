@@ -15,9 +15,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import type { StoredMilestoneSelection } from '@/lib/backgroundPassQueue/backgroundPassQueue';
-import { agedMilestoneCandidates, applyIncrementalVerdict, parseIncrementalMilestoneReply, resolveMilestoneDrop } from '@/lib/milestoneMemory';
 import type { BandTurn } from '@/lib/turnBanding';
+import { applyIncrementalVerdict, frozenDrop, parseIncrementalMilestoneReply, type FrozenSelection } from './memory-frozen-selector';
 import { passBody, readRows, sendPaid, type Listed, type Row } from './memory-paid-run';
 import { FLOOR, bandTurn, factsScript, graded, hit, replayQuestion, storyRequest, systemPromptOf, type Check } from './memory-story';
 import { signFlip } from './memory-story-report';
@@ -67,7 +66,7 @@ function replies() {
 }
 
 interface Tally { drops: string[]; forgets: number; malformed: number; judged: number; reused: number }
-interface Played extends Tally { n: number; turns: BandTurn[]; selection: StoredMilestoneSelection }
+interface Played extends Tally { n: number; turns: BandTurn[]; selection: FrozenSelection }
 type Fetch = (list: Listed[]) => string[];
 
 /** Replies to `list`; sends the missing ones when live. */
@@ -122,9 +121,8 @@ interface Result extends Played { answers: Answer[]; aged: number; dropped: numb
 /** Asks each story's questions in both arms. */
 function ask(played: Played[], fetch: Fetch): Result[] {
   const open = played.map((p) => {
-    const aged = agedMilestoneCandidates(p.turns, FLOOR);
-    const view = { seen: new Set(p.selection.seen), selected: new Set(p.selection.selected) };
-    const drop: Record<Arm, Set<string> | null> = { today: resolveMilestoneDrop(aged, view, {}), keep: null };
+    const { aged, drop: today } = frozenDrop(p.turns, p.selection, FLOOR);
+    const drop: Record<Arm, Set<string> | null> = { today, keep: null };
     const asked = checks.flatMap((check, q) => {
       const requests = ARMS.map((arm) => {
         const { messages, bandIds } = storyRequest(system, p.turns, drop[arm], replayQuestion(check));

@@ -1,7 +1,6 @@
-// @vitest-environment node
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { noPinnedCommitRule } from '../eslint.no-pinned-commit.js';
+import { noPinnedCommitRule } from '../eslint/eslint.no-pinned-commit.js';
 
 const lint = (code) => new Linter().verify(code, {
   plugins: { formamorph: { rules: { 'no-pinned-commit': noPinnedCommitRule } } },

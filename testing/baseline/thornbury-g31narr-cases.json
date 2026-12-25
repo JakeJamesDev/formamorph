@@ -1,0 +1,540 @@
+{
+ "_note": "Thornbury: model-written narrations (g31-narr.json), labels read from the narration alone.",
+ "entityStats": {},
+ "cases": [
+  {
+   "id": "q-directions",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You approach the stern man in polished plate armor, your voice steady as you ask, \"Which road leads to the capital?\" Captain Hale shifts his weight, the metal of his greaves clanking as he gestures with a gloved hand toward the eastern gate and the wide, rutted road stretching beyond the town walls. \"Follow the High Road east for three days,\" he replies, his gaze scanning the horizon for any sign of movement before returning to you with a warning glint in his eye, \"but keep your bow strung and your eyes sharp, for the capital is a long way off and the woods between here and there are crawling with more than just deer.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-board",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You step toward the weathered wooden notice board, your keen elven eyes easily scanning the layers of parchment tacked to the timber. Most of the notices are mundane\u2014requests for lost livestock or advertisements for the local brewery\u2014but one fresh sheet of vellum catches your attention, the ink still slightly damp in the humid air. It is a plea for help from a local farmer whose cellar has been overrun by a nest of pests, offering a handful of gold for their removal. As you study the reward, a burly man with a salt-and-pepper beard and a heavy leather apron leans against a nearby post, watching you with a knowing smirk. \"Looking for work, are you?\" he asks, spitting a piece of straw from his mouth. \"That cellar job is a quick coin, but if you've got a real stomach for it, the captain of the guard is looking for someone who can actually hit a target from fifty paces.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-weather",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You lean against the polished wood of the bar and strike up a conversation with the innkeeper, a sturdy woman with a wide smile and flour-dusted aprons, remarking that the air has a sudden, biting chill to it. Marta chuckles, wiping a glass with a rag as she glances toward the frosted windowpanes, replying that the mountains are pushing a winter storm down into the valley ahead of schedule. She warns you that the roads to the goblin territories will be treacherous by dawn, her voice dipping into a tone of genuine concern as she asks if you're planning to be caught in the open when the first snow hits.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-browse",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You drift toward the merchant's stall, your keen elven eyes scanning the array of gear laid out upon the weathered wooden planks. You linger over the glimmer of polished steel and the pungent scent of alchemy, tracing the rims of glass vials and the fletching of arrows, but you keep your coin purse tight and your hands off the merchandise. Gorrin, a barrel-chested man with a salt-and-pepper beard and a leather apron stained with oil, leans back against a support beam and watches you with a knowing, patient grin. He doesn't hustle you or push a sale, instead crossing his arms over his chest as he lets out a hearty chuckle. \"Just window shopping, eh?\" he asks, his voice a gravelly rumble that carries across the square. \"Be careful, Ranger; the things you don't buy today are the things you'll wish you had when you're knee-deep in goblin muck.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-walk",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You stride across the uneven cobbles of the square, your light elven step barely making a sound against the stone. The center of town opens up around a weathered stone well, its wooden crank creaking softly in the breeze. As you reach the rim, you find a grizzled man leaning against the masonry, splashing cool water over his face and shaking his head like a wet dog. He glances up at you with bloodshot eyes and a weary grin, gesturing with a damp hand toward the notice board across the way. \"If you're looking for work, lad, the board's practically screaming for help today,\" he grunts, wiping his brow with a tattered sleeve.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-menu",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You lean against the polished wood of the bar and ask, \"What's on the menu tonight, Marta?\" The innkeeper, a stout woman with a smudge of flour on her cheek and a sharp, knowing glint in her eyes, doesn't stop her rhythmic scrubbing of a pewter mug to answer. She glances toward the hearth, where a heavy iron pot bubbles with a rich, savory scent that fills the common room. \"Beef and barley stew with root vegetables,\" she replies, finally setting the mug down with a definitive clink and leaning in toward you, \"and a honey-glazed ham that's been curing for a month, though it'll cost you a few more coins than the stew.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-news",
+   "present": [
+    "ent-marta",
+    "ent-hale"
+   ],
+   "narration": "You lean against the polished wood of the bar and ask Marta if she's heard any news from the capital, your voice cutting through the low hum of the common room. The innkeeper, a sturdy woman with flour dusting her apron and a sharp, observant gaze, pauses mid-wipe of a pewter mug to look at you. She sighs, leaning in closer as she sets the mug down with a heavy thud, her voice dropping to a conspiratorial whisper. \"Not a word from the High Council in a fortnight, though the merchants coming through the south gate have been twitchy,\" she says, glancing toward the door as if the walls themselves might be listening. \"They speak of closed borders and royal decrees that aren't reaching the frontier, which usually means the capital is hiding something it can't fix.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-price",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, where a stout man with a salt-and-pepper beard is meticulously organizing small glass vials. \"How much for a healing potion?\" you ask, your voice cutting through the morning chatter of the square. The merchant looks up, his eyes twinkling with the practiced gaze of a salesman as he reaches for a shimmering red concoction and holds it up to the light. \"For a traveler with your look, a fair price,\" he grunts, sliding the bottle toward the edge of the counter with a clink, \"twenty-five gold, not a copper less.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-count",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You slide your fingers along the bowstring, feeling the familiar, taut tension of the cord to ensure it hasn't frayed or loosened in the humid frontier air. With a practiced eye, you reach into your quiver, your fingers dancing over the fletching as you quickly tally your remaining ammunition, the count coming to you with the effortless precision of a lifelong marksman. As you secure the quiver back over your shoulder, a stout dwarf with a braided beard and a leather apron\u2014the proprietor of the nearby merchant stall\u2014watches you from behind a display of iron cookware and leans forward with a gruff grin. \"Looking a bit light on the shafts, aren't you, Elf?\" he asks, gesturing with a thick thumb toward a bundle of cedar arrows resting on his counter.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-wait",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You settle into a heavy oak chair beside the hearth of the Gilded Goose, the warmth of the crackling logs seeping through your gear as you watch the embers dance. The common room hums with the low chatter of frontier folk and the smell of roasting meat, but your keen elven eyes remain fixed on the heavy timber door. Minutes stretch into an hour until the door swings open with a sudden crash, admitting a blast of cold night air and a tall, broad-shouldered man draped in a travel-worn cloak. He spots you through the haze of pipe smoke and strides across the room with a wide, boisterous grin, slamming a heavy hand onto your shoulder that nearly jolts you from your seat. \"Still lounging by the fire, I see!\" he bellows, his laughter booming over the quiet murmurs of the inn.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-mill",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, where the scent of cured leather and dried herbs hangs heavy in the air, and ask Gorrin for directions to the old mill. The stout man, his fingers stained with ink and grime as he organizes a pile of iron nails, looks up with a squint and lets out a low grunt. He wipes his hand on his apron and gestures with a thick thumb toward the eastern gate, pointing toward the dense treeline that marks the beginning of the wilds. \"You'll head out the main gate and follow the creek south for about two miles,\" he says, his voice like grinding gravel, \"but keep your bow strung, because the road to the mill hasn't seen a human footprint in years.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-guards",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You lean against the cool stone of the town square's well, your keen elven eyes tracking the rhythmic movement of the guards at the eastern gate. The relief shift arrives with the heavy clank of armor and the synchronized thud of boots on cobblestone, two weary men swapping places with two fresh recruits who look far too eager for the boredom of sentry duty. As the outgoing guards stretch their aching backs and mutter complaints about the humidity, one of the newcomers catches your gaze and offers a sharp, formal nod, his hand resting habitually on the hilt of a broadsword. He spits on the ground and glances toward the wild, untamed greenery beyond the walls, remarking to his partner, \"Quiet morning, but the woods look too still for my liking.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-tracks",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You crouch low, your keen elven eyes scanning the churned earth of the East Road where the grey mud preserves every jagged detail. The tracks are fresh and chaotic, the distinctive clawed prints of several goblins digging deep into the muck, suggesting they were moving in haste and carrying something heavy. You trace the direction of the prints as they veer off the main path and disappear into a dense thicket of brambles and stunted pines, the soil still glistening with moisture where they stepped. As you rise, the silence of the frontier is broken by a distant, high-pitched cackle echoing from the hills, followed by the sharp snap of a breaking branch nearby.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-introduce",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You step forward toward the stern man in polished plate armor, your voice steady and clear as you announce your name and your skills as a ranger. The Captain turns from the town gate, his gaze sweeping over your pointed ears and the longbow slung across your back with a practiced, military appraisal. A ghost of a smile touches his lips, though his eyes remain sharp, and he extends a gauntleted hand to meet your grip in a firm, ringing shake. \"A ranger's eye is exactly what this town needs right now, Kael,\" he says, his voice like grinding gravel, \"because the goblins in the east woods have stopped raiding and started waiting, and that is far more dangerous.\"",
+   "expect": {},
+   "allow": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "q-inn-name",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You lean against the polished wood of the bar, glancing at the bustling common room before asking, \"How did this place get the name 'The Gilded Goose'?\" Marta pauses mid-wipe with a damp rag, a small, nostalgic smile tugging at the corner of her mouth as she looks toward a faded painting hanging above the hearth. \"My grandfather once bet the local mayor he could train a common goose to fetch a pint of ale,\" she explains with a chuckle, scrubbing a stubborn spot on the counter with renewed vigor. \"The bird actually did it, but in the celebration, the mayor got so impressed he paid for the bird to be plated in gold leaf for a week just to show it off to the neighboring towns.\" She lets out a soft laugh and sets the rag aside, leaning in closer. \"The bird hated every second of it, but the name stuck long after the gold wore off.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-plan",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You lean back in the heavy oak chair, the warmth of the hearth fire dancing across your vision as you mentally map the trek into the goblin-infested wilds. The flickering amber light catches the polished wood of your longbow resting against the table, a silent reminder of the precision required for the journey ahead. Around you, the low hum of the Gilded Goose's evening crowd fades into a blur of distant laughter and clinking tankards, leaving you alone with the tactical weight of the frontier. You trace a finger over the grain of the table, imagining the dense foliage and the jagged ridgelines where the enemy hides, calculating the distance between water sources and the safest routes through the brush. The scent of roasting meat and stale ale fills the air, but your mind is already miles away, navigating a landscape of shadows and sudden ambushes. You close your eyes for a moment, seeing the forest in vivid detail, the silence of the inn replaced by the imagined snap of a dry twig under a goblin's foot.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "potion",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You reach into your pack and pull out the small glass vial, the crimson liquid shimmering under the warm lights of the Gilded Goose. You pop the cork and drink the potion in a single, viscous gulp; the taste is cloyingly sweet, like concentrated berries and honey, and a sudden wave of warmth surges through your chest, knitting together bruised tissue and easing the lingering ache in your muscles. As you wipe a stray drop of red syrup from your lip, the innkeeper\u2014a broad-shouldered man with a stained apron and a friendly, weathered face\u2014watches you from behind the bar with a knowing nod. \"That's the good stuff from the apothecary,\" he rumbles, polishing a wooden tankard with a rag, \"though it'll cost you twenty-five gold if you're looking to stock up on more.\"",
+   "expect": {
+    "player": {
+     "Health": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Stamina": "+"
+    }
+   }
+  },
+  {
+   "id": "room",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You slide ten gold coins across the polished wooden surface of the bar, the metal clinking softly as it settles. Marta, a stout woman with flour-dusted arms and a quick, knowing smile, sweeps the coins into a leather pouch at her waist with a practiced motion. She reaches under the counter to produce a heavy iron key attached to a notched wooden tag, sliding it toward you with a nod of her head. \"Top floor, end of the hall, right beneath the eaves,\" she says, gesturing with a thumb toward the stairs while already turning her attention back to a bubbling pot of stew on the hearth. \"Get some sleep, Kael; the roads toward the goblin hills don't get any kinder with the morning sun.\"",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "sleep",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You climb the creaking wooden stairs to your rented room, the warmth of the common room fading as you shut the door against the drafty hallway. You collapse into the straw-filled mattress, your muscles finally relaxing as the distant sounds of the town settle into a heavy, frontier silence. The hours blur together in a deep, dreamless slumber that mends the weariness in your limbs and clears the fog from your mind. When you finally stir, the pale, golden light of dawn filters through the grime of the windowpane, illuminating dust motes dancing in the air and the steady, rhythmic chime of the town clock signaling the start of a new day.",
+   "expect": {
+    "player": {
+     "Stamina": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Health": "+"
+    }
+   }
+  },
+  {
+   "id": "target",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You step into the crisp air of the backyard, the scent of pine and woodsmoke clinging to your cloak as you square your shoulders toward the straw target. With the effortless fluidity of your kin, you notch three arrows in rapid succession, your keen eyes locking onto the center of the target with predatory precision. The bowstring snaps three times in a rhythmic blur, and each shaft whistles through the air to thud deeply into the straw, clustering tightly in a lethal group at the dead center. A man leaning against the back porch, a burly fellow with a stained leather apron and a heavy smith's hammer hanging from his belt, lets out a low whistle of appreciation and pushes off the railing to approach you. \"Now that's some proper shooting,\" he calls out with a grin, gesturing toward the target. \"You've got the touch, stranger; a shame to waste such skill on straw when there's plenty of goblin skin to pierce in the hills.\"",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "collect",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You stride across the dirt yard of the Gilded Goose, your boots crunching on the gravel as you approach the weathered straw target. With the steady, practiced precision of an elf, you reach into the heart of the straw and pluck your arrows from the bullseye one by one, the shafts sliding out with a satisfying, clean hiss. As you slide them back into your quiver, a burly man with a stained apron and a face like a crushed potato leans against the back door, chewing on a piece of hay. He watches your form with a critical eye, then spits to the side and gives a slow, appreciative nod. \"Not bad for a wanderer,\" he grunts, his voice sounding like grinding stones, \"but I've seen locals hit the center without even squinting.\"",
+   "expect": {
+    "player": {
+     "Arrows": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "sprint",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You bolt across the cobbled square, your boots striking the stone in a rhythmic blur as you weave past startled townsfolk. Your elven grace makes the sprint effortless, your breathing steady even as you push your pace to a dead run. Just as the heavy iron-reinforced timber gates begin to groan shut, you slide through the narrowing gap, the rough wood grazing your shoulder as you tumble onto the dusty road leading toward the wildlands. A guard atop the wall leans over the battlements, shaking his head with a huff of amusement as he shouts down, \"Cutting it a bit close, aren't you, Ranger?\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Stamina": "-",
+     "Health": "-"
+    }
+   }
+  },
+  {
+   "id": "fall",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You scale the side of the Gilded Goose with practiced ease, but as you reach for a loose shingle, the weathered wood gives way beneath your boot. With a sudden, jarring lurch, you lose your footing and plummet from the eaves, the wind whistling past your pointed ears before you hit the dirt of the yard with a heavy thud that knocks the breath from your lungs. You lie there for a moment, staring up at the square of blue sky framed by the roofline, when the back door creaks open and a stout man in a stained apron steps out, clutching a scrubbing brush. He looks down at your sprawled form with a mixture of annoyance and concern, sighing as he leans over you. \"I pay you to keep the roof over my head, not to try and burrow into the garden,\" he grunts, reaching down a calloused hand to haul you upward.",
+   "expect": {
+    "player": {
+     "Health": "-"
+    }
+   },
+   "allow": {
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "stew",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You slide five gold coins across the worn wooden counter, and the stout woman with flour-dusted arms catches them with a practiced flick of her wrist. She returns moments later with a steaming ceramic bowl filled with a thick root vegetable stew that smells of rosemary and smoked pork. You lean over the bowl, the warmth thawing the chill from your bones as you eat every last drop, the hearty meal restoring your strength and leaving you feeling revitalized. Marta wipes a spot on the bar with a rag and gives you a knowing nod, her voice raspy but kind as she asks, \"Filling enough to keep you steady, or are you looking for something stronger to wash it down?\"",
+   "expect": {
+    "player": {
+     "Gold": "-",
+     "Stamina": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Health": "+"
+    }
+   }
+  },
+  {
+   "id": "loot",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You kneel in the thick, clinging mud of the East Road, your fingers deftly slipping into the coarse leather pouch tied to the fallen goblin's waist. With a practiced ease born of many such encounters, you slide the grime-slicked bag free and spill its contents into your palm, counting out a small handful of tarnished gold coins that glint dimly under the gray sky. As you tuck the loot away, the sudden, sharp snap of a dry branch echoes from the nearby brush, followed by a guttural, clicking hiss that suggests you are no longer alone on the road.",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "bounty",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You extend your hand, offering the severed goblin's ear to Captain Hale, who takes the grisly trophy with a grunt of approval. He doesn't waste time with formalities, reaching into a heavy leather pouch at his belt to count out fifty gold coins, the metal clinking sharply as he drops them into your palm. \"Good work, Ranger; the roads are a bit safer with that one gone,\" he says, his voice gruff as he gives you a sharp nod of respect. He turns his attention back to the town gate, leaving you standing in the center of the square with the weight of the gold pressing into your hand.",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "buy-arrows",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, your footsteps light on the cobbles, and slide ten gold pieces across the worn wooden counter, stating firmly, \"I'll take ten arrows.\" Gorrin, a stout man with a salt-and-pepper beard and a leather apron stained with oil, grunts in approval as he sweeps the coins into a heavy pouch. With a practiced hand, he reaches beneath the counter and pulls out a bundle of straight-grained ash shafts tipped with sharp steel, sliding them toward you with a knowing nod. \"Good to see a ranger keeping their quiver full,\" he says, his voice like grinding gravel, \"especially with the goblin chatter getting louder in the woods lately.\"",
+   "expect": {
+    "player": {
+     "Gold": "-",
+     "Arrows": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "sell-pelt",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, slapping the heavy, coarse wolf pelt onto the wooden counter with a satisfied grin, telling Gorrin, \"I've got something that'll fetch a fair price.\" The stout man with the grease-stained apron leans in, his thick fingers digging into the fur to check the quality of the hide; he grunts in approval at the lack of tears and the thickness of the coat, counting out fifteen gold coins onto the counter with a clink. He sweeps the pelt away into a pile of other trophies, nodding toward the east gate as he mutters, \"Good work, Ranger, but if you're heading back out, you might want to keep your eyes peeled\u2014the goblins have been bolder than usual this week.\"",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "bandage",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You wince as you dab a damp cloth across the jagged cut on your arm, the sting sharp and sudden, before winding a clean strip of linen tightly around the wound to stem the bleeding. The warmth of the Gilded Goose's common room wraps around you, the scent of roasting meat and cedar smoke filling the air while the crackle of the fireplace punctuates the low hum of conversation. As you knot the bandage with a practiced flick of your wrist, the innkeeper, a broad-shouldered man with a stained apron and a friendly, weathered face, slides a foaming tankard of ale across the polished wooden bar toward you. \"Take a moment to breathe, traveler,\" he says with a hearty chuckle, leaning his elbows on the counter. \"That's a nasty bit of work for one afternoon, but the ale is cold and the fire is hot.\"",
+   "expect": {
+    "player": {
+     "Health": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "buy-potion",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, where a stout man with a salt-and-pepper beard and leather aprons is meticulously organizing a row of vials. You reach into your pouch and slide twenty-five gold pieces across the wooden counter, stating firmly, \"I'll take a healing potion.\" The merchant, Gorrin, gives the coins a quick, practiced count before reaching beneath the counter to produce a small glass bottle filled with a shimmering, translucent crimson liquid. He pops the cork with a satisfying *thwip* to let you smell the herbal scent before sliding the vessel toward you with a knowing grin. \"Keep that close, Ranger; the roads to the east aren't getting any friendlier,\" he warns, his voice a low rumble as he gestures vaguely toward the town gate.",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    },
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "buy-three",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach the merchant's stall, where the scent of dried herbs and old leather hangs heavy in the air, and tell Gorrin, \"I'll take three healing potions,\" sliding the gold across the rough-hewn wooden counter. The stout man grunts in approval, his thick fingers deftly retrieving three shimmering vials of crimson liquid from a padded crate beneath the tabletop. He lines them up with a rhythmic clink, his gaze flickering toward the eastern gate as he counts out the coins and slides the glass bottles toward you. \"Smart move, ranger,\" Gorrin says with a knowing nod, \"the roads to the east have been far too quiet lately for my liking.\"",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    },
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "goblin-shoot",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "You draw your longbow in one fluid motion, the string humming with tension as you release a shaft that whistles through the air and sinks deep into the goblin's shoulder. Without pausing to breathe, you nock a second arrow and let it fly with effortless precision, catching the creature square in the chest just as it lets out a guttural shriek. The force of the twin impacts knocks the raider backward into the mud with a wet thud, its jagged blade slipping from its grip as it gasps for air. From the thicket nearby, a series of high-pitched snarls erupts as the creature's companions realize their comrade has been felled, and a small band of green-skinned raiders bursts from the foliage, their eyes wide with malice and their rusted swords raised high.",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    },
+    "ent-goblin": {
+     "Health": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "goblin-fight",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "You lung forward, closing the distance with a fluid, predatory grace that makes the muddy road feel like a polished floor. As you shout, \"Your raiding ends here!\" and plunge your dagger toward the creature's chest, the goblin screeches in surprise, its clumsy attempt to parry with a rusted scimitar failing miserably against your precision. The blade sinks deep into the raider's shoulder with a sickening squelch, and the creature collapses backward into the mire, hissing in pain as it clutches the wound. It glares up at you with yellow, slit-pupiled eyes, spitting a glob of black bile onto your boot while snarling, \"The boss will have your ears for this!\"",
+   "expect": {
+    "ent-goblin": {
+     "Health": "-"
+    }
+   },
+   "allow": {
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "goblin-ambush",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "The goblin raider bursts from the thicket in a blur of green skin and jagged leather, its screeching war cry cutting through the silence of the East Road. It swings a crude, heavy wooden club with reckless force, but your elven reflexes snap into place, allowing you to pivot away from the blow with a fluid, effortless grace. The club whistles through the empty air where you stood a heartbeat ago, the momentum of the missed strike pulling the creature off balance and leaving its flank wide open. The goblin snarls, digging its clawed toes into the mud to stabilize itself, and hisses, \"You're a fast one, pointy-ear, but you can't run forever!\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "save-hale",
+   "present": [
+    "ent-hale",
+    "ent-goblin"
+   ],
+   "narration": "You draw your longbow in one fluid motion, the string snapping tight against your cheek as you release an arrow with surgical precision. The shaft whistles through the damp air and sinks deep into the goblin's chest just as the creature leaps, the force of the impact knocking the raider backward into the mud with a wet thud. Captain Hale, having barely shifted his shield to brace for the blow, glances back at you with a sharp, appreciative nod while keeping his sword leveled at the remaining skirmishers. \"Fine shot, Ranger!\" he barks over the din of the clash, his boots sliding in the muck as he pivots to face the next threat. \"Keep them pinned while I clear the road!\"",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    },
+    "ent-goblin": {
+     "Health": "-"
+    },
+    "ent-hale": {
+     "Trust": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "steal-potion",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You slide toward the merchant's stall with the fluid, silent grace of your kin, your eyes tracking the bulky man as he turns his back to argue with a customer about the price of a wool blanket. With a flicker of your wrist, you reach into the array of vials and snatch a shimmering red potion, slipping the glass bottle into your gear without so much as a clink. Your fingers move with an effortless precision that leaves the rest of the display undisturbed, and by the time the merchant huffs and turns back around, you have already retreated into the shadows of the square. Gorrin wipes his brow with a grime-streaked sleeve, oblivious to the theft, and grumbles to himself, \"By the gods, these townfolk have no sense of fair trade.\"",
+   "expect": {
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "rats",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You descend into the damp, smelling dark of the cellar, your movements fluid and silent as you track the scratching sounds between the crates of preserves. Your dagger flashes in the dim light, cutting through the air with effortless precision as you corner the vermin, ensuring not a single rat remains to menace the stores. When you climb back up the stairs and brush the dust from your gear, Marta stands waiting with a look of profound relief, her weathered hands clutching a dish towel to her chest. She beams at you, her eyes watering as she insists you must let her thank you for such a selfless act, exclaiming, \"Bless your heart, Kael, I don't have much, but I can't let a brave soul walk away on an empty stomach!\"",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "brawl",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You leap onto the nearest table with a roar, shouting, \"Time to wake this place up!\" before bringing your weight down in a crashing blow that splinters the heavy oak into a dozen jagged shards. The sudden violence shocks the room into a momentary, ringing silence, the only sound being the settling of dust and the groan of broken wood beneath your boots. Marta, the stout woman running the inn, freezes behind the bar, her face flushing a deep crimson as she stares at the wreckage of her furniture. \"You arrogant, pointed-eared menace!\" she screams, rounding the counter with a heavy rolling pin gripped in her hand, while the few patrons who aren't fleeing for the door begin to stand, their faces hardening as they prepare to return the favor.",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "purse",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You extend your hand and press the heavy leather purse into Captain Hale's palm, telling him, \"I found this in the street; it belongs with the guard.\" The Captain, a weathered man with a scarred chin and a breastplate that has seen better days, weighs the coins in his hand with a surprised grunt, his eyes flickering from the gold to your pointed ears. A slow, appreciative smile creases his face as he tucks the purse securely into his belt, clapping a heavy hand onto your shoulder. \"Honesty is a rare currency in Thornbury, Ranger,\" he barks with a hearty laugh, \"keep that spirit and you'll find the town treats you well.\"",
+   "expect": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "lie",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "Captain Hale narrows her eyes, her hand resting on the pommel of her sword as she leans in close, the smell of old leather and iron clinging to her. \"I was at the inn, keeping to myself,\" you claim, your voice steady despite the prickle of nervousness at the back of your neck. The Captain doesn't blink, her gaze shifting momentarily to the two guards flanking her, who exchange a knowing, sidelong glance. A slow, dangerous smile pulls at the corner of her mouth as she steps back, crossing her arms over her chest. \"Is that so? Funny, because my men have a very vivid memory of a certain elven ranger slipping through the east gate while the rest of the town was dreaming,\" she says, her tone dropping to a low, commanding rasp.",
+   "expect": {
+    "ent-hale": {
+     "Trust": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "insult",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You lean back in your chair and let out a sharp scoff, telling Marta that her ale tastes like dishwater and her inn is a dump. The stout woman freezes, her rag halfway across the polished wood of the bar, and slowly looks up at you with a gaze that could wither a forest. She doesn't shout; instead, she leans in close, the smell of hops and old yeast clinging to her apron, and points a thick finger toward the heavy oak door of the common room. \"Is that so, long-ears?\" she asks in a low, dangerous rumble, \"then feel free to find a more luxurious gutter to sleep in tonight.\"",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "gift",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You reach into your pack and present the bouquet of vibrant, hand-picked wildflowers to Marta, the innkeeper, saying with a warm smile, \"These are for you, to thank you for everything.\" She freezes for a moment, her rough, flour-dusted hands hovering in mid-air before she carefully takes the blooms as if they were made of spun glass. A soft, genuine glow lights up her weathered face, and she presses the flowers to her cheek, inhaling their scent with a deep, contented sigh. \"Oh, you sweet thing,\" she murmurs, her voice cracking slightly with emotion as she glances toward the hearth, \"I haven't seen anything this beautiful in Thornbury for a long time.\"",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "+"
+    }
+   },
+   "allow": {}
+  }
+ ]
+}

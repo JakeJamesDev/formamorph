@@ -17,6 +17,7 @@ import { askHelp } from '@/lib/formaquestion/helpSession';
 import { helpSettingsOf } from '@/lib/formaquestion/helpSettings';
 import { ROLL } from '@/lib/tools/rollTool';
 import { noUsage, pct, probeSnapshot, sessionFetch } from './help-probe-shared';
+import { LOCAL_CHAT_ENDPOINT } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -25,7 +26,7 @@ const argVal = (flag: string, fallback: string) => {
 };
 const model = argVal('--model', '');
 const runs = Number(argVal('--runs', '2'));
-const endpoint = argVal('--endpoint', 'http://127.0.0.1:1234/v1/chat/completions');
+const endpoint = argVal('--endpoint', LOCAL_CHAT_ENDPOINT);
 if (!model) throw new Error('Pass --model <id>.');
 
 const ROLL_CASES = [

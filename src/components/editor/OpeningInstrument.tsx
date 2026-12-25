@@ -295,14 +295,23 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
                 <SelectTrigger className="h-6 w-auto min-w-0 max-w-[50%] px-2 text-meta" aria-label={t(($) => $.editor.openingInstrument.startingLocation)}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[min(20rem,var(--radix-select-content-available-width))]">
                   {data.starts.map((start) => (
-                    <SelectItem key={start.id} value={start.id}>{start.name}</SelectItem>
+                    <SelectItem
+                      key={start.id}
+                      value={start.id}
+                      disabled={start.closed !== null}
+                      // The reason sits under the name, and stays out of the trigger.
+                      className="flex-col items-start"
+                      aside={start.closed && <Meta>{start.closed}</Meta>}
+                    >
+                      {start.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Meta as="p" className="min-w-0 truncate">
-                {t(($) => $.editor.openingInstrument.oneOfStarts, { count: data.startPool })}
+                {t(($) => $.editor.openingInstrument.startCount, { count: data.startCount })}
               </Meta>
             </div>
           ) : (
@@ -314,6 +323,7 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
           label={t(($) => $.editor.openingInstrument.openingPool)}
           note={t(($) => $.editor.openingInstrument.poolNote, { location: data.locationName })}
         />
+        {data.chancesCanDiffer && <Meta as="p">{t(($) => $.editor.openingInstrument.firstStartNote)}</Meta>}
         {data.pool.length === 0 ? (
           <Meta as="p">{t(($) => $.editor.openingInstrument.noPool)}</Meta>
         ) : (

@@ -20,6 +20,7 @@ import { resolvePromptSampler, type PromptSampler, type PromptSamplerMap } from 
 import type { EndpointSampler, EndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { customMaxOutput, type PromptMaxOutputMap } from '@/lib/promptMaxOutput';
 import { PROMPT_TYPE_HEADER } from '@/lib/hostedAi/hostedUrls';
+import type { PromptRoom } from '@/lib/hostedAi/hostedPromptCount';
 import { responseFormat,type ResponseFormat, type ResponseSchema } from './responseSchema';
 
 /** Everything about the endpoint one call resolved to. The probe/cache state producing it stays outside. */
@@ -34,6 +35,8 @@ export interface AiEndpointTarget {
   apiToken: string;
   model: string;
   maxTokens: number | undefined;
+  /** The context size in tokens, prompt and output together. The app's resolver sets it. */
+  contextWindow?: number;
   /** Send the desktop bundled engine's body shape (top_p/top_k/min_p, token-budget reasoning). */
   localEngine: boolean;
   /** Formamorph AI: the stream sends the account token and the turn id. */
@@ -115,6 +118,8 @@ export interface AiRequestSpec<TMessage extends WireMessage = RequestMessage, TT
   body: AiRequestBody<TMessage>;
   target: AiEndpointTarget;
   requestType: AIRequestType;
+  /** The room for the prompt on the player's own endpoint. A `fit` trims a prompt over it before the send. */
+  promptRoom?: PromptRoom;
   /** The Answer Cap in tokens, which the tool loop enforces on answer text. Absent where nothing caps the output. */
   answerCap?: number;
   /** The functions the body offers, present exactly when the body carries `tools`. The loop runs calls against these. */

@@ -53,6 +53,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 /** The Expression select's value for the Initial pick's own expression. */
 // eslint-disable-next-line no-restricted-syntax -- select value id
 const INITIAL_EXPRESSION = '__initial__';
+// eslint-disable-next-line no-restricted-syntax -- the new-listing radio value
+const NEW_LISTING = 'new';
 
 /** The dialog's sentences that name the kind being published. */
 interface KindCopy {
@@ -297,8 +299,9 @@ export function PublishModal({
   kindRef.current = kind;
 
   // Fetch the user's listings of this kind — the only valid overwrite targets.
-  // `preselect` only on opening: a later re-read must not undo a pick the user made.
-  const fetchUserWorlds = async ({ preselect = false } = {}) => {
+  // The preselect is armed once per opening: a later re-read must not undo a pick the user made.
+  const preselectRef = useRef(false);
+  const fetchUserWorlds = async () => {
     if (!isAuthenticated) return;
 
     try {
@@ -308,10 +311,12 @@ export function PublishModal({
       // character dialog with worlds — every row then a wrong-kind overwrite target.
       if (kindRef.current !== kind) return;
       setUserWorlds(listings);
+      const owns = (id: string) => listings.some((row: WorldRecord) => String(row._id || row.id) === id);
       // A downloaded copy links to someone else's listing, so only an own listing is preselected.
-      if (preselect && linkedListingId && listings.some((row: WorldRecord) => String(row._id || row.id) === linkedListingId)) {
-        setSelectedWorldToOverride((current) => (current === 'new' ? linkedListingId : current));
-      }
+      const preselected = preselectRef.current && linkedListingId && owns(linkedListingId) ? linkedListingId : NEW_LISTING;
+      preselectRef.current = false;
+      // A target picked under another account is not in this one's list.
+      setSelectedWorldToOverride((current) => (current && current !== NEW_LISTING && owns(current) ? current : preselected));
     } catch (error) {
       console.error('Error fetching user listings:', error);
       if (kindRef.current !== kind) return;
@@ -528,15 +533,14 @@ export function PublishModal({
     });
   }, [overwriteTarget, declaresRelationships, mountedRef, setDraft]);
 
-  // Load the user's listings when the publish modal is opened, or when the kind changes under it.
+  // Start each opening, and each kind, clean. A sign-out leaves what the player entered in place.
   useEffect(() => {
     if (!open) return;
     // Reset before the fetch, not after it. The modal is mounted for the app's lifetime, so its state
     // outlives a close: a target picked for a previous publish would otherwise still be selected — and
     // selectable — until the network resolved, or forever if it failed. Publishing in that window PUT the
     // new content over the old target, across kinds.
-    // eslint-disable-next-line i18next/no-literal-string -- the new-listing radio value
-    setSelectedWorldToOverride('new');
+    setSelectedWorldToOverride(NEW_LISTING);
     setUserWorlds([]);
     setPublishError('');
     setEnterContest(false);
@@ -551,7 +555,13 @@ export function PublishModal({
     // Asked again on the next opening rather than held for the app's lifetime: this dialog is mounted for
     // the whole session, and one refused request must not hide the feature until a restart.
     changelogSupportRef.current = null;
-    void fetchUserWorlds({ preselect: true });
+    preselectRef.current = true;
+  }, [open, kind]);
+
+  // Load the user's listings when the modal opens, the kind changes, or an account signs in.
+  useEffect(() => {
+    if (!open) return;
+    void fetchUserWorlds();
     // Fetch only when the modal opens, auth changes, or the kind changes — not on fetchUserWorlds identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetches on open, auth or kind only
   }, [open, isAuthenticated, kind]);

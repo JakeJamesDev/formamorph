@@ -10,6 +10,7 @@ import { EntityEquipped } from '../game/EntityEquipped';
 import type { ItemEditSettle } from '../game/useRuntimeItemEditing';
 import { EntityBodySource } from '../game/EntityBodySource';
 import { EntityEffects } from '../game/EntityEffects';
+import { EntitySkills } from '../game/EntitySkills';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useEntityTextResolver } from "@/lib/usePlaceholderResolver";
 import { useEntityVisualPreference } from "@/lib/useEntityVisualPreference";
@@ -216,6 +217,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary, inve
                 <EntityEquipped entity={entity} settle={inventorySettle} />
               </div>
               <EntityEffects entity={entity} />
+              <EntitySkills entity={entity} />
         </EntityCardBody>
       </DialogContent>
     </Dialog>

@@ -1,13 +1,16 @@
 // The gate's local first-run walk: recommend → expand → download → dismiss → load → ready. Everything
 // asserted here is what the player sees or clicks, never how the component tracks where it is.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AiSetupGate } from './AiSetupGate';
+import { AiModelProgress } from './aiSetup/AiModelProgress';
+import { closeAiSetup, resetAiSetup, startAiSetupDownload, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
+import { beginModelReturn, endModelReturn, getModelReturn } from '@/lib/aiSetup/modelReturn';
 import { LOCAL_MODELS, groupModelsByFit, tierForVram, type LocalModelInfo } from '@/lib/localModels';
 import { closeRoadScene, isRoadSceneOpen, roadSceneStart } from '@/components/road/roadSceneStore';
 import { sendFunnelStep } from '@/lib/funnel';
-import { downloadLocalModel, type LocalDownloadProgress } from '@/lib/imageGen/desktop';
+import { cancelLocalDownload, downloadLocalModel, type LocalDownloadProgress } from '@/lib/imageGen/desktop';
 import { toast } from 'react-toastify';
 import { openLatestDetails, toastTexts } from '@/test/toastText';
 
@@ -24,11 +27,18 @@ const rig = vi.hoisted(() => ({
   failDownload: null as null | ((message: string) => void),
   hostedAvailable: true,
   presetState: 'unavailable' as string,
+  embedded: false,
+  playOnDemoAI: vi.fn(),
 }));
 
 vi.mock('@/lib/hostedAi/hostedUrls', async (orig) => ({
   ...(await orig<typeof import('@/lib/hostedAi/hostedUrls')>()),
   get HOSTED_AI_AVAILABLE() { return rig.hostedAvailable; },
+}));
+
+vi.mock('@/lib/localNetworkEmbed', async (orig) => ({
+  ...(await orig<typeof import('@/lib/localNetworkEmbed')>()),
+  isCrossOriginEmbed: () => rig.embedded,
 }));
 
 vi.mock('@/lib/useLocalLlmStatus', () => ({
@@ -80,6 +90,7 @@ vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({
     activeEndpointUrl: 'http://localhost:8977/v1/chat/completions',
     hostedAi: { hosted: null, presetState: rig.presetState },
+    playOnDemoAI: rig.playOnDemoAI,
   }),
 }));
 
@@ -90,7 +101,7 @@ const onReady = vi.fn();
 /** Mount the gate on the desktop local branch — the first-run case, with nothing downloaded yet. */
 function mountGate(props: Partial<Parameters<typeof AiSetupGate>[0]> = {}) {
   const all = {
-    open: true, reason: 'firstRun' as const, mode: 'local' as const, blocker: 'noModel' as const,
+    open: true, reason: 'request' as const, mode: 'local' as const, blocker: 'noModel' as const,
     reachable: false as boolean | null, recheck: () => {}, onOpenChange, onOpenSettings, onReady,
     ...props,
   };
@@ -112,9 +123,13 @@ const row = (model: LocalModelInfo) => screen.getByText(model.name).closest('div
 
 /** The dialog's own X — it carries the same accessible name as the footer button, via an sr-only label. */
 const dialogX = () => screen.getAllByRole('button', { name: 'Close' }).find((b) => b.querySelector('.sr-only'));
-/** The footer's Close button, the one with visible text. */
-const closeButton = () => screen.getAllByRole('button', { name: 'Close' })
-  .find((b) => !b.querySelector('.sr-only')) as HTMLElement;
+const continueButton = () => screen.getByRole('button', { name: 'Continue' });
+/** The player closes the window to wait for their own model. */
+const chooseWait = async () => {
+  await userEvent.click(screen.getByRole('radio', { name: 'Wait for My Model' }));
+  await userEvent.click(continueButton());
+};
+const startDownload = () => userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
 
 // A 16 GB card: every section has content, so the fit grouping is visible on screen.
 const GROUPS = groupModelsByFit('tier16');
@@ -123,6 +138,8 @@ const PICK = GROUPS.recommended as LocalModelInfo;
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  endModelReturn();
+  resetAiSetup();
   rig.engineStatus = 'stopped';
   rig.engineError = null;
   rig.gpuTotalMB = 16376;
@@ -132,6 +149,7 @@ beforeEach(() => {
   rig.failDownload = null;
   rig.hostedAvailable = true;
   rig.presetState = 'unavailable';
+  rig.embedded = false;
   closeRoadScene();
 });
 
@@ -296,6 +314,30 @@ describe('AiSetupGate — the local setup walk', () => {
     expect(downloadLocalModel).toHaveBeenCalledWith({ url: oversized.url, fileName: oversized.fileName });
   });
 
+  it('keeps the height of the download walk when the model gets ready', async () => {
+    // jsdom has no layout: the observer reports one box, and its height is the only fake measure.
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private report: () => void) {}
+      observe() { this.report(); }
+      disconnect() {}
+    });
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(468);
+    try {
+      const view = mountGate();
+      expect(screen.getByRole('dialog').style.minHeight).toBe('');
+      await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+      expect(screen.getByRole('dialog').style.minHeight).toBe('');
+      await act(async () => { rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 1, done: true }); });
+      height.mockReturnValue(200);
+      await setEngine('ready', view);
+      expect(await screen.findByRole('button', { name: 'Start Playing' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog').style.minHeight).toContain('468px');
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows live byte progress once a download starts', async () => {
     mountGate();
     await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
@@ -317,7 +359,7 @@ describe('AiSetupGate — the local setup walk', () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 7_165_000_000, total: 14_330_000_000, done: false });
     });
 
-    await userEvent.click(closeButton());
+    await chooseWait();
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(toast).toHaveBeenCalledWith(
       expect.anything(),
@@ -363,6 +405,15 @@ describe('AiSetupGate — the local setup walk', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
+  // The desktop shell loads the model inside the download call, so ready arrives first.
+  it('reaches the success step when the engine is ready before the download returns', async () => {
+    const view = mountGate();
+    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await setEngine('ready', view);
+    await act(async () => { rig.settleDownload?.(); });
+    expect(screen.getByText('You’re ready')).toBeInTheDocument();
+  });
+
   it('names the success action for a player already in a world', async () => {
     const view = mountGate({ reason: 'play' });
     await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
@@ -377,7 +428,7 @@ describe('AiSetupGate — the local setup walk', () => {
     await act(async () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 14_330_000_000, done: false });
     });
-    await userEvent.click(closeButton());
+    await chooseWait();
     await act(async () => { view.set({ open: false }); });
 
     await act(async () => { rig.settleDownload?.(); });
@@ -401,7 +452,7 @@ describe('AiSetupGate — the local setup walk', () => {
     await act(async () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 14_330_000_000, done: false });
     });
-    await userEvent.click(closeButton());
+    await chooseWait();
     await act(async () => { view.set({ open: false }); });
     vi.mocked(toast.dismiss).mockClear();
 
@@ -411,21 +462,39 @@ describe('AiSetupGate — the local setup walk', () => {
     expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-ready');
   });
 
-  it('treats a paused download as a choice and returns to the list', async () => {
+  it('keeps a paused download on screen and resumes it', async () => {
     mountGate();
-    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await startDownload();
     await act(async () => { rig.failDownload?.('DOWNLOAD_PAUSED'); });
 
-    expect(screen.getByText(PICK.name)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Show all models' })).toBeInTheDocument();
+    expect(screen.getByText('Download paused')).toBeInTheDocument();
     expect(screen.queryByText(/DOWNLOAD_PAUSED/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(downloadLocalModel).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(downloadLocalModel).mock.calls[1][0].fileName).toBe(PICK.fileName);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   });
 
-  it('reports a download that actually failed', async () => {
+  it('reports a failed download and retries it', async () => {
     mountGate();
-    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await startDownload();
     await act(async () => { rig.failDownload?.('disk full'); });
     expect(screen.getByText('disk full')).toBeInTheDocument();
+    expect(screen.getByText('Download stopped')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(downloadLocalModel).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('disk full')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the model list from a stopped download', async () => {
+    mountGate();
+    await startDownload();
+    await act(async () => { rig.failDownload?.('disk full'); });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Another Model' }));
+    expect(screen.getByRole('button', { name: 'Show all models' })).toBeInTheDocument();
+    expect(screen.queryByText('disk full')).not.toBeInTheDocument();
   });
 
   it('lets the player leave without downloading, and says where setup lives', async () => {
@@ -443,7 +512,7 @@ describe('AiSetupGate — the local setup walk', () => {
     await act(async () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 14_000_000_000, total: 14_330_000_000, done: false });
     });
-    await userEvent.click(closeButton());
+    await chooseWait();
     await act(async () => { view.set({ open: false }); });
 
     await act(async () => {
@@ -459,7 +528,7 @@ describe('AiSetupGate — the local setup walk', () => {
     await act(async () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 14_330_000_000, done: false });
     });
-    await userEvent.click(closeButton());
+    await chooseWait();
     await act(async () => { view.set({ open: false }); });
 
     await act(async () => { rig.failDownload?.('disk full'); });
@@ -476,7 +545,7 @@ describe('AiSetupGate — the local setup walk', () => {
     await act(async () => {
       rig.emitProgress?.({ fileName: PICK.fileName, received: 14_330_000_000, total: 14_330_000_000, done: true });
     });
-    await userEvent.click(closeButton());
+    await chooseWait();
     await act(async () => { view.set({ open: false }); });
 
     rig.engineStatus = 'error';
@@ -492,5 +561,210 @@ describe('AiSetupGate — the local setup walk', () => {
     rig.gpuTotalMB = 8192;
     mountGate();
     expect(screen.getByText(groupModelsByFit('tier8').recommended?.name as string)).toBeInTheDocument();
+  });
+});
+
+describe('AiSetupGate — the choice while a model downloads', () => {
+  const demo = () => screen.getByRole('radio', { name: 'Play Now on the Demo AI' });
+
+  it('offers no choice before a download starts', () => {
+    mountGate({ reason: 'play' });
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('starts with nothing chosen, and says for each choice where the story text goes', async () => {
+    mountGate({ reason: 'play' });
+    await startDownload();
+    expect(continueButton()).toBeDisabled();
+    expect(demo()).not.toBeChecked();
+    expect(demo()).toHaveAccessibleDescription(/Your story text goes to its server/);
+    expect(screen.getByRole('radio', { name: 'Wait for My Model' })).toHaveAccessibleDescription(/Your story text stays on your computer/);
+  });
+
+  it('selects the Demo AI, leaves the window and keeps the download', async () => {
+    mountGate({ reason: 'play' });
+    await startDownload();
+    await userEvent.click(demo());
+    expect(rig.playOnDemoAI).not.toHaveBeenCalled();
+    await userEvent.click(continueButton());
+
+    expect(rig.playOnDemoAI).toHaveBeenCalledExactlyOnceWith(PICK, 'fetch');
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(cancelLocalDownload).not.toHaveBeenCalled();
+    expect(renderHook(() => useAiSetup()).result.current).toMatchObject({ phase: 'downloading', handedOff: true });
+  });
+
+  it('waiting leaves the AI alone', async () => {
+    mountGate({ reason: 'play' });
+    await startDownload();
+    await chooseWait();
+    expect(rig.playOnDemoAI).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ['loading', async () => { rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 1, done: true }); }, 'loading'],
+    ['paused', async () => { rig.failDownload?.('DOWNLOAD_PAUSED'); }, 'paused'],
+    ['failed to download', async () => { rig.failDownload?.('disk full'); }, 'fetch'],
+  ] as const)('still offers the Demo AI when the model is %s', async (_name, change, stage) => {
+    mountGate({ reason: 'play' });
+    await startDownload();
+    await act(change);
+    await userEvent.click(demo());
+    await userEvent.click(continueButton());
+    expect(rig.playOnDemoAI).toHaveBeenCalledExactlyOnceWith(PICK, stage);
+  });
+
+  it('still offers the Demo AI after a load failed, and names the failure', async () => {
+    const view = mountGate({ reason: 'play' });
+    await startDownload();
+    await act(async () => { rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 1, done: true }); });
+    rig.engineError = 'not enough VRAM';
+    await setEngine('error', view);
+    // The caller names the engine as the blocker once its load failed.
+    await act(async () => { view.set({ blocker: 'engineDown' as never }); });
+    expect(screen.getByText('not enough VRAM')).toBeInTheDocument();
+    await userEvent.click(demo());
+    await userEvent.click(continueButton());
+    expect(rig.playOnDemoAI).toHaveBeenCalledExactlyOnceWith(PICK, 'loadFailed');
+  });
+
+  it('forgets the pick when the window opens again', async () => {
+    const view = mountGate({ reason: 'play' });
+    await startDownload();
+    await userEvent.click(demo());
+    await act(async () => { view.set({ open: false }); });
+    await act(async () => { view.set({ open: true }); });
+    expect(continueButton()).toBeDisabled();
+  });
+});
+
+describe('AiSetupGate — the notifications of a player on the Demo AI', () => {
+  const engineError = async (view: ReturnType<typeof mountGate>, message: string) => {
+    rig.engineError = message;
+    rig.engineStatus = 'error';
+    await act(async () => { view.set({ open: false }); });
+  };
+  /** The app after Play Now: the window is closed and another AI answers. */
+  const playing = async () => {
+    const view = mountGate({ open: false, mode: 'custom', blocker: null as never, reachable: true });
+    beginModelReturn(PICK, 'fetch');
+    await act(async () => { void startAiSetupDownload(PICK, { handOff: true }); });
+    return view;
+  };
+
+  it('leaves the ready notification to the switch', async () => {
+    const view = await playing();
+    await act(async () => { rig.settleDownload?.(); });
+    rig.engineStatus = 'ready';
+    await act(async () => { view.set({ open: false }); });
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-progress');
+    expect(vi.mocked(toast).mock.calls.map(([, o]) => o?.toastId)).toEqual(['ai-setup-progress']);
+  });
+
+  it('says that the download failed, and Retry starts it again', async () => {
+    await playing();
+    await act(async () => { rig.failDownload?.('disk full'); });
+    expect(toastTexts(vi.mocked(toast.error))).toEqual(['Your model’s download stopped: disk fullThe game stays on the Demo AIRetry']);
+    expect(getModelReturn()?.model).toBe(PICK);
+
+    const body = render(vi.mocked(toast.error).mock.calls[0][0] as React.ReactElement);
+    await userEvent.click(within(body.container).getByRole('button', { name: 'Retry' }));
+    expect(downloadLocalModel).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that the load failed, even when the engine reports it before the download call returns', async () => {
+    const view = await playing();
+    await act(async () => { rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 1, done: true }); });
+    await engineError(view, 'not enough VRAM');
+    await act(async () => { rig.settleDownload?.(); });
+    expect(toastTexts(vi.mocked(toast.error))).toEqual(['Your model didn’t load: not enough VRAMThe game stays on the Demo AIRetry']);
+    expect(getModelReturn()?.stage).toBe('loadFailed');
+    expect(renderHook(() => useAiSetup()).result.current.phase).toBe('choose');
+  });
+
+  it('takes the loading line down when the player leaves for another AI', async () => {
+    await playing();
+    await act(async () => { rig.settleDownload?.(); });
+    vi.mocked(toast.dismiss).mockClear();
+    await act(async () => { endModelReturn(); });
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-progress');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('AiSetupGate — the branches without a download', () => {
+  it.each([
+    ['an unknown model', { blocker: 'unknownModel' as const }, false, 'No model loaded on your server'],
+    ['a blocked embed', { mode: 'custom' as const, blocker: 'unreachable' as const }, true, 'Open in a New Tab'],
+    ['an endpoint that does not answer', { mode: 'custom' as const, blocker: 'unreachable' as const }, false, 'Try again'],
+    ['an engine that is down', { blocker: 'engineDown' as const }, false, 'Your model didn’t load'],
+  ])('offers no model for %s', (_name, props, embedded, shown) => {
+    rig.embedded = embedded;
+    mountGate(props);
+    expect(document.body.textContent).toContain(shown);
+    expect(screen.queryByText(PICK.name)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AiSetupGate — the download state outlives the window', () => {
+  const progress = (received: number) => act(async () => {
+    rig.emitProgress?.({ fileName: PICK.fileName, received, total: 14_330_000_000, done: false });
+  });
+  const toastIds = () => vi.mocked(toast).mock.calls.map(([, o]) => (o as { toastId?: string })?.toastId);
+
+  it('shows a second reader the same progress, then the same failure', async () => {
+    mountGate();
+    render(<AiModelProgress inFlow />);
+    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await progress(7_165_000_000);
+    expect(screen.getAllByText('7.2 GB / 14.3 GB (50%)')).toHaveLength(2);
+
+    await act(async () => { rig.failDownload?.('disk full'); });
+    expect(screen.getAllByText('disk full')).toHaveLength(2);
+  });
+
+  it('keeps a failure for a part that mounts later, and clears it when a window opens', async () => {
+    const view = mountGate({ open: false });
+    await act(async () => { void startAiSetupDownload(PICK); });
+    await act(async () => { rig.failDownload?.('disk full'); });
+
+    const first = render(<AiModelProgress inFlow />);
+    first.unmount();
+    render(<AiModelProgress inFlow />);
+    expect(screen.getByText('disk full')).toBeInTheDocument();
+
+    await act(async () => { view.set({ open: true }); });
+    expect(screen.queryByText('disk full')).not.toBeInTheDocument();
+  });
+
+  it('reports a download that another window started and closed on', async () => {
+    mountGate({ open: false });
+    await act(async () => { void startAiSetupDownload(PICK); });
+    expect(toastIds()).toEqual([]);
+
+    await act(async () => { closeAiSetup(); });
+    expect(toastIds()).toEqual(['ai-setup-progress']);
+  });
+
+  it('takes the progress notification back when the window opens again', async () => {
+    const view = mountGate();
+    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await progress(7_165_000_000);
+    await chooseWait();
+    await act(async () => { view.set({ open: false }); });
+    vi.mocked(toast.dismiss).mockClear();
+    vi.mocked(toast.update).mockClear();
+    vi.mocked(toast).mockClear();
+
+    await act(async () => { view.set({ open: true }); });
+    await progress(10_000_000_000);
+
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-progress');
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-ready');
+    expect(toast.update).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(screen.getByText('10.0 GB / 14.3 GB (70%)')).toBeInTheDocument();
   });
 });

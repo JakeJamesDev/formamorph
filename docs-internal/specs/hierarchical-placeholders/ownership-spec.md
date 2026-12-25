@@ -1,6 +1,6 @@
 # Placeholder Ownership — Spec
 
-Status: ready-for-agent
+Status: done
 
 Earlier specs: `spec.md` (the resolver and codec, tickets 01–03), `ui-spec.md` (the authoring surfaces,
 tickets 04–08). Both are shipped. This spec covers tickets 09–12.

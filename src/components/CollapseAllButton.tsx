@@ -19,6 +19,7 @@ function collapseTip(t: TFunction<'game'>, noun: CollapseNoun, anyOpen: boolean)
     case 'openings': return anyOpen ? t(($) => $.game.listEditor.collapseAll.openings) : t(($) => $.game.listEditor.expandAll.openings);
     case 'placeholders': return anyOpen ? t(($) => $.game.listEditor.collapseAll.placeholders) : t(($) => $.game.listEditor.expandAll.placeholders);
     case 'scripts': return anyOpen ? t(($) => $.game.listEditor.collapseAll.scripts) : t(($) => $.game.listEditor.expandAll.scripts);
+    case 'skills': return anyOpen ? t(($) => $.game.listEditor.collapseAll.skills) : t(($) => $.game.listEditor.expandAll.skills);
     case 'stats': return anyOpen ? t(($) => $.game.listEditor.collapseAll.stats) : t(($) => $.game.listEditor.expandAll.stats);
     case 'traits': return anyOpen ? t(($) => $.game.listEditor.collapseAll.traits) : t(($) => $.game.listEditor.expandAll.traits);
     case 'values': return anyOpen ? t(($) => $.game.listEditor.collapseAll.values) : t(($) => $.game.listEditor.expandAll.values);

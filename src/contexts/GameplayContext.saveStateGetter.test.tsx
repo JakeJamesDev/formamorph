@@ -1,15 +1,16 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import type { ChatMessage } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Expose = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Expose = () => { live = useTestGameplay(); return null; };
 
 const mount = () => {
   live = null;

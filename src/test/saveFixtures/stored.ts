@@ -12,7 +12,7 @@ export const encode = (value: unknown): string =>
 /** Fixture text read back. An `undefined` property reads as absent, which an equality check treats the same. */
 export const decode = <T,>(text: string): T => JSON.parse(text, (_key, v: unknown) => (isUndefinedMark(v) ? undefined : v)) as T;
 
-const stored = import.meta.glob<string>(['./expected/*.json', './written/*.json'], { query: '?raw', import: 'default', eager: true });
+const stored = import.meta.glob<string>(['./expected/*.json', './written/*.json', './expected/family/*.json', './written/family/*.json'], { query: '?raw', import: 'default', eager: true });
 const capturedThisRun = new Map<string, string>();
 
 /** Whether this run writes the fixtures instead of comparing against them. */
@@ -27,10 +27,12 @@ export function storedText(path: string): string {
 
 /** Writes `text` as the fixture at `path`. Capture runs only. */
 export async function writeStored(path: string, text: string): Promise<void> {
-  const { writeFileSync } = await import('node:fs');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
   const { dirname, join } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   // Not `new URL(path, import.meta.url)`: Vite rewrites that form into an asset lookup.
-  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), path), text);
+  const file = join(dirname(fileURLToPath(import.meta.url)), path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
   capturedThisRun.set(path, text);
 }

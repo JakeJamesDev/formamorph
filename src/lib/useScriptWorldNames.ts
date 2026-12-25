@@ -25,6 +25,8 @@ export function useScriptWorldNames(): ScriptWorldNames {
   const currencies = gameData?.currencies;
   const effects = gameData?.effects;
   const effectGroups = gameData?.effectGroups;
+  const skills = gameData?.skills;
+  const skillGroups = gameData?.skillGroups;
   const options = gameData?.options;
   const worldEntities = gameData?.entities;
   const worldOpenings = gameData?.worldOverview?.openings;
@@ -35,8 +37,8 @@ export function useScriptWorldNames(): ScriptWorldNames {
   );
   // `stats` is the world's play stats in every box.
   const names = useMemo(() => statCodeWorldNames({
-    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, options, openingNames,
-  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, options, openingNames]);
+    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, options, openingNames,
+  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, options, openingNames]);
   const placeholderPlaces = useMemo(
     () => worldPlaceholderPlaces({ list: placeholders, owners: placeholderOwners, groups: placeholderGroups }),
     [placeholders, placeholderOwners, placeholderGroups],
@@ -51,10 +53,10 @@ export function useScriptWorldNames(): ScriptWorldNames {
   const onWorld = !!gameData;
   const world = useMemo<OpeningFoldWorld>(() => (onWorld ? {
     stats, statGroups, traits, traitGroups, entities, entityGroups, placeholders: worldPlaceholders, placeholderGroups, dictionaries, locations, connections,
-    items, placements, slots, currencies, options, effects,
+    items, placements, slots, currencies, options, effects, skills,
   } : { placeholders }), [
     onWorld, stats, statGroups, traits, traitGroups, entities, entityGroups, worldPlaceholders, placeholderGroups, dictionaries, locations, connections,
-    items, placements, slots, currencies, options, effects, placeholders,
+    items, placements, slots, currencies, options, effects, skills, placeholders,
   ]);
   return { names, placeholderPlaces, world };
 }

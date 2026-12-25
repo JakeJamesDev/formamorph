@@ -2,6 +2,7 @@
 import { API_BASE_URL } from '@/lib/apiBase';
 import { bindCopyViewer } from '@/lib/supporterCopyVisibility';
 import AuthService from '@/services/AuthService';
+import PolicyService from '@/services/PolicyService';
 import { createSupporterContent, type SupporterSession } from './supporterContent';
 
 export * from './supporterContent';
@@ -26,8 +27,8 @@ export const supporterContent = createSupporterContent({
 });
 
 /**
- * Run the start check now, and again whenever the signed-in account changes. Refresh when the app comes back
- * into view, so a pledge made in the browser counts without a restart.
+ * Run the start check now, and again whenever the signed-in account changes or accepts the Privacy Policy.
+ * Refresh when the app comes back into view, so a pledge made in the browser counts without a restart.
  *
  * @returns The unsubscribe
  */
@@ -44,6 +45,8 @@ export function watchSupporterContent(): () => void {
   };
   run();
   const stopSession = AuthService.onSessionChanged(run);
+  // `check`, because `refresh` does nothing this soon after the refusal that raised the prompt.
+  const stopPolicy = PolicyService.onPrivacyPolicyAccepted(() => { void supporterContent.check(); });
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', refresh);
   // A check that failed, such as on a busy server, tries again without waiting for the player.
@@ -51,6 +54,7 @@ export function watchSupporterContent(): () => void {
   return () => {
     clearInterval(retry);
     stopSession();
+    stopPolicy();
     window.removeEventListener('focus', refresh);
     document.removeEventListener('visibilitychange', refresh);
   };

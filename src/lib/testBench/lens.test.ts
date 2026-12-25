@@ -580,11 +580,11 @@ describe('stat gates under the lens', () => {
     expect(enabledUnder(w, { optionValues: { diff: 'hard' } })).toBe(true);
   });
 
-  it('holds a Condition the lens can’t answer, so a row of only an item Condition stays on', () => {
-    const w = gatedWorld(gated({ kind: 'item', id: 'i-lamp', status: 'owned' }));
+  it('holds a Condition the lens can’t answer, so a row of only an Opening Condition stays on', () => {
+    const w = gatedWorld(gated({ kind: 'opening', openings: [{ ownerId: null, openingId: 'north' }] }));
     expect(enabledUnder(w)).toBe(true);
     // Beside a Condition it answers, the row turns on that one alone.
-    const both = gatedWorld(gated({ kind: 'item', id: 'i-lamp', status: 'owned' }, { kind: 'trait', id: 't-keen' }));
+    const both = gatedWorld(gated({ kind: 'opening', openings: [{ ownerId: null, openingId: 'north' }] }, { kind: 'trait', id: 't-keen' }));
     expect(enabledUnder(both)).toBe(false);
     expect(enabledUnder(both, { pickedTraitId: 't-keen' })).toBe(true);
   });

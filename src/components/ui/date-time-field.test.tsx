@@ -509,11 +509,19 @@ describe('a time-only field', () => {
   });
 
   it('greys out the hours it was told it cannot take', async () => {
-    timeOnly('08:30', (hour) => hour >= 12);
+    timeOnly('08:30', (hour) => hour >= 12 && hour < 18);
     await userEvent.click(clockButton());
     // 12-hour clock in the AM half: 9 is 09:00, open; switch to PM and 1 is 13:00, closed.
     expect(cell('9')).toBeEnabled();
     await userEvent.click(meridiem('PM'));
     expect(cell('1')).toBeDisabled();
+    expect(cell('6')).toBeEnabled();
+  });
+
+  it('offers no half of the day whose every hour it cannot take', async () => {
+    timeOnly('08:30', (hour) => hour >= 12);
+    await userEvent.click(clockButton());
+    expect(meridiem('PM')).toBeDisabled();
+    expect(meridiem('AM')).toBeEnabled();
   });
 });

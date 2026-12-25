@@ -1,9 +1,10 @@
 // Blueprint chips read per owner, so only text that always has an owner takes one (acceptsBlueprintChips).
 
+import { mapChipTexts } from './chipFields';
 import { blueprintIds, rootPlaceholder } from './placeholderBlueprints';
 import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { decodePlaceholderToken, PLACEHOLDER_TOKEN_SOURCE } from './placeholders';
-import type { Dictionary, Entity, Placeholder, PlaceholderValue } from '@/types';
+import type { Dictionary, Entity, Placeholder } from '@/types';
 import { i18n } from '@/i18n/instance';
 
 const TOKEN_RE = new RegExp(PLACEHOLDER_TOKEN_SOURCE, 'g');
@@ -64,18 +65,15 @@ export function blueprintChipsRemovedNotice(count: number, lostBy: 'paste' | 'im
     : i18n.t(($) => $.game.blueprintChips.removedByImport, { lost: count });
 }
 
-/** Drops blueprint chips from one record's texts, counting them across every call. */
+/** Drops blueprint chips from texts, counting them across every call. */
 function dropper(blueprints: ReadonlySet<string>) {
   let dropped = 0;
-  const one = <T extends string | undefined>(text: T): T => {
-    if (!text) return text;
-    const out = dropBlueprintChips(text, blueprints);
+  const text = (t: string) => {
+    const out = dropBlueprintChips(t, blueprints);
     dropped += out.dropped;
-    return out.text as T;
+    return out.text;
   };
-  const each = (texts: string[] | undefined) => texts?.map(one);
-  const values = (list: PlaceholderValue[]) => list.map((v) => ({ ...v, text: one(v.text) }));
-  return { one, each, values, count: () => dropped };
+  return { text, count: () => dropped };
 }
 
 /**
@@ -86,24 +84,12 @@ function dropper(blueprints: ReadonlySet<string>) {
 export function dropEntityBlueprintChips(entity: Entity, blueprints: ReadonlySet<string>): { entity: Entity; dropped: number } {
   if (!blueprints.size) return { entity, dropped: 0 };
   const d = dropper(blueprints);
+  const next = mapChipTexts('entity', entity, d.text, { own: false });
   const owned = entity.placeholders ?? [];
-  const next: Entity = {
-    ...entity,
-    name: d.one(entity.name),
-    ...(entity.aliases ? { aliases: d.each(entity.aliases) } : {}),
-    playerDescription: d.one(entity.playerDescription),
-    aiDescription: d.one(entity.aiDescription),
-    aiSummary: d.one(entity.aiSummary),
-    imageTags: d.one(entity.imageTags),
-    pronouns: d.one(entity.pronouns),
-    ...(entity.relationships ? { relationships: entity.relationships.map((r) => ({ ...r, label: d.one(r.label) })) } : {}),
-    ...(entity.openings ? { openings: entity.openings.map((o) => ({ ...o, text: d.one(o.text) })) } : {}),
-    ...(entity.placeholders ? {
-      placeholders: owned.map((p) => (acceptsBlueprintChips({ kind: 'values', placeholderId: p.id }, { placeholders: owned })
-        ? p : { ...p, values: d.values(p.values) })),
-    } : {}),
-  };
-  return d.count() ? { entity: next, dropped: d.count() } : { entity, dropped: 0 };
+  const placeholders = owned.map((p) => (acceptsBlueprintChips({ kind: 'values', placeholderId: p.id }, { placeholders: owned })
+    ? p : mapChipTexts('placeholder', p, d.text)));
+  if (!d.count()) return { entity, dropped: 0 };
+  return { entity: entity.placeholders ? { ...next, placeholders } : next, dropped: d.count() };
 }
 
 /** The book with every blueprint chip dropped from its entries and its own placeholders' values. The same
@@ -113,11 +99,8 @@ export function dropBookBlueprintChips(book: Dictionary, blueprints: ReadonlySet
   const d = dropper(blueprints);
   const next: Dictionary = {
     ...book,
-    entries: book.entries.map((e) => ({
-      ...e, name: d.one(e.name), key: d.each(e.key) ?? e.key,
-      ...(e.secondaryKeys ? { secondaryKeys: d.each(e.secondaryKeys) } : {}), value: d.one(e.value),
-    })),
-    ...(book.placeholders ? { placeholders: book.placeholders.map((p) => ({ ...p, values: d.values(p.values) })) } : {}),
+    entries: book.entries.map((e) => mapChipTexts('entry', e, d.text)),
+    ...(book.placeholders ? { placeholders: book.placeholders.map((p) => mapChipTexts('placeholder', p, d.text)) } : {}),
   };
   return d.count() ? { book: next, dropped: d.count() } : { book, dropped: 0 };
 }

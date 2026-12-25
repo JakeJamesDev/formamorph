@@ -22,12 +22,33 @@ export interface ScannedWrite {
 
 // Comments and strings in one pass, so a quote inside a comment, or `//` inside a string, never hides code.
 const COMMENT_OR_STRING = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g;
+const SPACE = /\s/;
+const KEY_OWNER = /[\w$\]]/;
+
+/** Whether the literal at `start`..`end` is a bracket key: `x[ 'k' ]` or `x?.[ 'k' ]`. Walks out from the
+ *  literal, so the cost stays with the gap, not the code length. */
+function isBracketKey(code: string, start: number, end: number): boolean {
+  let after = end;
+  while (after < code.length && SPACE.test(code[after])) after++;
+  if (code[after] !== ']') return false;
+  let at = start - 1;
+  while (at >= 0 && SPACE.test(code[at])) at--;
+  if (code[at] !== '[') return false;
+  at--;
+  while (at >= 0 && SPACE.test(code[at])) at--;
+  if (code[at] === '.' && code[at - 1] === '?') {
+    at -= 2;
+    while (at >= 0 && SPACE.test(code[at])) at--;
+  }
+  return at >= 0 && KEY_OWNER.test(code[at]);
+}
+
 /** `code` with comments blanked, and every string body blanked but a member access's bracket key and a
  *  template's `${}` code. */
 const blankCommentsAndStrings = (code: string): string =>
   code.replace(COMMENT_OR_STRING, (text: string, quote: string | undefined, at: number) => {
     if (!quote) return ' ';
-    if (/[\w$\]]\s*(?:\?\.\s*)?\[\s*$/.test(code.slice(0, at)) && /^\s*\]/.test(code.slice(at + text.length))) return text;
+    if (isBracketKey(code, at, at + text.length)) return text;
     const keep = quote === '`' ? /(\$\{[^}]*\})|[^\n]/g : /()[^\n]/g;
     return `${quote}${text.slice(1, -1).replace(keep, (_char, code?: string) => code || ' ')}${quote}`;
   });

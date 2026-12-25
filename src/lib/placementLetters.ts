@@ -1,24 +1,15 @@
 import { i18n } from '@/i18n/instance';
-import type {
-  Connection, Dictionary, DictionaryEntry, Entity, EntityGroup, GameLocation, Item, Placeholder, Stat, Trait, TraitGroup, WorldOverview,
-} from '@/types';
-import { itemTexts } from './itemTexts';
-import { entitiesInTreeOrder } from './entityGroupTree';
-import { locationRows } from './locationTree';
-import { connectionHints } from './connectionEditing';
+import type { Dictionary, Entity, Placeholder } from '@/types';
+import { bookTexts, CHIP_FIELDS, placeholderValueTexts, readChipTexts, type ChipRecordKind, type ChipRecords } from './chipFields';
+import { ownedChipRefs, worldChipRefs, type ChipWorld } from './chipWorld';
 import {
   decodePlaceholderToken, hasPlaceholders, lonePlaceholderToken, parsePlaceholderText, PLACEHOLDER_PATH_SEPARATOR,
 } from './placeholders';
 import type { PlaceholderSegment, PlaceholderToken } from './placeholders';
-import { allPlaceholders, type PlaceholderOwners } from './placeholderHomes';
+import { carriedPlaceholders, type PlaceholderOwners } from './placeholderHomes';
 import { builtinLabel } from './builtinPlaceholders';
 import { qualifiedPlaceholderName } from './placeholderTree';
-import { sortedDescriptors } from './statDescriptorGeometry';
-import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
-import { entityTexts as entityTextFields } from './entityTexts';
 import { memoByRecord } from './memoByRecord';
-import { openingTexts } from './openings';
-import { overviewTexts } from './overviewTexts';
 
 /**
  * Placement letters — how a placed chip reads on an editor surface.
@@ -86,10 +77,6 @@ function lettersOf(runs: Iterable<readonly Placement[]>): PlacementLetters {
   return letters;
 }
 
-/** `texts` read as placements, once per record. */
-const cachedPlacements = <T extends object>(texts: (record: T) => string[]) =>
-  memoByRecord((record: T) => uniquePlacements(texts(record)));
-
 /** True when two indexes letter the same placements the same way — what lets a memo keep its instance. */
 export function sameLetters(a: PlacementLetters, b: PlacementLetters): boolean {
   if (a === b) return true;
@@ -98,95 +85,39 @@ export function sameLetters(a: PlacementLetters, b: PlacementLetters): boolean {
   return true;
 }
 
-const present = (texts: Array<string | undefined>): string[] => texts.filter((t): t is string => !!t);
+/** Each kind's placements, read once per record. */
+const recordPlacements = Object.fromEntries(
+  (Object.keys(CHIP_FIELDS) as ChipRecordKind[]).map((kind) => [
+    kind,
+    memoByRecord((record: ChipRecords[typeof kind]) => uniquePlacements(readChipTexts(kind, record, { own: false }))),
+  ]),
+) as { [K in ChipRecordKind]: (record: ChipRecords[K]) => Placement[] };
 
-/** The world slices a letter walk reads. Every one is optional: world JSON is hand-editable and arrives
- *  from third-party tools, and the walk runs inside the editor's render. */
-export interface PlacementWorld {
-  entities?: Entity[];
-  entityGroups?: EntityGroup[];
-  items?: Item[];
-  locations?: GameLocation[];
-  connections?: Connection[];
-  traits?: Trait[];
-  traitGroups?: TraitGroup[];
-  stats?: Stat[];
-  dictionaries?: Dictionary[];
-  worldOverview?: WorldOverview;
-  placeholders?: Placeholder[];
+const placementsOf = <K extends ChipRecordKind>(kind: K, record: ChipRecords[K]): Placement[] => recordPlacements[kind](record);
+
+/** The letter index of a whole world — what every surface inside the World Editor reads. The letters run down
+ *  the editor's lists, so `(A)` is always above `(B)`. */
+export function worldPlacementLetters(world: ChipWorld): PlacementLetters {
+  return lettersOf(worldChipRefs(world).map(({ kind, record }) => placementsOf(kind, record)));
 }
 
-const entityTexts = (e: Entity) => present(entityTextFields(e));
-const itemFieldTexts = (i: Item) => present(itemTexts(i));
-const locationTexts = (l: GameLocation) => present([l.name, l.playerDescription, l.aiDescription, l.aiSummary, l.description, l.imageTags, ...openingTexts(l)]);
-const traitTexts = (t: Trait | TraitGroup) => present([t.name, t.playerDescription, t.aiDescription]);
-/** Bands run by threshold, the order the player meets them in, whatever order the author listed them. */
-const statTexts = (s: Stat) => present([s.name, s.description, ...sortedDescriptors(s).map((d) => d.description)]);
-const entryFieldTexts = (en: DictionaryEntry) => present([en.name, ...(en.key ?? []), ...(en.secondaryKeys ?? []), en.value]);
-const entryTexts = (b: Dictionary) => (b.entries ?? []).flatMap(entryFieldTexts);
-const valueTexts = (placeholders: Placeholder[] | undefined) => (placeholders ?? []).flatMap((p) => (p.values ?? []).map((v) => v.text));
-
-/**
- * Every chip-bearing text of a world in document order: entities as their tree lists them, items, locations,
- * the connections' Travel Hints, traits as their tree lists them, then trait groups, stats, dictionaries,
- * the overview's prompt fields, and last the placeholders' own values. The same fields the gameplay priming pass rolls across, so every chip that can roll in play
- * can carry a letter — and the letters run down the editor's lists, so `(A)` is always above `(B)`.
- */
-export function worldPlacementTexts(world: PlacementWorld): string[] {
-  const ov = world.worldOverview;
-  const traits = world.traits ?? [];
+/** A library character's texts: its fields and own records, then the values it carries. */
+function entityPlacementTexts(entity: Entity): string[] {
   return [
-    ...entitiesInTreeOrder(world.entityGroups ?? [], world.entities ?? []).flatMap(entityTexts),
-    ...(world.items ?? []).flatMap(itemFieldTexts),
-    ...locationRows(world.locations ?? []).flatMap((row) => locationTexts(row.location)),
-    ...(world.connections ?? []).flatMap(connectionHints),
-    ...inAuthoredOrder(traits, traitOrderIndex(traits, world.traitGroups ?? [])).flatMap(traitTexts),
-    ...(world.traitGroups ?? []).flatMap(traitTexts),
-    ...(world.stats ?? []).flatMap(statTexts),
-    ...(world.dictionaries ?? []).flatMap(entryTexts),
-    ...present(overviewTexts(ov)),
-    ...valueTexts(allPlaceholders(world)),
+    ...readChipTexts('entity', entity, { own: false }),
+    ...ownedChipRefs(entity).flatMap((ref) => readChipTexts(ref.kind, ref.record as never, { own: false })),
+    ...carriedPlaceholders(entity).flatMap(placeholderValueTexts),
   ];
 }
 
-/** A library character's texts: its own fields, then the values it carries. */
-export function entityPlacementTexts(entity: Entity): string[] {
-  return [...entityTexts(entity), ...valueTexts(entity.placeholders)];
-}
-
 /** A library book's texts: its entries, then the values it carries. */
-export function dictionaryPlacementTexts(book: Dictionary): string[] {
-  return [...entryTexts(book), ...valueTexts(book.placeholders)];
+function dictionaryPlacementTexts(book: Dictionary): string[] {
+  return [
+    ...bookTexts(book),
+    ...carriedPlaceholders(book).flatMap(placeholderValueTexts),
+  ];
 }
 
-const entityPlacements = cachedPlacements(entityTexts);
-const itemPlacements = cachedPlacements(itemFieldTexts);
-const locationPlacements = cachedPlacements(locationTexts);
-const connectionPlacements = cachedPlacements(connectionHints);
-const traitPlacements = cachedPlacements(traitTexts);
-const statPlacements = cachedPlacements(statTexts);
-const entryPlacements = cachedPlacements(entryFieldTexts);
-const overviewPlacements = cachedPlacements((ov: WorldOverview) => present(overviewTexts(ov)));
-const valuePlacements = cachedPlacements((p: Placeholder) => (p.values ?? []).map((v) => v.text));
-
-/** The letter index of a whole world — what every surface inside the World Editor reads. The same walk as
- *  {@link worldPlacementTexts}, record by record. */
-export function worldPlacementLetters(world: PlacementWorld): PlacementLetters {
-  const ov = world.worldOverview;
-  const traits = world.traits ?? [];
-  return lettersOf([
-    ...entitiesInTreeOrder(world.entityGroups ?? [], world.entities ?? []).map(entityPlacements),
-    ...(world.items ?? []).map(itemPlacements),
-    ...locationRows(world.locations ?? []).map((row) => locationPlacements(row.location)),
-    ...(world.connections ?? []).map(connectionPlacements),
-    ...inAuthoredOrder(traits, traitOrderIndex(traits, world.traitGroups ?? [])).map(traitPlacements),
-    ...(world.traitGroups ?? []).map(traitPlacements),
-    ...(world.stats ?? []).map(statPlacements),
-    ...(world.dictionaries ?? []).flatMap((b) => (b.entries ?? []).map(entryPlacements)),
-    ov ? overviewPlacements(ov) : [],
-    ...allPlaceholders(world).map(valuePlacements),
-  ]);
-}
 /** The letter index of a library character, which is its own document. */
 export const entityPlacementLetters = (entity: Entity): PlacementLetters => placementLetters(entityPlacementTexts(entity));
 /** The letter index of a library book, which is its own document. */

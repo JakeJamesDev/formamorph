@@ -2,12 +2,14 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { optionRows } from '@/test/traitRows';
-import type { ChatMessage, ChoiceWorldOption, Entity, PlayerStat, Stat, World, WorldOptionValue } from '@/types';
+import { difficulty, easy, gold, hard, worldWith } from '@/test/optionStatWorld';
+import type { ChatMessage, Entity, PlayerStat, Stat, World, WorldOptionValue } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
-/** Option stat rows in play: the start, a switch on the in-play tab, and nothing in the AI request (Q5). */
+/** Option stat rows in play: a switch on the in-play tab, and nothing in the AI request (Q5). */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -15,18 +17,6 @@ vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
   ToastContainer: () => null,
 }));
-
-const gold: PlayerStat = { id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 100, value: 10, regen: 1, descriptors: [] };
-const easy: WorldOptionValue = {
-  id: 'easy', name: 'Easy',
-  modifiers: optionRows([{ statId: 'gold', type: 'starting', value: 50 }, { statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }]),
-};
-const hard: WorldOptionValue = { id: 'hard', name: 'Hard', modifiers: optionRows([{ statId: 'gold', type: 'max', value: -50 }]) };
-const difficulty = (values: WorldOptionValue[]): ChoiceWorldOption => ({
-  id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy', values,
-});
-const worldWith = (values: WorldOptionValue[]): World =>
-  ({ ...harborWorld({ stats: [gold] }), options: [difficulty(values)] }) as unknown as World;
 
 const cracks: PlayerStat = { id: 'cracks', name: 'Cracks', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] };
 /** `worldWith` plus a golem at the harbor holding its own stat. */
@@ -39,8 +29,8 @@ const golemWorld = (values: WorldOptionValue[], persona = false, gates: { gold?:
 /** An Enabled gate that holds while Difficulty is `valueId`, or while it is not. */
 const onAt = (valueId: string, not = false): Stat['enabledWhen'] => [{ all: [{ kind: 'option', id: 'diff', valueId, ...(not && { not }) }] }];
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -89,11 +79,6 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Option stat rows in play', () => {
-  it('opens with the default value’s rows applied', async () => {
-    await start(worldWith([easy, hard]));
-    expect(goldNow()).toMatchObject({ value: 60, max: 200, regen: 3 });
-  });
-
   it('moves max and regen when the in-play tab switches, clamping the value and nothing more', async () => {
     await start(worldWith([easy, hard]));
     gameplay().setActiveTab('options');

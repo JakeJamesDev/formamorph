@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameView } from '@/contexts/useGameViewSlice';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePresence } from '@/lib/usePresence';
 import { personaEntities } from '@/lib/entityStats';
@@ -7,6 +8,7 @@ import { shownEntityStats, statPanelOptions, statPanelSelection } from '@/lib/st
 import { liveOwnerStats, type OwnerStatsOff } from '@/lib/statOwners';
 import type { Entity, PlayerStat, Stat, StatGroup } from '@/types';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
+import { usePlayPage, useViewed } from '@/contexts/usePlayView';
 
 /** One owner's stats as the panel lays them out: its visible rows, placed by its authored stats and groups. */
 export interface StatPanelOwner {
@@ -27,7 +29,10 @@ const ownerOf = (entity: Entity, values: Readonly<Record<string, readonly Player
  * player can see. `off` gives each entity's stats whose Enabled gate fails.
  */
 export function useStatPanelEntity(off: OwnerStatsOff) {
-  const { viewEntityStats, currentPage, isViewingPast, selectedEntityId, personaRef } = useGameplay();
+  const selectedEntityId = useGameView('selectedEntityId');
+  const { currentPage, isViewingPast } = usePlayPage();
+  const viewEntityStats = useViewed('entityStats');
+  const personaRef = usePlaythroughSlice('personaRef');
   const { persona, traitEntities } = useResolvedWorld();
   const { inScene } = usePresence(isViewingPast ? currentPage : undefined);
   const values = useMemo(() => liveOwnerStats(viewEntityStats, off), [viewEntityStats, off]);

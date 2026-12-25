@@ -1,22 +1,63 @@
-// Blueprint placeholders off-world: an entity carries the blueprints its copies read, and a receiving world
+// Blueprint placeholders off-world: an entity carries the blueprints its copies and pins use. A receiving world
 // binds each copy to a blueprint of its own or turns it into a plain placeholder.
 
 import type { CopyValueOverrides, Entity, Placeholder, PlaceholderPin, PlaceholderValue } from '@/types';
 import { effectiveCopy } from './blueprints';
 import { dropBlueprintChips } from './blueprintChips';
-import { mapEntityChips, mapOwnedTraitRefs, type PlaceholderHomesWorld } from './placeholderHomes';
+import { mapChipTexts, mapPins, placeholderValueTexts, readPins } from './chipFields';
+import { sharedPlaceholdersUsed, type PlaceholderHomesWorld } from './placeholderHomes';
 import { worldBlueprints } from './placeholderBlueprints';
-import { decodePlaceholderToken, PLACEHOLDER_TOKEN_SOURCE, remapPlaceholderIds } from './placeholders';
+import { chipIdsIn, decodePlaceholderToken, PLACEHOLDER_TOKEN_SOURCE, remapPlaceholderIds } from './placeholders';
 import { uniqueNamed } from './carriedBinding';
 import { playLibraryStats } from './portableStats';
 import { bindOwnedTraits, type TraitWorld } from './portableTraits';
 
-/** The blueprints the entity's copies read: each from `pool`, else from what the entity already carries. */
-export function carriedBlueprints(entity: Pick<Entity, 'placeholders' | 'blueprints'>, pool: readonly Placeholder[]): Placeholder[] {
-  const wanted = new Set((entity.placeholders ?? []).flatMap((p) => (p.blueprintId ? [p.blueprintId] : [])));
-  const out = new Map<string, Placeholder>();
-  for (const p of [...pool, ...(entity.blueprints ?? [])]) if (wanted.has(p.id) && !out.has(p.id)) out.set(p.id, p);
-  return [...out.values()];
+/**
+ * The blueprints the entity carries, from `pool` or what it already carries: those its copies read, its Pins
+ * use, and those reach in turn. A Pin's id counts only if `blueprintsHere` or the carried list has it.
+ */
+export function carriedBlueprints(
+  entity: Entity, pool: readonly Placeholder[], blueprintsHere: readonly Placeholder[] = [],
+): Placeholder[] {
+  const byId = new Map<string, Placeholder>();
+  for (const p of [...pool, ...(entity.blueprints ?? [])]) if (!byId.has(p.id)) byId.set(p.id, p);
+  const known = new Set([...blueprintsHere, ...(entity.blueprints ?? [])].map((b) => b.id));
+  const owned = entity.placeholders ?? [];
+  const pins = [...readPins('entity', entity), ...owned.flatMap((p) => readPins('placeholder', p))];
+  const wanted = new Set([
+    ...owned.flatMap((p) => (p.blueprintId ? [p.blueprintId] : [])),
+    ...pins.flatMap((pin) => [pin.placeholderId, ...chipIdsIn(pin.value)]).filter((id) => known.has(id)),
+  ]);
+  // A set's loop visits what it gains, once each, so a cycle of blueprints ends.
+  for (const id of wanted) {
+    const blueprint = byId.get(id);
+    if (!blueprint) continue;
+    const inPins = readPins('placeholder', blueprint);
+    const texts = [...placeholderValueTexts(blueprint), ...inPins.map((pin) => pin.value)];
+    for (const next of [...texts.flatMap(chipIdsIn), ...inPins.map((pin) => pin.placeholderId)]) {
+      if (known.has(next)) wanted.add(next);
+    }
+  }
+  return [...byId.values()].filter((p) => wanted.has(p.id));
+}
+
+/** `entity` less the shared placeholders that only a carried blueprint with no copy uses: import adds none. */
+export function withoutUncopiedBlueprintShared(entity: Entity): Entity {
+  const { blueprints = [], sharedPlaceholders: shared, ...rest } = entity;
+  const owned = rest.placeholders ?? [];
+  const copied = new Set(owned.map((p) => p.blueprintId));
+  const uncopied = blueprints.filter((b) => !copied.has(b.id));
+  if (!shared?.length || !uncopied.length) return entity;
+  const reach = (item: Entity, holding: Placeholder[]) => new Set(sharedPlaceholdersUsed(item, holding, shared).map((p) => p.id));
+  const theirs = reach({ id: '', name: '' }, uncopied);
+  // A Pin at an uncopied blueprint holds that blueprint's wording, so its text is not a use of the entity's own.
+  const uncopiedIds = new Set(uncopied.map((b) => b.id));
+  const unpinned = (pins: PlaceholderPin[]) => pins.filter((pin) => !uncopiedIds.has(pin.placeholderId));
+  const holding = [...owned, ...blueprints.filter((b) => copied.has(b.id))];
+  const elsewhere = reach(mapPins('entity', rest, unpinned), holding.map((p) => mapPins('placeholder', p, unpinned)));
+  const kept = shared.filter((p) => !theirs.has(p.id) || elsewhere.has(p.id));
+  if (kept.length === shared.length) return entity;
+  return { ...rest, blueprints, ...(kept.length ? { sharedPlaceholders: kept } : {}) };
 }
 
 const TOKEN_RE = new RegExp(PLACEHOLDER_TOKEN_SOURCE, 'g');
@@ -68,7 +109,7 @@ function rekey<V>(map: Record<string, V> | undefined, key: ValueIdMap): Record<s
  * an unbound blueprint with no copy goes. The same entity when it carries nothing.
  */
 export function bindCarriedBlueprints(entity: Entity, world: BlueprintBindWorld): { entity: Entity; dropped: number } {
-  const { blueprints: carried = [], ...rest } = entity;
+  const { blueprints: carried = [], ...rest } = withoutUncopiedBlueprintShared(entity);
   const owned = rest.placeholders ?? [];
   const copyOf = new Map(owned.flatMap((p) => (p.blueprintId ? [[p.blueprintId, p] as const] : [])));
   if (!copyOf.size && !carried.length) return { entity, dropped: 0 };
@@ -96,7 +137,7 @@ export function bindCarriedBlueprints(entity: Entity, world: BlueprintBindWorld)
   }
   if (!Object.keys(idMap).length && !gone.size) return { entity: carried.length ? rest : entity, dropped: 0 };
 
-  const carriedNames = namesOf([rest.sharedPlaceholders ?? [], carried, owned]);
+  const carriedNames = namesOf([entity.sharedPlaceholders ?? [], carried, owned]);
   const targetNames = namesOf([world.placeholders, world.blueprints]);
   const valueMaps = new Map([...byName].map(([id, target]) => [id, valueIdMap(carriedById.get(id), target, carriedNames, targetNames)] as const));
 
@@ -171,8 +212,8 @@ export function bindCarriedBlueprints(entity: Entity, world: BlueprintBindWorld)
     };
   });
 
-  const fields = mapEntityChips(rest, toBound.text);
-  return { entity: mapOwnedTraitRefs({ ...fields, placeholders }, toBound.text, toBound.pins), dropped };
+  const texts: Entity = { ...mapChipTexts('entity', rest, toBound.text), placeholders };
+  return { entity: mapPins('entity', texts, toBound.pins), dropped };
 }
 
 /** Each text override with `text` over its value. Its snapshot is `target`'s value where the copy bound by

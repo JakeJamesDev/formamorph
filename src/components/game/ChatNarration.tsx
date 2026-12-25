@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useGameplayText } from '@/lib/gameplayTextStore';
 import type { SpeakerColors } from '@/lib/quoteSegments';
@@ -18,6 +19,7 @@ import { turnCardTriggers } from './MentionCards';
 import type { LiveQuotes } from '@/lib/coref/streamingQuotes';
 import { useChatPin } from './useChatPin';
 import { useReadingLine } from './useReadingLine';
+import { useKeepEndInView } from './useKeepEndInView';
 import { READING_LINE } from '@/lib/chatReadingLine';
 import { hasNativeScrollAnchoring } from '@/lib/scrollAnchoring';
 import { ReasoningBlock } from './ReasoningBlock';
@@ -25,12 +27,14 @@ import { BubbleMenu } from './BubbleMenu';
 import { TurnCard } from './TurnCard';
 import { ScenePlate } from './ScenePlate';
 import { AttachmentThumbs } from './AttachmentThumbs';
+import { SentActionsFold } from './ActionListTray';
 import { turnAttachments } from '@/lib/actionAttachments';
 import { liveTurnTells, NO_SHOWS, placeTells, type ScriptImageTell } from '@/lib/scriptTells';
 import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptTellLines } from './ScriptPromptLine';
 import type { BubbleAction } from '@/lib/bubbleActions';
 import type { ChatMessage } from '@/types';
+import { useCorrectedReadings, usePlayPage } from '@/contexts/usePlayView';
 
 // A first guess at a turn's height, until it mounts and measures.
 const ESTIMATED_TURN_PX = 400;
@@ -81,12 +85,15 @@ function chatTurns(history: ChatMessage[]): ChatTurn[] {
 /** The player's sent action in Chat. No dialogue color: the quote color loses contrast on the primary fill. */
 export const PLAYER_ACTION_BUBBLE = 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-primary-foreground';
 
+/** The sent actions line under a player's bubble, no wider than the bubble. */
+export const SENT_ACTIONS_LINE = 'ml-auto w-fit max-w-[85%] text-label text-muted-foreground';
+
 /**
  * The Chat body of the narration panel: every turn in one virtualized list, the action as a bubble on the
  * right and the narration as a full-width block. Opens at the latest turn. `latestFooter` renders under the
  * latest turn's narration.
  */
-export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = NO_SHOWS, speakerColors, liveQuotes = null, latestFooter, actionsFor, playerActionsFor, onDeleteSceneImage, fadeUnderStrip = false }: {
+export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = NO_SHOWS, speakerColors, liveQuotes = null, latestFooter, actionsFor, playerActionsFor, onDeleteSceneImage, fadeUnderStrip = false, trayRef }: {
   parseAssistantMessage: (content: string) => string;
   /** The sent turn's id while it runs, before its narration is in the history. */
   liveTurnId?: string;
@@ -105,9 +112,28 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
   onDeleteSceneImage: (turnId: string, index: number) => void;
   /** Fades the turns out above the request status strip, which floats over the bottom. */
   fadeUnderStrip?: boolean;
+  /** The Action List tray under the list; its growth never covers the end of the latest turn. */
+  trayRef: React.RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation('play');
-  const { fullMessageHistory, isRevealingNarration, narrationSettled, isWaitingForAI, sceneImages, actionAttachments, scriptTells, correctedReadings, currentPage, totalPages, setUserPage } = useGameplay();
+  const isRevealingNarration = useGameView('isRevealingNarration');
+  const narrationSettled = useGameView('narrationSettled');
+  const setUserPage = useGameViewSetter('userPage');
+  const { currentPage, totalPages } = usePlayPage();
+  const correctedReadings = useCorrectedReadings();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const sceneImages = usePlaythroughSlice('sceneImages');
+  const actionAttachments = usePlaythroughSlice('actionAttachments');
+  const scriptTells = usePlaythroughSlice('scriptTells');
+  const sentActions = usePlaythroughSlice('sentActions');
+  const openLists = useGameView('openSentLists');
+  const setOpenLists = useGameViewSetter('openSentLists');
+  const toggleList = (id: string) => setOpenLists((open) => {
+    const next = new Set(open);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
   const { revealSpec, showReasoning, characterMentions } = useSettings();
   const gameplayText = useGameplayText();
   const liveReasoning = useLiveReasoning();
@@ -186,6 +212,10 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
     isPlacing: () => opening.current,
   });
   const streaming = isWaitingForAI || isRevealingNarration;
+  useKeepEndInView({
+    scroller, tray: trayRef, lastIndex,
+    canScroll: () => !streaming && currentPage === totalPages && !isProgrammaticScroll(),
+  });
 
   return (
     <div className="relative flex min-h-0 flex-grow flex-col">
@@ -204,6 +234,12 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
             const reasoning = reasoningLive ? liveReasoning : turn.reasoning;
             const narrationText = liveReveal ? gameplayText : turn.narration ? parseAssistantMessage(turn.narration.content) : '';
             const { turnId } = turn;
+            // A sent turn has no id in the history until its narration lands.
+            const sentId = turn.narration ? turnId : isLatest ? liveTurnId : undefined;
+            const record = turn.action !== null && sentId ? sentActions[sentId] : undefined;
+            const sent = record?.entries.length ? record : undefined;
+            // A turn sent without text draws no bubble: its sent list takes the bubble's place and menu.
+            const lineOnly = !!sent && !turn.action?.trim();
             const triggers = turnCardTriggers(liveReveal, characterMentions, correctedReadings, speakerColors, turnId, narrationText, isLatest ? liveQuotes : null);
             const tells = placeTells(liveTurnTells(scriptTells, turnId ?? (isLatest ? liveTurnId : undefined), liveTurnId, liveShows));
             const images = (!liveReveal && turnId && sceneImages[turnId]) || [];
@@ -231,7 +267,7 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
                   overflowAnchor: isLatest && streaming ? 'none' : undefined,
                 }}
               >
-                {turn.action !== null && (
+                {turn.action !== null && !lineOnly && (
                   <BubbleMenu actions={playerActions}>
                     <div data-testid="player-action" className={`mb-3 ${PLAYER_ACTION_BUBBLE}`}>
                       <MarkdownRenderer text={turn.action} />
@@ -239,7 +275,14 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
                   </BubbleMenu>
                 )}
                 {turn.action !== null && (
-                  <AttachmentThumbs attachments={turnAttachments(actionAttachments, turnId)} className="mb-3 justify-end" />
+                  <AttachmentThumbs attachments={turnAttachments(actionAttachments, sentId)} className="mb-3 justify-end" />
+                )}
+                {sent && sentId && (
+                  <BubbleMenu actions={lineOnly ? playerActions : []}>
+                    <div data-testid="sent-actions-line" className={`mb-3 ${SENT_ACTIONS_LINE}`}>
+                      <SentActionsFold sent={sent} open={openLists.has(sentId)} onToggle={() => toggleList(sentId)} />
+                    </div>
+                  </BubbleMenu>
                 )}
                 <ScriptImagesAbove images={tells.above} layout="chat" className="mb-3" />
                 {(turn.narration || (showReasoning && reasoning?.text)) && (

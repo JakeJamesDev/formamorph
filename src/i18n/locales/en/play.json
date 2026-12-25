@@ -17,8 +17,30 @@
     "yourLabel": "Your effects",
     "ownerLabel": "{{name}} effects"
   },
+  "skills": {
+    "empty": "No Skills to show.",
+    "label": "Skills",
+    "yourLabel": "Your Skills",
+    "ownerLabel": "{{name}} Skills",
+    "unnamed": "Unnamed",
+    "costs": "Costs {{amount}} {{stat}}",
+    "combatOnly": "Only in combat",
+    "noTarget": "No target here",
+    "requirementsNotMet": "Requirements not met",
+    "onCooldown": "On cooldown",
+    "notEnough": "Not enough {{stat}}",
+    "cannotPay": "Can't pay",
+    "use": "Use",
+    "useNamed": "Use {{name}}",
+    "useOn": "Use {{name}} on",
+    "cancel": "Cancel",
+    "cancelNamed": "Cancel {{name}}",
+    "waiting": "Waits for Send"
+  },
   "turn": "Turn {{number}}",
   "actionList": {
+    "count_one": "{{count, number}} action",
+    "count_other": "{{count, number}} actions",
     "title": "Since Last Turn",
     "onlyYou": "Only You",
     "forTheAi_one": "{{count, number}} for the AI",
@@ -27,6 +49,7 @@
     "hide": "Hide from the AI",
     "undoOne": "Undo One",
     "undo": "Undo",
+    "cancel": "Cancel",
     "forTheAiHidden_one": "{{count, number}} for the AI · {{hidden, number}} hidden",
     "forTheAiHidden_other": "{{count, number}} for the AI · {{hidden, number}} hidden"
   },
@@ -107,7 +130,8 @@
     "currentLocation": "Current Location: {{name}}",
     "unknown": "Unknown",
     "description": "Description:",
-    "connected": "Connected Locations:"
+    "connected": "Connected Locations:",
+    "recenter": "Recenter Map"
   },
   "locationMap": {
     "unknown_one": "{{count, number}} unknown",
@@ -146,9 +170,7 @@
     },
     "noMatch": "No memories match that.",
     "recentLabel": "Recent Memories",
-    "recent": "Recent",
-    "forget": "Forget This Memory",
-    "pin": "Pin This Memory"
+    "recent": "Recent"
   },
   "mentions": {
     "wrongCharacter": "Wrong character?",
@@ -157,6 +179,25 @@
     "current": "Current",
     "notListed": "Not Listed",
     "notCharacter": "Not a Character"
+  },
+  "clockWait": {
+    "trigger": "Change Story Time, {{time}}",
+    "add": "+{{span}}",
+    "subtract": "−{{span}}",
+    "addLabel": "Add {{span}}",
+    "until": "Until",
+    "untilLabel": "Until {{daypart}}",
+    "reset": "Reset",
+    "cancel": "Cancel",
+    "confirm": "Wait",
+    "waitTab": "Wait",
+    "setTab": "Set Time",
+    "setConfirm": "Set Time",
+    "day": "Day {{day}}",
+    "previousDay": "Previous Day",
+    "nextDay": "Next Day",
+    "preview": "{{time}} · {{daypart}} · {{change}}",
+    "noChange": "No change"
   },
   "personaRow": {
     "none": "None",
@@ -339,6 +380,7 @@
     "stats": "Stats",
     "traits": "Traits",
     "effects": "Effects",
+    "skills": "Skills",
     "inventory": "Inventory",
     "location": "Location",
     "options": "World Options"
@@ -372,6 +414,7 @@
       "movedTo": "Moved to location: {{location}}",
       "startingIn": "Starting in location: {{location}}",
       "stoppedAi": "You stopped the AI.",
+      "notLandedAgain": "Removed “{{action}}” from “Since Last Turn” because it couldn't happen again after “Regenerate Stats”.",
       "sceneTagsFailed": "Scene tags failed",
       "sceneImageFailed": "Scene image failed",
       "unequippedNoFit_one": "Unequipped {{count, number}} item that no longer fits",

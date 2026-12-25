@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { AITurnResult, Effect, Entity, PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A turn's saved During AI Output writes in its re-rolls: the stat re-roll lands them again, the choices re-roll's scripts read them. */
 
@@ -54,8 +55,8 @@ const worldOf = (...scripts: Script[]): World => ({
   scripts,
 } as unknown as World);
 
-let play: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { play = useGameplay(); return null; };
+let play: TestGameplay | null = null;
+const Probe = () => { play = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!play) throw new Error('no gameplay yet');
   return play;

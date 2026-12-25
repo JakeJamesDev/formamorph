@@ -5,11 +5,12 @@ import { renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { DEFAULT_WORLDS, seedWorldData } from '@/lib/defaultWorlds';
 import { setUserDefaultAvatar } from '@/lib/defaultAvatar';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import ModelStorageService from '@/services/ModelStorageService';
 import { makeVrm1 } from '@/test/glbFixture';
 import sugarscape from '@/defaultworlds/sugarscape.json';
 import type { World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 // Vitest serves the build's define as a global, so the real modules read this value as a `none` build would.
 vi.hoisted(() => {
@@ -28,7 +29,7 @@ const world = (): World => seedWorldData(sugarscape as unknown as Record<string,
 
 let assistantTurns = 0;
 function Probe() {
-  const { fullMessageHistory } = useGameplay();
+  const { fullMessageHistory } = useTestGameplay();
   assistantTurns = fullMessageHistory.filter((m) => m.role === 'assistant').length;
   return null;
 }

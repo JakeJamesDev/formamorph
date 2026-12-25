@@ -16,7 +16,7 @@ import {
 import {
   CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, CURRENCY_FIELDS, EFFECT_FIELDS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_EXIT_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, DELTA_FIELDS, DELTA_MEMBERS, DICTIONARY_ENTRY_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, ITEM_FIELDS, NARRATION_FIELDS,
   NARRATION_GLOBAL, partialPlayerCalls, PERSONA_FIELDS, PLAYER_CALL_ENTRIES, PLAYER_GLOBAL, PREVIOUS_FIELDS, SANDBOX_GLOBALS, SELF_TRAIT_FIELDS,
-  STAT_CODE_SURFACE, STAT_FIELDS, SWITCHED_TRAIT_FIELDS, SWITCHED_TRAIT_GLOBAL, TRAIT_ENTRY_FIELDS, TRAIT_SCRIPT_SURFACE, placeholderEntryFields,
+  SKILL_FIELDS, STAT_CODE_SURFACE, STAT_FIELDS, SWITCHED_TRAIT_FIELDS, SWITCHED_TRAIT_GLOBAL, TRAIT_ENTRY_FIELDS, TRAIT_SCRIPT_SURFACE, placeholderEntryFields,
   INSTANCE_GLOBAL, ITEM_INSTANCE_FIELDS, OPENING_MEMBERS, WORLD_MEMBERS,
 } from '@/lib/statCodeSurface';
 
@@ -31,6 +31,8 @@ export type VariableTreeNames = Pick<AnalysisOptions, 'statNames' | 'placeholder
   optionNames?: readonly string[];
   /** The world's Effects by code name. Absent, Effects is one type-over row. */
   effects?: readonly { id: string; name: string }[];
+  /** The world's Skills by code name. Absent, Skills is one type-over row. */
+  skills?: readonly { id: string; name: string }[];
 };
 
 /** What an owned or Blueprint stat's `owner` holds, for the menu's Owner group. A null owner or name list is the
@@ -107,7 +109,7 @@ interface Path {
 
 /** A script global a menu path starts from. */
 type RootName = 'self' | 'owner' | 'stats' | 'traits' | 'entities' | 'persona' | 'placeholders' | 'dictionaries' | 'items' | 'currencies'
-  | 'effects' | 'options' | 'clock' | 'turn' | 'opening' | 'locations' | 'location' | 'world' | 'discover' | 'memories' | 'notes'
+  | 'effects' | 'skills' | 'options' | 'clock' | 'turn' | 'opening' | 'locations' | 'location' | 'world' | 'discover' | 'memories' | 'notes'
   | 'narration' | 'player' | 'trait' | 'instance' | 'args';
 
 const root = (text: RootName): Path => ({ text });
@@ -503,6 +505,10 @@ export function buildVariableTree(
   const effectRows = names
     ? keyedLastWins(names.effects ?? []).map((effect) => ({ name: effect.name, trail: [], children: fields(keyed(effects, effect.name), EFFECT_FIELDS) }))
     : templateRows(effects, (at) => fields(at, EFFECT_FIELDS));
+  const skills = root('skills');
+  const skillRows = names
+    ? keyedLastWins(names.skills ?? []).map((skill) => ({ name: skill.name, trail: [], children: fields(keyed(skills, skill.name), SKILL_FIELDS) }))
+    : templateRows(skills, (at) => fields(at, SKILL_FIELDS));
   // An Option is its own value: picking its row inserts the read itself.
   const options = root('options');
   const optionRow = (at: Path, name: string): VariableNameRow => ({
@@ -547,6 +553,7 @@ export function buildVariableTree(
     nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.items), itemRows, i18n.t(($) => $.game.statCodeVariableTree.empty.itemsInWorld), globalInfo('items')),
     nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.currencies), currencyRows, i18n.t(($) => $.game.statCodeVariableTree.empty.currenciesInWorld), globalInfo('currencies')),
     nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.effects), effectRows, i18n.t(($) => $.game.statCodeVariableTree.empty.effectsInWorld), globalInfo('effects')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.skills), skillRows, i18n.t(($) => $.game.statCodeVariableTree.empty.skillsInWorld), globalInfo('skills')),
     nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.worldOptions), optionRows, i18n.t(($) => $.game.statCodeVariableTree.empty.worldOptionsInWorld), globalInfo('options')),
     { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.clock), info: globalInfo('clock'), children: clockFields(root('clock')) },
     { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.turn), info: globalInfo('turn'), children: fields(root('turn'), timing.turn ?? TURN_MEMBERS) },

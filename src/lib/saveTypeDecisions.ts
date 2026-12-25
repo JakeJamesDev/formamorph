@@ -29,5 +29,12 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: 'c8db3c8369bcc49e', decision: 'additive', note: 'Runtime item slots: a runtime item may carry an Either of `slotRule`; a load drops any other rule.' },
   { hash: '7ade5fa03aef0d2b', decision: 'additive', note: 'Runtime item edit: an Action List entry may be an `edit` of a runtime item, with its changed fields before and after, which is never told.' },
   { hash: 'd43a9e7417b20a17', decision: 'additive', note: 'Hide: a state gains `entityHides`, the entities the player hides, each with its location, and a stored turn\'s `scriptBook` gains `hides`; absent reads as none.' },
+  { hash: '64ca168d7c77abd5', decision: 'additive', note: 'Clock edit: an Action List entry may be a `clock` edit, the story clock `from` and `to` in elapsed hours.' },
+  { hash: 'c454e3132137d40c', decision: 'additive', note: 'Remove the selector: a save drops `milestoneSelection`, which a load ignores; a prior release reads its absence as no selection.' },
+  { hash: 'c298f78b85dbef9b', decision: 'format', format: 16, note: 'Skills: an entity a save holds gains the optional `skills` id list, which an older reader would drop.' },
+  { hash: 'c0eb12165a2525a6', decision: 'format', format: 16, note: 'Skill Uses: a state gains `skillCooldowns`, which an older reader would drop, and a save gains `playthroughSeed`. The seed alone is no format signal; absent, a load makes one.' },
+  { hash: '9f2e1a9706956195', decision: 'format', format: 16, note: 'Grant Skill: an entity a save embeds may have a trait with a row of kind `skill`. The world signals cover it. The global traits and the applied trait rows a save copies leave it out.' },
+  { hash: 'd6118128429801ad', decision: 'additive', note: 'Opening record: a save gains the optional `openingRecord`, the setup a new game opened with and the state and persona from before page one was sent. An older reader ignores it; absent reads as neither part.' },
+  { hash: 'f353c00df7567fd0', decision: 'additive', note: 'Queued Skills: an Action List entry may be a `skill` use, which waits for Send while it has no `outcome`, and a sent list gains the optional `before` and `moves`; absent, a regenerate restores `after`.' },
 ];
 /* eslint-enable no-restricted-syntax */

@@ -20,6 +20,7 @@ import type {
   PlayerStat, Stat, Trait, TraitGroup, TraitStatRow, WeatherKind,
 } from '@/types';
 import { clamp } from './utils';
+import { withGrantsOf } from './grantRows';
 import { addBoundDeltas } from './modifierDelta';
 import { statStartValue } from './statDescriptorGeometry';
 import { ownedTraitStatesFrom, ownStatsRecordKey, recordKey } from './ownedTraitState';
@@ -32,6 +33,7 @@ import {
 } from './traitGates';
 import { mapScoped, partOf, playedEntityIds, scoped, scopedEntries, type OwnerId, type Scoped } from './scope';
 import { optionStatTraits } from './worldOptions';
+import { inCast } from './owners';
 import { isTraitStatRow, traitStatRows } from '@/lib/traitRows';
 
 /** What a trait's last switch actually moved: record key → stat id → value delta, keyed as `recordKey` and
@@ -78,6 +80,7 @@ export type TraitWorld = {
   optionValues?: GateInput['optionValues'];
   /** The stats whose Enabled gate failed at the last commit, per holder. Absent ⇒ every gate holds. */
   statGatesOff?: StatGatesOff;
+  knownNames?: GateInput['knownNames'];
 } & (
   | { entities?: readonly GateEntity[]; global?: undefined; owners?: undefined }
   /** Global scope's tree and every present entity owner as the gate module reads them (see lib/owners).
@@ -102,11 +105,16 @@ export interface TraitForceState {
 
 /** The chosen global traits global scope's tree holds right now. A trait gated only on the played persona
  *  itself leaves the tree under that persona, and stays chosen for a return to another. Without a global
- *  tree every chosen trait is held. */
+ *  tree every chosen trait is held. Its Grant Skill rows come from the tree, since a save's copy has none. */
 export function heldGlobalTraits(traits: readonly Trait[], world: TraitWorld): Trait[] {
   if (!world.global) return [...traits];
-  const held = new Set(world.global.traits.map((t) => t.id));
-  return traits.filter((t) => held.has(t.id));
+  const authored = new Map(world.global.traits.map((t) => [t.id, t]));
+  return traits.flatMap((trait) => {
+    const source = authored.get(trait.id);
+    if (!source) return [];
+    const modifiers = withGrantsOf(trait.modifiers, source.modifiers);
+    return [modifiers === trait.modifiers ? trait : { ...trait, modifiers }];
+  });
 }
 
 /** The traits in force in two parts: the global part holds the active held global traits; each entity
@@ -160,6 +168,13 @@ function globalRowTraitsByOwner(state: Pick<TraitForceState, 'ownedTraits' | 'en
   });
 }
 
+const playedOnly = (rows: [string, Trait][], world: TraitWorld): { trait: Trait; ownerId: string }[] =>
+  rows.filter(([ownerId]) => isPlayedOwner(world, ownerId)).map(([ownerId, trait]) => ({ trait, ownerId }));
+
+/** The played entities' active traits that change global stats, each with its owner. */
+export const playedRowTraits = (state: Pick<TraitForceState, 'ownedTraits' | 'entityStats'>, world: TraitWorld) =>
+  playedOnly(globalRowTraitsByOwner(state, world), world);
+
 /** The active entity traits that change global stats, each cut to the rows that reach them: every entity's,
  *  played or not. Empty under a world with no owners. */
 export const globalRowTraits = (state: Pick<TraitForceState, 'ownedTraits' | 'entityStats'>, world: TraitWorld): Trait[] =>
@@ -197,12 +212,29 @@ export function treeStatTraits(
 const ownTreeStatTraits = (ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string): Trait[] =>
   treeStatTraits(entityOwners(world), activeOwnedTraitIds(ownedTraits ?? {}))(ownerId);
 
-/** Every source in force on an entity's own stats: the Option values' rows on it, owner in play or not, then its
- *  active traits that change stats, in tree order. `skip` leaves out a trait. */
+/** Whether an entity is out of play: neither played nor in the cast, as a persona is while another plays. */
+function isAway(world: TraitWorld, ownerId: string): boolean {
+  if (!world.persona || !world.owners || world.owners.some((o) => o.id === ownerId)) return false;
+  const entity = world.entities.find((e) => e.id === ownerId);
+  return !playedEntityIds(world.persona, world.entities).includes(ownerId) && (!entity || !inCast(entity, world.persona));
+}
+
+/** The own trait sources an entity left on when it went out of play, read from its recorded rows. */
+const awayStatTraits = (ownedTraits: OwnedTraitStates | undefined, ownerId: string): Trait[] => {
+  const held = ownedTraits?.[ownerId];
+  if (!held?.modifiers) return [];
+  const traits = Object.entries(held.modifiers).map(([id, modifiers]): Trait => ({ id, name: '', modifiers }));
+  return treeStatTraits([{ id: ownerId, traits }], activeOwnedTraitIds({ [ownerId]: held }))(ownerId);
+};
+
+/** Every source in force on an entity's own stats: the Option values' rows on it, then its active traits that change
+ *  stats, in tree order. An entity out of play keeps the traits it left on, so its bounds hold until it returns.
+ *  `skip` leaves out a trait. */
 export const entityStatTraitsInForce = (
   ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string, skip: SkipTrait = NO_SKIP,
 ): Trait[] => [
-  ...optionStatTraits(world, ownerId), ...ownTreeStatTraits(ownedTraits, world, ownerId).filter((t) => !skip(ownerId, t.id)),
+  ...optionStatTraits(world, ownerId),
+  ...(isAway(world, ownerId) ? awayStatTraits(ownedTraits, ownerId) : ownTreeStatTraits(ownedTraits, world, ownerId)).filter((t) => !skip(ownerId, t.id)),
 ];
 
 /** The stat traits in force for one scope's stats: global scope's are {@link statTraitsInForce}; an entity's
@@ -531,14 +563,17 @@ const changesAny = (trait: Trait, stats: readonly PlayerStat[]): boolean =>
   traitStatRows(trait).some((row) => stats.some((s) => s.id === row.statId));
 
 /** {@link settleSwitch} on an entity's own stats, its lists already moved; the same state when the entity
- *  holds no stats, or the trait changes none of them and has nothing to reverse. */
+ *  holds no stats, or the trait changes none of them and has nothing to reverse. Every own-stat change ever given has
+ *  a record, so a switch-off without one takes no value back and leaves none: the next switch-on gives the change. */
 function moveOwnStats(state: TraitRuntimeState, ownerId: string, ownerTrait: Trait, on: boolean, world: TraitWorld): TraitRuntimeState {
   const trait = withoutGlobalRows(ownerTrait);
   const stats = state.entityStats?.[ownerId];
   const key = ownStatsRecordKey(ownerId, trait.id);
   const record = state.appliedValues[key];
   if (!stats || (record === undefined && !changesAny(trait, stats))) return state;
-  const moved = settleSwitch(stats, record, trait, on, entityStatTraitsInForce(state.ownedTraits, world, ownerId));
+  const active = entityStatTraitsInForce(state.ownedTraits, world, ownerId);
+  if (record === undefined && !on) return { ...state, entityStats: { ...state.entityStats, [ownerId]: rebounded(stats, active) } };
+  const moved = settleSwitch(stats, record, trait, on, active);
   return {
     ...state,
     entityStats: { ...state.entityStats, [ownerId]: moved.stats },
@@ -590,8 +625,25 @@ export function applyGlobalRowTraits(
       ...optionStatTraits(world), ...activeTraits(next.traits, next.disabledTraitIds), ...on,
     ]);
   }
-  const appliedRows = rows.filter(([ownerId]) => isPlayedOwner(world, ownerId)).map(([ownerId, trait]) => ({ trait, ownerId }));
+  const appliedRows = playedOnly(rows, world);
   return { state: next, applied: appliedRows.map((row) => row.trait), appliedRows };
+}
+
+/** `state` with each of `joining` applied to `ownerId`'s own stats in turn and recorded, beside the sources in `active`. */
+function applyOwnRows(state: TraitRuntimeState, ownerId: string, active: readonly Trait[], joining: readonly Trait[]): TraitRuntimeState {
+  let stats = state.entityStats?.[ownerId];
+  if (!stats) return state;
+  const records: AppliedTraitValues = {};
+  const on = [...active];
+  for (const trait of joining) {
+    on.push(trait);
+    if (!changesAny(trait, stats)) continue;
+    const moved = settleSwitch(stats, undefined, trait, true, on);
+    stats = moved.stats;
+    records[ownStatsRecordKey(ownerId, trait.id)] = moved.record;
+  }
+  if (!Object.keys(records).length) return state;
+  return { ...state, entityStats: { ...state.entityStats, [ownerId]: stats }, appliedValues: { ...state.appliedValues, ...records } };
 }
 
 /**
@@ -599,49 +651,53 @@ export function applyGlobalRowTraits(
  * picks apply for the player. For a new game, whose entity stats are freshly seeded.
  */
 export function applyOwnedStatTraits(state: TraitRuntimeState, world: TraitWorld): TraitRuntimeState {
-  let next = state;
-  for (const owner of entityOwners(world)) {
-    let stats = next.entityStats?.[owner.id];
-    if (!stats) continue;
-    const records: AppliedTraitValues = {};
-    // Each trait's settle derives bounds with the Option rows; their starting rows applied earlier.
-    const on: Trait[] = optionStatTraits(world, owner.id);
-    for (const trait of ownTreeStatTraits(next.ownedTraits, world, owner.id)) {
-      on.push(trait);
-      if (!changesAny(trait, stats)) continue;
-      const moved = settleSwitch(stats, undefined, trait, true, on);
-      stats = moved.stats;
-      records[ownStatsRecordKey(owner.id, trait.id)] = moved.record;
-    }
-    if (!Object.keys(records).length) continue;
-    next = { ...next, entityStats: { ...next.entityStats, [owner.id]: stats }, appliedValues: { ...next.appliedValues, ...records } };
-  }
-  return next;
+  // Each trait's settle derives bounds with the Option rows; their starting rows applied earlier.
+  return entityOwners(world).reduce((next, owner) =>
+    applyOwnRows(next, owner.id, optionStatTraits(world, owner.id), ownTreeStatTraits(next.ownedTraits, world, owner.id)), state);
+}
+
+/** `state` with the own-stat rows of each trait in force under `to` and not under `from` applied, once ever: a trait
+ *  with a record has moved its owner's stats already. The rows land on bounds without them, as at a new game. */
+function applyJoiningOwnRows(
+  state: TraitRuntimeState, from: TraitWorld, to: TraitWorld, heldBefore: OwnedTraitStates | undefined,
+): TraitRuntimeState {
+  return entityOwners(to).reduce((next, { id }) => {
+    const before = new Set(ownTreeStatTraits(heldBefore, from, id).map((t) => t.id));
+    const joins = (t: Trait) => !before.has(t.id) && next.appliedValues[ownStatsRecordKey(id, t.id)] === undefined;
+    const inForce = ownTreeStatTraits(state.ownedTraits, to, id);
+    const joining = inForce.filter(joins);
+    const stats = next.entityStats?.[id];
+    if (!stats || !joining.length) return next;
+    const active = [...optionStatTraits(to, id), ...inForce.filter((t) => !joins(t))];
+    return applyOwnRows({ ...next, entityStats: { ...next.entityStats, [id]: rebounded(stats, active) } }, id, active, joining);
+  }, state);
 }
 
 /**
  * The stat side of a persona switch during the game: every stat trait in force under the old persona and not the
  * new one reverses through its record, then every one in force only under the new persona applies, each
  * logged as a switch. That covers the Custom Persona picks a world persona leaves dormant and the owners
- * that join or leave the world with the persona; an entity's global rows stay put. The lists themselves do not move, so a return to a persona the playthrough still holds
- * finds its picks. Nothing moves when both name the same persona.
+ * that join or leave the world with the persona; an entity's global rows stay put. An entity keeps what its traits
+ * moved on its own stats while it is away, so those rows apply only the first time. The lists themselves do not move,
+ * so a return to a persona the playthrough still holds finds its picks. Nothing moves when both name the same persona.
+ * `heldBefore` is the owned trait state before the switch gave a first-played owner its default picks.
  */
 export function switchPersonaStats(
   state: TraitRuntimeState,
   from: TraitWorld,
   to: TraitWorld,
   nameOf: (trait: Trait) => string = (trait) => trait.name,
+  heldBefore: OwnedTraitStates | undefined = state.ownedTraits,
 ): { state: TraitRuntimeState; log: string[] } {
-  const before = keyedStatTraits(state, from);
+  const before = keyedStatTraits({ ...state, ownedTraits: heldBefore }, from);
   const after = keyedStatTraits(state, to);
   const afterKeys = new Set(after.map(([key]) => key));
   const beforeKeys = new Set(before.map(([key]) => key));
   const off = before.filter(([key]) => !afterKeys.has(key));
   const on = after.filter(([key]) => !beforeKeys.has(key));
-  if (!off.length && !on.length) return { state, log: [] };
   // The set in force moves one trait at a time, so each record measures its own switch alone.
   const inForce = new Map(before);
-  let next = state;
+  let next = applyJoiningOwnRows(state, from, to, heldBefore);
   const log: string[] = [];
   for (const [key, trait] of off) {
     inForce.delete(key);
@@ -892,6 +948,7 @@ export const traitGateInput = (state: GateStatState, world: TraitWorld): GateInp
   ...(world.optionValues ? { optionValues: world.optionValues } : {}),
   ...grantInput(state.ownedTraits),
   entities: world.entities ?? [],
+  ...(world.knownNames ? { knownNames: world.knownNames } : {}),
   persona: world.persona ?? { source: 'none' },
   originals: { traits: world.traits, groups: world.groups },
   reader: 'player',
@@ -921,9 +978,9 @@ const isLocked = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId,
 
 /** Whether the gate module refuses the player's switch-on: the trait is locked, its group is full, or the
  *  mode refuses it. */
-const refusesOn = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId, traitId: string): boolean => {
+const refusesOn = (state: TraitRuntimeState, world: TraitWorld, ownerId: OwnerId, traitId: string, lockedToo = false): boolean => {
   const input = traitGateInput(state, world);
-  return gateOf(gateStates(input), ownerId, traitId)?.unlocked === false || overfills(input, ownerId, traitId)
+  return (!lockedToo && gateOf(gateStates(input), ownerId, traitId)?.unlocked === false) || overfills(input, ownerId, traitId)
     || modeRefuses(input, ownerId, traitId);
 };
 
@@ -964,7 +1021,7 @@ function sameCascadeOff(a: CascadeOffTraitIds, b: CascadeOffTraitIds): boolean {
 
 /** `state` with `traitId` off its cascade-off lists, so it never returns; the same state when it was not
  *  listed. With `ownerId`, only that scope's list. */
-function withoutCascadeOff(state: TraitRuntimeState, traitId: string, ownerId?: OwnerId): TraitRuntimeState {
+export function withoutCascadeOff(state: TraitRuntimeState, traitId: string, ownerId?: OwnerId): TraitRuntimeState {
   const lists = cascadeOffInput(state.cascadeOffTraitIds);
   const inScope = (owner: OwnerId) => ownerId === undefined || owner === ownerId;
   if (!scopedEntries(lists).some(([owner, ids]) => inScope(owner) && ids.includes(traitId))) return state;
@@ -978,7 +1035,7 @@ export const settledCascadeOff = (previous: CascadeOffTraitIds | undefined, sett
   ({ global: settled.global, owners: { ...previous?.owners, ...settled.owners } });
 
 /** An owner's trait: the owner and the trait itself. Without `ownerId`, the first owner that holds it. */
-function ownedTrait(world: TraitWorld, traitId: string, ownerId?: string): { owner: GateOwner; trait: Trait } | null {
+export function ownedTrait(world: TraitWorld, traitId: string, ownerId?: string): { owner: GateOwner; trait: Trait } | null {
   for (const owner of entityOwners(world)) {
     if (ownerId !== undefined && owner.id !== ownerId) continue;
     const trait = owner.traits.find((t) => t.id === traitId);
@@ -1213,11 +1270,12 @@ function switchOwned(
   enabled: boolean,
   world: TraitWorld,
   nameOf: (trait: Trait) => string,
+  lockedToo = false,
 ): GatedTraitResult | null {
   const chosen = !!state.ownedTraits?.[owner.id]?.chosen.includes(trait.id);
   // A grant holds the trait on until it leaves (Q120).
   if (inForceOwned(state, owner.id, trait.id) === enabled || (!enabled && isGranted(state, owner.id, trait.id))) return null;
-  if (enabled && (refusesOn(state, world, owner.id, trait.id) || (!chosen && !trait.playerToggle))) return null;
+  if (enabled && (refusesOn(state, world, owner.id, trait.id, lockedToo) || (!chosen && !trait.playerToggle))) return null;
   if (!enabled && refusesOff(state, world, owner.id, trait.id)) return null;
   const retired = enabled
     ? exclusiveSiblings(trait, owner.traits, owner.groups)
@@ -1250,16 +1308,18 @@ export function switchPlayerTrait(
   world: TraitWorld,
   nameOf: (trait: Trait) => string = (trait) => trait.name,
   ownerId?: OwnerId,
+  /** Switches a locked trait on as a new game holds a pick: the settle turns it off until its gate opens. */
+  lockedToo = false,
 ): GatedTraitResult | null {
   const acquired = state.traits.find((t) => t.id === traitId);
   const owned = ownerId !== undefined
     ? (ownerId === null ? null : ownedTrait(world, traitId, ownerId))
     : acquired || globalHolds(world, traitId) ? null : ownedTrait(world, traitId);
-  if (owned) return switchOwned(state, owned, enabled, world, nameOf);
+  if (owned) return switchOwned(state, owned, enabled, world, nameOf, lockedToo);
   if (ownerId != null) return null;
   const trait = acquired ?? world.traits.find((t) => t.id === traitId);
   if (!trait || (!!acquired && !state.disabledTraitIds.includes(traitId)) === enabled) return null;
-  if (enabled && (refusesOn(state, world, null, traitId) || (!acquired && !trait.playerToggle))) return null;
+  if (enabled && (refusesOn(state, world, null, traitId, lockedToo) || (!acquired && !trait.playerToggle))) return null;
   if (!enabled && refusesOff(state, world, null, traitId)) return null;
   const switched = acquired ? setTraitEnabled(state, traitId, enabled, world) : acquireTrait(state, trait, world);
   const kind: TraitSwitchKind = !acquired ? 'acquired' : enabled ? 'on' : 'off';

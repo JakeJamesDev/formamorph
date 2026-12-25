@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { getGameplayText } from '@/lib/gameplayTextStore';
 import type { ChatMessage, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** During AI Output on a mounted game: the sentence rewrite reaches every copy, and its writes land once. */
 
@@ -35,7 +36,7 @@ const world = (scripts: Script[]): World => ({ ...harborWorld({ stats: [stat({ i
 let history: ChatMessage[] = [];
 let stats: PlayerStat[] = [];
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   history = play.fullMessageHistory;
   stats = play.globalStats;
   return null;

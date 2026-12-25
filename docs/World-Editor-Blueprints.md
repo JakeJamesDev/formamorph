@@ -174,4 +174,4 @@ This world gives the player and some entities a class. Turn on Advanced mode. Ev
 
 During the game, a player who picks *Wizard* never unlocks Albus's *Smite*. Albus's garb never changes the player's description.
 
-The bundled world **Emberwatch** is the full version of this example. Open it in the World Editor with Advanced mode on, and read **How this world is built** in its readme.
+The bundled world **Emberwatch** builds on this example. Its classes give [Skills](World-Editor-Skills#give-a-skill-with-a-trait-an-item-or-an-effect) in place of a **Spells** group. Open it in the World Editor with Advanced mode on, and read **How this world is built** in its readme.

@@ -23,9 +23,12 @@ import { AppOwners } from '@/contexts/AppOwners';
 import { WorldEntryProvider } from '@/contexts/WorldEntryContext';
 import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
 import { ScreensProvider } from '@/contexts/ScreensContext';
-import GameViewer from '@/views/GameViewer';
+import { GameViewerView } from '@/views/GameViewer';
+import { GameActionsProvider } from '@/contexts/GameActionsContext';
+import type { NewGamePicks } from '@/lib/newGamePicks';
 import type { PersonaPick } from '@/lib/persona';
-import type { Dictionary, Entity, PlayerStat, World } from '@/types';
+export { harborWorld } from '@/test/harborWorld';
+import type { CharacterData, Dictionary, Entity, World, WorldOptionValues } from '@/types';
 
 /** The stored settings of the narration reveal's effects. With every one off, a turn end waits for no reveal. */
 const REVEAL_EFFECT_KEYS = ['revealFade', 'revealMove', 'revealScaleOn', 'revealBlur'].map((key) => `FORMAMORPH_${key}`);
@@ -36,18 +39,6 @@ function setTurnEndTiming(real: boolean) {
     else localStorage.setItem(key, 'false');
   }
   setTurnChromeEnterMsForTests(real ? TURN_CHROME_ENTER_MS : 0);
-}
-
-/** A one-location world, for tests that play a turn. `entities` and `stats` fill what the test reads. */
-export function harborWorld({ stats = [], entities = [] }: { stats?: PlayerStat[]; entities?: Entity[] } = {}): World {
-  return {
-    id: 'w1',
-    worldOverview: {
-      name: 'Sedge Landing', description: '', author: '', thumbnail: null, bgm: null,
-      systemPrompt: '', tags: [],
-    },
-    stats, locations: [{ id: 'harbor', name: 'Harbor', isStarting: true }], entities, traits: [], statUpdates: [],
-  } as unknown as World;
 }
 
 /** Loads the world into GameData first, the way the main menu does before it enters the game. */
@@ -78,7 +69,7 @@ function ViewGate({ gate, children }: { gate: { hide: () => void }; children: Re
  */
 export function renderGameViewer(
   world: World,
-  { onExitToMenu = () => {}, registry = null, children, inGameplay, initialSaveId, initialTraits, initialPersona, initialOwnedTraits, initialDictionaries, realRevealTiming = false }: {
+  { onExitToMenu = () => {}, registry = null, children, inGameplay, initialSaveId, initialTraits, initialPersona, initialOwnedTraits, initialDictionaries, initialOptionValues, initialLocationId, initialCharacters, initialCharacterData, realRevealTiming = false }: {
     onExitToMenu?: () => void;
     /** A save record's id to enter on, as the main menu's Load does. */
     initialSaveId?: string;
@@ -90,6 +81,14 @@ export function renderGameViewer(
     initialOwnedTraits?: Record<string, string[]>;
     /** The books the player left on at setup, as Enter World's selection hands them over. */
     initialDictionaries?: Dictionary[];
+    /** The World Option values picked at setup, by option id. */
+    initialOptionValues?: WorldOptionValues;
+    /** The starting location picked at setup. */
+    initialLocationId?: string;
+    /** The library characters added at setup. */
+    initialCharacters?: Entity[];
+    /** The Avatar customized at setup. */
+    initialCharacterData?: CharacterData;
     /** The app's own turn end: the narration reveals with its default effects, and the action row takes its time. */
     realRevealTiming?: boolean;
     registry?: SurfaceReporter | null;
@@ -105,6 +104,10 @@ export function renderGameViewer(
     vi.unstubAllGlobals();
     setTurnEndTiming(true);
   });
+  const picks: NewGamePicks = {
+    traits: initialTraits, ownedTraits: initialOwnedTraits, options: initialOptionValues, locationId: initialLocationId,
+    dictionaries: initialDictionaries, characters: initialCharacters, persona: initialPersona, avatar: initialCharacterData,
+  };
   const gate = { hide: () => {} };
   const rendered = render(
     <ThemeProvider>
@@ -127,10 +130,13 @@ export function renderGameViewer(
                         <DialogHost view="gameViewer">
                           <SurfaceLayer id="gameViewer" screen>
                             <GameplayProvider>
-                              <ViewGate gate={gate}>
-                                <GameViewer initialCharacterData={null} onExitToMenu={onExitToMenu} initialSaveId={initialSaveId} initialTraits={initialTraits} initialPersona={initialPersona} initialOwnedTraits={initialOwnedTraits} initialDictionaries={initialDictionaries} />
-                              </ViewGate>
-                              {inGameplay}
+                              {/* One provider around the view and the probe, so the probe reads the game's own families. */}
+                              <GameActionsProvider>
+                                <ViewGate gate={gate}>
+                                  <GameViewerView picks={picks} initialSaveId={initialSaveId} onExitToMenu={onExitToMenu} />
+                                </ViewGate>
+                                {inGameplay}
+                              </GameActionsProvider>
                             </GameplayProvider>
                           </SurfaceLayer>
                         </DialogHost>

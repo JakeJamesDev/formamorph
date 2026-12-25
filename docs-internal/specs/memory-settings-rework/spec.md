@@ -24,7 +24,7 @@ Memories and diaries get the same two controls: a limit, and one slider that spl
 | Setting | Control | New player | Needs the model |
 |---|---|---|---|
 | Memory Summaries | Checkbox, unchanged | On | No |
-| Limit Memories | Checkbox and number, at least 3 | Off, 12 when turned on | No |
+| Limit Memories | Checkbox and number, at least 3 | On, 12 | No |
 | Memory Priority | Slider, Newest to Most Relevant | All Newest | Away from all Newest |
 | Scene Recall | Checkbox | Off | Yes |
 | Semantic Lore | Checkbox | Off | Yes |
@@ -44,9 +44,9 @@ Numbers are this effort's own. Replaced rulings are left out: Q4's first form, Q
 | Q3 | Scene Recall searches every kept memory, including those left out by the limit or the space. Memories the story let go stay out. |
 | Q4 | The recall Tool matches by meaning whenever the model is on the device, even with no semantic setting on. It never starts a download. |
 | Q6 | When memories fill the context, a recalled scene replaces the memories that would go first, up to a quarter of the space. |
-| Q7 | Limit Memories is off for a new player and starts at 12 when turned on. |
+| Q7 | Limit Memories is on for a new player, at 12. Changed 2026-12-22, after 3.12.0 shipped it off: the selector that kept the count down is gone, so no limit sent every memory that fit. |
 | Q9 | A disabled setting gives its reason in its description line. |
-| Q10 | Existing players keep what works today. A stored setting that does nothing today becomes off. |
+| Q10 | Existing players keep what works today. A stored setting that does nothing today becomes off. Since the Q7 change, an update from 3.11.1 or older with Semantic Memory off gets the default limit. An install that stored 3.12.0's off turns on once, except where Semantic Memory worked before, because there an off came from the player. |
 | Q13 | No probe. Same release as LEAF if ready. |
 | Q14 | The rewrite of a discovered character's description follows Q4's rule. |
 | Q15 | Download progress and Retry show only in the row the player used, in place of its description line. |
@@ -73,7 +73,7 @@ Numbers are this effort's own. Replaced rulings are left out: Q4's first form, Q
 9. As a player, I want the game to continue while the model downloads, so that my turn never waits.
 10. As a player, I want to limit how many memories are sent, so that requests stay small.
 11. As a player, I want that limit to work without the model, so that I can use it on any device.
-12. As a player, I want no memory limit by default, so that the AI gets everything that fits.
+12. As a player, I want a memory limit of 12 by default, so that a long story doesn't fill the context.
 13. As a player, I want the story's opening to stay in at every setting, so that the AI doesn't lose how it began.
 14. As a player, I want one slider between newest and most relevant memories, so that I can choose the mix.
 15. As a player, I want the slider to show the two counts, so that I know what each position sends.
@@ -97,7 +97,7 @@ Numbers are this effort's own. Replaced rulings are left out: Q4's first form, Q
 33. As a player, I want a discovered character's rewrite to use the model when it is there, so that the description draws on the right scenes.
 34. As a player, I want that rewrite to work without the model, so that the button never fails for that reason.
 35. As a player with Semantic Memory on, I want the same memories after the update, so that my story doesn't change.
-36. As a player with Semantic Memory off, I want no new limit after the update, so that the stored 12 doesn't cut my memories.
+36. As a player with Semantic Memory off, I want the default limit of 12 after the update, not an older cap that did nothing.
 37. As a player with a working Diary Recall, I want three newest and two relevant entries after the update, so that my characters read what they did before.
 38. As a player with a stored setting that did nothing, I want it off after the update, so that the update doesn't start a download for it.
 39. As a player, I want to turn off one semantic setting without stopping another, so that they stay separate.
@@ -239,5 +239,5 @@ A live check in the preview covers what these cannot: the slider on a phone-widt
 ## Further Notes
 
 - **Prototype:** `.scratch/memory-settings-rework/prototype.html`, variant A. It is throwaway and not tracked. It keeps one newest memory at the Most Relevant end. Q25 says two, so this spec is right where they differ.
-- **Risk on record:** nobody has tested a memory limit with all Newest. In the earlier 50-turn test, the limit of 12 with ranking cut the request size by 40% but lost 3 of 9 recall checks on the local model. The limit is off by default for this reason. Details: `docs-internal/notes/semantic-memory-roadmap/notes.md`.
+- **Risk on record:** nobody has tested a memory limit with all Newest. In the earlier 50-turn test, the limit of 12 with ranking cut the request size by 40% but lost 3 of 9 recall checks on the local model. The limit shipped off in 3.12.0 for this reason. The Q7 change turns it on with the risk still untested. Details: `docs-internal/notes/semantic-memory-roadmap/notes.md`.
 - **Cost on record:** a player with Tools on and the model on the device now opens the model in play, even with every semantic setting off. This follows from Q4.

@@ -8,6 +8,7 @@ import { FieldColumn } from '@/components/modals/FieldColumn';
 import { ImageUpload } from '@/lib/UtilityComponents';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
 import DictionaryBookFields from './DictionaryBookFields';
+import { LIBRARY_EDITOR_SHOWS } from '@/lib/libraryEditorShows';
 import type { Dictionary } from '@/types';
 
 /** The ⓘ body beside Cover Image. */
@@ -46,7 +47,7 @@ const DictionaryOverviewManager = ({ book, author, onAuthorChange }: {
         </div>
       </div>
       <FieldColumn>
-        <DictionaryBookFields book={book} showEnabled={false} />
+        <DictionaryBookFields book={book} showEnabled={LIBRARY_EDITOR_SHOWS.bookEnabled} />
       </FieldColumn>
     </div>
   );

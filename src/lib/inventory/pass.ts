@@ -172,7 +172,7 @@ export function parseInventoryLines(raw: string): InventoryPassOp[] {
 /** The pass's operations from either reply: the schema's JSON, else the text lines. */
 export const parseInventoryReply = (raw: string): InventoryPassOp[] => jsonOps(raw) ?? parseInventoryLines(raw);
 
-export interface InventoryPassResult extends InventoryResult {
+export interface InventoryPassResult extends Omit<InventoryResult, 'skipped'> {
   /** Every runtime item: the scene's, and the ones this reply made. */
   runtimeItems: RuntimeItem[];
   /** The reply's operations less the shown Listed Actions' repeats and the prices the story never states: what a re-roll replays. */

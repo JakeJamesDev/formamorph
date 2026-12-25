@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider } from '@/contexts/GameplayContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import { PlaceholderSessionProvider, usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -13,18 +13,19 @@ import { phValues } from '@/test/placeholderValues';
 import type { Entity, Placeholder } from '@/types';
 import { contributionBody } from './correctionContribution';
 import { narrationHash } from './mentionReadings';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 interface Live {
-  gameplay: ReturnType<typeof useGameplay>;
+  gameplay: TestGameplay;
   gameData: ReturnType<typeof useGameData>;
   session: ReturnType<typeof usePlaceholderSession>;
   world: ReturnType<typeof useResolvedWorld>;
 }
 
 const Expose = ({ expose }: { expose: (l: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData(), session: usePlaceholderSession(), world: useResolvedWorld() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData(), session: usePlaceholderSession(), world: useResolvedWorld() });
   return null;
 };
 
@@ -77,12 +78,13 @@ describe('the names a contribution sends', () => {
 
 // A source scan, since the game view is too large to mount: the send reads the cast the reading names clusters with.
 describe('the game view names a contribution from the resolved world', () => {
-  const viewer = readFileSync(join(process.cwd(), 'src/views/GameViewer.tsx'), 'utf8');
+  const reader = readFileSync(join(process.cwd(), 'src/components/game/GameViewLayers.tsx'), 'utf8');
 
   it('passes the reading cast and the resolved persona', () => {
-    expect(viewer).toMatch(/entities: allEntities,\s*persona: personaEntity,/);
-    expect(viewer).toMatch(/const personaEntity = persona\?\.entity;/);
-    expect(viewer).toMatch(/const allEntities = useMemo\(\s*\(\) => \[\.\.\.entities, /);
-    expect(viewer).toMatch(/cast: allEntities,/);
+    const host = readFileSync(join(process.cwd(), 'src/components/game/MentionCardsHost.tsx'), 'utf8');
+    expect(host).toMatch(/const allEntities = useAllEntities\(\);/);
+    expect(host).toMatch(/entities: allEntities,\s*persona: persona\?\.entity,/);
+    // The turn reading reads the same cast the cards host does.
+    expect(reader).toMatch(/export function TurnMentionReader\(\) \{[\s\S]*?const cast = useAllEntities\(\);[\s\S]*?useTurnMentionReadings\(\{[^}]*\bcast,/);
   });
 });

@@ -49,7 +49,8 @@ export type ContextLabel =
   | 'reply-format'
   | 'placeholder'
   | 'listed-actions'
-  | 'held-effects';
+  | 'held-effects'
+  | 'skills';
 
 /**
  * One run of a message's content. `source` is the editor whose field the run came out of — the text itself
@@ -279,6 +280,7 @@ export const CONTEXT_LABELS: Readonly<Record<ContextLabel, string>> = {
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.heldEffects); },
+  get skills() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.skills); },
 };
 
 /** What each assembled run is, in the player's own words — the chip's tooltip. One sentence each, so a
@@ -301,4 +303,5 @@ export const CONTEXT_HINTS: Readonly<Record<ContextLabel, string>> = {
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.heldEffects); },
+  get skills() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.skills); },
 };

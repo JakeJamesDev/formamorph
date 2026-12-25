@@ -2,13 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider, usePlaceholderSession } from './PlaceholderSessionContext';
-import { encodePlaceholderToken } from '@/lib/placeholders';
-import type { PlaceholderRolls, World } from '@/types';
+import { encodePlaceholderToken, resolvePlaceholders } from '@/lib/placeholders';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
+import type { Entity, PlaceholderRolls, World } from '@/types';
 
 // GameDataProvider enumerates the installed worlds on mount; jsdom has no IndexedDB, and the world under
 // test is handed straight to `loadWorldData` rather than read from storage.
 vi.mock('@/services/WorldStorageService', () => {
-  const stub = { initialize: () => Promise.resolve(), getAllWorldMetadata: () => Promise.resolve([]) };
+  const stub = { initialize: () => Promise.resolve(), getAllWorldMetadata: () => Promise.resolve([]), getWorldMetadata: () => Promise.resolve(null) };
   return { WorldStorageService: stub, default: stub };
 });
 
@@ -231,5 +232,96 @@ describe('PlaceholderSessionProvider', () => {
     h.loadWorld(world([{ id: 'ph-other', name: 'Other', values: ['a', 'b'] }]));
     h.begin();
     expect(h.rolls().world?.[TOWN.id]).toBeUndefined();
+  });
+});
+
+describe('the play Rolls over every Chip Field', () => {
+  const shared = chipFieldWorld();
+  // `placeholder.value` sits in a value that pins, so play reads it; a reworded value rolls only when drawn.
+  const placed = [...shared.texts, ...shared.pinTexts, ...shared.values.filter((v) => v.field === 'placeholder.value')];
+  // The fixture is a RuleWorld; the load adds what a stored world also has.
+  const sharedWorld = () => structuredClone({ id: 'chips', version: '3.0.0', ...shared.world }) as unknown as World;
+  const open = (rolls?: PlaceholderRolls) => {
+    const h = mount();
+    h.loadWorld(sharedWorld());
+    h.begin(rolls);
+    return h;
+  };
+
+  /** The distinct texts twenty reads of one field's chip give. */
+  const reads = (h: ReturnType<typeof open>, id: string) => new Set(Array.from({ length: 20 }, () =>
+    resolvePlaceholders(tok(id, `at ${id}`), { placeholders: h.live().session.placeholders, rolls: h.rolls() })));
+
+  it('holds one value for the Chip of every field', () => {
+    const h = open();
+    expect(shared.texts.filter(({ id }) => reads(h, id).size !== 1).map((p) => p.field)).toEqual([]);
+  });
+
+  it.each(shared.pinTexts)('holds one value for the Chip in the $field', ({ id }) => {
+    expect(reads(open(), id).size).toBe(1);
+  });
+
+  it('holds one value for the Chip in a placeholder value that play reads', () => {
+    expect(reads(open(), 'ph placeholder.value').size).toBe(1);
+  });
+
+  it('rolls the copy’s reworded Chip that a stat band Pin on a Blueprint reads for its owner', () => {
+    const w = sharedWorld();
+    w.entities![0].stats![0].descriptors[0].placeholderPins = [{ placeholderId: 'bp', valueId: 'v:robe', value: 'robe' }];
+    const h = mount();
+    h.loadWorld(w);
+    h.begin();
+    expect(h.rolls().world?.['ph copy.reworded']).toBeDefined();
+  });
+
+  it('gives a save that lacks them the missing Rolls and keeps the ones it has', () => {
+    const kept = { 'ph trait.name': 'trait.name two', 'ph location.name': 'location.name two' };
+    const h = open({ world: kept, unique: {} });
+    expect(h.rolls().world).toMatchObject(kept);
+    expect(placed.filter(({ id }) => h.rolls().world?.[id] === undefined).map((p) => p.field)).toEqual([]);
+  });
+
+  it('rolls a library character’s own stat at Enter World', () => {
+    const h = open();
+    const owned = 'ph library stat';
+    const pinned = 'ph library pin';
+    const pool = [owned, pinned].map((id) => ({ id, name: id, values: [{ id: 'a', text: 'one' }, { id: 'b', text: 'two' }] }));
+    // Only the fields the draw reads.
+    const character = {
+      id: 'lib', name: 'Wren',
+      placeholders: pool,
+      stats: [{ id: 'lib-stat', name: tok(owned, 'at lib'), type: 'number', description: '', min: 0, max: 1, regen: 0,
+        descriptors: [{ id: 'b', threshold: 50, description: '', placeholderPins: [{ placeholderId: owned, value: tok(pinned, 'at pin') }] }] }],
+    } as unknown as Entity;
+    let drawn: PlaceholderRolls = {};
+    act(() => { drawn = h.live().session.setLibraryAdditions([character], []); });
+    expect(['one', 'two']).toContain(drawn.world?.[owned]);
+    expect(['one', 'two']).toContain(drawn.world?.[pinned]);
+  });
+
+  it('rolls the library persona’s copy of a Blueprint that the Custom Persona entity reads', () => {
+    const w = sharedWorld();
+    w.entities![0].customPersona = true;
+    w.entities![0].playerDescription = tok('bp', 'at custom');
+    const h = mount();
+    h.loadWorld(w);
+    h.begin();
+    // Only the fields the draw reads.
+    const persona = {
+      id: 'lib', name: 'Wren',
+      placeholders: [{ id: 'lib-garb', name: 'Garb', blueprintId: 'bp', values: [] }],
+    } as unknown as Entity;
+    act(() => { h.live().session.setPersona(persona); });
+    expect(h.rolls().world?.['lib-garb']).toBeDefined();
+  });
+
+  it('rolls a Blueprint Chip in a linked stat through each linking owner’s copy', () => {
+    const w = sharedWorld();
+    const linked = w.stats.find((s) => s.id === 'original')!;
+    linked.name = tok('bp', 'at linked stat');
+    const h = mount();
+    h.loadWorld(w);
+    h.begin();
+    expect(h.rolls().world?.copy).toBeDefined();
   });
 });

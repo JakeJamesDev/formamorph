@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PublishModal } from './PublishModal';
 import WorldStorageService from '@/services/WorldStorageService';
@@ -88,6 +88,55 @@ describe('PublishModal target selection', () => {
     // The world 'w1' must not be the target of a dictionary publish.
     expect(WorldStorageService.publishItem).toHaveBeenCalledWith(dictPayload, null, null);
     expect(WorldStorageService.publishItem).not.toHaveBeenCalledWith(dictPayload, 'w1', null);
+  });
+
+  describe('a session that ends while the dialog is open', () => {
+    const at = (isAuthenticated: boolean, linkedListingId?: string) => (
+      <PublishModal open onOpenChange={() => {}} isAuthenticated={isAuthenticated} payload={worldPayload} linkedListingId={linkedListingId} />
+    );
+
+    it('keeps the picked target for the same account', async () => {
+      vi.spyOn(WorldStorageService, 'getUserWorlds').mockResolvedValue([listing('w1', 'Existing World')]);
+      const { rerender } = render(at(true));
+      await userEvent.click(await screen.findByLabelText('Existing World (w1, 0 downloads)'));
+
+      rerender(at(false));
+      expect(screen.getByLabelText('Existing World (w1, 0 downloads)')).toBeChecked();
+      rerender(at(true));
+      await waitFor(() => expect(WorldStorageService.getUserWorlds).toHaveBeenCalledTimes(2));
+      await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(WorldStorageService.publishItem).toHaveBeenCalledWith(updatedWorld, 'w1', null);
+    });
+
+    it('drops the picked target when another account signs in', async () => {
+      vi.spyOn(WorldStorageService, 'getUserWorlds').mockResolvedValue([listing('w1', 'Existing World')]);
+      const { rerender } = render(at(true));
+      await userEvent.click(await screen.findByLabelText('Existing World (w1, 0 downloads)'));
+
+      rerender(at(false));
+      vi.mocked(WorldStorageService.getUserWorlds).mockResolvedValue([listing('w2', 'Other World')]);
+      rerender(at(true));
+      await screen.findByLabelText('Other World (w2, 0 downloads)');
+      await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(WorldStorageService.publishItem).toHaveBeenCalledWith(worldPayload, null, null);
+    });
+
+    it('does not move a chosen new listing back onto the linked one', async () => {
+      vi.spyOn(WorldStorageService, 'getUserWorlds').mockResolvedValue([listing('w1', 'Existing World')]);
+      const { rerender } = render(at(true, 'w1'));
+      const linked = await screen.findByLabelText('Existing World (w1, 0 downloads)');
+      await waitFor(() => expect(linked).toBeChecked());
+      await userEvent.click(screen.getAllByRole('radio')[0]);
+
+      rerender(at(false, 'w1'));
+      rerender(at(true, 'w1'));
+      await waitFor(() => expect(WorldStorageService.getUserWorlds).toHaveBeenCalledTimes(2));
+      await act(async () => { await Promise.resolve(); });
+
+      expect(linked).not.toBeChecked();
+    });
   });
 
   it('ignores a slower response for a kind that is no longer open', async () => {

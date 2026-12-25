@@ -16,6 +16,7 @@ import { useRenameField } from '@/lib/useCodeRename';
 import { entitiesInTreeOrder } from '@/lib/entityGroupTree';
 import { withRelationships } from '@/lib/entityRelationships';
 import EntityRelationshipsField from './EntityRelationshipsField';
+import { EntitySkillsField } from './EntitySkillsField';
 import { customPersonaHeldElsewhere, holdsStartList } from '@/lib/customPersona';
 import type { Entity, FocusFieldHint } from '@/types';
 import { KnownInField } from './KnownInField';
@@ -37,7 +38,7 @@ import { entityPanelTabsFor, entityTabForField, type EntityPanelTab } from '@/vi
  * field to mark, so the panel opens the owning tab; the same hint the Overview panel takes for its own pair.
  */
 const EntityManager = ({
-  entity, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField,
+  entity, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField,
 }: {
   entity: Entity;
   tab: EntityPanelTab;
@@ -55,6 +56,8 @@ const EntityManager = ({
   onOpenWorldPlaceholder: (id: string) => void;
   /** Opens the World Editor's Effects tab. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab. */
+  onOpenSkills?: () => void;
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
@@ -129,6 +132,10 @@ const EntityManager = ({
           />
         </PanelTabContent>
 
+        <PanelTabContent value="skills">
+          <EntitySkillsField entity={editingEntity} onChange={writeWhole} onOpenSkills={onOpenSkills} />
+        </PanelTabContent>
+
         <PanelTabContent value="presence">
           <EntityEnabledField entity={editingEntity} onChange={writeWhole} />
           <RoutineTab entity={editingEntity} onChange={writeWhole} />
@@ -137,7 +144,7 @@ const EntityManager = ({
 
         {advanced && (
           <PanelTabContent value="traits" fill>
-            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} onOpenEffects={onOpenEffects} />
+            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} onOpenEffects={onOpenEffects} onOpenSkills={onOpenSkills} />
           </PanelTabContent>
         )}
 

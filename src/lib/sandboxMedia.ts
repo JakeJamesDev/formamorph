@@ -2,7 +2,7 @@
 
 import type { Entity, GameLocation, GenericStates, Item, ItemInstance, LayeredMediaEntry, MediaList, MediaOverrides, TraitRequirementRow } from '@/types';
 import type { SandboxLayeredImage, SandboxMedia, ScriptMediaEntry } from './statCodeExecutor';
-import { ruleStates, type GateInput, type RowState } from './traitGates';
+import { holdGateInput, ruleStates, type GateInput, type RowState } from './traitGates';
 import { isMediaRef } from './mediaList';
 import { liveMediaId } from './mediaOverrides';
 import { itemRuleImageId, itemRuleStates, locationRuleImageId, locationRuleStates, ruleImageId } from './imageVisibility';
@@ -56,7 +56,7 @@ export interface SandboxMediaInput {
 export function sandboxMediaOf({ list, overrides, entities, personaId, locations, items, itemInstances, music, gate, generics }: SandboxMediaInput): SandboxMedia {
   const layered = layeredEntries(list);
   let built: GateInput | undefined;
-  const input = () => (built ??= gate());
+  const input = () => (built ??= holdGateInput(gate()));
   const picks = (statesOf: (input: GateInput, rows: TraitRequirementRow[]) => RowState[]) => () =>
     rulePicks(layered, list, (rows) => statesOf(input(), rows));
   const itemOf = new Map(items.map((item) => [item.id, item]));

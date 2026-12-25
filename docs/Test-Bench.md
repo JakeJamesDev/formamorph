@@ -32,11 +32,22 @@ To test scan depth, open **History** and paste earlier messages, oldest first, w
 <!-- route: worldEditorBench.opening#placeholder-rolls -->
 
 1. Open the Test Bench, then select the **Opening** tab.
-2. In **Testing as**, pick the trait to test, such as a class. If the world has personas, pick one in **Persona**.
+2. In **Testing as**, pick the persona to test.
 3. Read the **Opening Pool**. Select an opening to see what it sends on turn one.
 4. Select **Reroll** to draw new Wildcard values.
 
-If a new game can start in more than one place, pick one in the **Starting Location** list. With no location marked as a start, every location is in the list.
+If the world has more than one start, pick one in the **Starting Location** list. With no location marked as a start, the list has your persona's own starts, or every location if it has none.
+
+## How to Test a Skill
+<!-- keywords: try a spell, check an ability, skill cost, cooldown, hit chance, why can't it be used, who can use it, simulate a use, drain, heal -->
+<!-- route: worldEditorBench.skills -->
+
+1. Open the Test Bench, then select the **Skills** tab.
+2. In **Testing as** and **at**, pick the persona and the location.
+3. Pick who uses the Skill in **User**, then pick the **Skill**. For a Skill that reaches one entity, also pick a **Target**.
+4. Select **Use Skill**. The use shows under **Uses** with what it changed.
+
+When the Skill can't be used, the button is off and the line under it says why.
 
 ## What the Bench Shows
 <!-- keywords: is it accurate, reliable results, what it cannot tell, unable to predict ai, same as real game, simulation scope -->
@@ -67,15 +78,23 @@ The full panel has a tab for each Instrument. Each Instrument answers one questi
 | **Triggers** | What does this text match and activate? |
 | **AI Context** | What does the AI get from this location? |
 | **Opening** | What does a new game look like? |
+| **Skills** | What does this Skill do, and who can use it? |
 
 On desktop, the panel can sit inside the editor's list panel or beside it. Select **Pop Out** or **Embed in Editor** in the panel's header to move it. The app remembers your pick. On mobile, the panel opens as a sheet over the editor.
 
 ### Testing As and At
 
-**Triggers** and **AI Context** read the bar under the tabs: **Testing as** a persona, **at** a location. **Opening** reads **Testing as** only, and starts at its own **Starting Location** pick.
+**Triggers**, **AI Context** and **Skills** read the bar under the tabs: **Testing as** a persona, **at** a location. **Opening** reads **Testing as** only, and starts at its own **Starting Location** pick.
 
 - **Testing as** lists the personas this world offers, plus **None** or your Custom Persona. It starts on the persona a new game would start on.
 - **at** lists every location. **Nowhere** tests with no location. Picking a persona moves it to that persona's start, until you pick a location yourself.
+
+The bench starts from what a new game starts with for that persona:
+
+- The traits selected by default, on the player and on the world's entities. A trait whose requirements fail stays off.
+- The starting items, and your world's **Default Time** and **Default Weather**. Traits, stats and entities that need them follow.
+
+The **Opening** tab also uses each opening's own **Time** and **Weather** to check that opening.
 
 Your pick stays when you switch tabs. A broken pin on an active trait, the **at** location or a starting stat shows in red under the bar. The bar also names the stats your persona adds or removes.
 
@@ -91,9 +110,13 @@ The **Issues** tab is the World Doctor. It checks your world's structure: broken
   - A bottom Layer that can show nothing: it has no Variant, or every Variant has a Visibility Rule that can fail.
   - A Variant rule that names a trait or stat the world doesn't have.
   - A Layered Image with no Layers.
+- A requirement that names something the world no longer has is an error, such as a deleted item, World Option or opening. So is a time, weather or opening requirement with nothing picked. The check covers traits, entities, Routines, stats, locations, Skills and what an item needs to be equipped. It also covers the images of entities, locations, items and the **Map Background**, and Layered Images.
+- A default trait that no new game starts with is a warning. A trait group whose defaults don't meet its minimum is an error. Both count your starting items, **Default Time** and **Default Weather**.
 - In **Advanced** mode, a Weather Mask whose shape differs from the picture that links it is a warning. It names the location, the image and the mask, and opens the location. The mask would stretch over the picture. A small difference is fine.
 - Each finding is one row with the items it names. A **New** tag marks a row you haven't seen.
 - **Fix** repairs a row when the fix is safe. **Fix All** repairs every item in the row.
+- A placeholder that a script reads by name, such as `placeholders.Hue`, counts as used. Some scripts can read any placeholder, for example `placeholders[key]` or a script with a syntax error. Then an unused placeholder row has no **Fix**, and it names those scripts.
+- A pinned placeholder that no text places gets a warning instead, and **Fix** never removes it. The warning names each pin, such as **Trait: Sworn**, and opens it.
 - **Dismiss** hides a row. It is an eye icon button on the row, and its tooltip reads "Dismiss". A row about a missing source can't be dismissed.
 - To bring a row back, open **dismissed** at the bottom, then select **Restore** on the row. **Restore** is an icon button with that tooltip.
 - **Mark All Seen** clears the **New** tags. Closing the bench also marks the list seen. A row whose text changes shows as **New** again.
@@ -137,7 +160,7 @@ The **AI Context** tab shows what the AI gets from the location in the **at** li
 - **Destinations** lists every place the story can move the player to from here, up to 3 steps away. A place more than one step away shows the places on the way. A place not on the list can't be reached in one turn.
 - **Entities the AI Is Told About** shows whether each entity arrives in full, as a summary or by name only.
 
-The bench places entities as a new game does at the opening hour. A Unique entity is at the location of its first [start](World-Editor-Entities#starts). A Generic entity is at the location of each of its starts. An entity that begins at **Player's Starting Location** is at the bench's location.
+The bench places entities as a new game does, at your world's **Default Time** (8 AM without one). No entity is placed at a location that is off, unless the bench is there. A Unique entity starts from its first [start](World-Editor-Entities#starts). A Generic entity starts from each of its starts. An entity that begins at **Player's Starting Location** is at the bench's location.
 
 ## Opening
 <!-- keywords: odds of each intro, probability, likelihood of repeat, raw first request, perks at start, try different stat levels, what wildcards rolled, custom presets ignored -->
@@ -145,7 +168,8 @@ The bench places entities as a new game does at the opening hour. A Unique entit
 
 The **Opening** tab shows turn one of a new game for your **Testing as** pick.
 
-- **Opening Pool** lists every opening a new game here can draw, with its chance.
+- **Starting Location** lists your starts and your persona's own start. No new game can use a grayed start. The line under its name says what it needs. The count beside the list leaves it out.
+- **Opening Pool** lists every opening a new game here can draw, with its chance. The bench checks each opening with its own **Time** and **Weather**. The text shows what that start turns on.
 - **Stats at Game Start** shows each stat's starting value. Drag a slider to see which descriptor the AI gets at other values. Dragging never changes the world. When traits change a stat, the row shows by how much.
 - **Active Traits** lists the traits that are on at the start, with their pins and the stats they add or remove.
 - **Placeholder Rolls** shows what each Wildcard drew, every value's chance, and the chance of a repeat.
@@ -153,11 +177,32 @@ The **Opening** tab shows turn one of a new game for your **Testing as** pick.
 
 The **First Prompt** uses the default prompts. Custom prompt presets aren't read here.
 
-The bench places entities as a new game does at the opening hour. A Unique entity begins at its first [start](World-Editor-Entities#starts). A Generic entity begins at each of its starts. An entity that begins at **Player's Starting Location** begins at the **Starting Location** you picked. The **Opening Pool** holds the openings of the entities placed there.
+The bench places entities as a new game does, at each opening's **Time**, else your world's **Default Time**, else 8 AM. No entity is placed at a location that is off, unless the story starts there. A Unique entity starts from its first [start](World-Editor-Entities#starts). A Generic entity starts from each of its starts. An entity that begins at **Player's Starting Location** begins at the **Starting Location** you picked. The **Opening Pool** holds the openings of the entities placed there.
+
+A game picks one of a Unique entity's several starts, and rolls where a start that wanders begins. Chances can differ for those entities, and the **Opening** tab says so.
+
+## Skills
+<!-- keywords: skill result, skill script, force a hit, force a miss, skill refused, not enough mana, on cooldown, missed, spent cost, reset the test, entities here -->
+<!-- route: worldEditorBench.skills -->
+
+The **Skills** tab uses your world's [Skills](World-Editor-Skills) in a new game and shows what each use does.
+
+- **User** lists the player and every entity at the **at** location. **Skill** lists the Skills that user has, with the cost, success chance and cooldown of the one you pick.
+- **Stats Now** shows the stats of the user and the target after the uses so far.
+- **Uses** lists each use, newest first: **Hit** or **Missed**, the roll if there was one, then the changes under the entity they changed. Hidden Effects show here too.
+- Each use builds on the one before. The spent cost and the cooldown persist, since no story time passes.
+- Each use counts as a new turn, so a Skill with a **Success Chance** under 100% rolls again.
+- **Start Over** goes back to a new game. An edit to the world, or another pick in the bar, does the same.
+- **Outcome** sets how the next use turns out. **Roll** goes by the success chance. **Hit** and **Miss** skip the roll. A Skill that can't be used stays refused.
+- A Skill's **When Used** script runs too, with the item and trait scripts its changes set off. The next use builds on the stats, traits, Effects, items and Bodies it changed.
+- Its other changes, such as the clock or the location, are listed under **Not kept for the next use**. Errors and ignored writes show there in the warning color.
+
+A use never changes your world.
 
 ## Related
 
 - [🛠️ World Editor](WorldEditor)
 - [📖 Dictionary](World-Editor-Dictionary)
 - [🎬 Openings](World-Editor-Openings)
+- [🪄 Skills](World-Editor-Skills)
 - [🔗 Linked Content](LinkedContent)

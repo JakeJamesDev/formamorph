@@ -45,7 +45,8 @@ function BridgeHost(props: HostProps) {
     state,
     applyLabel: applyLabel(),
     onCheck: check,
-    onDownload: () => { download(); onOpenChange(false); },
+    // A copy with no launcher keeps the dialog open: its steps follow the browser download.
+    onDownload: () => { download(); if (!state.missingLauncher) onOpenChange(false); },
     onChannelChange: setUpdateChannel,
   }), [state, check, download, onOpenChange, setUpdateChannel]);
   return <HostCore {...props} checker={checker} update={update} />;
@@ -114,7 +115,7 @@ function HostCore({ open, onOpenChange, children, summaryTimeoutMs = SUMMARY_TIM
     });
   }, [open, summaryTimeoutMs, mounted]);
 
-  // DEV: `#dev?modal=whatsNew&tab=web|upToDate|update|patch` opens on the seed summary and a canned update state.
+  // DEV: `#dev?modal=whatsNew&tab=web|upToDate|update|missingLauncher|patch` opens on the seed summary and a canned update state.
   // A plain DEV branch, so the build drops the seed import.
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.modal === 'whatsNew') {
@@ -127,7 +128,7 @@ function HostCore({ open, onOpenChange, children, summaryTimeoutMs = SUMMARY_TIM
         const next = pickSummary({ github: seed.default.replace('v3.7.0', 'v3.8.0'), cache: null, bundled: null }, '3.8.0');
         setDev({
           summary: picked ? { status: 'ready', summary: picked } : { status: 'none' },
-          preview: state === 'update' ? next : null,
+          preview: state === 'update' || state === 'missingLauncher' ? next : null,
           update: state === 'web' || state === 'patch' ? null : devUpdate(state),
           version: state === 'patch' ? DEV_PATCH_VERSION : undefined,
         });
@@ -162,8 +163,8 @@ function HostCore({ open, onOpenChange, children, summaryTimeoutMs = SUMMARY_TIM
 
 /** A canned bridge build for the dev route; its buttons do nothing. */
 function devUpdate(state: Exclude<DevState, 'web' | 'patch'>): WhatsNewUpdate {
-  const updateState: UpdateState = state === 'update'
-    ? { phase: 'available', currentVersion: APP_VERSION, channel: 'stable', latestVersion: 'v3.8.0' }
+  const updateState: UpdateState = state === 'update' || state === 'missingLauncher'
+    ? { phase: 'available', currentVersion: APP_VERSION, channel: 'stable', latestVersion: 'v3.8.0', missingLauncher: state === 'missingLauncher' }
     : { phase: 'up-to-date', currentVersion: APP_VERSION, channel: 'stable' };
   const noop = () => {};
   return { state: updateState, applyLabel: i18n.t(($) => $.game.whatsNew.updateAndRestart), onCheck: noop, onDownload: noop, onChannelChange: noop };

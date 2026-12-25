@@ -24,7 +24,7 @@ const requiresOf = (e: Entity, id: string): TraitRequirementRow[] | undefined =>
 
 describe('an Opening Condition on an entity card', () => {
   const imported = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(aki))));
-  const bound = bindOwnedTraits(imported, { traits: [], traitGroups: [], entities: [imported] });
+  const bound = bindOwnedTraits(imported, { items: [], options: [], traits: [], traitGroups: [], entities: [imported] });
   const newOpeningId = imported.openings![0].id;
 
   it('carries keys on its own Openings, rebound to the imported entity and its fresh Opening ids', () => {

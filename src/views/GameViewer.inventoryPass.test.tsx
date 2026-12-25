@@ -2,11 +2,12 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { parseTurnContent } from '@/lib/turnDigest';
 import { IN_SCENE_TURNS } from '@/lib/presence';
 import type { Entity, Item, ItemInstance, PlayerStat, Script, World } from '@/types';
 import { withFirstRoutine } from '@/lib/entityKind';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Inventory pass on a mounted game: its item timings, and the stats re-roll that replays it. */
 
@@ -30,8 +31,8 @@ const WORLD: World = { ...harborWorld({ stats: [vigor] }), items: [key, lantern]
 
 const GAIN_KEY = JSON.stringify({ operations: [{ op: 'gain', item: 'Brass Key', quantity: 1, owner: '', to: 'you' }] });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

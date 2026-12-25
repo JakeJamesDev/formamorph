@@ -67,7 +67,7 @@
 
 <main>
   <h1>Privacy Policy</h1>
-  <p class="stamp"><strong>Last updated: 12 December 2026</strong></p>
+  <p class="stamp"><strong>Last updated: 23 December 2026</strong></p>
 
   <p>This policy says what Formamorph stores about you, why, for how long, and who else handles it. It
     covers the community server: accounts, published worlds, comments, likes, follows, and feedback. It
@@ -117,7 +117,8 @@
   <p><strong>Timestamps.</strong> Everything above records when it happened. Your account records when you
     created it, when it last changed, and when you last opened your notification feed.</p>
   <p><strong>Moderation records.</strong> When staff act on an account or a listing, the audit log records
-    who acted, on whom, what they removed, and when. It keeps usernames.</p>
+    who acted, on whom, what they removed, and when. It keeps usernames. It also records contest results,
+    username changes, and account deletions.</p>
   <p><strong>Your app version.</strong> Every request carries which version of Formamorph you run and which
     build it is: browser, Windows, Linux, macOS, or Android. The server uses it to tell you when a feature
     needs a newer version than the one you have. It is written to the request log with the rest of the
@@ -207,12 +208,21 @@
     <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The Tor list comes from the
     Tor Project.</p>
 
-  <h2>Counting the Formamorph AI offer</h2>
-  <p>When the app shows you the Formamorph AI offer, it adds one to a <strong>daily total</strong> for each
-    step you reach: the offer was shown, you opened the levels, you chose Patreon, or you finished the
-    checklist. The total is a number per step per day.</p>
-  <p><strong>We store no address, no Install id, and no account with it.</strong> Nothing in a total says
-    who you are. We use the totals to learn whether the offer works.</p>
+  <h2>Counting setup steps and offers</h2>
+  <p>The app adds one to a <strong>daily total</strong> for some of the steps you reach. Each step counts
+    once per device. The total is a number per step per day. These steps count:</p>
+  <ul>
+    <li><strong>First-time setup:</strong> setup opened, you chose to download an AI model, to decide later,
+      to play on the Demo AI or to wait for your model, and you started Emberwatch or went to browse
+      worlds.</li>
+    <li><strong>The Semantic Model, in setup and in the notice on the main menu:</strong> the notice was
+      shown, you kept the model or turned it off, or its download failed.</li>
+    <li><strong>The Formamorph AI offer:</strong> the offer was shown, you opened the levels, you chose
+      Patreon, or you finished the checklist.</li>
+  </ul>
+  <p><strong>We store no address, no Install id, and no account with it.</strong> We also don't store which
+    model you chose or which world you play. Nothing in a total says who you are. We use the totals to learn
+    where new players stop and whether the offer works.</p>
 
   <h2>Counting active installs</h2>
   <p>Once a day, after you pass the age gate, the app tells our server that it was opened. We use it to
@@ -398,6 +408,7 @@
       your play.</li>
     <li><strong>Daily records of active installs:</strong> until the month closes.</li>
     <li><strong>Totals of active installs:</strong> kept, with no end date.</li>
+    <li><strong>Totals of setup steps and offers:</strong> kept, with no end date.</li>
     <li><strong>The Discord bot's log, notes, replies, ratings, and their records:</strong> 180 days.</li>
     <li><strong>What the operator posts in #help, with the messages that are paired with it:</strong> kept,
       with no end date. <code>/forget-me</code> removes your messages from the pairs.</li>
@@ -424,9 +435,11 @@
     in cancels the deletion</strong>, and the app tells you that it canceled. After seven days we erase
     the account and everything attached to it, Signals included. You do not have to come back to finish
     it.</p>
-  <p><strong>Moderation records keep your username afterwards.</strong> If staff acted on your account, the
-    audit row that names you survives the deletion. Erasure is not total, and this policy will not pretend
-    otherwise.</p>
+  <p><strong>Staff records keep your username afterwards.</strong> The audit log keeps the entries that name
+    you. Examples are what staff did to your account or your work, contest results, a change of your
+    username, and the deletion itself. A report about your profile, your worlds, or your comments keeps the
+    username it was filed with. Only staff can read these records. Erasure is not total, and this policy will
+    not pretend otherwise.</p>
   <p><strong>The security log and the refused-request counts stay until their 30 days end.</strong> They
     hold no account, but staff can match the log to one by the time of a request.</p>
   <p><strong>A suspended account cannot delete itself.</strong> Ask through the in-app Feedback form

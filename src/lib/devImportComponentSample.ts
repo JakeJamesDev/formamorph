@@ -10,6 +10,7 @@
 
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import type { LinkableContent } from '@/lib/linkedContent';
+import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { Entity } from '@/types';
 
@@ -35,4 +36,30 @@ export async function devImportLinks(): Promise<ComponentFileLinks> {
       { id: 'dev-listing-thaw', name: 'The Long Thaw' },
     ],
   };
+}
+
+const HELD = { id: 'dev-held-wren', listing: 'dev-listing-wren', world: 'dev-replace-world' } as const;
+
+/**
+ * Put an edited copy of the sample character in the library, so the sample file meets the replace question.
+ * `inWorld` also links a world to the copy, which opens the update review instead.
+ */
+export async function devHoldEditedCopy(inWorld: boolean): Promise<ComponentFileLinks> {
+  const { name } = devImportContent();
+  const now = new Date().toISOString();
+  await EntityStorageService.storeEntity({
+    id: HELD.id, name, createdAt: now, editedAt: now, dirty: true, sourceId: HELD.listing,
+    data: { ...devImportContent(), id: HELD.id, aiDescription: 'Wren keeps the old ferry log.' } as Entity,
+  });
+  await WorldStorageService.deleteWorld(HELD.world).catch(() => {});
+  if (inWorld) {
+    await WorldStorageService.storeWorld({
+      id: HELD.world, name: 'Sedge Landing',
+      data: {
+        worldOverview: { name: 'Sedge Landing' }, stats: [], locations: [], traits: [], statUpdates: [], dictionaries: [],
+        entities: [{ ...devImportContent(), id: 'dev-copy', link: { libraryId: HELD.id, sourceRevision: 'old' } }],
+      },
+    });
+  }
+  return { source: { sourceId: HELD.listing, sourceName: name } };
 }

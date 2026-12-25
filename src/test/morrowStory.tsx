@@ -1,12 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sseFrame, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import type { ChatMessage, DiscoveredEntity, PlayerStat } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A story in the harbor world with Morrow, a character the story invented, and an endpoint that takes Tools. */
 
@@ -29,7 +30,7 @@ export function storySeed(history: ChatMessage[], sourceTurnId: string) {
   const morrow: DiscoveredEntity = { entity: { id: 'morrow', name: 'Morrow', aiDescription: 'A gruff sailor.' }, locationId: 'harbor', sourceTurnId };
   const held = { seed: (_edits?: TurnTextEdits) => {}, Seed };
   function Seed() {
-    const play = useGameplay();
+    const play = useTestGameplay();
     held.seed = (edits = {}) => {
       play.setFullMessageHistory(history);
       play.setTurnTextEdits(edits);

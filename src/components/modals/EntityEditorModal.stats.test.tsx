@@ -45,6 +45,7 @@ const ash: Entity = {
 
 /** A world whose Blueprints hold its own Trust, and no Bond. */
 const world: LibraryEditorWorld = {
+  items: [], options: [],
   traits: [], traitGroups: [], entities: [], placeholders: [],
   stats: [stat('n-trust', 'Trust', { groupId: 'n-bp', max: 50, value: 5 })],
   statGroups: [{ id: 'n-bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],

@@ -59,7 +59,7 @@ See [SillyTavern cards](#sillytavern-cards) for what each part of the card becom
 2. Select the **+** button (**Add Opening**).
 3. Write the opening's text.
 4. Choose **Player Action** or **Narration**. See [Openings](World-Editor-Openings) for the difference.
-5. Make sure the entity is in a **Starting Location**. Its openings draw only when it is at the player's starting location.
+5. Make sure the entity is in a **Starting Location**. Its openings draw only when it is at the player's starting location at the hour the story [starts](World-Editor-Openings#start-time).
 
 See [Entity Openings](World-Editor-Openings#entity-openings) for when they draw.
 
@@ -74,6 +74,7 @@ Select an entity to open its panel.
 | **Profile** | **Name**, **Pronouns**, **Relationships**, the **Image** and the **Avatar** dropdown (**None**, **User's Default**, or an Avatar of the world; see [World Avatars](Avatars#world-avatars)). In Advanced mode, also **Aliases**, [**Stranger Name**](#stranger-name) beside **Name**, **Quote Color** (the color of this entity's quotes in the narration; **Auto** picks one), the **Persona** control, **Type**, **Image Tags**, the [**Sound**](#sound-slots) and the **3D Model**. | Simple and Advanced |
 | **Descriptions** | **Player-Facing Description** and **AI-Facing Description**. In Advanced mode, also [**Stranger Description**](#stranger-description) under **Player-Facing Description**, and **AI-Facing Summary**. | Simple and Advanced |
 | **Items** | The entity's [Starting Items](World-Editor-Items#starting-items) | Simple and Advanced |
+| **Skills** | The [Skills](World-Editor-Skills#give-a-skill-to-an-entity) the entity has | Simple and Advanced |
 | **Presence** | When the entity is on ([Enabled](#enabled)), its [Routines](#routines), where it starts, its daily [schedule](#the-schedule), and where the AI knows of it ([Known In](#known-in)) | Simple and Advanced |
 | **Traits** | The entity's own [traits](World-Editor-Traits#entity-traits) | Advanced only |
 | **Stats** | The entity's own [stats](#entity-stats) | Advanced only |

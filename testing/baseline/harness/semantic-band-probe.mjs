@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { loadEmbedder } from "@/lib/embedder";
 import { memoryKeepOrder, PROTECTED } from "@/lib/entrySplit";
 import { EMBEDDING_MODEL_ID, relevanceScore, RELEVANCE_HALF_LIFE_TURNS as HALF_LIFE } from "@/lib/memoryRelevance";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -41,14 +42,7 @@ const { world, playerTrait, location, digests, cases } = fixture;
 
 // --- grab real prompt text from src (no drift) ---
 const promptsSrc = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = promptsSrc.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = promptsSrc.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return promptsSrc.slice(from, promptsSrc.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(promptsSrc, name);
 const SYS = grab("defaultSystemPrompt");
 const RECAP = grab("defaultRecapUserPrompt");
 
@@ -140,21 +134,21 @@ if (stage === "trim") {
 // ---------- stage 2: recall ----------
 if (stage === "recall") {
   const renderSys = () =>
-    SYS
-      .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-      .replaceAll("<MARKDOWN GUIDANCE>", "")
-      .replaceAll("<WORLD DESCRIPTION>", world)
-      .replaceAll("<DICTIONARY|before>", "N/A")
-      .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Coin:** light")
-      .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-      .replaceAll("<NOTES>", "None")
-      .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-      .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-      .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-      .replaceAll("<ENTITIES|markdown>", "N/A")
-      .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-      .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-      .replaceAll("<DICTIONARY>", "N/A");
+    fillPrompt(SYS, {
+      "<MARKDOWN GUIDANCE>": "",
+      "<WORLD DESCRIPTION>": world,
+      "<DICTIONARY|before>": "N/A",
+      "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady\n- **Coin:** light",
+      "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+      "<NOTES>": "N/A",
+      "<LOCATION|markdown>": `- **name:** ${location}`,
+      "<LOCATION|sublocations.summary.markdown>": "N/A",
+      "<LOCATION|reachable.summary.markdown>": "N/A",
+      "<ENTITIES|markdown>": "N/A",
+      "<ENTITIES|sublocations.markdown>": "N/A",
+      "<ENTITIES|reachable.summary.markdown>": "N/A",
+      "<DICTIONARY>": "N/A",
+    });
 
   const call = async (messages, seed) => {
     const headers = { "Content-Type": "application/json" };

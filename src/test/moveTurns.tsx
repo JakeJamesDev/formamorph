@@ -4,10 +4,11 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
-import type { useGameplay } from '@/contexts/GameplayContext';
-import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 
-type Gameplay = ReturnType<typeof useGameplay>;
+import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
+import { type TestGameplay } from '@/test/testGameplay';
+
+type Gameplay = TestGameplay;
 
 /** An entity's reply: the text itself, or a pick from the lines its request offered. */
 export type EntityReplyScript = string | ((offered: string[]) => string);

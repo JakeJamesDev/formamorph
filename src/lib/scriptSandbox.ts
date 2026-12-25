@@ -1,128 +1,163 @@
+import { createWorkerClient, WorkerFailedError, WorkerMessageError } from './createWorkerClient';
+import { sliceRecorder } from './devScriptSlices';
+import type { DataSlots, SandboxAnswer, ShippedState } from './sandboxRules';
 import {
-  getQuickJS, newQuickJSAsyncWASMModule,
-  type QuickJSAsyncContext, type QuickJSAsyncWASMModule, type QuickJSContext, type QuickJSHandle, type QuickJSWASMModule,
-} from 'quickjs-emscripten';
+  createSandboxRunner, errorRecord, type LoadFailedReply, type RunMessage, type RunProgress, type RunReply, type SandboxEngine, type SandboxInMessage,
+  type SandboxOutMessage, type SandboxResult,
+} from './sandboxRunner';
 
-// Untrusted scripts get a fresh QuickJS runtime per run: no page globals, a timeout interrupt, memory and stack caps.
-const EXECUTION_TIMEOUT_MS = 1000;
-const MEMORY_LIMIT_BYTES = 16 * 1024 * 1024;
-const MAX_STACK_BYTES = 512 * 1024;
+export type { SandboxAnswer } from './sandboxRules';
+export type { SandboxEngine, SandboxResult, SandboxValue } from './sandboxRunner';
 
-/** `sync` is the plain engine. `async` is the Asyncify build, where a host function that returns a promise
- *  suspends the VM until it settles; it is larger and slower, so a run takes it only when it needs a host answer. */
-export type SandboxEngine = 'sync' | 'async';
-
-// Each engine loads once and is shared; each run gets its own disposable runtime and context.
-let quickJSPromise: Promise<QuickJSWASMModule> | null = null;
-const loadQuickJS = () => (quickJSPromise ??= getQuickJS());
-let asyncQuickJSPromise: Promise<QuickJSAsyncWASMModule> | null = null;
-const loadAsyncQuickJS = () => (asyncQuickJSPromise ??= newQuickJSAsyncWASMModule());
-
-// An Asyncify module suspends for one host call at a time, so async runs take turns on the shared module.
-let asyncTurn: Promise<unknown> = Promise.resolve();
-
-/** A host function a program calls as a global. It may return a handle for the program to read, or a call
- *  result whose `error` the program sees thrown. On the async engine it may return a promise of either, and
- *  the program waits for it with no `await`. The run's time budget pauses during every host call (Q49). */
-export type SandboxHostFunction = (vm: QuickJSContext, ...args: QuickJSHandle[]) => SandboxHostReturn | Promise<SandboxHostReturn>;
-
-export type SandboxHostReturn = QuickJSHandle | { error: QuickJSHandle } | undefined;
-
-/** One finished run, live until `read` returns. */
-export interface SandboxOutcome {
-  vm: QuickJSContext;
-  /** The program's completion value, or what it threw. */
-  result: { value: QuickJSHandle; error?: undefined } | { error: QuickJSHandle; value?: undefined };
-  /** Every `console.log` line, each ending in a newline. */
-  consoleOutput: string;
-  /** Whether the timeout interrupt stopped the program. */
-  timedOut: boolean;
-  engine: SandboxEngine;
+/** A run's host hooks, each a global the program calls, by how it crosses to the host. Every argument and answer
+ *  is plain data. The run's time budget pauses during every hook call (Q49). */
+export interface SandboxHooks {
+  /** Shipped state: a rule the sandbox side runs over state that ships with the run; its settled state comes back. */
+  state?: Readonly<Record<string, ShippedState>>;
+  /** Shipped data: answers built before the run, read by slot. */
+  data?: Readonly<Record<string, DataSlots>>;
+  /** Round trips: the host answers and the program waits, with no `await`. The async engine only. */
+  roundTrips?: Readonly<Record<string, (request: string) => Promise<SandboxAnswer>>>;
+  /** Notify: one-way calls the program never waits on. */
+  notify?: Readonly<Record<string, (message: string) => void>>;
 }
 
-/** Evaluate `program` in a fresh sandbox with `console.log` and `hostFunctions` as its only host globals, then
- *  hand the outcome to `read`. Every handle is disposed when `read` returns. */
-export async function runInSandbox<T>(
-  program: string,
-  read: (outcome: SandboxOutcome) => T,
-  hostFunctions: Readonly<Record<string, SandboxHostFunction>> = {},
-  // eslint-disable-next-line no-restricted-syntax -- an engine id
-  engine: SandboxEngine = 'sync',
-): Promise<T> {
-  if (engine === 'sync') return runOn(await loadQuickJS(), program, read, hostFunctions, engine);
-  const QuickJS = await loadAsyncQuickJS();
-  const run = () => runOn(QuickJS, program, read, hostFunctions, engine);
-  const turn = asyncTurn.then(run, run);
-  asyncTurn = turn.catch(() => undefined);
-  return turn;
+export interface SandboxRun {
+  program: string;
+  engine?: SandboxEngine;
+  hooks?: SandboxHooks;
 }
 
-async function runOn<T>(
-  QuickJS: QuickJSWASMModule,
-  program: string,
-  read: (outcome: SandboxOutcome) => T,
-  hostFunctions: Readonly<Record<string, SandboxHostFunction>>,
-  engine: SandboxEngine,
-): Promise<T> {
-  const runtime = QuickJS.newRuntime();
-  // The budget moves out by the time each host call takes, so a prompt held open never times out.
-  let deadline = Date.now() + EXECUTION_TIMEOUT_MS;
-  let timedOut = false;
-  runtime.setInterruptHandler(() => (timedOut ||= Date.now() > deadline));
-  runtime.setMemoryLimit(MEMORY_LIMIT_BYTES);
-  runtime.setMaxStackSize(MAX_STACK_BYTES);
-  const vm = runtime.newContext();
-  try {
-    // QuickJS has no console: collect the output and forward it to the host console.
-    let consoleOutput = '';
-    /* eslint-disable i18next/no-literal-string -- the sandbox's console global and its method names, code */
-    const logFn = vm.newFunction('log', (...args) => {
-      const started = Date.now();
-      const parts = args.map((arg) => vm.dump(arg));
-      consoleOutput += parts.map(String).join(' ') + '\n';
-      console.log(...parts);
-      deadline += Date.now() - started;
-    });
-    const consoleObj = vm.newObject();
-    vm.setProp(consoleObj, 'log', logFn);
-    vm.setProp(vm.global, 'console', consoleObj);
-    /* eslint-enable i18next/no-literal-string */
-    logFn.dispose();
-    consoleObj.dispose();
+/** The sandbox itself failed (see {@link request}). No Script's own catch takes it; the landing stops. */
+export class SandboxFailed extends Error {
+  override name = 'SandboxFailed';
+}
 
-    const asyncVm = engine === 'async' ? (vm as QuickJSAsyncContext) : null;
-    for (const [name, fn] of Object.entries(hostFunctions)) {
-      const handle = asyncVm
-        ? asyncVm.newAsyncifiedFunction(name, async (...args) => {
-          const started = Date.now();
-          try {
-            return await fn(vm, ...args);
-          } finally {
-            deadline += Date.now() - started;
-          }
-        })
-        : vm.newFunction(name, (...args) => {
-          const started = Date.now();
-          try {
-            const returned = fn(vm, ...args);
-            if (returned instanceof Promise) throw new Error(`${name} returned a promise on the sync engine`);
-            return returned;
-          } finally {
-            deadline += Date.now() - started;
-          }
-        });
-      vm.setProp(vm.global, name, handle);
-      handle.dispose();
-    }
+export const isSandboxFailed = (error: unknown): error is SandboxFailed => error instanceof SandboxFailed;
 
-    const result = asyncVm ? await asyncVm.evalCodeAsync(program) : vm.evalCode(program);
-    try {
-      return read({ vm, result, consoleOutput, timedOut, engine });
-    } finally {
-      if (result.alive) result.dispose();
-    }
-  } finally {
-    vm.dispose();
-    runtime.dispose();
+type WorkerEventName = 'message' | 'error' | 'messageerror';
+
+/** The sandbox side run in this thread, behind the Worker interface the client uses. `fail` and `failMessage` fire a Worker's failure events. */
+export class InProcessSandboxWorker {
+  private readonly listeners = new Map<WorkerEventName, ((event: unknown) => void)[]>();
+  private stopped = false;
+  // Each message is cloned and delivered a microtask later, as a Worker's crosses its boundary.
+  private readonly runner = createSandboxRunner((message: SandboxOutMessage) => {
+    const data = structuredClone(message);
+    queueMicrotask(() => this.emit('message', { data }));
+  });
+
+  addEventListener(type: WorkerEventName, listener: (event: unknown) => void): void {
+    this.listeners.set(type, [...this.listeners.get(type) ?? [], listener]);
   }
+
+  postMessage(message: SandboxInMessage): void {
+    const data = structuredClone(message);
+    queueMicrotask(() => { if (!this.stopped) this.runner.receive(data); });
+  }
+
+  terminate(): void {
+    this.stopped = true;
+  }
+
+  fail(message: string): void {
+    this.emit('error', { message });
+  }
+
+  failMessage(): void {
+    this.emit('messageerror', {});
+  }
+
+  private emit(type: WorkerEventName, event: unknown): void {
+    if (this.stopped) return;
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
+  }
+}
+
+// A Worker on the page; in a Worker scope (the Test Bench) or where none exists (Vitest), the run stays in-process.
+const pageWorker = (): Worker => (typeof Worker !== 'undefined' && typeof document !== 'undefined'
+  ? new Worker(new URL('./sandboxWorker.ts', import.meta.url), { type: 'module' })
+  // The in-process side answers the same messages through the Worker members the client calls.
+  : new InProcessSandboxWorker() as unknown as Worker);
+
+// A lost reply can leave a run waiting in the Worker and hold the Asyncify queue, so an unreadable one stops the Worker.
+const sandboxClient = (create: () => Worker) => createWorkerClient(create, { dropOnMessageError: true });
+
+let client = sandboxClient(pageWorker);
+
+/** Routes every later run to the worker `create` builds; the result puts the page's back. For tests. */
+export function setSandboxWorker(create: () => Worker): () => void {
+  client.terminate();
+  client = sandboxClient(create);
+  return () => {
+    client.terminate();
+    client = sandboxClient(pageWorker);
+  };
+}
+
+const isLoadFailed = (reply: unknown): reply is LoadFailedReply => typeof reply === 'object' && reply !== null && 'loadFailed' in reply;
+
+/** `request` on the client, with a crashed, unstartable or unreadable Worker, or an engine that failed to load, as {@link SandboxFailed}. */
+async function request<T extends RunReply | null>(message: Record<string, unknown>, onProgress?: (progress: unknown) => void): Promise<T> {
+  let reply: unknown;
+  try {
+    reply = await client.run(message, onProgress);
+  } catch (error) {
+    if (error instanceof WorkerFailedError || error instanceof WorkerMessageError) throw new SandboxFailed(error.message);
+    throw error;
+  }
+  if (isLoadFailed(reply)) throw new SandboxFailed(reply.loadFailed);
+  return reply as T;
+}
+
+/** Starts loading the engines ahead of the first run: the sync one, and the Asyncify one when `withAsync`. Resolves
+ *  once both loaded; a failed load surfaces at the first run. */
+export function preloadSandbox(withAsync: boolean): Promise<void> {
+  return request<null>({ kind: 'load', async: withAsync }).then(() => undefined, () => undefined);
+}
+
+/** Evaluate `run.program` in a fresh sandbox with `console.log` and the run's hooks as its only host globals. */
+// eslint-disable-next-line no-restricted-syntax -- an engine id
+export async function runInSandbox({ program, engine = 'sync', hooks = {} }: SandboxRun): Promise<SandboxResult> {
+  // The chain that entered this run, taken before the first await.
+  const slices = import.meta.env.DEV ? sliceRecorder.take() : undefined;
+  slices?.touch();
+  const notify = hooks.notify ?? {};
+  const roundTrips = hooks.roundTrips ?? {};
+  const message: RunMessage = {
+    kind: 'run', program, engine, state: hooks.state ?? {}, data: hooks.data ?? {},
+    notify: Object.keys(notify), roundTrips: Object.keys(roundTrips),
+  };
+  const onProgress = (progress: unknown) => {
+    const step = progress as RunProgress;
+    const hosted = slices?.hostCall();
+    if (step.kind === 'notify') {
+      try {
+        notify[step.name]?.(step.message);
+      } finally {
+        hosted?.();
+      }
+      return;
+    }
+    const { run, call } = step;
+    // Called in this task: a wait it records goes to this run's chain.
+    let asked: Promise<SandboxAnswer>;
+    try {
+      asked = Promise.resolve(roundTrips[step.name]?.(step.request));
+    } catch (error) {
+      asked = Promise.reject(error);
+    }
+    void asked
+      .catch((error: unknown): SandboxAnswer => ({ error: errorRecord(error) }))
+      .then((answer) => {
+        hosted?.();
+        // A run the sandbox failed waits on nothing; its answer would only start a fresh Worker.
+        if (!settled) client.send({ kind: 'answer', run, call, answer });
+      });
+  };
+  let settled = false;
+  const { result, evalMs, loadMs } = await request<RunReply>({ ...message }, onProgress).finally(() => { settled = true; });
+  if (loadMs) slices?.engineLoad(loadMs);
+  slices?.evaluated(evalMs);
+  return result;
 }

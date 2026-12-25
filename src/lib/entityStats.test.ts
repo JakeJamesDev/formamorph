@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { runStatCodeTurn } from './statCodeTurn';
 import type { Entity, PlayerStat, Stat } from '@/types';
 import {
-  backfillEntityStats, entityCodeTurns, entityStatOwners, withEntityRegen, withOwnerCodeResults,
+  backfillEntityStats, entityCodeTurns, entityStatOwners, withEntityRegen, withJoinedStats, withOwnerCodeResults,
 } from './entityStats';
 import { seedEntityStats } from './entityStatSeed';
 import { boxScripts } from '@/test/scriptFixtures';
@@ -153,5 +153,28 @@ describe('entityStatOwners', () => {
     const all = seedEntityStats([bram, mira]);
     expect(entityStatOwners(all, [bram, mira], { source: 'none' }, gatesOff).map((o) => o.id)).toEqual(['bram']);
     expect(entityStatOwners(all, [bram, mira], { source: 'world', entityId: 'mira' }, gatesOff).map((o) => o.id)).toEqual(['bram', 'mira']);
+  });
+});
+
+describe('withJoinedStats', () => {
+  const records = { 'odette/sly': { h: 3 }, 'odette/sly/stats': { eels: 7 }, 'bram/sly/stats': { trust: 2 } };
+  const state = { stats: [], traits: [], disabledTraitIds: [], appliedValues: records };
+
+  it('seeds an entity that held no stats, and drops the records of its own that measured lost values', () => {
+    const joined = withJoinedStats({ ...state, entityStats: {} }, odette);
+    expect(joined.entityStats?.odette.map((s) => [s.id, s.value])).toEqual([['eels', 5]]);
+    expect(joined.appliedValues).toEqual({ 'odette/sly': { h: 3 }, 'bram/sly/stats': { trust: 2 } });
+  });
+
+  it('adds only the missing stat to an entity that held some, and keeps its records', () => {
+    const held = seedEntityStats([{ ...bram, stats: [{ ...trust, value: 9 }] }]);
+    const joined = withJoinedStats({ ...state, entityStats: held }, bram);
+    expect(joined.entityStats?.bram.map((s) => [s.id, s.value])).toEqual([['trust', 9], ['stock', 3]]);
+    expect(joined.appliedValues).toBe(records);
+  });
+
+  it('is the same state when nothing is missing', () => {
+    const whole = { ...state, entityStats: seedEntityStats([bram]) };
+    expect(withJoinedStats(whole, bram)).toBe(whole);
   });
 });

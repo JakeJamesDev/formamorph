@@ -1,32 +1,55 @@
 /**
- * The Turn Landing (ADR-0019): lands one finished turn's results in one order, from the During AI Output
- * writes to the armed snapshot. The view passes one effects port; the order lives here.
+ * The Turn Landing (ADR-0019, ADR-0023): lands one finished turn's results in one order, from the During AI Output
+ * writes to the armed snapshot. Each step writes the store directly; the port holds only effects.
  */
-import { commitEntityMoves, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery } from './computeTurnCommit';
-import type { PlayedSideStats } from '@/lib/starvation';
+import { i18n } from '@/i18n/instance';
+import { commitEntityMoves, withCodeWrites, type TurnCommit, type TurnCommitContext } from './computeTurnCommit';
+import { starvationLoss, type PlayedSideStats } from '@/lib/starvation';
 import { turnEffectsAt, type TurnEffects, type TurnEffectStep } from './turnEffects';
-import { aiChoicesOf, choicesPatch, turnReply } from './storedTurn';
+import { aiChoicesOf, choicesPatch, turnReply, withLatestTurnPatched, withLatestTurnStored } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
 import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
 import { mergeWorldWrites } from '@/lib/worldWrites';
-import { retimeCopies } from '@/lib/modifierSettle';
+import { effectLog, retimeCopies, settleModifiers } from '@/lib/modifierSettle';
 import { FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
-import { landedWeatherChange, type WeatherChange } from '@/lib/weather';
+import { afterNightfall, isDaylight, landedWeatherChange, type WeatherChange } from '@/lib/weather';
 import { placeAll, reseatForOpening, withPlayerAt, type PositionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
 import { scriptBookDifference } from './scriptBook';
 import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
-import type { NamedWrite } from '@/lib/namedMemories';
-import type { MemoryWrite, SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
+import { addNamedWrites, withNamedWrites } from '@/lib/namedMemories';
+import { addScriptPins, withScriptPins } from '@/lib/scriptPins';
+import { withCooldown, withoutEndedCooldowns } from '@/lib/skillCooldowns';
+import { withoutRepeats, type StatMove } from '@/lib/skillRepeats';
+import { deletedMemoryIds } from '@/lib/turnTextEdits';
+import { withMet } from '@/lib/presence';
+import { sameCharacterName } from '@/lib/entityMatch';
+import { applyRegen } from '@/lib/statChanges';
+import { activeStatEnabled, type StatGatesOff } from '@/lib/traitEffects';
+import { withEntityRegen } from '@/lib/entityStats';
+import { deltasAdded, deltasHeld, deltasSettled } from '@/lib/statDeltaState';
+import { settleTraitsWithItems } from '@/lib/inventory';
+import type { PlayState } from '@/lib/playReads';
+import type { SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ReplayedTrigger, ScriptTrigger } from '@/lib/statCodeTurn';
-import type { TurnStatGates } from '@/lib/statGates';
+import { statLiveUnder, type TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
 import type { TurnStory } from '@/lib/currency/storyPrice';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
+import type { LandStep, LandTarget } from './landTarget';
+import type { LandReads, PlayEffects } from './playEffects';
+import type { BetweenTurnsEffects } from './scriptLandingBetweenTurns';
+import { readLatestOptions, type TurnScriptReads } from './runningTurn';
+import { landMemoryVerbs } from './latestTurnLanding';
+import { applyFollowerState } from '@/lib/followerBook';
+import { movePlayer, type MoveReads } from '@/lib/playerMove';
+import { NO_EARLY_GO } from '@/lib/playthroughState';
+import type { LandedSkillUses, PendingCooldown, SkillUseSource } from './skillUseLanding';
+import { commitSettled, settleNow } from './storeSettle';
+import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, Item, PlayerStat, WeatherKind } from '@/types';
 
 /** The book a running turn's scripts read, and the story minute it was placed at. */
 export interface ScriptBook {
@@ -34,77 +57,63 @@ export interface ScriptBook {
   now: number;
 }
 
-/**
- * The view's domain operations, as trusted callbacks with one production implementation. `S` is the code
- * state the script runs pass along. Reads are entries too, because their values change across an await. The
- * script runs go through the Script Landing.
- */
-export interface TurnLandingPort<S> {
-  setEffectTime(at: number): void;
-  /** What the Effect step reads, the live copies included. */
-  readEffects(): TurnEffects;
-  readEffectCopies(): ModifierLedger | undefined;
+/** The effects a Turn Landing has beside the shared ones (Q13). */
+export interface TurnLandingEffects extends PlayEffects, BetweenTurnsEffects {
+  /** The held choices show, which unlocks the input box when `ready`. */
+  releaseHeldChoices(ready: boolean): void;
+  /** Takes back the move offer the router made. */
+  clearMoveOffer(): void;
+  offerEntityMoves(offer: EntityMoveOffer): void;
+  armSnapshot(): void;
+  /** The turn committed, so its runs' writes stand. */
+  turnLanded(): void;
+}
+
+/** A stat re-roll's effects: it asks for the stats again. */
+export interface StatRerollEffects<S> extends TurnLandingEffects {
+  /** The request over the state the Inventory pass left. */
+  requestStats(base: S | null): Promise<StatResponse>;
+}
+
+/** What the Turn Landing reads and runs outside the playthrough. `S` is the code state the script runs pass along. */
+export interface TurnLandingContext<S> {
+  /** The Running Turn's reads, which the turn's later runs read; null for a clock edit. */
+  turnReads: TurnScriptReads | null;
+  /** The world's Effects and items, which the Effect step reads. */
+  effects: readonly Effect[];
+  items: readonly Item[] | undefined;
   /** A script batch holds the choices back until it lands. */
   choicesHeldForScripts(): boolean;
-  readTurnSeq(): number;
-  showChoices(choices: string[]): void;
-  patchTurnRead(patch: Partial<SandboxTurn>): void;
-  seedOpeningHour(hour: number): void;
-  readAfterTriggers(): readonly ScriptTrigger[];
-  positionWorldAt(now: number, playerAt: string | undefined): PositionWorld;
+  turnSeq(): number;
+  choicesEnabled(): boolean;
+  afterTriggers(): readonly ScriptTrigger[];
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
-  setScriptBook(book: ScriptBook | null): void;
-  startActionTotals(): ActionTotals;
-  /** `gates` are a saved turn's, which its payments read. Absent, they read the gates as they stand. `story` is a live
-   *  turn's words, which its prices are checked against; a saved turn's operations are checked already. */
+  /** `gates` are a saved turn's, which its payments read. Absent, the player's read the gates as they stand and an
+   *  entity's the `sent` ones. `story` is a live turn's words, which its prices are checked against; a saved turn's
+   *  operations are checked already. */
   landInventoryPass(
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: S | null,
-    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory,
+    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory, sent?: StatGatesOff,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
-  resetBarDeltas(): void;
+  /** The turn's Skill Uses over what the Inventory pass left. A live turn's come from the Skill pass, a saved one's from
+   *  its record. */
+  landSkillUses(source: SkillUseSource, base: S | null, totals: ActionTotals): LandedSkillUses<S>;
   /** The gates as they stand, which a live turn lands under. */
-  readStatGates(): TurnStatGates;
-  /** Advances the clock and ticks regen. */
-  passTime(hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates): void;
-  /** Ticks regen alone. */
-  tickRegen(hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates): void;
-  /** Moves the clock alone. */
-  moveClock(hours: number): void;
-  choicesEnabled(): boolean;
-  releaseHeldChoices(choices: string[], ready: boolean): void;
-  clearMoveOffer(): void;
-  setEffectCopies(copies: ModifierLedger): void;
-  moveByCode(target: GameLocation): void;
-  /** The Go taken during the turn, cleared as it is read. */
-  takeEarlyGo(): GameLocation | undefined;
-  readWeather(): WeatherKind;
-  landWeather(change: WeatherChange | null, weather: WeatherKind): void;
-  /** The ids of the entities met in play. */
-  readMet(): readonly string[];
-  landMeets(ids: readonly string[]): void;
-  offerEntityMoves(offer: EntityMoveOffer): void;
-  placeFollowers(state: FollowerState): void;
-  /** The whole turn in the live mode; the fields a stat re-roll changes in its mode. */
-  writeStoredTurn(turn: Partial<AITurnResult>): void;
-  landScriptPins(turnId: string, pins: readonly string[]): void;
-  landNamedWrites(turnId: string, writes: readonly NamedWrite[]): void;
-  /** Lands the scripts' edits, removals and verdicts on memory rows, and joins the rows they changed to the stored turn. */
-  landMemoryWrites(writes: readonly MemoryWrite[]): void;
-  landDiscoveries(discoveries: readonly TurnDiscovery[]): void;
-  landEffectExpiry(expiry: TurnEffectStep['expiry'], now: number): void;
-  /** Resolves once a later step reads every write the landing queued so far. */
-  awaitLandedWrites(): Promise<void>;
-  settle(gateStats: GateStats | null, totals: ActionTotals): Promise<void>;
-  armSnapshot(): void;
-  clearBeforeBoxUndo(): void;
+  statGates(): TurnStatGates;
+  resolvePH(text: string): string;
   /** The player left the game, so nothing more lands. */
   hasLeft(): boolean;
 }
 
-/** A stat re-roll's port, which also asks for the stats. */
-export interface StatRerollLandingPort<S> extends TurnLandingPort<S> {
-  /** The request over the state the Inventory pass left. */
-  requestStats(base: S | null): Promise<StatResponse>;
+/** The reads a Turn Landing takes: a land step's, and where the cast stands. */
+export interface TurnLandReads extends LandReads, MoveReads {}
+
+/** What a Turn Landing lands through: the store, its reads, the play inputs and an effects port (ADR-0023). */
+export interface TurnLanding<S, P extends TurnLandingEffects = TurnLandingEffects> {
+  target: LandTarget;
+  reads: (state: PlayState) => TurnLandReads;
+  context: TurnLandingContext<S>;
+  port: P;
 }
 
 /**
@@ -128,8 +137,8 @@ export interface LandingSteps {
   worldWeather: boolean;
   placeFollowers: boolean;
   discoveries: boolean;
-  /** Clears the before box's undo and the turn-start items. */
-  clearBeforeBoxUndo: boolean;
+  /** Ends the Running Turn as landed, so no discard puts its writes back. */
+  endTurnLanded: boolean;
   /** The stored turn is written whole. Off, the landing writes the fields it changes. */
   writeWholeTurn: boolean;
   /** A Stop leaves the landing running. Off, the landing ends at its next await, and the caller puts the turn back. */
@@ -142,7 +151,7 @@ export interface LandingSteps {
 
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
-  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
+  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, endTurnLanded: true, writeWholeTurn: true, landsAfterStop: true,
   liveOwners: true, codeHours: true,
 };
 
@@ -163,8 +172,8 @@ const STAT_REROLL_STEPS: LandingSteps = {
   worldWeather: false,
   placeFollowers: false,
   discoveries: false,
-  // The turn already landed, so any undo held now is a newer turn's (Q27).
-  clearBeforeBoxUndo: false,
+  // The turn already landed, so a Running Turn open now is a newer turn's (Q27).
+  endTurnLanded: false,
   // The turn is stored already, and a background pass can add to it during the re-roll (Q30).
   writeWholeTurn: false,
   // A stopped re-roll lands nothing more, so the turn goes back whole (Q9, Q27).
@@ -223,6 +232,8 @@ export interface LandingFacts {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
+  /** What the turn's queued Skills moved before the narration, which the stat changes must not repeat (R51). */
+  queuedMoves?: readonly StatMove[];
   /** The action as the Inventory pass was sent it. Absent in a stat re-roll. */
   action?: string;
   /** What the turn's On Call runs wrote, which the commit already holds. */
@@ -239,13 +250,18 @@ export interface TurnLanded {
   location: GameLocation | null | undefined;
 }
 
+/** The hours a saved turn's After the AI code ran with, before its scripts moved the clock. */
+export const codeHoursOf = (turn: AITurnResult): number => turn.timeDeltaBeforeCode ?? turn.timeDelta ?? FLAT_HOURS_PER_TURN;
+
 /** The landing input of a stat re-roll over a saved turn. */
 export function statRerollInput<S>(
   turn: AITurnResult,
-  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
+  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats' | 'queuedMoves'> & {
     /** Where the player stood when the turn was sent. */
     startLocationId: string | undefined;
-    gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed' | 'outputWrites'>;
+    /** The clock as the turn was sent, read from the state at send. */
+    sentAt: number;
+    calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed' | 'outputWrites'>;
     diaryNames?: Readonly<Record<string, string>>;
     /** What the replayed runs before the AI wrote. */
     replayedWorld?: WorldWrites;
@@ -253,9 +269,9 @@ export function statRerollInput<S>(
 ): StatRerollLandingInput<S> {
   // The turn's own measured duration; an unmeasured turn stores none.
   const landedHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
-  const turnHours = turn.timeDeltaBeforeCode ?? landedHours;
+  const turnHours = codeHoursOf(turn);
   const context: TurnCommitContext = {
-    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
+    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.sentAt, calendar: at.calendar,
     ...(at.diaryNames ? { diaryNames: at.diaryNames } : {}),
   };
   // The turn's own script lines go, and the landing makes them again.
@@ -265,15 +281,14 @@ export function statRerollInput<S>(
   const before = at.saved.playerChanges ? memoryPart(mergeWorldWrites(at.replayedWorld, turn.scriptMemory?.kept)) : undefined;
   return {
     mode: 'statReroll',
-    // Only the latest turn is re-rolled, so the clock already stands at its end.
-    saved: { ...at.saved, outputWrites: turn.outputWrites ?? [], landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.gameTime, calendar: at.calendar } } },
+    saved: { ...at.saved, outputWrites: turn.outputWrites ?? [], landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.sentAt + landedHours, calendar: at.calendar } } },
     signal: at.signal,
     location: at.location,
     thresholdStats: at.thresholdStats,
     commit: withCodeWrites({
       turn: { ...remade, choices: aiChoicesOf(turn) },
       turnHours,
-      clock: { deltaHours: turnHours, elapsedHours: at.gameTime + (turnHours - landedHours), calendar: at.calendar },
+      clock: { deltaHours: turnHours, elapsedHours: at.sentAt + turnHours, calendar: at.calendar },
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
@@ -281,6 +296,7 @@ export function statRerollInput<S>(
     }, before, context),
     // The saved operations already left out what the turn's Listed Actions did.
     told: [],
+    queuedMoves: at.queuedMoves,
     // Only the steps this mode skips read the rest.
     context,
     entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
@@ -288,30 +304,228 @@ export function statRerollInput<S>(
   };
 }
 
-/** Lands one turn. Null when the player left, or a Stop ended a stat re-roll. */
-export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>, scripts: TurnScripts<S>): Promise<TurnLanded | null>;
-export async function landTurn<S>(input: StatRerollLandingInput<S>, port: StatRerollLandingPort<S>, scripts: TurnScripts<S>): Promise<TurnLanded | null>;
+/** A clock edit to land: the clock moves from `from` to `to`, in elapsed story hours. */
+export interface ClockEditInput {
+  from: number;
+  to: number;
+  calendar: WorldCalendar | undefined;
+  /** The played side's stats before the edit, which the starvation check reads. */
+  thresholdStats: PlayedSideStats;
+  /** Where the player stands, which the edit does not change. */
+  location: GameLocation | null;
+  /** Where tracked entities stand before the edit. */
+  book: FollowerState;
+}
+
+/** The Effect step's reads over the store as it stands. */
+function effectsNow<S>(at: TurnLanding<S, TurnLandingEffects>): TurnEffects {
+  const state = at.target.state();
+  const reads = at.reads(state);
+  const live = reads.traitState();
+  return {
+    authored: at.context.effects, items: at.context.items, ledger: state.modifiers,
+    entityStats: live.entityStats ?? {}, traitsOf: reads.entityInForceUnder(live.ownedTraits ?? {}),
+  };
+}
+
+const setEffectTime = <S>(at: TurnLanding<S, TurnLandingEffects>, value: number | null) => at.target.land((step) => step.set('effectTime', value));
+
+/**
+ * Regen and starvation for `hours` on the step's stats, under the turn's `gates` (Q36). The starvation check reads
+ * `thresholdStats`, the played side's pre-turn stats, so a re-roll thresholds on the same pre-turn value.
+ */
+export function landRegen(
+  step: LandStep, reads: LandReads, log: (line: string) => void, hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates,
+): void {
+  // The turn's changes are landing, so a chip fade from the submit stops.
+  step.set('statDeltas', deltasSettled);
+  // The same tick the After the AI batch folds in, so both read one regen.
+  const tick = applyRegen(step.state.globalStats, hours, activeStatEnabled(step.state.globalStats, gates.player));
+  const regenChanges: Record<string, number> = {};
+  for (const stat of tick.stats) {
+    if (tick.applied[stat.id] !== undefined) regenChanges[stat.name.toLowerCase()] = tick.applied[stat.id];
+  }
+  step.set('globalStats', [...tick.stats]);
+  step.set('entityStats', (prev) => withEntityRegen(prev, reads.entityOwnersOf(prev, { ...reads.gatedWorld(), statGatesOff: gates.sent }), hours));
+  step.set('statDeltas', (prev) => deltasAdded(prev, null, regenChanges));
+  const starving = starvationLoss(thresholdStats, statLiveUnder(gates), hours);
+  if (!starving) return;
+  const { owner, statId, loss } = starving;
+  const lose = (stats: PlayerStat[]) => stats.map((stat) => (stat.id === statId ? { ...stat, value: Math.min(Math.max(stat.value - loss, stat.min), stat.max) } : stat));
+  if (owner === null) {
+    step.set('globalStats', lose);
+    step.set('statDeltas', (prev) => deltasAdded(prev, null, { health: -loss }));
+  } else {
+    // An entity row's delta counts from the turn's baseline, so it needs no delta write.
+    step.set('entityStats', (prev) => (prev[owner] ? { ...prev, [owner]: lose(prev[owner]) } : prev));
+  }
+  // The loss scales by the measured hours, so the log reads to a tenth; the stat takes the exact amount.
+  log(i18n.t(($) => $.play.gameView.log.starving, { amount: Math.round(loss * 10) / 10 }));
+}
+
+/** Moves the clock by `hours`, with regen for them when `regen` holds. */
+function passTime<S>(
+  at: TurnLanding<S, TurnLandingEffects>, hours: number, regen: { thresholdStats: PlayedSideStats; gates: TurnStatGates } | null, advance = true,
+): void {
+  at.target.land((step) => {
+    if (advance) step.set('gameTime', (prev) => prev + hours);
+    if (regen) landRegen(step, at.reads(step.state), (line) => at.port.log(line), hours, regen.thresholdStats, regen.gates);
+  });
+}
+
+/** Ends the copies the Effect step's expiry ended, on the live ledger and stats, each reversing what it moved. */
+function landEffectExpiry<S>(at: TurnLanding<S, TurnLandingEffects>, expiry: TurnEffectStep['expiry'], now: number): void {
+  if (!expiry?.ended.length) return;
+  const end = expiry.ended.map((copy) => copy.copyId);
+  at.target.land((step) => {
+    const reads = at.reads(step.state);
+    const traitsOf = reads.entityInForceUnder(reads.traitState().ownedTraits ?? {});
+    const landed = settleModifiers(
+      { ledger: step.state.modifiers, entityStats: step.state.entityStats, now, end }, { effects: at.context.effects, items: at.context.items }, traitsOf,
+    );
+    step.set('modifiers', landed.ledger);
+    step.set('entityStats', landed.entityStats);
+    for (const line of effectLog(landed, (text) => at.context.resolvePH(text))) at.port.log(line);
+  });
+}
+
+/** Starts the cooldowns of the turn's Skill Uses at its end. */
+function startCooldowns(target: LandTarget, pending: readonly PendingCooldown[], turnEnd: number): void {
+  if (!pending.length) return;
+  target.land((step) => step.set('skillCooldowns', (prev) => pending.reduce(
+    (held, { hours, ...start }) => withCooldown(held, { ...start, readyAt: turnEnd + hours }), prev,
+  )));
+}
+
+/** Drops the Skill cooldowns that `now` has reached. */
+function landCooldownExpiry(target: LandTarget, now: number): void {
+  const held = target.state().skillCooldowns;
+  const left = withoutEndedCooldowns(held, now);
+  if (left !== held) target.land((step) => step.set('skillCooldowns', left));
+}
+
+/**
+ * The per-turn settle (Q9, Q19): every owner's traits settle once against `gateStats`, the turn's one stat snapshot,
+ * with the items. Null `gateStats` reads the stats as they landed. A settle that moves no trait writes nothing. Its
+ * log lines show and the banner stays as it is (Q26); the switch runs it fires land before it resolves.
+ */
+async function settleTurn<S>(
+  at: TurnLanding<S, TurnLandingEffects>, scripts: Pick<TurnScripts<S>, 'runSettleRuns'>, gateStats: GateStats | null, totals: ActionTotals,
+): Promise<void> {
+  let fired: Parameters<TurnScripts<S>['runSettleRuns']> | null = null;
+  at.target.land((step) => {
+    const reads = at.reads(step.state);
+    const from = reads.traitState();
+    const live = reads.gatedWorld();
+    const { state } = step;
+    const result = settleTraitsWithItems(
+      from, { instances: state.itemInstances, runtimeItems: state.runtimeItems, ledger: state.itemEffects, modifiers: state.modifiers, now: settleNow(state), bodies: state.bodies },
+      reads.settleWorldOf(gateStats ? { ...live, gateStats } : live),
+    );
+    if (result.state === from) return;
+    // The banner stays as it is (Q26).
+    commitSettled(step, reads, at.port, result, from);
+    fired = [result.items?.events ?? [], from, result.state, live, totals];
+  });
+  if (fired) await scripts.runSettleRuns(...(fired as Parameters<TurnScripts<S>['runSettleRuns']>));
+}
+
+/** Puts `book` in place on the store. */
+const placeFollowers = (target: LandTarget, book: FollowerState) => target.land((step) => applyFollowerState(step, book));
+
+/** The Go taken during the turn, cleared as it is read. */
+function takeEarlyGo(target: LandTarget): GameLocation | undefined {
+  const { pending, to } = target.state().earlyGo;
+  if (pending || to) target.land((step) => step.set('earlyGo', NO_EARLY_GO));
+  return to;
+}
+
+/** The weather lands, and its Weather Change reports. */
+function landWeather<S>(at: TurnLanding<S, TurnLandingEffects>, change: WeatherChange | null, weather: WeatherKind): void {
+  at.port.weatherChange(change);
+  at.target.land((step) => step.set('weather', weather));
+}
+
+/**
+ * Lands a clock edit, the Turn Landing's third mode: time passes without a turn. Forward, it runs time with
+ * regen, the nightfall rule, character placement at the new minute, Effect and cooldown expiry and settle in full. Backward,
+ * a correction (Q6), it moves the clock alone and runs placement, settle and the nightfall rule. Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
+ * Each Turn Effect ticks (Q12), copy retiming, the stored turn, script memory and pins, the turn's read record,
+ * bar deltas, item events, followers' turn moves, the Running Turn's end and the turn snapshot. False when
+ * the player left.
+ */
+export async function landClockEdit<S>(
+  input: ClockEditInput, at: TurnLanding<S, TurnLandingEffects>, scripts: Pick<TurnScripts<S>, 'runSettleRuns'>,
+): Promise<boolean> {
+  const { from, to, calendar, thresholdStats, location } = input;
+  const hours = to - from;
+  // Ahead of every write, so the expiry below reads the copies held before the edit.
+  const effects = effectsNow(at);
+  setEffectTime(at, to);
+  try {
+    passTime(at, hours, hours > 0 ? { thresholdStats, gates: at.context.statGates() } : null);
+    // Weather changes only by the nightfall rule (Q8).
+    const before = at.target.state().weather;
+    const after = afterNightfall(before, isDaylight(to, calendar));
+    if (after !== before) {
+      landWeather(at, landedWeatherChange({ before, after, from: location, to: location, isOpeningTurn: false, nightfall: true }), after);
+    }
+    const world = at.reads(at.target.state()).positionWorld(storyMinute(to, calendar), location?.id);
+    placeFollowers(at.target, placeAll(input.book, withPlayerAt(world, location?.id)));
+    if (hours > 0) {
+      landEffectExpiry(at, turnEffectsAt(effects, to).expiry, to);
+      landCooldownExpiry(at.target, to);
+    }
+    if (!at.context.hasLeft()) await settleTurn(at, scripts, null, at.port.startTotals());
+  } finally {
+    setEffectTime(at, null);
+  }
+  return !at.context.hasLeft();
+}
+
+/** Lands one turn on the store, step by step (Q10c). Null when the player left, or a Stop ended a stat re-roll. */
+export async function landTurn<S>(input: LiveLandingInput, at: TurnLanding<S>, scripts: TurnScripts<S>): Promise<TurnLanded | null>;
 export async function landTurn<S>(
-  input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S> | StatRerollLandingPort<S>, scripts: TurnScripts<S>,
+  input: StatRerollLandingInput<S>, at: TurnLanding<S, StatRerollEffects<S>>, scripts: TurnScripts<S>,
+): Promise<TurnLanded | null>;
+export async function landTurn<S>(
+  input: LiveLandingInput | StatRerollLandingInput<S>, at: TurnLanding<S> | TurnLanding<S, StatRerollEffects<S>>, scripts: TurnScripts<S>,
 ): Promise<TurnLanded | null> {
   const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
+  const { port, target } = at;
+  // The re-roll overload is the only one with saved facts, and it takes the re-roll port.
+  const reroll = saved ? (at.port as StatRerollEffects<S>) : null;
   const steps = input.mode === 'live' ? LIVE_STEPS : STAT_REROLL_STEPS;
-  const stopped = () => port.hasLeft() || (!steps.landsAfterStop && signal.aborted);
+  const stopped = () => at.context.hasLeft() || (!steps.landsAfterStop && signal.aborted);
+  const turnReads = at.context.turnReads;
+  const patchTurnRead = (patch: Partial<SandboxTurn>) => {
+    if (turnReads?.turn) turnReads.turn = { ...turnReads.turn, ...patch };
+  };
+  const setScriptBook = (book: ScriptBook | null) => {
+    if (turnReads) turnReads.book = book;
+  };
+  const showChoices = (choices: readonly string[]) => target.land((step) => step.set('choices', [...choices]));
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
+  // A re-roll's clock ends where the turn did, whatever moved the live clock since.
+  if (saved) {
+    const end = endOf({ ...commit, ...saved.landed });
+    target.land((step) => step.set('gameTime', end));
+  }
   // Ahead of every write below, so a copy one of them applies neither ends nor ticks this turn (Q21).
-  const effects = port.readEffects();
-  port.setEffectTime(provisionalEnd);
+  const effects = effectsNow(at);
+  setEffectTime(at, provisionalEnd);
 
-  const holdForScripts = steps.openingSteps && port.choicesHeldForScripts();
-  const turnSeq = steps.openingSteps ? port.readTurnSeq() : undefined;
+  const holdForScripts = steps.openingSteps && at.context.choicesHeldForScripts();
+  const turnSeq = steps.openingSteps ? at.context.turnSeq() : undefined;
   if (steps.openingSteps) {
-    if (!holdForScripts) port.showChoices(commit.turn.choices);
+    if (!holdForScripts) showChoices(commit.turn.choices);
     // The After the AI batch and later runs of the turn read the finished page and its choices.
-    port.patchTurnRead(turnReply(commit.turn));
+    patchTurnRead(turnReply(commit.turn));
     // Only ever written on the opening turn; an authored hour was set when the opening was drawn.
-    if (commit.isOpeningTurn && commit.openingHour !== null) port.seedOpeningHour(commit.openingHour);
+    const { openingHour } = commit;
+    if (commit.isOpeningTurn && openingHour !== null) target.land((step) => step.set('startHour', openingHour));
   }
 
   // What the narration's During AI Output scripts wrote lands now, so the After batch starts from it.
@@ -320,12 +534,12 @@ export async function landTurn<S>(
       : { written: saved.base };
   if (stopped()) return null;
   const { written: outputWritten, world: outputWorld, writes: outputWrites } = output;
-  const afterTriggers = port.readAfterTriggers();
+  const afterTriggers = at.context.afterTriggers();
   // The story's item changes land before the stat deltas, which then read their effects (Q53).
   const discovered = commit.discoveries.map((d) => ({ id: d.entity.id, name: d.entity.name }));
   const { start: moveStart, from: moveFrom, applied: moveApplied } = input.entityMove;
   /** The engine's view at the turn's end, `hours` after it began. */
-  const endWorld = (hours: number) => port.positionWorldAt(storyMinute(context.gameTime + hours, commit.clock.calendar), moveFrom);
+  const endWorld = (hours: number) => at.reads(target.state()).positionWorld(storyMinute(context.gameTime + hours, commit.clock.calendar), moveFrom);
   /** The book the turn's moves start from: on the opening turn, placed again for the hour it measured. */
   const startBook = (book: FollowerState, hours: number) => (commit.isOpeningTurn ? reseatForOpening(book, endWorld(hours)) : book);
   // Whom the player hid as the narration was asked for, which naming does not call over, even once the Hide has ended.
@@ -349,14 +563,15 @@ export async function landTurn<S>(
   const passBook = saved ? undefined : ownerPositions();
   const scriptBook = saved?.book ?? passBook ?? moveApplied;
   const inventoryOwners = steps.liveOwners
-    ? (commit.inventoryOps.length ? port.inventoryOwnersAt(input.location, discovered, passBook) : [])
+    ? (commit.inventoryOps.length || commit.skillUses ? at.context.inventoryOwnersAt(input.location, discovered, passBook) : [])
     : saved?.owners ?? [];
   // The After batch and item scripts read the Inventory pass's cast at the minute it was placed for (Q218, Q227, Q234).
-  port.setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
-  const totals = port.startActionTotals();
-  const { kept: inventoryKept, landed: inventory } = port.landInventoryPass(
+  setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
+  const totals = port.startTotals();
+  const { kept: inventoryKept, landed: inventory } = at.context.landInventoryPass(
     commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told, saved?.gates,
     input.action === undefined ? undefined : { action: input.action, narration: commit.turn.narration },
+    saved ? undefined : at.context.statGates().sent,
   );
   // What the pass landed and validated against, which the turn keeps for its re-roll.
   const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {
@@ -364,25 +579,35 @@ export async function landTurn<S>(
     inventoryOwners,
     ...(input.location ? { inventoryLocationId: input.location.id } : {}),
   } : {};
-  const outputBase = inventory?.state ?? outputWritten;
+  // The story's Skill Uses land over the item changes, with the outcomes the narrator was told.
+  const skillSource: SkillUseSource = saved ? { stored: commit.turn.skillUses ?? [] }
+    : { found: [], scene: { present: [] }, ...commit.skillUses, location: input.location, owners: inventoryOwners };
+  const skills = ('stored' in skillSource ? skillSource.stored : skillSource.found).length
+    ? at.context.landSkillUses(skillSource, inventory?.state ?? outputWritten, totals) : null;
+  const outputBase = skills?.landed?.state ?? inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
-  port.resetBarDeltas();
+  target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, step.state.beforeBoxShare)));
 
-  const statResponse = steps.statResponseFromCommit || !('requestStats' in port) ? commit.statResponse : await port.requestStats(outputBase);
+  const answered = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
   if (stopped()) return null;
+  // What the turn's Skill Uses already moved does not move again (R51).
+  const statResponse = answered && withoutRepeats(answered, [...input.queuedMoves ?? [], ...skills?.landed?.moves ?? []]);
+  /** The stat changes the turn saves: what lands. */
+  const statRecord = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
 
   // One read for the whole landing, the extra hours included, so a render during it moves no tick (Q40).
-  const gates = steps.liveStatGates || !saved ? port.readStatGates() : saved.gates;
-  // Stat code runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no
-  // stat response still runs code, over zero asks.
+  const gates = steps.liveStatGates || !saved ? at.context.statGates() : saved.gates;
+  const regen = { thresholdStats, gates };
+  // The batch assembles here, from the stats before the regen tick, and folds the tick in itself (Q12). Stat code
+  // runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no stat response
+  // still runs code, over zero asks.
   const statCode = statResponse
     ? scripts.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats, gates)
     : scripts.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats, gates);
 
   // Advance the clock by what this turn actually took (the flat hour when unmeasured).
-  if (steps.advanceClock) port.passTime(commit.turnHours, thresholdStats, gates);
-  else port.tickRegen(commit.turnHours, thresholdStats, gates);
+  passTime(at, commit.turnHours, regen, steps.advanceClock);
 
   const run = await statCode;
   if (stopped()) return null;
@@ -397,23 +622,28 @@ export async function landTurn<S>(
   // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
   // a held batch keeps the AI's own list (Q30).
   const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
-  if (scriptedChoices) port.patchTurnRead({ choices: scriptedChoices });
+  if (scriptedChoices) patchTurnRead({ choices: scriptedChoices });
   // What a stat re-roll changes on the stored turn.
-  let rerolled: Partial<AITurnResult> = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
+  let rerolled: Partial<AITurnResult> = statRecord;
   if (!steps.liveChoices) {
     // With choices off, no script wrote.
-    if (port.choicesEnabled() && (scriptedChoices || commit.turn.aiChoices)) {
+    if (at.context.choicesEnabled() && (scriptedChoices || commit.turn.aiChoices)) {
       const patch = choicesPatch(commit.turn.choices, scriptedChoices);
-      port.showChoices(patch.choices);
+      showChoices(patch.choices);
       rerolled = { ...rerolled, ...patch };
     }
-  } else if (port.readTurnSeq() === turnSeq) {
+  } else if (at.context.turnSeq() === turnSeq) {
     // Held choices show once, with the input box unlocking behind them.
-    if (holdForScripts) port.releaseHeldChoices([...(scriptedChoices ?? commit.turn.choices)], !signal.aborted);
-    else if (scriptedChoices) port.showChoices([...scriptedChoices]);
+    if (holdForScripts) {
+      showChoices(scriptedChoices ?? commit.turn.choices);
+      port.releaseHeldChoices(!signal.aborted);
+    } else if (scriptedChoices) showChoices(scriptedChoices);
   }
   const storedTurn: AITurnResult = {
     ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord,
+    // The commit saved the reply as it came; rewrite it only when something was dropped.
+    ...(statResponse !== answered ? statRecord : {}),
+    ...(skills?.kept.length ? { skillUses: skills.kept } : {}),
     ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
     ...(moveFrom !== undefined && moveFrom !== final.turn.locationId ? { startLocationId: moveFrom } : {}),
     ...(input.location && input.location.id !== final.turn.locationId ? { scriptLocationId: input.location.id } : {}),
@@ -422,36 +652,38 @@ export async function landTurn<S>(
   if (steps.clearMoveOffer && commit.suggestedLocation && !final.suggestedLocation) port.clearMoveOffer();
   // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.
   const extraHours = final.turnHours - commit.turnHours;
-  if (steps.advanceClock) {
-    if (extraHours > 0) port.passTime(extraHours, thresholdStats, gates);
-    else if (extraHours < 0) port.moveClock(extraHours);
-  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats, gates);
+  if (extraHours > 0) passTime(at, extraHours, regen, steps.advanceClock);
+  else if (extraHours < 0 && steps.advanceClock) passTime(at, extraHours, null);
   const turnEnd = endOf(final);
-  port.setEffectTime(turnEnd);
-  const heldCopies = port.readEffectCopies();
-  const retimed = heldCopies && retimeCopies(heldCopies, effects.ledger, provisionalEnd, turnEnd, effects.authored);
-  if (retimed && retimed !== heldCopies) port.setEffectCopies(retimed);
+  setEffectTime(at, turnEnd);
+  const heldCopies = target.state().modifiers;
+  const retimed = retimeCopies(heldCopies, effects.ledger, provisionalEnd, turnEnd, effects.authored);
+  if (retimed !== heldCopies) target.land((step) => step.set('modifiers', retimed));
 
   const codeTarget = steps.codeMove && final.codeMove && final.codeMove !== input.location?.id ? input.locations.find((loc) => loc.id === final.codeMove) : undefined;
-  if (codeTarget) port.moveByCode(codeTarget);
+  if (codeTarget) {
+    // The weather step below reports this move's Weather Change with the turn's weather.
+    target.land((step) => movePlayer(step, () => at.reads(step.state), codeTarget));
+    port.log(i18n.t(($) => $.play.gameView.log.movedTo, { location: codeTarget.name }));
+  }
   // A Go taken before this point is the turn's move, so "come along" joins it below.
-  const earlyGo = steps.earlyGo ? port.takeEarlyGo() : undefined;
+  const earlyGo = steps.earlyGo ? takeEarlyGo(target) : undefined;
   const location = codeTarget ?? earlyGo ?? input.location;
   // The move up to here already reported its own Weather Change, so this one compares from where the code move started.
   if (steps.worldWeather && final.weather !== null) {
     const change = landedWeatherChange({
-      before: port.readWeather(), after: final.weather, from: earlyGo ?? input.location, to: location,
+      before: target.state().weather, after: final.weather, from: earlyGo ?? input.location, to: location,
       isOpeningTurn: commit.isOpeningTurn, nightfall: final.nightfall,
     });
-    port.landWeather(change, final.weather);
+    landWeather(at, change, final.weather);
   }
   const memory = makesMemory ? final.codeWrites : null;
   const meets = memory?.entities?.flatMap((write) => (write.kind === 'meet' ? [write.entity] : [])) ?? [];
   let newlyMet: string[] = [];
   if (meets.length) {
-    const met = new Set(port.readMet());
+    const met = new Set(target.state().metEntities);
     newlyMet = [...new Set(meets)].filter((id) => !met.has(id));
-    port.landMeets(meets);
+    target.land((step) => step.set('metEntities', (prev) => withMet(prev, meets)));
   }
   if (steps.placeFollowers) {
     // Every Unique entity is placed for the turn's end, after the replies and the code moved who they name.
@@ -464,7 +696,7 @@ export async function landTurn<S>(
     } else afterMoves = placeAll(startBook(moveApplied, final.turnHours), withPlayerAt(world, location?.id));
     // The characters the prose names join the place where the player ends the turn, after every move.
     afterMoves = calledOver(afterMoves, location, world);
-    port.placeFollowers(afterMoves);
+    placeFollowers(target, afterMoves);
     const bookDifference = scriptBookDifference(scriptBook, afterMoves);
     if (bookDifference) storedTurn.scriptBook = bookDifference;
   }
@@ -475,35 +707,56 @@ export async function landTurn<S>(
   if (remade) {
     rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, scriptMemory };
   }
-  port.writeStoredTurn(steps.writeWholeTurn ? { ...storedTurn, scriptMemory } : { ...rerolled, scriptBook: saved?.bookDifference });
+  target.land((step) => step.set('fullMessageHistory', (prev) => (steps.writeWholeTurn
+    ? withLatestTurnStored(prev, { ...storedTurn, scriptMemory })
+    : withLatestTurnPatched(prev, { ...rerolled, scriptBook: saved?.bookDifference }))));
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
-  if (committedTurnId && pins?.length) port.landScriptPins(committedTurnId, pins);
-  if (committedTurnId && namedWrites?.length) port.landNamedWrites(committedTurnId, namedWrites);
-  if (makesMemory) port.landMemoryWrites((remade ?? memory)?.memoryWrites ?? []);
+  const memoryWrites = (remade ?? memory)?.memoryWrites ?? [];
+  target.land((step) => {
+    const anchor = step.state.fullMessageHistory.length;
+    const deleted = deletedMemoryIds(step.state.turnTextEdits);
+    if (committedTurnId && pins?.length) {
+      // A re-roll's reset took the turn's earlier pins, so its own join the ones the player kept.
+      step.set('memoryNotes', (prev) => (reroll ? addScriptPins : withScriptPins)(prev, committedTurnId, pins, anchor));
+    }
+    if (committedTurnId && namedWrites?.length) {
+      step.set('memoryNotes', (prev) => (reroll ? addNamedWrites : withNamedWrites)(prev, deleted, committedTurnId, namedWrites, anchor));
+    }
+    if (makesMemory) landMemoryVerbs(step, memoryWrites);
+  });
 
   // Characters this turn discovered, anchored to its location and turn so they roll back with it.
-  if (steps.discoveries && final.discoveries.length > 0) port.landDiscoveries(final.discoveries);
+  if (steps.discoveries && final.discoveries.length > 0) {
+    // Guarded against a double-add (variant-aware name match) by a visitor added moments ago.
+    target.land((step) => step.set('discoveredEntities', (prev) => {
+      const additions = final.discoveries.filter((d) => !prev.some((p) => sameCharacterName(p.entity.name, d.entity.name)));
+      return additions.length ? [...prev, ...additions] : prev;
+    }));
+  }
 
   // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
   const effectStep = turnEffectsAt(effects, turnEnd);
-  port.landEffectExpiry(effectStep.expiry, turnEnd);
-  // The Each Turn scripts land over the state the steps above left (Q34, Q37).
-  if (effectStep.ticks.length) {
-    await port.awaitLandedWrites();
-    if (stopped()) return null;
-  }
+  landEffectExpiry(at, effectStep.expiry, turnEnd);
+  startCooldowns(target, skills?.cooldowns ?? [], turnEnd);
+  landCooldownExpiry(target, turnEnd);
+  // The Each Turn scripts land over the state the steps above left, pins included (Q26, Q34, Q37).
+  // They, the settle and its switch runs read the latest Options; the item scripts read the sent ones (Q44).
+  readLatestOptions(at.context.turnReads, true);
   await scripts.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
   if (stopped()) return null;
-  await port.settle(run?.gateStats ?? null, totals);
+  await settleTurn(at, scripts, run?.gateStats ?? null, totals);
   if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
-  await scripts.runItemEvents(inventory?.events ?? [], totals);
+  readLatestOptions(at.context.turnReads, false);
+  await scripts.runItemEvents([...inventory?.events ?? [], ...skills?.landed?.events ?? []], totals);
+  if (stopped()) return null;
+  await scripts.runSkillUses(skills?.kept ?? [], totals);
   if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
-  port.setScriptBook(null);
+  setScriptBook(null);
   port.armSnapshot();
-  // The turn committed, so the before box's writes stand.
-  if (steps.clearBeforeBoxUndo) port.clearBeforeBoxUndo();
+  // The turn committed, so its runs' writes stand.
+  if (steps.endTurnLanded) port.turnLanded();
   return { final, location };
 }

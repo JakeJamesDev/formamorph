@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScriptPromptStore, isPromptCanceled, namesPlayer, PromptCanceled } from './scriptPrompts';
+import { awaitsPlayer, createScriptPromptStore, isPromptCanceled, namesPlayer, PromptCanceled } from './scriptPrompts';
 
 const ids = () => {
   let n = 0;
@@ -76,6 +76,16 @@ describe('createScriptPromptStore', () => {
     stop();
     void store.prompt({ kind: 'confirm', question: 'B?' }).catch(() => {});
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('awaitsPlayer', () => {
+  it('is false only when every player names a tell, toast or show call', () => {
+    expect(awaitsPlayer("player.tell('a'); player .toast('b'); player.\n show('c');")).toBe(false);
+    expect(awaitsPlayer("player.tell('a'); return player.confirm('b');")).toBe(true);
+    expect(awaitsPlayer("player.tell('a'); const { ask } = player;")).toBe(true);
+    expect(awaitsPlayer("player.teller('a');")).toBe(true);
+    expect(awaitsPlayer('return 1;')).toBe(false);
   });
 });
 

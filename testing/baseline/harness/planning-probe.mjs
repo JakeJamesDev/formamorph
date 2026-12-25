@@ -10,6 +10,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -27,14 +28,7 @@ const model = cfg.models.find((m) => !modelFilter || m.label.includes(modelFilte
 const { world, playerTrait, location, cases } = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../planning-cases.json"), "utf8"));
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultThinkingPrompt");
 
 // Render the entity roster exactly as renderEntityRoster (markdown) does.
@@ -43,15 +37,17 @@ const renderEntities = (entities) =>
     ? entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n")
     : "N/A";
 const renderSys = (entities) =>
-  SYS.replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntities(entities))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<NOTES>", "None");
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<LOCATION|summary.markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": renderEntities(entities),
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<NOTES>": "N/A",
+  });
 const renderUser = (prev, action) =>
   `What just happened:\n${prev}\n\nThe player's next action: ${action}\n\nSet the scene, list the cast, and lay out the beats now. Do not narrate.`;
 
@@ -100,7 +96,7 @@ async function call(sys, user) {
     body: JSON.stringify({
       model: model.modelName,
       messages: [{ role: "system", content: sys }, { role: "user", content: user }],
-      max_tokens: 256, temperature: temp, ...extras, stream: false,
+      max_tokens: 256, temperature: temp, ...extras, reasoning_effort: "none", stream: false,
     }),
   });
   const j = await res.json();

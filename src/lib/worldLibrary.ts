@@ -13,6 +13,7 @@ import { migrateCarriedPlaceholders } from './version';
 import { atCaller } from './callerStack';
 import { getAllReadable, isReadable, promisifyRequest, readOrNull, transactionDone } from './idb';
 import { announceWorldSaved } from './worldChangeSignal';
+import { noteDataLoss } from './storageDataLoss';
 import { READABLE_FORMATS, gateContent } from './contentFormat';
 
 export const WORLD_LIBRARY_DB = 'worldsDB';
@@ -138,6 +139,15 @@ export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
   };
 }
 
+/** Whether a world stored under a bundled id holds the player's content: their edits, or a community download.
+ *  Seeding and publishing never stamp `downloadedAt`. */
+export const holdsPlayerContent = (world: { dirty?: boolean; downloadedAt?: string }): boolean =>
+  !!world.dirty || !!world.downloadedAt;
+
+/** Whether a stored world is a bundled default that nobody has edited or replaced with a download. */
+export const isUneditedDefault = (meta: Pick<WorldMetaRecord, 'sourceHash' | 'dirty' | 'downloadedAt'> | undefined): boolean =>
+  meta?.sourceHash !== undefined && !holdsPlayerContent(meta);
+
 /** The list fields alone, as the menu and pickers take them. */
 export function listFieldsOf(meta: WorldMetaRecord): WorldMetadata {
   const { sourceHash: _hash, linkedCopies: _copies, ...fields } = meta;
@@ -161,6 +171,7 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
     let metaCreated = false;
     let rederive = false;
     request.onupgradeneeded = (event) => {
+      noteDataLoss(WORLD_LIBRARY_DB, event);
       const db = request.result;
       // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
       if (!db.objectStoreNames.contains(WORLD_STORE)) db.createObjectStore(WORLD_STORE, { keyPath: 'id' });

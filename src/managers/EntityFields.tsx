@@ -34,10 +34,11 @@ import { useLibraryAddBlock } from '@/lib/useSupporterCopyBlock';
 import { vrmPickFromValue, vrmPickValue } from '@/lib/worldVrmStore';
 import { pickLabel } from '@/lib/vrmPickMatch';
 import { WorldInput } from '@/components/editor/WorldField';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { QUOTE_SWATCHES, isQuoteSwatch, swatchColor, type QuoteSwatch } from '@/lib/coref/speakerPalette';
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QuoteColorPicker } from '@/components/editor/QuoteColorPicker';
 import { SelectOptions } from "@/components/SelectOptions";
 import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { LIBRARY_EDITOR_SHOWS, type LIBRARY_PERSONA_ROLES } from '@/lib/libraryEditorShows';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { fieldFrame } from '@/lib/historyField';
 import { SplitNameField, SplitNameRow } from '@/components/editor/SplitNameRow';
@@ -93,7 +94,7 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
             />
           </SplitNameField>
         )}
-        partner={advanced && home === 'world' ? (
+        partner={advanced && (home === 'world' || LIBRARY_EDITOR_SHOWS.strangerName) ? (
           <SplitNameField historyField="strangerName" label={t(($) => $.editor.entityFields.strangerName)} helpTopicId="worldEditor.strangerName">
             <PlaceholderNameField
               value={value.strangerName ?? ''}
@@ -147,64 +148,18 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
   );
 };
 
-const autoQuoteColor: 'auto' | QuoteSwatch = 'auto';
-const QUOTE_COLOR_OPTIONS = QUOTE_SWATCHES.map((key) => ({ key, color: swatchColor(key) }));
+/** The swatch the entity's quotes take in narration. */
+const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 'value' | 'onChange'>) => (
+  <div className="space-y-2" {...fieldFrame('quoteColor')}>
+    <QuoteColorPicker value={value.quoteColor} onChange={(key) => onChange('quoteColor', key)} />
+  </div>
+);
 
-/** A quote swatch's name in the Quote Color list. */
-const quoteSwatchLabel = (key: QuoteSwatch): string => {
-  switch (key) {
-    case 'amber': return i18n.t(($) => $.editor.entityFields.quoteSwatches.amber);
-    case 'green': return i18n.t(($) => $.editor.entityFields.quoteSwatches.green);
-    case 'violet': return i18n.t(($) => $.editor.entityFields.quoteSwatches.violet);
-    case 'rose': return i18n.t(($) => $.editor.entityFields.quoteSwatches.rose);
-    case 'ocean': return i18n.t(($) => $.editor.entityFields.quoteSwatches.ocean);
-    case 'gold': return i18n.t(($) => $.editor.entityFields.quoteSwatches.gold);
-    case 'lime': return i18n.t(($) => $.editor.entityFields.quoteSwatches.lime);
-    case 'indigo': return i18n.t(($) => $.editor.entityFields.quoteSwatches.indigo);
-    case 'red': return i18n.t(($) => $.editor.entityFields.quoteSwatches.red);
-    case 'coral': return i18n.t(($) => $.editor.entityFields.quoteSwatches.coral);
-    case 'brown': return i18n.t(($) => $.editor.entityFields.quoteSwatches.brown);
-    case 'olive': return i18n.t(($) => $.editor.entityFields.quoteSwatches.olive);
-    case 'emerald': return i18n.t(($) => $.editor.entityFields.quoteSwatches.emerald);
-    case 'teal': return i18n.t(($) => $.editor.entityFields.quoteSwatches.teal);
-    case 'sky': return i18n.t(($) => $.editor.entityFields.quoteSwatches.sky);
-    case 'blue': return i18n.t(($) => $.editor.entityFields.quoteSwatches.blue);
-    case 'plum': return i18n.t(($) => $.editor.entityFields.quoteSwatches.plum);
-    case 'magenta': return i18n.t(($) => $.editor.entityFields.quoteSwatches.magenta);
-    case 'pink': return i18n.t(($) => $.editor.entityFields.quoteSwatches.pink);
-    case 'slate': return i18n.t(($) => $.editor.entityFields.quoteSwatches.slate);
-  }
-};
-
-/** The swatch the entity's quotes take in narration. Each option shows in its own color, like the Font list. */
-const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 'value' | 'onChange'>) => {
-  const { t } = useTranslation('editor');
-  return (
-    <div className="space-y-2" {...fieldFrame('quoteColor')}>
-      <Label htmlFor="entity-quote-color">{t(($) => $.editor.entityFields.quoteColor)}</Label>
-      <Select
-        value={isQuoteSwatch(value.quoteColor) ? value.quoteColor : autoQuoteColor}
-        onValueChange={(v) => onChange('quoteColor', v === autoQuoteColor ? undefined : v)}
-      >
-        <SelectTrigger id="entity-quote-color" className="w-48">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={autoQuoteColor}>{t(($) => $.editor.entityFields.quoteColorAuto)}</SelectItem>
-          {QUOTE_COLOR_OPTIONS.map((o) => (
-            <SelectItem key={o.key} value={o.key} style={{ color: o.color }}>{quoteSwatchLabel(o.key)}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-};
-
-/** What the player reads before meeting the entity, for `afterPlayer` on the Descriptions tab. World Editor and Advanced only. */
+/** What the player reads before meeting the entity, for `afterPlayer` on the Descriptions tab. Advanced only; see `LIBRARY_EDITOR_SHOWS`. */
 export const EntityStrangerDescriptionField = ({ value, onChange, placeholders = [], ownerId, home }: EntityFieldGroupProps & { home: EntityHome }) => {
   const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
-  if (!advanced || home !== 'world') return null;
+  if (!advanced || (home !== 'world' && !LIBRARY_EDITOR_SHOWS.strangerDescription)) return null;
   return (
     <PlaceholderField
       label={t(($) => $.editor.entityFields.strangerDescription)}
@@ -224,7 +179,8 @@ export const EntityStrangerDescriptionField = ({ value, onChange, placeholders =
 /** Where an entity lives, which decides what its Persona mark means. */
 export type EntityHome = 'world' | 'library';
 
-const PERSONA_ROLES: Record<EntityHome, { value: PersonaRole; readonly label: string; readonly hint: string }[]> = {
+type RoleChoice<Role extends PersonaRole> = { value: Role; readonly label: string; readonly hint: string };
+const PERSONA_ROLES: { world: RoleChoice<PersonaRole>[]; library: RoleChoice<(typeof LIBRARY_PERSONA_ROLES)[number]>[] } = {
   world: [
     { value: 'cast', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.castLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.castHint); } },
     { value: 'playable', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.playableLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.playableHint); } },
@@ -583,7 +539,7 @@ export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupP
 
 /**
  * The Profile tab of both entity editors: the picture beside the short identity fields and its tags, then the
- * Persona mark, `locations` (World Editor only), the Avatar and the model at full width. The Stranger Name sits beside Name.
+ * Persona mark, `locations` (see `LIBRARY_EDITOR_SHOWS.relationships`), the Avatar and the model at full width. The Stranger Name sits beside Name.
  * `columnsClassName` sets when the header splits into two columns, since each host's pane widens differently.
  */
 export const EntityProfileFields = ({ columnsClassName, nameHandlers, locations, home, customPersonaEntityName, ...props }: EntityFieldGroupProps & {

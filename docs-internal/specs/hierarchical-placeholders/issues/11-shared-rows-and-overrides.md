@@ -1,6 +1,6 @@
 # 11 — Shared rows and per-row weight overrides
 
-Status: ready-for-agent
+Status: done
 Blocked by: 10
 
 Spec: `../ownership-spec.md` (Sharing and weight overrides).

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import editorCatalog from '@/i18n/locales/en/editor.json';
 import gameCatalog from '@/i18n/locales/en/game.json';
-import type { Entity, GameLocation, Placement, WorldOverview } from '@/types';
+import { migrateWorld } from '@/lib/version';
+import type { Entity, GameLocation, Placement, World, WorldOverview } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex, worldIndexOf } from '../worldIndex';
 import { ON_MAP_WORDS, PERSONA_ROLE_WORDS } from './entityFields';
@@ -297,7 +298,33 @@ describe('a blank Locked Text', () => {
 describe('the openings of an owner', () => {
   it('marks a row that never draws, and leaves Weather out while the weather cannot change', () => {
     const page = entityPage({ persona: true, personaOnly: true, openings: [{ id: 'o', text: 'Hello.', kind: 'action', weather: 'rain' }] });
-    expect(tabOf(page, 'Openings')).toBe(`**Opening 1** · Player Action · Time: ${WORLD_DEFAULT_WORD} · Weight: 1 · Never Draws\nHello.`);
+    expect(tabOf(page, 'Openings')).toBe(`**Opening 1** ("Hello.") · Player Action · Time: ${WORLD_DEFAULT_WORD} · Weight: 1 · Never Draws\nHello.`);
+  });
+
+  it('heads an unnamed opening with its first six words, and a named one with its name alone', () => {
+    const page = entityPage({ openings: [
+      { id: 'a', text: 'You find the footprints at\nthe edge of the hollow.', kind: 'narration' },
+      { id: 'b', name: 'gate_night', text: 'The gate is shut.', kind: 'narration' },
+    ] });
+    const heads = tabOf(page, 'Openings').split('\n').filter((line) => line.startsWith('**'));
+    expect(heads).toEqual([
+      `**Opening 1** ("You find the footprints at the…") · Narration · Time: ${WORLD_DEFAULT_WORD} · Weight: 1`,
+      `**gate_night** · Narration · Time: ${WORLD_DEFAULT_WORD} · Weight: 1`,
+    ]);
+  });
+
+  it('tells apart the unnamed openings of every owner in the bundled worlds', () => {
+    const files = import.meta.glob<{ default: unknown }>('@/defaultworlds/*.json', { eager: true });
+    const owners = Object.values(files).flatMap((file) => buildWorldIndex(migrateWorld(file.default) as World).pickList().sections.flat())
+      .map((section) => tabOf(section.markdown, 'Openings').split('\n').filter((line) => /^\*\*Opening \d+\*\* \(/.test(line)))
+      .filter((heads) => heads.length > 1);
+    // At least nine owners in the bundled worlds hold two or more unnamed openings.
+    expect(owners.length).toBeGreaterThanOrEqual(9);
+    for (const heads of owners) {
+      // Words only: two excerpts apart by a comma alone do not read apart.
+      const excerpts = heads.map((line) => line.split(' · ')[0].replace(/^\*\*Opening \d+\*\* /, '').toLowerCase().replace(/[^\p{L}\p{N}\s{}]/gu, ''));
+      expect(new Set(excerpts).size, excerpts.join('\n')).toBe(excerpts.length);
+    }
   });
 
   it('prints no tab for an owner with none', () => {

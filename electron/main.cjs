@@ -24,11 +24,13 @@ const { binaryPath: llamaServerBinary, readServerDevices, deviceListing } = llam
 const modelDownload = require('./modelDownload.cjs');
 const { scanModels, resolveModelRef, isRootRef, projectorFileName } = require('./modelScan.cjs');
 const modelMove = require('./modelMove.cjs');
+const { createDownloadLoad } = require('./downloadLoad.cjs');
 const { portableUserDataDir, migratePersistentStores } = require('./portableProfile.cjs');
 const { mergeSource, writeMarker, SOURCE_STORES } = require('./profileMerge.cjs');
 const { openSource } = require('./profileMergeSource.cjs');
 const { readFields, fillField } = require('./profileMergeModelFolder.cjs');
 const { modelSides, plannedModelsDir, sourceModelsDir } = require('./profileMergeModels.cjs');
+const { createBackupFiles, registerBackupFiles } = require('./backupFiles.cjs');
 const { samePath } = require('./samePath.cjs');
 const { corsResponse } = require('./corsShim.cjs');
 const { httpOrigin, stripOrigin } = require('./originStrip.cjs');
@@ -647,9 +649,13 @@ ipcMain.handle('llm-move-cancel', () => { modelMove.cancel(); return true; });
 // Free bytes on the volume holding a folder, for the "won't fit" warning. null when it can't be read.
 ipcMain.handle('llm-free-space', (_event, dir) => modelMove.freeSpace(dir || modelsDir()));
 
-// Download a catalog model from Hugging Face, then load it unless the renderer opts out. Progress streams
-// to the renderer. autoLoad defaults to true so an older renderer keeps the load-on-finish behavior.
+// Download a catalog model from Hugging Face, then load it unless the renderer opts out or nothing uses the
+// engine by then. Progress streams to the renderer. autoLoad defaults to true so an older renderer keeps the
+// load-on-finish behavior.
 // `projector` ({ url, sizeBytes }) is a vision entry's projector, fetched in the same job.
+const downloadLoad = createDownloadLoad();
+ipcMain.handle('llm-engine-wanted', (_event, wanted) => { downloadLoad.setEngineWanted(wanted); });
+ipcMain.handle('llm-download-loads', (_event, fileName, loads) => { downloadLoad.setLoads(fileName, loads === true); });
 ipcMain.handle('llm-download', async (_event, { url, fileName, projector = null, autoLoad = true }) => {
   // Refuse rather than silently redirecting to the default folder: a model landing somewhere the user
   // didn't choose can quietly fill the drive they moved downloads off in the first place.
@@ -657,13 +663,16 @@ ipcMain.handle('llm-download', async (_event, { url, fileName, projector = null,
   if (!fs.existsSync(dest)) {
     throw new Error(shellT(($) => $.shell.modelFolders.downloadFolderMissing, { dir: dest }));
   }
-  const finalPath = await modelDownload.downloadModel({ url, fileName, projector, destDir: dest }, (p) => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('llm-download-progress', p);
-  });
-  if (autoLoad !== false) {
-    await llmEngine.stop();
-    await startEngine(finalPath);
-  }
+  const finalPath = await downloadLoad.run(
+    { fileName, autoLoad: autoLoad !== false },
+    () => modelDownload.downloadModel({ url, fileName, projector, destDir: dest }, (p) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('llm-download-progress', p);
+    }),
+    async (modelPath) => {
+      await llmEngine.stop();
+      await startEngine(modelPath);
+    },
+  );
   return { path: finalPath };
 });
 ipcMain.handle('llm-download-cancel', () => { modelDownload.cancel(); return true; });
@@ -686,6 +695,14 @@ ipcMain.handle('llm-delete-model', async (_event, fileName) => {
   try { fs.unlinkSync(path.join(modelsDir(), projector)); } catch { /* the model has none */ }
   try { fs.unlinkSync(target); return true; } catch { return false; }
 });
+
+// Auto backups, outside the profile that a wipe takes.
+registerBackupFiles(ipcMain, createBackupFiles({
+  // eslint-disable-next-line i18next/no-literal-string -- an Electron path name
+  documentsDir: () => app.getPath('documents'),
+  userDataDir: () => app.getPath('userData'),
+  fsApi: fs.promises,
+}));
 
 // Profile merge: the renderer reads the AppData profile's records through these and writes them itself.
 let mergeReader = null;

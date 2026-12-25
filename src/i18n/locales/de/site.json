@@ -17,7 +17,8 @@
     "light": "Hell",
     "dark": "Dunkel",
     "system": "System",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "language": "Sprache"
   },
   "translate": {
     "title": "Formamorph-Texte korrigieren",

@@ -7,10 +7,20 @@ import { optionValue, snapNumber, valuedOptions } from './worldOptions';
 import type { SlotOwner } from './bodies';
 import type { EffectCodeWrite, HeldEffectRow } from './modifierSettle';
 import type { InventoryOp } from './inventory';
-import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
+import { itemArgsAt, type ItemEventArgs, type SkillUseArgs } from './triggerArgs';
 import { clamp } from './utils';
 import { activeDescriptor } from './statContext';
-import { runInSandbox, type SandboxEngine, type SandboxHostFunction } from './scriptSandbox';
+import { isSandboxFailed, runInSandbox, type SandboxAnswer, type SandboxEngine, type SandboxHooks, type SandboxValue } from './scriptSandbox';
+import { sliceRecorder } from './devScriptSlices';
+import type { DataAnswer, DataJoin, DataSlots, MoneySettled, RollDraw, ShippedState } from './sandboxRules';
+import type { ScriptMoneyState } from './scriptMoney';
+import {
+  CODE_BOUND_FIELDS, entityPath, memberPath, readEntityStatWrites, readOnlyPaths, readStatWrites, SELF_WRITABLE_FIELDS,
+  type CodeBoundField, type StatOwnerEntry, type StatWriteEntry,
+} from './statWriteReaders';
+import {
+  dietProgram, groupOfGlobal, keepsOwnerStats, keptGroups, ownerOnlyReach, readsLayers, runsOnAsyncEngine, statReach, type DroppableGroup, type PreludeSegment,
+} from './preludeDiet';
 import { isPromptCanceled, namesPlayer, scriptPrompts, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
 import { VALUE_JOIN } from './placeholders';
@@ -64,12 +74,7 @@ const clockObject = (clock?: StatClock) => {
  *  placeholder or trait written a value of the wrong type; `canceled` is a prompt the player closed. */
 export type StatCodeFailure = 'timeout' | 'non-number' | 'throw' | 'bad-write' | 'canceled';
 
-/** The bounds a stat's code may set on itself, in the order the host reads them back. */
-export const CODE_BOUND_FIELDS = ['min', 'max', 'regen'] as const satisfies readonly (keyof CodeBounds)[];
-export type CodeBoundField = (typeof CODE_BOUND_FIELDS)[number];
-
-/** The fields a write reaches on every stat, whatever route reaches it. Every other stat field is read-only. */
-export const SELF_WRITABLE_FIELDS: readonly string[] = ['value', ...CODE_BOUND_FIELDS, 'hidden'];
+export { CODE_BOUND_FIELDS, memberPath, SELF_WRITABLE_FIELDS, type CodeBoundField } from './statWriteReaders';
 
 /** The one field on a trait entry a write reaches. The switch lands after the run. */
 export const TRAIT_WRITABLE_FIELD = 'enabled';
@@ -561,7 +566,7 @@ const blankStatEntry = (template: StatEntry): unknown => {
   return { ...blank, category: 'stat', previous: { ...blank.previous, category: 'stat' } };
 };
 
-/** One entry of the sandbox's `placeholders` map. `roll` runs on the host; the rest rides in as data.
+/** One entry of the sandbox's `placeholders` map. `draw` ships as the state of `roll()`; the rest rides in as data.
  *  A list `value` marks an Object, and is what `pin` takes on that entry. */
 export interface SandboxPlaceholder {
   /** The placeholder this entry reads, so a write lands on it whichever path reached it. */
@@ -572,7 +577,7 @@ export interface SandboxPlaceholder {
   values: readonly string[];
   /** `value` as one string, exactly what the prompt sees for this placeholder. */
   text: string;
-  roll: () => string;
+  draw: RollDraw;
 }
 
 /**
@@ -593,30 +598,40 @@ export interface SandboxPlaceholderNode {
   children?: readonly SandboxPlaceholderNode[];
 }
 
-// The host hook every entry's `roll()` calls. The prelude takes it and deletes the global before user code runs.
-const ROLL_HOOK = '__formamorphRollPlaceholder';
-// The host hook a heavy read calls with its slot, taken and deleted like the roll hook.
+// The hook every entry's `roll()` calls, answered from shipped state. The prelude takes it and deletes the global.
+export const ROLL_HOOK = '__formamorphRollPlaceholder';
+// The hook a heavy read calls with its slot, answered from shipped data, taken and deleted like the roll hook.
 const HOST_READ_HOOK = '__formamorphHostRead';
-// The prelude's reader of a host slot, each answer cached for the run. User code's parameters shadow it.
+// The prelude's reader of a shipped slot, each answer cached for the run. User code's parameters shadow it.
 const HOST_READ = '__formamorphRead';
 
-/** The run's host-backed reads (Q37, Q48): heavy text and a book's entries stay on the host until code reads them.
- *  The prelude carries slot numbers; -1 is the empty value. */
+/** The run's shipped reads (Q37, Q48, Q8): heavy text and a book's entries ship as data the VM parses only when code
+ *  reads them. The prelude carries slot numbers; -1 is the empty value. */
 interface HostReads {
-  /** The slot of `value`; one slot per distinct text, so two paths to one text ask the host once. With `resolve`,
-   *  the slot holds the text resolved on its read; a run passes one resolver. */
+  /** The slot of `value`; one slot per distinct text, so two paths to one text ship once. With `resolve`, the slot
+   *  holds the text resolved; a run passes one resolver. */
   text(value: string | undefined, resolve?: (text: string) => string): number;
-  /** A slot whose value `build` makes on its first read, not before. */
+  /** A slot whose value `build` makes when the run ships. */
   deferred(build: () => unknown): number;
-  /** A slot's value as JSON, so every string crosses into the VM intact. */
-  answer(at: number): string;
+  /** A slot that joins `parts` as it reads them, by `join`. */
+  group(parts: readonly number[], join: DataJoin): number;
+  /** Every slot's answer as JSON, so every string crosses into the VM intact. */
+  ship(): DataSlots;
 }
 
 function hostReads(): HostReads {
-  const slots: (() => unknown)[] = [];
+  const slots: ((() => unknown) | null)[] = [];
+  const groups: Record<number, { parts: readonly number[]; join: DataJoin }> = {};
   const byText = new Map<string, number>();
   const byResolved = new Map<string, number>();
   const deferred = (build: () => unknown) => slots.push(build) - 1;
+  const answer = (build: () => unknown): DataAnswer => {
+    try {
+      return JSON.stringify(build() ?? null);
+    } catch (error) {
+      return { error: error instanceof Error ? { name: error.name, message: error.message } : { name: 'Error', message: String(error) } };
+    }
+  };
   return {
     text: (value, resolve) => {
       if (!value) return -1;
@@ -626,18 +641,37 @@ function hostReads(): HostReads {
       return at;
     },
     deferred,
-    answer: (at) => JSON.stringify(slots[at]?.() ?? null),
+    group: (parts, join) => {
+      const at = slots.push(null) - 1;
+      groups[at] = { parts, join };
+      return at;
+    },
+    ship: () => {
+      // A build may add slots for the data it sends, so the walk runs to the end as it grows.
+      const answers: (DataAnswer | null)[] = [];
+      for (let at = 0; at < slots.length; at += 1) {
+        const build = slots[at];
+        answers.push(build ? answer(build) : null);
+      }
+      return { answers, groups };
+    },
   };
 }
 
-/** One lazy map's host slots (Q3, Q6): a slot per entry, in `entries` order, and one slot holding, in that order,
- *  the data of each entry its own slot has not sent, null for the rest. Data is built on the read that sends it. */
+/** The reads of a group the diet drops: its builder still runs for the lines it holds, and none of its slots ship. */
+function droppedReads(): HostReads {
+  let next = 0;
+  const slot = () => (next += 1) - 1;
+  return { text: (value) => (value ? slot() : -1), deferred: slot, group: slot, ship: () => ({ answers: [], groups: {} }) };
+}
+
+/** One lazy map's slots (Q3, Q6): a slot per entry, in `entries` order, and one slot holding, in that order, the data
+ *  of each entry its own slot has not sent, null for the rest. */
 function lazyEntrySlots<T>(reads: HostReads, entries: readonly T[], build: (entry: T) => unknown): { slots: number[]; all: number } {
-  const sent: boolean[] = [];
-  const send = (at: number) => { sent[at] = true; return build(entries[at]); };
+  const slots = entries.map((entry) => reads.deferred(() => build(entry)));
   return {
-    slots: entries.map((_, at) => reads.deferred(() => send(at))),
-    all: reads.deferred(() => entries.map((_, at) => (sent[at] ? null : send(at)))),
+    slots,
+    all: reads.group(slots, 'list'),
   };
 }
 
@@ -670,7 +704,7 @@ const FORWARD_SETTERS = `(target, fields) => {
   return out;
 }`;
 
-/** The prelude that binds `HOST_READ`: a slot's value from the host on first read, from its cache after. */
+/** The prelude that binds `HOST_READ`: a slot's shipped value parsed on first read, from its cache after. */
 const HOST_READ_PRELUDE = [
   `const ${HOST_READ} = ((hook, parse) => {`,
   `  const answers = [];`,
@@ -924,15 +958,14 @@ function placeholderSubtree(root: SandboxPlaceholderNode, indexOf: FlatPlacehold
  * A factory serving both shapes would carry every one of those cases for the two maps that never meet them.
  */
 const placeholdersPrelude = ({ top, nodes, indexOf, roots }: FlatPlaceholderMap, reads: HostReads): string => {
-  // A listing sends only the top subtrees no root read has sent (Q6).
-  const sent = new Set<SandboxPlaceholderNode>();
-  const send = (root: SandboxPlaceholderNode) => { sent.add(root); return placeholderSubtree(root, indexOf); };
+  const rootSlots = new Map(roots.map((root) => [root, reads.deferred(() => placeholderSubtree(root, indexOf))]));
   const spec = {
     count: nodes.length,
     // A top key with whether its node holds an entry, which a wholesale replacement reads without a load.
     top: top.map((node) => [node.name, indexOf.get(node), !!node.entry]),
-    roots: Object.fromEntries(roots.map((root) => [indexOf.get(root), reads.deferred(() => send(root))])),
-    all: reads.deferred(() => top.filter((node) => !sent.has(node)).flatMap(send)),
+    roots: Object.fromEntries(roots.map((root) => [indexOf.get(root), rootSlots.get(root)])),
+    // A listing sends only the top subtrees no root read has sent (Q6).
+    all: reads.group(top.map((node) => rootSlots.get(node) ?? -1), 'concat'),
   };
   return [
     `const [placeholders, ${PLACEHOLDER_WRITES}, ${OWNER_VIEW}, ${OWNER_RESERVE}] = ((stringify, keys, isArray, define, roll, read, reflect) => {`,
@@ -1116,7 +1149,7 @@ const ENTITY_VERBS = ['move', 'follow', 'unfollow', 'meet', 'diary'] as const;
 /** The fields on an entity entry that a write never reaches. */
 const ENTITY_READ_ONLY_FIELDS = [
   'id', 'category', 'name', 'type', 'pronouns', 'inScene', 'met', 'location', 'following', 'waiting', 'kind', 'action', 'held', 'knownIn', 'knownInPlaces', 'description', 'summary', 'aliases', 'traits', 'placeholders',
-  'stats', 'items', 'effects', 'removeEffects', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
+  'stats', 'items', 'effects', 'removeEffects', 'skills', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
 ] as const;
 
 /** Each Generic entity's Generic Entity Instances as its `instances` reads them: `[Start id, location code name]`. */
@@ -1276,11 +1309,12 @@ function ownerPlace({ byName, persona }: KeyedEntities, owner: SandboxEntity | u
 const OWN_OWNER_TAG = 'owner';
 
 /** The `entities`, `persona` and `owner` prelude: each entry with its own trait map, owner view and stat map;
- *  the owner's entry holds `owner.stats`. The stat-write reader's rows are `[key, unknown, statMapRows]`. */
+ *  the owner's entry holds `owner.stats`. The stat-write reader's rows are `[key, unknown, statMapRows]`. Under
+ *  `ownerOnly` it carries the owner's entry alone, and `persona` is null unless the persona is the owner. */
 const entitiesPrelude = (
   { byName, persona }: KeyedEntities, { indexOf }: FlatPlaceholderMap, blankStat: unknown, place: OwnerPlace,
   statEntriesOf: (entity: SandboxEntity) => StatEntry[], standing: Standing, reads: HostReads, bodies: readonly SandboxBodyDef[],
-  generics: Readonly<Record<string, [string, string][]>>, heldBy: ItemHolders,
+  generics: Readonly<Record<string, [string, string][]>>, heldBy: ItemHolders, ownerOnly: boolean,
 ): string => {
   const data = (entity: SandboxEntity, owner: boolean) => {
     const { id = '', type = '', pronouns = '', inScene = false, met = false, description, summary, aliases = [], traits, placeholders } = entity;
@@ -1297,13 +1331,14 @@ const entitiesPrelude = (
     };
   };
   const own = place.kind === 'own' ? place.entity : undefined;
-  const named = [...byName];
+  const named = !ownerOnly ? [...byName] : place.kind === 'entity' ? [...byName].filter(([name]) => name === place.name) : [];
   // Each entry's data loads from its host slot on the first read of a field (Q1, Q3).
   const slots = lazyEntrySlots(reads, named, ([name, entity]) => data(entity, place.kind === 'entity' && place.name === name));
   const spec = {
     entities: named.map(([name, entity], at) => [name, slots.slots[at], isPlayed(entity, persona)]),
     all: slots.all,
-    persona: hasEntityKey(persona.name) ? null : reads.deferred(() => data(persona, place.kind === 'persona')),
+    persona: ownerOnly && place.kind !== 'persona' ? false
+      : hasEntityKey(persona.name) ? null : reads.deferred(() => data(persona, place.kind === 'persona')),
     ownerName: place.kind === 'entity' ? place.name : null,
     personaOwner: place.kind === 'persona',
     // An owner entry of its own carries its name; the empty owner's placeholders belong to no one.
@@ -1357,6 +1392,8 @@ const entitiesPrelude = (
     // The effects prelude runs later, as the items prelude does.
     `  define(values, 'effects', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${EFFECTS_AT}(itemsKey)) });`,
     `  define(values, 'removeEffects', { enumerable: true, value: (tag) => ${REMOVE_EFFECTS}(who, tag) });`,
+    // The skills prelude runs later too.
+    `  define(values, 'skills', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${SKILLS_AT}(itemsKey)) });`,
     // `body` reads the Body in force, or the one this run assigned unless a trait forces its own (Q14).
     `  const held = data.body || { id: null, locked: false };`,
     `  let assigned;`,
@@ -1407,7 +1444,7 @@ const entitiesPrelude = (
     `  define(values, 'instances', { enumerable: true, get: () => generic || (generic = freeze(${B}.map(data.generic || [], instanceEntry))) });`,
     `  return [lazy(values, ['description', 'summary'], '', ${NO_NOTE}), rows, hiddenOf(who.played), setters];`,
     `}, { reserve, all: spec.all });`,
-    `const persona = spec.persona === null ? entities[${JSON.stringify(persona.name)}]`,
+    `const persona = spec.persona === false ? null : spec.persona === null ? entities[${JSON.stringify(persona.name)}]`,
     `  : entry('', spec.persona, false, null, hiddenOf(true), spec.personaOwner ? ownerFixed : null);`,
     `const own = spec.ownEntry;`,
     `const owner = own ? entry('', own.data || own.slot, false, ${JSON.stringify(OWN_OWNER_TAG)}, hiddenOf(!!own.played), own.data ? null : ownerFixed)`,
@@ -1884,6 +1921,84 @@ const selfEffectPrelude = (effects: readonly SandboxEffect[], effectId: string |
   ];
 };
 
+/** One Skill as `skills` lists it, under the name code reads it by. */
+export interface SandboxSkill {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** One Skill a holder holds, as its `skills` lists it. */
+export interface SandboxHeldSkill {
+  name: string;
+  usable: boolean;
+  /** Hours of cooldown left; null when it is ready. */
+  hoursLeft: number | null;
+}
+
+/** A Skill script's use: the Skill `self` reads, and what `args` holds. */
+export interface SandboxSkillUse {
+  skillId: string;
+  args: SkillUseArgs;
+}
+
+// The reader an entity entry's `skills` calls, which the skills prelude binds.
+const SKILLS_AT = '__formamorphSkillsAt';
+
+/** The fields of a `skills` entry. */
+export const SKILL_ENTRY_FIELDS = ['id', 'category', 'name', 'description'] as const;
+
+/** The `skills` prelude, after the entity prelude. An unknown Skill name is a blank entry. */
+const skillsPrelude = (
+  skills: readonly SandboxSkill[], held: () => Readonly<Record<string, readonly SandboxHeldSkill[]>>, reads: HostReads,
+): string => {
+  const named = [...new Map(skills.map((skill) => [skill.name, skill]))];
+  const slots = lazyEntrySlots(reads, named, ([name, { id, description }]) => ({ id, description, path: `${memberPath('skills', name)}.` }));
+  const spec = { skills: named.map(([name], at) => [name, slots.slots[at], [], null]), all: slots.all, held: reads.deferred(held) };
+  return [
+    `const [skills, ${SKILLS_AT}] = ((spec, lock, note, read, entryMap) => {`,
+    `  const own = (target, key) => Object.prototype.hasOwnProperty.call(target, key);`,
+    `  const fields = ${JSON.stringify(SKILL_ENTRY_FIELDS)};`,
+    `  const noRows = () => [];`,
+    `  const build = (key, data, unknown) => {`,
+    `    const path = unknown ? (/^[A-Za-z_$][\\w$]*$/.test(key) ? 'skills.' + key : 'skills[' + JSON.stringify(key) + ']') + '.' : data.path;`,
+    `    const out = lock({ id: data.id, category: 'skill', name: unknown ? '' : key, description: data.description }, fields, path, note);`,
+    `    return [${B}.freeze(out), noRows, [], (${FORWARD_SETTERS})(out, fields)];`,
+    `  };`,
+    `  const table = entryMap(fields, spec.skills, { id: '', description: '' }, build, { all: spec.all })[0];`,
+    `  let held = null;`,
+    `  const lists = ${B}.create(null);`,
+    `  const row = (one) => ${B}.freeze({ name: one.name, usable: one.usable, hoursLeft: one.hoursLeft });`,
+    `  const at = (key) => {`,
+    `    if (lists[key]) return lists[key];`,
+    `    held = held || read(spec.held);`,
+    `    return (lists[key] = ${B}.freeze(${B}.map(own(held, key) ? held[key] : [], row)));`,
+    `  };`,
+    `  return [table, at];`,
+    `})(JSON.parse(${JSON.stringify(JSON.stringify(spec))}), ${LOCK_FIELDS}, ${LOOSE_NOTE}, ${HOST_READ}, ${ENTRY_MAP});`,
+  ].join('\n');
+};
+
+/** A Skill script's `self` and `args`: the `skills` entry of the Skill used, then the use, each target as its own entry.
+ *  A target with no entry is left out. */
+const selfSkillPrelude = (
+  skills: readonly SandboxSkill[], { byName }: KeyedEntities, use: SandboxSkillUse | undefined, ownerId: string | undefined,
+): string[] => {
+  if (!use) return [];
+  const name = skills.find((skill) => skill.id === use.skillId)?.name;
+  const nameById = new Map([...byName].map(([key, entity]) => [entity.id, key]));
+  const { by, hit } = use.args;
+  // Null is the persona. False is the owner, which has an entry even when a later entity takes its name.
+  const targets = use.args.targets.flatMap<string | null | false>((target) => (target.kind === 'you' ? [null] : target.id === ownerId ? [false] : nameById.get(target.id) ?? []));
+  return [
+    `const args = ((self, entry, use, define, freeze) => {`,
+    `  if (entry) for (const key of Reflect.ownKeys(entry)) define(self, key, Object.getOwnPropertyDescriptor(entry, key));`,
+    `  freeze(self);`,
+    `  return freeze({ by: use.by, targets: freeze(use.targets.map((name) => (name === null ? persona : name === false ? owner : entities[name]))), hit: use.hit });`,
+    `})(self, ${name === undefined ? 'null' : `skills[${JSON.stringify(name)}]`}, JSON.parse(${JSON.stringify(JSON.stringify({ by, targets, hit }))}), Object.defineProperty, Object.freeze);`,
+  ];
+};
+
 /** One Currency as `currencies` lists it, under the name code reads it by. */
 export interface SandboxCurrency {
   id: string;
@@ -1993,16 +2108,6 @@ const currenciesPrelude = (
   ].join('\n');
 };
 
-/** The host side of `MONEY_HOOK`: one call's answer as JSON text. A read-only run never pays. */
-export function answerMoney(money: SandboxMoney | undefined, call: string, readOnly: boolean, readOwn: (own: unknown[]) => OwnRunWrites): string {
-  const { own, args } = JSON.parse(call) as { own: unknown[]; args: [string, string, SlotOwner | null, SlotOwner | null, number | string] };
-  const [op, currencyId, first, second, price] = args;
-  money?.ownWrites(readOwn(own));
-  if (op === 'balance') return JSON.stringify(money && first ? money.balance(currencyId, first) : null);
-  if (readOnly) return JSON.stringify({ paid: false, reason: 'a Tool can’t pay' });
-  return JSON.stringify(money ? money.pay(currencyId, first, second, price) : { paid: false, reason: 'the world has no Currency' });
-}
-
 /** One row of a read-only entry map's reader: the name code used, whether no entry has it, what the entry's
  *  own map reported, and the read-only fields the run wrote. */
 interface EntryWriteRow {
@@ -2062,9 +2167,6 @@ function readDictionaryWrites(
 const isLoreField = (field: unknown): field is LoreWrite['field'] =>
   (DICTIONARY_ENTRY_WRITABLE_FIELDS as readonly unknown[]).includes(field);
 
-/** How code names an entry of `root`: dot syntax for an identifier, brackets otherwise. */
-export const memberPath = (root: string, name: string) =>
-  /^[A-Za-z_$][\w$]*$/.test(name) ? `${root}.${name}` : `${root}[${JSON.stringify(name)}]`;
 
 /** The global World Options sit under in code. */
 export const OPTIONS_GLOBAL = 'options';
@@ -2125,8 +2227,6 @@ function readOptionWrites(
   return { writes: writes.sort((a, b) => order.get(a.id)! - order.get(b.id)!), unknown, readOnly };
 }
 
-/** How code names an entity: through `entities`, or through `persona` for the empty persona. */
-const entityPath = (entity: string) => (entity ? memberPath('entities', entity) : 'persona');
 
 /** How code names an entity's trait map. */
 export const entityTraitsPath = (entity: string) => `${entityPath(entity)}.traits`;
@@ -2135,9 +2235,6 @@ export const entityTraitsPath = (entity: string) => `${entityPath(entity)}.trait
 export const traitWritesPath = (row: Pick<EntityTraitWrites, 'entity' | 'owner'>) =>
   (row.owner ? 'owner.traits' : entityTraitsPath(row.entity));
 
-/** The names in a reader's list of written read-only fields, each as the path code spelled it. */
-const readOnlyPaths = (path: string, fields: unknown): string[] =>
-  (Array.isArray(fields) ? fields : []).filter((field): field is string => typeof field === 'string').map((field) => `${path}.${field}`);
 
 /** A reader's rows, split into those naming an entry and the names no entry has. */
 function splitWriteRows(rows: unknown, entries: readonly { name: string }[]): { known: [string, ...unknown[]][]; unknown: string[] } {
@@ -2264,99 +2361,6 @@ function readPlaceholderWrites(
   return { writes, unknown, unknownOwned, readOnly };
 }
 
-const isWritableField = (field: unknown): field is 'value' | CodeBoundField | 'hidden' =>
-  typeof field === 'string' && SELF_WRITABLE_FIELDS.includes(field);
-
-/** Why a stat write fails its run. */
-type StatWriteError = { error: string; kind: StatCodeFailure };
-
-/** What a run wrote through one stat map. */
-interface StatMapWrites {
-  writes: StatWrite[];
-  unknown: string[];
-  disabled: string[];
-  readOnly: string[];
-}
-
-/** What the run wrote through one stat map, from its reader's rows. A value is a write when it changed; a
- *  bound or `hidden` is a write whenever it was assigned. A write is kept on a live stat, and ignored and
- *  reported on an unknown name or a switched-off stat. A number field written anything but a finite number,
- *  or `hidden` anything but a boolean, fails the run. `readOnly` lists the read-only fields on the map's
- *  entries; a `self` that is an entry reports under its path in the map. */
-function readStatWrites(
-  rows: unknown,
-  entries: readonly StatEntry[],
-  /** How code names the map. */
-  root: string,
-): StatMapWrites | StatWriteError {
-  const byName = new Map(entries.map((entry) => [entry.name, entry]));
-  const writes: StatWrite[] = [];
-  const unknown: string[] = [];
-  const disabled: string[] = [];
-  const readOnly: string[] = [];
-  for (const row of Array.isArray(rows) ? rows : []) {
-    if (!Array.isArray(row) || typeof row[0] !== 'string') continue;
-    const [name, readOnlyFields, assigned] = row as [string, unknown, unknown];
-    const path = memberPath(root, name);
-    if (readOnlyFields === null) { readOnly.push(path); continue; }
-    readOnly.push(...readOnlyPaths(path, readOnlyFields));
-    const entry = byName.get(name);
-    const fields: Partial<StatNumbers> & { hidden?: boolean } = {};
-    for (const pair of Array.isArray(assigned) ? assigned : []) {
-      if (!Array.isArray(pair) || !isWritableField(pair[0])) continue;
-      const [field, written] = pair as [keyof StatNumbers | 'hidden', unknown];
-      if (field === 'hidden') {
-        if (typeof written !== 'boolean') return { error: `${path}.hidden must be true or false`, kind: 'bad-write' };
-        fields.hidden = written;
-        continue;
-      }
-      // An unknown name has no value to keep, so any assignment through it is a write.
-      if (field === 'value' && entry && Object.is(written, entry.value)) continue;
-      if (typeof written !== 'number' || !Number.isFinite(written)) {
-        return { error: `${path}.${field} must be a finite number`, kind: 'non-number' };
-      }
-      fields[field] = written;
-    }
-    const written = Object.keys(fields);
-    if (!written.length) continue;
-    if (!entry || !entry.enabled) {
-      (entry ? disabled : unknown).push(...written.map((field) => `${path}.${field}`));
-      continue;
-    }
-    writes.push({ id: entry.id, name, ...fields });
-  }
-  return { writes, unknown, disabled, readOnly };
-}
-
-/** What the run wrote through each entity entry's stat map but `owner.stats`, keyed by entity id. A write
- *  through an entry no entity stands behind, an unknown name or the empty persona, is an unknown stat. */
-function readEntityStatWrites(
-  dump: string,
-  { byName, persona }: KeyedEntities,
-  statEntriesOf: (entity: SandboxEntity) => StatEntry[],
-): (Omit<StatMapWrites, 'writes'> & { owners: OwnerStatWrites[] }) | StatWriteError {
-  const parsed: unknown = JSON.parse(dump);
-  const out = { owners: [] as OwnerStatWrites[], unknown: [] as string[], disabled: [] as string[], readOnly: [] as string[] };
-  for (const row of Array.isArray(parsed) ? parsed : []) {
-    if (!Array.isArray(row) || typeof row[0] !== 'string') continue;
-    const [key, isUnknown, rows] = row as [string, unknown, unknown];
-    const entity = isUnknown === true ? undefined : key ? byName.get(key) : persona;
-    const root = `${entity ? entityPath(key) : memberPath('entities', key)}.stats`;
-    const read = readStatWrites(rows, entity ? statEntriesOf(entity) : [], root);
-    if ('error' in read) return read;
-    out.unknown.push(...read.unknown);
-    out.disabled.push(...read.disabled);
-    out.readOnly.push(...read.readOnly);
-    if (!read.writes.length) continue;
-    if (entity?.id) out.owners.push({ ownerId: entity.id, writes: read.writes });
-    else {
-      out.unknown.push(...read.writes.flatMap(({ id: _id, name, ...fields }) =>
-        Object.keys(fields).map((field) => `${memberPath(root, name)}.${field}`)));
-    }
-  }
-  return out;
-}
-
 const failure = (what: string, kind: StatCodeFailure): StatCodeResult => ({
   value: null,
   error: `Error: ${what}\nStack: No stack trace available`,
@@ -2433,10 +2437,17 @@ export interface StatCodeRunOptions {
   heldEffects?: Readonly<Record<string, readonly SandboxHeldEffect[]>>;
   /** An Effect script's Effect, by id: `self` reads its `effects` entry. */
   selfEffect?: string;
-  /** `owner` is the player, so an Effect verb takes it as the persona even when no persona is played. */
+  /** The world's Skills, which `skills` lists. Absent, it lists none. */
+  skills?: readonly SandboxSkill[];
+  /** The Skills each holder holds, by `you` or `entity:<id>`, which a holder's `skills` reads. Absent, none holds one. */
+  heldSkills?: () => Readonly<Record<string, readonly SandboxHeldSkill[]>>;
+  /** A Skill script's use: `self` reads the Skill's entry and `args` the use. */
+  skillUse?: SandboxSkillUse;
+  /** `owner` is the player, so an Effect verb takes it as the persona even when no persona is played. A Skill script's
+   *  `owner` is then the persona's own entry. */
   ownerIsPlayer?: boolean;
-  /** What `currencies` reads and settles. Absent, a call on an entry reads as untracked and refuses a payment. */
-  money?: SandboxMoney;
+  /** The state `currencies` reads and settles over. Absent, a call on an entry reads as untracked and refuses a payment. */
+  money?: ScriptMoneyState;
   /** The world's Bodies, which `body` reads and a `body` assignment can name. Absent, no name is a Body. */
   bodies?: readonly SandboxBodyDef[];
   /** What the media members read and name. Absent, they read null and no name is an entry. */
@@ -2503,7 +2514,7 @@ const MEDIA = '__formamorphMedia';
 /** The media prelude, after the world prelude, and `world`. `get(keys, field)` reads the first override in force
  *  along `keys`, else what the last key shows with none; `set` checks the name and lists the write, which reads
  *  back in the run; `image(name)` is the id `set` would write. A name of the wrong kind is a missing name (Q53). */
-const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather: SandboxWeather | undefined): string => {
+const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather: SandboxWeather | undefined, layerReads: boolean): string => {
   const entries = media?.entries ?? [];
   const byName: Record<ScriptMediaEntry['kind'], Record<string, string>> = { image: {}, sound: {}, layered: {} };
   for (const { id, name, kind } of entries) byName[kind][name] ??= id;
@@ -2512,7 +2523,8 @@ const mediaPrelude = (media: SandboxMedia | undefined, reads: HostReads, weather
     overrides: flatMedia(media?.overrides ?? {}), defaults: media ? reads.deferred(() => flatMedia(media.defaults())) : -1,
     layered: Object.fromEntries((media?.layered ?? []).map((entry) => [entry.id, entry.layers])),
     layerHeld: flatKeys(media?.overrides.layers ?? {}, (settings) => settings),
-    layerRules: Object.fromEntries(Object.entries(media?.layerRules ?? {}).map(([key, build]) => [key, reads.deferred(build)])),
+    // Every slot builds when the run ships, so the rules' picks build only for code that can read them.
+    layerRules: !layerReads ? {} : Object.fromEntries(Object.entries(media?.layerRules ?? {}).map(([key, build]) => [key, reads.deferred(build)])),
   };
   return [
     `const ${MEDIA} = ((spec, writes, read) => {`,
@@ -2679,9 +2691,12 @@ const ADVANCE_CLOCK = '__formamorphAdvanceClock';
 
 const MOVE_TURN = '__formamorphMoveTurn';
 
+/** JS source of a run's world writes before any write. */
+const EMPTY_WORLD_WRITES = '{ location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], effects: [], media: [], unknown: [], maybe: [], unknownMemories: [] }';
+
 /** The globals a read-only run reads through its view, the surface of a user Tool (Q24). */
 const READ_ONLY_GLOBALS = [
-  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'options', 'world',
+  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'skills', 'options', 'world',
 ] as const;
 
 const READ_ONLY_VIEW_OF = '__formamorphReadOnlyView';
@@ -2738,14 +2753,16 @@ const HIDDEN_GLOBALS = [
 
 /** `code` as a read-only run runs it: the hidden names shadowed, each surface global and `args` read through its
  *  view. The inner function lets code declare a name the outer one shadows. */
-const readOnlyCode = (code: string): string => {
+const readOnlyCode = (code: string, kept: ReadonlySet<string> | null): string => {
   const viewed = [...READ_ONLY_GLOBALS, 'args'];
+  // A global the diet dropped is one the code never names.
+  const present = (name: string) => { const group = groupOfGlobal(name); return !kept || !group || kept.has(group); };
   return [
     `return (function (${[...HIDDEN_GLOBALS, ...viewed].join(', ')}) {`,
     `  return (function () {`,
     code,
     `  })();`,
-    `})(${[...HIDDEN_GLOBALS.map(() => 'undefined'), ...viewed.map((name) => `${READ_ONLY_VIEW_OF}(${name}, '${name}')`)].join(', ')});`,
+    `})(${[...HIDDEN_GLOBALS.map(() => 'undefined'), ...viewed.map((name) => (present(name) ? `${READ_ONLY_VIEW_OF}(${name}, '${name}')` : 'undefined'))].join(', ')});`,
   ].join('\n');
 };
 
@@ -2767,7 +2784,7 @@ const worldPrelude = (
   bodies: readonly SandboxBodyDef[],
 ): string => [
   `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = ((places, cast, open, rows, lockEntry, note, bodies) => {`,
-  `  const writes = { location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], effects: [], media: [], unknown: [], maybe: [], unknownMemories: [] };`,
+  `  const writes = ${EMPTY_WORLD_WRITES};`,
   `  const fail = (message) => {`,
   `    writes.unknown.push(message);`,
   `    throw new Error(message);`,
@@ -3121,16 +3138,21 @@ const OUTPUT_PLAYER = [
   `delete globalThis.${SHOW_HOOK};`,
 ].join('\n');
 
-// The host function `player.*` calls with a request as JSON; it answers with the answer as JSON, or throws.
+// The host function a prompt calls with its request as JSON; it answers with the answer as JSON, or throws.
 // The prelude takes it and deletes the global before user code runs.
 const PROMPT_HOOK = '__formamorphPrompt';
+// The host function a tell, toast or show reports to with its request as JSON, at every Timing; it answers nothing.
+const NOTICE_HOOK = '__formamorphNotice';
 
-/** The `player` prelude of a run on the async engine, after the media prelude. Each call checks its arguments in
- *  the VM, so a bad one throws a TypeError there, and sends the host labels only: `ask` answers with option
- *  indexes, which map back to the values the code passed, so a value never leaves the VM. A bad `show` fails the run (Q19). */
-const PLAYER_PRELUDE = [
-  `const player = ((prompt, stringify, parse, isArray, media) => {`,
-  `  const call = (request) => parse(prompt(stringify(request)));`,
+/** The `player` prelude, after the media prelude. Each call checks its arguments in the VM and sends the host labels
+ *  only: `ask` answers with option indexes, so a value never leaves the VM. A bad `show` fails the run (Q19).
+ *  `oneWay` is the sync engine's, where a prompt throws. */
+const playerPrelude = (oneWay: boolean): string => [
+  `const player = ((prompt, notice, stringify, parse, isArray, media) => {`,
+  `  const report = (request) => { notice(stringify(request)); };`,
+  oneWay
+    ? `  const call = (request) => { throw new Error('player.' + request.kind + ' needs the async engine'); };`
+    : `  const call = (request) => parse(prompt(stringify(request)));`,
   `  const text = (name, what, value) => {`,
   `    if (typeof value !== 'string') throw new TypeError('player.' + name + ' needs ' + what + ' as text');`,
   `    return value;`,
@@ -3141,9 +3163,9 @@ const PLAYER_PRELUDE = [
   `    throw new TypeError('player.ask options must be text or { label, value }');`,
   `  };`,
   `  return Object.freeze({`,
-  `    tell: (message) => { call({ kind: 'tell', text: text('tell', 'a message', message) }); },`,
-  `    toast: (message) => { call({ kind: 'toast', text: text('toast', 'a message', message) }); },`,
-  `    show: ${SHOW_CALL}((request) => { call(request); }, stringify, isArray, media),`,
+  `    tell: (message) => { report({ kind: 'tell', text: text('tell', 'a message', message) }); },`,
+  `    toast: (message) => { report({ kind: 'toast', text: text('toast', 'a message', message) }); },`,
+  `    show: ${SHOW_CALL}(report, stringify, isArray, media),`,
   `    confirm: (question) => call({ kind: 'confirm', question: text('confirm', 'a question', question) }),`,
   `    ask: (question, options, settings) => {`,
   `      const list = isArray(options) ? options.map(option) : [];`,
@@ -3157,11 +3179,27 @@ const PLAYER_PRELUDE = [
   `      ...(placeholder === undefined ? {} : { placeholder: text('input', 'a placeholder', placeholder) }),`,
   `    }),`,
   `  });`,
-  `})(globalThis.${PROMPT_HOOK}, JSON.stringify, JSON.parse, Array.isArray, ${MEDIA});`,
+  `})(globalThis.${PROMPT_HOOK}, globalThis.${NOTICE_HOOK}, JSON.stringify, JSON.parse, Array.isArray, ${MEDIA});`,
   `delete globalThis.${PROMPT_HOOK};`,
+  `delete globalThis.${NOTICE_HOOK};`,
 ].join('\n');
 
+/** One prelude group of a run's program. */
+const seg = (name: string, ...sources: string[]): PreludeSegment => ({ name, source: sources.join('\n') });
+
+/** What a dropped group leaves for the groups that always run: the writers the wrapper calls, and the world
+ *  hooks `clock` takes. One line each. */
+const DIET_STUBS: Readonly<Partial<Record<DroppableGroup, string>>> = {
+  placeholders: `const ${PLACEHOLDER_WRITES} = () => undefined;`,
+  traits: `const ${TRAIT_WRITES} = () => undefined;`,
+  entities: `const ${ENTITY_WRITES} = () => undefined, ${ENTITY_STAT_WRITES} = () => undefined;`,
+  dictionaries: `const ${DICTIONARY_WRITES} = () => undefined;`,
+  world: `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = [null, null, null, null, null, ${EMPTY_WORLD_WRITES}];`,
+};
+
 const EMPTY_PERSONA: SandboxEntity = { name: '', traits: [] };
+
+const NO_HELD_SKILLS = () => ({});
 
 /** The shape a world script's run marshals in place of a stat, for the blank entries a write may add. */
 const NO_SELF_STAT: Stat = { id: '', name: '', type: 'number', description: '', min: 0, max: 0, value: 0, regen: 0, descriptors: [] };
@@ -3183,7 +3221,7 @@ export const executeStatCode = async (
     clock, readings, turn = NO_TURN, choicesWritable = false, worldOptions = [], optionValues, enabled, placeholders = [], traits = [], entities = [], persona = EMPTY_PERSONA, owner,
     dictionaries = [], resolveEntryValue, narration, selfTrait, switchedTrait, prompts = scriptPrompts, places = NO_PLACES, discovered = [], args,
     openCast = false, memories = [], notes = '', readOnly = false, items = [], itemEvent, bodies = [], randomSeed,
-    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {}, selfEffect, ownerIsPlayer = false,
+    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {}, selfEffect, skills = [], heldSkills = NO_HELD_SKILLS, skillUse, ownerIsPlayer = false,
   }: StatCodeRunOptions = {},
 ): Promise<StatCodeResult> => {
   // If code is empty, return null (use the manually set value)
@@ -3192,19 +3230,52 @@ export const executeStatCode = async (
   }
 
   try {
-    const placeholderMap = flattenPlaceholderMap(placeholders, [
-      ...entities.map((entity) => entity.placeholders), persona.placeholders, owner?.placeholders,
-      ...dictionaries.map((book) => book.placeholders), ...items.map((item) => item.placeholders),
-    ]);
     const keyed = keyedEntities(entities, persona);
     const named = namedItems(items);
     const heldBy = itemHolders(named);
-    const place = ownerPlace(keyed, owner);
+    const place: OwnerPlace = skillUse && ownerIsPlayer && !owner ? { kind: 'persona' } : ownerPlace(keyed, owner);
     const standing = standingOf(places, keyed);
-    const statsData = marshalStats({ stats, readings, enabled });
-    const keyedStats = keyedStatEntries(statsData);
-    const ownerStatsData = owner?.stats ? marshalStats(owner.stats) : [];
-    const keyedOwnerStats = keyedStatEntries(ownerStatsData);
+    // Only a script that may wait on an answer takes the async engine (Q45, Q18). During AI Output's `player` is
+    // the stub that throws (Q14); a read-only run has none.
+    const playerRun = !narration && !readOnly && namesPlayer(code);
+    const engine: SandboxEngine = playerRun && runsOnAsyncEngine(code) ? 'async' : 'sync';
+    const oneWay = playerRun && engine === 'sync';
+    const selfEffectSource = selfEffectPrelude(effects, selfEffect);
+    const selfSkillSource = selfSkillPrelude(skills, keyed, skillUse, owner?.id);
+    const present = [
+      ...(playerRun ? ['player'] : []), ...(narration ? ['narration'] : []), ...(selfEffectSource.length ? ['selfEffect'] : []), ...(selfSkillSource.length ? ['selfSkill'] : []),
+    ];
+    const forced: DroppableGroup[] = itemEvent ? ['items'] : [];
+    const ownerOnly = ownerOnlyReach(code, present, forced);
+    const kept = ownerOnly?.kept ?? keptGroups(code, present, forced);
+    // Owner-only reach maps only what the code reads: the owner's root, the top level, and the books when kept (Q8, Q9).
+    const ownerEntity = place.kind === 'entity' ? keyed.byName.get(place.name) : place.kind === 'persona' ? persona : place.entity ?? undefined;
+    const placeholderMap = ownerOnly
+      ? flattenPlaceholderMap(ownerOnly.topPlaceholders ? placeholders : [], [
+        ...(ownerOnly.ownerPlaceholders ? [ownerEntity?.placeholders] : []),
+        ...(ownerOnly.kept.has('dictionaries') ? dictionaries.map((book) => book.placeholders) : []),
+      ])
+      : flattenPlaceholderMap(placeholders, [
+        ...entities.map((entity) => entity.placeholders), persona.placeholders, owner?.placeholders,
+        ...dictionaries.map((book) => book.placeholders), ...items.map((item) => item.placeholders),
+      ]);
+    const keeps = (group: DroppableGroup) => !kept || kept.has(group);
+    // `self` is the current stat's own entry: in `owner.stats` for an entity's stat, else in `stats`. A stat
+    // in neither, or one that loses its name, stands alone.
+    const self = currentStat ?? NO_SELF_STAT;
+    const ownIndex = currentStat ? owner?.stats?.stats.findIndex((stat) => stat.id === self.id) ?? -1 : -1;
+    const worldIndex = !currentStat || ownIndex >= 0 ? -1 : stats.findIndex((stat) => stat.id === self.id);
+    const selfName = self.name || '';
+    // Only the stats a map can carry are marshaled: those the code can reach, and those named like `self`, which
+    // decide whether `self` is the map's entry.
+    const reach = statReach(code);
+    const keptStats = reach ? stats.filter((stat) => (worldIndex >= 0 && (stat.name || '') === selfName) || reach(stat.name || '')) : stats;
+    const keptOwnerStats = !owner?.stats ? [] : keepsOwnerStats(kept) ? owner.stats.stats
+      : owner.stats.stats.filter((stat) => ownIndex >= 0 && (stat.name || '') === selfName);
+    const statsData = marshalStats({ stats: keptStats, readings, enabled });
+    const statCandidates = keyedStatEntries(statsData);
+    const ownerStatsData = owner?.stats ? marshalStats({ ...owner.stats, stats: keptOwnerStats }) : [];
+    const ownerStatCandidates = keyedStatEntries(ownerStatsData);
     // Each entity's keyed stat entries, marshaled once for the prelude and the reader.
     const entityStatEntries = new Map<SandboxEntity, StatEntry[]>();
     const statEntriesOf = (entity: SandboxEntity): StatEntry[] => {
@@ -3214,97 +3285,101 @@ export const executeStatCode = async (
       entityStatEntries.set(entity, entries);
       return entries;
     };
-    // `self` is the current stat's own entry: in `owner.stats` for an entity's stat, else in `stats`. A stat
-    // in neither, or one that loses its name, stands alone.
-    const self = currentStat ?? NO_SELF_STAT;
-    const ownIndex = currentStat ? owner?.stats?.stats.findIndex((stat) => stat.id === self.id) ?? -1 : -1;
-    const worldIndex = !currentStat || ownIndex >= 0 ? -1 : stats.findIndex((stat) => stat.id === self.id);
-    const selfData = ownIndex >= 0 ? ownerStatsData[ownIndex]
-      : worldIndex >= 0 ? statsData[worldIndex]
+    const ownStats = owner?.stats?.stats ?? [];
+    const selfData = ownIndex >= 0 ? ownerStatsData[keptOwnerStats.indexOf(ownStats[ownIndex])]
+      : worldIndex >= 0 ? statsData[keptStats.indexOf(stats[worldIndex])]
         : marshalStat(self, readings?.[self.id], enabled?.[self.id] !== false);
     // The sandbox variable of the map `self` is an entry of.
-    const selfMap = ownIndex >= 0 ? (keyedOwnerStats.includes(selfData) ? OWNER_STATS : null)
-      : worldIndex >= 0 && keyedStats.includes(selfData) ? 'stats' : null;
+    const selfMap = ownIndex >= 0 ? (ownerStatCandidates.includes(selfData) ? OWNER_STATS : null)
+      : worldIndex >= 0 && statCandidates.includes(selfData) ? 'stats' : null;
     // A world script's `self` is an empty object; its slots read as undefined so nothing writes back.
     const selfRead = (field: string) => (currentStat ? `self.${field}` : 'undefined');
     const selfNameIn = (map: typeof OWNER_STATS | 'stats') => (selfMap === map ? selfData.name : null);
     // A trait script's `self` is its trait's entry; a world script's is an empty object.
     const selfTraitSource = selfTrait ? JSON.stringify(Object.values(traitData([selfTrait]))[0]) : '{}';
     const blankStat = blankStatEntry(selfData);
+    // The entries each map carries, which its write reader reads against.
+    const keyedStats = reach ? statCandidates.filter((entry) => entry.name === selfNameIn('stats') || reach(entry.name)) : statCandidates;
+    const keyedOwnerStats = keepsOwnerStats(kept) ? ownerStatCandidates : ownerStatCandidates.filter((entry) => entry.name === selfNameIn(OWNER_STATS));
+    const statOwnerOf = (entity: SandboxEntity | undefined): StatOwnerEntry | undefined =>
+      entity && { ...(entity.id !== undefined && { id: entity.id }), entries: statEntriesOf(entity) };
     const reads = hostReads();
-
-    // A script that names `player.` waits on the host for its answers, which only the async engine can do
-    // (Q45). During AI Output keeps the sync engine: there `player` is the stub that throws (Q14).
-    // A read-only run has no `player`, so it never waits.
-    const engine: SandboxEngine = !narration && !readOnly && namesPlayer(code) ? 'async' : 'sync';
+    const readsOf = (group: DroppableGroup): HostReads => (keeps(group) ? reads : droppedReads());
     // Set when the player closed a prompt. The call throws in the VM, but a script may catch it, so the run
     // reads this and fails as canceled whatever the program then did (Q15).
     let canceled = false;
-    // A bad write has no value to count; the run's end fails the script over it.
-    const ownWritesOf = ([statsDump, ownerDump, entityDump, selfValue, ops]: unknown[]): OwnRunWrites => {
-      const valuesOf = (ownerId: string | null, writes: readonly StatWrite[]) =>
-        writes.flatMap(({ id, value }) => (value === undefined ? [] : [{ ownerId, id, value }]));
-      const written = (read: StatMapWrites | StatWriteError) => ('error' in read ? [] : read.writes);
-      const entityRead = readEntityStatWrites(entityDump as string, keyed, statEntriesOf);
-      return {
-        ops: ops as InventoryOp[],
-        stats: [
-          ...valuesOf(null, written(readStatWrites(JSON.parse(statsDump as string), keyedStats, 'stats'))),
-          ...valuesOf(owner?.id ?? null, written(readStatWrites(JSON.parse(ownerDump as string), keyedOwnerStats, 'owner.stats'))),
-          ...('error' in entityRead ? [] : entityRead.owners.flatMap((row) => valuesOf(row.ownerId, row.writes))),
-          ...(currentStat && typeof selfValue === 'number' && Number.isFinite(selfValue) ? [{ ownerId: owner?.id ?? null, id: currentStat.id, value: selfValue }] : []),
-        ],
-      };
-    };
-    const hostFunctions: Record<string, SandboxHostFunction> = {
-      [ROLL_HOOK]: (vm, indexHandle) => vm.newString(placeholderMap.nodes[vm.getNumber(indexHandle)]?.entry?.roll() ?? ''),
-      [HOST_READ_HOOK]: (vm, slotHandle) => vm.newString(reads.answer(vm.getNumber(slotHandle))),
-      [MONEY_HOOK]: (vm, callHandle) => vm.newString(answerMoney(money, vm.getString(callHandle), readOnly, ownWritesOf)),
-      // A During AI Output show waits on nothing, so the sync engine hands it to the host and runs on.
-      ...(narration ? {
-        [SHOW_HOOK]: (vm, requestHandle) => {
-          void prompts.prompt(JSON.parse(vm.getString(requestHandle)) as ScriptPromptRequest);
-          return undefined;
-        },
-      } : {}),
-      ...(engine === 'sync' ? {} : {
-        [PROMPT_HOOK]: async (vm, requestHandle) => {
-          // The prelude built the request from checked arguments, so it is one of the kinds.
-          const request = JSON.parse(vm.getString(requestHandle)) as ScriptPromptRequest;
-          try {
-            const answer: unknown = await prompts.prompt(request);
-            return vm.newString(JSON.stringify(answer ?? null));
-          } catch (error) {
-            if (isPromptCanceled(error)) canceled = true;
-            return { error: vm.newError(error instanceof Error ? error.message : String(error)) };
-          }
+    const slim = (entries: readonly StatWriteEntry[]): StatWriteEntry[] => entries.map(({ id, name, value, enabled }) => ({ id, name, value, enabled }));
+    // A dropped group's hook stays out, as its prelude would have deleted it.
+    const state: Record<string, ShippedState> = {
+      ...(keeps('placeholders') && {
+        [ROLL_HOOK]: { rule: 'roll', state: { draws: JSON.stringify(placeholderMap.nodes.map((node): RollDraw | null => node.entry?.draw ?? null)) } },
+      }),
+      ...(keeps('currencies') && {
+        [MONEY_HOOK]: {
+          rule: 'money',
+          state: {
+            ...(money && { money }), readOnly,
+            own: {
+              stats: slim(keyedStats), ownerStats: slim(keyedOwnerStats), ownerId: owner?.id ?? null, selfStatId: currentStat?.id ?? null,
+              entities: [['', keyed.persona] as const, ...keyed.byName].flatMap(([key, entity]) => {
+                const entry = statOwnerOf(entity);
+                return entry ? [[key, { ...entry, entries: slim(entry.entries) }] as const] : [];
+              }),
+            },
+          },
         },
       }),
     };
+    const notify: Record<string, (message: string) => void> = {
+      // A During AI Output show waits on nothing, so the sync engine hands it to the host and runs on.
+      ...(narration && { [SHOW_HOOK]: (request) => { void prompts.prompt(JSON.parse(request) as ScriptPromptRequest); } }),
+      ...(playerRun && {
+        [NOTICE_HOOK]: (request) => { void Promise.resolve(prompts.prompt(JSON.parse(request) as ScriptPromptRequest)).catch(() => undefined); },
+      }),
+    };
+    const roundTrips: Record<string, (request: string) => Promise<SandboxAnswer>> = engine === 'sync' ? {} : {
+      [PROMPT_HOOK]: async (text) => {
+        // The prelude built the request from checked arguments, so it is one of the kinds.
+        const request = JSON.parse(text) as ScriptPromptRequest;
+        const waited = import.meta.env.DEV ? sliceRecorder.waitCall() : undefined;
+        try {
+          const answer: unknown = await prompts.prompt(request);
+          return JSON.stringify(answer ?? null);
+        } catch (error) {
+          if (isPromptCanceled(error)) canceled = true;
+          return { error: { name: 'Error', message: error instanceof Error ? error.message : String(error) } };
+        } finally {
+          waited?.();
+        }
+      },
+    };
 
-    // The stat data rides in as JSON literals (JSON is valid JS expression syntax); console.log, the roll
-    // hook, the read hook and the prompt hook are the only host functions. The user code runs as a function body so `return` works, with
+    // The stat data rides in as JSON literals (JSON is valid JS expression syntax); console.log and the hooks
+    // in `hooks` are the only functions from outside the VM. The user code runs as a function body so `return` works, with
     // the readers' names shadowed as its parameters; the program's completion value pairs what it returned
     // with what `self`'s writable fields hold afterwards, then what it did to `placeholders`, `traits` and
     // the entities' traits.
-    const program = [
-      reseedRandom(randomSeed ?? [...crypto.getRandomValues(new Uint32Array(4))]),
-      `const ${STRINGIFY} = JSON.stringify;`,
-      BUILT_INS_PRELUDE,
-      HOST_READ_PRELUDE,
-      ENTRY_MAP_PRELUDE,
-      `const ${SELF_ASSIGNED} = [];`,
-      statsPrelude({ root: 'stats', reader: STAT_WRITES, entries: keyedStats, blank: blankStat, selfName: selfNameIn('stats') }),
-      statsPrelude({
-        root: OWNER_STATS, reader: OWNER_STAT_WRITES, entries: keyedOwnerStats, blank: blankStat, selfName: selfNameIn(OWNER_STATS),
-      }),
-      `const ${LOOSE_WRITES} = [];`,
-      `const ${LOOSE_NOTE} = (path) => (${ADD_ONCE})(${LOOSE_WRITES}, path);`,
-      `const self = ${!currentStat ? selfTraitSource : selfMap ? `${selfMap}[${JSON.stringify(selfData.name)}]` : JSON.stringify(selfData)};`,
-      ...(selfMap || !currentStat ? [] : [`(${LOCK_STAT})(self, ${SELF_ASSIGNED}, (path) => ${LOOSE_NOTE}('self.' + path));`]),
-      ...(!currentStat && selfTrait ? [`Object.freeze((${LOCK_FIELDS})(self, Object.keys(self), 'self.', ${LOOSE_NOTE}));`] : []),
-      worldPrelude(places, diaryCast(entities, persona, discovered), openCast, memories, reads, bodies),
-      mediaPrelude(media, reads, weather),
+    const segments = [
+      seg('head', reseedRandom(randomSeed ?? [...crypto.getRandomValues(new Uint32Array(4))]), `const ${STRINGIFY} = JSON.stringify;`),
+      seg('builtins', BUILT_INS_PRELUDE),
+      seg('hostRead', HOST_READ_PRELUDE),
+      seg('entryMap', ENTRY_MAP_PRELUDE),
+      seg('stats',
+        `const ${SELF_ASSIGNED} = [];`,
+        statsPrelude({
+          root: 'stats', reader: STAT_WRITES, entries: keyedStats, blank: blankStat, selfName: selfNameIn('stats'),
+        }),
+        statsPrelude({
+          root: OWNER_STATS, reader: OWNER_STAT_WRITES, entries: keyedOwnerStats, blank: blankStat, selfName: selfNameIn(OWNER_STATS),
+        }),
+        `const ${LOOSE_WRITES} = [];`,
+        `const ${LOOSE_NOTE} = (path) => (${ADD_ONCE})(${LOOSE_WRITES}, path);`,
+        `const self = ${!currentStat ? selfTraitSource : selfMap ? `${selfMap}[${JSON.stringify(selfData.name)}]` : JSON.stringify(selfData)};`,
+        ...(selfMap || !currentStat ? [] : [`(${LOCK_STAT})(self, ${SELF_ASSIGNED}, (path) => ${LOOSE_NOTE}('self.' + path));`]),
+        ...(!currentStat && selfTrait ? [`Object.freeze((${LOCK_FIELDS})(self, Object.keys(self), 'self.', ${LOOSE_NOTE}));`] : [])),
+      seg('world', worldPrelude(places, diaryCast(entities, persona, discovered), openCast, memories, readsOf('world'), bodies)),
+      seg('media', mediaPrelude(media, readsOf('media'), weather, readsLayers(code))),
+      seg('clock',
       `const clock = ((lock, advance) => {`,
       `  const clock = ${JSON.stringify(clockObject(clock))};`,
       `  Object.freeze(lock(clock.previous, ['day', 'daypart', 'hour', 'minute'], 'clock.previous.', ${LOOSE_NOTE}));`,
@@ -3324,231 +3399,225 @@ export const executeStatCode = async (
       `  const out = [];`,
       `  for (let i = 0; i < list.length; i += 1) out[i] = typeof list[i] === 'string' ? list[i] : null;`,
       `  return stringify(out);`,
-      `})(Array.isArray, JSON.stringify);`,
-      ...(narration ? [
+      `})(Array.isArray, JSON.stringify);`),
+      ...(narration ? [seg('narration',
         // `sent` and `buffered` freeze, so code can neither swap nor grow them.
         `const narration = Object.seal((${LOCK_FIELDS})(((entry) => (Object.freeze(entry.sent), Object.freeze(entry.buffered), entry))(`,
         `  ${JSON.stringify({ sentence: narration.sentence, full: narration.full, index: narration.index, sent: narration.sent, buffered: narration.buffered })}),`,
         `  ['full', 'index', 'sent', 'buffered'], 'narration.', ${LOOSE_NOTE}));`,
-        OUTPUT_PLAYER,
-      ] : []),
-      ...(switchedTrait ? [
+        OUTPUT_PLAYER)] : []),
+      ...(switchedTrait ? [seg('trait',
         `const trait = ((entry) => Object.freeze((${LOCK_FIELDS})(entry, Object.keys(entry), 'trait.', ${LOOSE_NOTE})))(`,
-        `  ${JSON.stringify({ ...Object.values(traitData([switchedTrait]))[0], owner: switchedTrait.owner })});`,
-      ] : []),
-      ...(engine === 'async' ? [PLAYER_PRELUDE] : []),
+        `  ${JSON.stringify({ ...Object.values(traitData([switchedTrait]))[0], owner: switchedTrait.owner })});`)] : []),
+      ...(playerRun ? [seg('player', playerPrelude(oneWay))] : []),
       // A JSON string parsed in the VM, so a `__proto__` argument stays a plain key.
-      // An item run's `args` comes with its event.
-      ...(itemEvent ? [] : [`const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`]),
-      placeholdersPrelude(placeholderMap, reads),
-      trackedMapPrelude({ ...TRAIT_MAP, root: 'traits', reader: TRAIT_WRITES, data: traitData(traits) }),
-      entitiesPrelude(keyed, placeholderMap, blankStat, place, statEntriesOf, standing, reads, bodies, instanceRowsOf(media, places), heldBy),
-      locationsPrelude(places, standing, reads, heldBy),
-      openingPrelude(opening, keyed, places),
-      dictionariesPrelude(dictionaries, placeholderMap, reads, resolveEntryValue),
-      itemsPrelude(items, named, keyed, places, placeholderMap, itemEvent, reads),
-      currenciesPrelude(
+      // An item run's `args` comes with its event, and a Skill run's with its use.
+      ...(itemEvent || skillUse ? [] : [seg('args', `const args = Object.freeze(JSON.parse(${JSON.stringify(JSON.stringify(args ?? {}))}));`)]),
+      seg('placeholders', placeholdersPrelude(placeholderMap, readsOf('placeholders'))),
+      seg('traits', trackedMapPrelude({ ...TRAIT_MAP, root: 'traits', reader: TRAIT_WRITES, data: traitData(traits) })),
+      seg('entities', entitiesPrelude(
+        keyed, placeholderMap, blankStat, place, statEntriesOf, standing, readsOf('entities'), bodies, instanceRowsOf(media, places), heldBy, !!ownerOnly,
+      )),
+      seg('locations', locationsPrelude(places, standing, readsOf('locations'), heldBy)),
+      seg('opening', openingPrelude(opening, keyed, places)),
+      seg('dictionaries', dictionariesPrelude(dictionaries, placeholderMap, readsOf('dictionaries'), resolveEntryValue)),
+      seg('items', itemsPrelude(items, named, keyed, places, placeholderMap, itemEvent, readsOf('items'))),
+      seg('currencies', currenciesPrelude(
         currencies, keyed, readOnly,
         `${STAT_WRITES}(), ${OWNER_STAT_WRITES}(), ${ENTITY_STAT_WRITES}(), ${currentStat ? `${SELF_ASSIGNED}.includes('value') ? self.value : null` : 'null'}`,
-        reads,
-      ),
-      effectsPrelude(effects, heldEffects, keyed, reads, ownerIsPlayer),
-      ...selfEffectPrelude(effects, selfEffect),
+        readsOf('currencies'),
+      )),
+      seg('effects', effectsPrelude(effects, heldEffects, keyed, readsOf('effects'), ownerIsPlayer)),
+      seg('skills', skillsPrelude(skills, heldSkills, readsOf('skills'))),
+      ...(selfEffectSource.length ? [seg('selfEffect', ...selfEffectSource)] : []),
+      ...(selfSkillSource.length ? [seg('selfSkill', ...selfSkillSource)] : []),
       // An accessor, so `notes = x` drops and lists the write as a locked field does.
-      `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
-      ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : []),
-      `[(function(${PLACEHOLDER_WRITES}, ${TRAIT_WRITES}, ${ENTITY_WRITES}, ${STAT_WRITES}, ${LOOSE_WRITES}, ${LOOSE_NOTE}, ${DICTIONARY_WRITES}, ${OWNER_VIEW}, ${OWNER_STATS}, ${OWNER_STAT_WRITES}, ${ENTITY_STAT_WRITES}, ${HOST_READ}, ${OWNER_RESERVE}, ${ENTRY_MAP}, ${BUILT_INS}) {`,
-      readOnly ? readOnlyCode(code) : code,
+      seg('notes', `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
+        ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : [])),
+      seg('wrapper', `[(function(${PLACEHOLDER_WRITES}, ${TRAIT_WRITES}, ${ENTITY_WRITES}, ${STAT_WRITES}, ${LOOSE_WRITES}, ${LOOSE_NOTE}, ${DICTIONARY_WRITES}, ${OWNER_VIEW}, ${OWNER_STATS}, ${OWNER_STAT_WRITES}, ${ENTITY_STAT_WRITES}, ${HOST_READ}, ${OWNER_RESERVE}, ${ENTRY_MAP}, ${BUILT_INS}) {`,
+      readOnly ? readOnlyCode(code, kept) : code,
       `})(), ${selfRead('value')}, ${CODE_BOUND_FIELDS.map(selfRead).join(', ')}, ${PLACEHOLDER_WRITES}(), ${TRAIT_WRITES}(), ${ENTITY_WRITES}(),`,
       `  ${STAT_WRITES}(), ${DICTIONARY_WRITES}(), ${STRINGIFY}(${SELF_ASSIGNED}), ${OWNER_STAT_WRITES}(), ${STRINGIFY}(${LOOSE_WRITES}),`,
       `  ${ENTITY_STAT_WRITES}(), ${narration ? 'narration.sentence' : 'undefined'}, ${STRINGIFY}(${WORLD_WRITES}), ${selfRead('hidden')},`,
-      `  ${CHOICES_AT_END}(turn.choices), ${STRINGIFY}(${OPTIONS_GLOBAL})];`,
-    ].join('\n');
+      `  ${CHOICES_AT_END}(turn.choices), ${STRINGIFY}(${OPTIONS_GLOBAL})];`),
+    ];
+    const program = dietProgram(segments, kept, DIET_STUBS);
 
-    return await runInSandbox(program, ({ vm, result, consoleOutput, timedOut }): StatCodeResult => {
-      if (canceled) return { value: null, error: 'The player closed the prompt', kind: 'canceled' };
-      if (result.error) {
-        const dumped = vm.dump(result.error) as { name?: string; message?: string; stack?: string } | string;
-        const err = typeof dumped === 'object' && dumped !== null ? dumped : { message: String(dumped) };
-        // The interrupt handler surfaces as an "interrupted" InternalError — report it as the timeout.
-        if (timedOut || (err.name === 'InternalError' && /interrupted/i.test(err.message || ''))) {
-          return { value: null, error: 'Execution timed out', kind: 'timeout' };
-        }
-        return {
-          value: null,
-          error: `Error: ${err.message}\nStack: ${err.stack || 'No stack trace available'}`,
-          kind: 'throw'
-        };
+    if (import.meta.env.DEV) sliceRecorder.program(program.length);
+    const hooks: SandboxHooks = { state, data: { [HOST_READ_HOOK]: reads.ship() }, notify, roundTrips };
+    const { completion, consoleOutput, timedOut, settled: hookStates } = await runInSandbox({ program, engine, hooks });
+    if (canceled) return { value: null, error: 'The player closed the prompt', kind: 'canceled' };
+    if (!completion.ok) {
+      const dumped = completion.error as { name?: string; message?: string; stack?: string } | string;
+      const err = typeof dumped === 'object' && dumped !== null ? dumped : { message: String(dumped) };
+      // The interrupt handler surfaces as an "interrupted" InternalError — report it as the timeout.
+      if (timedOut || (err.name === 'InternalError' && /interrupted/i.test(err.message || ''))) {
+        return { value: null, error: 'Execution timed out', kind: 'timeout' };
       }
-
-      // Each half is read by its own handle and typeof, never through a JSON dump: a dump turns
-      // `undefined` and `NaN` into `null`, which would erase the difference between them.
-      const readSlot = (index: number): { type: string; number: number; text: string; flag: boolean } => {
-        const handle = vm.getProp(result.value, index);
-        try {
-          const type = vm.typeof(handle);
-          return {
-            type, number: type === 'number' ? vm.getNumber(handle) : NaN, text: type === 'string' ? vm.getString(handle) : '',
-            flag: type === 'boolean' && vm.dump(handle) === true,
-          };
-        } finally {
-          handle.dispose();
-        }
+      return {
+        value: null,
+        error: `Error: ${err.message}\nStack: ${err.stack || 'No stack trace available'}`,
+        kind: 'throw'
       };
-      const returned = readSlot(0);
-      const written = readSlot(1);
-      const replyOf = (): string | null => {
-        if (returned.type === 'string') return returned.text;
-        const handle = vm.getProp(result.value, 0);
-        try {
-          const value: unknown = vm.dump(handle);
-          return value === undefined || value === null ? null : JSON.stringify(value) ?? null;
-        } finally {
-          handle.dispose();
-        }
-      };
-      const boundSlots = CODE_BOUND_FIELDS.map((field, i) => [field, readSlot(2 + i)] as const);
-      const readDump = (index: number): string => {
-        const handle = vm.getProp(result.value, index);
-        try {
-          return vm.typeof(handle) === 'string' ? vm.getString(handle) : '[]';
-        } finally {
-          handle.dispose();
-        }
-      };
-      const writesDump = readDump(2 + CODE_BOUND_FIELDS.length);
-      const traitsDump = readDump(3 + CODE_BOUND_FIELDS.length);
-      const entitiesDump = readDump(4 + CODE_BOUND_FIELDS.length);
-      const statsDump = readDump(5 + CODE_BOUND_FIELDS.length);
-      const dictionariesDump = readDump(6 + CODE_BOUND_FIELDS.length);
-      const selfAssigned: unknown = JSON.parse(readDump(7 + CODE_BOUND_FIELDS.length));
-      const ownerStatsDump = readDump(8 + CODE_BOUND_FIELDS.length);
-      const loose: unknown = JSON.parse(readDump(9 + CODE_BOUND_FIELDS.length));
-      const entityStatsDump = readDump(10 + CODE_BOUND_FIELDS.length);
-      const assignedSentence = readSlot(11 + CODE_BOUND_FIELDS.length);
-      const worldWrites = readWorldWrites(readDump(12 + CODE_BOUND_FIELDS.length));
-      const selfHidden = readSlot(13 + CODE_BOUND_FIELDS.length);
-      const choicesDump = readSlot(14 + CODE_BOUND_FIELDS.length);
-      const optionsDump = readDump(15 + CODE_BOUND_FIELDS.length);
+    }
 
-      if (consoleOutput.trim()) {
-        console.log('Console output:', consoleOutput);
-      }
-
-      // During AI Output, a returned string is the sentence.
-      const returnsSentence = !!narration && returned.type === 'string';
-      if (narration && assignedSentence.type !== 'string') return failure('narration.sentence must be a string', 'bad-write');
-      const sentence = narration && (returnsSentence ? returned.text : assignedSentence.text);
-      if ('error' in worldWrites) return failure(worldWrites.error, 'throw');
-      const endChoices = choicesAtEnd(turn.choices, choicesDump.type === 'string' ? choicesDump.text : null);
-      let choices: string[] | undefined;
-      if (endChoices.changed && choicesWritable) {
-        if (!isTextList(endChoices.end)) return failure('turn.choices must be a list of text with no blank item', 'bad-write');
-        choices = endChoices.end;
-      }
-      if (currentStat && !returnsSentence && returned.type !== 'number' && returned.type !== 'undefined') {
-        return nonNumberFailure('Code must return a number or nothing');
-      }
-      if (currentStat && !returnsSentence && returned.type === 'undefined' && written.type !== 'number') {
-        return nonNumberFailure('self.value must be a number');
-      }
-      // A bound the code assigned is a write, changed or not; one it left alone keeps the pipeline's result.
-      const wroteSelf = (field: string) => !!currentStat && Array.isArray(selfAssigned) && selfAssigned.includes(field);
-      const bounds: CodeBounds = {};
-      for (const [field, slot] of currentStat ? boundSlots : []) {
-        if (!wroteSelf(field) && slot.type === 'number' && Object.is(slot.number, selfData[field])) continue;
-        if (!Number.isFinite(slot.number)) return nonNumberFailure(`self.${field} must be a finite number`);
-        bounds[field] = slot.number;
-      }
-      // `hidden` is a write whenever it was assigned, as a bound is.
-      if (wroteSelf('hidden') && selfHidden.type !== 'boolean') return failure('self.hidden must be true or false', 'bad-write');
-      const hidden = wroteSelf('hidden') ? { hidden: selfHidden.flag } : {};
-      const statWrites = readStatWrites(JSON.parse(statsDump), keyedStats, 'stats');
-      if ('error' in statWrites) return failure(statWrites.error, statWrites.kind);
-      const ownerStatWrites = readStatWrites(JSON.parse(ownerStatsDump), keyedOwnerStats, 'owner.stats');
-      if ('error' in ownerStatWrites) return failure(ownerStatWrites.error, ownerStatWrites.kind);
-      const entityStatWrites = readEntityStatWrites(entityStatsDump, keyed, statEntriesOf);
-      if ('error' in entityStatWrites) return failure(entityStatWrites.error, entityStatWrites.kind);
-      const codeRows: OwnerStatWrites[] = [
-        ...(owner && ownerStatWrites.writes.length ? [{ ownerId: owner.id ?? '', writes: ownerStatWrites.writes }] : []),
-        ...entityStatWrites.owners,
-      ];
-      // A payment lands after the code's own writes and adds its net change to the value code wrote to the same stat.
-      const paid = money?.settled();
-      const codeValue = (ownerId: string | null, id: string) => (ownerId === null ? statWrites.writes : codeRows.filter((row) => row.ownerId === ownerId).flatMap((row) => row.writes))
-        .findLast((write) => write.id === id && write.value !== undefined)?.value;
-      const paidWrite = ({ ownerId, write, delta, min, max }: NonNullable<typeof paid>['stats'][number]): StatWrite => {
-        const written = codeValue(ownerId, write.id);
-        return written === undefined ? write : { ...write, value: clamp(written, min, max) + delta };
+    // Each slot keeps its typeof: a JSON dump would turn `undefined` and `NaN` into `null` and erase the difference.
+    const completed = completion.value.type === 'object' ? completion.value.items ?? [] : [];
+    const slotAt = (index: number): SandboxValue => completed[index] ?? { type: 'undefined' };
+    const readSlot = (index: number): { type: string; number: number; text: string; flag: boolean } => {
+      const slot = slotAt(index);
+      return {
+        type: slot.type, number: slot.type === 'number' ? slot.number : NaN, text: slot.type === 'string' ? slot.text : '',
+        flag: slot.type === 'boolean' && slot.flag,
       };
-      const paidRows = (paid?.stats ?? []).filter(({ ownerId }) => ownerId !== null)
-        .map((row): OwnerStatWrites => ({ ownerId: row.ownerId ?? '', writes: [paidWrite(row)] }));
-      const paidGlobal = (paid?.stats ?? []).flatMap((row) => (row.ownerId === null ? [paidWrite(row)] : []));
-      const ownerRows: OwnerStatWrites[] = [...codeRows, ...paidRows];
-      const globalWrites = [...statWrites.writes, ...paidGlobal];
-      const inventoryWrites = paid?.ops.length
-        ? { ...worldWrites.writes, inventory: [...worldWrites.writes?.inventory ?? [], ...paid.ops] } : worldWrites.writes;
-      const placeholderWrites = readPlaceholderWrites(writesDump, placeholderMap.nodes);
-      if ('error' in placeholderWrites) return failure(placeholderWrites.error, 'bad-write');
-      const traitWrites = readTraitWrites(JSON.parse(traitsDump), traits, 'traits');
-      if ('error' in traitWrites) return failure(traitWrites.error, 'bad-write');
-      const entityWrites = readEntityWrites(entitiesDump, keyed, place);
-      if ('error' in entityWrites) return failure(entityWrites.error, 'bad-write');
-      const loreWrites = readDictionaryWrites(dictionariesDump, dictionaries);
-      if ('error' in loreWrites) return failure(loreWrites.error, 'bad-write');
-      const optionWrites = readOptionWrites(optionsDump, worldOptions, optionValues, !readOnly);
-      if ('error' in optionWrites) return failure(optionWrites.error, 'bad-write');
-      const unknownStatWrites = [...statWrites.unknown, ...ownerStatWrites.unknown, ...entityStatWrites.unknown];
-      const disabledStatWrites = [...statWrites.disabled, ...ownerStatWrites.disabled, ...entityStatWrites.disabled];
-      const readOnlyWrites = [
-        ...statWrites.readOnly,
-        ...ownerStatWrites.readOnly,
-        ...entityStatWrites.readOnly,
-        ...(Array.isArray(loose) ? loose : []).filter((path): path is string => typeof path === 'string'),
-        ...placeholderWrites.readOnly,
-        ...traitWrites.readOnly,
-        ...entityWrites.readOnly,
-        ...loreWrites.readOnly,
-        ...optionWrites.readOnly,
-        ...(endChoices.changed && !choicesWritable ? ['turn.choices'] : []),
-      ];
+    };
+    const returned = readSlot(0);
+    const written = readSlot(1);
+    const replyOf = (): string | null => {
+      const slot = slotAt(0);
+      if (slot.type === 'string') return slot.text;
+      const value: unknown = slot.type === 'undefined' ? undefined : slot.type === 'number' ? slot.number : slot.type === 'boolean' ? slot.flag : slot.dump;
+      return value === undefined || value === null ? null : JSON.stringify(value) ?? null;
+    };
+    const boundSlots = CODE_BOUND_FIELDS.map((field, i) => [field, readSlot(2 + i)] as const);
+    const readDump = (index: number): string => {
+      const slot = slotAt(index);
+      return slot.type === 'string' ? slot.text : '[]';
+    };
+    const writesDump = readDump(2 + CODE_BOUND_FIELDS.length);
+    const traitsDump = readDump(3 + CODE_BOUND_FIELDS.length);
+    const entitiesDump = readDump(4 + CODE_BOUND_FIELDS.length);
+    const statsDump = readDump(5 + CODE_BOUND_FIELDS.length);
+    const dictionariesDump = readDump(6 + CODE_BOUND_FIELDS.length);
+    const selfAssigned: unknown = JSON.parse(readDump(7 + CODE_BOUND_FIELDS.length));
+    const ownerStatsDump = readDump(8 + CODE_BOUND_FIELDS.length);
+    const loose: unknown = JSON.parse(readDump(9 + CODE_BOUND_FIELDS.length));
+    const entityStatsDump = readDump(10 + CODE_BOUND_FIELDS.length);
+    const assignedSentence = readSlot(11 + CODE_BOUND_FIELDS.length);
+    const worldWrites = readWorldWrites(readDump(12 + CODE_BOUND_FIELDS.length));
+    const selfHidden = readSlot(13 + CODE_BOUND_FIELDS.length);
+    const choicesDump = readSlot(14 + CODE_BOUND_FIELDS.length);
+    const optionsDump = readDump(15 + CODE_BOUND_FIELDS.length);
 
-      const settled = (value: number | null): StatCodeResult => ({
-        value,
-        error: null,
-        ...(Object.keys(bounds).length ? { bounds } : {}),
-        ...hidden,
-        ...(globalWrites.length ? { statWrites: globalWrites } : {}),
-        ...(ownerRows.length ? { ownerStatWrites: ownerRows } : {}),
-        ...(unknownStatWrites.length ? { unknownStatWrites } : {}),
-        ...(disabledStatWrites.length ? { disabledStatWrites } : {}),
-        ...(placeholderWrites.writes.length ? { placeholders: placeholderWrites.writes } : {}),
-        ...(placeholderWrites.unknown.length ? { unknownPlaceholders: placeholderWrites.unknown } : {}),
-        ...(placeholderWrites.unknownOwned.length ? { unknownOwnerPlaceholders: placeholderWrites.unknownOwned } : {}),
-        ...(traitWrites.writes.length ? { traits: traitWrites.writes } : {}),
-        ...(traitWrites.unknown.length ? { unknownTraits: traitWrites.unknown } : {}),
-        ...(traitWrites.acquired.length ? { acquiredWrites: traitWrites.acquired } : {}),
-        ...(entityWrites.writes.length ? { entities: entityWrites.writes } : {}),
-        ...(entityWrites.unknown.length ? { unknownEntities: entityWrites.unknown } : {}),
-        ...(loreWrites.writes.length ? { lore: loreWrites.writes } : {}),
-        ...(loreWrites.unknown.length ? { unknownLore: loreWrites.unknown } : {}),
-        ...(readOnlyWrites.length ? { readOnlyWrites } : {}),
-        ...(choices ? { choices } : {}),
-        ...(optionWrites.writes.length ? { optionWrites: optionWrites.writes } : {}),
-        ...(optionWrites.unknown.length ? { unknownOptions: optionWrites.unknown } : {}),
-        ...(sentence === undefined ? {} : { sentence }),
-        ...(inventoryWrites ? { worldWrites: inventoryWrites } : {}),
-        ...(paid?.payments.length ? { payments: paid.payments } : {}),
-        ...(worldWrites.maybeDiary ? { maybeDiary: worldWrites.maybeDiary } : {}),
-        ...(worldWrites.unknownMemories ? { unknownMemories: worldWrites.unknownMemories } : {}),
-        ...(worldWrites.media ? { mediaWrites: worldWrites.media } : {}),
-        ...(args ? { reply: replyOf() } : {}),
-      });
-      if (!currentStat || returnsSentence) return settled(null);
-      if (returned.type === 'number') return settled(returned.number);
-      return settled(Object.is(written.number, selfData.value) ? null : written.number);
-    }, hostFunctions, engine);
+    if (consoleOutput.trim()) {
+      console.log('Console output:', consoleOutput);
+    }
+
+    // During AI Output, a returned string is the sentence.
+    const returnsSentence = !!narration && returned.type === 'string';
+    if (narration && assignedSentence.type !== 'string') return failure('narration.sentence must be a string', 'bad-write');
+    const sentence = narration && (returnsSentence ? returned.text : assignedSentence.text);
+    if ('error' in worldWrites) return failure(worldWrites.error, 'throw');
+    const endChoices = choicesAtEnd(turn.choices, choicesDump.type === 'string' ? choicesDump.text : null);
+    let choices: string[] | undefined;
+    if (endChoices.changed && choicesWritable) {
+      if (!isTextList(endChoices.end)) return failure('turn.choices must be a list of text with no blank item', 'bad-write');
+      choices = endChoices.end;
+    }
+    if (currentStat && !returnsSentence && returned.type !== 'number' && returned.type !== 'undefined') {
+      return nonNumberFailure('Code must return a number or nothing');
+    }
+    if (currentStat && !returnsSentence && returned.type === 'undefined' && written.type !== 'number') {
+      return nonNumberFailure('self.value must be a number');
+    }
+    // A bound the code assigned is a write, changed or not; one it left alone keeps the pipeline's result.
+    const wroteSelf = (field: string) => !!currentStat && Array.isArray(selfAssigned) && selfAssigned.includes(field);
+    const bounds: CodeBounds = {};
+    for (const [field, slot] of currentStat ? boundSlots : []) {
+      if (!wroteSelf(field) && slot.type === 'number' && Object.is(slot.number, selfData[field])) continue;
+      if (!Number.isFinite(slot.number)) return nonNumberFailure(`self.${field} must be a finite number`);
+      bounds[field] = slot.number;
+    }
+    // `hidden` is a write whenever it was assigned, as a bound is.
+    if (wroteSelf('hidden') && selfHidden.type !== 'boolean') return failure('self.hidden must be true or false', 'bad-write');
+    const hidden = wroteSelf('hidden') ? { hidden: selfHidden.flag } : {};
+    const statWrites = readStatWrites(JSON.parse(statsDump), keyedStats, 'stats');
+    if ('error' in statWrites) return failure(statWrites.error, statWrites.kind);
+    const ownerStatWrites = readStatWrites(JSON.parse(ownerStatsDump), keyedOwnerStats, 'owner.stats');
+    if ('error' in ownerStatWrites) return failure(ownerStatWrites.error, ownerStatWrites.kind);
+    const entityStatWrites = readEntityStatWrites(entityStatsDump, (key) => statOwnerOf(key ? keyed.byName.get(key) : keyed.persona));
+    if ('error' in entityStatWrites) return failure(entityStatWrites.error, entityStatWrites.kind);
+    const codeRows: OwnerStatWrites[] = [
+      ...(owner && ownerStatWrites.writes.length ? [{ ownerId: owner.id ?? '', writes: ownerStatWrites.writes }] : []),
+      ...entityStatWrites.owners,
+    ];
+    // A payment lands after the code's own writes and adds its net change to the value code wrote to the same stat.
+    const paid = hookStates[MONEY_HOOK] as MoneySettled | undefined;
+    const codeValue = (ownerId: string | null, id: string) => (ownerId === null ? statWrites.writes : codeRows.filter((row) => row.ownerId === ownerId).flatMap((row) => row.writes))
+      .findLast((write) => write.id === id && write.value !== undefined)?.value;
+    const paidWrite = ({ ownerId, write, delta, min, max }: NonNullable<typeof paid>['stats'][number]): StatWrite => {
+      const written = codeValue(ownerId, write.id);
+      return written === undefined ? write : { ...write, value: clamp(written, min, max) + delta };
+    };
+    const paidRows = (paid?.stats ?? []).filter(({ ownerId }) => ownerId !== null)
+      .map((row): OwnerStatWrites => ({ ownerId: row.ownerId ?? '', writes: [paidWrite(row)] }));
+    const paidGlobal = (paid?.stats ?? []).flatMap((row) => (row.ownerId === null ? [paidWrite(row)] : []));
+    const ownerRows: OwnerStatWrites[] = [...codeRows, ...paidRows];
+    const globalWrites = [...statWrites.writes, ...paidGlobal];
+    const inventoryWrites = paid?.ops.length
+      ? { ...worldWrites.writes, inventory: [...worldWrites.writes?.inventory ?? [], ...paid.ops] } : worldWrites.writes;
+    const placeholderWrites = readPlaceholderWrites(writesDump, placeholderMap.nodes);
+    if ('error' in placeholderWrites) return failure(placeholderWrites.error, 'bad-write');
+    const traitWrites = readTraitWrites(JSON.parse(traitsDump), traits, 'traits');
+    if ('error' in traitWrites) return failure(traitWrites.error, 'bad-write');
+    const entityWrites = readEntityWrites(entitiesDump, keyed, place);
+    if ('error' in entityWrites) return failure(entityWrites.error, 'bad-write');
+    const loreWrites = readDictionaryWrites(dictionariesDump, dictionaries);
+    if ('error' in loreWrites) return failure(loreWrites.error, 'bad-write');
+    const optionWrites = readOptionWrites(optionsDump, worldOptions, optionValues, !readOnly);
+    if ('error' in optionWrites) return failure(optionWrites.error, 'bad-write');
+    const unknownStatWrites = [...statWrites.unknown, ...ownerStatWrites.unknown, ...entityStatWrites.unknown];
+    const disabledStatWrites = [...statWrites.disabled, ...ownerStatWrites.disabled, ...entityStatWrites.disabled];
+    const readOnlyWrites = [
+      ...statWrites.readOnly,
+      ...ownerStatWrites.readOnly,
+      ...entityStatWrites.readOnly,
+      ...(Array.isArray(loose) ? loose : []).filter((path): path is string => typeof path === 'string'),
+      ...placeholderWrites.readOnly,
+      ...traitWrites.readOnly,
+      ...entityWrites.readOnly,
+      ...loreWrites.readOnly,
+      ...optionWrites.readOnly,
+      ...(endChoices.changed && !choicesWritable ? ['turn.choices'] : []),
+    ];
+
+    const settled = (value: number | null): StatCodeResult => ({
+      value,
+      error: null,
+      ...(Object.keys(bounds).length ? { bounds } : {}),
+      ...hidden,
+      ...(globalWrites.length ? { statWrites: globalWrites } : {}),
+      ...(ownerRows.length ? { ownerStatWrites: ownerRows } : {}),
+      ...(unknownStatWrites.length ? { unknownStatWrites } : {}),
+      ...(disabledStatWrites.length ? { disabledStatWrites } : {}),
+      ...(placeholderWrites.writes.length ? { placeholders: placeholderWrites.writes } : {}),
+      ...(placeholderWrites.unknown.length ? { unknownPlaceholders: placeholderWrites.unknown } : {}),
+      ...(placeholderWrites.unknownOwned.length ? { unknownOwnerPlaceholders: placeholderWrites.unknownOwned } : {}),
+      ...(traitWrites.writes.length ? { traits: traitWrites.writes } : {}),
+      ...(traitWrites.unknown.length ? { unknownTraits: traitWrites.unknown } : {}),
+      ...(traitWrites.acquired.length ? { acquiredWrites: traitWrites.acquired } : {}),
+      ...(entityWrites.writes.length ? { entities: entityWrites.writes } : {}),
+      ...(entityWrites.unknown.length ? { unknownEntities: entityWrites.unknown } : {}),
+      ...(loreWrites.writes.length ? { lore: loreWrites.writes } : {}),
+      ...(loreWrites.unknown.length ? { unknownLore: loreWrites.unknown } : {}),
+      ...(readOnlyWrites.length ? { readOnlyWrites } : {}),
+      ...(choices ? { choices } : {}),
+      ...(optionWrites.writes.length ? { optionWrites: optionWrites.writes } : {}),
+      ...(optionWrites.unknown.length ? { unknownOptions: optionWrites.unknown } : {}),
+      ...(sentence === undefined ? {} : { sentence }),
+      ...(inventoryWrites ? { worldWrites: inventoryWrites } : {}),
+      ...(paid?.payments.length ? { payments: paid.payments } : {}),
+      ...(worldWrites.maybeDiary ? { maybeDiary: worldWrites.maybeDiary } : {}),
+      ...(worldWrites.unknownMemories ? { unknownMemories: worldWrites.unknownMemories } : {}),
+      ...(worldWrites.media ? { mediaWrites: worldWrites.media } : {}),
+      ...(args ? { reply: replyOf() } : {}),
+    });
+    if (!currentStat || returnsSentence) return settled(null);
+    if (returned.type === 'number') return settled(returned.number);
+    return settled(Object.is(written.number, selfData.value) ? null : written.number);
   } catch (error) {
+    // A failed sandbox is no Script's error: it stops the whole landing.
+    if (isSandboxFailed(error)) throw error;
     console.error('Error in executeStatCode:', error);
 
     // Provide more detailed error information

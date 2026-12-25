@@ -4,9 +4,10 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { callingTool, offerToolsToNarration } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import type { Entity, PlayerStat, Script, Stat, Trait, World, WorldOption } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-roll reads the Stat Enabled gates the turn landed under (Q31, Q36). */
 
@@ -21,9 +22,9 @@ const number = (id: string, name: string, value: number, over: Partial<PlayerSta
   ({ id, name, type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [], ...over });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {

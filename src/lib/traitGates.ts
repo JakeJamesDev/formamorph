@@ -66,6 +66,8 @@ export interface GateEntity {
   id: string;
   name: string;
   persona?: boolean;
+  /** Whether a persona stays out of the cast while it isn't played. */
+  personaOnly?: boolean;
   /** The Custom Persona mark: the entity's set is the player's under None and a library persona. */
   customPersona?: boolean;
 }
@@ -131,6 +133,8 @@ export interface GateInput {
    *  offers none and no listed key reads as missing. */
   openings?: readonly OpeningPickGroup[];
   entities: readonly GateEntity[];
+  /** Entity id → name, for entities this input does not hold. A lock line can name them; no Condition reads them. */
+  knownNames?: ReadonlyMap<string, string>;
   persona: PersonaRef;
   /** Every world trait and group a requirement can name, whether or not a present owner holds it. Absent,
    *  only the owners' items resolve. */
@@ -380,7 +384,7 @@ function index(input: GateInput) {
   const unlinkedStat = (id: string): boolean => !!input.blueprintStats?.[id] && !(stats && scopedEntries(stats).some(([, set]) => id in set));
   const options = new Map(valuedOptions(input.worldOptions).map((option) => [option.id, option]));
   return {
-    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, played, reader: input.reader, globalTree: globalScopeTree(input.global),
+    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, knownNames: input.knownNames, played, reader: input.reader, globalTree: globalScopeTree(input.global),
     daypart: input.daypart ?? OPENING_DAYPART, weather: input.weather ?? 'clear', options, optionValues: input.optionValues,
     opening: input.opening ?? null, openingLabels: input.openings && openingLabelMap(input.openings),
   };
@@ -608,8 +612,8 @@ export interface ClausePart {
 }
 
 /** The record a Condition with no owner sits on. An entity's id lets a Condition on global scope drop its subject (Q25).
- *  An item's image rule reads the owner of its Item Instance. */
-export type ClauseHost = { kind: 'entity'; id?: string; name?: string } | { kind: 'world' } | { kind: 'blueprint' } | { kind: 'persona' } | { kind: 'item' };
+ *  An item's image rule reads the owner of its Item Instance, and a Skill's Condition reads the user. */
+export type ClauseHost = { kind: 'entity'; id?: string; name?: string } | { kind: 'world' } | { kind: 'blueprint' } | { kind: 'persona' } | { kind: 'item' } | { kind: 'skill' };
 
 export interface ClauseView {
   /** Default: an entity with no name. */
@@ -621,12 +625,13 @@ export interface ClauseView {
 }
 
 /** Who a clause is about: a subject kind with words of its own shape, or a named owner's part. */
-type ClauseSubject = { kind: 'you' | 'player' | 'thisEntity' | 'itemOwner' | 'none' } | { kind: 'named'; part: ClausePart };
+type ClauseSubject = { kind: 'you' | 'player' | 'thisEntity' | 'itemOwner' | 'skillUser' | 'none' } | { kind: 'named'; part: ClausePart };
 
 const YOU: ClauseSubject = { kind: 'you' };
 const PLAYER: ClauseSubject = { kind: 'player' };
 const THIS_ENTITY: ClauseSubject = { kind: 'thisEntity' };
 const ITEM_OWNER: ClauseSubject = { kind: 'itemOwner' };
+const SKILL_USER: ClauseSubject = { kind: 'skillUser' };
 const NO_SUBJECT: ClauseSubject = { kind: 'none' };
 
 const part = (role: ClauseRole, text: string, broken = false): ClausePart => (broken ? { role, text, broken: true } : { role, text });
@@ -678,7 +683,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
   /** The scope a Condition on `host` reads from; null for an entity with no id. */
   const fromOf = (host: ClauseHost): GateScopeTree | null => {
     if (host.kind === 'world' || host.kind === 'blueprint' || host.kind === 'persona') return idx.globalTree;
-    if (host.kind === 'item' || host.id === undefined) return null;
+    if (host.kind === 'item' || host.kind === 'skill' || host.id === undefined) return null;
     return idx.owners.get(host.id)?.owner ?? { id: host.id, name: host.name ?? '', traits: [], groups: [] };
   };
 
@@ -689,7 +694,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     // The player's view says "you" for any owner that is the played entity (Q18).
     if (owner && isPlayed(owner.id)) return YOU;
     if (owner) {
-      const name = entityName(owner.id, idx);
+      const name = entityName(owner.id, idx) ?? idx.knownNames?.get(owner.id);
       return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(req)) };
     }
     // A target the world does not hold reads the persona on a persona host.
@@ -702,6 +707,7 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     }
     if (host.kind === 'entity' && host.id !== undefined && isPlayed(host.id)) return YOU;
     if (host.kind === 'item') return ITEM_OWNER;
+    if (host.kind === 'skill') return SKILL_USER;
     const name = host.kind === 'entity' ? host.name : undefined;
     return name ? { kind: 'named', part: part('subject', name) } : THIS_ENTITY;
   };
@@ -725,8 +731,8 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
       }
       case 'option': return optionClause(req);
       case 'playingAs': {
-        const entity = idx.entities.get(req.id);
-        const target = part('target', entity?.name ?? req.name ?? words.missing.persona, !entity);
+        const name = idx.entities.get(req.id)?.name ?? idx.knownNames?.get(req.id);
+        const target = part('target', name ?? req.name ?? words.missing.persona, name === undefined);
         return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, req.not, lead), { target });
       }
       default: return ownedClause(req, host, lead, locale);
@@ -871,10 +877,21 @@ function rowStatesOf(
 export function ruleStates(
   input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string, text?: ClauseText,
 ): RowState[] {
-  const idx = index(input);
+  const held = heldInputs.get(input);
+  const idx = held ? (held.idx ??= index(input)) : index(input);
+  const activeIn = held ? (held.activeIn ??= activeSets(input)) : activeSets(input);
   const owner = idx.owners.get(ownerId)?.owner
     ?? { id: ownerId, name: (ownerId !== null && idx.entities.get(ownerId)?.name) || '', traits: [], groups: [] };
-  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx, undefined, locale, text);
+  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeIn, idx, undefined, locale, text);
+}
+
+/** Inputs their caller never edits, with the lookups every `ruleStates` call on one shares. */
+const heldInputs = new WeakMap<GateInput, { idx?: Index; activeIn?: ActiveIn }>();
+
+/** Marks `input` as never edited again, so `ruleStates` builds its lookups once instead of on every call. */
+export function holdGateInput<T extends GateInput>(input: T): T {
+  if (!heldInputs.has(input)) heldInputs.set(input, {});
+  return input;
 }
 
 /** Each scope's trait id lists. */

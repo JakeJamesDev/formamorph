@@ -28,7 +28,7 @@ import { useRemoveEntity } from './useRemoveEntity';
  */
 export function useWorldEntitiesAdapter({
   selectedId, onSelect, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange,
-  onOpenWorldPlaceholder, onOpenEffects, focusField, library, pendingLinks, collapse,
+  onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField, library, pendingLinks, collapse,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -45,6 +45,8 @@ export function useWorldEntitiesAdapter({
   onOpenWorldPlaceholder: (id: string) => void;
   /** Opens the World Editor's Effects tab. */
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab. */
+  onOpenSkills?: () => void;
   focusField: FocusFieldHint | null;
   /** The + menu's library and file routes; the host owns the picker and the import. */
   library: LibraryAddRoutes;
@@ -132,6 +134,7 @@ export function useWorldEntitiesAdapter({
         onPlaceholderIdChange={onPlaceholderIdChange}
         onOpenWorldPlaceholder={onOpenWorldPlaceholder}
         onOpenEffects={onOpenEffects}
+        onOpenSkills={onOpenSkills}
         focusField={focusFieldForItem(focusField, entity.id)}
       />
     );

@@ -4,6 +4,31 @@ import { toast } from 'react-toastify';
 
 vi.mock('./theme-provider', () => ({ useTheme: () => ({ resolvedTheme: 'dark' }) }));
 import { ThemedToastContainer } from './ThemedToastContainer';
+import { noteDataLoss, resetDataLoss } from '@/lib/storageDataLoss';
+
+const totalLoss = () => Object.assign(new Event('upgradeneeded'), { dataLoss: 'total' });
+const DATA_LOSS_TEXT = /saved data was damaged/;
+
+describe('data loss notice', () => {
+  afterEach(() => {
+    resetDataLoss();
+    vi.restoreAllMocks();
+  });
+
+  it('shows a loss recorded before the container mounted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    noteDataLoss('worldsDB', totalLoss());
+    render(<ThemedToastContainer />);
+    expect(await screen.findByText(DATA_LOSS_TEXT)).toBeTruthy();
+  });
+
+  it('shows a loss recorded while the container is mounted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<ThemedToastContainer />);
+    act(() => { noteDataLoss('worldsDB', totalLoss()); });
+    expect(await screen.findByText(DATA_LOSS_TEXT)).toBeTruthy();
+  });
+});
 
 /** The container only mounts once something is on screen, so every case raises a toast first. */
 const renderWithToast = async (props: Parameters<typeof ThemedToastContainer>[0] = {}) => {

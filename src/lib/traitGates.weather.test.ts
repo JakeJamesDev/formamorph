@@ -147,7 +147,7 @@ describe('a negated weather Condition', () => {
     const PIXELS = 'data:image/webp;base64,AAAA';
     const requires = [{ all: [not('rain')] }];
     const wren: Entity = { id: 'wren', name: 'Wren', traits: [T('t', { name: 'T', requires })], images: [{ data: PIXELS, requires }] };
-    const back = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(wren, [], {}, undefined, { traits: [], traitGroups: [], entities: [] }))), PIXELS);
+    const back = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(wren, [], {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [] }))), PIXELS);
     expect(conditionsOf(back.traits?.[0].requires)).toEqual([not('rain')]);
     expect(conditionsOf(back.images?.[0].requires)).toEqual([not('rain')]);
   });
@@ -240,7 +240,7 @@ describe('a weather Condition on a character card', () => {
     images: [{ data: PIXELS, requires }],
   });
   const throughCard = (entity: Entity): Entity =>
-    parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, { traits: [], traitGroups: [], entities: [] }))), PIXELS);
+    parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [] }))), PIXELS);
 
   it('round-trips on a trait gate and an image rule, in list order', () => {
     const back = throughCard(wren());

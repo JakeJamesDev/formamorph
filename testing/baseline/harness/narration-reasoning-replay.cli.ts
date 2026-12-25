@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { createSelectionWorld, SELECTION_CASES, APPEARANCE_DESCRIPTION } from './narration-selection-fixture';
 import { CONTINUATION_EXAMPLE, EXPANDED_CONTINUATION_EXAMPLE } from './narration-continuation-example';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 if (new Set(args).size !== args.length || args.some(arg => !['--run', '--example', '--expanded-example'].includes(arg)) || (args.includes('--example') && args.includes('--expanded-example'))) throw new Error('Use [--example | --expanded-example] [--run].');
@@ -38,12 +39,9 @@ const save = () => writeFileSync(path, JSON.stringify({ sourceRevision, model: c
   prepared: jobs.flatMap(j => [j.prepared, j.prepared]), continuationExample: example ? demonstration : null,
   reusedFirstResponses: true, liveRequests, durationMs: performance.now() - started, trials }, null, 2) + '\n');
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find(m => m.loaded_instances.some(i => i.id === cached.model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, cached.model);
   if (!modelMetadata || !isDeepStrictEqual(modelMetadata, cached.modelMetadata)) throw new Error('Loaded model metadata differs.');
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   save();
   for (const { baseline, input, prepared } of jobs) {
     let calls = 0;

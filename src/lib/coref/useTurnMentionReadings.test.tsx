@@ -5,6 +5,7 @@ import type { ChatMessage, Entity } from '@/types';
 import type { CharacterMentions, PassageReading } from './characterMentions';
 import { readingVersion } from './mentionReading';
 import { narrationHash, type MentionReadingMap } from './mentionReadings';
+import { turnWork } from '@/lib/turnActivity';
 import { useTurnMentionReadings } from './useTurnMentionReadings';
 
 const turn = (turnId: string, narration: string): ChatMessage => ({ role: 'assistant', content: JSON.stringify({ turnId, narration, choices: [] }) });
@@ -96,5 +97,49 @@ describe('reading finished passages on their turn', () => {
     const c = controller();
     mount(c.controller, { history: [turn('t1', 'Mira left.')], busy: false, ready: false });
     expect(c.readPassage).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a switch to another AI waits for', () => {
+  it('is the newest turn\'s reading, from the turn\'s end until it is stored', async () => {
+    const c = controller();
+    const hook = mount(c.controller, { history: [turn('t1', 'Mira left.')], busy: true, ready: true });
+    expect(turnWork.get()).toBe(false); // the turn itself holds the switch
+    hook.rerender({ history: [turn('t1', 'Mira left.')], busy: false, ready: true });
+    expect(turnWork.get()).toBe(true);
+    const heard = vi.fn();
+    const stop = turnWork.subscribe(heard);
+    await act(async () => c.pending[0].resolve(reading('Mira left.')));
+    expect(turnWork.get()).toBe(false);
+    expect(heard).toHaveBeenCalled();
+    stop();
+    hook.unmount();
+  });
+
+  it('is nothing after a failed reading', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const c = controller();
+    const hook = mount(c.controller, { history: [turn('t1', 'Mira left.')], busy: false, ready: true });
+    expect(turnWork.get()).toBe(true);
+    await act(async () => c.pending[0].reject(new Error('lost')));
+    expect(turnWork.get()).toBe(false);
+    warn.mockRestore();
+    hook.unmount();
+  });
+
+  it('is nothing for an older turn that is read again, or without a model', async () => {
+    const c = controller();
+    const hook = mount(c.controller, { history: [turn('t1', 'Mira left.')], busy: false, ready: true });
+    await act(async () => c.pending[0].resolve(reading('Mira left.')));
+    hook.rerender({ history: [turn('t1', 'Mira left.'), turn('t2', 'Mira came back.')], busy: false, ready: true });
+    await act(async () => c.pending[1].resolve(reading('Mira came back.')));
+    hook.rerender({ history: [turn('t1', 'Mira ran.'), turn('t2', 'Mira came back.')], busy: false, ready: true });
+    expect(c.readPassage).toHaveBeenLastCalledWith('Mira ran.', [MIRA], { player: ASH });
+    expect(turnWork.get()).toBe(false);
+    hook.unmount();
+
+    const idle = mount(controller().controller, { history: [turn('t1', 'Mira left.')], busy: false, ready: false });
+    expect(turnWork.get()).toBe(false);
+    idle.unmount();
   });
 });

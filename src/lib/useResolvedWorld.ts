@@ -1,18 +1,18 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
-import { resolveOwnerText, resolveEntityText as resolveEntityCore, resolvePlaceholders } from '@/lib/placeholders';
+import { addedCharacters, inPlayLibrary, type PinBlueprints, type PinSet } from '@/lib/ownedTraitsInPlay';
 import {
-  activeOwnedTraitIds, addedCharacters, inPlayLibrary, ownerPins, pinBlueprintsOf, type PinBlueprints, type PinSet,
-} from '@/lib/ownedTraitsInPlay';
-import { traitScopedPins } from '@/lib/placeholderPins';
-import { resolvePersona, withPersonaEntry, worldEntitiesOf, type ResolvedPersona } from '@/lib/persona';
+  heldPinSet, heldUnder, personaNameOf, pinBlueprintsFrom, pinResolversOf, playNamesOf, type PinWorld,
+} from '@/lib/playPins';
+import { resolvePersona, type ResolvedPersona } from '@/lib/persona';
+import { presentEntitiesUnderOf, traitEntitiesOf, type PlayNames } from '@/lib/playReads';
 import { customPersonaEntity } from '@/lib/blueprints';
 import type { InPlayGateView, InPlayWorld } from '@/lib/inPlayWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
-import { libraryPlaceholderSet, type LibraryCarrier } from '@/lib/libraryPlaceholders';
-import { inAuthoredOrder, refreshChosenTraits, traitOrderIndex } from '@/lib/traitEffects';
+import { resolveOpeningText, type OpeningOverrides } from '@/lib/libraryPlaceholders';
+import { traitOrderIndex } from '@/lib/traitEffects';
 import {
   resolveConnectionHints, resolveEntityNames, resolveLocationNames, resolveOwnedTraitNames, resolveStatNames, resolveCastNames, resolveTraitNames, resolveTraitGroupNames,
   resolveDictionaryEntryNames, type ResolveEntityText,
@@ -21,6 +21,8 @@ import type {
   CodePins, Connection, DictionaryEntry, Entity, GameLocation, OwnedTraitStates, PersonaRef, PlaceholderRolls, PlayerStat, Stat,
   Trait, TraitGroup, WorldOptionValues,
 } from '@/types';
+import { useRuntimeDictionary, useViewed } from '@/contexts/usePlayView';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /**
  * The authored world with every name resolved — the one place gameplay should read it from.
@@ -70,6 +72,8 @@ export interface ResolvedWorld {
   traitOrder: ReturnType<typeof traitOrderIndex>;
   /** Every world entity, the played one included, with owned trait names resolved: the one Traits tree's. */
   traitEntities: Entity[];
+  /** The names the pure play reads resolve, under the pins this render holds. */
+  playNames: PlayNames;
   /** The library entities in the playthrough, resolved the same way; their nodes sit last in the tree. */
   traitLibrary: Entity[];
   /** Every present world entity under `ref`, the played one included, resolved: what a persona change reads
@@ -113,18 +117,6 @@ export interface ResolvedWorld {
   resolveTraitText: (trait: Trait, text: string, owner?: Entity | null) => string;
 }
 
-/** What a new game's first draw knows before React renders it into state. */
-export interface OpeningOverrides {
-  extraPins?: Record<string, string>;
-  /** The persona chosen at entry. Absent, the persona in state is named. */
-  persona?: ResolvedPersona | null;
-  /** The rolls drawn for that persona and the added items, which state does not hold yet. */
-  rolls?: PlaceholderRolls;
-  /** The characters and library books added at entry, whose placeholders state does not hold yet. */
-  libraryAdditions?: readonly LibraryCarrier[];
-  /** The entity whose opening this is, which the Entity Name chip names. Absent or null for the world's. */
-  owner?: Entity | null;
-}
 
 /** The pin-carrying state `pinsFor` reads, where the caller has a copy newer than the one in state. */
 export interface PinSources {
@@ -169,59 +161,19 @@ export function useResolvedAuthoredWorld(
   const { rolls, placeholders } = usePlaceholderSession();
   const pins = pinSet.world;
 
-  const player = useMemo(() => ({ name: personaName }), [personaName]);
-  const resolvePH = useCallback(
-    (text: string) => resolvePlaceholders(text, { placeholders, rolls, pins, player }),
-    [placeholders, rolls, pins, player],
-  );
-  const resolveFor = useCallback(
-    (withPins: Record<string, string>, text: string) =>
-      resolvePlaceholders(text, { placeholders, rolls, pins: withPins, player }),
-    [placeholders, rolls, player],
-  );
+  const {
+    resolvePH, resolveFor, resolveEntityFor, resolveEntityText, resolveTraitFor, resolveTraitText, resolveNameOf,
+  } = useMemo(() => pinResolversOf(pinSet, personaName, { placeholders, rolls }), [pinSet, personaName, placeholders, rolls]);
   // Resolve with pins that aren't in state yet. State updates are async, so code that applies traits and
-  // then writes a string in the same pass (the init effect's log lines) would otherwise resolve against the
+  // then writes a string in the same pass would otherwise resolve against the
   // pins as they were *before* it ran, and freeze that.
   const resolveWith = useCallback(
     (extraPins: Record<string, string>, text: string) => resolveFor({ ...pins, ...extraPins }, text),
     [resolveFor, pins],
   );
-  const resolveOpening = useCallback((text: string, over: OpeningOverrides = {}) => {
-    const withPins = { ...pins, ...over.extraPins };
-    const set = libraryPlaceholderSet(placeholders, [
-      over.persona?.source === 'library' ? over.persona.entity : null, ...over.libraryAdditions ?? [],
-    ]);
-    const withRolls = over.rolls ?? rolls;
-    const name = over.persona === undefined
-      ? personaName
-      : over.persona && resolvePlaceholders(over.persona.entity.name, { placeholders: set, rolls: withRolls, pins: withPins });
-    const opts = { placeholders: set, rolls: withRolls, pins: withPins, player: { name, kind: 'opening' as const } };
-    return resolveEntityCore(over.owner ?? null, text, opts);
-  }, [placeholders, rolls, pins, personaName]);
-  const resolveEntityFor = useCallback(
-    (withPins: PinSet, entity: Entity, text: string) =>
-      resolveEntityCore(entity, text, { placeholders, rolls, pins: withPins.of(entity.id), player, copies: withPins.copies(entity.id) }),
-    [placeholders, rolls, player],
-  );
-  const resolveEntityText = useCallback(
-    (entity: Entity, text: string) => resolveEntityFor(pinSet, entity, text),
-    [resolveEntityFor, pinSet],
-  );
-  const resolveTraitFor = useCallback(
-    (withPins: PinSet, trait: Trait, text: string, owner: Entity | null = null) => {
-      const scoped = traitScopedPins(withPins.bind(trait, owner?.id), withPins.of(owner?.id), placeholders);
-      return resolveOwnerText(owner, text, { placeholders, rolls, pins: scoped, player, copies: withPins.copies(owner?.id) });
-    },
-    [placeholders, rolls, player],
-  );
-  const resolveTraitText = useCallback(
-    (trait: Trait, text: string, owner: Entity | null = null) => resolveTraitFor(pinSet, trait, text, owner),
-    [resolveTraitFor, pinSet],
-  );
-  // A name is the entity's own text, so it reads that entity's pins.
-  const resolveNameOf = useCallback(
-    (text: string, entity: Entity) => resolveFor(pinSet.of(entity.id), text),
-    [resolveFor, pinSet],
+  const resolveOpening = useCallback(
+    (text: string, over: OpeningOverrides = {}) => resolveOpeningText(text, { placeholders, rolls }, pins, personaName, over),
+    [placeholders, rolls, pins, personaName],
   );
 
   // Each mapper hands back the original array when nothing held a chip, so a world without placeholders
@@ -258,27 +210,36 @@ const NO_PIN_SET: PinSet = { world: NO_PINS, of: () => NO_PINS, bind: (trait) =>
 export function usePersonaName(rolls: PlaceholderRolls, pins: Record<string, string>): string | null {
   const { entities } = useGameData();
   const { placeholders } = usePlaceholderSession();
-  const { personaRef, libraryPersona } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
+  const personaRef = usePlaythroughSlice('personaRef');
   // Read from the authored entities, because the resolved ones render the chip this name feeds.
-  return useMemo(() => {
-    const found = resolvePersona(personaRef, entities, libraryPersona ? [libraryPersona] : []).persona;
-    return found ? resolvePlaceholders(found.entity.name, { placeholders, rolls, pins }) : null;
-  }, [personaRef, entities, libraryPersona, placeholders, rolls, pins]);
+  return useMemo(
+    () => personaNameOf(personaRef, entities, libraryPersona, { placeholders, rolls }, pins),
+    [personaRef, entities, libraryPersona, placeholders, rolls, pins],
+  );
 }
 
 export function useResolvedWorld(): ResolvedWorld {
   const {
     traits: rawTraits, traitGroups: rawTraitGroups, locations: rawLocations, playEntities: rawEntities,
-    worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, options: worldOptions,
+    worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, items: worldItems, options: worldOptions,
   } = useGameData();
   const { rolls, placeholders } = usePlaceholderSession();
-  const {
-    globalStats: rawGlobalStats, viewStats: rawViewStats, runtimeDictionary: rawDictionary,
-    currentLocation: storedLocation, globalTraits, disabledTraitIds, ownedTraits, codePins,
-    personaRef, libraryPersona, personaPending, discoveredEntities, entityStats, worldOptionValues,
-  } = useGameplay();
+  const { libraryPersona, personaPending } = useLibraryPersona();
+  const rawViewStats = useViewed('globalStats');
+  const rawDictionary = useRuntimeDictionary();
+  const rawGlobalStats = usePlaythroughSlice('globalStats');
+  const storedLocation = usePlaythroughSlice('currentLocation');
+  const globalTraits = usePlaythroughSlice('globalTraits');
+  const disabledTraitIds = usePlaythroughSlice('disabledTraitIds');
+  const ownedTraits = usePlaythroughSlice('ownedTraits');
+  const codePins = usePlaythroughSlice('codePins');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
+  const entityStats = usePlaythroughSlice('entityStats');
+  const worldOptionValues = usePlaythroughSlice('worldOptionValues');
   const pinBlueprints = useMemo(
-    () => pinBlueprintsOf({ stats: authoredStats, statGroups, placeholders: worldPlaceholders, placeholderGroups }),
+    () => pinBlueprintsFrom({ stats: authoredStats, statGroups, worldPlaceholders, placeholderGroups }),
     [authoredStats, statGroups, worldPlaceholders, placeholderGroups],
   );
 
@@ -290,32 +251,22 @@ export function useResolvedWorld(): ResolvedWorld {
   // Pins, scripts and the trait tree read only the entities that are on.
   const libraryOn = useMemo(
     () => inPlay.entitiesOn(inPlayLibrary(
-      { traits: rawTraits, traitGroups: rawTraitGroups, entities: rawEntities }, libraryPersona, addedCharacters(discoveredEntities),
+      { traits: rawTraits, traitGroups: rawTraitGroups, entities: rawEntities, items: worldItems, options: worldOptions }, libraryPersona,
+      addedCharacters(discoveredEntities),
     )),
-    [inPlay, rawTraits, rawTraitGroups, rawEntities, libraryPersona, discoveredEntities],
+    [inPlay, rawTraits, rawTraitGroups, rawEntities, worldItems, worldOptions, libraryPersona, discoveredEntities],
   );
-  const pinsFor = useCallback((withCodePins: CodePins, over: PinSources = {}) => ownerPins({
-    world: { traits: rawTraits, traitGroups: rawTraitGroups, entities: inPlay.runningEntities },
-    persona: personaRef,
-    library: libraryOn,
-    globalTraits: inAuthoredOrder(refreshChosenTraits(over.traits ?? globalTraits, rawTraits), traitOrder),
-    disabledTraitIds: over.disabledTraitIds ?? disabledTraitIds,
-    owned: activeOwnedTraitIds(over.ownedTraits ?? ownedTraits),
-    sharedPlaceholders: worldPlaceholders,
-    entityStats: over.entityStats ?? entityStats,
-    blueprints: pinBlueprints,
-    optionStats: { options: worldOptions, optionValues: over.optionValues ?? worldOptionValues },
-    statGatesOff: inPlay.offStats,
-  }, {
-    location: rawLocations.find((l) => l.id === (over.locationId ?? storedLocationId)),
-    stats: over.stats ?? rawGlobalStats,
-    placeholders,
-    rolls,
-    codePins: withCodePins,
-  }), [
-    globalTraits, disabledTraitIds, ownedTraits, rawTraits, rawTraitGroups, inPlay, worldPlaceholders, libraryOn,
-    personaRef, traitOrder, rawLocations, storedLocationId, rawGlobalStats, placeholders, rolls, entityStats, pinBlueprints,
-    worldOptions, worldOptionValues,
+  const pinWorld = useMemo<PinWorld>(() => ({
+    traits: rawTraits, traitGroups: rawTraitGroups, locations: rawLocations, stats: authoredStats, statGroups, worldPlaceholders,
+    placeholderGroups, options: worldOptions,
+  }), [rawTraits, rawTraitGroups, rawLocations, authoredStats, statGroups, worldPlaceholders, placeholderGroups, worldOptions]);
+  const session = useMemo(() => ({ placeholders, rolls }), [placeholders, rolls]);
+  const pinsFor = useCallback((withCodePins: CodePins, over: PinSources = {}) => heldPinSet(pinWorld, inPlay, libraryOn, heldUnder({
+    persona: personaRef, globalTraits, disabledTraitIds, ownedTraits, entityStats, optionValues: worldOptionValues,
+    locationId: storedLocationId, stats: rawGlobalStats,
+  }, over, withCodePins, pinWorld), session, pinBlueprints), [
+    pinWorld, inPlay, libraryOn, personaRef, globalTraits, disabledTraitIds, ownedTraits, entityStats,
+    worldOptionValues, storedLocationId, rawGlobalStats, session, pinBlueprints,
   ]);
   const pinSet = useMemo(() => pinsFor(codePins), [pinsFor, codePins]);
   const pins = pinSet.world;
@@ -351,7 +302,7 @@ export function useResolvedWorld(): ResolvedWorld {
   // its Entity Name.
   const libraryName = libraryEntities[0]?.name;
   const traitEntities = useMemo(
-    () => resolveOwnedNames([...withPersonaEntry(worldEntities, personaRef, libraryName)]),
+    () => traitEntitiesOf(worldEntities, personaRef, libraryName, resolveOwnedNames),
     [resolveOwnedNames, worldEntities, personaRef, libraryName],
   );
   const traitLibrary = useMemo(
@@ -360,10 +311,12 @@ export function useResolvedWorld(): ResolvedWorld {
   );
   // Stranded entities stay in the code cast: their stats and scripts run (Q27).
   const codeEntities = useMemo(() => ({ world: inPlay.runningEntities, library: libraryOn }), [inPlay, libraryOn]);
-  const presentEntitiesUnder = useCallback((ref: PersonaRef | undefined) => {
-    const resolved = resolvePersona(ref, worldEntities, libraryEntities);
-    return worldEntitiesOf(resolved.cast, resolved.persona);
-  }, [worldEntities, libraryEntities]);
+  const presentEntitiesUnder = useCallback(
+    (ref: PersonaRef | undefined) => presentEntitiesUnderOf(ref, worldEntities, libraryEntities), [worldEntities, libraryEntities],
+  );
+  const playNames = useMemo<PlayNames>(() => playNamesOf(pinSet, {
+    resolvePH, resolveFor, resolveEntityFor, resolveEntityText, resolveTraitFor, resolveTraitText, resolveNameOf,
+  }), [pinSet, resolvePH, resolveFor, resolveEntityFor, resolveEntityText, resolveTraitFor, resolveTraitText, resolveNameOf]);
 
   // Every write to gameplay's `currentLocation` is a member of `locations`, so its id is the durable part —
   // the object it stored is a snapshot of how the name read on arrival. Falls back to the stored copy for a
@@ -383,7 +336,7 @@ export function useResolvedWorld(): ResolvedWorld {
   return {
     entities, persona, playerNames, worldPersonas, customPersona, personaUnresolved: unresolved && !personaPending,
     locations, connections, stats, traits, traitGroups, dictionary, currentLocation,
-    globalStats, viewStats, traitOrder, traitEntities, traitLibrary, presentEntitiesUnder, codeEntities, pins, pinSet, pinsFor, pinBlueprints,
+    globalStats, viewStats, traitOrder, traitEntities, traitLibrary, presentEntitiesUnder, codeEntities, pins, pinSet, pinsFor, pinBlueprints, playNames,
     inPlay, resolvePH, resolveFor, resolveWith, resolveOpening, resolveTraitText, resolveTraitFor,
     resolveEntityText, resolveEntityFor, entitiesFor,
   };

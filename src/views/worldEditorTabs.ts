@@ -48,6 +48,7 @@ export const WORLD_EDITOR_TABS = [
   { value: 'traits', label: fixedEnglish('Traits'), group: 'content', icon: ELEMENT_ICONS.trait },
   { value: 'stats', label: fixedEnglish('Stats'), group: 'content', icon: ELEMENT_ICONS.stat },
   { value: 'effects', label: fixedEnglish('Effects'), group: 'combat', icon: ELEMENT_ICONS.effect },
+  { value: 'skills', label: fixedEnglish('Skills'), group: 'combat', icon: ELEMENT_ICONS.skill },
   { value: 'dictionary', label: fixedEnglish('Dictionary'), group: 'vocabulary', icon: ELEMENT_ICONS.dictionary },
   { value: 'placeholders', label: fixedEnglish('Placeholders'), group: 'vocabulary', icon: ELEMENT_ICONS.placeholder, advancedOnly: true },
   { value: 'scripts', label: fixedEnglish('Scripts'), group: 'logic', icon: Code, advancedOnly: true },
@@ -70,6 +71,7 @@ export function worldEditorTabLabel(tab: WorldEditorTabId): string {
     case 'traits': return i18n.t(($) => $.game.editorTabs.worldEditor.traits);
     case 'stats': return i18n.t(($) => $.game.editorTabs.worldEditor.stats);
     case 'effects': return i18n.t(($) => $.game.editorTabs.worldEditor.effects);
+    case 'skills': return i18n.t(($) => $.game.editorTabs.worldEditor.skills);
     case 'dictionary': return i18n.t(($) => $.game.editorTabs.worldEditor.dictionary);
     case 'placeholders': return i18n.t(($) => $.game.editorTabs.worldEditor.placeholders);
     case 'scripts': return i18n.t(($) => $.game.editorTabs.worldEditor.scripts);

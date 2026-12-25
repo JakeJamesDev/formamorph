@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import type {
-  AIRequestType, Intent, Tool, ToolEnabledMap, ToolHandler, ToolLookupSource, ToolParam, ToolParamType, ToolScriptHandler, ToolScriptTiming,
+  AIRequestType, Intent, Tool, ToolEnabledMap, ToolHandler, ToolLookupSource, ToolParam, ToolParamType, ToolScriptHandler, ToolScriptTiming, ToolTargetType,
 } from '@/types';
 import { INTENTS } from '@/lib/formaquestion/intents';
 import { PROMPT_REQUEST_KINDS } from '@/lib/reasoningEffort';
@@ -58,12 +58,14 @@ const userLookupSources: readonly ToolLookupSource[] = ['entities', 'locations',
 
 /** Whether a user Tool can store `handler`, so a copy of a Tool with it can save. */
 export const userCanStore = (handler: ToolHandler) => handler.kind !== 'lookup' || userLookupSources.includes(handler.source);
-const REQUEST_KINDS: readonly string[] = PROMPT_REQUEST_KINDS;
+/** Whether a request can be offered Tools: every request but the picks and the Skill pass. */
+export const isToolTarget = (kind: AIRequestType): kind is ToolTargetType => kind !== 'statPick' && kind !== 'itemPick' && kind !== 'skillUses';
+const REQUEST_KINDS: readonly string[] = PROMPT_REQUEST_KINDS.filter(isToolTarget);
 
 /** Known prompt kinds only; a kind from a newer version drops. Null when `raw` isn't a list. */
-export function parseOfferedTo(raw: unknown): AIRequestType[] | null {
+export function parseOfferedTo(raw: unknown): ToolTargetType[] | null {
   if (!Array.isArray(raw)) return null;
-  return raw.filter((k): k is AIRequestType => typeof k === 'string' && REQUEST_KINDS.includes(k));
+  return raw.filter((k): k is ToolTargetType => typeof k === 'string' && REQUEST_KINDS.includes(k));
 }
 
 /** The Intent list of a Formaquestion Tool; an unknown Intent drops, a non-list is null. */

@@ -340,11 +340,9 @@ export default function EditorFindBar({
       return;
     }
     const next = spliceText(current.target.value, current.start, current.end, insert);
-    const reason = current.target.refuses?.(next);
-    if (reason) {
-      setNotice(t(($) => $.editor.editorFindBar.skippedRefused, {
-        item: current.target.itemLabel, field: current.target.fieldLabel.toLowerCase(), reason,
-      }));
+    const refusal = current.target.refuses?.(next);
+    if (refusal) {
+      setNotice(refusal);
       step(1);
       return;
     }

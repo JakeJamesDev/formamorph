@@ -81,6 +81,14 @@ describe('the client identity header', () => {
     expect(pairs).toHaveProperty('mascot');
   });
 
+  it('leaves a thumbnail request bare, so the browser asks no preflight for it', async () => {
+    const { inner } = arrange(() => reply(200, { success: true }));
+
+    await fetch(`${API}/thumbnails/a.webp`);
+
+    expect([...new Headers(inner.mock.calls[0][1]?.headers).keys()]).toEqual([]);
+  });
+
   it('rides nothing else', async () => {
     const { inner } = arrange(() => reply(200, { success: true }));
 

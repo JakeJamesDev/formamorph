@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { setGameplayText } from '@/lib/gameplayTextStore';
 import { renderMiddlePanel, type Settings } from '@/test/gamePanels';
 import { CONTINUE_CHOICE } from '@/lib/choices';
+import { CHOICES_TEST_ACTION } from '@/lib/revealTestScripts';
 
 // three.js needs a WebGL context and the TTS engine a Web Audio graph; jsdom has neither.
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -46,10 +47,10 @@ describe('the /choices test preview', () => {
 
   it('plays as a live Pages turn in place of the story', () => {
     renderMiddlePanel(
-      { commandPreview: true, commandChoices: { list: LIST, settled: true }, commandAction: 'I force the gate.' },
+      { commandPreview: true, commandChoices: { list: LIST, settled: true } },
       { turns: [{ action: 'Look around', narration: 'A gull watches you.', turnId: 't1', choices: ['Leave'] }], gameplayText: 'The gate gives.' },
     );
-    expect(screen.getByTestId('action-line').textContent).toBe('I force the gate.');
+    expect(screen.getByTestId('action-line').textContent).toBe(CHOICES_TEST_ACTION);
     expect(screen.getByTestId('preview-narration').textContent).toBe('The gate gives.');
     expect(screen.queryByTestId('narration')).toBeNull();
     expect(screen.getAllByTestId('choice-rows')).toHaveLength(1);
@@ -57,10 +58,10 @@ describe('the /choices test preview', () => {
 
   it('plays as a live Chat turn with the action in a player bubble', () => {
     renderMiddlePanel(
-      { commandPreview: true, commandChoices: { list: LIST, settled: true }, commandAction: 'I force the gate.' },
+      { commandPreview: true, commandChoices: { list: LIST, settled: true } },
       { turns: [{ action: 'Look around', narration: 'A gull watches you.', turnId: 't1' }], gameplayText: 'The gate gives.', settings: (s) => s.setNarrationLayout('chat') },
     );
-    expect(screen.getByText('I force the gate.')).toBeTruthy();
+    expect(screen.getByText(CHOICES_TEST_ACTION)).toBeTruthy();
     expect(screen.getByTestId('preview-narration').textContent).toBe('The gate gives.');
     expect(screen.queryByText('A gull watches you.')).toBeNull();
   });
@@ -76,7 +77,7 @@ describe('the /choices test preview', () => {
   });
 
   it('leaves the action line last in the card until narration arrives', () => {
-    renderMiddlePanel({ commandPreview: true, commandChoices: { list: [], settled: false }, commandAction: 'I force the gate.' }, { turns: [] });
+    renderMiddlePanel({ commandPreview: true, commandChoices: { list: [], settled: false } }, { turns: [] });
     expect(screen.queryByTestId('preview-narration')).toBeNull();
     expect(screen.getByTestId('action-line').nextElementSibling).toBeNull();
   });
@@ -110,8 +111,8 @@ describe('slash-command completion in the action box', () => {
   });
 
   it('shuts on Escape and on a word typed in full, so Enter reaches the box', () => {
-    const onKey = vi.fn();
-    renderMiddlePanel({ handleKeyPress: onKey }, { turns: [] });
+    const runSlashCommand = vi.fn();
+    renderMiddlePanel({ runSlashCommand }, { turns: [] });
     type('/ch');
     expect(rows()).toEqual(['choices']);
     fireEvent.keyDown(box(), { key: 'Escape' });
@@ -119,6 +120,6 @@ describe('slash-command completion in the action box', () => {
     type('/choices test slow');
     expect(rows()).toEqual([]);
     fireEvent.keyDown(box(), { key: 'Enter' });
-    expect(onKey).toHaveBeenCalled();
+    expect(runSlashCommand).toHaveBeenCalledWith('/choices test slow');
   });
 });

@@ -20,6 +20,7 @@ import { remoteOrtRuntime } from './scripts/remoteOrtRuntime.mjs'
 import { stashSourceMaps } from './scripts/stashSourceMaps.mjs'
 import { sharedCjs } from './scripts/sharedCjs.mjs'
 import { languageSummaryPlugin } from './scripts/catalog/languageSummaryPlugin.mjs'
+import { pruneViteCaches } from './scripts/pruneViteCaches.mjs'
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 // The ONNX runtime's dist folder, which its package exports do not expose (src/lib/embeddingWorker.ts).
@@ -28,7 +29,10 @@ const syncAppOrigin = process.env.E2E_SYNC_APP_ORIGIN
 // Worktrees link node_modules to the main checkout, so each checkout and port gets its own dep cache.
 const portArg = process.argv.findIndex((arg) => arg === '--port' || arg.startsWith('--port='))
 const cachePort = portArg < 0 ? '5173' : process.argv[portArg].split('=')[1] ?? process.argv[portArg + 1]
-const devCacheDir = path.resolve(import.meta.dirname, 'node_modules/.vite', `${path.basename(import.meta.dirname)}-${cachePort}`)
+const viteCaches = path.resolve(import.meta.dirname, 'node_modules/.vite')
+const devCacheDir = path.join(viteCaches, `${path.basename(import.meta.dirname)}-${cachePort}`)
+const testCacheDir = path.join(viteCaches, `${path.basename(import.meta.dirname)}-vitest`)
+pruneViteCaches(viteCaches, [devCacheDir, testCacheDir], import.meta.dirname)
 // A worktree's linked node_modules resolves outside its root, where Vite refuses files such as the QuickJS wasm.
 const servedRoots = [searchForWorkspaceRoot(process.cwd()), realpathSync(path.resolve(import.meta.dirname, 'node_modules'))]
 
@@ -241,6 +245,7 @@ export default defineConfig({
       'scripts/stashSourceMaps.mjs',
       'scripts/sharedCjs.mjs',
       'scripts/catalog/languageSummaryPlugin.mjs',
+      'scripts/pruneViteCaches.mjs',
       'scripts/catalog/catalogTools.mjs',
       'scripts/shipBundledWorlds.mjs',
       'scripts/stripSeededWorlds.mjs',
@@ -257,7 +262,7 @@ export default defineConfig({
     ].map((file) => path.resolve(import.meta.dirname, file).replace(/\\/g, '/')),
     css: false,
     // Vitest clears this folder when the lockfile hash differs, and its keys include the root, so checkouts can't share it.
-    fsModuleCachePath: path.resolve(import.meta.dirname, 'node_modules/.vite', `${path.basename(import.meta.dirname)}-vitest`),
+    fsModuleCachePath: testCacheDir,
     // One fork per hardware thread halves each test's speed for the same throughput: on 32 threads the
     // 5-second tests ran 4.6 s idle and timed out under a peer's load. Half the threads keeps the wall
     // time and gives every fork a thread of its own.
@@ -269,11 +274,11 @@ export default defineConfig({
     expect: { poll: { timeout: 10_000 } },
     slowTestThreshold: 2000,
     reporters: ['default', './scripts/slowTestReporter.mjs'],
-    // A new jsdom per file is a large share of the suite's CPU, so plain .ts tests run in node. A .ts test
-    // that needs the DOM opts in with `// @vitest-environment jsdom`.
+    // A new jsdom per file is a large share of the suite's CPU, so only .tsx tests get one. A .ts or .mjs
+    // test that needs the DOM opts in with `// @vitest-environment jsdom`.
     projects: [
-      { extends: true, test: { name: 'dom', include: ['**/*.test.{tsx,mjs}'], environment: 'jsdom' } },
-      { extends: true, test: { name: 'node', include: ['**/*.test.ts'], environment: 'node' } },
+      { extends: true, test: { name: 'dom', include: ['**/*.test.tsx'], environment: 'jsdom' } },
+      { extends: true, test: { name: 'node', include: ['**/*.test.{ts,mjs}'], environment: 'node' } },
     ],
   },
 })

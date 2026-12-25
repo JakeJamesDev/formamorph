@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { jsonParts, runJsonFileOp } from './jsonFileOps';
+import { runJsonFileOp } from './jsonFileOps';
 import { measurePublishBytes } from './publishLimits';
 import { worldPublishPayload } from './publishPayload';
 import { APP_VERSION, migrateWorld } from './version';
 import { LEGACY_VRM_ID } from './legacyVrm';
 import type { World } from '@/types';
+import type { BackupBundle } from './backup';
+import { BACKUP_FILE_ERROR } from './backupFileKind';
+import { worldFileCause } from './importFiles';
 
 describe('runJsonFileOp', () => {
   // Multi-byte characters and a data URL: the content a real world carries, and where a character count
@@ -26,16 +29,6 @@ describe('runJsonFileOp', () => {
       reader.readAsText(blob);
     });
     expect(text).toBe('{\n  "a": 1\n}');
-  });
-
-  it('serializes in parts to the same compact text', async () => {
-    const blob = runJsonFileOp({ op: 'serialize', value: content, splitDepth: 2 }) as Blob;
-    const text = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.readAsText(blob);
-    });
-    expect(text).toBe(JSON.stringify(content));
   });
 
   it('parses text', () => {
@@ -61,6 +54,14 @@ describe('parseWorld', () => {
 
   it('rejects a file that is not JSON', async () => {
     await expect(runJsonFileOp({ op: 'parseWorld', file: fileOf('{"worldOverview":') })).rejects.toThrow();
+  });
+
+  it('refuses a backup by name, which the import words as a pointer to Restore', async () => {
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
+    const error: unknown = await Promise.resolve(runJsonFileOp({ op: 'parseWorld', file: fileOf(JSON.stringify(backup)) })).catch((e: unknown) => e);
+    expect((error as Error).name).toBe(BACKUP_FILE_ERROR);
+    // A worker's reply keeps only the name, so the cause reads it from a plain Error.
+    expect(worldFileCause(Object.assign(new Error('x'), { name: BACKUP_FILE_ERROR }))).toBe("That's a backup file. Restore it in Settings, on the Data tab.");
   });
 });
 
@@ -110,30 +111,5 @@ describe('publishBody', () => {
     expect(JSON.parse(await textOf(body))).toMatchObject({
       visibility: 'unlisted', requiredDependencies: ['a'], compatibleWorlds: ['b'], models: ['m'],
     });
-  });
-});
-
-describe('jsonParts', () => {
-  const tricky = {
-    name: 'Café 🐸 "quoted"',
-    skip: undefined,
-    fn: () => 1,
-    when: new Date(0),
-    list: [1, undefined, () => 1, { deep: [null, true] }],
-    // eslint-disable-next-line no-sparse-arrays
-    sparse: [1, , 3],
-    empty: { inner: [] },
-  };
-
-  it.each([0, 1, 2, 3, 10])('joins to JSON.stringify at depth %i', (depth) => {
-    expect(jsonParts(tricky, depth).join('')).toBe(JSON.stringify(tricky));
-  });
-
-  it('writes each record below the split depth as its own part', () => {
-    const records = [{ id: 'a', data: 'x'.repeat(50) }, { id: 'b', data: 'y'.repeat(50) }];
-    const parts = jsonParts({ data: { worlds: records } }, 3);
-    expect(parts).toContain(JSON.stringify(records[0]));
-    expect(parts).toContain(JSON.stringify(records[1]));
-    expect(Math.max(...parts.map((p) => p.length))).toBe(JSON.stringify(records[0]).length);
   });
 });

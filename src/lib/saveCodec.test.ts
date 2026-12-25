@@ -1,3 +1,5 @@
+import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
+import { scoped } from '@/lib/scope';
 import { serializeTurnContent, parseTurnContent } from '@/lib/turnDigest';
 import type { AITurnResult } from '@/types';
 import { describe, expect, it } from 'vitest';
@@ -6,10 +8,12 @@ import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, liveValuesOf,
-  type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
+  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateSlicesOf,
+  type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
+import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
+import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { APP_VERSION, migrateLegacySaveState, migrateWorld, stripSnapshotHistory } from '@/lib/version';
 import type { LoadedState } from '@/test/saveFixtures/harness';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, playedStates, type Playthrough } from '@/test/saveFixtures/playthroughs';
@@ -19,54 +23,18 @@ import { readIn, STATE_FIELDS, type ProviderValue } from '@/test/saveFixtures/va
 import { BASE_WORLD, loadArgsOf } from '@/test/saveFixtures/worlds';
 import { traitRows } from '@/test/traitRows';
 import type { GameState, LogEntry, PlayerStat, RuntimeItem, SaveRecord, World } from '@/types';
+import { scriptMemoriesFrom } from '@/lib/playReads';
 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
 
-/** `p`'s live values, each absent one at the provider's start value. */
-function liveValues(p: Playthrough): PlaythroughValues {
-  const entityStats = p.entityStats ?? p.entityStatBaseline ?? {};
+/** `p`'s store state, each absent slice at a new playthrough's value. */
+function liveValues(p: Playthrough): PlaythroughState {
+  const given = Object.fromEntries(SNAPSHOT_SLICES.filter((slice) => p[slice as keyof Playthrough] !== undefined)
+    .map((slice) => [slice, p[slice as keyof Playthrough]]));
   return {
-    globalStats: p.globalStats ?? [],
-    globalTraits: p.globalTraits ?? [],
-    disabledTraitIds: p.disabledTraitIds ?? [],
-    appliedTraitValues: p.appliedTraitValues ?? {},
-    cascadeOffTraitIds: p.cascadeOffTraitIds ?? {},
-    ownedTraits: p.ownedTraits ?? {},
-    entityStats,
-    entityStatChanges: entityStatDeltas(entityStats, p.entityStatBaseline ?? {}),
-    entityPositions: p.entityPositions ?? {},
-    uniqueStates: p.uniqueStates ?? {},
-    genericStates: p.genericStates ?? {},
-    entityHides: p.entityHides ?? {},
-    metEntities: p.metEntities ?? [],
-    seededOwnerIds: p.seededOwnerIds ?? null,
-    playedLibraryPersonaIds: p.playedLibraryPersonaIds ?? [],
-    strangerAliases: p.strangerAliases ?? {},
-    codePins: p.codePins ?? {},
-    loreToggles: p.loreToggles ?? {},
-    mediaOverrides: p.mediaOverrides ?? {},
-    worldOptionValues: p.worldOptionValues ?? {},
-    itemInstances: p.itemInstances ?? [],
-    runtimeItems: p.runtimeItems ?? [],
-    itemEffects: p.itemEffects ?? {},
-    modifiers: p.modifiers ?? {},
-    bodies: p.bodies ?? {},
-    visibleEntities: p.visibleEntities ?? [],
-    discoveredEntities: p.discoveredEntities ?? [],
-    suppressedCharacterNames: p.suppressedCharacterNames ?? [],
-    logEntries: p.logEntries ?? [],
-    currentLocation: p.currentLocation ?? null,
-    gameTime: p.gameTime ?? 0,
-    startHour: p.startHour ?? null,
-    weather: p.weather ?? 'clear',
-    playerStartLocationId: p.playerStartLocationId,
-    openingPlacement: p.openingPlacement,
-    fullMessageHistory: p.fullMessageHistory ?? [],
-    characterData: p.characterData ?? null,
-    choices: p.choices ?? [],
-    isGameStarted: p.isGameStarted ?? false,
-    playerNotes: p.playerNotes ?? '',
+    ...emptyPlaythrough(), ...given,
+    entityStats: p.entityStats ?? p.entityStatBaseline ?? {}, entityStatBaseline: p.entityStatBaseline ?? {},
   };
 }
 
@@ -81,14 +49,13 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
   // The latest page is on show: two messages to a page.
   const currentPage = Math.max(1, Math.ceil(history.length / 2));
   const snapshot = buildStateSnapshot(liveValues(p), { timestamp: WRITTEN_AT, gameplayText: p.gameplayText ?? '', currentPage });
-  const { rollbackStates, actionList, sentActions } = playedStates(p, snapshot);
+  const { rollbackStates, actionList, sentActions, openingRecord } = playedStates(p, snapshot);
   const perSave: PerSaveValues = {
     runtimeDictionaries: p.runtimeDictionaries ?? [],
     placeholderRolls: p.placeholderRolls ?? {},
     memoryPins: p.memoryPins ?? {},
     entityVisualPreference: p.entityVisualPreference ?? {},
     personaRef: p.personaRef,
-    milestoneSelection: p.milestoneSelection ?? null,
     turnTextEdits: p.turnTextEdits ?? {},
     memoryNotes: p.memoryNotes ?? [],
     sceneImages: p.sceneImages ?? {},
@@ -100,6 +67,8 @@ function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worl
     actionList,
     openingAction: p.openingAction ?? null,
     drawnOpening: p.drawnOpening ?? null,
+    playthroughSeed: p.playthroughSeed ?? null,
+    openingRecord,
   };
   const record = buildSaveRecord(snapshot, rollbackStates, perSave, { ...write, worldName: 'Sedge Landing', worldId: 'fixture-world' });
   return { record, snapshot, rollbackStates, perSave };
@@ -377,6 +346,36 @@ describe('the Save Codec round-trips a playthrough', () => {
     expect(read).toEqual([undefined, ['keeper']]);
   });
 
+  it("drops a save's stored selection: its let-go memories return, and its pins, notes and edits survive", async () => {
+    const turn = (turnId: string) => [
+      { role: 'user' as const, content: 'I wait.' },
+      { role: 'assistant' as const, content: serializeTurnContent({ narration: 'Tide.', choices: [], stat_changes: [], turnId, summary: `Digest ${turnId}.` }) },
+    ];
+    const fullMessageHistory = ['t1', 't2', 't3', 't4'].flatMap(turn);
+    const { record } = writtenParts({ ...FULL_PLAYTHROUGH, fullMessageHistory }, { ...manual, id: 'old', name: 'Old' });
+    const pins = { t1: 'keep', t3: 'drop' } as const;
+    const textEdits = { t2: { memory: { text: 'The tide turned.', source: 'player' as const } } };
+    const notes = [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }];
+    const old = {
+      ...record, memoryPins: pins, turnTextEdits: textEdits, memoryNotes: notes,
+      milestoneSelection: { seen: ['t1', 't2', 't3', 't4'], selected: ['t1'] },
+    } as SaveRecord;
+
+    const { playthrough } = await decodeSave(old, saveWorldOf(BASE_WORLD, true), noFlatten);
+    if (!playthrough) throw new Error('the record did not decode');
+    expect(playthrough.perSave).not.toHaveProperty('milestoneSelection');
+    expect(playthrough.perSave).toMatchObject({ memoryPins: pins, turnTextEdits: textEdits, memoryNotes: notes });
+
+    const memories = scriptMemoriesFrom(
+      playthrough.state.fullMessageHistory ?? [],
+      { pins: playthrough.perSave.memoryPins, textEdits: playthrough.perSave.turnTextEdits, notes: playthrough.perSave.memoryNotes },
+      { contextMemoryIds: [], rehydratedMemoryIds: [] }, 0, undefined,
+    );
+    const kept = Object.fromEntries(memories.filter((m) => !m.custom).map((m) => [m.id, m.kept]));
+    expect(kept).toEqual({ t1: true, t2: true, t3: false, t4: true });
+    expect(memories.find((m) => m.id === 't2')?.text).toBe('The tide turned.');
+  });
+
   it('writes a playthrough that sets every field, decodes it, and reads back what it wrote', async () => {
     const { record, snapshot, rollbackStates, perSave } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full', includeSceneImages: true });
     const saveWorld = saveWorldOf(BASE_WORLD, true);
@@ -385,23 +384,11 @@ describe('the Save Codec round-trips a playthrough', () => {
     expect(notices).toEqual([]);
 
     const { state } = playthrough;
-    const v = liveValuesOf(state);
-    const readBack: PlaythroughValues = {
-      globalStats: v.globalStats, globalTraits: state.globalTraits, disabledTraitIds: state.disabledTraitIds!,
-      appliedTraitValues: v.appliedTraitValues, cascadeOffTraitIds: state.cascadeOffTraitIds!, ownedTraits: state.ownedTraits!,
-      entityStats: state.entityStats!, entityStatChanges: state.entityStatChanges!, entityPositions: state.entityPositions!,
-      uniqueStates: state.uniqueStates!, genericStates: state.genericStates!, entityHides: state.entityHides!, metEntities: state.metEntities!,
-      seededOwnerIds: state.seededOwnerIds!, playedLibraryPersonaIds: state.playedLibraryPersonaIds!, strangerAliases: state.strangerAliases!,
-      codePins: state.codePins!, loreToggles: state.loreToggles!, mediaOverrides: state.mediaOverrides!, worldOptionValues: state.worldOptionValues!,
-      itemInstances: state.itemInstances!, runtimeItems: state.runtimeItems!, itemEffects: state.itemEffects!, modifiers: v.modifiers,
-      bodies: state.bodies!, visibleEntities: v.visibleEntities, discoveredEntities: state.discoveredEntities!,
-      suppressedCharacterNames: state.suppressedCharacterNames!, logEntries: state.logEntries,
-      currentLocation: saveWorld.locations.find((l) => l.id === state.locationId) ?? null, gameTime: state.gameTime,
-      startHour: state.startHour!, weather: v.weather, playerStartLocationId: state.playerStartLocationId,
-      openingPlacement: state.openingPlacement, fullMessageHistory: state.fullMessageHistory!, characterData: state.characterData,
-      choices: state.choices, isGameStarted: state.isGameStarted, playerNotes: v.playerNotes,
-    };
-    expect(readBack).toEqual(liveValues(FULL_PLAYTHROUGH));
+    const readBack = { ...emptyPlaythrough(), ...stateSlicesOf(state, saveWorld.locations) };
+    const expected = liveValues(FULL_PLAYTHROUGH);
+    // A load starts the turn's entity deltas over; the snapshot keeps the deltas it was saved with.
+    expect(readBack).toEqual({ ...expected, entityStatBaseline: expected.entityStats });
+    expect(state.entityStatChanges).toEqual(entityStatDeltas(expected.entityStats, expected.entityStatBaseline));
     expect(state.gameplayText).toBe(snapshot.gameplayText);
     expect(playthrough.rollbackStates).toEqual(rollbackStates.map(stripSnapshotHistory));
 
@@ -413,6 +400,38 @@ describe('the Save Codec round-trips a playthrough', () => {
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
     expect({ carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, locationImageIndex: {}, pendingAttachments: [] });
+  });
+
+  it('loads each whole part of the opening record, and none that lost its shape', async () => {
+    const { record } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full' });
+    const { setup, before } = record.openingRecord!;
+    const partsFrom = async (openingRecord: unknown) => {
+      const { playthrough } = await decodeSave({ ...record, openingRecord } as SaveRecord, saveWorldOf(BASE_WORLD, true), noFlatten);
+      return Object.keys(playthrough!.perSave.openingRecord).sort();
+    };
+    expect(await partsFrom({ setup, before })).toEqual(['before', 'setup']);
+    expect(await partsFrom({ setup })).toEqual(['setup']);
+    expect(await partsFrom({ before })).toEqual(['before']);
+    expect(await partsFrom({ setup: { ...setup, traits: 'steady' }, before })).toEqual(['before']);
+    expect(await partsFrom({ setup: { ...setup, mintedIds: undefined }, before: { ...before, state: { globalStats: 4 } } })).toEqual([]);
+    expect(await partsFrom('setup')).toEqual([]);
+    expect(await partsFrom(undefined)).toEqual([]);
+  });
+
+  it('loads a save without its opening action as the stand-in once the game has started, and as none before', async () => {
+    const decodedOpening = async (p: Playthrough) => {
+      const { record } = writtenParts({ ...p, openingAction: undefined }, { ...manual, id: 'old', name: 'Old' });
+      expect(record).not.toHaveProperty('openingAction');
+      const { playthrough } = await decodeSave(decode<SaveRecord>(encode(record)), saveWorldOf(BASE_WORLD, true), noFlatten);
+      return playthrough?.perSave.openingAction;
+    };
+    expect(await decodedOpening(FULL_PLAYTHROUGH)).toBe(OPENING_STAND_IN);
+    expect(await decodedOpening({ ...FULL_PLAYTHROUGH, fullMessageHistory: [] })).toBeNull();
+
+    // A legacy record never kept it.
+    const started = { ...NESTED_RECORD, fullMessageHistory: FULL_PLAYTHROUGH.fullMessageHistory } as unknown as SaveRecord;
+    expect((await decodeSave(started, saveWorldOf(BASE_WORLD), directFlatten)).playthrough?.perSave.openingAction).toBe(OPENING_STAND_IN);
+    expect((await decodeSave(NESTED_RECORD, saveWorldOf(BASE_WORLD), directFlatten)).playthrough?.perSave.openingAction).toBeNull();
   });
 
   it("keeps a runtime item's Either of Slot Rule, and loads one with a malformed rule as slot-less", async () => {
@@ -433,6 +452,63 @@ describe('the Save Codec round-trips a playthrough', () => {
   });
 });
 
+describe('a load sets the store whole', () => {
+  const storeSlices = Object.keys(emptyPlaythrough()).sort();
+  /** A live state whose every slice is a value no load writes. */
+  const live = Object.fromEntries(storeSlices.map((slice) => [slice, { live: slice }])) as unknown as PlaythroughState;
+  const loadedFull = async () => {
+    const saveWorld = saveWorldOf(BASE_WORLD, true);
+    const { playthrough } = await decodeSave(written(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full' }), saveWorld, noFlatten);
+    if (!playthrough) throw new Error('the record did not decode');
+    return { playthrough, locations: saveWorld.locations };
+  };
+  /** The slices `next` left at the live state's values. */
+  const keptLive = (next: PlaythroughState) => storeSlices.filter((slice) => next[slice as keyof PlaythroughState] === live[slice as keyof PlaythroughState]);
+
+  it('sets every slice, and keeps live only the unsaved state a turn sets', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const next = loadedStoreState(live, playthrough, locations);
+    // A new slice fails here until a save field, a per-save value, a load reset or KEPT_ON_LOAD classes it.
+    expect(Object.keys(next).sort()).toEqual(storeSlices);
+    expect(keptLive(next)).toEqual(['contextMemoryIds', 'earlyGo', 'isWaitingForAI', 'rehydratedMemoryIds', 'runtimeCharacterIds', 'traitCascade']);
+  });
+
+  it('clears the bar deltas and the Effect time, and keeps the trait cascade banner showing', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const banner = { off: ['Night Vision'], because: { kind: 'itemChange' as const } };
+    const turnOf: PlaythroughState = {
+      ...emptyPlaythrough(), traitCascade: banner, effectTime: 14,
+      statDeltas: { ...NO_STAT_DELTAS, recent: scoped({ health: 3 }), held: scoped({ health: 3 }), chipsOpen: true },
+    };
+    const next = loadedStoreState(turnOf, playthrough, locations);
+    expect(next.statDeltas).toEqual(NO_STAT_DELTAS);
+    expect(next.effectTime).toBeNull();
+    expect(next.traitCascade).toBe(banner);
+  });
+
+  it('drops the writes a run held for the running turn, so none lands on the loaded game', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const held: PlaythroughState = {
+      ...emptyPlaythrough(), heldWrites: { pins: ['a pin from the old game'] }, heldChanges: { pins: [], untouched: [], names: ['oath'], rows: [] },
+    };
+    const next = loadedStoreState(held, playthrough, locations);
+    expect(next.heldWrites).toBeUndefined();
+    expect(next.heldChanges).toBeUndefined();
+  });
+
+  it('keeps the live dictionaries and location when the save holds no dictionaries and the world lacks its location', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const bare = { ...playthrough, state: { ...playthrough.state, locationId: 'gone' }, perSave: { ...playthrough.perSave, runtimeDictionaries: null } };
+    expect(keptLive(loadedStoreState(live, bare, locations))).toEqual([...KEPT_ON_LOAD].sort());
+  });
+
+  it('loads from a saved state exactly the slices the field list names', () => {
+    const nested: GameState = { ...snapshotOf(FULL_PLAYTHROUGH), gameStates: [snapshotOf({})] };
+    const locations = FULL_PLAYTHROUGH.currentLocation ? [FULL_PLAYTHROUGH.currentLocation] : [];
+    expect(Object.keys(stateSlicesOf(nested, locations)).sort()).toEqual([...SNAPSHOT_SLICES].sort());
+  });
+});
+
 describe('an item edit on the Action List of a save', () => {
   it('survives a save and a load, live and sent', async () => {
     const facts: ItemEditFacts = {
@@ -444,6 +520,31 @@ describe('an item edit on the Action List of a save', () => {
     const { playthrough } = await decodeSave(decode<SaveRecord>(encode({ ...record, actionList: listed, sentActions })), saveWorldOf(BASE_WORLD, true), noFlatten);
     expect(playthrough?.perSave.actionList.map((e) => [e.facts, e.snapshots.length])).toEqual([[facts, 1]]);
     expect(Object.values(playthrough?.perSave.sentActions ?? {}).flatMap((sent) => sent.entries.map((e) => e.facts))).toEqual([facts]);
+  });
+});
+
+describe('a clock edit on the Action List of a save', () => {
+  const clock = { kind: 'clock', from: 10, to: 18 } as const;
+  const load = async (live: unknown, sent: unknown) => {
+    const { record } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'clock', name: 'Clock' });
+    const actionList = record.actionList!.map((entry) => ({ ...entry, facts: live }));
+    const sentActions = Object.fromEntries(Object.entries(record.sentActions!).map(([id, s]) => [id, {
+      ...s, entries: [...s.entries.map((entry) => ({ ...entry, facts: clock })), ...s.entries.map((entry) => ({ ...entry, id: `${entry.id}-bad`, facts: sent }))],
+    }]));
+    const { playthrough } = await decodeSave(decode<SaveRecord>(encode({ ...record, actionList, sentActions } as SaveRecord)), saveWorldOf(BASE_WORLD, true), noFlatten);
+    return {
+      live: playthrough?.perSave.actionList.map((e) => e.facts),
+      sent: Object.values(playthrough?.perSave.sentActions ?? {}).flatMap((s) => s.entries.map((e) => e.facts)),
+    };
+  };
+
+  it('survives a save and a load, live and sent', async () => {
+    expect(await load(clock, clock)).toEqual({ live: [clock], sent: [clock, clock] });
+  });
+
+  it('drops a malformed clock entry alone from a sent list, and the whole live list (Q49)', async () => {
+    const malformed = { kind: 'clock', from: 10, to: 'later' };
+    expect(await load(malformed, malformed)).toEqual({ live: [], sent: [clock] });
   });
 });
 

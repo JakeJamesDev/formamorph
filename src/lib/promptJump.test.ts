@@ -35,9 +35,8 @@ describe('resolvePromptJump', () => {
     expect(resolvePromptJump('recap', 'summary')).toEqual({ tab: 'narration', surface: 'messages', field: 'recap' });
   });
 
-  it('sends the discovery pass and the milestone selector to their own tabs', () => {
+  it('sends the discovery pass to its own tab', () => {
     expect(resolvePromptJump('system-template', 'discoverEntity')).toEqual({ tab: 'discover', surface: 'system' });
-    expect(resolvePromptJump('user-template', 'milestoneSelect')).toEqual({ tab: 'milestone', surface: 'user' });
   });
 
   it('resolves every source on every mapped request to a prompt the rail lists', () => {
@@ -64,12 +63,6 @@ describe('resolveChipJump', () => {
     });
     expect(resolveChipJump('user-template', 'statUpdates', '<NARRATION>')).toEqual({
       tab: 'statupdates', surface: 'user', chip: '<NARRATION>',
-    });
-  });
-
-  it('lands on the milestone selector list chip', () => {
-    expect(resolveChipJump('user-template', 'milestoneSelect', '<NEW MOMENTS>')).toEqual({
-      tab: 'milestone', surface: 'user', chip: '<NEW MOMENTS>',
     });
   });
 });

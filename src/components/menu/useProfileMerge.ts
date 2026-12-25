@@ -29,6 +29,7 @@ const keysOf = (list: MergeCategory[]) => list.map((category) => category.key);
 export function useProfileMerge({ bridge, categoriesOf, onMerged }: UseProfileMergeOptions) {
   const mounted = useMountedRef();
   const [view, setView] = useState<ProfileMergeView | null>(null);
+  const [checking, setChecking] = useState(bridge !== null);
   const categories = useRef<MergeCategory[]>([]);
   const onMergedRef = useRef(onMerged);
   onMergedRef.current = onMerged;
@@ -54,6 +55,8 @@ export function useProfileMerge({ bridge, categoriesOf, onMerged }: UseProfileMe
       } catch (err) {
         console.error('[profile merge] offer failed:', err);
         void bridge.later().catch(() => {});
+      } finally {
+        if (!canceled && mounted.current) setChecking(false);
       }
     })();
     return () => { canceled = true; };
@@ -94,5 +97,5 @@ export function useProfileMerge({ bridge, categoriesOf, onMerged }: UseProfileMe
     if (bridge) void bridge.restart().catch((err: unknown) => console.error('[profile merge] restart failed:', err));
   }, [bridge]);
 
-  return { view, merge, notNow, decline, done, restart };
+  return { view, pending: checking || view !== null, merge, notNow, decline, done, restart };
 }

@@ -16,8 +16,10 @@ export interface PlannerBandInput {
   contextWindow: number;
   verbatimFloor: number;
   milestoneDrop: Set<string> | null;
+  pinnedIds?: ReadonlySet<string> | null;
   recapPrompt: string;
   relevanceScores: Map<string, number> | null;
+  minorIds?: ReadonlySet<string> | null;
   /** Narration's memory settings. The planner applies them to the same memories. */
   memoryLimit: number | null;
   memoryPriority: number;
@@ -63,8 +65,10 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     rehydrateCap: 0,
     maxRehydrations: 0,
     milestoneDrop: input.milestoneDrop,
+    pinnedIds: input.pinnedIds,
     recapPrompt: input.recapPrompt,
     relevanceScores: input.relevanceScores,
+    minorIds: input.minorIds,
     memoryLimit: input.memoryLimit,
     memoryPriority: input.memoryPriority,
     memoryFloor: input.memoryFloor,
@@ -80,7 +84,7 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
   };
 }
 
-/** Rebuilds the planner band within a smaller budget when the planner is over the Formamorph AI window. */
+/** Rebuilds the planner band within a smaller budget when the planner is over its window. */
 export function plannerBandFit(input: PlannerBandInput, band: PlannerBand): NonNullable<TurnMaterial['refitPlanner']> {
   const fit = budgetFit((budgetCap) => buildPlannerBand({ ...input, budgetCap }), (built) => built.tokens, band);
   return (over) => {

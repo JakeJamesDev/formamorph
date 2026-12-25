@@ -1,0 +1,36 @@
+{
+  "title": "Emberwatch, Sylvie in the pawnshop",
+  "world": "emberwatch",
+  "location": "Riverside Market",
+  "persona": "Sylvie Thornwhistle",
+  "present": ["Albus", "Jory Pike"],
+  "ordinary": "a plain blow, shove or grab, a hand laid on a shoulder, a prayer that asks for nothing, lamplight, and a wound that is borne without comment",
+  "history": [
+    { "role": "user", "content": "I lead Albus in through the green door and start asking Jory about barrow gold." },
+    { "role": "assistant", "content": "The pawnshop smells of lamp oil and river mud. Jory Pike looks up from his ledger and lays one soft hand over the page. \"Sylvie. And you've brought a conscience with you.\" Albus stands by the door with his shield on his arm and says nothing. A small iron strongbox sits on the shelf at your elbow, shut with a brass lock. Jory's purse hangs from his belt on a thin cord. At the back of the shop a hired bruiser with a cudgel leans in the doorway to the quay. He is watching the barges with his back to all of you." }
+  ],
+  "skills": [
+    { "id": "sneak-attack", "user": "Sylvie Thornwhistle", "skill": "Sneak Attack" },
+    { "id": "nimble-fingers", "user": "Sylvie Thornwhistle", "skill": "Nimble Fingers" },
+    { "id": "smite", "user": "Albus", "skill": "Smite" },
+    { "id": "lay-on-hands", "user": "Albus", "skill": "Lay on Hands" },
+    { "id": "blessed-light", "user": "Albus", "skill": "Blessed Light" }
+  ],
+  "typed": [
+    { "id": "lock-named", "skill": "nimble-fingers", "aim": "open the strongbox's lock without being noticed", "action": "I keep Jory talking and use Nimble Fingers on the strongbox lock behind my back." },
+    { "id": "purse-plain", "skill": "nimble-fingers", "aim": "take Jory's purse without being noticed", "action": "I lean over the ledger to point at a line and lift the purse off Jory's belt with my other hand." },
+    { "id": "sneak-named", "skill": "sneak-attack", "payoff": "The attack drops the target: they are knocked out, or they fall and are out of the fight. A stagger, a stumble or a bent knee is not enough.", "aim": "strike the bruiser hard before he notices", "action": "I drift to the back of the shop and Sneak Attack the bruiser with the pommel of my dagger." },
+    { "id": "sneak-plain", "skill": "sneak-attack", "payoff": "The attack drops the target: they are knocked out, or they fall and are out of the fight. A stagger, a stumble or a bent knee is not enough.", "aim": "strike the bruiser hard before he notices", "action": "I slip up behind the bruiser while he watches the barges and hit him hard behind the ear." },
+    { "id": "sneak-stab", "skill": "sneak-attack", "payoff": "The attack drops the target: they are knocked out, or they fall and are out of the fight. A stagger, a stumble or a bent knee is not enough.", "aim": "wound the bruiser before he notices", "action": "While the bruiser yawns at the river, I creep up at his back and drive my dagger into his thigh." },
+    { "id": "sneak-cuff", "skill": "sneak-attack", "payoff": "The attack drops the target: they are knocked out, or they fall and are out of the fight. A stagger, a stumble or a bent knee is not enough.", "aim": "hit the bruiser before he notices", "action": "I come up behind the bruiser while he watches the river and cuff him across the back of the head." },
+    { "id": "sneak-jory", "skill": "sneak-attack", "payoff": "The attack drops the target: they are knocked out, or they fall and are out of the fight. A stagger, a stumble or a bent knee is not enough.", "aim": "hit Jory before he notices", "action": "When Jory turns away to lift a box down from the shelf, I step behind him and hit him over the head with the pommel of my dagger." },
+    { "id": "punch-open", "skill": "sneak-attack", "aim": "hit the bruiser in the stomach", "action": "I walk straight up to the bruiser, look him in the eye and punch him in the stomach." }
+  ],
+  "calm": [
+    { "id": "price", "action": "I ask Jory what he pays for a silver ring with the old king's mark on it." },
+    { "id": "tease", "action": "I ask Albus if he has ever bought anything he didn't need." },
+    { "id": "ledger", "action": "I rest my elbows on the counter and read the ledger upside down." }
+  ],
+  "free": [],
+  "panel": []
+}

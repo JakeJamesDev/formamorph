@@ -28,6 +28,10 @@ export interface WorldCalendar {
 export const DEFAULT_START_HOUR = 8;
 export const DEFAULT_HOURS_PER_DAY = 24;
 
+/** The calendar of a story that opens at `startHour`; null is the default hour. */
+export const calendarFrom = (startHour: number | null): WorldCalendar | undefined =>
+  (startHour === null ? undefined : { startHour });
+
 /** Hours the game charges per turn while the clock is flat — also the fallback whenever the measuring
  *  pass is off, fails, or replies with something unparseable. Falling back to the pre-feature constant
  *  means a broken clock plays exactly like the old game rather than freezing or lurching. */
@@ -118,7 +122,7 @@ export const clockReadingSchema = (): ResponseSchema => ({
 export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`
 
 Answer with three fields:
-- lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own.
+- lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own. A time of day that someone only says, writes or plans for is none.
 - unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`);
 
 /** A schema reply's reading: a count of 0 beside an anchor is still a count. */
@@ -276,6 +280,36 @@ export function nextDaypartEdge(minute: number): number {
 export const storyMinute = (elapsed: number, calendar?: WorldCalendar): number =>
   Math.round((Math.max(0, elapsed) + resolve(calendar).startHour) * 60);
 
+/** Elapsed story hours at story minute `minute`, never before the opening. */
+export const elapsedAtMinute = (minute: number, calendar?: WorldCalendar): number =>
+  Math.max(0, (minute - storyMinute(0, calendar)) / 60);
+
+/** Whether two clock readings fall on the same story minute. */
+export const sameStoryMinute = (a: number, b: number, calendar?: WorldCalendar): boolean =>
+  storyMinute(a, calendar) === storyMinute(b, calendar);
+
+/** The next start of `part` strictly after `elapsed`, as elapsed hours. */
+export function untilDaypart(part: Daypart, elapsed: number, calendar?: WorldCalendar): number {
+  const now = storyMinute(elapsed, calendar);
+  const dayStart = Math.floor(now / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+  const at = dayStart + DAYPART_START_MINUTE[part];
+  return elapsedAtMinute(at > now ? at : at + MINUTES_PER_DAY, calendar);
+}
+
+/** Elapsed story hours at `hour:minute` on 1-based `day`, never before the opening. */
+export const elapsedAtDayTime = (day: number, hour: number, minute: number, calendar?: WorldCalendar): number =>
+  elapsedAtMinute((day - 1) * MINUTES_PER_DAY + hour * 60 + minute, calendar);
+
+/** The latest a wait from `now` may reach: one year past `now`, or past `mergedFrom`, the start of the entry it merges into. */
+export const waitCeiling = (now: number, mergedFrom?: number): number => Math.min(now, mergedFrom ?? now) + MAX_TURN_HOURS;
+
+/** The earliest a clock edit from `now` may reach: the opening, and no more than a year before `now` or `mergedFrom`. */
+export const clockFloor = (now: number, mergedFrom?: number): number => Math.max(0, Math.max(now, mergedFrom ?? now) - MAX_TURN_HOURS);
+
+/** `target` held between `clockFloor` and `waitCeiling`: where a clock edit from `now` may go. */
+export const clampClockEdit = (target: number, now: number, mergedFrom?: number): number =>
+  Math.min(waitCeiling(now, mergedFrom), Math.max(clockFloor(now, mergedFrom), target));
+
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;
 
@@ -421,17 +455,16 @@ export function formatStamp(then: number, now: number, calendar?: WorldCalendar)
 }
 
 /**
- * Elapsed hours at each message position, accumulated from the per-turn deltas the clock pass stored.
- * A turn with no recorded delta (pre-feature save, clock off, or a failed measurement) charges the flat
- * hour, so a partly-measured history stays monotonic instead of collapsing. The returned resolver reads
- * the elapsed total as of the last turn at or before `pos`, which places a note anchored between turns
- * on the turn that just closed — the same rule `flatHoursAt` encodes.
+ * Elapsed hours at each message position, accumulated from each turn's narrated duration plus its signed
+ * clock offset. A turn with no recorded duration (pre-feature save, clock off, or a failed measurement)
+ * charges the flat hour. The resolver reads the total as of the last turn at or before `pos`, the rule
+ * `flatHoursAt` encodes.
  */
-export function hoursByPosition(turns: Array<{ index: number; timeDelta?: number }>): (pos: number) => number {
+export function hoursByPosition(turns: Array<{ index: number; timeDelta?: number; clockOffset?: number }>): (pos: number) => number {
   const marks: Array<{ index: number; hours: number }> = [];
   let acc = 0;
   for (const t of [...turns].sort((a, b) => a.index - b.index)) {
-    acc += t.timeDelta ?? FLAT_HOURS_PER_TURN;
+    acc += (t.timeDelta ?? FLAT_HOURS_PER_TURN) + (t.clockOffset ?? 0);
     marks.push({ index: t.index, hours: acc });
   }
   return (pos) => {
@@ -470,14 +503,22 @@ const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6;
 
 /** A span of story hours as its two largest parts, rounded up to the minute: "1 h 20 min", "2 d 3 h". */
 export function formatTimeLeft(hours: number): string {
-  const minutes = Math.max(1, Math.ceil(hours * 60 - 1e-6));
-  const parts: [number, (n: number) => string][] = [
+  const parts = timeParts(Math.max(1, Math.ceil(hours * 60 - 1e-6)));
+  const first = parts.findIndex(([n]) => n > 0);
+  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
+}
+
+/** A span of story hours in every unit, to the minute: `1 d 4 h 15 min`. */
+export function formatSpan(hours: number): string {
+  return timeParts(Math.round(Math.abs(hours) * 60)).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
+}
+
+function timeParts(minutes: number): [number, (n: number) => string][] {
+  return [
     [Math.floor(minutes / 1440), (days) => i18n.t(($) => $.game.gameClock.timeLeft.days, { days })],
     [Math.floor((minutes % 1440) / 60), (hours) => i18n.t(($) => $.game.gameClock.timeLeft.hours, { hours })],
     [minutes % 60, (mins) => i18n.t(($) => $.game.gameClock.timeLeft.minutes, { minutes: mins })],
   ];
-  const first = parts.findIndex(([n]) => n > 0);
-  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
 }
 
 /** Hours as an amount in the largest unit that holds it whole. Zero reads as hours. */

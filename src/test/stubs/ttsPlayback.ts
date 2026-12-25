@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { vi } from 'vitest';
-import type { TtsPlayback } from '@/lib/useTtsPlayback';
+import type { GameViewStore } from '@/lib/gameViewState';
+import type { TtsEngine, TtsPlayback } from '@/lib/useTtsPlayback';
 
 /**
  * Stand-in for the progressive-TTS engine. The real hook builds a Web Audio graph, which jsdom has no
@@ -44,6 +46,18 @@ export function resetTtsPlayback(): void {
   state = fresh();
 }
 
-export function useTtsPlayback(): TtsPlayback {
+export function useTtsPlayback(store: GameViewStore): TtsEngine {
+  const seeded = useRef(false);
+  if (!seeded.current) {
+    seeded.current = true;
+    store.land((draft) => {
+      draft.set('ttsPosition', state.position);
+      draft.set('ttsDuration', state.duration);
+      draft.set('ttsPaused', state.paused);
+      draft.set('ttsEnded', state.ended);
+      draft.set('ttsActiveSentenceIndex', state.activeSentenceIndex);
+      draft.set('ttsSentenceTexts', state.sentenceTexts);
+    });
+  }
   return state;
 }

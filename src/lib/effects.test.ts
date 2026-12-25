@@ -23,6 +23,11 @@ describe('removing an Effect from the traits that apply it', () => {
 });
 
 describe('parseEffects', () => {
+  it('keeps a Grant Skill row, and drops one with no readable Skill', () => {
+    const modifiers = [{ id: 'g', kind: 'skill', skillId: 'smite' }, { id: 'h', kind: 'skill' }];
+    expect(parseEffects([{ id: 'blessed', modifiers }])[0].modifiers).toEqual([modifiers[0]]);
+  });
+
   const base = { id: 'poison', name: 'Poison', duration: { kind: 'permanent' } };
 
   it('keeps an Effect\'s Each Turn scripts and drops what is not one', () => {

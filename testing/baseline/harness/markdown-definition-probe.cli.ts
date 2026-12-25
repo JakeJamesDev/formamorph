@@ -30,13 +30,14 @@ import { parsePromptTemplate, renderPromptTemplate, serializeSegments } from '@/
 import { baseToken, splitToken } from '@/lib/promptVariables';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { migrateWorld } from '@/lib/version';
+import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
   const i = args.indexOf(flag);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const endpoint = argVal('--endpoint', 'http://127.0.0.1:1234/v1/chat/completions');
+const endpoint = argVal('--endpoint', LOCAL_CHAT_ENDPOINT);
 const token = argVal('--token', process.env.PROBE_TOKEN ?? '');
 const runs = Number(argVal('--runs', '3'));
 const maxTokens = Number(argVal('--max', '600'));
@@ -165,11 +166,7 @@ function systemPrompt(arm: string, action: string): string {
 async function loadedModel(): Promise<string> {
   const explicit = argVal('--model', '');
   if (explicit) return explicit;
-  const res = await fetch(new URL('/api/v0/models', endpoint));
-  const { data } = await res.json() as { data: Array<{ id: string; state?: string; type?: string }> };
-  const loaded = data.find((m) => m.state === 'loaded' && m.type === 'llm');
-  if (!loaded) throw new Error('No LLM is loaded; pass --model.');
-  return loaded.id;
+  return loadedModelId(endpoint);
 }
 
 /** The reply and, with `--reasoning`, the thought behind it. */

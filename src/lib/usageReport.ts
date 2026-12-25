@@ -1,4 +1,6 @@
-import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, type FunnelSource, type FunnelStage } from '@/lib/funnel';
+import {
+  FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, SETUP_SOURCES, setupSourceSteps, type FunnelSource, type FunnelStage, type SetupSource, type SetupStepId,
+} from '@/lib/funnel';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import type { HostedPromptTypeUsage, HostedUsageDay } from '@/services/HostedAiAdminService';
 import { formatDate, formatNumber } from '@/i18n/formatLocale';
@@ -14,6 +16,13 @@ export function money(micros: number | null): string {
 }
 
 export const whole = (value: number | null): string => (value === null ? NO_VALUE : formatNumber(Math.round(value)));
+
+/** A mean count: whole from 10 up, else to one place. A small mean never rounds down to a false zero. */
+export function average(value: number | null): string {
+  if (value === null) return NO_VALUE;
+  if (value >= 10) return whole(value);
+  return value > 0 && value < 0.05 ? '<0.1' : formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
 
 /** A whole percent. A small share never rounds down to a false zero. */
 export function percent(share: number | null): string {
@@ -97,6 +106,29 @@ export function funnelRows(offer: readonly { step: string; count: number }[]): F
 export function funnelCellLabel(cell: FunnelCell): string {
   if (cell.count === null) return NO_VALUE;
   return cell.ranked ? `${whole(cell.count)} (${percent(cell.rate)})` : whole(cell.count);
+}
+
+const SETUP_SOURCE_LABELS: Record<SetupSource, string> = {
+  desktop_setup: 'Desktop Setup', web_setup: 'Web And Android Setup', semantic_setup: 'Semantic Model In Setup', semantic_notice: 'Semantic Model Notice',
+};
+
+const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
+  shown: 'Shown', download: 'Download', later: 'Later', demo_now: 'Demo AI Now', wait: 'Wait For Model', play: 'Play', browse: 'Browse Worlds',
+  turned_off: 'Turned Off', kept: 'Kept', failed: 'Download Failed',
+};
+
+/** `ofShown` is the share of the source's shown count: null on the shown step, with no shown step, and over zero. */
+export interface SetupRow { key: string; source: string; step: string; count: number; ofShown: number | null }
+
+/** One row per setup step in report order. A step the report omits counts zero. */
+export function setupRows(setupSteps: readonly { step: string; count: number }[]): SetupRow[] {
+  const counts = new Map(setupSteps.map((row) => [row.step, row.count]));
+  return SETUP_SOURCES.flatMap((source) => setupSourceSteps[source].map((step): SetupRow => {
+    const key = `${source}_${step}`;
+    const count = counts.get(key) ?? 0;
+    const shown = step === 'shown' ? null : counts.get(`${source}_shown`) ?? null;
+    return { key, source: SETUP_SOURCE_LABELS[source], step: SETUP_STEP_LABELS[step], count, ofShown: share(count, shown) };
+  }));
 }
 
 const REFUSAL_LABELS: Record<string, string> = {

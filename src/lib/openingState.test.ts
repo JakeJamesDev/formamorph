@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
-import { openingFold, openingStateOf, type OpeningFoldWorld } from './openingState';
+import { OPENING_SLICES, openingFold, openingSlices, openingStateOf, type OpeningFoldWorld } from './openingState';
 import type { Body, Entity, GameLocation, Item, Placement, Stat, StatChange, Trait, WorldOption } from '@/types';
 import { traitRows } from '@/test/traitRows';
 
@@ -36,6 +36,16 @@ const world: OpeningFoldWorld = {
 
 const valueOf = (stats: readonly { id: string; value?: number }[] | undefined, id: string) => stats?.find((s) => s.id === id)?.value;
 const ownerStats = (state: ReturnType<typeof openingStateOf>, id: string) => state.owners?.find((o) => o.id === id)?.stats;
+
+describe('openingSlices', () => {
+  it('gives the listed slices and nothing else, with the seeded entity stats as their own baseline', () => {
+    const slices = openingSlices(openingFold(world, { traits: [], owned: { bram: ['hardy'] } }));
+
+    expect(Object.keys(slices).sort()).toEqual([...OPENING_SLICES].sort());
+    expect(valueOf(slices.entityStats.bram, 'vigor')).toBe(5);
+    expect(slices.entityStatBaseline).toEqual(slices.entityStats);
+  });
+});
 
 describe('openingStateOf', () => {
   it('folds the held picks, the global rows and the owned traits under the persona, as Enter World opens a game', () => {

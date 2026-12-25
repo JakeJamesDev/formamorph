@@ -28,5 +28,8 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '174e8450f9d668a9', decision: 'format', format: 15, note: 'Option rows: an Option value\'s `statChanges` becomes `modifiers`, and a Boolean Option\'s `onStatChanges` and `offStatChanges` become `onModifiers` and `offModifiers`.' },
   { hash: '917dafd28c7160a7', decision: 'additive', note: 'Regen row units: a stat row gains the optional `regenUnit`, the span the editor shows a Regen amount per. The amount stays per hour, so an older reader plays the row the same.' },
   { hash: '2339f6a6ee842680', decision: 'additive', note: 'A World Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
+  { hash: '216c06062f7560a8', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
+  { hash: '0904af9747a30cbf', decision: 'format', format: 16, note: 'Skills: a world gains `skills` and `skillGroups`, and an entity gains its `skills` id list. An older reader would drop the authored Skills on its next save.' },
+  { hash: '8ee89f9d5e29df5e', decision: 'format', format: 16, note: 'Grant Skill: a trait, item or Effect row may be of kind `skill` with a `skillId`. An older reader drops one on an Effect and shows one on a trait or an item as an Apply Effect row.' },
 ];
 /* eslint-enable no-restricted-syntax */

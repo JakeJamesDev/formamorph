@@ -5,6 +5,7 @@
 import { i18n } from '@/i18n/instance';
 import { libraryRevision } from '@/lib/linkedContent';
 import { LEGACY_DEFAULT_AVATAR_ID } from '@/lib/defaultAvatar';
+import { wrappedAvatar, type FlatAvatar } from '@/lib/flatAvatar';
 import { readTemplate } from '@/lib/statCodeTemplates';
 import { listMascotImageIds, putMascotImage } from '@/lib/formaquestion/mascotImageStore';
 import modelStorageService, { type StoredModelRecord } from '@/services/ModelStorageService';
@@ -13,28 +14,6 @@ import type { MergeCategory } from './engine';
 import type { ProfileMergeBridge } from './bridge';
 import { readRecord, sourceItems, textOr } from './sourceRead';
 import { MERGE_KEYS } from './keys';
-
-/** The record shape from before the library wrapper: file fields at the top level. */
-interface FlatAvatar {
-  id: string;
-  name?: string;
-  type?: string;
-  blob: Blob;
-  size?: number;
-  addedAt?: string;
-}
-
-const isFlat = (record: object): record is FlatAvatar => !('data' in record) && 'blob' in record;
-
-function wrappedAvatar(record: StoredModelRecord | FlatAvatar): StoredModelRecord {
-  if (!isFlat(record)) return record;
-  return {
-    id: record.id,
-    name: textOr(record.name, record.id),
-    createdAt: record.addedAt,
-    data: { type: record.type ?? 'model/vrm', blob: record.blob, size: record.size ?? record.blob.size },
-  };
-}
 
 function avatarsCategory(bridge: ProfileMergeBridge): MergeCategory {
   return {

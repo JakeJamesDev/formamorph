@@ -275,7 +275,7 @@ const ChipInput = ({ value, onChange, vocabulary, placeholder, ariaLabel, classN
           {onCancel && <CancelPlugin onCancel={onCancel} />}
           {focusRef && <FocusHandlePlugin handle={focusRef} />}
           <EditablePlugin readOnly={readOnly} />
-          <ChipInsertTargetPlugin vocab={vocabulary} ownerId={ownerId} />
+          {!readOnly && <ChipInsertTargetPlugin vocab={vocabulary} ownerId={ownerId} />}
           <ChipDragPlugin dragKey={dragKey} vocab={readOnly ? undefined : vocabulary} />
           {trigger && !readOnly && <ChipTypeaheadPlugin trigger={trigger} vocab={vocabulary} />}
           {children}

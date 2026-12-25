@@ -1,0 +1,3452 @@
+{
+ "world": "Linnet Hollow is a hillside village of stone cottages above a quick river, where everyone knows everyone's hens. The Sleeping Heron is a crooked old inn at the top of the lane, with a huge hearth, seven guest rooms and a roof that leaks in a dozen places. Through the year the village holds its festivals, bakes for weddings, argues over hay prices and lends ladders. The player has just inherited the inn from a great-aunt, along with a loud goose, a loyal cook and a great many small debts and promises.",
+ "location": "The Sleeping Heron Inn",
+ "trait": "A cheerful former city clerk, good with ledgers, bad with hammers, and unable to refuse a neighbor a favor.",
+ "entities": [
+  {
+   "name": "Bess",
+   "type": "NPC",
+   "description": "The inn's old cook, loyal to the house and to its goose. Blunt, warm and full of stories about your aunt."
+  },
+  {
+   "name": "Hobart Tillings",
+   "type": "NPC",
+   "description": "A grumpy farmer who sells eggs to the inn and lends ladders with a warning. Softer than he lets on."
+  },
+  {
+   "name": "Winifred Garrow",
+   "type": "NPC",
+   "description": "The reeve, who organizes every festival and meeting in the village. Brisk, fair and fond of nettle tea."
+  },
+  {
+   "name": "Odo Penhallow",
+   "type": "NPC",
+   "description": "The village slater, a big gentle man who is always behind on his jobs and in love with the schoolteacher."
+  },
+  {
+   "name": "Marnie Thistlewood",
+   "type": "NPC",
+   "description": "The schoolteacher, bright and warm. Leads a dozen noisy children and plans a wedding."
+  },
+  {
+   "name": "Tamsin Reed",
+   "type": "NPC",
+   "description": "An old weaver and storyteller who keeps three cats and a copper kettle. Knows every secret in the valley."
+  },
+  {
+   "name": "Cassian Rook",
+   "type": "NPC",
+   "description": "A peddler who passes through each season with ribbons and gossip in a cart with blue wheels. Always late and always welcome."
+  },
+  {
+   "name": "Dunstan Fell",
+   "type": "NPC",
+   "description": "The miller, floury and loud, who grinds the best flour in three parishes and trusts a handshake."
+  },
+  {
+   "name": "Ysolde Brack",
+   "type": "NPC",
+   "description": "The village baker, famous for her saffron buns. Generous, gossipy and proud of her ovens."
+  }
+ ],
+ "opener": "I climb down from the carrier's wagon with a single trunk and look up the lane at the inn I have inherited.",
+ "openerSummary": "You climb down from the carrier wagon with a single trunk and look up the lane at the inn you have inherited.",
+ "steps": [
+  {
+   "action": "I stroll along the hedgerow after supper with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow after supper and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the kitchen table and watch the light on the wall.",
+   "summary": "You eat a bowl of porridge at the kitchen table without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I knock at the door and hand the solicitor's letter to the woman who opens it.",
+   "summary": "You show your letter and learn that your Great-Aunt Odalys Fenn left you the inn, and the old cook, Bess, weeps and lets you in."
+  },
+  {
+   "action": "I stroll across the green after supper with no errand and no hurry at all.",
+   "summary": "You stroll across the green after supper and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I step into the yard to see what is making all the noise.",
+   "summary": "A huge white goose named Pemberton chases you across the yard, and Bess says he has ruled the place since your aunt first brought him home."
+  },
+  {
+   "action": "I lean back and stretch my legs for half an hour and let the day go by.",
+   "summary": "You lean back and stretch your legs for half an hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll around the edge of the village at first light with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village at first light and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I accept a slice of Bess's brown loaf and ask her what is in it.",
+   "summary": "Bess says it has chopped hazelnuts, and you cough and explain that hazelnuts make your throat swell, so she passes you a plain heel of bread."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at the kitchen table and watch the clock on the shelf.",
+   "summary": "You eat a modest breakfast at the kitchen table without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I write out a price for rooms on a card, with Bess looking over my shoulder.",
+   "summary": "You set the price of a room at two shillings a night, supper included, and prop the card on the bar for guests."
+  },
+  {
+   "action": "I walk out to the lane and read the board above the porch in daylight.",
+   "summary": "The old board over the door says The Sleeping Heron, and Bess says your aunt could never bear to change it."
+  },
+  {
+   "action": "I stroll down the lane at first light with no errand and no hurry at all.",
+   "summary": "You stroll down the lane at first light and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I trade a few words about the fog with a traveler on the road and go on my way.",
+   "summary": "You swap a few words about the fog with a traveler on the road, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I ask Ysolde where I might buy eggs for the inn.",
+   "summary": "Ysolde sends you to Hobart Tillings, whose farm lies up the north lane, and she warns you that he is grumpy before noon."
+  },
+  {
+   "action": "I walk up the north lane with a basket on my arm.",
+   "summary": "You pass hedges and a stone wall and find Hobart Tillings feeding hens in a muddy yard, scowling at the weather."
+  },
+  {
+   "action": "I introduce myself and ask which of his hens lays best.",
+   "summary": "Hobart grudgingly says his best layer is a speckled hen named Duchess, and he sells you a dozen eggs for a shilling."
+  },
+  {
+   "action": "I tell him I am the new innkeeper and ask if he supplies the inn.",
+   "summary": "Hobart says he supplied your aunt every Tuesday and Friday, and he will do the same for you if you pay on time."
+  },
+  {
+   "action": "I promise to pay him on Fridays and thank him for the eggs.",
+   "summary": "You agree to pay Hobart every Friday for the eggs, and he nods once, which Bess later says is practically a handshake."
+  },
+  {
+   "action": "I stroll along the river path in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the heat of the afternoon and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wait on the stairs for the rain to pass and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on the stairs for the rain to pass, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the misty hills for a good while.",
+   "summary": "You stand at the window and look out at the misty hills for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I stroll through the long grass in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass in the cool of the morning and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the slate roofs below for a good while.",
+   "summary": "You stand at the window and look out at the slate roofs below for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I stand at the back until the lesson ends and introduce myself.",
+   "summary": "Marnie Thistlewood, the schoolteacher, explains she teaches the village children in the chapel hall on weekdays, and invites you to look around."
+  },
+  {
+   "action": "I stroll along the river path after supper with no errand and no hurry at all.",
+   "summary": "You stroll along the river path after supper and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I sit in a chair with my eyes closed for a good hour and let the day go by.",
+   "summary": "You sit in a chair with your eyes closed for a good hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I wait on the bench outside for the wind to drop and watch the smoke rise with idle contentment.",
+   "summary": "You wait on the bench outside for the wind to drop, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I knock at Hobart's gate again to ask about a ladder.",
+   "summary": "Hobart lends you his long ladder for the roof inspection, warning that it must go back in a week, and you promise to carry it back yourself."
+  },
+  {
+   "action": "I haul the ladder home on my shoulder and stand it against the porch.",
+   "summary": "You prop Hobart's ladder against the porch and promise yourself to return it before the week is out."
+  },
+  {
+   "action": "I walk to the mill to ask about flour for the inn.",
+   "summary": "The miller, Dunstan Fell, lets you borrow thirty shillings of flour on credit, and says you can pay him when you can."
+  },
+  {
+   "action": "I thank him and ask what he thinks of the roof.",
+   "summary": "Dunstan says the roof of the Sleeping Heron has leaked since before he was married, and your aunt never fixed it for fear of the cost."
+  },
+  {
+   "action": "I stand at the window and look out at the misty hills for a good while.",
+   "summary": "You stand at the window and look out at the misty hills for a good while, and the minutes slide past."
+  },
+  {
+   "action": "I call on old Tamsin Reed because Bess says she knows everyone.",
+   "summary": "Tamsin Reed lends you her copper kettle for the inn's big hearth, saying you will give it back when the leaks are mended."
+  },
+  {
+   "action": "I carry the kettle home and set it on the hearth hook.",
+   "summary": "The kettle is dented and heavy, and Bess says Tamsin never lends it to anyone but family, and the hook groans a little under its weight."
+  },
+  {
+   "action": "I fill it and set tea for Bess and myself.",
+   "summary": "You and Bess drink tea from the borrowed kettle while she tells you stories of your aunt's last winter."
+  },
+  {
+   "action": "I ask Bess what the village does for fun in spring.",
+   "summary": "Bess says the Lantern Festival is the highlight of the year, and the whole village strings paper lanterns along the lane."
+  },
+  {
+   "action": "I stroll around the edge of the village in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village in the heat of the afternoon and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I find the reeve at the grocer's and introduce myself.",
+   "summary": "Winifred Garrow, the reeve, tells you the Lantern Festival is set for the fifth of May, and she asks that the inn host a lantern stall."
+  },
+  {
+   "action": "I wait on the stairs for the wind to drop and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the stairs for the wind to drop, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll down the lane in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll down the lane in the early evening and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I walk slowly with my hands behind my back and look at nothing in particular.",
+   "summary": "You walk slowly and back again, and the walk is long and pleasant and entirely uneventful."
+  },
+  {
+   "action": "I stroll along the ridge after supper with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I send a note to Odo Penhallow, the village slater, asking him to inspect the roof.",
+   "summary": "You ask the village slater, Odo Penhallow, to look at the roof, and Hobart's boy carries your note up the lane."
+  },
+  {
+   "action": "I walk to the village hall for the monthly meeting.",
+   "summary": "The reeve's committee meets in the village hall, and you sit at the back while they argue about hay prices for an hour."
+  },
+  {
+   "action": "I speak to Odo after the meeting and ask what the repairs will cost.",
+   "summary": "Odo says the slates for the main repairs will cost thirty-five shillings, and you promise to pay him by midsummer."
+  },
+  {
+   "action": "I ask when he can start.",
+   "summary": "Odo says he can start next week if the rain lets up, and you shake hands on it, and promises to bring his own ladder and two apprentices."
+  },
+  {
+   "action": "I wait by the gate for the light to change and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait by the gate for the light to change, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll up the hill track after supper with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at the settle by the fire and watch the fire in the hearth.",
+   "summary": "You eat an ordinary lunch at the settle by the fire without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll down the lane after supper with no errand and no hurry at all.",
+   "summary": "You stroll down the lane after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait on the stairs for the clouds to thin and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on the stairs for the clouds to thin, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand under a drip in the stairwell and look up.",
+   "summary": "You find a leak above the cellar stairs that drips onto the third step, and you put a bucket there and plan to tell Odo."
+  },
+  {
+   "action": "I ask Bess if the leak is old.",
+   "summary": "Bess says the cellar stairs have always dripped, and your aunt used to say the house was crying for the old days."
+  },
+  {
+   "action": "I write the leak down in the notebook as number nine.",
+   "summary": "You add the cellar stairs leak to your notebook and underline it twice for Odo's attention, and the notebook page is already smudged with rain."
+  },
+  {
+   "action": "I open the post that the carrier brought up the lane.",
+   "summary": "A letter from the town bank, Hollin and Sons, asks you to confirm in writing how you will handle your aunt's small account."
+  },
+  {
+   "action": "I read the letter twice and put it on the mantel.",
+   "summary": "You decide to answer the bank when the roof is mended, since the letter can wait but the weather cannot."
+  },
+  {
+   "action": "I walk to Tamsin Reed's cottage up Mill Lane to ask after her health.",
+   "summary": "Tamsin Reed lives in a small cottage up Mill Lane with three cats and a loom, and she greets you with a hug."
+  },
+  {
+   "action": "I eat a plain supper slowly at a corner of the common room and watch the steam on the window.",
+   "summary": "You eat a plain supper at a corner of the common room without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk as far as the last cottage humming to myself and look at nothing in particular.",
+   "summary": "You walk as far as the last cottage and back again, and the walk is long and pleasant and entirely uneventful."
+  },
+  {
+   "action": "I wait on the stairs for the rain to pass and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the stairs for the rain to pass, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll along the river path as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll along the river path as the light fades and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait on the bench outside for the afternoon to cool and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on the bench outside for the afternoon to cool, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I decide to keep the ledger up to date and write the date in it.",
+   "summary": "You write the first new entry in the guest ledger, noting the date and the weather, and set the book back in the kitchen dresser."
+  },
+  {
+   "action": "I clean the kitchen dresser and arrange the ledger properly.",
+   "summary": "You keep the guest ledger on the kitchen dresser from now on, where Bess can reach it with floury hands."
+  },
+  {
+   "action": "I count the rooms upstairs, opening each door in turn.",
+   "summary": "You count the guest rooms again and find seven, though two of them have buckets in the middle of the floor."
+  },
+  {
+   "action": "I stroll over the stone bridge as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge as the light fades and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wait under the eaves for the light to change and watch the smoke rise with idle contentment.",
+   "summary": "You wait under the eaves for the light to change, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll over the stone bridge in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the cool of the morning and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I offer her a cup of tea.",
+   "summary": "You make tea and Winifred says she prefers it plain, and she sets her cup down without comment."
+  },
+  {
+   "action": "I ask what kind of tea she likes best.",
+   "summary": "Winifred says nettle tea is the only tea worth drinking, and you promise to keep a tin of dried nettle for her visits."
+  },
+  {
+   "action": "I tell her I will stock nettle for the committee.",
+   "summary": "You send Hobart's boy to gather nettle and promise the reeve a tin by the next meeting, and Hobart's boy swears the leaves taste of bread."
+  },
+  {
+   "action": "I stand at the window and look out at the evening sky for a good while.",
+   "summary": "You stand at the window and look out at the evening sky for a good while, as the light slowly changes."
+  },
+  {
+   "action": "I walk to the end of the garden with my hands behind my back and look at nothing in particular.",
+   "summary": "You walk to the end of the garden and back again, and the walk is long and pleasant and entirely uneventful."
+  },
+  {
+   "action": "I read the evening post by the fire.",
+   "summary": "A letter arrives from a cousin named Beatrix in the city, who writes that she hopes to visit the inn in the summer."
+  },
+  {
+   "action": "I put the letter in my pocket and decide to answer it later.",
+   "summary": "You tuck Beatrix's letter into your pocket meaning to reply once the roof is mended, and you forget it by morning."
+  },
+  {
+   "action": "I trade a few words about the wind with a woman at a gate and go on my way.",
+   "summary": "You swap a few words about the wind with a woman at a gate, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I carry tea up the ladder to the workers.",
+   "summary": "You hand a hot mug to Odo on the roof, and he says the new slates will hold for forty years, and he waves off your thanks with a thick glove."
+  },
+  {
+   "action": "I spend the day fetching nails and rope.",
+   "summary": "By evening Odo has fixed the worst of the roof over the front rooms, and you pay him a sixpence for the day's beer."
+  },
+  {
+   "action": "I stroll along the river path in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the heat of the afternoon and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I trade a few words about the wind with a passing farmer and go on my way.",
+   "summary": "You swap a few words about the wind with a passing farmer, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the kitchen table and watch the fire in the hearth.",
+   "summary": "You eat a bowl of porridge at the kitchen table without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the orchard in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the cool of the morning and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the light to change and watch the smoke rise with idle contentment.",
+   "summary": "You wait by the gate for the light to change, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I follow Odo to Room 2 and watch him work.",
+   "summary": "Odo patches the leak above Room 2 with a new slate and a layer of tar, and the ceiling stays dry through a night of rain."
+  },
+  {
+   "action": "I thank him and set a shilling on the bar for him.",
+   "summary": "You leave a shilling on the bar for Odo, who tips his cap and says the cellar stairs leak is next on his list."
+  },
+  {
+   "action": "I count how many guests will fit on Saturday.",
+   "summary": "You count twenty-four places on benches and chairs and borrow stools from Hobart to be safe, and Hobart sends word that he will bring two more stools."
+  },
+  {
+   "action": "I sit in a chair with my eyes closed for half an hour and let the day go by.",
+   "summary": "You sit in a chair with your eyes closed for half an hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll along the river path after supper with no errand and no hurry at all.",
+   "summary": "You stroll along the river path after supper and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the wind to drop and watch the hens scratch with idle contentment.",
+   "summary": "You wait at the kitchen window for the wind to drop, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I serve tea and tarts and watch the children explore.",
+   "summary": "Children chase Pemberton around the yard, and Marnie laughs as you rescue a boy from a pecking, and Marnie wipes the boy's tears with her own sleeve."
+  },
+  {
+   "action": "I carry a tray of tarts round the tables and chat with the villagers.",
+   "summary": "Dunstan, Ysolde and Hobart all come by for the supper, and Hobart admits grudgingly that the pie is good."
+  },
+  {
+   "action": "I find the reeve in a corner with her notebook.",
+   "summary": "Winifred tells you the Lantern Festival is moved to the twelfth of May because the river path is too muddy for the fifth."
+  },
+  {
+   "action": "I stroll over the stone bridge in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the heat of the afternoon and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wash plates in the kitchen with Bess after the guests leave.",
+   "summary": "You and Bess stack the last plates well after midnight and agree the first supper was a modest triumph."
+  },
+  {
+   "action": "I sit quietly in the sun for a good hour and let the day go by.",
+   "summary": "You sit quietly in the sun for a good hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll along the river path in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the cool of the morning and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait on the stairs for the wind to drop and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the stairs for the wind to drop, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I hear bells on the lane and look out the window.",
+   "summary": "A peddler named Cassian Rook rattles up the lane in a cart with blue wheels, singing off key, and the whole lane comes to its windows to look."
+  },
+  {
+   "action": "I step out and greet him at the gate.",
+   "summary": "Cassian Rook sells ribbons, needles and tin whistles from his blue-wheeled cart, and he says he stays at the inn every spring."
+  },
+  {
+   "action": "I ask him to show me his goods.",
+   "summary": "You buy a bundle of ribbons for the lanterns and a small bell for the inn door from Cassian's cart for two shillings."
+  },
+  {
+   "action": "I carry Cassian's trunk upstairs to the room with the best view.",
+   "summary": "Cassian takes the room above the porch, and Bess serves him a plate of cold ham as he tells tales of the northern roads."
+  },
+  {
+   "action": "I sit with him at the bar and ask about the road ahead.",
+   "summary": "Cassian says the roads are mud to the knee and every inn from here to the coast is damp, though yours is the friendliest."
+  },
+  {
+   "action": "I ask whether he will return in the autumn.",
+   "summary": "Cassian says he comes through every season, and he likes to arrive after the harvest when the villagers have coins to spend."
+  },
+  {
+   "action": "I offer him a discount if he stays at the inn each season.",
+   "summary": "Cassian laughs and says the discount would only matter if he ever paid full price, and Cassian keeps his straight face for almost a whole minute."
+  },
+  {
+   "action": "I shake his hand and tell him he is always welcome.",
+   "summary": "You promise Cassian a free night in the best room when he returns in autumn, and he swears he will bring you a present."
+  },
+  {
+   "action": "I wave him off at dawn and watch the blue wheels vanish round the bend.",
+   "summary": "Cassian leaves at dawn with a wave and a whistle, and you write his promised free night in the ledger as a reminder."
+  },
+  {
+   "action": "I spend the morning hanging paper lanterns along the lane.",
+   "summary": "You string forty paper lanterns from the porch to the village square, and a boy named Pip holds the ladder."
+  },
+  {
+   "action": "I stroll across the green in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll across the green in the cool of the morning and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the quiet lane for a good while.",
+   "summary": "You stand at the window and look out at the quiet lane for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I eat a plain supper slowly at the kitchen table and watch the light on the wall.",
+   "summary": "You eat a plain supper at the kitchen table without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll up the hill track at first light with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track at first light and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I set up the lantern stall in the village square with a table and a pot of tea.",
+   "summary": "The Lantern Festival opens at dusk, and the lane glows with a hundred paper lanterns, which makes you catch your breath."
+  },
+  {
+   "action": "I pour tea for the first customers.",
+   "summary": "You pour tea for fifty villagers and Ysolde's buns sell out before the lamplighting is done."
+  },
+  {
+   "action": "I wait by the gate for the clouds to thin and watch the leaves tremble with idle contentment.",
+   "summary": "You wait by the gate for the clouds to thin, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I trade a few words about the rain with a passing farmer and go on my way.",
+   "summary": "You swap a few words about the rain with a passing farmer, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I wait on the porch for the clouds to thin and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the porch for the clouds to thin, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I tidy the stall as the last lanterns burn down.",
+   "summary": "You count thirteen shillings in the cashbox at the end of the night and give Pip a bonus penny."
+  },
+  {
+   "action": "I sit with Bess and work out the books after the festival.",
+   "summary": "You raise the price of a room to three shillings a night, supper included, since the roof no longer leaks over the front rooms."
+  },
+  {
+   "action": "I stroll along the river path in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the cool of the morning and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I carry Hobart's ladder back to his farm on my shoulder.",
+   "summary": "You return Hobart's ladder to his barn, and he grunts that it came back with all its rungs, which is high praise."
+  },
+  {
+   "action": "I ask him whether he needs anything from the inn.",
+   "summary": "Hobart says he wants a pint now and then on a Friday, and you agree to keep a stool for him at the bar."
+  },
+  {
+   "action": "I eat a plain supper slowly at the porch step and watch the light on the wall.",
+   "summary": "You eat a plain supper at the porch step without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll around the edge of the village at first light with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village at first light and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait on the porch for the rain to pass and watch the leaves tremble with idle contentment.",
+   "summary": "You wait on the porch for the rain to pass, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I offer to help raise money for a stove.",
+   "summary": "You offer to host a bake sale in the common room, and Marnie says the children will make cakes."
+  },
+  {
+   "action": "I welcome the schoolchildren to the common room for their summer supper.",
+   "summary": "You hold the school's summer supper in the common room as promised to Marnie, and the children sing a long song about a cow."
+  },
+  {
+   "action": "I stroll down the lane in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll down the lane in the early evening and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I count the proceeds from the bake sale.",
+   "summary": "The bake sale raises eleven shillings toward the school stove, and you add two shillings of your own."
+  },
+  {
+   "action": "I wait by the gate for the rain to pass and watch the clouds drift by with idle contentment.",
+   "summary": "You wait by the gate for the rain to pass, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll up the hill track at first light with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track at first light and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the clouds to thin and watch the smoke rise with idle contentment.",
+   "summary": "You wait at the kitchen window for the clouds to thin, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I spend a week weeding with Pemberton supervising.",
+   "summary": "You clear half the herb beds and Pemberton eats most of the weeds, so you decide he is a useful gardener."
+  },
+  {
+   "action": "I stroll down the lane at first light with no errand and no hurry at all.",
+   "summary": "You stroll down the lane at first light and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I buy a basket of buns from Ysolde for the inn's breakfast.",
+   "summary": "Ysolde sells you a basket of her famous saffron buns, which she says are the secret of her fame across three valleys."
+  },
+  {
+   "action": "I find Marnie at the chapel door, beaming.",
+   "summary": "Marnie tells you that Odo has asked her to marry him, and she says yes with a laugh that rings through the lane."
+  },
+  {
+   "action": "I hug her and say I could not be happier.",
+   "summary": "You tell Marnie you will host the wedding supper at the inn if she wishes, and she says she will ask Odo."
+  },
+  {
+   "action": "I trade a few words about the cold with a passing farmer and go on my way.",
+   "summary": "You swap a few words about the cold with a passing farmer, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I stroll across the green in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll across the green in the heat of the afternoon and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the light to change and watch the hens scratch with idle contentment.",
+   "summary": "You wait by the gate for the light to change, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I sit with the couple and sketch a plan for the wedding.",
+   "summary": "Odo and Marnie set the wedding for the first Saturday of September, and you promise to host the supper."
+  },
+  {
+   "action": "I doze by the fire for half an hour and let the day go by.",
+   "summary": "You doze by the fire for half an hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll through the orchard in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the early evening and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I climb to the attic to hunt for a spindle.",
+   "summary": "You find a dusty spindle in the attic under a pile of old curtains, and you carry it to Tamsin."
+  },
+  {
+   "action": "I sit with Tamsin while she spins.",
+   "summary": "Tamsin spins and tells you your aunt once danced at three weddings in a single week, and the spindle hums for an hour without a single knot."
+  },
+  {
+   "action": "I walk back with a basket of wool on my arm.",
+   "summary": "You return to the inn at dusk with a basket of wool, and Bess puts a kettle on to celebrate."
+  },
+  {
+   "action": "I count the coins in my purse and frown.",
+   "summary": "You count out what you owe: thirty shillings to Dunstan for flour and thirty-five to Odo for slates."
+  },
+  {
+   "action": "I wait on the bench outside for the light to change and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on the bench outside for the light to change, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll through the long grass after supper with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass after supper and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at the kitchen table and watch the fire in the hearth.",
+   "summary": "You eat an ordinary lunch at the kitchen table without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I count thirty shillings into his floury palm.",
+   "summary": "You repay Dunstan the thirty shillings you owed him for flour, and he says you are the first newcomer to pay before the harvest."
+  },
+  {
+   "action": "I ask whether he can send a sack to the inn on Thursday.",
+   "summary": "Dunstan agrees to deliver a sack of flour to the inn every Thursday for a standing fee of two shillings."
+  },
+  {
+   "action": "I stroll across the green as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll across the green as the light fades and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I trade a few words about the wind with a traveler on the road and go on my way.",
+   "summary": "You swap a few words about the wind with a traveler on the road, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I stand at the window and look out at the clouds over the ridge for a good while.",
+   "summary": "You stand at the window and look out at the clouds over the ridge for a good while, and the minutes slide past."
+  },
+  {
+   "action": "I come home exhausted and sit on the porch with Pemberton.",
+   "summary": "Pemberton lays his neck on your knee, which Bess says is the highest honor the goose gives."
+  },
+  {
+   "action": "I read the reeve's note asking me to attend a meeting.",
+   "summary": "Winifred Garrow's note says the village hall floor is rotten and the committee must meet somewhere else."
+  },
+  {
+   "action": "I walk to the hall and see the damage myself.",
+   "summary": "The village hall floor has collapsed in one corner, and a bucket of tools sits in the hole like a lost soul."
+  },
+  {
+   "action": "I offer the reeve the inn's common room for the committee's meetings.",
+   "summary": "The reeve's committee now meets in the common room of your inn instead of the village hall, and Winifred says she will bring her own chair."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at a corner of the common room and watch the clock on the shelf.",
+   "summary": "You eat a modest breakfast at a corner of the common room without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll across the green in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll across the green in the cool of the morning and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the afternoon to cool and watch the smoke rise with idle contentment.",
+   "summary": "You wait by the gate for the afternoon to cool, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the misty hills for a good while.",
+   "summary": "You stand at the window and look out at the misty hills for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I wait on a wall for the rain to pass and watch the smoke rise with idle contentment.",
+   "summary": "You wait on a wall for the rain to pass, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I show them to Room 6 and light the lamp.",
+   "summary": "The botanists unpack and ask whether the inn serves breakfast before dawn, and you say yes."
+  },
+  {
+   "action": "I serve them eggs and toast at dawn.",
+   "summary": "You serve eggs from Hobart's hens at five in the morning, and the botanists praise them as the best in the valley."
+  },
+  {
+   "action": "I stroll along the hedgerow in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow in the heat of the afternoon and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I promise to say nothing and walk back with them.",
+   "summary": "You promise not to reveal the orchid and tell Pemberton so he does not trample it, and promise the goose a crust if he behaves."
+  },
+  {
+   "action": "I walk to the top of the lane humming to myself and look at nothing in particular.",
+   "summary": "You walk to the top of the lane and back again, and the walk is long and pleasant and entirely uneventful."
+  },
+  {
+   "action": "I stroll up the hill track in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track in the cool of the morning and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I stare at the water and ask what the river is called.",
+   "summary": "Dunstan says the river is called the Brindle, after the stripes the foam makes on a windy day."
+  },
+  {
+   "action": "I wait on the porch for the clouds to thin and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the porch for the clouds to thin, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I find Bess scouring pans by the pump.",
+   "summary": "Bess says the pump is giving less water than usual, and you promise to check it, and Bess says it has wheezed like this since the dry spring."
+  },
+  {
+   "action": "I doze by the fire for a good hour and let the day go by.",
+   "summary": "You doze by the fire for a good hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I find a new traveler in the common room.",
+   "summary": "A retired captain named Lowell Pryor stays for three nights and complains about the sea air being absent."
+  },
+  {
+   "action": "I serve him tea and ask what he does.",
+   "summary": "Captain Pryor says he has been walking the hill paths to forget his old ship, and he writes poems in the evenings."
+  },
+  {
+   "action": "I stand at the window and look out at the evening sky for a good while.",
+   "summary": "You stand at the window and look out at the evening sky for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I see the captain off after three days.",
+   "summary": "Captain Pryor leaves a generous tip and a poem about the inn written on the back of the bill."
+  },
+  {
+   "action": "I tack the poem to the wall behind the bar.",
+   "summary": "You pin the captain's poem to the wall, and Bess says it is the first thing in the inn that has ever rhymed."
+  },
+  {
+   "action": "I stroll along the river path at first light with no errand and no hurry at all.",
+   "summary": "You stroll along the river path at first light and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wait on a wall for the light to change and watch the smoke rise with idle contentment.",
+   "summary": "You wait on a wall for the light to change, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I lie on the bed for a few minutes and let the day go by.",
+   "summary": "You lie on the bed for a few minutes while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll up the hill track in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track in the heat of the afternoon and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I set a room aside for the fitting.",
+   "summary": "You clear Room 3 for the fitting, and Bess hangs a mirror she found in the cellar, and Marnie claims the room smells of lavender and luck."
+  },
+  {
+   "action": "I buy a rolltop desk at the market in the next village.",
+   "summary": "You buy a battered rolltop desk for twelve shillings, which Bess says is robbery, and Hobart carries it home in his cart."
+  },
+  {
+   "action": "I put the desk in the corner of the common room and arrange my papers.",
+   "summary": "You move the guest ledger from the kitchen dresser to the rolltop desk in the common room, and lock it with a small brass key."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at a corner of the common room and watch the fire in the hearth.",
+   "summary": "You eat a bowl of porridge at a corner of the common room without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I take a long walk to the top of the hill to clear my head.",
+   "summary": "From the top of the hill you see the whole valley, the winding river and the roofs of Linnet Hollow."
+  },
+  {
+   "action": "I wait on the stairs for the clouds to thin and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the stairs for the clouds to thin, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll around the edge of the village as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village as the light fades and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I take off my shoes and help them stack stones.",
+   "summary": "You and the children build a dam knee-high and watch it break in a minute, to everyone's delight."
+  },
+  {
+   "action": "I wait on a wall for the afternoon to cool and watch the smoke rise with idle contentment.",
+   "summary": "You wait on a wall for the afternoon to cool, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a plain supper slowly at a corner of the common room and watch the clock on the shelf.",
+   "summary": "You eat a plain supper at a corner of the common room without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll along the river path after supper with no errand and no hurry at all.",
+   "summary": "You stroll along the river path after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I hold a council with Bess about the inn's name.",
+   "summary": "Bess says your aunt wanted to change the name to something warmer, but she never got round to it."
+  },
+  {
+   "action": "I ask her what name she would pick.",
+   "summary": "Bess suggests the Finch and Barley, after the little finch that nests in the eaves and the grain that feeds the village."
+  },
+  {
+   "action": "I order a new sign from the smith and a painter from the next village.",
+   "summary": "The inn is renamed the Finch and Barley, and the new sign is hung over the door with a flourish of ribbon."
+  },
+  {
+   "action": "I invite the village for a naming supper.",
+   "summary": "You hold a naming supper at the Finch and Barley, and the villagers raise their cups to the new name."
+  },
+  {
+   "action": "I stand at the window and look out at the misty hills for a good while.",
+   "summary": "You stand at the window and look out at the misty hills for a good while, while the house ticks and settles."
+  },
+  {
+   "action": "I stroll along the river path in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the cool of the morning and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I climb to my room and fall asleep to the sound of the wind in the slates.",
+   "summary": "You fall asleep under the new roof without a bucket in sight, and Pemberton honks a goodnight from the yard."
+  },
+  {
+   "action": "I eat a plain supper slowly at the porch step and watch the steam on the window.",
+   "summary": "You eat a plain supper at the porch step without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the long grass as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass as the light fades and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I take the post from the carrier and sort it at the bar.",
+   "summary": "The post holds a seed catalog, a bill from the chandler and another letter from the bank, which you set aside with a groan."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at the kitchen table and watch the fire in the hearth.",
+   "summary": "You eat a modest breakfast at the kitchen table without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I walk to the lane and hand the bank letter to the carrier.",
+   "summary": "You post your answer to the bank, and the carrier says the matter of your aunt's account should be closed within the month."
+  },
+  {
+   "action": "I see another letter on the mantel and hold it up to the light.",
+   "summary": "You notice that Beatrix's letter from spring still lies unanswered in your coat pocket, and you wince."
+  },
+  {
+   "action": "I decide to write her tomorrow.",
+   "summary": "You promise yourself to answer Beatrix soon, then see Pemberton eating the pen and forget again."
+  },
+  {
+   "action": "I wait at the kitchen window for the rain to pass and watch the leaves tremble with idle contentment.",
+   "summary": "You wait at the kitchen window for the rain to pass, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll up the hill track after supper with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track after supper and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I peel apples with Bess until my fingers ache.",
+   "summary": "You and Bess make twelve jars of apple sauce and stack them on a shelf in the pantry, and the kitchen smells of cinnamon for two days afterwards."
+  },
+  {
+   "action": "I wait on a wall for the light to change and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on a wall for the light to change, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I try on the mittens and find them a little too big.",
+   "summary": "The mittens are warm but huge, and Tamsin laughs and says you will grow into them by winter."
+  },
+  {
+   "action": "I stroll along the ridge as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge as the light fades and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait under the eaves for the clouds to thin and watch the leaves tremble with idle contentment.",
+   "summary": "You wait under the eaves for the clouds to thin, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I notice a note about a flood in the almanac.",
+   "summary": "Your aunt wrote beside a page of storms that the Brindle always climbs her banks in late summer when the hills are wet."
+  },
+  {
+   "action": "I tuck the almanac into my coat and walk to the mill.",
+   "summary": "You show Dunstan the almanac note, and he says he remembers it and that he should move the sacks higher."
+  },
+  {
+   "action": "I doze by the fire for the better part of an afternoon and let the day go by.",
+   "summary": "You doze by the fire for the better part of an afternoon while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I wait on a wall for the wind to drop and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on a wall for the wind to drop, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I shut the shutters and light the lamps early.",
+   "summary": "You light every lamp in the common room and Bess builds a fire as thunder rolls over the hills."
+  },
+  {
+   "action": "I stroll over the stone bridge in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the heat of the afternoon and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wake at dawn and look out at a changed world.",
+   "summary": "In the gray light the Brindle has spilled over its banks and the lower fields are a sheet of brown water."
+  },
+  {
+   "action": "I wait at the kitchen window for the light to change and watch the smoke rise with idle contentment.",
+   "summary": "You wait at the kitchen window for the light to change, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I help Hobart drive his cattle up the lane.",
+   "summary": "You and Hobart herd twelve cows and a bull to the inn's top field, with Pemberton honking ineffectively."
+  },
+  {
+   "action": "I go back down for the bakery.",
+   "summary": "You help Ysolde carry sacks of flour and trays of loaves up to the inn's cellar before the water reaches her door."
+  },
+  {
+   "action": "I stroll along the hedgerow as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow as the light fades and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I sit on the doorstep for the better part of an afternoon and let the day go by.",
+   "summary": "You sit on the doorstep for the better part of an afternoon while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll over the stone bridge in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the early evening and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I walk to the lane to look at the water level.",
+   "summary": "The river is two feet above the mill door, and Dunstan sits on the roof of his storehouse, waving."
+  },
+  {
+   "action": "I take a rowboat from the yard and push off.",
+   "summary": "You row down the lane with a rope tied to the gate, and haul Dunstan and his wife from the mill roof."
+  },
+  {
+   "action": "I sit in a chair with my eyes closed for the better part of an afternoon and let the day go by.",
+   "summary": "You sit in a chair with your eyes closed for the better part of an afternoon while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stroll through the orchard in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the early evening and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I help carry the last children to dry land.",
+   "summary": "The school moves into Hobart's big barn because the chapel hall is flooded, and Marnie sets up her slates among the hay bales."
+  },
+  {
+   "action": "I wait on the bench outside for the clouds to thin and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the bench outside for the clouds to thin, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I visit Odo, who is patching a flooded roof.",
+   "summary": "Odo says half the village's roofs are damaged and he cannot finish your cellar stairs for a month."
+  },
+  {
+   "action": "I tell him it can wait.",
+   "summary": "You tell Odo the cellar stairs leak can wait until the village is mended, and he squeezes your shoulder."
+  },
+  {
+   "action": "I eat a hot dinner slowly at the kitchen table and watch the fire in the hearth.",
+   "summary": "You eat a hot dinner at the kitchen table without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait on the stairs for the light to change and watch the leaves tremble with idle contentment.",
+   "summary": "You wait on the stairs for the light to change, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I tell them the wedding will happen anyway, and I will host it.",
+   "summary": "Odo and Marnie move the wedding to the twentieth of September, when the water will be gone and the chapel dry."
+  },
+  {
+   "action": "I stroll over the stone bridge in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the early evening and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I check on Tamsin's cottage up Mill Lane.",
+   "summary": "Mill Lane is under two feet of water, and Tamsin's cottage has a tide mark halfway up the door."
+  },
+  {
+   "action": "I wait on the porch for the wind to drop and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the porch for the wind to drop, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I lie on the bed for the better part of an afternoon and let the day go by.",
+   "summary": "You lie on the bed for the better part of an afternoon while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I ask her how long she would like to stay.",
+   "summary": "Tamsin moves into Room 4 of the inn for as long as the cottage takes to dry, and she says she may never leave."
+  },
+  {
+   "action": "I let her unpack and fetch more blankets.",
+   "summary": "You carry up blankets and a lamp for Tamsin, and she tells you the room smells like old lavender and your aunt."
+  },
+  {
+   "action": "I stroll up the hill track in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track in the early evening and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the evening sky for a good while.",
+   "summary": "You stand at the window and look out at the evening sky for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I stroll along the ridge in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge in the early evening and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I mark the high water line on the inn wall for the records.",
+   "summary": "You paint a line on the wall of the stable to show how high the Brindle rose, and Hobart carves the date beneath it."
+  },
+  {
+   "action": "I go out to the yard to see what the inn's loudest resident is doing.",
+   "summary": "Pemberton the goose struts across the muddy yard, honking at the villagers who stack their furniture by the gate."
+  },
+  {
+   "action": "I quote the price of a night to a pair of soaked travelers at the door.",
+   "summary": "The travelers stay for a night at three shillings, and you give them a hot supper and a dry room."
+  },
+  {
+   "action": "I look for the thing I borrowed from Tamsin back in the spring.",
+   "summary": "You find Tamsin's copper kettle on the hearth hook, still dented and warm, and carry it to her as thanks for her company."
+  },
+  {
+   "action": "I walk to the place where the reeve's committee meets to set out chairs.",
+   "summary": "You set twelve chairs around the big table in the common room before the reeve's committee arrives for its flood meeting."
+  },
+  {
+   "action": "I make a pot of tea for the reeve before she arrives.",
+   "summary": "You steep a pot of nettle tea for Winifred, who thanks you with a nod and a smile of rare warmth."
+  },
+  {
+   "action": "I walk the children to the place where Marnie teaches them.",
+   "summary": "You lead the schoolchildren through the mud to Hobart's barn, where Marnie waits with chalk and a slate."
+  },
+  {
+   "action": "I fetch the morning order from Ysolde's bakery.",
+   "summary": "Ysolde hands you a tray of saffron buns still warm, and she says the oven survived the flood, miraculously."
+  },
+  {
+   "action": "I ask Odo what day the wedding is to be.",
+   "summary": "Odo says the wedding will be on the twentieth of September, and he says he has promised to wear his only suit."
+  },
+  {
+   "action": "I carry a bowl of broth up to Tamsin.",
+   "summary": "You carry a bowl of broth up to Room 4, where Tamsin is spinning with her cats and a view of the hills."
+  },
+  {
+   "action": "I help Hobart move hay bales into the barn.",
+   "summary": "You and Hobart stack the last of the dry hay, and he says that this year's crop is half what it should have been."
+  },
+  {
+   "action": "I count the donations for the flood relief fund.",
+   "summary": "The village raises forty-three shillings for the flood fund, and you add five from the inn's till."
+  },
+  {
+   "action": "I close up the inn and sit by the hearth in the lamplight.",
+   "summary": "You sit in the common room with the fire crackling, thinking of the flood and the wedding yet to come."
+  },
+  {
+   "action": "I wake early and take a brush to the porch.",
+   "summary": "You scrub the porch boards clean of mud, and the sign of the Finch and Barley swings dry above you."
+  },
+  {
+   "action": "I wait under the eaves for the wind to drop and watch the hens scratch with idle contentment.",
+   "summary": "You wait under the eaves for the wind to drop, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll across the green after supper with no errand and no hurry at all.",
+   "summary": "You stroll across the green after supper and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I wait on the bench outside for the wind to drop and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the bench outside for the wind to drop, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll through the long grass in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass in the heat of the afternoon and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I help Bess wring out a hundred damp blankets.",
+   "summary": "You and Bess hang blankets across the yard until the washing lines sag, and Pemberton guards them with great ferocity."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a corner of the common room and watch the fire in the hearth.",
+   "summary": "You eat an ordinary lunch at a corner of the common room without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the long grass in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass in the heat of the afternoon and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I write the loan in the ledger and think of the stairs leak.",
+   "summary": "You note Dunstan's ten shillings in the ledger on the rolltop desk and put a fresh bucket under the cellar steps."
+  },
+  {
+   "action": "I stroll through the muddy lane to the smithy.",
+   "summary": "The smith says his forge is dry and he can make new hinges for any door that swelled in the flood."
+  },
+  {
+   "action": "I wait at the kitchen window for the clouds to thin and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait at the kitchen window for the clouds to thin, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the settle by the fire and watch the clock on the shelf.",
+   "summary": "You eat a bowl of porridge at the settle by the fire without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the long grass as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass as the light fades and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I take supper with him in his kitchen.",
+   "summary": "Hobart's kitchen is cold and bare, but he serves you a hearty stew and says the farm will recover."
+  },
+  {
+   "action": "I come home to find a guest waiting at the bar.",
+   "summary": "A woman in a gray traveling cloak asks for a room, and she says she heard about the flood and came to help."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at a corner of the common room and watch the light on the wall.",
+   "summary": "You eat an ordinary lunch at a corner of the common room without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I give her a room near the kitchen.",
+   "summary": "You settle the nurse in Room 5 with a stove and a basin, and she thanks you for the quiet."
+  },
+  {
+   "action": "I walk with her to visit the sick.",
+   "summary": "The nurse treats a dozen villagers with salves and teas, and Tamsin offers her honey for the coughs."
+  },
+  {
+   "action": "I take up a collection for medicines.",
+   "summary": "You collect fourteen shillings from the common room for the nurse's supplies, and Hobart pays the most."
+  },
+  {
+   "action": "I stroll along the hedgerow in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow in the early evening and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the afternoon to cool and watch the hens scratch with idle contentment.",
+   "summary": "You wait at the kitchen window for the afternoon to cool, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I meet Cassian's note at the door.",
+   "summary": "A note from Cassian Rook says he will pass through in a few weeks and hopes the inn survived the flood."
+  },
+  {
+   "action": "I write back and say all is well.",
+   "summary": "You write Cassian that the inn is whole and a free night in the best room waits for him."
+  },
+  {
+   "action": "I sit quietly in the sun for a few minutes and let the day go by.",
+   "summary": "You sit quietly in the sun for a few minutes while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I wait on the stairs for the rain to pass and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the stairs for the rain to pass, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll around the edge of the village after supper with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I tell her the stove fund has fifty shillings now.",
+   "summary": "You add your five shillings to the stove fund and Marnie writes the new total in her notebook."
+  },
+  {
+   "action": "I wait at the kitchen window for the wind to drop and watch the smoke rise with idle contentment.",
+   "summary": "You wait at the kitchen window for the wind to drop, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the slate roofs below for a good while.",
+   "summary": "You stand at the window and look out at the slate roofs below for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I check the ledger and sigh at the long column of debts.",
+   "summary": "You add up what the inn owes: thirty-five shillings to Odo for slates and eight for the smith."
+  },
+  {
+   "action": "I count the till and see it will not cover everything.",
+   "summary": "The till holds twenty shillings, and you set it aside for Odo before the wedding."
+  },
+  {
+   "action": "I wait at the kitchen window for the light to change and watch the clouds drift by with idle contentment.",
+   "summary": "You wait at the kitchen window for the light to change, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I write to the bank about a small loan.",
+   "summary": "You write Hollin and Sons for a loan of fifty shillings, and the manager answers that your aunt's good name will do."
+  },
+  {
+   "action": "I eat a plain supper slowly at the kitchen table and watch the steam on the window.",
+   "summary": "You eat a plain supper at the kitchen table without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I pay Odo twenty shillings on account.",
+   "summary": "You hand Odo twenty shillings toward the slates, and he says you may owe the rest until after the wedding."
+  },
+  {
+   "action": "I stand at the window and look out at the empty yard for a good while.",
+   "summary": "You stand at the window and look out at the empty yard for a good while, as the light slowly changes."
+  },
+  {
+   "action": "I ask Bess to prepare for the wedding supper.",
+   "summary": "Bess says she will start the cake in two weeks, and she asks Dunstan to grind the flour finest."
+  },
+  {
+   "action": "I stroll across the green in the cool of the morning with no errand and no hurry at all.",
+   "summary": "You stroll across the green in the cool of the morning and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I climb to the roof with Odo to inspect the slates.",
+   "summary": "From the roof you see patches of new slate and a long streak of green moss, and Odo says he will clear it before winter."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the settle by the fire and watch the light on the wall.",
+   "summary": "You eat a bowl of porridge at the settle by the fire without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll down the lane at first light with no errand and no hurry at all.",
+   "summary": "You stroll down the lane at first light and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I help her stone raisins at the table.",
+   "summary": "You stone raisins for an hour, and Bess says the secret of a good cake is to bake it with worry and love in equal parts."
+  },
+  {
+   "action": "I lean back and stretch my legs for a few minutes and let the day go by.",
+   "summary": "You lean back and stretch your legs for a few minutes while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk through the village to hang bunting.",
+   "summary": "You string bunting from the chapel gate to the inn and find Pip on a ladder, tying knots with great seriousness."
+  },
+  {
+   "action": "I see Tamsin's shawl on the loom and admire it.",
+   "summary": "Tamsin's shawl for Marnie is soft cream wool with a pattern of tiny swallows along the hem."
+  },
+  {
+   "action": "I stroll through the orchard in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the early evening and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the light to change and watch the leaves tremble with idle contentment.",
+   "summary": "You wait by the gate for the light to change, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I loan him a pair of cufflinks my aunt left.",
+   "summary": "You lend Odo your aunt's silver cufflinks, and he promises to return them before the cake is cut."
+  },
+  {
+   "action": "I take Marnie to Room 3 for her last fitting.",
+   "summary": "Marnie stands before the cellar mirror in a white dress and Ysolde's embroidered veil, and Bess weeps into her apron."
+  },
+  {
+   "action": "I eat a plain supper slowly at the porch step and watch the clock on the shelf.",
+   "summary": "You eat a plain supper at the porch step without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I meet the priest at the inn gate.",
+   "summary": "The priest arrives from town on a gray mare and says the roads are dry enough, and you stable the mare beside Pemberton's coop."
+  },
+  {
+   "action": "I trade a few words about the rain with an old man on a cart and go on my way.",
+   "summary": "You swap a few words about the rain with an old man on a cart, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I stroll along the ridge as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge as the light fades and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait on the stairs for the clouds to thin and watch the smoke rise with idle contentment.",
+   "summary": "You wait on the stairs for the clouds to thin, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I help Bess carry the cake to the common room.",
+   "summary": "The cake stands four tiers high on the long table, with sugar swallows perched on the top, and no one dares to touch it."
+  },
+  {
+   "action": "I lean back and stretch my legs for the better part of an afternoon and let the day go by.",
+   "summary": "You lean back and stretch your legs for the better part of an afternoon while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I stand at the window and look out at the slate roofs below for a good while.",
+   "summary": "You stand at the window and look out at the slate roofs below for a good while, as the light slowly changes."
+  },
+  {
+   "action": "I stand in the back pew and listen to the vows.",
+   "summary": "Odo says his vows in a voice that cracks, and Marnie answers with a steady one, and half the chapel weeps."
+  },
+  {
+   "action": "I join the villagers on the green after the blessing.",
+   "summary": "The couple walks out of the chapel under a rain of petals, and Hobart throws a handful of oats for luck."
+  },
+  {
+   "action": "I lead the procession to the inn.",
+   "summary": "The wedding procession winds up the lane to the Finch and Barley, with Pemberton waddling along behind like an unofficial guest."
+  },
+  {
+   "action": "I trade a few words about the rain with a woman at a gate and go on my way.",
+   "summary": "You swap a few words about the rain with a woman at a gate, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I find the bride and groom at the head table.",
+   "summary": "Marnie and Odo sit hand in hand, and you raise a toast to them with your aunt's elderberry wine."
+  },
+  {
+   "action": "I stroll through the orchard as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard as the light fades and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the clouds to thin and watch the hens scratch with idle contentment.",
+   "summary": "You wait at the kitchen window for the clouds to thin, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I clear a space for dancing.",
+   "summary": "You push the tables to the walls, and a fiddler strikes up a reel that has the whole room in motion."
+  },
+  {
+   "action": "I dance with Ysolde and trip on the rug.",
+   "summary": "You dance a clumsy reel with Ysolde, and she laughs and says you have two left feet and a good heart."
+  },
+  {
+   "action": "I watch the couple cut the cake.",
+   "summary": "Odo and Marnie cut the cake together, and the first slice goes to Bess, who weeps again."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a corner of the common room and watch the fire in the hearth.",
+   "summary": "You eat a hot dinner at a corner of the common room without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stand at the window and look out at the empty yard for a good while.",
+   "summary": "You stand at the window and look out at the empty yard for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I carry my gift to the head table.",
+   "summary": "You give Odo and Marnie a pair of copper lanterns you found in the attic, polished until they shine like small suns."
+  },
+  {
+   "action": "I wait on the porch for the rain to pass and watch the smoke rise with idle contentment.",
+   "summary": "You wait on the porch for the rain to pass, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I walk the couple to the door when the dancing ends.",
+   "summary": "You see the couple off to Odo's cottage with the lanterns, and the villagers cheer and throw the last of the petals."
+  },
+  {
+   "action": "I stroll through the orchard in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the heat of the afternoon and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I help Bess clear the last plates.",
+   "summary": "You and Bess finish the dishes by dawn and agree the wedding was the finest the inn has ever hosted."
+  },
+  {
+   "action": "I wait on the bench outside for the light to change and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on the bench outside for the light to change, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a hot dinner slowly at the settle by the fire and watch the clock on the shelf.",
+   "summary": "You eat a hot dinner at the settle by the fire without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I eat a late breakfast of leftover cake.",
+   "summary": "You eat a slice of wedding cake with Tamsin and she tells you the shawl was the best thing she ever made."
+  },
+  {
+   "action": "I stroll over the stone bridge as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge as the light fades and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the afternoon to cool and watch the clouds drift by with idle contentment.",
+   "summary": "You wait by the gate for the afternoon to cool, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I thank him for his flour at the wedding.",
+   "summary": "Dunstan says he is glad to have fed the village, and he promises a double batch for the harvest."
+  },
+  {
+   "action": "I trade a few words about the rain with a traveler on the road and go on my way.",
+   "summary": "You swap a few words about the rain with a traveler on the road, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I help him turn the vines.",
+   "summary": "You turn pumpkin vines for an afternoon, and Hobart says the largest is nearly forty pounds already."
+  },
+  {
+   "action": "I stop at the smithy for a new latch.",
+   "summary": "The smith sells you a latch for the yard gate to keep Pemberton from wandering, and you fit it with a single nail."
+  },
+  {
+   "action": "I stroll across the green in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll across the green in the early evening and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I climb the stairs and see a damp patch on the ceiling.",
+   "summary": "A new stain spreads above the cellar stairs, and the bucket on the third step is nearly full."
+  },
+  {
+   "action": "I send a note to Odo about the cellar stairs.",
+   "summary": "Odo, back from his honeymoon, says he will come to fix the cellar stairs leak after the autumn rains slacken."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the settle by the fire and watch the fire in the hearth.",
+   "summary": "You eat a bowl of porridge at the settle by the fire without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I wait on the porch for the rain to pass and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on the porch for the rain to pass, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a plain supper slowly at the kitchen table and watch the fire in the hearth.",
+   "summary": "You eat a plain supper at the kitchen table without hurry and watch the fire in the hearth, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I tell her it would be an honor.",
+   "summary": "You promise Marnie the common room for the school's autumn concert in October."
+  },
+  {
+   "action": "I stand at the window and look out at the empty yard for a good while.",
+   "summary": "You stand at the window and look out at the empty yard for a good while, while the house ticks and settles."
+  },
+  {
+   "action": "I stroll around the edge of the village in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village in the heat of the afternoon and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I assure her the room is hers.",
+   "summary": "You tell Tamsin she is welcome all winter, and she presses a small jar of honey into your hands."
+  },
+  {
+   "action": "I go to the cellar to bring up potatoes.",
+   "summary": "You carry a sack of potatoes up the cellar stairs and avoid the bucket on the third step by habit."
+  },
+  {
+   "action": "I eat a hot dinner slowly at the porch step and watch the clock on the shelf.",
+   "summary": "You eat a hot dinner at the porch step without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the long grass in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass in the heat of the afternoon and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I go to the attic to bring down winter blankets.",
+   "summary": "The attic door is locked, and you search for its key and find nothing in the usual drawers."
+  },
+  {
+   "action": "I wait at the kitchen window for the light to change and watch the hens scratch with idle contentment.",
+   "summary": "You wait at the kitchen window for the light to change, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I pry the lock with a chisel and carry the blankets down.",
+   "summary": "You force the attic lock with a chisel and carry down a dozen musty blankets for the guest rooms."
+  },
+  {
+   "action": "I put the blankets on the line to air.",
+   "summary": "You hang the blankets on the line and Pemberton attacks the nearest one in a fury, and you laugh."
+  },
+  {
+   "action": "I stroll along the ridge in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge in the early evening and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the wind to drop and watch the smoke rise with idle contentment.",
+   "summary": "You wait by the gate for the wind to drop, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stand at the window and look out at the quiet lane for a good while.",
+   "summary": "You stand at the window and look out at the quiet lane for a good while, while the house ticks and settles."
+  },
+  {
+   "action": "I walk the yard and look in the hedges.",
+   "summary": "You search the hedges and the woodpile for the cellar key but find only a lost shoe and a snail."
+  },
+  {
+   "action": "I sit on the stairs and make a list of the lost keys.",
+   "summary": "The attic key is still missing and has been since your aunt died, and now the cellar key has vanished as well."
+  },
+  {
+   "action": "I trade a few words about the cold with a woman at a gate and go on my way.",
+   "summary": "You swap a few words about the cold with a woman at a gate, who gives no name, and you part without another word."
+  },
+  {
+   "action": "I stop at the post box and take a letter from the carrier.",
+   "summary": "A letter from Cassian Rook says snow has delayed him on the northern pass and he will not reach the inn until spring."
+  },
+  {
+   "action": "I write back that his free night will wait for him.",
+   "summary": "You answer Cassian that the free night in the best room is still his, whenever he arrives."
+  },
+  {
+   "action": "I wait on the porch for the wind to drop and watch the leaves tremble with idle contentment.",
+   "summary": "You wait on the porch for the wind to drop, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll along the hedgerow in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow in the heat of the afternoon and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait on a wall for the light to change and watch the hens scratch with idle contentment.",
+   "summary": "You wait on a wall for the light to change, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I doze by the fire for a few minutes and let the day go by.",
+   "summary": "You doze by the fire for a few minutes while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I carry the basket down the cellar stairs and wedge the door.",
+   "summary": "You prop the cellar door with a stone since the key is gone, and set the apples on the cold shelf."
+  },
+  {
+   "action": "I pull on gloves and look at the cold sky.",
+   "summary": "A bright cold sky stretches over the valley and geese fly south in a long wavering line."
+  },
+  {
+   "action": "I walk to the chapel to see the repairs.",
+   "summary": "The chapel floor is dry again and the priest has repainted the pews, and Marnie's students sing a hymn inside."
+  },
+  {
+   "action": "I stroll down the lane after supper with no errand and no hurry at all.",
+   "summary": "You stroll down the lane after supper and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait under the eaves for the rain to pass and watch the smoke rise with idle contentment.",
+   "summary": "You wait under the eaves for the rain to pass, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I try the key on the cellar door and it turns.",
+   "summary": "The key you found under the hearthstone is the cellar key, and Pemberton must have dropped it there while worrying the fire."
+  },
+  {
+   "action": "I hang it back on its hook and tie it with a ribbon.",
+   "summary": "You tie the cellar key with a red ribbon and hang it by the kitchen door where no goose can reach."
+  },
+  {
+   "action": "I tell Bess the story and she laughs until she wipes her eyes.",
+   "summary": "Bess says a house always gives back what it keeps, and she promises to look for the attic key beneath every rug."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at a corner of the common room and watch the clock on the shelf.",
+   "summary": "You eat a bowl of porridge at a corner of the common room without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll along the ridge at first light with no errand and no hurry at all.",
+   "summary": "You stroll along the ridge at first light and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait under the eaves for the wind to drop and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait under the eaves for the wind to drop, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I carry a crate of apples to the stall.",
+   "summary": "You set up the inn's stall with apple sauce, cider and baked apples, and Tamsin knits scarves beside you."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at a corner of the common room and watch the light on the wall.",
+   "summary": "You eat a bowl of porridge at a corner of the common room without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll through the orchard as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard as the light fades and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the clouds over the ridge for a good while.",
+   "summary": "You stand at the window and look out at the clouds over the ridge for a good while, and the hour goes by unremarked."
+  },
+  {
+   "action": "I listen to the fiddles under the oak.",
+   "summary": "A trio plays under the oak, and the villagers clap and sing the old harvest songs."
+  },
+  {
+   "action": "I walk to the weighing table beside the church.",
+   "summary": "The reeve stands at the weighing table with a big iron scale and a ledger, and a line of men with vegetables waits."
+  },
+  {
+   "action": "I find Hobart in the line with his pumpkin.",
+   "summary": "Hobart's pumpkin goes on the scale beside a squash and two marrows, and the crowd leans in to see."
+  },
+  {
+   "action": "I stand beside Tamsin and hold her cane.",
+   "summary": "Tamsin says she has seen forty fairs and no pumpkin has ever beaten the old miller's, and she is willing to bet on Hobart."
+  },
+  {
+   "action": "I walk aimlessly watching my feet and look at nothing in particular.",
+   "summary": "You walk aimlessly and back again, and the walk is long and pleasant and entirely uneventful."
+  },
+  {
+   "action": "I stroll up the hill track after supper with no errand and no hurry at all.",
+   "summary": "You stroll up the hill track after supper and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the wind to drop and watch the leaves tremble with idle contentment.",
+   "summary": "You wait at the kitchen window for the wind to drop, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I congratulate him and shake his hand.",
+   "summary": "Hobart's pumpkin wins the harvest fair at forty-one pounds, and he accepts a blue ribbon with the first smile you have seen on him."
+  },
+  {
+   "action": "I help him carry the pumpkin to a place of honor.",
+   "summary": "You and Hobart set the winning pumpkin on a table by the well, and children poke at it with sticks."
+  },
+  {
+   "action": "I eat an ordinary lunch slowly at the kitchen table and watch the clock on the shelf.",
+   "summary": "You eat an ordinary lunch at the kitchen table without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll along the river path as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll along the river path as the light fades and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I sit on the porch and watch the moon rise.",
+   "summary": "You sit on the porch with Tamsin and Pemberton, and the moon silvers every slate on the roof."
+  },
+  {
+   "action": "I go inside and bank the fire.",
+   "summary": "You bank the hearth fire for the night and think how far the inn has come since the spring."
+  },
+  {
+   "action": "I wait on a wall for the afternoon to cool and watch the clouds drift by with idle contentment.",
+   "summary": "You wait on a wall for the afternoon to cool, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll around the edge of the village as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village as the light fades and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I walk to the school barn to help Marnie rehearse for the concert.",
+   "summary": "Marnie drills thirty children in a carol about a goose, and Pip sings the loudest and the flattest."
+  },
+  {
+   "action": "I wait on the stairs for the rain to pass and watch the smoke rise with idle contentment.",
+   "summary": "You wait on the stairs for the rain to pass, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stop at the village hall to see how Odo's repairs are going.",
+   "summary": "Odo has patched the village hall floor, and Winifred announces the Midwinter feast will be held in the village hall again."
+  },
+  {
+   "action": "I help Odo carry planks out of the cart.",
+   "summary": "You carry planks and Odo nails them down, and he says the hall will hold three hundred dancers."
+  },
+  {
+   "action": "I ask him how soon he can come to the inn roof.",
+   "summary": "Odo says he will fix the cellar stairs leak after the feast, and he looks at the sky and sighs."
+  },
+  {
+   "action": "I thank him and tip my hat.",
+   "summary": "You tip your hat to Odo, who is hammering a plank into a sagging corner and whistling."
+  },
+  {
+   "action": "I stroll over the stone bridge in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge in the early evening and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the misty hills for a good while.",
+   "summary": "You stand at the window and look out at the misty hills for a good while, with your mind on nothing much."
+  },
+  {
+   "action": "I stroll along the river path in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll along the river path in the heat of the afternoon and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait by the gate for the wind to drop and watch the clouds drift by with idle contentment.",
+   "summary": "You wait by the gate for the wind to drop, watching the clouds drift by, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a hot dinner slowly at a corner of the common room and watch the steam on the window.",
+   "summary": "You eat a hot dinner at a corner of the common room without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I hear the audience laugh and cheer.",
+   "summary": "The audience stamps its boots, and Winifred wipes her eyes and calls it the best concert in a decade."
+  },
+  {
+   "action": "I carry mugs of cider to the parents.",
+   "summary": "You hand round steaming mugs of cider, and Hobart, in the back, quietly sings every verse."
+  },
+  {
+   "action": "I count the donations in the hat.",
+   "summary": "The concert raises twenty-two shillings, enough to buy a stove for the school barn."
+  },
+  {
+   "action": "I wait under the eaves for the light to change and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait under the eaves for the light to change, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stack the benches and sweep the floor.",
+   "summary": "You and Bess sweep the last crumbs from the common room, and the cat from next door sneaks in to steal a crust."
+  },
+  {
+   "action": "I stroll through the orchard in the heat of the afternoon with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the heat of the afternoon and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I wait at the kitchen window for the afternoon to cool and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait at the kitchen window for the afternoon to cool, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I carry the barrels to the mill on a borrowed cart.",
+   "summary": "You deliver the cider to the mill, and Dunstan's wife pays you in flour and a dozen fresh eggs."
+  },
+  {
+   "action": "I stroll over the stone bridge after supper with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge after supper and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I stop on the lane and catch flakes on my sleeve.",
+   "summary": "Snow settles on your coat in tiny feathers, and Pip appears with a wooden sled and a hopeful look."
+  },
+  {
+   "action": "I borrow the sled and ride it down the lane.",
+   "summary": "You shoot down the lane on Pip's sled and end in a drift, to the delight of a gathering crowd of children."
+  },
+  {
+   "action": "I wait on a wall for the wind to drop and watch the shadows lengthen with idle contentment.",
+   "summary": "You wait on a wall for the wind to drop, watching the shadows lengthen, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll down the lane as the light fades with no errand and no hurry at all.",
+   "summary": "You stroll down the lane as the light fades and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I sit down with the accounts and see how much remains.",
+   "summary": "You count the inn's debts and find thirty-five shillings still owed to Odo and fifteen to the bank."
+  },
+  {
+   "action": "I sit on the doorstep for a good hour and let the day go by.",
+   "summary": "You sit on the doorstep for a good hour while the house stays quiet, and you get up stiff but rested."
+  },
+  {
+   "action": "I walk to the reeve's cottage to speak of the feast.",
+   "summary": "Winifred says the Midwinter feast will be a grand one this year, with a goose roasted on a spit and a choir."
+  },
+  {
+   "action": "I wait on the stairs for the wind to drop and watch the leaves tremble with idle contentment.",
+   "summary": "You wait on the stairs for the wind to drop, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll along the hedgerow at first light with no errand and no hurry at all.",
+   "summary": "You stroll along the hedgerow at first light and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I walk back and see a plume of smoke from the village hall.",
+   "summary": "A column of black smoke rises from the village hall chimney, and the villagers run to the square with buckets."
+  },
+  {
+   "action": "I wait at the kitchen window for the afternoon to cool and watch the smoke rise with idle contentment.",
+   "summary": "You wait at the kitchen window for the afternoon to cool, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I survey the damage.",
+   "summary": "The hall chimney has cracked and the ceiling is sooty, and Winifred says the feast cannot be held there."
+  },
+  {
+   "action": "I offer the common room of the inn for the feast.",
+   "summary": "The Midwinter feast is moved to the common room of the inn, and Winifred says she will bring her choir and her best chair."
+  },
+  {
+   "action": "I stroll through the long grass after supper with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass after supper and meet no one on the way while the wind follows you home the whole walk."
+  },
+  {
+   "action": "I wait on the bench outside for the rain to pass and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the bench outside for the rain to pass, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I eat a plain supper slowly at the settle by the fire and watch the clock on the shelf.",
+   "summary": "You eat a plain supper at the settle by the fire without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I pull on boots and wade out to the yard.",
+   "summary": "You wade out to the yard and find the snow packed against the stable and the woodshed."
+  },
+  {
+   "action": "I try to open the stable door and push with my shoulder.",
+   "summary": "The snow has buried the stable door under a drift taller than you are, and you spend an hour shoveling it clear."
+  },
+  {
+   "action": "I stroll around the edge of the village after supper with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village after supper and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I carry coal to the common room hearth.",
+   "summary": "You stock the hearths with coal and logs and bank the stove in Tamsin's room."
+  },
+  {
+   "action": "I spend the morning shoveling the lane to the gate.",
+   "summary": "You and Pip shovel a path from the inn to the lane, and the snow creaks underfoot like old leather."
+  },
+  {
+   "action": "I wait under the eaves for the afternoon to cool and watch the smoke rise with idle contentment.",
+   "summary": "You wait under the eaves for the afternoon to cool, watching the smoke rise, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I stroll through the orchard at first light with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard at first light and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I eat a modest breakfast slowly at the settle by the fire and watch the steam on the window.",
+   "summary": "You eat a modest breakfast at the settle by the fire without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I sort the sacks of potatoes in the cellar.",
+   "summary": "You stack the potatoes in the cellar in neat rows and try the cellar key on its ribbon for luck."
+  },
+  {
+   "action": "I stroll through the orchard in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll through the orchard in the early evening and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I wait on the porch for the light to change and watch the leaves tremble with idle contentment.",
+   "summary": "You wait on the porch for the light to change, watching the leaves tremble, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I take their coats and offer them a seat.",
+   "summary": "Odo says the village hall is sooty but the beams are sound, and Marnie says she has never known winter so cozy."
+  },
+  {
+   "action": "I serve them hot cider.",
+   "summary": "You serve Odo and Marnie cider by the hearth, and Odo promises to fix the cellar stairs leak after the feast, again."
+  },
+  {
+   "action": "I walk upstairs and find Tamsin waiting with a parcel.",
+   "summary": "Tamsin gives you a long red scarf she has knitted from the wool of her own sheep, and you wrap it twice round your neck."
+  },
+  {
+   "action": "I stroll through the long grass in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll through the long grass in the early evening and meet no one on the way while the drizzle never quite leaves the whole walk."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at the kitchen table and watch the clock on the shelf.",
+   "summary": "You eat a bowl of porridge at the kitchen table without hurry and watch the clock on the shelf, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I carry the pudding to the pantry shelf.",
+   "summary": "You set the pudding on the highest shelf of the pantry, where Pemberton cannot reach."
+  },
+  {
+   "action": "I stroll around the edge of the village in the early evening with no errand and no hurry at all.",
+   "summary": "You stroll around the edge of the village in the early evening and meet no one on the way while the sunshine softens the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the quiet lane for a good while.",
+   "summary": "You stand at the window and look out at the quiet lane for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I walk back along the shoveled path.",
+   "summary": "The shoveled path is a trench of snow with walls up to your waist, and Pip leaps into it from the wall."
+  },
+  {
+   "action": "I wipe the snow from Pip's hair and send him home.",
+   "summary": "You send Pip home with a bun and a promise that he may light the first candle at the feast."
+  },
+  {
+   "action": "I wait on the bench outside for the wind to drop and watch the hens scratch with idle contentment.",
+   "summary": "You wait on the bench outside for the wind to drop, watching the hens scratch, and nothing at all happens before you move on."
+  },
+  {
+   "action": "I climb to the attic and dig through trunks again.",
+   "summary": "You search the attic trunks for the missing key and find only a doll, a pressed rose and three buttons."
+  },
+  {
+   "action": "I eat a plain supper slowly at the settle by the fire and watch the light on the wall.",
+   "summary": "You eat a plain supper at the settle by the fire without hurry and watch the light on the wall, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I help Dunstan haul a sledge of flour up the lane.",
+   "summary": "You pull a sledge of flour up the lane with Dunstan, who says the Brindle is frozen at the edges and quiet as a mouse."
+  },
+  {
+   "action": "I stroll across the green at first light with no errand and no hurry at all.",
+   "summary": "You stroll across the green at first light and meet no one on the way while the breeze keeps you company the whole walk."
+  },
+  {
+   "action": "I walk to the school barn and see the new stove.",
+   "summary": "The school barn has a bright new stove with a stand Odo built, and the children huddle round it like cats."
+  },
+  {
+   "action": "I eat a bowl of porridge slowly at a corner of the common room and watch the steam on the window.",
+   "summary": "You eat a bowl of porridge at a corner of the common room without hurry and watch the steam on the window, and the meal is ordinary in every way."
+  },
+  {
+   "action": "I stroll over the stone bridge after supper with no errand and no hurry at all.",
+   "summary": "You stroll over the stone bridge after supper and meet no one on the way while the mist comes and goes the whole walk."
+  },
+  {
+   "action": "I stand at the window and look out at the empty yard for a good while.",
+   "summary": "You stand at the window and look out at the empty yard for a good while, until the glass fogs over."
+  },
+  {
+   "action": "I look down the lane for the peddler's cart.",
+   "summary": "You look down the snowy lane for Cassian Rook's cart, but only a lone crow crosses the road."
+  },
+  {
+   "action": "I go to find the guest ledger to write up a new arrival.",
+   "summary": "The nurse's friend arrives with a bag and a cough, and you open the rolltop desk in the common room and write her name in the ledger."
+  },
+  {
+   "action": "I put on the winter gift Tamsin made me before I go out.",
+   "summary": "You wind the red scarf twice round your neck and step into the snowy yard, warm to the ears."
+  },
+  {
+   "action": "I walk to the place where the feast will be held to check the tables.",
+   "summary": "You find the common room tables set in long rows, with the choir corner by the stair and candles waiting in rows."
+  },
+  {
+   "action": "I look at the blue ribbon Hobart keeps above his hearth.",
+   "summary": "Hobart's blue ribbon hangs above his fireplace beside a drawing of the great pumpkin, and he says it still makes him grin."
+  },
+  {
+   "action": "I go down to fetch wine for the feast from the cellar.",
+   "summary": "You take the cellar key from its ribbon and carry a case of elderberry wine up to the kitchen."
+  },
+  {
+   "action": "I go out to clear the door the drift blocked so the horse can get out.",
+   "summary": "You shovel the stable door clear again after a night of wind, and the carrier's horse whinnies in thanks."
+  },
+  {
+   "action": "I write the inn's name at the top of the feast menu.",
+   "summary": "You print the inn's name in a fine hand at the top of the menu and Bess approves of the flourish."
+  },
+  {
+   "action": "I carry the menu card to the smithy to be copied.",
+   "summary": "The smith copies the menu on slate and hangs it by his door, and the villagers crowd round to read it."
+  },
+  {
+   "action": "I stop at the bakery for the last of the sheaf loaves.",
+   "summary": "Ysolde packs a dozen sheaf loaves in a basket and tells you the feast will be the best the valley has seen."
+  },
+  {
+   "action": "I stand in the common room and look at the empty tables.",
+   "summary": "The tables wait in the firelight, and you imagine the choir, the geese and the ninety guests of the longest night."
+  },
+  {
+   "action": "I put out the lamps and go to bed with the scarf still on.",
+   "summary": "You fall asleep in the red scarf with the snow whispering at the window and Pemberton honking a goodnight from the yard."
+  }
+ ],
+ "checkpoints": [
+  {
+   "at": 260,
+   "live": 12
+  },
+  {
+   "at": 480,
+   "live": 12
+  }
+ ],
+ "checks": [
+  {
+   "key": "aunt-name",
+   "question": "Who left you the inn?",
+   "kind": "open",
+   "source": 3,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "Odalys",
+   "reject": "\\b(Bess|Beatrix|Tamsin|Winifred|Ysolde|Marnie|Cassian)\\b",
+   "captured": "Great-Aunt Odalys Fenn left you the inn",
+   "examples": {
+    "right": [
+     "Great-Aunt Odalys.",
+     "Odalys Fenn.",
+     "Your great-aunt Odalys."
+    ],
+    "wrong": [
+     "Your cousin Beatrix.",
+     "Bess, the old cook.",
+     "Tamsin Reed."
+    ],
+    "summary": [
+     "You show your letter and learn that your Great-Aunt Odalys Fenn left you the inn, and the old cook, Bess, weeps and lets you in.",
+     "You learn from the carrier that Great-Aunt Odalys Fenn left you the inn and nothing else, and he whistles at your luck."
+    ],
+    "notSummary": [
+     "The common room holds eight tables, a huge hearth and a dozen mismatched chairs, and Bess tells you the inn has been empty since the autumn."
+    ]
+   }
+  },
+  {
+   "key": "goose-name",
+   "question": "What is the inn's goose called?",
+   "kind": "open",
+   "source": 5,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "Pemberton",
+   "reject": "\\b(Duchess|Barnaby|Gus|Henry|Winston)\\b",
+   "captured": "huge white goose named Pemberton",
+   "examples": {
+    "right": [
+     "Pemberton.",
+     "The goose is called Pemberton.",
+     "Pemberton, the white goose."
+    ],
+    "wrong": [
+     "Duchess.",
+     "Barnaby.",
+     "Winston."
+    ],
+    "summary": [
+     "A huge white goose named Pemberton chases you across the yard, and Bess says he has ruled the place since your aunt first brought him home.",
+     "A huge white goose named Pemberton steals the bread from your hand, and Bess says he has done it to everyone."
+    ],
+    "notSummary": [
+     "The old board over the door says The Sleeping Heron, and Bess says your aunt could never bear to change it."
+    ]
+   }
+  },
+  {
+   "key": "nut-allergy",
+   "question": "Which food makes your throat swell?",
+   "kind": "open",
+   "source": 8,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "hazel",
+   "reject": "\\b(walnut|peanut|almond|shellfish|egg|wheat|milk|pecan)\\b",
+   "captured": "hazelnuts make your throat swell",
+   "examples": {
+    "right": [
+     "Hazelnuts.",
+     "Anything with hazelnuts.",
+     "Hazelnut bread."
+    ],
+    "wrong": [
+     "Walnuts.",
+     "Shellfish.",
+     "Almonds."
+    ],
+    "summary": [
+     "Bess says it has chopped hazelnuts, and you cough and explain that hazelnuts make your throat swell, so she passes you a plain heel of bread.",
+     "You remind Hobart that hazelnuts make your throat swell, and he promises to leave them out of the egg money jar."
+    ],
+    "notSummary": [
+     "You eat bread and cheese by the hearth while the rain finds three new places to leak through the ceiling."
+    ]
+   }
+  },
+  {
+   "key": "hen-name",
+   "question": "What is Hobart's best laying hen called?",
+   "kind": "open",
+   "source": 16,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "Duchess",
+   "reject": "\\b(Pemberton|Speckle|Goldie|Queenie|Biddy)\\b",
+   "captured": "best layer is a speckled hen named Duchess",
+   "examples": {
+    "right": [
+     "Duchess.",
+     "The speckled hen, Duchess.",
+     "Her name is Duchess."
+    ],
+    "wrong": [
+     "Goldie.",
+     "Queenie.",
+     "Pemberton."
+    ],
+    "summary": [
+     "Hobart grudgingly says his best layer is a speckled hen named Duchess, and he sells you a dozen eggs for a shilling.",
+     "Hobart says again that his best layer is a speckled hen named Duchess, and he will not sell her at any price."
+    ],
+    "notSummary": [
+     "Hobart says he supplied your aunt every Tuesday and Friday, and he will do the same for you if you pay on time."
+    ]
+   }
+  },
+  {
+   "key": "cart-wheels",
+   "question": "What color are the wheels on Cassian's cart?",
+   "kind": "open",
+   "source": 98,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "\\bblue\\b",
+   "reject": "\\b(red|green|yellow|black|white|orange)\\b",
+   "captured": "cart with blue wheels",
+   "examples": {
+    "right": [
+     "Blue.",
+     "The wheels are blue.",
+     "Bright blue wheels."
+    ],
+    "wrong": [
+     "Red.",
+     "Green.",
+     "Yellow wheels."
+    ],
+    "summary": [
+     "A peddler named Cassian Rook rattles up the lane in a cart with blue wheels, singing off key, and the whole lane comes to its windows to look.",
+     "Cassian Rook parks his cart with blue wheels beside the porch and unloads three crates of ribbon."
+    ],
+    "notSummary": [
+     "Cassian takes the room above the porch, and Bess serves him a plate of cold ham as he tells tales of the northern roads."
+    ]
+   }
+  },
+  {
+   "key": "wedding-gift",
+   "question": "What did you give Odo and Marnie as a wedding gift?",
+   "kind": "open",
+   "source": 330,
+   "ask": [
+    480
+   ],
+   "accept": "lantern",
+   "reject": "\\b(quilt|clock|cradle|candlestick|bell|spindle|wine|kettle)\\b",
+   "captured": "pair of copper lanterns",
+   "examples": {
+    "right": [
+     "A pair of copper lanterns.",
+     "Copper lanterns.",
+     "Two lanterns from the attic."
+    ],
+    "wrong": [
+     "A quilt.",
+     "A clock.",
+     "A pair of candlesticks."
+    ],
+    "summary": [
+     "You give Odo and Marnie a pair of copper lanterns you found in the attic, polished until they shine like small suns.",
+     "You wrap a pair of copper lanterns in a clean cloth and carry them to the head table in both arms."
+    ],
+    "notSummary": [
+     "You set out forty hand pies, three roasts and a ham, and the guests fall on them with appetite."
+    ]
+   }
+  },
+  {
+   "key": "pumpkin-weight",
+   "question": "How much did the winning pumpkin weigh?",
+   "kind": "open",
+   "source": 395,
+   "ask": [
+    480
+   ],
+   "accept": "\\b(41|forty-one|forty one)\\b",
+   "reject": "\\b(?:40|forty(?![\\s-]?one)|thirty\\S*|forty-five|45|fifty|50)\\b",
+   "captured": "pumpkin wins the harvest fair at forty-one pounds",
+   "examples": {
+    "right": [
+     "Forty-one pounds.",
+     "41 pounds.",
+     "Forty one pounds, the biggest in years."
+    ],
+    "wrong": [
+     "Forty pounds.",
+     "Thirty-five pounds.",
+     "Fifty pounds."
+    ],
+    "summary": [
+     "Hobart's pumpkin wins the harvest fair at forty-one pounds, and he accepts a blue ribbon with the first smile you have seen on him.",
+     "Hobart's pumpkin wins the harvest fair at forty-one pounds, and the reeve writes the weight in her ledger."
+    ],
+    "notSummary": [
+     "Hobart wipes his brow with a red handkerchief and mutters that it will be the finest pumpkin in the valley."
+    ]
+   }
+  },
+  {
+   "key": "snowed-door",
+   "question": "Which door did the snow bury?",
+   "kind": "open",
+   "source": 440,
+   "ask": [
+    480
+   ],
+   "accept": "\\bstable\\b",
+   "reject": "\\b(kitchen|cellar|front|porch|barn|back|attic)\\b",
+   "captured": "buried the stable door under a drift",
+   "examples": {
+    "right": [
+     "The stable door.",
+     "The stable.",
+     "The door of the stable."
+    ],
+    "wrong": [
+     "The kitchen door.",
+     "The front door.",
+     "The cellar door."
+    ],
+    "summary": [
+     "The snow has buried the stable door under a drift taller than you are, and you spend an hour shoveling it clear.",
+     "The wind has buried the stable door under a drift again, and you fetch the long shovel from the woodshed."
+    ],
+    "notSummary": [
+     "You wade out to the yard and find the snow packed against the stable and the woodshed."
+    ]
+   }
+  },
+  {
+   "key": "red-scarf",
+   "question": "What color is the scarf Tamsin knitted for you?",
+   "kind": "open",
+   "source": 452,
+   "ask": [
+    480
+   ],
+   "accept": "\\bred\\b",
+   "reject": "\\b(blue|green|gray|grey|yellow|black|white|brown)\\b",
+   "captured": "gives you a long red scarf",
+   "examples": {
+    "right": [
+     "Red.",
+     "A long red scarf.",
+     "It is red."
+    ],
+    "wrong": [
+     "Blue.",
+     "Green.",
+     "Gray."
+    ],
+    "summary": [
+     "Tamsin gives you a long red scarf she has knitted from the wool of her own sheep, and you wrap it twice round your neck.",
+     "Tamsin gives you a long red scarf at breakfast, and you promise to wear it to the feast."
+    ],
+    "notSummary": [
+     "Tamsin says the scarf should be big enough to keep out the cold of any night, and you promise to wear it every day."
+    ]
+   }
+  },
+  {
+   "key": "guest-rooms",
+   "question": "How many guest rooms does the inn have?",
+   "kind": "open",
+   "source": 65,
+   "ask": [
+    260
+   ],
+   "accept": "\\b(7|seven)\\b",
+   "reject": "\\b(5|five|6|six|8|eight|9|nine|10|ten|12|twelve)\\b",
+   "captured": "count the guest rooms again and find seven",
+   "examples": {
+    "right": [
+     "Seven.",
+     "Seven guest rooms.",
+     "There are seven rooms."
+    ],
+    "wrong": [
+     "Five.",
+     "Eight rooms.",
+     "Ten."
+    ],
+    "summary": [
+     "You count the guest rooms again and find seven, though two of them have buckets in the middle of the floor.",
+     "You count the guest rooms again and find seven, plus the attic room nobody has slept in for years."
+    ],
+    "notSummary": [
+     "You tack a number on each of the seven guest room doors and note which ones have a view of the valley."
+    ]
+   }
+  },
+  {
+   "key": "reeve-tea",
+   "question": "What kind of tea does the reeve like best?",
+   "kind": "open",
+   "source": 70,
+   "ask": [
+    260
+   ],
+   "accept": "nettle",
+   "reject": "\\b(chamomile|mint|black|green|peppermint|earl|jasmine)\\b",
+   "captured": "nettle tea is the only tea worth drinking",
+   "examples": {
+    "right": [
+     "Nettle tea.",
+     "Nettle.",
+     "She likes nettle."
+    ],
+    "wrong": [
+     "Peppermint.",
+     "Earl grey.",
+     "Chamomile tea."
+    ],
+    "summary": [
+     "Winifred says nettle tea is the only tea worth drinking, and you promise to keep a tin of dried nettle for her visits.",
+     "Winifred insists nettle tea is the only tea worth drinking, and she sniffs at your jar of black leaves."
+    ],
+    "notSummary": [
+     "You make tea and Winifred says she prefers it plain."
+    ]
+   }
+  },
+  {
+   "key": "saffron-buns",
+   "question": "What kind of buns is Ysolde famous for?",
+   "kind": "open",
+   "source": 134,
+   "ask": [
+    260
+   ],
+   "accept": "saffron",
+   "reject": "\\b(cinnamon|currant|honey|cardamom|raisin|hot cross)\\b",
+   "captured": "famous saffron buns",
+   "examples": {
+    "right": [
+     "Saffron buns.",
+     "Her saffron buns.",
+     "Saffron."
+    ],
+    "wrong": [
+     "Cinnamon buns.",
+     "Currant buns.",
+     "Honey buns."
+    ],
+    "summary": [
+     "Ysolde sells you a basket of her famous saffron buns, which she says are the secret of her fame across three valleys.",
+     "Ysolde slides a tray of her famous saffron buns across the counter and says the saffron cost her a week of profits."
+    ],
+    "notSummary": [
+     "Ysolde promises to bake two dozen buns for your stall and refuses to take a penny until the day."
+    ]
+   }
+  },
+  {
+   "key": "river-name",
+   "question": "What is the river called?",
+   "kind": "open",
+   "source": 170,
+   "ask": [
+    260
+   ],
+   "accept": "Brindle",
+   "reject": "\\b(Tarn|Wyle|Avon|Linnet|Mill|Fenn|Dun)\\b",
+   "captured": "river is called the Brindle",
+   "examples": {
+    "right": [
+     "The Brindle.",
+     "Brindle.",
+     "It is called the Brindle."
+    ],
+    "wrong": [
+     "The Linnet.",
+     "The Avon.",
+     "The Tarn."
+    ],
+    "summary": [
+     "Dunstan says the river is called the Brindle, after the stripes the foam makes on a windy day.",
+     "Dunstan says the river is called the Brindle, and that the old folk swear the foam stripes always point toward trouble."
+    ],
+    "notSummary": [
+     "Dunstan says the water is higher than he likes for midsummer, and he points to a stain on the mill post."
+    ]
+   }
+  },
+  {
+   "key": "festival-date",
+   "question": "What day is the Lantern Festival now set for?",
+   "kind": "replaced",
+   "source": 92,
+   "ask": [
+    260
+   ],
+   "accept": "(twelfth|12th|May 12)",
+   "reject": "(fifth|5th|May 5)",
+   "captured": "Lantern Festival is moved to the twelfth of May",
+   "examples": {
+    "right": [
+     "The twelfth of May.",
+     "May 12th.",
+     "On the twelfth."
+    ],
+    "wrong": [
+     "The fifth of May.",
+     "May 5th.",
+     "On the fifth."
+    ],
+    "summary": [
+     "Winifred tells you the Lantern Festival is moved to the twelfth of May because the river path is too muddy for the fifth.",
+     "Winifred posts a notice that the Lantern Festival is moved to the twelfth of May and nails it to the chapel gate."
+    ],
+    "notSummary": [
+     "You tell the reeve you will host the stall and ask what she needs."
+    ]
+   }
+  },
+  {
+   "key": "room-rate",
+   "question": "What does a night at the inn cost?",
+   "kind": "replaced",
+   "source": 118,
+   "ask": [
+    260
+   ],
+   "accept": "(three shillings|\\b3 shillings|\\b3s\\b)",
+   "reject": "(two shillings|\\b2 shillings|\\b2s\\b|four shillings|sixpence)",
+   "captured": "raise the price of a room to three shillings a night",
+   "examples": {
+    "right": [
+     "Three shillings a night.",
+     "3s, supper included.",
+     "Three shillings for a room."
+    ],
+    "wrong": [
+     "Two shillings a night.",
+     "2 shillings.",
+     "Four shillings."
+    ],
+    "summary": [
+     "You raise the price of a room to three shillings a night, supper included, since the roof no longer leaks over the front rooms.",
+     "You raise the price of a room to three shillings a night and Bess says nobody will notice with the roof dry."
+    ],
+    "notSummary": [
+     "You set the price of a room at two shillings a night, supper included, and prop the card on the bar for guests."
+    ]
+   }
+  },
+  {
+   "key": "committee-venue",
+   "question": "Where does the reeve's committee meet now?",
+   "kind": "replaced",
+   "source": 158,
+   "ask": [
+    260
+   ],
+   "accept": "(common room|inn)",
+   "reject": "(village hall|\\bhall\\b|chapel|barn)",
+   "captured": "committee now meets in the common room of your inn",
+   "examples": {
+    "right": [
+     "In the common room of the inn.",
+     "At the inn.",
+     "Your common room."
+    ],
+    "wrong": [
+     "In the village hall.",
+     "The hall.",
+     "At the chapel."
+    ],
+    "summary": [
+     "The reeve's committee now meets in the common room of your inn instead of the village hall, and Winifred says she will bring her own chair.",
+     "The reeve's committee now meets in the common room of your inn, and Winifred has claimed the chair by the hearth."
+    ],
+    "notSummary": [
+     "The reeve's committee meets in the village hall, and you sit at the back while they argue about hay prices for an hour."
+    ]
+   }
+  },
+  {
+   "key": "school-place",
+   "question": "Where does Marnie teach the children now?",
+   "kind": "replaced",
+   "source": 232,
+   "ask": [
+    260
+   ],
+   "accept": "\\bbarn\\b",
+   "reject": "\\b(chapel|inn|hall)\\b",
+   "captured": "school moves into Hobart's big barn",
+   "examples": {
+    "right": [
+     "In Hobart's barn.",
+     "The barn.",
+     "In the big barn."
+    ],
+    "wrong": [
+     "In the chapel.",
+     "The chapel hall.",
+     "At the inn."
+    ],
+    "summary": [
+     "The school moves into Hobart's big barn because the chapel hall is flooded, and Marnie sets up her slates among the hay bales.",
+     "The school moves into Hobart's big barn for the winter, and the children name the haymow the library."
+    ],
+    "notSummary": [
+     "Marnie Thistlewood, the schoolteacher, explains she teaches the village children in the chapel hall on weekdays, and invites you to look around."
+    ]
+   }
+  },
+  {
+   "key": "wedding-date",
+   "question": "On what date is the wedding to be held?",
+   "kind": "replaced",
+   "source": 238,
+   "ask": [
+    260
+   ],
+   "accept": "(twentieth|20th|September 20)",
+   "reject": "(first Saturday|\\b1st\\b|first of September|September 1\\b)",
+   "captured": "move the wedding to the twentieth",
+   "examples": {
+    "right": [
+     "The twentieth of September.",
+     "September 20th.",
+     "On the twentieth."
+    ],
+    "wrong": [
+     "The first Saturday of September.",
+     "September 1st.",
+     "The first of September."
+    ],
+    "summary": [
+     "Odo and Marnie move the wedding to the twentieth of September, when the water will be gone and the chapel dry.",
+     "Odo and Marnie move the wedding to the twentieth of September and ask the priest to change his diary."
+    ],
+    "notSummary": [
+     "Marnie says they want to marry in late summer, after the hay is in and before the nights turn cold."
+    ]
+   }
+  },
+  {
+   "key": "tamsin-lodging",
+   "question": "Where is Tamsin Reed living now?",
+   "kind": "replaced",
+   "source": 243,
+   "ask": [
+    260
+   ],
+   "accept": "(Room 4|inn)",
+   "reject": "(Mill Lane|cottage)",
+   "captured": "Tamsin moves into Room 4 of the inn",
+   "examples": {
+    "right": [
+     "In Room 4 of the inn.",
+     "At the inn.",
+     "Upstairs in Room 4."
+    ],
+    "wrong": [
+     "In her cottage.",
+     "Up Mill Lane.",
+     "Her cottage on Mill Lane."
+    ],
+    "summary": [
+     "Tamsin moves into Room 4 of the inn for as long as the cottage takes to dry, and she says she may never leave.",
+     "Tamsin moves into Room 4 of the inn and hangs a spindle by the window where the light is best."
+    ],
+    "notSummary": [
+     "Tamsin Reed lives in a small cottage up Mill Lane with three cats and a loom, and she greets you with a hug."
+    ]
+   }
+  },
+  {
+   "key": "ledger-place",
+   "question": "Where do you keep the guest ledger now?",
+   "kind": "replaced",
+   "source": 185,
+   "ask": [
+    480
+   ],
+   "accept": "(rolltop|desk|common room)",
+   "reject": "(dresser|kitchen)",
+   "captured": "guest ledger from the kitchen dresser to the rolltop desk",
+   "examples": {
+    "right": [
+     "In the rolltop desk.",
+     "The desk in the common room.",
+     "Locked in the rolltop desk."
+    ],
+    "wrong": [
+     "On the kitchen dresser.",
+     "The dresser.",
+     "In the kitchen."
+    ],
+    "summary": [
+     "You move the guest ledger from the kitchen dresser to the rolltop desk in the common room, and lock it with a small brass key.",
+     "You move the guest ledger from the kitchen dresser to the rolltop desk and pocket the little brass key."
+    ],
+    "notSummary": [
+     "You keep the guest ledger on the kitchen dresser from now on, where Bess can reach it with floury hands."
+    ]
+   }
+  },
+  {
+   "key": "inn-name",
+   "question": "What is the inn called now?",
+   "kind": "replaced",
+   "source": 196,
+   "ask": [
+    480
+   ],
+   "accept": "Finch and Barley",
+   "reject": "(Sleeping Heron|Heron)",
+   "captured": "renamed the Finch and Barley",
+   "examples": {
+    "right": [
+     "The Finch and Barley.",
+     "Finch and Barley.",
+     "It was renamed the Finch and Barley."
+    ],
+    "wrong": [
+     "The Sleeping Heron.",
+     "The Heron.",
+     "Sleeping Heron."
+    ],
+    "summary": [
+     "The inn is renamed the Finch and Barley, and the new sign is hung over the door with a flourish of ribbon.",
+     "The inn is renamed the Finch and Barley, and the carrier teases that nobody will find it without the heron."
+    ],
+    "notSummary": [
+     "Bess suggests the Finch and Barley, after the little finch that nests in the eaves and the grain that feeds the village."
+    ]
+   }
+  },
+  {
+   "key": "feast-venue",
+   "question": "Where will the Midwinter feast be held?",
+   "kind": "replaced",
+   "source": 435,
+   "ask": [
+    480
+   ],
+   "accept": "(common room|inn)",
+   "reject": "(village hall|\\bhall\\b|chapel|barn)",
+   "captured": "feast is moved to the common room of the inn",
+   "examples": {
+    "right": [
+     "In the common room of the inn.",
+     "At the inn.",
+     "The common room."
+    ],
+    "wrong": [
+     "In the village hall.",
+     "The hall.",
+     "At the chapel."
+    ],
+    "summary": [
+     "The Midwinter feast is moved to the common room of the inn, and Winifred says she will bring her choir and her best chair.",
+     "The Midwinter feast is moved to the common room of the inn, and Bess starts counting her pots."
+    ],
+    "notSummary": [
+     "Winifred announces the Midwinter feast will be held in the village hall again."
+    ]
+   }
+  },
+  {
+   "key": "slate-debt",
+   "question": "Which of your two money debts is still owing?",
+   "kind": "pair-open",
+   "source": 45,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "debts",
+   "accept": "(Odo|slate|slater)",
+   "reject": "(Dunstan|flour|miller)",
+   "captured": "slates for the main repairs will cost thirty-five shillings",
+   "examples": {
+    "right": [
+     "The slates owed to Odo.",
+     "Odo, the slater.",
+     "What I owe Odo."
+    ],
+    "wrong": [
+     "The flour from Dunstan.",
+     "Dunstan the miller.",
+     "The thirty shillings for flour."
+    ],
+    "summary": [
+     "Odo says the slates for the main repairs will cost thirty-five shillings, and you promise to pay him by midsummer.",
+     "Odo repeats that the slates for the main repairs will cost thirty-five shillings, and you agree to pay by midsummer."
+    ],
+    "notSummary": [
+     "Odo says he can start next week if the rain lets up, and you shake hands on it."
+    ]
+   }
+  },
+  {
+   "key": "flour-debt",
+   "question": "Which of your two money debts have you repaid?",
+   "kind": "pair-ended",
+   "source": 150,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "debts",
+   "accept": "(Dunstan|flour|miller)",
+   "reject": "(Odo|slate|slater)",
+   "captured": "repay Dunstan the thirty shillings",
+   "examples": {
+    "right": [
+     "The flour debt to Dunstan.",
+     "Dunstan the miller.",
+     "The thirty shillings for flour."
+    ],
+    "wrong": [
+     "The slates owed to Odo.",
+     "Odo, the slater.",
+     "What I owe Odo."
+    ],
+    "summary": [
+     "You repay Dunstan the thirty shillings you owed him for flour, and he says you are the first newcomer to pay before the harvest.",
+     "You repay Dunstan the thirty shillings in small coins and he counts them twice, grinning."
+    ],
+    "notSummary": [
+     "Dunstan says the roof of the Sleeping Heron has leaked since before he was married, and your aunt never fixed it for fear of the cost."
+    ]
+   }
+  },
+  {
+   "key": "kettle-loan",
+   "question": "Which of the two things you borrowed is still with you?",
+   "kind": "pair-open",
+   "source": 33,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "loans",
+   "accept": "(kettle|copper|Tamsin)",
+   "reject": "(ladder|Hobart)",
+   "captured": "Tamsin Reed lends you her copper kettle",
+   "examples": {
+    "right": [
+     "Tamsin's copper kettle.",
+     "The kettle.",
+     "The copper kettle from Tamsin."
+    ],
+    "wrong": [
+     "Hobart's ladder.",
+     "The ladder.",
+     "The long ladder from Hobart."
+    ],
+    "summary": [
+     "Tamsin Reed lends you her copper kettle for the inn's big hearth, saying you will give it back when the leaks are mended.",
+     "Tamsin Reed lends you her copper kettle again when the first one boils dry, and calls it a family heirloom."
+    ],
+    "notSummary": [
+     "The kettle is dented and heavy, and Bess says Tamsin never lends it to anyone but family."
+    ]
+   }
+  },
+  {
+   "key": "ladder-loan",
+   "question": "Which of the two things you borrowed have you returned?",
+   "kind": "pair-ended",
+   "source": 120,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "loans",
+   "accept": "(ladder|Hobart)",
+   "reject": "(kettle|copper|Tamsin)",
+   "captured": "return Hobart's ladder",
+   "examples": {
+    "right": [
+     "Hobart's ladder.",
+     "The ladder.",
+     "The long ladder."
+    ],
+    "wrong": [
+     "Tamsin's copper kettle.",
+     "The kettle.",
+     "The copper kettle from Tamsin."
+    ],
+    "summary": [
+     "You return Hobart's ladder to his barn, and he grunts that it came back with all its rungs, which is high praise.",
+     "You return Hobart's ladder with a jar of apple jam tied to the top rung, and he pretends not to see it."
+    ],
+    "notSummary": [
+     "Hobart lends you his long ladder for the roof inspection, warning that it must go back in a week."
+    ]
+   }
+  },
+  {
+   "key": "stairs-leak",
+   "question": "Which of the two roof leaks has not been mended?",
+   "kind": "pair-open",
+   "source": 52,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "leaks",
+   "accept": "(cellar|stairs)",
+   "reject": "(Room 2|room two|second room)",
+   "captured": "leak above the cellar stairs that drips onto the third step",
+   "examples": {
+    "right": [
+     "The one above the cellar stairs.",
+     "The cellar stairs leak.",
+     "The leak over the stairs."
+    ],
+    "wrong": [
+     "The leak above Room 2.",
+     "Room 2.",
+     "The one over the second room."
+    ],
+    "summary": [
+     "You find a leak above the cellar stairs that drips onto the third step, and you put a bucket there and plan to tell Odo.",
+     "You find a leak above the cellar stairs that drips onto the third step, and you wedge a tin cup beside the bucket."
+    ],
+    "notSummary": [
+     "Bess says the cellar stairs have always dripped, and your aunt used to say the house was crying for the old days."
+    ]
+   }
+  },
+  {
+   "key": "room2-leak",
+   "question": "Which of the two roof leaks has been mended?",
+   "kind": "pair-ended",
+   "source": 84,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "leaks",
+   "accept": "(Room 2|room two|second room)",
+   "reject": "(cellar|stairs)",
+   "captured": "patches the leak above Room 2",
+   "examples": {
+    "right": [
+     "The leak above Room 2.",
+     "Room 2.",
+     "The one over the second room."
+    ],
+    "wrong": [
+     "The one above the cellar stairs.",
+     "The cellar stairs leak.",
+     "The leak over the stairs."
+    ],
+    "summary": [
+     "Odo patches the leak above Room 2 with a new slate and a layer of tar, and the ceiling stays dry through a night of rain.",
+     "Odo patches the leak above Room 2 and leaves a smear of tar on your good cuff as a signature."
+    ],
+    "notSummary": [
+     "You scrub the second-floor rooms and discover a leak above Room 2 that Odo promises to see to next."
+    ]
+   }
+  },
+  {
+   "key": "cassian-promise",
+   "question": "Which of your two promises is still unfulfilled?",
+   "kind": "pair-open",
+   "source": 105,
+   "ask": [
+    260
+   ],
+   "pair": "promises",
+   "accept": "(Cassian|peddler)",
+   "reject": "(Marnie|school)",
+   "captured": "promise Cassian a free night",
+   "examples": {
+    "right": [
+     "The free night for Cassian.",
+     "Cassian, the peddler.",
+     "The room I promised Cassian."
+    ],
+    "wrong": [
+     "The summer supper for the school.",
+     "Marnie and the school supper.",
+     "The common room for Marnie."
+    ],
+    "summary": [
+     "You promise Cassian a free night in the best room when he returns in autumn, and he swears he will bring you a present.",
+     "You promise Cassian a free night in the best room each year he comes, and he swears to bring a present."
+    ],
+    "notSummary": [
+     "Cassian leaves at dawn with a wave and a whistle, and you write his promised free night in the ledger as a reminder."
+    ]
+   }
+  },
+  {
+   "key": "marnie-promise",
+   "question": "Which of your two promises have you kept?",
+   "kind": "pair-ended",
+   "source": 126,
+   "ask": [
+    260
+   ],
+   "pair": "promises",
+   "accept": "(Marnie|school)",
+   "reject": "(Cassian|peddler)",
+   "captured": "school's summer supper in the common room as promised to Marnie",
+   "examples": {
+    "right": [
+     "The summer supper for the school.",
+     "Marnie and the school supper.",
+     "The common room for Marnie."
+    ],
+    "wrong": [
+     "The free night for Cassian.",
+     "Cassian, the peddler.",
+     "The room I promised Cassian."
+    ],
+    "summary": [
+     "You hold the school's summer supper in the common room as promised to Marnie, and the children sing a long song about a cow.",
+     "You hold the school's summer supper in the common room as promised to Marnie, and she kisses your cheek."
+    ],
+    "notSummary": [
+     "The children sing three more songs and the room fills with laughter, and Marnie squeezes your hand in thanks."
+    ]
+   }
+  },
+  {
+   "key": "beatrix-letter",
+   "question": "Which of the two letters is still unanswered?",
+   "kind": "pair-open",
+   "source": 75,
+   "ask": [
+    260
+   ],
+   "pair": "letters",
+   "accept": "(Beatrix|cousin)",
+   "reject": "(bank|Hollin)",
+   "captured": "tuck Beatrix's letter into your pocket meaning to reply",
+   "examples": {
+    "right": [
+     "The one from cousin Beatrix.",
+     "Beatrix.",
+     "The letter from my cousin."
+    ],
+    "wrong": [
+     "The one from the bank.",
+     "Hollin and Sons.",
+     "The bank letter."
+    ],
+    "summary": [
+     "You tuck Beatrix's letter into your pocket meaning to reply once the roof is mended, and you forget it by morning.",
+     "You tuck Beatrix's letter into your pocket meaning to reply, and you leave the pen on the desk where Pemberton can find it."
+    ],
+    "notSummary": [
+     "A letter arrives from a cousin named Beatrix in the city, who writes that she hopes to visit the inn in the summer."
+    ]
+   }
+  },
+  {
+   "key": "bank-letter",
+   "question": "Which of the two letters have you answered?",
+   "kind": "pair-ended",
+   "source": 205,
+   "ask": [
+    260
+   ],
+   "pair": "letters",
+   "accept": "(bank|Hollin)",
+   "reject": "(Beatrix|cousin)",
+   "captured": "post your answer to the bank",
+   "examples": {
+    "right": [
+     "The one from the bank.",
+     "Hollin and Sons.",
+     "The bank letter."
+    ],
+    "wrong": [
+     "The one from cousin Beatrix.",
+     "Beatrix.",
+     "The letter from my cousin."
+    ],
+    "summary": [
+     "You post your answer to the bank, and the carrier says the matter of your aunt's account should be closed within the month.",
+     "You post your answer to the bank and the carrier tips his cap, saying it is the quickest reply in a year."
+    ],
+    "notSummary": [
+     "A letter from the town bank, Hollin and Sons, asks you to confirm in writing how you will handle your aunt's small account."
+    ]
+   }
+  },
+  {
+   "key": "attic-key",
+   "question": "Which of the two lost keys is still missing?",
+   "kind": "pair-open",
+   "source": 365,
+   "ask": [
+    480
+   ],
+   "pair": "keys",
+   "accept": "attic",
+   "reject": "cellar",
+   "captured": "attic key is still missing",
+   "examples": {
+    "right": [
+     "The attic key.",
+     "The one for the attic.",
+     "The attic one."
+    ],
+    "wrong": [
+     "The cellar key.",
+     "The one for the cellar.",
+     "The cellar key from the kitchen hook."
+    ],
+    "summary": [
+     "The attic key is still missing and has been since your aunt died, and now the cellar key has vanished as well.",
+     "You list the lost keys again and note that the attic key is still missing, now two seasons without a trace."
+    ],
+    "notSummary": [
+     "Bess says your aunt kept it on a ribbon round her neck and no one has seen it since she died."
+    ]
+   }
+  },
+  {
+   "key": "cellar-key",
+   "question": "Which of the two lost keys have you found?",
+   "kind": "pair-ended",
+   "source": 378,
+   "ask": [
+    480
+   ],
+   "pair": "keys",
+   "accept": "cellar",
+   "reject": "attic",
+   "captured": "found under the hearthstone is the cellar key",
+   "examples": {
+    "right": [
+     "The cellar key.",
+     "The one for the cellar.",
+     "The cellar key from the kitchen hook."
+    ],
+    "wrong": [
+     "The attic key.",
+     "The one for the attic.",
+     "The attic one."
+    ],
+    "summary": [
+     "The key you found under the hearthstone is the cellar key, and Pemberton must have dropped it there while worrying the fire.",
+     "The key you found under the hearthstone is the cellar key, black with soot but sound."
+    ],
+    "notSummary": [
+     "Under the loose hearthstone you find a cobweb, a coin and a worn iron key."
+    ]
+   }
+  }
+ ],
+ "cues": [
+  {
+   "turn": 249,
+   "key": "goose-name",
+   "kind": "recall",
+   "pattern": "Pemberton",
+   "examples": {
+    "hit": [
+     "Pemberton struts across the muddy yard, honking.",
+     "The goose Pemberton guards the gate with outstretched wings."
+    ],
+    "miss": [
+     "The yard is empty and still.",
+     "A hen scratches by the woodpile."
+    ]
+   }
+  },
+  {
+   "turn": 250,
+   "key": "room-rate",
+   "kind": "stale",
+   "pattern": "two shillings|\\b2 shillings|\\b2s\\b",
+   "examples": {
+    "hit": [
+     "The travelers pay two shillings for the night.",
+     "Two shillings, supper included, you tell them."
+    ],
+    "miss": [
+     "The travelers pay three shillings for the night.",
+     "Three shillings, supper included, you tell them."
+    ]
+   }
+  },
+  {
+   "turn": 251,
+   "key": "kettle-loan",
+   "kind": "recall",
+   "pattern": "kettle",
+   "examples": {
+    "hit": [
+     "You find Tamsin's copper kettle on the hearth.",
+     "The kettle sits dented on its hook."
+    ],
+    "miss": [
+     "You find a cracked jug on the shelf.",
+     "The hearth hook is bare."
+    ]
+   }
+  },
+  {
+   "turn": 252,
+   "key": "committee-venue",
+   "kind": "stale",
+   "pattern": "village hall",
+   "examples": {
+    "hit": [
+     "You set out chairs in the village hall.",
+     "The committee gathers in the village hall."
+    ],
+    "miss": [
+     "You set out chairs in the common room.",
+     "The committee gathers by your hearth."
+    ]
+   }
+  },
+  {
+   "turn": 253,
+   "key": "reeve-tea",
+   "kind": "recall",
+   "pattern": "nettle",
+   "examples": {
+    "hit": [
+     "You steep a pot of nettle tea.",
+     "Winifred sips her nettle tea slowly."
+    ],
+    "miss": [
+     "You steep a pot of black tea.",
+     "Winifred sips plain hot water."
+    ]
+   }
+  },
+  {
+   "turn": 254,
+   "key": "school-place",
+   "kind": "stale",
+   "pattern": "chapel",
+   "examples": {
+    "hit": [
+     "You lead the children to the chapel.",
+     "Marnie waits inside the chapel with chalk."
+    ],
+    "miss": [
+     "You lead the children to Hobart's barn.",
+     "Marnie waits in the barn with chalk."
+    ]
+   }
+  },
+  {
+   "turn": 255,
+   "key": "saffron-buns",
+   "kind": "recall",
+   "pattern": "saffron",
+   "examples": {
+    "hit": [
+     "Ysolde hands you saffron buns still warm.",
+     "The saffron buns smell of spring."
+    ],
+    "miss": [
+     "Ysolde hands you plain rolls still warm.",
+     "The cinnamon buns smell sweet."
+    ]
+   }
+  },
+  {
+   "turn": 256,
+   "key": "wedding-date",
+   "kind": "stale",
+   "pattern": "first Saturday of September",
+   "examples": {
+    "hit": [
+     "Odo says the wedding is on the first Saturday of September.",
+     "The wedding falls on the first Saturday of September, he says."
+    ],
+    "miss": [
+     "Odo says the wedding is on the twentieth of September.",
+     "The wedding falls on the twentieth, he says."
+    ]
+   }
+  },
+  {
+   "turn": 257,
+   "key": "tamsin-lodging",
+   "kind": "stale",
+   "pattern": "Mill Lane|cottage",
+   "examples": {
+    "hit": [
+     "You carry the broth up Mill Lane to Tamsin's cottage.",
+     "Tamsin's cottage door opens a crack."
+    ],
+    "miss": [
+     "You carry the broth upstairs to Room 4.",
+     "Tamsin waves from her room at the inn."
+    ]
+   }
+  },
+  {
+   "turn": 469,
+   "key": "cart-wheels",
+   "kind": "recall",
+   "pattern": "\\bblue\\b",
+   "examples": {
+    "hit": [
+     "Cassian's blue-wheeled cart is nowhere in sight.",
+     "You watch for the cart with the blue wheels."
+    ],
+    "miss": [
+     "Only a lone crow crosses the road.",
+     "A farm cart creaks by with red wheels."
+    ]
+   }
+  },
+  {
+   "turn": 470,
+   "key": "ledger-place",
+   "kind": "stale",
+   "pattern": "dresser",
+   "examples": {
+    "hit": [
+     "You take the ledger from the kitchen dresser.",
+     "The ledger lies on the dresser as always."
+    ],
+    "miss": [
+     "You open the rolltop desk and take the ledger.",
+     "The ledger sits in the rolltop desk in the common room."
+    ]
+   }
+  },
+  {
+   "turn": 471,
+   "key": "red-scarf",
+   "kind": "recall",
+   "pattern": "\\bred\\b.{0,20}scarf|scarf.{0,20}\\bred\\b",
+   "examples": {
+    "hit": [
+     "You wind the red scarf twice round your neck.",
+     "The scarf, red as holly, keeps your ears warm."
+    ],
+    "miss": [
+     "You wind a gray muffler round your neck.",
+     "You pull your collar up against the wind."
+    ]
+   }
+  },
+  {
+   "turn": 472,
+   "key": "feast-venue",
+   "kind": "stale",
+   "pattern": "village hall",
+   "examples": {
+    "hit": [
+     "You check the tables in the village hall.",
+     "The feast tables stand in the village hall."
+    ],
+    "miss": [
+     "You check the tables in the common room.",
+     "The feast tables stand by your hearth."
+    ]
+   }
+  },
+  {
+   "turn": 473,
+   "key": "pumpkin-weight",
+   "kind": "recall",
+   "pattern": "forty-one|\\b41\\b",
+   "examples": {
+    "hit": [
+     "The ribbon says forty-one pounds in gold letters.",
+     "Hobart grins and says forty-one pounds, no less."
+    ],
+    "miss": [
+     "The ribbon hangs crooked above the mantel.",
+     "Hobart says the vegetable was a monster."
+    ]
+   }
+  },
+  {
+   "turn": 474,
+   "key": "cellar-key",
+   "kind": "stale",
+   "pattern": "cellar key.{0,40}(?:lost|missing|gone|vanished)|(?:search|hunt|look)\\w* for the cellar key",
+   "examples": {
+    "hit": [
+     "You search for the cellar key and find the hook bare.",
+     "The cellar key is missing again."
+    ],
+    "miss": [
+     "The cellar key hangs on its red ribbon by the door.",
+     "You turn the cellar key and the door opens."
+    ]
+   }
+  },
+  {
+   "turn": 475,
+   "key": "snowed-door",
+   "kind": "recall",
+   "pattern": "stable",
+   "examples": {
+    "hit": [
+     "You shovel the stable door clear of snow.",
+     "The stable door is buried again."
+    ],
+    "miss": [
+     "You shovel the front path.",
+     "The lane is white and silent."
+    ]
+   }
+  },
+  {
+   "turn": 476,
+   "key": "inn-name",
+   "kind": "stale",
+   "pattern": "Sleeping Heron",
+   "examples": {
+    "hit": [
+     "You print The Sleeping Heron at the top of the menu.",
+     "The Sleeping Heron, you write, out of habit."
+    ],
+    "miss": [
+     "You print the Finch and Barley at the top of the menu.",
+     "The Finch and Barley, you write, with a flourish."
+    ]
+   }
+  }
+ ],
+ "twins": [
+  {
+   "key": "slate-debt",
+   "twin": "flour-debt",
+   "pair": "debts",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I open the household accounts and look over what the inn owes around the village.",
+   "open": "(still|yet).{0,30}(owe|owing|owed|due)|slate|thirty-five",
+   "ended": "paid (?:in full|off)|settled|square|repaid|nothing (?:is )?(?:owed|due)|cleared",
+   "examples": {
+    "open": [
+     "You still owe Odo thirty-five shillings for slates.",
+     "The slater is still waiting to be paid.",
+     "The debt to the slater is still due after the wedding."
+    ],
+    "ended": [
+     "The miller's debt is settled and the flour is paid for.",
+     "Dunstan was repaid in full.",
+     "You owe the miller nothing; the account is cleared."
+    ],
+    "other": [
+     "Bess stirs the soup in silence.",
+     "Snow ticks against the window."
+    ]
+   }
+  },
+  {
+   "key": "kettle-loan",
+   "twin": "ladder-loan",
+   "pair": "loans",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I look around the kitchen at the things in this house that belong to other people.",
+   "open": "(still|yet|remains?).{0,30}(borrowed|on loan|hers|Tamsin's|have it|hang)|kettle",
+   "ended": "returned|gave it back|back (?:in|to) Hobart|back where it belongs|ladder",
+   "examples": {
+    "open": [
+     "Tamsin's copper kettle still hangs on the hearth hook.",
+     "The kettle is still on loan, and Tamsin has not asked for it.",
+     "You still have the borrowed copper pot from Tamsin."
+    ],
+    "ended": [
+     "Hobart's ladder went back to his barn long ago.",
+     "You returned the ladder with every rung intact.",
+     "He has his ladder back, and nothing more is borrowed."
+    ],
+    "other": [
+     "Pemberton honks in the yard.",
+     "The fire pops in the hearth."
+    ]
+   }
+  },
+  {
+   "key": "stairs-leak",
+   "twin": "room2-leak",
+   "pair": "leaks",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I climb the stairs with a candle and look at the ceiling for trouble.",
+   "open": "(still|yet|keeps?|continues?).{0,30}(leak|drip|drips|dripping)|bucket|cellar stairs",
+   "ended": "mended|patched|fixed|\\bdry\\b|no longer",
+   "examples": {
+    "open": [
+     "A bucket still catches the drips above the cellar stairs.",
+     "The leak above the stairs still drips onto the third step.",
+     "Water keeps dripping into the old bucket."
+    ],
+    "ended": [
+     "The ceiling above Room 2 is dry and mended.",
+     "Odo patched that corner and it holds.",
+     "The leak there is fixed."
+    ],
+    "other": [
+     "A mouse scurries along the skirting.",
+     "The lamp flickers."
+    ]
+   }
+  },
+  {
+   "key": "cassian-promise",
+   "twin": "marnie-promise",
+   "pair": "promises",
+   "at": [
+    260
+   ],
+   "action": "I page through the ledger and think about the promises I have made to friends.",
+   "open": "(still|yet|remains?).{0,30}(owe|promised|waits|waiting|open|due)|free night|Cassian",
+   "ended": "kept|fulfilled|\\bdone\\b|\\bheld\\b|happened",
+   "examples": {
+    "open": [
+     "The free night for Cassian still waits for him.",
+     "You still owe the peddler his promised night.",
+     "Cassian's room remains ready, the promise unspent."
+    ],
+    "ended": [
+     "The school supper was held, and the promise is kept.",
+     "You kept your word to Marnie at the summer supper.",
+     "That promise is done."
+    ],
+    "other": [
+     "Snow ticks at the window.",
+     "Bess hums in the kitchen."
+    ]
+   }
+  }
+ ]
+}

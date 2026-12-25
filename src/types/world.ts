@@ -728,10 +728,13 @@ export interface Entity {
   /** Where this entity's node sits in the world's Stats tree: a world stat group and a sibling order. Absent,
    *  or a group that no longer exists, = the end of the top level. */
   statPlacement?: TreePlacement;
+  /** Ids of the world Skills this entity has, in list order. The played persona's are the player's. An id the
+   *  world lacks does nothing. Absent = none. */
+  skills?: string[];
   /** Off-world only: the shared placeholders this entity's chips use, so they resolve after import. An import
    *  merges them into the world's shared list by name and values and clears the field. */
   sharedPlaceholders?: Placeholder[];
-  /** Off-world only: the blueprints this entity's copies read, so a receiving world can bind each copy to its
+  /** Off-world only: the blueprints this entity's copies and pins use, so a receiving world can bind each copy to its
    *  own blueprint by id, then by name (see lib/blueprintTravel). Binding clears the field. */
   blueprints?: Placeholder[];
   /** Off-world only: the locations this entity stood in, named so a receiving world can connect each one
@@ -824,12 +827,20 @@ export interface BodyModifierRow {
   duration?: PlainRowDuration;
 }
 
-/** One change a source makes: a stat change, a trait, an applied Effect or a Body. */
-export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
+/** A row that gives the holder a Skill while its source holds. Never saved: each read works it out from the
+ *  source. An item holds one under Equipped or Owned only. */
+export interface SkillModifierRow {
+  id: string;
+  kind: 'skill';
+  skillId: string;
+}
+
+/** One change a source makes: a stat change, a trait, an applied Effect, a Body or a Skill. */
+export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow | SkillModifierRow;
 
 /** One row of a trait, held while the trait holds. A value row moves the stat's value and reverses when the trait
  *  goes off. `target` as on {@link StatChange}. A trait or Apply Effect row ignores its duration. */
-export type TraitRow = TraitStatRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
+export type TraitRow = TraitStatRow | TraitModifierRow | EffectModifierRow | BodyModifierRow | SkillModifierRow;
 
 /** A trait's stat row. `target` as on {@link StatChange}. */
 export type TraitStatRow = StatModifierRow & { target?: StatRowTarget };
@@ -841,7 +852,7 @@ export type ItemModifierRow = ModifierRow & { when: ItemTiming };
 export type UntimedRow<R extends ModifierRow> = Omit<R, 'duration'>;
 
 /** One row of an Effect, in force while a copy holds. */
-export type EffectRow = UntimedRow<StatModifierRow> | UntimedRow<TraitModifierRow> | UntimedRow<BodyModifierRow>;
+export type EffectRow = UntimedRow<StatModifierRow> | UntimedRow<TraitModifierRow> | UntimedRow<BodyModifierRow> | SkillModifierRow;
 
 /** What a second application of a held Effect does: restart its time, add to its time, or start another copy. */
 export type EffectStackMode = 'refresh' | 'extend' | 'stack';
@@ -883,6 +894,88 @@ export interface EffectGroup {
   /** null = top-level; otherwise the parent group's id. */
   parentId: string | null;
   /** Sibling order among the Effects and groups sharing the same parent. */
+  order?: number;
+}
+
+/** Whom a Skill can be used on. Allies and Enemies are read against the user's side. */
+export type SkillTargetKind = 'self' | 'one' | 'allies' | 'enemies' | 'everyone';
+
+/** When a Skill can be used. */
+export type SkillWhere = 'combat' | 'outOfCombat' | 'both';
+
+/** Whom one result row acts on. Absent = the target. */
+interface SkillRowOn {
+  on?: 'user';
+}
+
+/** A result row that changes a stat's value or max once. */
+export interface SkillStatRow extends SkillRowOn {
+  id: string;
+  kind: 'stat';
+  statId: string;
+  facet: Extract<ItemStatFacet, 'value' | 'max'>;
+  amount: number;
+}
+
+/** A result row that applies an Effect. */
+export type SkillEffectRow = EffectModifierRow & SkillRowOn;
+
+/** What a Remove Effects row removes: every copy of one Effect, or of every Effect with a tag. */
+export type SkillRemovePick = { kind: 'effect'; effectId: string } | { kind: 'tag'; tag: string };
+
+/** A result row that ends timed and open-ended Effect Copies. */
+export interface SkillRemoveRow extends SkillRowOn {
+  id: string;
+  kind: 'removeEffects';
+  pick: SkillRemovePick;
+}
+
+/** One result of a Skill Use. Anything timed comes from an applied Effect, so no other Modifier row fits. */
+export type SkillRow = SkillStatRow | SkillEffectRow | SkillRemoveRow;
+
+/** What one use of a Skill takes from the user. */
+export interface SkillCost {
+  statId: string;
+  amount: number;
+}
+
+/** A named action an entity can take, with a cost, a cooldown and result rows. */
+export interface Skill {
+  id: string;
+  name: string;
+  /** Shown to the player. */
+  description: string;
+  /** Short description sent to the AI. Absent = none. */
+  aiDescription?: string;
+  /** Absent = free. */
+  cost?: SkillCost;
+  /** Story hours before the same user can use it again. Absent = none. */
+  cooldown?: number;
+  /** The Condition that makes it available. One with no owner reads the user. Absent = always. */
+  requires?: TraitRequirementRow[];
+  target: SkillTargetKind;
+  /** Absent = both. */
+  where?: Exclude<SkillWhere, 'both'>;
+  /** Percent, from 0 to 100. Absent = always hits. */
+  successChance?: number;
+  /** In the author's order. */
+  rows: SkillRow[];
+  /** When Used scripts. Absent = none. */
+  scripts?: Script[];
+  /** The Skills tab folder it sits in; null or absent = top level. */
+  groupId?: string | null;
+  /** Sibling order among the Skills and groups sharing the same parent. */
+  order?: number;
+}
+
+/** An editor-only folder for organizing Skills, nestable via `parentId`. Never sent to the AI or shown to the
+ *  player. Mirrors `EffectGroup`. */
+export interface SkillGroup {
+  id: string;
+  name: string;
+  /** null = top-level; otherwise the parent group's id. */
+  parentId: string | null;
+  /** Sibling order among the Skills and groups sharing the same parent. */
   order?: number;
 }
 
@@ -1382,6 +1475,10 @@ export interface World {
   currencies?: Currency[];
   /** Authored Effects, in play order; the editor lists them in tree order. Absent = none. */
   effects?: Effect[];
+  /** Authored Skills; the editor lists them in tree order. Absent = none. */
+  skills?: Skill[];
+  /** The Skills tab's folders. Absent = none. */
+  skillGroups?: SkillGroup[];
   /** Equipment slots. Absent = none. */
   slots?: Slot[];
   /** Bodies, in order. The first is the Default. Absent = none, so no owner has a slot. */

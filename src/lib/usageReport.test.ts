@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  axisTop, bytes, dayLabel, daysCsv, failureLabel, instantLabel, money, percent, promptTypeLabel, promptTypesCsv,
+  average, axisTop, bytes, dayLabel, daysCsv, failureLabel, instantLabel, money, percent, promptTypeLabel, promptTypesCsv,
 } from './usageReport';
+
+describe('average', () => {
+  it('keeps one place under 10, and never rounds a small mean down to zero', () => {
+    expect([null, 0, 0.04, 0.05, 4 / 3, 9.94, 10, 1234.5].map(average)).toEqual(['—', '0.0', '<0.1', '0.1', '1.3', '9.9', '10', '1,235']);
+  });
+});
 
 describe('bytes', () => {
   it('counts in decimal units, so a billion bytes is one GB', () => {

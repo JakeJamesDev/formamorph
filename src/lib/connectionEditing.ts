@@ -110,11 +110,6 @@ export function connectionIdOfField(field: string): string | null {
   return slice === 'connections' && id ? id : null;
 }
 
-/** The record's Travel Hints, `a → b` first, blanks left out. */
-export function connectionHints(connection: Connection): string[] {
-  return [connection.aToB?.hint, connection.bToA?.hint].filter((hint): hint is string => !!hint);
-}
-
 /** The record with `text` written back into the leg after `first`. The caller holds the text the link replaced.
  *  Placements `text` shares with the first leg get fresh ids, so each direction rolls on its own. */
 export function withUnlink(connection: Connection, first: LegKey, text: string): Connection {

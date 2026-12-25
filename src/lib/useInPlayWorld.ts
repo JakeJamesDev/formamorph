@@ -1,15 +1,16 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useContext, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
-import { evaluateGates, hasAnyGate, offStatsOf, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
+import { GameActionsContext } from '@/contexts/GameActionsContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
+import { offStatsOf, sameVerdicts, type GateVerdicts } from '@/lib/inPlayGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
-import { addedCharacters, inPlayLibrary } from '@/lib/ownedTraitsInPlay';
+import { gateLibraryOf, gateOthersOf, gateReachIn, inPlaySourceOf, statHoldersOf } from '@/lib/playReads';
 import { playGateInput, type GateMoment } from '@/lib/statGates';
-import { daypartAt } from '@/lib/gameClock';
 import { usePlayOpening } from '@/lib/usePlayOpening';
 import type { GateInput } from '@/lib/traitGates';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /** The verdicts and the gate input they came from: the same pair while the ids the verdicts switch off and lock
  *  stay the same. */
@@ -19,49 +20,24 @@ function useSameVerdicts(next: { verdicts: GateVerdicts; gate: GateInput | undef
   return last.current;
 }
 
-/** The stat gates of the turn on screen: `live` on the latest page; on a past page, read against that turn's own
- *  traits, stats, items, clock and Option values, as play read them then. */
-export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
-  const { traits, traitGroups, playEntities, items, options, playStats } = useGameData();
-  const {
-    isViewingPast, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats, viewWorldOptionValues, viewItemInstances,
-    viewGameTime, viewWeather, calendar, personaRef,
-  } = useGameplay();
-  const opening = usePlayOpening();
-  const holders = useMemo(() => statGateHolders(playStats, playEntities), [playStats, playEntities]);
-  return useMemo(() => {
-    if (!isViewingPast || !holders.length) return live;
-    return offStatsOf(holders, playGateInput({
-      traits: viewTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, stats: viewStats, entityStats: viewEntityStats,
-      daypart: daypartAt(viewGameTime, calendar), weather: viewWeather, itemInstances: viewItemInstances, optionValues: viewWorldOptionValues,
-    }, { traits, traitGroups, entities: playEntities, items, options, persona: personaRef, opening }));
-  }, [
-    live, isViewingPast, holders, traits, traitGroups, playEntities, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats,
-    personaRef, viewGameTime, calendar, viewWeather, opening, items, viewItemInstances, options, viewWorldOptionValues,
-  ]);
-}
-
 /** The entities in play beyond the world's own, and every holder with a gated stat. */
 function useGateCast() {
-  const { playEntities, traits, traitGroups, playStats } = useGameData();
-  const { libraryPersona, discoveredEntities } = useGameplay();
+  const { playEntities, traits, traitGroups, items, options, playStats } = useGameData();
+  const { libraryPersona } = useLibraryPersona();
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const library = useMemo(
-    () => inPlayLibrary({ traits, traitGroups, entities: playEntities }, libraryPersona, addedCharacters(discoveredEntities)),
-    [traits, traitGroups, playEntities, libraryPersona, discoveredEntities],
+    () => gateLibraryOf({ traits, traitGroups, playEntities, items, options }, libraryPersona, discoveredEntities),
+    [traits, traitGroups, playEntities, items, options, libraryPersona, discoveredEntities],
   );
-  // The library entities, then the runtime characters, each gated by its own rows.
-  const others = useMemo(() => {
-    const libraryIds = new Set(library.map((e) => e.id));
-    return [...library, ...discoveredEntities.map((d) => d.entity).filter((e) => !libraryIds.has(e.id))];
-  }, [library, discoveredEntities]);
-  const statHolders = useMemo(() => statGateHolders(playStats, [...playEntities, ...others]), [playStats, playEntities, others]);
+  const others = useMemo(() => gateOthersOf(library, discoveredEntities), [library, discoveredEntities]);
+  const statHolders = useMemo(() => statHoldersOf({ playEntities, playStats }, others), [playStats, playEntities, others]);
   return { library, others, statHolders };
 }
 
 /** Reads the live playthrough's stat gates at a moment of the caller's own. */
 export function useStatGatesOffAt(): (moment: GateMoment) => StatGatesOff {
   const { traits, traitGroups, playEntities, items, options } = useGameData();
-  const { personaRef } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   const opening = usePlayOpening();
   const { library, others, statHolders } = useGateCast();
   return useCallback((moment) => offStatsOf(statHolders, playGateInput(moment, {
@@ -71,33 +47,40 @@ export function useStatGatesOffAt(): (moment: GateMoment) => StatGatesOff {
 
 /** The In-Play World for the playthrough in state: the one place a hook below GameViewer takes entity and location verdicts from. */
 export function useInPlayWorld(): InPlayWorld {
-  const { locations, connections, playEntities, traits, traitGroups, items, options } = useGameData();
-  const {
-    personaRef, globalStats, globalTraits, disabledTraitIds, ownedTraits, entityStats,
-    gameTime, calendar, itemInstances, worldOptionValues, currentLocation, weather,
-  } = useGameplay();
-  const playerAt = currentLocation?.id ?? null;
+  const { locations, connections, playEntities, traits, traitGroups, items, options, playStats, worldOverview } = useGameData();
+  const { libraryPersona } = useLibraryPersona();
+  const gates = useContext(GameActionsContext)?.play.gates;
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
+  const drawnOpening = usePlaythroughSlice('drawnOpening');
+  const startHour = usePlaythroughSlice('startHour');
+  const globalStats = usePlaythroughSlice('globalStats');
+  const globalTraits = usePlaythroughSlice('globalTraits');
+  const disabledTraitIds = usePlaythroughSlice('disabledTraitIds');
+  const ownedTraits = usePlaythroughSlice('ownedTraits');
+  const entityStats = usePlaythroughSlice('entityStats');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const itemInstances = usePlaythroughSlice('itemInstances');
+  const worldOptionValues = usePlaythroughSlice('worldOptionValues');
+  const currentLocation = usePlaythroughSlice('currentLocation');
+  const weather = usePlaythroughSlice('weather');
+  // The play reads key the memo on the same identities, so a hook and a read of one state share one evaluation.
+  const reach = useMemo(() => gateReachIn(gates, {
+    discoveredEntities, personaRef, drawnOpening, gameTime, startHour, currentLocation,
+    globalTraits, disabledTraitIds, ownedTraits, globalStats, entityStats, weather, itemInstances, worldOptionValues,
+  }, { playEntities, locations, connections, traits, traitGroups, items, options, playStats, worldOverview }, libraryPersona), [
+    gates, discoveredEntities, personaRef, drawnOpening, gameTime, startHour, currentLocation, globalTraits, disabledTraitIds, ownedTraits,
+    globalStats, entityStats, weather, itemInstances, worldOptionValues, playEntities, locations, connections, traits, traitGroups, items,
+    options, playStats, worldOverview, libraryPersona,
+  ]);
+  const reached = useSameVerdicts(reach);
   const playedEntityId = playedEntityIdOf(personaRef, playEntities);
-  const { library, others, statHolders } = useGateCast();
-  const source = useMemo<InPlaySource>(
-    () => ({ entities: playEntities, locations, connections, others, ...(statHolders.length ? { statHolders } : {}) }),
+  // Its own source keeps one world object while the cast stays, where a miss in the memo builds a new one.
+  const { others, statHolders } = useGateCast();
+  const source = useMemo(
+    () => inPlaySourceOf({ playEntities, locations, connections }, { others, statHolders }),
     [playEntities, locations, connections, others, statHolders],
   );
-  const gated = useMemo(
-    () => worldHasGates(playEntities, locations) || others.some(hasAnyGate) || statHolders.length > 0,
-    [playEntities, locations, others, statHolders],
-  );
-  const daypart = daypartAt(gameTime, calendar);
-  const opening = usePlayOpening();
-  // Every owner reads as committed, off ones frozen (Q47); built only when some entity, location or stat has a gate.
-  const gate = useMemo<GateInput | undefined>(() => (gated ? playGateInput(
-    { traits: globalTraits, disabledTraitIds, ownedTraits, stats: globalStats, entityStats, daypart, weather, itemInstances, optionValues: worldOptionValues },
-    { traits, traitGroups, entities: playEntities, items, options, persona: personaRef, opening, others, library },
-  ) : undefined), [
-    gated, globalTraits, traits, disabledTraitIds, ownedTraits, globalStats, entityStats, traitGroups, playEntities, others, library,
-    personaRef, daypart, weather, opening, items, itemInstances, options, worldOptionValues,
-  ]);
-  const reached = useSameVerdicts(useMemo(() => ({ verdicts: evaluateGates(source, { playedEntityId, playerAt, gate }), gate }), [source, playedEntityId, playerAt, gate]));
   const { i18n } = useTranslation();
   // A new world object on a UI Language change, so screens that memoize its lock lines read them again.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger, not an input

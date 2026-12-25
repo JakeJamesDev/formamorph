@@ -6,6 +6,7 @@ import EntityEditorModal from './EntityEditorModal';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
 import type { PlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
 import { worldFixture } from '@/test/gamePanels';
 import type { Entity } from '@/types';
@@ -117,5 +118,20 @@ describe('the library entity editor’s own placeholder store', () => {
     expect(await screen.findByRole('button', { name: 'Southern' })).toBeInTheDocument();
     await act(async () => {});
     expect(screen.getByTestId('world-placeholders')).toHaveTextContent(/^Sky$/);
+  });
+
+  it.each([
+    ['its Stranger Name', (token: string) => ({ strangerName: token })],
+    ['an Opening', (token: string) => ({ openings: [{ id: 'o', text: token, kind: 'narration' }] })],
+  ])('keeps a placeholder named in %s from being taken by a drop', async (_, field) => {
+    const token = encodePlaceholderToken({ id: 'weather', mode: 'world', placementId: 'p' });
+    render(
+      <SettingsProvider>
+        <GameDataProvider>
+          <EntityEditorModal entityId={null} draft={{ ...draft, ...field(token) } as Entity} onClose={vi.fn()} />
+        </GameDataProvider>
+      </SettingsProvider>,
+    );
+    await waitFor(() => expect([...(modalStores().at(-1)?.placedIds?.() ?? [])]).toEqual(['weather']));
   });
 });

@@ -20,7 +20,8 @@ import { serializeJsonBlob, terminateWorker as terminateExportWorker } from '../
 import { importedSaveShape } from '@/lib/saveCodec';
 import { assertReadable, lockedFormat, stampContent } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
-import { writtenCause } from '@/lib/writtenImportError';
+import { WrittenImportError, writtenCause } from '@/lib/writtenImportError';
+import { backupFileMessage, isBackupFile } from '@/lib/backupFileKind';
 import { useClosingSnapshot } from "@/lib/useClosingSnapshot";
 import { filesFrom, importReportToast, storageCause, type SkippedImport } from "@/lib/importFiles";
 import WorldStorageService from '../../services/WorldStorageService';
@@ -351,7 +352,11 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
           continue;
         }
         let parsed: SaveRecord;
-        try { parsed = withoutStamp(assertReadable('save', JSON.parse(text))) as unknown as SaveRecord; }
+        try {
+          const raw: unknown = JSON.parse(text);
+          if (isBackupFile(raw)) throw new WrittenImportError(backupFileMessage());
+          parsed = withoutStamp(assertReadable('save', raw)) as unknown as SaveRecord;
+        }
         catch (error) {
           console.error('Error reading save:', file.name, error);
           skipped.push({ fileName: file.name, cause: writtenCause(error, t(($) => $.game.loadGame.invalidSaveFile)), error });

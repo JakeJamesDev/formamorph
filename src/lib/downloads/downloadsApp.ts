@@ -7,7 +7,10 @@ import { DEFAULT_CHARACTER_MENTIONS_MODEL } from '@/contexts/settingsDefaults';
 import type { CharacterMentionsSettings, CorefModelChoice } from '@/lib/coref/characterMentions';
 import { characterMentions } from '@/lib/coref/characterMentionsApp';
 import { useDevRoute, type DevRoute } from '@/lib/devRouter';
-import type { EmbeddingModelOff, EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
+import { embeddingModelNeeds, needsEmbeddingModel, type EmbeddingModelSettings, type EmbeddingModelUseValues } from '@/lib/embeddingModelNeeds';
+import { isEmbeddingModelReady } from '@/lib/embeddingWorkerClient';
+import { semanticDownloadMayStart } from '@/lib/firstTimeFlow';
+import { isSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { isEnglishLanguage } from '@/lib/languages';
 import { cachedImageBytes, clearCachedImages } from '@/lib/remoteImageCache';
 import { voiceModel } from '@/lib/tts/voiceModelApp';
@@ -24,12 +27,12 @@ interface PublishedSettings extends CharacterMentionsSettings {
   setEnabled: (enabled: boolean) => void;
   setChoice: (choice: CorefModelChoice) => void;
   semantic: EmbeddingModelSettings;
-  turnOffSemantic: (off: EmbeddingModelOff) => void;
+  changeSemantic: (values: EmbeddingModelUseValues) => void;
 }
 
-/** One setter for each setting that can turn off, so a new one does not compile without it. */
-type OffValues = Required<EmbeddingModelOff>;
-type OffSetters = { [K in keyof OffValues]: (value: OffValues[K]) => void };
+/** One setter for each setting that uses the model, so a new one does not compile without it. */
+type UseValues = Required<EmbeddingModelUseValues>;
+type UseSetters = { [K in keyof UseValues]: (value: UseValues[K]) => void };
 
 let published: PublishedSettings = {
   enabled: false, choice: DEFAULT_CHARACTER_MENTIONS_MODEL, blocked: false, setEnabled: () => {}, setChoice: () => {},
@@ -38,7 +41,7 @@ let published: PublishedSettings = {
     // eslint-disable-next-line i18next/no-literal-string -- a mode id
     thinkingMode: 'off', characterDiaries: false, limitDiaryEntries: false, diaryEntryLimit: 0, diaryPriority: 0,
   },
-  turnOffSemantic: () => {},
+  changeSemantic: () => {},
 };
 const settingsListeners = new Set<() => void>();
 const onSettings = (listener: () => void) => { settingsListeners.add(listener); };
@@ -49,11 +52,14 @@ export function downloads(): Downloads {
   // The order of the list.
   instance ??= createDownloads([
     semanticModelDownload({
-      settings: { get: () => published.semantic, turnOff: (off) => published.turnOffSemantic(off), subscribe: onSettings },
+      settings: { get: () => published.semantic, change: (values) => published.changeSemantic(values), subscribe: onSettings },
       search: {
         isOn: () => currentHelpSettings().sources.semantic,
-        // Answers the offer too, so a later download does not turn it on again.
         turnOff: () => changeHelpSettings({ semanticOffer: 'decided', sources: { semantic: false } }),
+        remember: () => {
+          const { semanticOffer, sources: { semantic } } = currentHelpSettings();
+          return () => changeHelpSettings({ semanticOffer, sources: { semantic } });
+        },
         subscribe: (listener) => { subscribeHelpSettings(listener); },
       },
     }),
@@ -119,18 +125,38 @@ export function useDownloadsSync(): void {
     diaryEntryLimit, diaryPriority,
   }), [memoryDigests, limitMemories, memoryLimit, memoryPriority, sceneRecall, semanticLore, thinkingMode, characterDiaries, limitDiaryEntries,
     diaryEntryLimit, diaryPriority]);
-  const turnOffSemantic = useCallback((off: EmbeddingModelOff) => {
-    const setters: OffSetters = {
+  const changeSemantic = useCallback((values: EmbeddingModelUseValues) => {
+    const setters: UseSetters = {
       memoryPriority: setMemoryPriority, sceneRecall: setSceneRecall, semanticLore: setSemanticLore, diaryPriority: setDiaryPriority,
     };
-    const set = <K extends keyof OffValues>(key: K) => setters[key]((off as OffValues)[key]);
-    (Object.keys(off) as (keyof OffValues)[]).forEach(set);
+    const set = <K extends keyof UseValues>(key: K) => setters[key]((values as UseValues)[key]);
+    (Object.keys(values) as (keyof UseValues)[]).forEach(set);
   }, [setMemoryPriority, setSceneRecall, setSemanticLore, setDiaryPriority]);
   useEffect(() => {
     published = {
-      enabled, choice, blocked, setEnabled: setCharacterMentions, setChoice: setCharacterMentionsModel, semantic, turnOffSemantic,
+      enabled, choice, blocked, setEnabled: setCharacterMentions, setChoice: setCharacterMentionsModel, semantic, changeSemantic,
     };
     // The items hold setting names, so a UI Language change reads them again too.
     settingsListeners.forEach((listener) => listener());
-  }, [enabled, choice, blocked, setCharacterMentions, setCharacterMentionsModel, semantic, turnOffSemantic, i18n.language]);
+  }, [enabled, choice, blocked, setCharacterMentions, setCharacterMentionsModel, semantic, changeSemantic, i18n.language]);
+}
+
+/** Tries a missing Semantic Model again, for a player who was told of it and whose settings need it. */
+async function retrySemanticModel(): Promise<void> {
+  const wanted = () => semanticDownloadMayStart({
+    told: isSemanticModelTold(), needed: needsEmbeddingModel(embeddingModelNeeds(published.semantic)), onDevice: isEmbeddingModelReady(),
+  });
+  if (!wanted()) return;
+  // The browser can clear its cache after the last look. The settings can go off while it answers.
+  await downloads().look('semanticModel');
+  if (wanted()) downloads().download('semanticModel');
+}
+
+/** One try each time the connection returns. Mounted once, at the app root. */
+export function useSemanticModelRetry(): void {
+  useEffect(() => {
+    const retry = () => { void retrySemanticModel(); };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
 }

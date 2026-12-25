@@ -1,4 +1,3 @@
-// @vitest-environment node
 import * as ort from 'onnxruntime-web';
 import { describe, expect, it } from 'vitest';
 import { replaceConvTranspose } from './kokoroLayerPatch.mjs';

@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { firstRunStepDue, whatsNewDue, whatsNewRecordOnly } from '@/lib/firstTimeFlow';
+import { firstRunStepDue, setupStart, whatsNewDue, whatsNewRecordOnly, type SetupStart } from '@/lib/firstTimeFlow';
 import { summaryVersion } from '@/lib/whatsNew/releaseKind';
 import { isFirstRunStepSeen, markFirstRunStepSeen, markWhatsNewSeen, whatsNewSeenVersion } from '@/lib/firstTimeFlowStore';
 import { APP_VERSION } from '@/lib/version';
+import { DOUBLE_CLICK_GUARD_MS, useLingering } from '@/lib/useLingering';
 import { releaseBodies } from '@/services/UpdateService';
-import type { GateReason } from '@/components/AiSetupGate';
 import type { AiReachable } from '@/lib/useAiReachable';
 
-/** Set once the first-run AI setup prompt has been offered, so it never nags again. The play gate still fires. */
-const AI_SETUP_SEEN_KEY = 'FORMAMORPH_aiSetupSeen';
 /** How long the What's New load-time fetch waits; the dialog still applies its own wait on open. */
 const WHATS_NEW_PREFETCH_MS = 4000;
 
-const aiSetupSeen = (): boolean => {
-  try { return localStorage.getItem(AI_SETUP_SEEN_KEY) !== null; } catch { return false; }
-};
+export interface RestoreFacts {
+  /** Whether there is an offer is not known yet. */
+  unknown: boolean;
+  /** The profile merge offer goes first, and has not been answered. */
+  mergePending: boolean;
+  /** The offer has not been answered. */
+  due: boolean;
+  /** The player accepted, and Backup & Restore is still open. */
+  restoring: boolean;
+}
 
 export interface StartupFacts {
   introActive: boolean;
@@ -24,33 +29,35 @@ export interface StartupFacts {
   ageGateOpen: boolean;
   aiGateOpen: boolean;
   ai: Pick<AiReachable, 'reachable' | 'mode'>;
-  requestGate: (reason: GateReason) => void;
-  /** DEV: the first-run route shows the step. */
+  /** The offer to restore an auto backup into an empty library, which goes before every step but the intro and the age gate. */
+  restore: RestoreFacts;
+  /** DEV: the first-run route shows first-time setup. */
   devFirstRun: boolean;
 }
 
 /**
- * The startup order: intro, AI setup gate, first-run step, What's New, then the event poster, the CUDA notice
- * and the menu tutorial, each held until the one before is done.
+ * The startup order: intro, age gate, profile merge offer, restore offer, first-time setup, What's New, then
+ * the event poster, the menu's one-time cards and the menu tutorial, each held until the one before is done.
  */
 export function useStartupSequence({
-  introActive, introSeenAtLaunch, menuShowing, ageGateOpen, aiGateOpen, ai: { reachable, mode }, requestGate, devFirstRun,
+  introActive, introSeenAtLaunch, menuShowing, ageGateOpen, aiGateOpen, ai: { reachable, mode }, restore, devFirstRun,
 }: StartupFacts) {
-  // First-run nudge: once the intro is done and the bundled engine has nothing to run, offer the download.
-  useEffect(() => {
-    if (!menuShowing || introActive || aiGateOpen || reachable !== false || mode !== 'local') return;
-    if (aiSetupSeen()) return;
-    try { localStorage.setItem(AI_SETUP_SEEN_KEY, '1'); } catch { /* private mode: the nudge may come again */ }
-    requestGate('firstRun');
-  }, [menuShowing, introActive, aiGateOpen, reachable, mode, requestGate]);
+  const gatesHold = useLingering(introActive || ageGateOpen, DOUBLE_CLICK_GUARD_MS);
+  const mergeHolds = useLingering(restore.mergePending, DOUBLE_CLICK_GUARD_MS);
+  const restoreOfferOpen = menuShowing && !gatesHold && !mergeHolds && restore.due;
+  const restoreAnswering = useLingering(restore.due || restore.restoring, DOUBLE_CLICK_GUARD_MS);
+  const restoreHolds = restore.unknown || mergeHolds || restoreAnswering;
 
-  // The first-run step follows the intro and the AI setup gate, still possible while the engine's state is
-  // unknown or the nudge is unseen.
+  // First-time setup follows the intro. It waits until the engine's state is known, then keeps the start it
+  // opened with: a model that loads or gets ready never changes its steps.
   const [firstRunStepSeen, setFirstRunStepSeen] = useState(isFirstRunStepSeen);
   const [devFirstRunClosed, setDevFirstRunClosed] = useState(false);
-  const aiGatePending = mode === 'local' && (reachable === null || (reachable === false && !aiSetupSeen()));
   const firstRunDue = (devFirstRun && !devFirstRunClosed) || firstRunStepDue({ introSeenAtLaunch, firstRunStepSeen });
-  const firstRunOpen = menuShowing && !introActive && !aiGateOpen && !ageGateOpen && !aiGatePending && firstRunDue;
+  const firstRunFree = menuShowing && !introActive && !restoreHolds && !aiGateOpen && !ageGateOpen && firstRunDue;
+  const [firstRunStart, setFirstRunStart] = useState<SetupStart | null>(null);
+  const startNow = setupStart({ usesEngine: mode === 'local', reachable });
+  if (firstRunFree && firstRunStart === null && startNow !== null) setFirstRunStart(startNow);
+  const firstRunOpen = firstRunFree && firstRunStart !== null;
   const closeFirstRun = useCallback(() => {
     markFirstRunStepSeen();
     setFirstRunStepSeen(true);
@@ -78,7 +85,7 @@ export function useStartupSequence({
   useEffect(() => {
     if (whatsNewIsDue) void releaseBodies(summaryVersion(APP_VERSION), WHATS_NEW_PREFETCH_MS);
   }, [whatsNewIsDue]);
-  const stepsWaiting = !menuShowing || introActive || aiGateOpen || ageGateOpen || aiGatePending || firstRunDue;
+  const stepsWaiting = !menuShowing || introActive || restoreHolds || aiGateOpen || ageGateOpen || firstRunDue;
   const changeWhatsNewOpen = useCallback((open: boolean) => {
     if (open) {
       markWhatsNewSeen(APP_VERSION);
@@ -92,13 +99,18 @@ export function useStartupSequence({
   const whatsNewHolds = whatsNewIsDue || whatsNewOpen;
 
   return {
+    /** The profile merge offer waits for the intro and the age gate. */
+    mergeHeld: !menuShowing || gatesHold,
+    restoreOfferOpen,
     firstRunOpen,
+    /** The start first-time setup opened with; null before that. */
+    firstRunStart,
     closeFirstRun,
     whatsNewOpen,
     changeWhatsNewOpen,
-    posterHeld: !menuShowing || introActive || ageGateOpen || firstRunDue || whatsNewHolds,
+    posterHeld: !menuShowing || introActive || restoreHolds || ageGateOpen || firstRunDue || whatsNewHolds,
     cudaHeld: stepsWaiting || whatsNewHolds,
     /** The menu tutorial waits for the steps before it. */
-    tutorialHeld: introActive || firstRunDue || whatsNewHolds,
+    tutorialHeld: introActive || restoreHolds || firstRunDue || whatsNewHolds,
   };
 }

@@ -1,4 +1,6 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
+import type { PlayReads, PlayState } from '@/lib/playReads';
+import { resolveStatNames } from '@/lib/resolveWorldNames';
 import type { OwnerId } from '@/lib/scope';
 import type { EntityStatValues, PlayerStat } from '@/types';
 
@@ -30,6 +32,18 @@ export function playedSideOf(
     global,
     played: playedIds.flatMap((id) => (entityStats[id] ? [{ id, stats: prepare(id, entityStats[id]) }] : [])),
   };
+}
+
+/** The played side's stats in `state`, with names resolved under the reads' pins. */
+export function playedSideAt(
+  reads: Pick<PlayReads, 'resolvers' | 'playedEntities'>, state: Pick<PlayState, 'globalStats' | 'entityStats'>,
+): PlayedSideStats {
+  const { resolvePH, resolveEntityText } = reads.resolvers();
+  const played = reads.playedEntities();
+  return playedSideOf(resolveStatNames(state.globalStats, resolvePH), state.entityStats, played.map((e) => e.id), (id, stats) => {
+    const entity = played.find((e) => e.id === id);
+    return entity ? resolveStatNames(stats, (text) => resolveEntityText(entity, text)) : stats;
+  });
 }
 
 /** The Health a tick of `hours` costs: 5 an hour while the pre-turn Hunger sits at 20 or less. Each stat is the first

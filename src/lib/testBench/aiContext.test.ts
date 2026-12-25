@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { forceOff } from '@/test/inPlayOverride';
-import { inPlayWorldOf } from '@/lib/inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import { buildDestinationsContext, buildLocationContext } from '@/lib/locationContext';
 import { rosterAsListed } from '@/test/asListed';
 import { estimateTokens } from '@/lib/memoryUtils';
@@ -98,6 +98,28 @@ const block = (data: ReturnType<typeof context>, id: ContextBlockId) => data.blo
 const roster = (data: ReturnType<typeof context>, scope: RosterScope) =>
   data.rosters.find((r) => r.scope === scope)!;
 
+describe('an entity whose Routine follows a trait', () => {
+  const stands = (place: string) => [{ id: `s-${place}`, place, weight: 1, schedule: [] }];
+  const warden: Entity = {
+    id: 'e-warden', name: 'Tide Warden', kind: 'unique', aiDescription: 'Keeps the tide bell.',
+    routines: [
+      { id: 'r-sedge', name: 'Sedge', requires: [{ all: [{ kind: 'trait', id: 't-sedge' }] }], starts: stands('loc-harbor') },
+      { id: 'r-other', name: 'Other', starts: stands('loc-market') },
+    ],
+  };
+
+  it('stands where the lens trait puts it, in the roster and in the entity block', () => {
+    const seen = (data: ReturnType<typeof context>) => ({
+      here: roster(data, 'here').entities.some((e) => e.name === 'Tide Warden'),
+      block: block(data, 'entities').text.includes('Tide Warden'),
+    });
+    const over = { entities: [...entities, warden] };
+    expect(seen(context(at('loc-harbor', 't-sedge'), over))).toEqual({ here: true, block: true });
+    expect(seen(context(at('loc-harbor'), over))).toEqual({ here: false, block: false });
+    expect(seen(context(at('loc-market', 't-sedge'), over))).toEqual({ here: false, block: false });
+  });
+});
+
 describe('the world as play sees it', () => {
   const marketText = (data: ReturnType<typeof context>) =>
     JSON.stringify([data.blocks.map((b) => b.text), data.destinations, data.rosters.map((r) => r.entities)]);
@@ -105,11 +127,11 @@ describe('the world as play sees it', () => {
   it('leaves out an entity and a location the gates turn off, and shows them while they are on', () => {
     const state = at('loc-harbor');
     const w = world();
-    const on = buildAiContext(inPlayWorldOf(w, null), buildLens({ ...w, traitGroups }, state));
+    const on = buildAiContext(inPlayWorldAt(w, null), buildLens({ ...w, traitGroups }, state));
     expect(marketText(on)).toContain('The Long Market');
     expect(marketText(on)).toContain('Mara');
     forceOff({ entities: ['e-mara'], locations: ['loc-market'] });
-    const off = buildAiContext(inPlayWorldOf(w, null), buildLens({ ...w, traitGroups }, state));
+    const off = buildAiContext(inPlayWorldAt(w, null), buildLens({ ...w, traitGroups }, state));
     expect(marketText(off)).not.toContain('The Long Market');
     expect(marketText(off)).not.toContain('Mara');
   });
@@ -571,5 +593,27 @@ describe('entitiesChipPlacedIn', () => {
 
   it('finds nothing in a preset whose entity chips list only other places', () => {
     expect(entitiesChipPlacedIn('Narrate.\n<ENTITIES|known.summary.markdown>')).toBeUndefined();
+  });
+});
+
+describe('a stat gated on the start (Q11)', () => {
+  const gated = (all: Stat['enabledWhen']): Stat => ({ ...stats[0], id: 's-gated', name: 'Bell Sense', enabledWhen: all });
+  const statsText = (over: Partial<AiContextWorld>) => block(context(at('loc-harbor'), over), 'stats').text;
+
+  it('follows the starting items', () => {
+    const over: Partial<AiContextWorld> = {
+      stats: [gated([{ all: [{ kind: 'item', id: 'bell', status: 'owned' }] }])],
+      items: [{ id: 'bell', name: 'Bell', modifiers: [], equipRequires: [] }],
+    };
+    const carried = [{ id: 'p-bell', where: { kind: 'you' as const }, quantity: 1, source: { kind: 'item' as const, itemId: 'bell' } }];
+    expect(statsText({ ...over, placements: carried })).toContain('Bell Sense');
+    expect(statsText(over)).not.toContain('Bell Sense');
+  });
+
+  it('follows the Default Time', () => {
+    const over = { stats: [gated([{ all: [{ kind: 'time', dayparts: ['night'] }] }])] };
+    const overview = (defaultTime: 'night' | 'morning') => ({ ...world().worldOverview!, defaultTime });
+    expect(statsText({ ...over, worldOverview: overview('night') })).toContain('Bell Sense');
+    expect(statsText({ ...over, worldOverview: overview('morning') })).not.toContain('Bell Sense');
   });
 });

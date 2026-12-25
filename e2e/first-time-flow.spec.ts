@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DOUBLE_CLICK_GUARD_MS } from '../src/lib/useLingering';
 import { openApp } from './app';
 
 /**
- * The effort's whole path on a fresh profile: the intro, Play Emberwatch, five turns on a stubbed Demo AI, the
+ * The effort's whole path on a fresh profile: the intro, Play Emberwatch, eight turns on a stubbed Demo AI, the
  * card and the scene. Nothing is seeded, so every step a new player meets is on the way.
  */
 
@@ -14,6 +15,8 @@ const sse = (text: string) =>
 /** Answers the Demo AI and keeps the community server out of the run. */
 async function stubServers(page: Page) {
   await page.route(/\/events(\/active)?(\?|$)/, (route) => route.fulfill({ json: { data: [] } }));
+  // The setup step starts the Semantic Model's download. Its failure must not hold the player back.
+  await page.route('https://huggingface.co/**', (route) => route.fulfill({ status: 503 }));
   await page.route('**/api/v0/models', (route) => route.fulfill({ status: 404 }));
   await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
   await page.route('**/chat/completions', async (route) => {
@@ -49,6 +52,11 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
 
   const play = page.getByRole('button', { name: 'Play Emberwatch' });
   await expect(play).toBeVisible({ timeout: 60_000 });
+  // The step fills the screen, and its buttons ignore a click right after it opens.
+  const step = page.getByRole('dialog', { name: 'Emberwatch' });
+  expect(await step.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+  await expect(step.getByRole('button', { name: 'Retry Semantic Model Download' })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(DOUBLE_CLICK_GUARD_MS);
   await play.click();
 
   // The world's readme still queues in the game.
@@ -75,7 +83,12 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
   await mentions.getByRole('button', { name: 'Not Now' }).click();
   await expect(mentions).toHaveCount(0);
 
-  await playTurn(page, 'Action 5');
+  // The Demo AI card is due at turn 5 and waits 5 turns after the Character Mentions card of turn 3.
+  for (let turn = 5; turn <= 7; turn += 1) {
+    await playTurn(page, `Action ${turn}`);
+    await expect(card(page)).toHaveCount(0);
+  }
+  await playTurn(page, 'Action 8');
   await expect(card(page)).toBeVisible();
   // The card sits between the narration and the choices, in view, and leaves play usable.
   const cardBox = (await card(page).boundingBox())!;
@@ -103,7 +116,7 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
   await scene(page).getByRole('button', { name: 'Keep Playing' }).click();
   await expect(scene(page)).toHaveCount(0);
 
-  await playTurn(page, 'Action 6');
+  await playTurn(page, 'Action 9');
   await expect(card(page)).toHaveCount(0);
 });
 

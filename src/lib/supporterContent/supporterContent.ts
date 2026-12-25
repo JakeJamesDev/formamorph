@@ -10,6 +10,7 @@ import { i18n } from '@/i18n/instance';
 import { CLIENT_UPDATE_REQUIRED, type ClientRequestInit } from '@/lib/clientIdentity';
 import { NewerContentError, READABLE_FORMATS, gateContent, lockedFormat } from '@/lib/contentFormat';
 import { isSupporterTier, tierNotOpenMessage } from '@/lib/supporterSchedule';
+import { PRIVACY_REQUIRED } from '@/services/PolicyService';
 import type { SupporterTier } from '@/types';
 import { createSupporterCache, itemKey, type CheckRecord, type ItemRecord, type SupporterCache, type SupporterItemRef } from './cache';
 
@@ -20,6 +21,8 @@ export const OFFLINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const REFRESH_AFTER_MS = 5 * 60 * 1000;
 /** The least time between two refreshes, so focus changes can't flood the server. */
 export const REFRESH_MIN_GAP_MS = 30 * 1000;
+/** The wait before a `failedOnly` refresh sends a refused token again. A 401 can also be a server fault, so it does retry. */
+export const RETRY_REFUSED_MS = 30 * 60 * 1000;
 
 const DEFAULT_TIMEOUT_MS = { check: 15_000, install: 60_000 };
 
@@ -102,6 +105,10 @@ const asItemRef = (value: unknown): SupporterItemRef | null => {
   return { id: item.id, kind: item.kind, revision: item.revision as number };
 };
 
+/** Whether the server refused the session itself: a sign-in it no longer takes, or an unaccepted Privacy Policy. */
+const refusesSession = ({ status, body }: { status: number; body: unknown }): boolean =>
+  status === 401 || (status === 403 && asObject(body)?.code === PRIVACY_REQUIRED);
+
 const refOf = ({ id, kind, revision }: SupporterItemRef): SupporterItemRef => ({ id, kind, revision });
 
 export function createSupporterContent(deps: SupporterContentDeps) {
@@ -117,6 +124,8 @@ export function createSupporterContent(deps: SupporterContentDeps) {
   let queue: Promise<unknown> = Promise.resolve();
   let lastAttemptAt = Number.NEGATIVE_INFINITY;
   let lastAttemptFailed = false;
+  /** The token the last check sent, when the server refused it. */
+  let refusedToken: string | null = null;
   /** Refused Mascot downloads by listing id, in memory only. Each holds while the listing stays at its revision. */
   const refusals = new Map<string, Omit<NewerMascot, 'id'> & { accountId: string; revision: number }>();
 
@@ -253,6 +262,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
   const fetchEntitlement = async (session: SupporterSession): Promise<Entitlement | null> => {
     try {
       const response = await getJson(session, '/supporter-content/entitlement', timeouts.check);
+      if (refusesSession(response)) refusedToken = session.token;
       if (!response.ok) return null;
       const data = asObject(asObject(response.body)?.data);
       if (!data || typeof data.qualifies !== 'boolean' || !Array.isArray(data.items) || !Array.isArray(data.expired)) return null;
@@ -369,6 +379,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     publish();
     lastAttemptAt = deps.now();
     lastAttemptFailed = true;
+    refusedToken = null;
     try {
       await load();
       const session = deps.session();
@@ -396,13 +407,16 @@ export function createSupporterContent(deps: SupporterContentDeps) {
 
     /**
      * Run the check again when the one held may be out of date, such as after a pledge in another window.
-     * With `failedOnly`, only when the last try failed. Does nothing while signed out or within
-     * `REFRESH_MIN_GAP_MS` of the last try. Never rejects.
+     * With `failedOnly`, only when the last try failed, and a token the server refused waits `RETRY_REFUSED_MS`.
+     * Does nothing while signed out or within `REFRESH_MIN_GAP_MS` of the last try. Never rejects.
      */
     refresh: ({ failedOnly = false }: { failedOnly?: boolean } = {}): Promise<void> => serial(async () => {
       await load();
-      if (!deps.session() || deps.now() - lastAttemptAt < REFRESH_MIN_GAP_MS) return;
+      const session = deps.session();
+      const sinceLast = deps.now() - lastAttemptAt;
+      if (!session || sinceLast < REFRESH_MIN_GAP_MS) return;
       if (failedOnly ? !lastAttemptFailed : !needsRefresh()) return;
+      if (failedOnly && session.token === refusedToken && sinceLast < RETRY_REFUSED_MS) return;
       await runCheck();
     }),
 

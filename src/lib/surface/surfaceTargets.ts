@@ -31,6 +31,7 @@ export const SURFACE_TARGETS = {
   'worldEditor.locations': ['list-toolbar'],
   'worldEditor.traits': ['list-toolbar'],
   'worldEditor.effects': ['list-toolbar'],
+  'worldEditor.skills': ['list-toolbar'],
   'worldEditor.options': ['list-toolbar'],
   'worldEditor.dictionary': ['list-toolbar'],
   'worldEditor.placeholders': ['list-toolbar'],

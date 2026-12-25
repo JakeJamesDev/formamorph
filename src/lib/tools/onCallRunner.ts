@@ -6,25 +6,40 @@ import type { Tool } from '@/types';
 import { runStatCodeTurn, type StatCodeTurn, type StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { ToolArgs } from './toolRunner';
 import type { OnCallOutcome, OnCallRunner } from './worldToolTurn';
+import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
 
 /** One run's turn, and how its result applies to live state. */
 export interface OnCallRun {
   turn: StatCodeTurn;
   land: (result: StatCodeTurnResult) => void | Promise<void>;
+  /** Holds the player's panel actions until the call it returns (Q6). */
+  holdActions?: () => () => void;
 }
 
 /** Runs each On Call script over a fresh `prepare`; a failed script applies no write (Q3). */
 export function onCallRunner(prepare: () => OnCallRun): OnCallRunner {
   return async (tool: Tool, code: string, args: ToolArgs): Promise<OnCallOutcome> => {
-    const { turn, land } = prepare();
-    const result = await runStatCodeTurn({ ...turn, triggers: [{ name: tool.name, code, args }], triggersOnly: true });
-    const reply = result.reply ?? { text: null };
-    // The first line only: the stack trace is the author's, not the AI's.
-    if ('error' in reply) {
-      return { reply: { text: JSON.stringify({ error: `The script failed: ${reply.error.split('\n')[0]}` }), failure: 'script' } };
+    const { turn, land, holdActions } = prepare();
+    const release = holdActions?.();
+    try {
+      const result = await runStatCodeTurn({ ...turn, triggers: [{ name: tool.name, code, args }], triggersOnly: true });
+      const reply = result.reply ?? { text: null };
+      // The first line only: the stack trace is the author's, not the AI's.
+      if ('error' in reply) {
+        return { reply: { text: JSON.stringify({ error: `The script failed: ${reply.error.split('\n')[0]}` }), failure: 'script' } };
+      }
+      await land(result);
+      const { triggerWrites: writes } = result;
+      return { reply: { text: reply.text?.trim() ? reply.text : tool.emptyResult }, ...(writes ? { writes } : {}) };
+    } catch (error) {
+      // A stopped chain lands nothing; the request it answers has stopped too. A failed sandbox lands nothing as well.
+      if (landsNothingOn(error)) {
+        reportChainFailure('Error running an On Call Tool:', error);
+        return { reply: { text: tool.emptyResult } };
+      }
+      throw error;
+    } finally {
+      release?.();
     }
-    await land(result);
-    const { triggerWrites: writes } = result;
-    return { reply: { text: reply.text?.trim() ? reply.text : tool.emptyResult }, ...(writes ? { writes } : {}) };
   };
 }

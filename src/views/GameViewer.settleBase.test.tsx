@@ -1,26 +1,43 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
+import type { WrittenSlices } from '@/lib/sliceStore';
+import type { StatCodeTurn } from '@/lib/statCodeTurn';
 import type { Effect, Entity, Item, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An Effect or item a script lands settles over every stat change before it: the AI's, the regen's and the other scripts'. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
-/** Runs as each wait for a render starts, with the real wait pending. */
-let onWait = () => {};
-vi.mock('@/lib/useLandedWrites', async (original) => {
-  const { useLandedWrites } = await original<typeof import('@/lib/useLandedWrites')>();
-  return { useLandedWrites: () => {
-    const wait = useLandedWrites();
-    return useCallback(() => { const landed = wait(); onWait(); return landed; }, [wait]);
-  } };
+/** Runs after each land step on the playthrough commits, with the slices it wrote. */
+let onLand: (store: PlaythroughStore, written: WrittenSlices<PlaythroughState>) => void = () => {};
+vi.mock('@/lib/turnPipeline/landTarget', async (original) => {
+  const real = await original<typeof import('@/lib/turnPipeline/landTarget')>();
+  return {
+    ...real,
+    storeLandTarget: (store: PlaythroughStore) => {
+      const target = real.storeLandTarget(store);
+      return { ...target, land: (fn: Parameters<typeof target.land>[0]) => {
+        const written = target.land(fn);
+        if (written) onLand(store, written);
+        return written;
+      } };
+    },
+  };
+});
+/** Runs as each script run starts executing, before it lands. */
+let onRun: (turn: StatCodeTurn) => void = () => {};
+vi.mock('@/lib/statCodeTurn', async (original) => {
+  const real = await original<typeof import('@/lib/statCodeTurn')>();
+  return { ...real, runStatCodeTurn: (turn: StatCodeTurn, ...rest: unknown[]) => { onRun(turn); return (real.runStatCodeTurn as (...args: unknown[]) => ReturnType<typeof real.runStatCodeTurn>)(turn, ...rest); } };
 });
 
 const ENDPOINT = 'http://127.0.0.1:5190/v1/chat/completions';
@@ -46,10 +63,10 @@ const worldOf = (scripts: Script[], call = '1;'): World => ({
   tools: [{ ...scriptWorldTool('fetch', 'fetch', call, 'call'), offeredTo: ['narration'] }], scripts,
 });
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 /** Runs after each render of the game, ahead of the writes that wait for that render. */
 let onRender = () => {};
-const Probe = () => { live = useGameplay(); useEffect(() => onRender()); return null; };
+const Probe = () => { live = useTestGameplay(); useEffect(() => onRender()); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -87,7 +104,8 @@ function stubEndpoint() {
 beforeEach(() => {
   live = null;
   onRender = () => {};
-  onWait = () => {};
+  onLand = () => {};
+  onRun = () => {};
   requests = 0;
   replyMs = 0;
   statCalls = 0;
@@ -169,22 +187,33 @@ describe('a Stop while scripts land', () => {
     expect(requests).toBe(asked);
   };
 
-  it.each<[string, Script[], string, number]>([
-    ['a Before the AI Effect is about to land', [script('before', `${HIT} ${STEADY}`)], '1;', 1],
-    ['a Before the AI Effect landed', [script('before', `${HIT} ${STEADY}`)], '1;', 2],
-    ['an On Call Effect is about to land', [script('before', HIT)], STEADY, 1],
-    ['an On Call Effect landed', [script('before', HIT)], STEADY, 2],
-    ['an On Call Effect landed with no script before it', [], STEADY, 2],
-  ])('puts the whole turn back when %s', async (_name, scripts, call, at) => {
-    let waits = 0;
-    await stopped(worldOf(scripts, call), (stop) => { onWait = () => { waits += 1; if (waits === at) stop(); }; });
+  // A click lands between two steps of the turn, never inside one: each stop waits for the step's synchronous code.
+  /** Stops while the Before the AI run executes, before it lands. */
+  const asBeforeRuns = (stop: () => void) => { onRun = (turn) => { if (turn.timing === 'before' && !turn.triggersOnly) queueMicrotask(stop); }; };
+  /** Stops while the On Call run executes, before it lands. */
+  const asCallRuns = (stop: () => void) => { onRun = (turn) => { if (turn.triggersOnly) queueMicrotask(stop); }; };
+  /** Stops right after the land step that wrote the Effect copy. */
+  const asEffectLands = (stop: () => void) => { onLand = (_store, written) => { if ('modifiers' in written) queueMicrotask(stop); }; };
+
+  it.each<[string, Script[], string, (stop: () => void) => void]>([
+    ['a Before the AI Effect is about to land', [script('before', `${HIT} ${STEADY}`)], '1;', asBeforeRuns],
+    ['a Before the AI Effect landed', [script('before', `${HIT} ${STEADY}`)], '1;', asEffectLands],
+    ['an On Call Effect is about to land', [script('before', HIT)], STEADY, asCallRuns],
+    ['an On Call Effect landed', [script('before', HIT)], STEADY, asEffectLands],
+    ['an On Call Effect landed with no script before it', [], STEADY, asEffectLands],
+  ])('puts the whole turn back when %s', async (_name, scripts, call, arm) => {
+    await stopped(worldOf(scripts, call), arm);
   });
 
   it('puts an At Game Start change back while the Before the AI script still runs', async () => {
-    await stopped(worldOf([script('start', HIT), script('before', STEADY)]), (stop) => { onRender = () => { if (nerve() === 40) stop(); }; });
+    await stopped(worldOf([script('start', HIT), script('before', STEADY)]), (stop) => {
+      onLand = (store) => { if (store.get('entityStats').ash?.[0].value === 40) queueMicrotask(stop); };
+    });
   });
 
   it('puts a lone Before the AI Effect back during the narration', async () => {
-    await stopped(worldOf([script('before', STEADY)]), (stop) => { onRender = () => { if (nerve() === 55) { replyMs = 300; setTimeout(stop, 100); } }; });
+    await stopped(worldOf([script('before', STEADY)]), (stop) => {
+      onLand = (_store, written) => { if ('modifiers' in written) { replyMs = 300; setTimeout(stop, 100); } };
+    });
   });
 });

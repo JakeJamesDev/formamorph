@@ -27,7 +27,7 @@ const fetchDependencies = vi.fn(async (_id: string): Promise<DependencyRow[]> =>
 const fetchDependencyContent = vi.fn(async (_w: string, id: string): Promise<unknown> => ({ name: `source ${id}` }));
 const fetchAddons = vi.fn(async (_id: string): Promise<Record<string, unknown>[]> => []);
 // The library write the coordinator drives, stubbed at the storage boundary so the run is the real one.
-const saveDownloadToLibrary = vi.fn(
+const installSource = vi.fn(
   async (_kind: LibraryKind, _content: LinkableContent, listing: DownloadedListing): Promise<InstalledSource> => ({
     sourceId: listing.sourceId,
     libraryId: `lib-${listing.sourceId}`,
@@ -46,8 +46,12 @@ vi.mock('@/services/WorldStorageService', () => ({
   },
 }));
 vi.mock('@/lib/fetchCatalogContent', () => ({ fetchCatalogContent: (...a: unknown[]) => fetchCatalogContent(...a) }));
+vi.mock('@/lib/libraryArrival', () => ({
+  judgeArrival: async (...a: Parameters<typeof installSource>) => ({ source: await installSource(...a) }),
+  settleArrival: async ({ source }: { source: InstalledSource }) => (
+    { status: 'stored', item: { id: source.libraryId, name: source.name, revision: source.revision } }),
+}));
 vi.mock('@/lib/librarySources', () => ({
-  saveDownloadToLibrary: (...a: Parameters<typeof saveDownloadToLibrary>) => saveDownloadToLibrary(...a),
   libraryItems: (kind: LibraryKind) => libraryItems(kind),
 }));
 vi.mock('@/lib/version', () => ({ migrateWorld: (w: unknown) => w }));
@@ -234,6 +238,8 @@ describe('useDownloadCoordinator', () => {
     expect(result.current.worlds).toHaveLength(1); // replaced, not appended
     expect(result.current.worlds[0].id).toBe('local-1'); // same id
     expect(result.current.worlds[0].sourceUpdatedAt).toBe('T2');
+    // The stamp is what tells a replaced default world from the bundled one.
+    expect(storeWorld).toHaveBeenCalledWith(expect.objectContaining({ id: 'local-1', downloadedAt: expect.any(String) }));
   });
 
   describe('required sources and add-ons', () => {
@@ -261,7 +267,7 @@ describe('useDownloadCoordinator', () => {
 
       await waitFor(() => expect(result.current.worlds).toHaveLength(1));
       expect(fetchDependencyContent).toHaveBeenCalledWith('remote-1', 'dep-1');
-      expect(saveDownloadToLibrary).toHaveBeenCalledWith(
+      expect(installSource).toHaveBeenCalledWith(
         'entity', expect.anything(), expect.objectContaining({ sourceId: 'dep-1', authorId: 'u-1' }),
       );
       // What makes the copy read as Linked in the editor: a library item behind the listing it names.
@@ -337,7 +343,7 @@ describe('useDownloadCoordinator', () => {
       });
 
       await waitFor(() => expect(result.current.worlds).toHaveLength(1));
-      const installed = saveDownloadToLibrary.mock.calls.map((call) => call[2].sourceId);
+      const installed = installSource.mock.calls.map((call) => call[2].sourceId);
       expect(installed).toEqual(['add-2']);
     });
 
@@ -364,7 +370,7 @@ describe('useDownloadCoordinator', () => {
       await waitFor(() => expect(result.current.coord.pendingDownload).toBeNull());
       // The world was stored once: the retry finished the add-on and left the world alone.
       expect(storeWorld).toHaveBeenCalledTimes(1);
-      expect(saveDownloadToLibrary).toHaveBeenCalledWith('dictionary', expect.anything(), expect.objectContaining({ sourceId: 'add-1' }));
+      expect(installSource).toHaveBeenCalledWith('dictionary', expect.anything(), expect.objectContaining({ sourceId: 'add-1' }));
     });
 
     it('keeps the world pending when it cannot read what the world requires', async () => {
@@ -396,7 +402,7 @@ describe('useDownloadCoordinator', () => {
       expect(result.current.worlds).toHaveLength(1); // the world is installed
       expect(result.current.coord.pendingDownload?.worldReady).toBe(true);
       expect(result.current.coord.pendingDownload?.failures[0].message).toBe('Server said no');
-      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(installSource).not.toHaveBeenCalled();
     });
 
     it('reports an add-on the world stopped offering rather than dropping it', async () => {
@@ -440,8 +446,8 @@ describe('useDownloadCoordinator', () => {
       // The one left alone is still reported, with the reason it already had.
       expect(result.current.coord.pendingDownload?.failures)
         .toEqual([{ id: 'add-2', name: 'Other', message: 'Second refused' }]);
-      expect(saveDownloadToLibrary).toHaveBeenCalledTimes(1);
-      expect(saveDownloadToLibrary.mock.calls[0][2].sourceId).toBe('add-1');
+      expect(installSource).toHaveBeenCalledTimes(1);
+      expect(installSource.mock.calls[0][2].sourceId).toBe('add-1');
     });
 
     it('carries the add-on selection through the copy-vs-overwrite decision', async () => {
@@ -455,7 +461,7 @@ describe('useDownloadCoordinator', () => {
       await act(async () => { result.current.coord.handleChooseOverwrite(); });
 
       await waitFor(() => expect(result.current.worlds[0].name).toBe('Remote'));
-      expect(saveDownloadToLibrary).toHaveBeenCalledWith('entity', expect.anything(), expect.objectContaining({ sourceId: 'add-1' }));
+      expect(installSource).toHaveBeenCalledWith('entity', expect.anything(), expect.objectContaining({ sourceId: 'add-1' }));
     });
   });
 
@@ -532,7 +538,7 @@ describe('useDownloadCoordinator', () => {
       ]);
       // The review stands between the decision and the write: nothing is downloaded or stored.
       expect(storeWorld).not.toHaveBeenCalled();
-      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(installSource).not.toHaveBeenCalled();
     });
 
     it('keeps a local replacement through Apply and installs the new required source', async () => {
@@ -550,7 +556,7 @@ describe('useDownloadCoordinator', () => {
       expect(guideIn(storedWorld()).aiDescription).toBe('My own guide.');
       expect(guideIn(storedWorld()).link).toMatchObject({ localReplacement: true, reviewedRevision: 'R1' });
       // The new source is installed and the copy following it points at the library item.
-      expect(saveDownloadToLibrary).toHaveBeenCalledWith(
+      expect(installSource).toHaveBeenCalledWith(
         'entity', expect.anything(), expect.objectContaining({ sourceId: 'dep-2' }),
       );
       expect(storedWorld().entities.find((e) => e.name === 'Ferryman')?.link)
@@ -643,7 +649,7 @@ describe('useDownloadCoordinator', () => {
       expect(getWorldData).not.toHaveBeenCalled();
       // A fresh world beside the one they had, with the listing's current required set installed.
       await waitFor(() => expect(result.current.worlds).toHaveLength(2));
-      expect(saveDownloadToLibrary).toHaveBeenCalledWith(
+      expect(installSource).toHaveBeenCalledWith(
         'entity', expect.anything(), expect.objectContaining({ sourceId: 'dep-1' }),
       );
     });
@@ -677,7 +683,7 @@ describe('useDownloadCoordinator', () => {
       });
 
       expect(storeWorld).not.toHaveBeenCalled();
-      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(installSource).not.toHaveBeenCalled();
       expect(fetchDependencyContent).not.toHaveBeenCalled();
       expect(result.current.worlds).toHaveLength(0);
       expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });
@@ -696,7 +702,7 @@ describe('useDownloadCoordinator', () => {
 
       await act(async () => { await result.current.coord.handleDownloadWorld(remote); });
 
-      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(installSource).not.toHaveBeenCalled();
       expect(storeWorld).not.toHaveBeenCalled();
       expect(result.current.worlds).toHaveLength(0);
       expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This dictionary', minVersion: '' });
@@ -708,7 +714,7 @@ describe('useDownloadCoordinator', () => {
         real.assertReadable(kind, content);
         return { sourceId: listing.sourceId, libraryId: `lib-${listing.sourceId}`, name: listing.name ?? 'Source', revision: 'R1' };
       };
-      saveDownloadToLibrary.mockImplementationOnce(gated).mockImplementationOnce(gated);
+      installSource.mockImplementationOnce(gated).mockImplementationOnce(gated);
       fetchAddons.mockResolvedValue([
         { _id: 'add-1', name: 'Extra', kind: 'entity', reviewState: 'approved' },
         { _id: 'add-2', name: 'More', kind: 'entity', reviewState: 'approved' },
@@ -727,7 +733,7 @@ describe('useDownloadCoordinator', () => {
       expect(result.current.worlds).toHaveLength(1);
       expect(result.current.coord.pendingDownload?.failures)
         .toEqual([{ id: 'add-1', name: 'Extra', message: 'This entity requires a Formamorph update.' }]);
-      expect(saveDownloadToLibrary.mock.calls.map((call) => call[2].sourceId)).toEqual(['add-1', 'add-2']);
+      expect(installSource.mock.calls.map((call) => call[2].sourceId)).toEqual(['add-1', 'add-2']);
       expect(requestClientUpdate).not.toHaveBeenCalled();
     });
 

@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LeftPanel, RightPanel } from './GamePanels';
-import { defaultSystemPrompt } from './GamePrompts';
+
 import { renderInGame, renderRightPanel, statFixture, turnHistory, type Gameplay, type TurnFixture } from '@/test/gamePanels';
 import type { EntityStatValues, SceneEntity, TraitRequirementRow } from '@/types';
 import { NO_DELTAS } from '@/lib/useStatDeltas';
@@ -192,7 +192,7 @@ describe('RightPanel — entity stats', () => {
       },
     });
     expect(within(section()!).queryByText('+6')).not.toBeInTheDocument();
-    act(() => { view.gameplay().statDeltas.show(null,{}); });
+    act(() => { view.showStatDeltas(null,{}); });
     expect(within(section()!).getByText('+6')).toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe('RightPanel — entity stats', () => {
         g.setSelectedEntityId('bram');
       },
     });
-    act(() => { view.gameplay().statDeltas.show(null,{ vigor: -3 }); });
+    act(() => { view.showStatDeltas(null,{ vigor: -3 }); });
     expect(screen.getByText('-3')).toBeInTheDocument();
     // A real save carries its history, which the scene window reads.
     const save = { ...view.gameplay().gameStates[1], fullMessageHistory: turnHistory(turns) };
@@ -219,7 +219,7 @@ describe('RightPanel — entity stats', () => {
 
   it("keeps the player's change through a rollback", () => {
     const view = renderRightPanel({}, stage);
-    act(() => { view.gameplay().statDeltas.show(null,{ vigor: -3 }); });
+    act(() => { view.showStatDeltas(null,{ vigor: -3 }); });
     act(() => { view.gameplay().loadGameState(view.gameplay().gameStates[1], [], { keepLiveHistory: true }); });
     expect(screen.getByText('-3')).toBeInTheDocument();
   });
@@ -237,10 +237,10 @@ describe('RightPanel — entity stats', () => {
 describe('the entity view and the stat panel', () => {
   const both = (selected?: string) => renderInGame(
     <>
-      <LeftPanel entities={[bram, odette, wick] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />
+      <LeftPanel onEntityClick={vi.fn()} />
       <RightPanel
-        onLocationClick={vi.fn()} onToggleTrait={vi.fn()} onChangeWorldOption={vi.fn()} onPersonaChange={vi.fn()} traitCascade={null}
-        onDismissTraitCascade={vi.fn()} onRegenerateStats={vi.fn()} sceneImageJob={null}
+        onLocationClick={vi.fn()}
+        onTravel={vi.fn()}
       />
     </>,
     { ...stage, seed: (g) => { stage.seed(g); if (selected) g.setSelectedEntityId(selected); } },
@@ -274,10 +274,10 @@ describe('the entity view and the stat panel', () => {
     const plainOdette = { ...odette, image: undefined };
     renderInGame(
       <>
-        <LeftPanel entities={[bram, plainOdette, wick] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />
+        <LeftPanel onEntityClick={vi.fn()} />
         <RightPanel
-          onLocationClick={vi.fn()} onToggleTrait={vi.fn()} onChangeWorldOption={vi.fn()} onPersonaChange={vi.fn()} traitCascade={null}
-          onDismissTraitCascade={vi.fn()} onRegenerateStats={vi.fn()} sceneImageJob={null}
+          onLocationClick={vi.fn()}
+          onTravel={vi.fn()}
         />
       </>,
       { ...stage, world: { entities: [bram, plainOdette, wick, mara], locations: [YARD] } as never },

@@ -2,6 +2,7 @@
    `useCachedThumbnail` hook with its one-line `<img>` wrapper `CachedThumbnail`; they're one unit. */
 import { useEffect, useRef, useState } from 'react';
 import {
+  forgetBrokenThumb, noteBlobFailed, noteLoadedLive, servesLive,
   peekThumb, pendingThumb, preloadThumbs, rememberThumb, touchThumb, getThumb, putThumb, toEpoch,
 } from './thumbnailCache';
 import { THUMB_INTRINSIC, type ThumbAspect } from './thumbAspect';
@@ -11,14 +12,15 @@ import { THUMB_INTRINSIC, type ThumbAspect } from './thumbAspect';
  *
  * A thumbnail already resolved this session answers on the first render, with no effect and no
  * database open. Past that the blob cache answers, and only past that the network. The cache is
- * best-effort: when it fails, or a cached picture will not load, the live URL stands in. Only a
- * server that has no picture resolves to nothing, so the card shows its own placeholder.
+ * best-effort: when it fails, or a cached picture will not load, the live URL stands in, and a device
+ * that cannot show cached pictures gets live URLs for the rest of the session. Only a server that has
+ * no picture resolves to nothing, so the card shows its own placeholder.
  */
 export function useCachedThumbnail(
   file: string | null | undefined,
   url: string,
   updatedAt: string | number | null | undefined,
-): { src: string; loading: boolean; onError: () => void } {
+): { src: string; loading: boolean; onError: () => void; onLoad: () => void } {
   const wantEpoch = toEpoch(updatedAt);
   const key = file ? `${file}@${wantEpoch}` : '';
 
@@ -32,10 +34,16 @@ export function useCachedThumbnail(
   const [failed, setFailed] = useState<{ key: string; live: boolean } | null>(null);
   const failedHere = failed?.key === key ? failed : null;
 
-  const cachedSrc = remembered ?? (resolved?.key === key ? resolved.src : '');
+  const liveSrc = file && !loading && servesLive(file) ? url : '';
+  const cachedSrc = remembered ?? (resolved?.key === key ? resolved.src : liveSrc);
   const chosen = !file ? (url || '') : failedHere ? url : cachedSrc;
   const src = failedHere?.live ? '' : chosen;
-  const onError = () => setFailed({ key, live: !src.startsWith('blob:') });
+  const fromBlob = src.startsWith('blob:');
+  const onError = () => {
+    if (file && fromBlob) forgetBrokenThumb(file, src);
+    setFailed({ key, live: !fromBlob });
+  };
+  const onLoad = () => { if (file && !fromBlob) noteLoadedLive(file); };
 
   useEffect(() => {
     // Recency is recorded here rather than during render: the map is a store, and render must not
@@ -43,6 +51,7 @@ export function useCachedThumbnail(
     // cancelled — the picture in hand is not still loading.
     if (!file) { setLoading(false); return; }
     if (peekThumb(file, wantEpoch)) { touchThumb(file); setLoading(false); return; }
+    if (servesLive(file)) { setResolved({ key, src: url }); setLoading(false); return; }
 
     let cancelled = false;
     setLoading(true);
@@ -72,7 +81,7 @@ export function useCachedThumbnail(
 
         const res = await fetch(url);
         if (!res.ok) { if (!cancelled) setResolved({ key, src: '' }); return; } // the card's placeholder
-        const blob = await res.blob();
+        const blob = await res.blob().catch((err: unknown) => { noteBlobFailed(file); throw err; });
         if (cancelled) return;
         setResolved({ key, src: rememberThumb(file, blob, wantEpoch) });
         putThumb(file, blob, wantEpoch).catch((err: unknown) => {
@@ -89,7 +98,7 @@ export function useCachedThumbnail(
     return () => { cancelled = true; };
   }, [file, url, wantEpoch, key]);
 
-  return { src, loading, onError };
+  return { src, loading, onError, onLoad };
 }
 
 /**
@@ -122,8 +131,8 @@ export function CachedThumbnail({ file, url, updatedAt, alt, className, aspect =
   /** The frame this thumbnail sits in, which gives the image its intrinsic size. */
   aspect?: ThumbAspect;
 }) {
-  const { src, onError } = useCachedThumbnail(file, url, updatedAt);
+  const { src, onError, onLoad } = useCachedThumbnail(file, url, updatedAt);
   if (!src) return null;
   const { width, height } = THUMB_INTRINSIC[aspect];
-  return <img src={src} alt={alt} className={className} width={width} height={height} decoding="async" onError={onError} />;
+  return <img src={src} alt={alt} className={className} width={width} height={height} decoding="async" onError={onError} onLoad={onLoad} />;
 }

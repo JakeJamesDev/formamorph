@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import type { Entity, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Redo of an undone item edit in the live game: what the tray's Undo leaves for the popup, and what clears it. */
 
@@ -24,8 +25,8 @@ const world: World = {
   bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'hand' }] })],
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -214,7 +215,7 @@ describe('Redo after an undone item edit', () => {
   it('is gone once a turn lands, after a load during it failed', async () => {
     await start();
     await editAndUndo();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'lost-save'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'lost-save' }); });
     let answer = () => {};
     holdNarration = new Promise((resolve) => { answer = resolve; });
     pressSend('I wait again.');
@@ -234,8 +235,8 @@ describe('Redo after an undone item edit', () => {
   it('is gone after a load', async () => {
     await start();
     await editAndUndo();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing', 'w1', 'redo-save'); });
-    await act(async () => { expect(await gameplay().loadGame('redo-save', world.locations ?? [])).toBe(true); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'redo-save' }); });
+    await act(async () => { expect(await gameplay().loadGame('redo-save')).toBe(true); });
     expect(await offersRedo()).toBe(false);
   });
 

@@ -36,10 +36,10 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  `worldEditor` and `community` open from MainMenu; `entity`/`export` are in game (GameViewer).
  *  `worldEditor` is an in-place modal on MainMenu (not a top-level view). `intro` replays the first-run
  *  welcome overlay on MainMenu. `firstRun` opens the step that follows it, on MainMenu, even for a device
- *  that has seen it. `localModel` is intentionally absent — it lives inside
+ *  that has seen it; `tab=model|wait|world` opens one of the desktop's three steps on any build, with `fixture=downloading|paused|loading|downloadFailed|loadFailed|ready` for its download and `subtab=demoAI|wait` for the choice. `localModel` is intentionally absent — it lives inside
  *  Settings→LocalModelPanel, reached via `modal=settings` + its tab, not its own name. `avatar` opens
  *  MainMenu's Avatar Customization step directly (a MainMenu sub-state, like `worldEditor`).
- *  `aiSetup` opens the AI setup gate on MainMenu in its skippable (first-run) form; add `vram=<MB>` to fake the GPU read, or `vramClass=low|ok|unknown` to fake the shell's VRAM class (`#dev?modal=aiSetup&vramClass=low` shows the low-VRAM lead). `entityEditor` and
+ *  `aiSetup` opens the AI setup gate on MainMenu in its skippable form; add `vram=<MB>` to fake the GPU read, or `vramClass=low|ok|unknown` to fake the shell's VRAM class (`#dev?modal=aiSetup&vramClass=low` shows the low-VRAM lead), or `fixture=downloading|paused|loading|downloadFailed|loadFailed|ready` for a canned download (`devAiSetupSample.ts`). `entityEditor` and
  *  `dictionaryEditor` are the *library* editors (MainMenu), distinct from the in-game `entity` modal; both
  *  open on a blank draft, so they're reachable without any stored data. `modelDetails` is the exception to
  *  that: a VRM preview has nothing to show without a stored model, so it opens the library's first model and
@@ -99,6 +99,8 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  `importComponent` raises the component-file import review on a canned file
  *  (`devImportComponentSample.ts`), because in the app it opens only for a chosen file that names worlds.
  *  Importing from it does write: the character lands in the library, and a world you tick gets a copy.
+ *  `tab=replace` writes an edited library copy first, so the replace question opens; `tab=reviewEdited` also
+ *  writes a world that links it, so the update review opens with its extra line.
  *  `replaceSource` opens the World Editor and raises the Bench's Replace From Library picker over a canned
  *  missing copy, because in the app it opens only from an Issues row whose source is gone. Replace
  *  closes it and writes nothing. `imageReplace`, `codeRename` and `replaceAll` open the World Editor and raise,
@@ -111,7 +113,7 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  World Editor and raises Delete From World for an image on canned uses, which writes nothing. `layeredEditor` opens the
  *  World Editor on a new world holding a three-Layer rig and two entities, with the rig's full-screen editor open
  *  (on mobile, its pane). Edits write that unsaved world only. Add `fixture=layeredPerf` for an eight-Layer 1024 × 1536 rig
- *  that `e2e/perf` measures; `view=gameViewer&fixture=layeredPerf` puts it on a scout and the White Room backdrop. `weatherMaskEditor` opens the
+ *  that `e2e/perf` measures; `view=gameViewer&fixture=layeredPerf` puts it on a scout and the White Room backdrop. `view=gameViewer&fixture=scriptLandingMany` boots a world of 17 Owners that link Blueprint Scripts (21 runs on send, 52 at the landing); `__fmDev.scriptSlices()` reads the Script Chain's slices. `fixture=scriptLandingBig` boots 14 Scripts of 13–547 KB and a During AI Output Script over a large world's counts; `__fmDev.autoAnswerPrompts()` answers their prompts. `weatherMaskEditor` opens the
  *  World Editor and the Weather Mask brush editor over a canned picture; `tab=edit` opens it on a canned mask shared by three images that switch under it; `tab=plain` opens that mask over a plain surface. Save and Cancel close it and write nothing. `appearancePreview` opens the
  *  World Editor and a trait's Preview on canned rows and the library's first Avatar, or the bundled one. `statAppearancePreview` opens a stat's Preview the same way. Save closes it and writes nothing. `demoAI` is in game (GameViewer) and opens the Demo AI dialog whatever the
   narration endpoint and the seen-key say, so it is reachable on a build that overrides the default endpoint.
@@ -134,8 +136,8 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
  *  and the compare view over it, on a canned edit of the Narration prompt. `chipOptions` opens Settings and
  *  Chip Options over it, on a canned Entities chip. `scriptPrompt` is in game (GameViewer) and fires one
  *  canned `player.*` request through the live prompt store once the game has a turn; `tab=…` picks the shape
- *  (`devScriptPromptSamples.ts`). Pair it with `fixture=…`. `item` opens the first Item Instance's popup; pair it with `fixture=items&tab=inventory`. `road` opens the levels scene over any view, and `tab=<tier>` picks its level. `storyCard` is in game (GameViewer) and shows the Formamorph AI card whatever the turn count and seen record say; `tab=engine` shows the built-in engine card, `tab=mentions` the Character Mentions card, `tab=mentionsAsk` that card after Turn On with the Contribute Corrections question, `tab=mentionsPreview` that card with its larger preview open. `profileMerge` raises the AppData merge dialog on MainMenu at the step `tab=…` names, on canned rows (`devProfileMergeSample.ts`); its buttons close it and write nothing. `avatarEdit` is in game (GameViewer) and opens the played Avatar's editor once the entity view shows it; Save writes the live look. `modifierDisplay` opens the Modifier Display reference on its own page, on fixture data, outside the app's providers like `designSystem`; `tab=…` picks its state. `cantFit` raises the Formamorph AI can't-fit message with its tier link over any view, and `cantFitNoLink` without the link. `cantFitOpening` and `cantFitLocation` are in game (GameViewer) and raise the opening-turn and current-location forms with Open in World Editor and the tier link; their `NoLink` twins leave out the tier link. `cantFitEngine` and `cantFitEndpoint` raise the built-in engine's and another endpoint's can't-fit message, with exact numbers, over any view. `translationNotice` shows the new-translation card on MainMenu for the language `tab=…` names (default `ru`), whatever the UI Language and the dismissed record say; it still waits for the startup steps and the menu tour, and its Got It writes no record. `DEV_PANE_MODALS` follow. */
-export const DEV_MODALS = ['settings', 'entity', 'export', 'menu', 'worldEditor', 'intro', 'firstRun', 'avatar', 'backup', 'aiSetup', 'entityEditor', 'dictionaryEditor', 'modelDetails', 'community', 'memoryManager', 'profile', 'auth', 'feedbackHub', 'corrections', 'correctionPick', 'adminPanel', 'editText', 'location', 'whatsNew', 'eventAck', 'publish', 'worldPrompts', 'aiContext', 'mentionReading', 'ageGate', 'likers', 'privacyPolicy', 'deleteAccount', 'deletionCancelled', 'updateRequired', 'usernameRename', 'exitApp', 'designSystem', 'enterWorld', 'connectReferences', 'manageAddons', 'componentUpdates', 'worldUpdate', 'importComponent', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere', 'deleteWorldAvatar', 'deleteMediaEntry', 'layeredEditor', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview', 'demoAI', 'persona', 'likePrompt', 'errorDetails', 'imageSetup', 'formaquestion', 'formaquestionSettings', 'formaquestionCompare', 'formaquestionAiContext', 'formaquestionWikiConfirm', 'settingsCompare', 'chipOptions', 'scriptPrompt', 'stranger', 'item', 'credits', 'unreadableWorlds', 'tts', 'road', 'storyCard', 'profileMerge', 'avatarEdit', 'modifierDisplay', 'cantFit', 'cantFitNoLink', 'cantFitOpening', 'cantFitOpeningNoLink', 'cantFitLocation', 'cantFitLocationNoLink', 'cantFitEngine', 'cantFitEndpoint', 'translationNotice', ...DEV_PANE_MODALS] as const;
+ *  (`devScriptPromptSamples.ts`). Pair it with `fixture=…`. `item` opens the first Item Instance's popup; pair it with `fixture=items&tab=inventory`. `road` opens the levels scene over any view, and `tab=<tier>` picks its level. `storyCard` is in game (GameViewer) and shows the Formamorph AI card whatever the turn count and seen record say; `tab=engine` shows the built-in engine card, `tab=mentions` the Character Mentions card, `tab=mentionsAsk` that card after Turn On with the Contribute Corrections question, `tab=mentionsPreview` that card with its larger preview open. `profileMerge` raises the AppData merge dialog on MainMenu at the step `tab=…` names, on canned rows (`devProfileMergeSample.ts`); its buttons close it and write nothing. `avatarEdit` is in game (GameViewer) and opens the played Avatar's editor once the entity view shows it; Save writes the live look. `modifierDisplay` opens the Modifier Display reference on its own page, on fixture data, outside the app's providers like `designSystem`; `tab=…` picks its state. `cantFit` raises the Formamorph AI can't-fit message with its tier link over any view, and `cantFitNoLink` without the link. `cantFitOpening` and `cantFitLocation` are in game (GameViewer) and raise the opening-turn and current-location forms with Open in World Editor and the tier link; their `NoLink` twins leave out the tier link. `cantFitEngine` and `cantFitEndpoint` raise the built-in engine's and another endpoint's can't-fit message, with exact numbers, over any view. `translationNotice` shows the new-translation card on MainMenu for the language `tab=…` names (default `ru`), whatever the UI Language and the dismissed record say; it still waits for the startup steps and the menu tour, and its Got It writes no record. `backupReminder` shows the backup reminder on MainMenu whatever its 7 days, the setting and the library say, and `tab=app` shows its Android 10 text; it waits as the new-translation card does, and its Remind Me button writes no record. `semanticModelNotice` shows the Semantic Model notice on MainMenu whatever its record and the device say, and it waits as those two do; pair it with `downloads=semanticPreparing`, `semanticProgress`, `semanticReady` or `semanticFailed`, or it runs the real download. `restoreOffer` shows the offer an empty library gets at startup, on canned auto backups (`devAutoBackupSample.ts`); Restore Backup opens a canned checklist whose Restore writes nothing and reloads. `backup` with `fixture=autoBackups` opens its restore side on the same canned backups, the oldest of them damaged. Its backup side opens on a canned library (`devBackupLeftOutSample.ts`) with `fixture=leftOut` (items the app can't read, above the list), `leftOutSaved` (the last step's count), `leftOutAll` (nothing readable) or `leftOutFailed` (Save fails). `DEV_PANE_MODALS` follow. */
+export const DEV_MODALS = ['settings', 'entity', 'export', 'menu', 'worldEditor', 'intro', 'firstRun', 'avatar', 'backup', 'restoreOffer', 'aiSetup', 'entityEditor', 'dictionaryEditor', 'modelDetails', 'community', 'memoryManager', 'profile', 'auth', 'feedbackHub', 'corrections', 'correctionPick', 'adminPanel', 'editText', 'location', 'whatsNew', 'eventAck', 'publish', 'worldPrompts', 'aiContext', 'mentionReading', 'ageGate', 'likers', 'privacyPolicy', 'deleteAccount', 'deletionCancelled', 'updateRequired', 'usernameRename', 'exitApp', 'designSystem', 'enterWorld', 'connectReferences', 'manageAddons', 'componentUpdates', 'worldUpdate', 'importComponent', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere', 'deleteWorldAvatar', 'deleteMediaEntry', 'layeredEditor', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview', 'demoAI', 'persona', 'likePrompt', 'errorDetails', 'imageSetup', 'formaquestion', 'formaquestionSettings', 'formaquestionCompare', 'formaquestionAiContext', 'formaquestionWikiConfirm', 'settingsCompare', 'chipOptions', 'scriptPrompt', 'stranger', 'item', 'credits', 'unreadableWorlds', 'tts', 'road', 'storyCard', 'profileMerge', 'avatarEdit', 'modifierDisplay', 'cantFit', 'cantFitNoLink', 'cantFitOpening', 'cantFitOpeningNoLink', 'cantFitLocation', 'cantFitLocationNoLink', 'cantFitEngine', 'cantFitEndpoint', 'translationNotice', 'backupReminder', 'semanticModelNotice', ...DEV_PANE_MODALS] as const;
 export type DevModal = (typeof DEV_MODALS)[number];
 
 /** The `attach=…` value that stages sample attachments on the game view. */
@@ -155,7 +157,8 @@ export const DEV_MODAL_TABS = {
   // `tab=data&subtab=downloads` lands on the Downloads section. `fixture=downloads-<sample>` fills it with a made-up
   // item whose download runs on a timer; `DOWNLOAD_SAMPLES` names the samples (`#dev?modal=settings&tab=data&subtab=downloads&fixture=downloads-progress`).
   // `downloads=<sample>` gives any view the same items, and the circle over them; `CIRCLE_SAMPLES` adds samples with two
-  // items (`#dev?view=mainMenu&downloads=two`).
+  // items (`#dev?view=mainMenu&downloads=two`), and `SEMANTIC_SAMPLES` fills the first-run step (`#dev?modal=firstRun&downloads=semanticFailed`)
+  // and the menu's notice (`#dev?view=mainMenu&modal=semanticModelNotice&downloads=semanticFailed`).
   settings: ['display', 'output', 'prompts', 'tools', 'endpoints', 'data'],
   // Settings → Tools opens a New Tool draft on its edit tab with `subtab=…`
   // (`#dev?modal=settings&tab=tools&subtab=handler`). The Tools tab is Advanced only.
@@ -165,7 +168,7 @@ export const DEV_MODAL_TABS = {
   // Formamorph AI preset in one of its states and selects nothing (`#dev?modal=settings&tab=endpoints&subtab=text&fixture=fai-locked`). `fixture=fai-notice-75`, `fai-notice-90` and `fai-notice-exhausted` raise the allowance notices.
   // `subtab=engine` opens Text on the built-in engine's panel whatever preset is active, and pulses Context Size.
   settingsEndpoints: ['text', 'image', 'tagPrompt', 'engine'],
-  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
+  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'skills', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
   // Community Creations browses one kind per tab, plus Contest — a view over the worlds already in the
   // catalog rather than a fourth kind (see lib/browseTabs). `tab=contest` serves canned contests, so the
   // tab is reachable whether or not one is really running. `fixture=review` shows the viewer as an admin
@@ -228,7 +231,7 @@ export const DEV_MODAL_TABS = {
   // slot over the Entities tab (`#dev?modal=worldEditor&tab=entities&subtab=descriptions`). It lands on the
   // panel, so pair it with a world that has an entity to select. `openings` and `placeholders` are Advanced only.
   // `fixture=entityPresence` gives the Archivist Relationships rows on `profile`.
-  worldEditorEntity: ['profile', 'descriptions', 'items', 'presence', 'traits', 'stats', 'placeholders', 'openings'],
+  worldEditorEntity: ['profile', 'descriptions', 'items', 'skills', 'presence', 'traits', 'stats', 'placeholders', 'openings'],
   // The item panel's own tabs, in the same `subtab=…` slot over the Items tab
   // (`#dev?modal=worldEditor&tab=items&subtab=properties`). `fixture=items` gives a world with items and slots.
   // `subtab=equipment` and `subtab=currencies` open their pinned entries instead of an item.
@@ -237,6 +240,10 @@ export const DEV_MODAL_TABS = {
   // (`#dev?modal=worldEditor&tab=effects&subtab=changes`). `scripts` is Advanced only. `fixture=items` gives a
   // world with two Effects.
   worldEditorEffect: ['profile', 'changes', 'scripts'],
+  // The Skill panel's own tabs, in the same `subtab=…` slot over the Skills tab
+  // (`#dev?modal=worldEditor&tab=skills&subtab=results`). `scripts` is Advanced only. `fixture=items` gives a world
+  // with two Skills, and an entity that has one (`tab=entities&subtab=skills`).
+  worldEditorSkill: ['profile', 'use', 'results', 'scripts'],
   // The library entity editor (`#dev?modal=entityEditor&tab=placeholders`). It opens on a blank draft and is
   // never in Simple mode, so every tab is reachable. `fixture=gallery` opens it on an entity whose images carry
   // Visibility rules (`#dev?modal=entityEditor&tab=entity&subtab=profile&fixture=gallery`).
@@ -279,7 +286,7 @@ export const DEV_MODAL_TABS = {
   // on the instrument it names (`#dev?modal=worldEditor&bench=issues`). Only built instruments are listed,
   // since an unbuilt tab renders
   // disabled and has nothing to land on, so adding one here is part of building it.
-  worldEditorBench: ['issues', 'triggers', 'aiContext', 'opening'],
+  worldEditorBench: ['issues', 'triggers', 'aiContext', 'opening', 'skills'],
   // The World Editor's History popover: `history=open` opens it (`#dev?modal=worldEditor&history=open`).
   worldEditorHistory: [DEV_HISTORY_OPEN],
   // The World Editor's Authoring Tour: `tour=…` opens the editor on a new blank world with the tour at that
@@ -309,7 +316,7 @@ export const DEV_MODAL_TABS = {
   // The acknowledge poster renders one of an event's two phases; `tab=…` picks which the canned event is at.
   eventAck: ['start', 'end'],
   // What's New's canned builds (`whatsNewDevStates.ts`).
-  whatsNew: ['web', 'upToDate', 'update', 'patch'],
+  whatsNew: ['web', 'upToDate', 'update', 'missingLauncher', 'patch'],
   // `player.*` prompt shapes on the game view (`#dev?view=gameViewer&fixture=whiteRoom&modal=scriptPrompt&tab=askLong`).
   scriptPrompt: ['confirm', 'ask', 'askLong', 'askMulti', 'input', 'tell', 'toast'],
   // MainMenu's library card-type switcher. Not a modal: reached with `tab=…` and no `modal=…`, i.e.
@@ -319,7 +326,7 @@ export const DEV_MODAL_TABS = {
   // A prompt whose feature is off is not in the rail, and the panel lands on Narration.
   settingsPrompts: [
     'narration', 'thinking', 'director', 'character', 'discover', 'storyboard', 'choices',
-    'location', 'movecheck', 'narratedmove', 'entitylocation', 'statupdates', 'inventory', 'timepassed', 'timeopening', 'weather', 'summary', 'milestone', 'diary', 'scenetags',
+    'location', 'movecheck', 'narratedmove', 'entitylocation', 'statpick', 'statupdates', 'itempick', 'inventory', 'skilluses', 'timepassed', 'timeopening', 'weather', 'summary', 'diary', 'scenetags',
   ],
   // Settings → Prompts has a THIRD level: which surface of the open prompt is on show, reached with
   // `surface=…` (`#dev?modal=settings&tab=prompts&subtab=narration&surface=anatomy`). `anatomy` is the
@@ -330,9 +337,9 @@ export const DEV_MODAL_TABS = {
   settingsPromptPreset: ['overview'],
   // GameViewer's side panels: Entities/Notes/Memory/Logs on the left, Stats/Traits/Effects/Inventory/Location
   // on the right. Also not a modal: `#dev?view=gameViewer&tab=memory`. Effects shows with
-  // `fixture=entityEffects`, Inventory with `fixture=items`; World
+  // `fixture=entityEffects`, Skills with `fixture=entitySkills` (`modal=entity` opens its Skill holder), Inventory with `fixture=items`; World
   // Options shows with `fixture=options` (`tab=options`). The mobile-only `model` tab is deliberately not routable.
-  gameViewer: ['entities', 'notes', 'memory', 'logs', 'stats', 'traits', 'effects', 'inventory', 'location', 'options'],
+  gameViewer: ['entities', 'notes', 'memory', 'logs', 'stats', 'traits', 'effects', 'skills', 'inventory', 'location', 'options'],
   // The narration panel's layout, reached with `mode=…` on the game view (`#dev?view=gameViewer&mode=chat`).
   // It overrides the Narration Layout setting without saving it.
   gameViewerLayout: ['pages', 'chat'],

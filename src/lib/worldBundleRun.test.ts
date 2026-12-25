@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { linkBundledContent, resolveImportedWorld, type BundleWorld } from './worldBundleRun';
 import { libraryItems } from './librarySources';
 import EntityStorageService from '@/services/EntityStorageService';
+import { albus, BLUEPRINT_GROUP, garb } from '@/test/pinnedBlueprintFixture';
 import type { ContentLink, Entity } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -110,5 +111,23 @@ describe('linkBundledContent', () => {
     expect(placed).toBe(0);
     expect(linked).toBe(world);
     expect(await libraryItems('entity')).toHaveLength(0);
+  });
+});
+
+describe('a bundled character whose band pins a Blueprint', () => {
+  beforeEach(clearLibrary);
+
+  it('is placed in the library with it as a Blueprint', async () => {
+    const world: BundleWorld = {
+      ...worldWith([{ ...albus, link: { bundledFrom: 'their-lib', sourceName: 'Albus' } }]),
+      traits: [], placeholders: [garb], placeholderGroups: [BLUEPRINT_GROUP],
+    };
+
+    await linkBundledContent(world);
+
+    const [item] = await libraryItems('entity');
+    const data = await EntityStorageService.getEntityData(item.id) as Entity;
+    expect(data.blueprints!.map((b) => b.id)).toEqual(['garb']);
+    expect(data).not.toHaveProperty('sharedPlaceholders');
   });
 });

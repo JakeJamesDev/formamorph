@@ -1,3 +1,4 @@
+import type { BackupSelection, RestoreRequest } from '@/lib/backup';
 import type { PublishPayload } from '@/lib/publishPayload';
 
 /**
@@ -11,5 +12,9 @@ export async function inlineJsonWorker() {
     parseWorldFile: (file: Blob) => runJsonFileOp({ op: 'parseWorld', file }),
     buildPublishBodyInWorker: (payload: PublishPayload, contestEventId: string | null) =>
       runJsonFileOp({ op: 'publishBody', payload, contestEventId }),
+    indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    restoreBackupInWorker: (request: RestoreRequest, onProgress?: (done: number) => void) =>
+      runJsonFileOp({ op: 'restoreBackup', request }, onProgress as (p: unknown) => void),
   };
 }

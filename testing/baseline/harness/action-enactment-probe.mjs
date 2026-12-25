@@ -29,6 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callMessages, grab, QUOTE_RE } from "./planner-probe-lib.mjs";
 import { applyLevers, renderNarrationSys } from "./rider-arms.mjs";
+import { MARKDOWN_GUIDANCE } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -61,7 +62,7 @@ const { sys: ARM_SYS, userRider: ARM_USER, oocRider: ARM_OOC } = applyLevers(ARM
   userRider: grab("defaultNarrationUserPrompt"),
   oocRider: grab("defaultOocDirectivePrompt"),
 });
-const MARKDOWN = grab("MARKDOWN_ON");
+const MARKDOWN = MARKDOWN_GUIDANCE;
 const USER_RIDER_TAIL = ARM_USER.replace("<PLAYER ACTION>", "").trim();
 
 const worldCache = new Map();
@@ -79,7 +80,7 @@ async function messagesFor(c) {
   if (here.length !== c.present.length) throw new Error(`${c.id}: cast ${c.present} not all present in ${c.world}`);
 
   const sys = renderNarrationSys(ARM_SYS, {
-    WORLD: w.worldOverview || "",
+    WORLD: w.worldOverview?.systemPrompt || "",
     PLAYER_TRAIT: "a traveler who came down to the landing on foot",
     LOCATION: `${loc.name}\n- **description:** ${describe(loc)}`,
     ENTITIES: here.map((e) => ({ name: e.name, type: e.type ?? "Person", description: describe(e) })),

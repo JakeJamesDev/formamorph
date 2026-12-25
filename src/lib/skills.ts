@@ -1,0 +1,180 @@
+/** Authored Skills: parsing a world file's list, a new Skill, and the rows and lists that name an Effect or a Skill. */
+import { i18n } from '@/i18n/instance';
+import { parseDuration, parseTimedScript } from '@/lib/effects';
+import { grantsSkill } from '@/lib/grantRows';
+import { randomUUID } from '@/lib/uuid';
+import type {
+  EffectModifierRow, Entity, ItemEffectDuration, ModifierRow, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, Trait, TraitLink, TraitRequirementRow, TraitRow,
+} from '@/types';
+
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+/* eslint-disable no-restricted-syntax -- target, Where and facet ids */
+/** The target kinds, in the order the editor lists them. */
+export const SKILL_TARGETS = ['self', 'one', 'allies', 'enemies', 'everyone'] as const satisfies readonly SkillTargetKind[];
+/** The Where choices, in the order the editor lists them. */
+export const SKILL_WHERES = ['both', 'combat', 'outOfCombat'] as const satisfies readonly SkillWhere[];
+/** The stat facets a result row can change. */
+export const SKILL_FACETS = ['value', 'max'] as const satisfies readonly SkillStatRow['facet'][];
+/** The target a new Skill takes, and one whose target can't be read. */
+export const DEFAULT_SKILL_TARGET: SkillTargetKind = 'one';
+/* eslint-enable no-restricted-syntax */
+
+const oneOf = <T extends string>(choices: readonly T[], value: unknown): T | undefined => choices.find((choice) => choice === value);
+
+/** The rest of an Apply Effect row: a readable duration, and a power above 0. */
+function applyFields(raw: Record<string, unknown>): Pick<EffectModifierRow, 'duration' | 'power'> {
+  const duration = parseDuration(raw.duration, undefined);
+  return { ...(duration && { duration }), ...(isNumber(raw.power) && raw.power > 0 && { power: raw.power }) };
+}
+
+function parsePick(raw: unknown): SkillRemovePick | undefined {
+  if (!isRecord(raw)) return undefined;
+  if (raw.kind === 'effect' && typeof raw.effectId === 'string') return { kind: 'effect', effectId: raw.effectId };
+  return raw.kind === 'tag' && typeof raw.tag === 'string' ? { kind: 'tag', tag: raw.tag } : undefined;
+}
+
+const INSTANT: ItemEffectDuration = { kind: 'instant' };
+
+/** Whom a row acts on, stored only for the user. */
+const onUser: Pick<SkillRow, 'on'> = { on: 'user' };
+
+/** One result row by kind. A kind a Skill can't hold is dropped, and so is a stat row that lasts. */
+const parseRow = (raw: unknown): SkillRow[] => {
+  if (!isRecord(raw) || typeof raw.id !== 'string') return [];
+  const base = { id: raw.id, ...(raw.on === 'user' && onUser) };
+  if (raw.kind === 'stat') {
+    const facet = oneOf(SKILL_FACETS, raw.facet);
+    return typeof raw.statId === 'string' && facet && isNumber(raw.amount) && parseDuration(raw.duration, INSTANT).kind === 'instant'
+      ? [{ ...base, kind: 'stat', statId: raw.statId, facet, amount: raw.amount }] : [];
+  }
+  if (raw.kind === 'effect') {
+    return typeof raw.effectId === 'string' ? [{ ...base, kind: 'effect', effectId: raw.effectId, ...applyFields(raw) }] : [];
+  }
+  const pick = raw.kind === 'removeEffects' ? parsePick(raw.pick) : undefined;
+  return pick ? [{ ...base, kind: 'removeEffects', pick }] : [];
+};
+
+const parseCost = (raw: unknown): SkillCost | undefined =>
+  (isRecord(raw) && typeof raw.statId === 'string' && isNumber(raw.amount) && raw.amount > 0 ? { statId: raw.statId, amount: raw.amount } : undefined);
+
+const parseRequires = (raw: unknown): TraitRequirementRow[] =>
+  // Conditions inside a row are read as they are, as an item's Equip Requirements are.
+  listOf(raw).filter((row): row is TraitRequirementRow & Record<string, unknown> => isRecord(row) && Array.isArray(row.all));
+
+/** The stored success chance: a percent under 100. Always hits stores nothing. */
+export const chanceField = (chance: unknown): Pick<Skill, 'successChance'> =>
+  (isNumber(chance) && chance < 100 ? { successChance: Math.max(0, chance) } : {});
+
+/** The stored Where. Both stores nothing. */
+export const whereField = (raw: unknown): Pick<Skill, 'where'> => {
+  const where = oneOf(SKILL_WHERES, raw);
+  return where && where !== 'both' ? { where } : {};
+};
+
+/** A world file's Skills, in order. A record without an id is dropped; its other fields read their defaults. */
+export const parseSkills = (raw: unknown): Skill[] => listOf(raw).flatMap((value) => {
+  if (!isRecord(value) || typeof value.id !== 'string') return [];
+  const cost = parseCost(value.cost);
+  const requires = parseRequires(value.requires);
+  const scripts = listOf(value.scripts).flatMap((script) => parseTimedScript(script, 'used'));
+  return [{
+    id: value.id,
+    name: typeof value.name === 'string' ? value.name : '',
+    description: typeof value.description === 'string' ? value.description : '',
+    ...(typeof value.aiDescription === 'string' && value.aiDescription && { aiDescription: value.aiDescription }),
+    ...(cost && { cost }),
+    ...(isNumber(value.cooldown) && value.cooldown > 0 && { cooldown: value.cooldown }),
+    ...(requires.length > 0 && { requires }),
+    target: oneOf(SKILL_TARGETS, value.target) ?? DEFAULT_SKILL_TARGET,
+    ...whereField(value.where),
+    ...chanceField(value.successChance),
+    rows: listOf(value.rows).flatMap(parseRow),
+    ...(scripts.length > 0 && { scripts }),
+    ...(typeof value.groupId === 'string' && { groupId: value.groupId }),
+    ...(isNumber(value.order) && { order: value.order }),
+  }];
+});
+
+/** An entity's Skill ids from untrusted input: each id once, in order. */
+export const parseSkillIds = (raw: unknown): string[] =>
+  [...new Set(listOf(raw).filter((id): id is string => typeof id === 'string' && !!id))];
+
+/** `{ skills }` as an entity stores it; empty when it has none. */
+export const skillIdsField = (ids: string[]): { skills?: string[] } => (ids.length ? { skills: ids } : {});
+
+/** `entity` with a readable Skill list, from a world file. */
+export const parseEntitySkills = (entity: Entity): Entity => {
+  if (entity.skills === undefined) return entity;
+  const { skills, ...rest } = entity;
+  return { ...rest, ...skillIdsField(parseSkillIds(skills)) };
+};
+
+/** When `skill` can be used. */
+export const skillWhere = (skill: Pick<Skill, 'where'>): SkillWhere => skill.where ?? 'both';
+
+/** `skill`'s chance to hit, in percent. */
+export const skillChance = (skill: Pick<Skill, 'successChance'>): number => skill.successChance ?? 100;
+
+/** A new, empty Skill. */
+export const blankSkill = (name?: string): Skill =>
+  ({ id: randomUUID(), name: name ?? i18n.t(($) => $.game.skills.newSkill), description: '', target: DEFAULT_SKILL_TARGET, rows: [] });
+
+/** A Skill copy with fresh row and script ids, so neither shares an id with its source's. */
+export const remintSkillCopy = (skill: Skill): Skill => ({
+  ...skill,
+  rows: skill.rows.map((row) => ({ ...row, id: randomUUID() })),
+  ...(skill.scripts && { scripts: skill.scripts.map((script) => ({ ...script, id: randomUUID() })) }),
+});
+
+/** `skills` without the rows that apply or remove `effectId`; the same array when none did. */
+export function withoutSkillEffect(skills: Skill[], effectId: string): Skill[] {
+  const names = (row: SkillRow) => (row.kind === 'effect' && row.effectId === effectId)
+    || (row.kind === 'removeEffects' && row.pick.kind === 'effect' && row.pick.effectId === effectId);
+  if (!skills.some((skill) => skill.rows.some(names))) return skills;
+  return skills.map((skill) => (skill.rows.some(names) ? { ...skill, rows: skill.rows.filter((row) => !names(row)) } : skill));
+}
+
+/** `entities` without `skillId` in their Skill lists; the same array when none had it. */
+export function withoutEntitySkill<E extends { skills?: string[] }>(entities: E[], skillId: string): E[] {
+  if (!entities.some((entity) => entity.skills?.includes(skillId))) return entities;
+  return entities.map((entity) => {
+    if (!entity.skills?.includes(skillId)) return entity;
+    const { skills, ...rest } = entity;
+    // TS cannot see that dropping an optional field leaves an E.
+    return { ...rest, ...skillIdsField(skills.filter((id) => id !== skillId)) } as unknown as E;
+  });
+}
+
+/** `sources` without the Grant Skill rows that name `skillId`; the same array when none did. */
+export function withoutSkillGrants<S extends { modifiers: readonly ModifierRow[] }>(sources: S[], skillId: string): S[] {
+  const grants = grantsSkill(skillId);
+  if (!sources.some((source) => source.modifiers.some(grants))) return sources;
+  return sources.map((source) => (source.modifiers.some(grants) ? { ...source, modifiers: source.modifiers.filter((row) => !grants(row)) } : source));
+}
+
+/** A Link without the Grant Skill rows its overrides name `skillId` in; the same Link when none did. */
+function withoutLinkGrants(link: TraitLink, skillId: string): TraitLink {
+  const grants = grantsSkill(skillId);
+  const entries = Object.entries(link.overrides ?? {});
+  if (!entries.some(([, { modifiers }]) => modifiers && [...modifiers.value, ...modifiers.blueprint].some(grants))) return link;
+  const kept = (rows: TraitRow[]) => rows.filter((row) => !grants(row));
+  return {
+    ...link,
+    overrides: Object.fromEntries(entries.map(([id, fields]) => [id, fields.modifiers
+      ? { ...fields, modifiers: { value: kept(fields.modifiers.value), blueprint: kept(fields.modifiers.blueprint) } } : fields])),
+  };
+}
+
+/** `entities` whose own traits or trait Links grant `skillId` without those rows; the same array when none did. */
+export function withoutEntitySkillGrants<E extends { traits?: Trait[]; traitLinks?: TraitLink[] }>(entities: E[], skillId: string): E[] {
+  const next = entities.map((entity) => {
+    const traits = entity.traits && withoutSkillGrants(entity.traits, skillId);
+    const links = entity.traitLinks?.map((link) => withoutLinkGrants(link, skillId));
+    const linksChanged = links?.some((link, i) => link !== entity.traitLinks![i]);
+    return traits === entity.traits && !linksChanged ? entity : { ...entity, ...(traits && { traits }), ...(linksChanged && { traitLinks: links }) };
+  });
+  return next.some((entity, i) => entity !== entities[i]) ? next : entities;
+}

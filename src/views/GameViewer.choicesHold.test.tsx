@@ -2,11 +2,12 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage, Entity, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** When a turn's choices and the input box show: held through the After the AI batch where a script names `turn`. */
 
@@ -28,7 +29,7 @@ let shownNow: string[] = [];
 /** Every choices list the game held during the turn, render by render. */
 let shown: string[][] = [];
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   history = play.fullMessageHistory;
   shownNow = play.choices;
   if (shown.at(-1) !== play.choices) shown.push(play.choices);

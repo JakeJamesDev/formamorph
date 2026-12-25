@@ -2,14 +2,17 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { serializeTurnContent } from '@/lib/turnDigest';
 import { embedTexts, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
 import { vectorKey } from '@/lib/memoryRelevance';
+import trained from '@/lib/memoryFilterWeights.json';
+import { decodeVector } from '@/lib/vectorBase64';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import type { ChatMessage, PlayerStat } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** Which memories and scenes a turn's requests hold, with the stored settings of a player. */
 
@@ -51,18 +54,16 @@ const vectorOf = (text: string): Float32Array => {
   return v;
 };
 
-let seed: (memory?: { drop?: number[]; letGo?: number[]; rewrite?: number[] }) => void;
+let seed: (memory?: { drop?: number[]; rewrite?: number[] }) => void;
 function Seed() {
-  const play = useGameplay();
-  seed = ({ drop = [], letGo = [], rewrite = [] } = {}) => {
+  const play = useTestGameplay();
+  seed = ({ drop = [], rewrite = [] } = {}) => {
     play.setFullMessageHistory(numbers.flatMap((n): ChatMessage[] => [
       { role: 'user', content: `Action ${n}.` },
       { role: 'assistant', content: serializeTurnContent({ narration: scene(n), choices: [], stat_changes: [], turnId: `t${n}`, summary: digest(n) }) },
     ]));
     play.setMemoryPins(Object.fromEntries(drop.map((n) => [`t${n}`, 'drop' as const])));
     play.setTurnTextEdits(Object.fromEntries(rewrite.map((n) => [`t${n}`, { memory: { text: REWRITE, source: 'player' as const } }])));
-    const seen = numbers.map((n) => `t${n}`);
-    play.setMilestoneSelection({ seen, selected: seen.filter((id) => !letGo.some((n) => id === `t${n}`)) });
     play.setIsGameStarted(true);
   };
   return null;
@@ -88,13 +89,13 @@ const store = (settings: Record<string, string>) =>
   Object.entries(settings).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
 
 /** Plays one turn and returns what its narration request holds of the old turns, and the memories in its Planning request. */
-async function play({ memory, indexed = true }: { memory?: Parameters<typeof seed>[0]; indexed?: boolean } = {}) {
+async function play({ memory, indexed = true, action = ACTION }: { memory?: Parameters<typeof seed>[0]; indexed?: boolean; action?: string } = {}) {
   renderGameViewer(harborWorld({ stats: [vigor] }), { inGameplay: <Seed /> });
   const box = await screen.findByPlaceholderText(/Type your action/);
   const { narrations, plans } = stubEndpoint();
   act(() => seed(memory));
   if (indexed) await waitFor(() => numbers.forEach((n) => expect(putVector).toHaveBeenCalledWith(vectorKey(memory?.rewrite?.includes(n) ? REWRITE : digest(n)), expect.anything())));
-  fireEvent.change(box, { target: { value: ACTION } });
+  fireEvent.change(box, { target: { value: action } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(narrations).toHaveLength(1));
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)).toBeEnabled());
@@ -163,11 +164,8 @@ describe('the narration request with Scene Recall on', () => {
     expect(tokens).toBeLessThanOrEqual(FULL - ANSWER);
   });
 
-  it.each([
-    ['the story let go', { letGo: [TARGET] }],
-    ['the player let go', { drop: [TARGET] }],
-  ])('holds no scene that %s', async (_, memory) => {
-    const { scenes, memories } = await play({ memory });
+  it('holds no scene that the player let go', async () => {
+    const { scenes, memories } = await play({ memory: { drop: [TARGET] } });
     expect(scenes).toEqual([]);
     expect(memories).toEqual(OLDER.filter((n) => n !== TARGET));
   });
@@ -186,6 +184,7 @@ describe('the narration request without Scene Recall', () => {
 
   it('holds the opening and the newest memories in a full context', async () => {
     contextOf(FULL);
+    store({ memoryPriority: '0' });
     const { scenes, memories } = await play({ indexed: false });
     expect(scenes).toEqual([]);
     expect(memories).toEqual([1, ...OLDER.slice(1 - memories.length)]);
@@ -193,8 +192,16 @@ describe('the narration request without Scene Recall', () => {
     expect(memories).not.toContain(TARGET);
   });
 
+  it('leaves out more memories for a long action, and stays inside the context', async () => {
+    contextOf(FULL);
+    const action = `I tell Morrow all of it. ${'Then the boat turned and we lost the oar. '.repeat(24)}`.trim();
+    const { memories, tokens } = await play({ indexed: false, action });
+    expect(tokens).toBeLessThanOrEqual(FULL - ANSWER);
+    expect(memories.length).toBeLessThan(OLDER.length);
+  });
+
   it('holds no memory and no scene with Memory Summaries off, and play leaves the model alone', async () => {
-    store({ sceneRecall: 'true', memoryDigests: 'false' });
+    store({ sceneRecall: 'true', memoryDigests: 'false', memoryDefaultsMigrated: '1', semanticLore: 'false' });
     expect(await play({ indexed: false })).toMatchObject({ scenes: [], memories: [] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();
@@ -203,7 +210,7 @@ describe('the narration request without Scene Recall', () => {
 
 describe('Limit Memories and Memory Priority', () => {
   it('send the opening and the newest of the rest at Newest, with no model', async () => {
-    store({ limitMemories: 'true', memoryLimit: '5' });
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0', memoryDefaultsMigrated: '1', semanticLore: 'false' });
     expect(await play({ indexed: false })).toMatchObject({ memories: [1, ...OLDER.slice(-4)] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();
@@ -224,7 +231,7 @@ describe('Limit Memories and Memory Priority', () => {
   });
 
   it('keep every memory that fits while Limit Memories is off, whatever number it has', async () => {
-    store({ memoryLimit: '5' });
+    store({ limitMemories: 'false', memoryDefaultsMigrated: '1', memoryLimit: '5' });
     expect(await play({ indexed: false })).toMatchObject({ memories: OLDER });
   });
 
@@ -233,5 +240,35 @@ describe('Limit Memories and Memory Priority', () => {
     const { memories, planned } = await play();
     expect(memories).toEqual([1, TARGET, ...OLDER.slice(-3)]);
     expect(planned).toEqual([[...memories, 13, 14, 15]]);
+  });
+
+  describe('with a passing moment', () => {
+    const MINOR = 10;
+    /** The minor memory points away from the filter's weights. The others lie across them, so they tie above it. */
+    beforeEach(() => {
+      const weights = decodeVector(trained.weights);
+      vi.mocked(embedTexts).mockImplementation(async (texts) => texts.map((text) => {
+        const n = numbers.find((number) => text === digest(number));
+        if (n === MINOR) return weights.map((w) => -w);
+        const v = new Float32Array(weights.length);
+        const at = 2 * (n ?? 0);
+        const length = Math.hypot(weights[at], weights[at + 1]);
+        v[at] = weights[at + 1] / length;
+        v[at + 1] = -weights[at] / length;
+        return v;
+      }));
+    });
+
+    it('leave it out of narration and Planning at the default settings, with room to spare', async () => {
+      store({ thinkingMode: 'precall' });
+      const { memories, planned } = await play();
+      expect(memories).toEqual(OLDER.filter((n) => n !== MINOR));
+      expect(planned).toEqual([[...memories, 13, 14, 15]]);
+    });
+
+    it('send it with no limit', async () => {
+      store({ limitMemories: 'false', memoryDefaultsMigrated: '1' });
+      expect(await play()).toMatchObject({ memories: OLDER });
+    });
   });
 });

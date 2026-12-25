@@ -8,15 +8,16 @@ import { withImportedWorldTools } from "@/lib/tools/worldTools";
 import { API_BASE_URL } from "@/lib/apiBase";
 import WorldStorageService from "@/services/WorldStorageService";
 import { migrateWorld } from "@/lib/version";
-import { assertReadable } from "@/lib/contentFormat";
+import { NewerContentError, assertReadable } from "@/lib/contentFormat";
 import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { fetchCatalogContent } from "@/lib/fetchCatalogContent";
 import { randomUUID } from "@/lib/uuid";
 import { getDownloadState, type DownloadState } from "@/lib/downloadState";
-import { libraryItems, saveDownloadToLibrary } from "@/lib/librarySources";
+import { judgeArrival, settleArrival } from "@/lib/libraryArrival";
+import { libraryItems } from "@/lib/librarySources";
 import type { LinkableContent } from "@/lib/linkedContent";
 import {
-  componentKind, linkInstalledSources, listingId,
+  componentKind, linkInstalledSources, listingId, listingOrigin,
   type DependencyRow, type InstalledSource,
 } from "@/lib/worldDependencies";
 import {
@@ -235,20 +236,18 @@ export function useDownloadCoordinator(
     return { migrated, thumbnailUrl, ...(supporterCopy ? { supporterCopy } : {}) };
   };
 
-  /** Put one component listing's content in its library and note where it landed. */
+  /** Put one component listing's content in its library and note where it landed. An edited copy stays, and
+   *  the world follows it. */
   const installComponent = async (
     listing: WorldRecord, load: () => Promise<unknown>,
   ): Promise<InstalledSource> => {
     const kind = componentKind(listing);
     if (!kind) throw new Error(unsupportedSource());
     const content = await load();
-    return saveDownloadToLibrary(kind, content as LinkableContent, {
-      sourceId: listingId(listing),
-      name: listing.name,
-      sourceUpdatedAt: listing.updated_at,
-      authorId: listing.author?.id,
-      authorName: listing.author?.username,
-    });
+    const settled = await settleArrival(await judgeArrival(kind, content as LinkableContent, listingOrigin(listing)));
+    if (settled.status === 'locked') throw new NewerContentError(kind, settled.format);
+    const { id, name, revision } = settled.status === 'edited' ? settled.held : settled.item;
+    return { sourceId: listingId(listing), libraryId: id, name, revision };
   };
 
   /**

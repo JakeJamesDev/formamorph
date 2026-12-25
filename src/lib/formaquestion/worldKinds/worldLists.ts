@@ -34,6 +34,8 @@ export const WORLD_LISTS = {
   effectGroups: { readFor: 'the row order of the Scripts tab' },
   currencies: { page: 'equipment' },
   effects: { page: 'effect' },
+  skills: { page: 'skill' },
+  skillGroups: { readFor: 'the row order of the Scripts tab' },
   slots: { page: 'equipment' },
   bodies: { page: 'equipment' },
   placements: { page: 'equipment' },

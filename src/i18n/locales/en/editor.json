@@ -1,11 +1,14 @@
 {
   "addModifierMenu": {
     "noEffectsYet": "No Effects yet",
+    "noSkillsYet": "No Skills yet",
     "hasBody": "Has a Body",
     "addStat": "Add Stat",
     "addTrait": "Add Trait",
     "addEffect": "Add Effect",
     "addBody": "Add Body",
+    "addSkill": "Add Skill",
+    "removeEffects": "Remove Effects",
     "addEffectsOnTab": "Add Effects on the <effects>Effects</effects> tab under <b>Combat</b>",
     "addModifier": "Add a modifier…"
   },
@@ -92,11 +95,15 @@
       "blueprint": "Blueprint",
       "copy": "Copy",
       "entity": "Entity",
+      "item": "Item",
       "location": "Location",
+      "connection": "Connection",
       "stat": "Stat",
+      "statGroup": "Stat Group",
       "statUpdate": "Stat Update",
       "entry": "Entry",
       "overview": "Overview",
+      "option": "World Option",
       "placeholder": "Placeholder"
     },
     "useOf": "{{kind}}: <name/>",
@@ -221,6 +228,8 @@
       "items_other": "{{count, number}} items",
       "effects_one": "{{count, number}} Effect",
       "effects_other": "{{count, number}} Effects",
+      "skills_one": "{{count, number}} Skill",
+      "skills_other": "{{count, number}} Skills",
       "and": "{{first}} and {{second}}"
     },
     "question": {
@@ -236,6 +245,8 @@
       "worldOption_other": "The code of {{owners}} names the World Option “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "effect_one": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
       "effect_other": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "skill_one": "The code of {{owners}} names the Skill “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "skill_other": "The code of {{owners}} names the Skill “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "mediaEntry_one": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
       "mediaEntry_other": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
       "layer_one": "The code of {{owners}} names the Layer “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
@@ -261,6 +272,8 @@
       "itemScript": "Item “{{name}}” script {{number}}",
       "effect": "Effect “{{name}}”",
       "effectScript": "Effect “{{name}}” script {{number}}",
+      "skill": "Skill “{{name}}”",
+      "skillScript": "Skill “{{name}}” script {{number}}",
       "entityTrait": "{{entity}}’s trait “{{name}}”",
       "entityStat": "{{entity}}’s stat “{{name}}”",
       "trait": "Trait “{{name}}”",
@@ -272,7 +285,9 @@
       "opening": "Another owner may also have an Opening named “{{oldName}}”",
       "statOnItemHolder": "Another entity that can hold the item also has a stat named “{{oldName}}”",
       "statOnItemOrEffectHolder": "Another entity that can hold the item or Effect also has a stat named “{{oldName}}”",
-      "statOnEffectHolder": "Another entity that can hold the Effect also has a stat named “{{oldName}}”"
+      "statOnEffectHolder": "Another entity that can hold the Effect also has a stat named “{{oldName}}”",
+      "statOnSkillUser": "Another entity that can use the Skill also has a stat named “{{oldName}}”",
+      "statOnScriptOwner": "Another entity these scripts can run for also has a stat named “{{oldName}}”"
     },
     "unsureAfterSure_one": "{{sharedName}}. This reference may name it instead. Check it to update it too.",
     "unsureAfterSure_other": "{{sharedName}}. These references may name it instead. Check the ones to update too.",
@@ -426,6 +441,7 @@
     "skippedChipHit": "Skipped a chip. Change a chip in its “Chip Options”.",
     "skippedFieldChip": "Skipped: {{field}} can’t hold a chip",
     "skippedFieldBlueprintChip": "Skipped: {{field}} can’t hold a blueprint chip",
+    "skippedContainsItself": "Skipped: {{item}} can’t contain itself",
     "skippedRefused": "Skipped: {{item}} can’t take that {{field}}. {{reason}}.",
     "replaced": "Replaced {{matches}} across {{fields}}.",
     "replacedSkippedChip_one": "{{count, number}} skipped in {{fields}} that can’t hold a chip.",
@@ -467,13 +483,85 @@
     "groupName": "Group Name",
     "hint": "Organizes Effects in the editor only"
   },
+  "skillManager": {
+    "unnamedSkill": "Skill",
+    "fieldsStrip": "Skill Fields",
+    "name": "Name",
+    "description": "Description",
+    "descriptionHint": "Shows the player what the Skill does",
+    "aiDescription": "AI Description",
+    "aiDescriptionHint": "Tells the AI what the Skill does in a few words",
+    "cost": "Cost",
+    "costInfo": "Takes this much of the user's stat on each use\n\n- The user needs that much of the stat to use the Skill\n- A use that misses still costs",
+    "free": "Free",
+    "costStat": "Cost Stat",
+    "cooldown": "Cooldown",
+    "cooldownInfo": "Sets how much story time passes before the same user can use the Skill again",
+    "noCooldown": "None",
+    "target": "Target",
+    "targetInfo": "Sets which entities the Skill reaches\n\n- **All Allies** and **All Enemies** follow the user's side\n- **All Entities Here** includes the user",
+    "targets": {
+      "self": "The User",
+      "one": "One Entity",
+      "allies": "All Allies",
+      "enemies": "All Enemies",
+      "everyone": "All Entities Here"
+    },
+    "where": "Where",
+    "whereInfo": "Limits the Skill to combat, or to the time outside it",
+    "wheres": {
+      "both": "Both",
+      "combat": "Combat",
+      "outOfCombat": "Out of Combat"
+    },
+    "successChance": "Success Chance",
+    "successChanceInfo": "Sets how often a use hits\n\n- A miss gives no results\n- A miss still costs and still starts the cooldown",
+    "chance": "{{percent, number}}%",
+    "requirements": "Requirements",
+    "requirementsInfo": "Lets the user use this Skill while any requirement is met\n\n- A condition with no owner checks the user",
+    "alwaysUsable": "Always usable",
+    "results": "Results",
+    "resultsInfo": "**Results** happen once, each time a use hits\n\n- Each result changes the target or the user\n- For a change that wears off, add an Effect with a duration\n- **Remove Effects** doesn't end an Effect that an item or a trait gives"
+  },
+  "skillScripts": {
+    "scripts": "Scripts"
+  },
+  "skillRows": {
+    "noResultsYet": "No results yet",
+    "addResult": "Add a result…",
+    "onTarget": "On the target",
+    "onUser": "On the user",
+    "changeToTarget": "Change to: On the target",
+    "changeToUser": "Change to: On the user",
+    "remove": "<lead/>remove <pick/>.",
+    "removeRow": "Remove This Result",
+    "pickLabel": "Remove: {{name}}",
+    "anEffect": "an Effect",
+    "tagged": "every Effect tagged “{{tag}}”",
+    "searchEffects": "Search Effects and tags",
+    "effects": "Effects",
+    "tags": "Tags"
+  },
+  "skillGroupManager": {
+    "groupName": "Group Name",
+    "hint": "Organizes Skills in the editor only"
+  },
+  "entitySkillsField": {
+    "skills": "Skills",
+    "hint": "Gives this entity Skills, which the player has when playing it",
+    "unknownSkill": "Unknown Skill",
+    "removeSkill": "Remove {{name}}",
+    "addSkillLabel": "Add a Skill",
+    "addSkillPlaceholder": "Add a Skill",
+    "addSkillsOnTab": "Add Skills on the <skills>Skills</skills> tab under <b>Combat</b>"
+  },
   "effectManager": {
     "tagsInfo": "Lets a script end every Effect with the same tag at once",
     "tellAiInfo": "Sends the Effect's name and description to the AI that writes the narration",
     "durationInfo": "Sets how long the Effect lasts when whatever applies it sets no duration",
     "maxCopiesInfo": "Sets how many copies one holder keeps. A new copy past this count replaces the oldest.",
     "perSourceInfo": "Keeps a separate copy for each entity that applies it, so two snakes' venom runs side by side\n\nA script with no source counts as the world",
-    "modifiersInfo": "**Modifiers** change the entity that has this Effect until it ends\n\n- An **Instant** Effect's modifiers stay for good\n- Each trait comes from that entity's own traits",
+    "modifiersInfo": "**Modifiers** change the entity that has this Effect until it ends\n\n- An **Instant** Effect's modifiers stay for good, but it gives no Skill\n- Each trait comes from that entity's own traits",
     "stackModes": {
       "refresh": "Refresh",
       "refreshHint": "Restarts its time unless the new power is lower",
@@ -528,6 +616,7 @@
     "typePlaceholder": "Enter entity type",
     "quoteColor": "Quote Color",
     "quoteColorAuto": "Auto",
+    "quoteColorSample": "“This is how {{color}} looks.”",
     "quoteSwatches": {
       "amber": "Amber",
       "green": "Green",
@@ -548,7 +637,19 @@
       "plum": "Plum",
       "magenta": "Magenta",
       "pink": "Pink",
-      "slate": "Slate"
+      "slate": "Slate",
+      "grass": "Grass",
+      "purple": "Purple",
+      "raspberry": "Raspberry",
+      "lavender": "Lavender",
+      "mulberry": "Mulberry",
+      "brick": "Brick",
+      "heather": "Heather",
+      "azure": "Azure",
+      "orchid": "Orchid",
+      "grape": "Grape",
+      "crimson": "Crimson",
+      "iris": "Iris"
     },
     "strangerDescription": "Stranger Description",
     "roles": {
@@ -868,6 +969,7 @@
     "usedToken": "When: After use",
     "noModifiersYet": "No modifiers yet",
     "searchWhens": "Search Whens",
+    "notForSkills": "Not for Skills",
     "hasBody": "Has a Body"
   },
   "itemRequirementsField": {
@@ -1281,13 +1383,15 @@
       "stat": "Stat",
       "trait": "Trait",
       "effect": "Effect",
-      "body": "Body"
+      "body": "Body",
+      "skill": "Skill"
     },
     "remove": {
       "stat": "Remove Stat",
       "trait": "Remove Trait",
       "effect": "Remove Effect",
-      "body": "Remove Body"
+      "body": "Remove Body",
+      "skill": "Remove Skill"
     },
     "stat": {
       "plain": "Modify <stat/> by <amount/>.",
@@ -1313,10 +1417,15 @@
       "led": "<lead/>apply <effect/> at <power/>.",
       "ledLasting": "<lead/>apply <effect/> at <power/> <duration/>."
     },
+    "skill": {
+      "plain": "Give <skill/>.",
+      "led": "<lead/>give <skill/>."
+    },
     "aStat": "a stat",
     "aTrait": "a trait",
     "anEffect": "an Effect",
     "aBody": "a Body",
+    "aSkill": "a Skill",
     "noBody": "None",
     "statFacet": {
       "min": "{{name}} Min",
@@ -1361,11 +1470,14 @@
       "trait": "Trait: {{name}}",
       "body": "Body: {{name}}",
       "effect": "Effect: {{name}}",
+      "skill": "Skill: {{name}}",
       "power": "Power: {{power}}"
     },
     "effectSelect": "Effect",
     "unnamedEffect": "Effect",
-    "selectEffect": "Select Effect"
+    "selectEffect": "Select Effect",
+    "skillSelect": "Skill",
+    "selectSkill": "Select Skill"
   },
   "modifiersField": {
     "noModifiersYet": "No modifiers yet"
@@ -1419,11 +1531,13 @@
     "turnOneNoPersonaNarrated": "Turn one with no persona, opening on a written page one",
     "turnOneNoPersonaTokens": "Turn one with no persona ≈ ~{{tokens, number}} tokens",
     "startingLocation": "Starting Location",
-    "oneOfStarts_one": "One of {{count, number}} starting location, picked at random in a new game",
-    "oneOfStarts_other": "One of {{count, number}} starting locations, picked at random in a new game",
+    "startCount_one": "A new game can start in {{count, number}} location",
+    "startCount_other": "A new game can start in {{count, number}} locations",
+    "parentRequires": "Parent location {{location}} requires: {{rule}}.",
     "startsAt": "Starts at {{location}}",
     "openingPool": "Opening Pool",
     "poolNote": "what a new game at {{location}} draws from",
+    "firstStartNote": "The bench uses a Unique entity's first Start. In a game, chances can differ for a Unique entity with several Starts, or for any entity with a Start that wanders.",
     "noPool": "No opening here can be drawn, so the game starts with the default opening",
     "statsAtStart": "Stats at Game Start",
     "statsNote": "drag a slider to test the bands without editing the world",
@@ -1441,6 +1555,31 @@
     "firstPrompt": "First Prompt",
     "systemPrompt": "System Prompt",
     "openingUserTurn": "Opening User Turn"
+  },
+  "skillsInstrument": {
+    "user": "User",
+    "skill": "Skill",
+    "target": "Target",
+    "statsNow": "Stats Now",
+    "statsOf": "{{name}}: {{stats}}",
+    "noStats": "{{name}} has no stats",
+    "noSkills": "{{name}} has no Skills",
+    "outcome": "Outcome",
+    "outcomes": {
+      "roll": "Roll",
+      "hit": "Hit",
+      "miss": "Miss"
+    },
+    "use": "Use Skill",
+    "startOver": "Start Over",
+    "uses": "Uses",
+    "usesNote": "newest first, each on its own turn",
+    "noUses": "Use a Skill to see what it does. Your world stays the same.",
+    "hit": "Hit",
+    "missed": "Missed",
+    "rolled": "Rolled {{roll, number}}. A roll under {{chance, number}} hits.",
+    "unkept": "Not kept for the next use",
+    "nothingChanged": "Nothing changed"
   },
   "openingPickSelect": {
     "opening": "Opening",
@@ -2000,6 +2139,13 @@
     "templates": "Templates",
     "templatesNamed": "Templates {{label}}",
     "error": "Error: {{error}}",
+    "testUser": "Test User",
+    "testTarget": "Test Target",
+    "testUserNamed": "Test User {{label}}",
+    "testTargetNamed": "Test Target {{label}}",
+    "testOutcomeNamed": "Test Outcome {{label}}",
+    "hit": "Hit",
+    "missed": "Missed",
     "testOpening": "Test Opening",
     "testOpeningNamed": "Test Opening {{label}}",
     "reportJoin": "{{before}} · {{after}}"
@@ -2010,7 +2156,8 @@
       "stat": "Stat",
       "trait": "Trait",
       "item": "Item",
-      "effect": "Effect"
+      "effect": "Effect",
+      "skill": "Skill"
     },
     "timings": "Timings"
   },
@@ -2402,6 +2549,16 @@
     "filter": "Filter Effects",
     "emptyHint": "Add an Effect an item can apply"
   },
+  "useWorldSkillsAdapter": {
+    "newGroupName": "New Group",
+    "skills": "Skills",
+    "selectHint": "Select a Skill to edit it, or add one",
+    "addMenu": "Add to Skills",
+    "addGroup": "Add Group",
+    "addSkill": "Add Skill",
+    "filter": "Filter Skills",
+    "emptyHint": "Add a Skill an entity can use"
+  },
   "useWorldEntitiesAdapter": {
     "newGroupName": "New Group",
     "addMenu": "Add to Entities",
@@ -2440,7 +2597,7 @@
   },
   "useWorldOpeningsEditor": {
     "noStartLocation": "Isn't a starting location, so its openings never come up",
-    "noStartEntity": "Isn't at any starting location, so its openings never come up",
+    "noStartEntity": "Isn't at any starting location when its openings start, so they never come up",
     "thisWorld": "This World",
     "unnamedLocation": "Unnamed Location",
     "unnamedEntity": "Unnamed Entity",
@@ -2565,6 +2722,7 @@
       "blueprint": "Blueprints",
       "item": "Items",
       "effect": "Effects",
+      "skill": "Skills",
       "tool": "Tools"
     },
     "codeNamed": "Code {{label}}",
@@ -3093,13 +3251,16 @@
       "placeholderUnused": {
         "summary_one": "{{count, number}} placeholders are defined but never used",
         "summary_other": "{{count, number}} placeholders are defined but never used",
-        "message": "“{{name}}” is defined but never used"
+        "message": "“{{name}}” is defined but never used",
+        "fixOff": "“Fix” is off because {{scripts}} can read any placeholder",
+        "namesAndMore_one": "{{names}} and {{count, number}} more",
+        "namesAndMore_other": "{{names}} and {{count, number}} more"
       },
       "placeholderPinnedUnused": {
-        "summary_one": "{{count, number}} placeholders are pinned by traits but placed in no text",
-        "summary_other": "{{count, number}} placeholders are pinned by traits but placed in no text",
-        "traitItem": "{{name}} (pins {{pinned}})",
-        "message": "“{{name}}” is pinned by {{traits}} but placed in no text, so the pinned value never shows"
+        "summary_one": "{{count, number}} placeholders are pinned but placed in no text",
+        "summary_other": "{{count, number}} placeholders are pinned but placed in no text",
+        "sourceItem": "{{name}} (pins {{pinned}})",
+        "message": "“{{name}}” is pinned by {{sources}} but placed in no text, so the pinned value never shows"
       },
       "thenSeparator": ", then ",
       "statLookup": {
@@ -3357,8 +3518,9 @@
         "message": "{{traits}} can never settle, because their requirements loop through a Not"
       },
       "traitRequirementUnresolved": {
-        "summary_one": "{{count, number}} requirements name something this world no longer has",
-        "summary_other": "{{count, number}} requirements name something this world no longer has",
+        "summary_one": "{{count, number}} requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} requirements name something missing, or have nothing picked",
+        "unpicked": "{{subject}} requires {{condition}}, which has nothing picked",
         "stat": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have",
         "statRow": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
         "not": "{{subject}} requires {{condition}}, which names something this world no longer has",
@@ -3392,13 +3554,35 @@
         "summary_other": "{{count, number}} default traits start unselected because their requirements aren’t met",
         "message": "{{subject}} is a default but starts unselected, because no starting default or persona choice meets {{requirements}}"
       },
+      "entityGateMissingTarget": {
+        "summary_one": "{{count, number}} entity requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} entity requirements name something missing, or have nothing picked",
+        "enabled": "“{{name}}”, Enabled",
+        "routine": "“{{name}}”, Routine “{{routine}}”",
+        "stat": "“{{name}}”, stat “{{stat}}”"
+      },
+      "statGateMissingTarget": {
+        "summary_one": "{{count, number}} stat requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} stat requirements name something missing, or have nothing picked"
+      },
+      "locationGateMissingTarget": {
+        "summary_one": "{{count, number}} location requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} location requirements name something missing, or have nothing picked",
+        "unlocked": "“{{name}}”, Unlocked"
+      },
+      "skillRequirementMissingTarget": {
+        "summary_one": "{{count, number}} Skill requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} Skill requirements name something missing, or have nothing picked"
+      },
+      "equipRequirementMissingTarget": {
+        "summary_one": "{{count, number}} equip requirement names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} equip requirements name something missing, or have nothing picked",
+        "equip": "Equipping “{{name}}”"
+      },
       "imageRuleMissingTarget": {
-        "summary_one": "{{count, number}} image rules name something their owner doesn’t have",
-        "summary_other": "{{count, number}} image rules name something their owner doesn’t have",
-        "stat": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have",
-        "statRow": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
-        "gone": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has",
-        "goneRow": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has, so {{row}} never holds"
+        "summary_one": "{{count, number}} image rule names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} image rules name something missing, or have nothing picked",
+        "image": "“{{name}}”, image {{position}}"
       },
       "entityImagesAllHideable": {
         "summary_one": "{{count, number}} entities can end up with no image",
@@ -3412,8 +3596,9 @@
       },
       "layerRef": "“{{rig}} · {{layer}}”",
       "layeredRuleMissingTarget": {
-        "summary_one": "{{count, number}} Layered Image rules name something their subject doesn’t have",
-        "summary_other": "{{count, number}} Layered Image rules name something their subject doesn’t have",
+        "summary_one": "{{count, number}} Layered Image rule names something missing, or has nothing picked",
+        "summary_other": "{{count, number}} Layered Image rules name something missing, or have nothing picked",
+        "unpicked": "{{layer}}, “{{variant}}” requires {{condition}}, which has nothing picked",
         "stat": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have",
         "statRow": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have, so {{row}} never holds",
         "something": "{{layer}}, “{{variant}}” requires {{condition}}, something that “{{whose}}” doesn’t have",
@@ -3533,7 +3718,25 @@
       "issues": "Issues",
       "triggers": "Triggers",
       "aiContext": "AI Context",
-      "opening": "Opening"
+      "opening": "Opening",
+      "skills": "Skills"
+    },
+    "skills": {
+      "player": "Player",
+      "playerNamed": "{{name}} (Player)",
+      "combatOnly": "This Skill works only in combat",
+      "noTarget": "This Skill has no target here",
+      "requirements": "This Skill’s requirements aren’t met",
+      "cooldown": "This Skill is on cooldown for {{time}} more",
+      "cost": "{{user}} doesn’t have enough {{stat}}",
+      "costs": "Costs {{amount, number}} {{stat}}",
+      "free": "Free",
+      "chance": "{{percent, number}}% success chance",
+      "cooldownFact": "{{time}} cooldown",
+      "renewed": "{{name}} now lasts {{time}}",
+      "renewedOpen": "{{name}} still has no end time",
+      "used": "{{user}} used {{skill}}",
+      "usedOn": "{{user}} used {{skill}} on {{targets}}"
     },
     "triggers": {
       "untitledEntry": "Untitled entry",
@@ -3769,6 +3972,20 @@
         "editMany": "Edit Effect Groups",
         "reorder": "Reorder Effect Groups"
       },
+      "skills": {
+        "add": "Add Skill",
+        "edit": "Edit Skill",
+        "remove": "Remove Skill",
+        "editMany": "Edit Skills",
+        "reorder": "Reorder Skills"
+      },
+      "skillGroups": {
+        "add": "Add Skill Group",
+        "edit": "Edit Skill Group",
+        "remove": "Remove Skill Group",
+        "editMany": "Edit Skill Groups",
+        "reorder": "Reorder Skill Groups"
+      },
       "options": {
         "add": "Add World Option",
         "edit": "Edit World Option",
@@ -3873,6 +4090,7 @@
       "group": "Group",
       "item": "Item",
       "effect": "Effect",
+      "skill": "Skill",
       "trait": "Trait",
       "dictionary": "Dictionary",
       "entry": "Entry",

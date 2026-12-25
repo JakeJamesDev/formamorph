@@ -68,11 +68,11 @@
       },
       "openScreen": {
         "label": "Usar la pantalla abierta",
-        "hint": "Envía la pantalla abierta, el elemento seleccionado y su sección de la guía"
+        "hint": "Envía la pantalla abierta, tu elemento abierto y la sección de la guía de esa pantalla"
       },
       "readWorld": {
         "label": "Leer el mundo",
-        "hint": "Envía las partes del mundo abierto que coinciden con tu pregunta"
+        "hint": "Envía tu elemento abierto y las partes del mundo que coinciden con tu pregunta"
       },
       "creation": {
         "label": "Creación",
@@ -415,13 +415,7 @@
   },
   "semantic": {
     "downloadFailed": "Falló la descarga del modelo: {{error}}",
-    "retry": "Intentar de nuevo",
-    "offerLabel": "Oferta de búsqueda semántica",
-    "title": "Búsqueda semántica",
-    "recommended": "Recomendada",
-    "turnOn": "Activar",
-    "noThanks": "No, gracias",
-    "dismiss": "Descartar"
+    "retry": "Intentar de nuevo"
   },
   "chat": {
     "scrollToEnd": "Desplazarse al final",
@@ -498,6 +492,11 @@
   "entity": {
     "noEditor": "Abre el Editor de mundos para agregar esta entidad",
     "duplicate": "Tu mundo ya tiene una entidad llamada {{name}}",
+    "problem": {
+      "noName": "Esta entidad no tiene nombre",
+      "twoNames": "Esta entidad tiene dos nombres",
+      "noAiDescription": "Esta entidad no tiene descripción para la IA"
+    },
     "add": "Agregar",
     "label": "Entidad",
     "named": "Entidad: {{name}}"
@@ -727,7 +726,7 @@
     },
     "reads": {
       "narration": "Lo que lee el prompt de narración",
-      "locationChange": "Lo que lee el prompt de cambio de lugar",
+      "locationChange": "Lo que lee el prompt “Cambio de lugar: acción”",
       "statUpdates": "Lo que lee el prompt de actualización de estadísticas"
     },
     "meetOnceLocated": "Los jugadores conocen a esta entidad cuando tiene un lugar",
@@ -764,13 +763,18 @@
     "entity": "Entidad",
     "location": "Lugar",
     "item": "Objeto",
+    "effect": "Efecto",
     "trait": "Rasgo",
     "stat": "Estadística",
     "script": "Script",
     "tool": "Herramienta",
     "dictionary": "Entrada de diccionario",
+    "book": "Diccionario",
     "prompt": "Prompt del mundo",
-    "option": "Opción del mundo"
+    "option": "Opción del mundo",
+    "details": "Mundo",
+    "equipment": "Objetos",
+    "placeholder": "Marcador"
   },
   "presetFile": {
     "presetFileFallback": "preset",

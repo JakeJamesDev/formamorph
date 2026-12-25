@@ -66,17 +66,17 @@ const selectEntity = (name: string) => {
 beforeEach(() => { localStorage.clear(); });
 
 describe('the World Editor entity panel tabs', () => {
-  it('offers eight tabs in Advanced mode and opens on Profile', () => {
+  it('offers nine tabs in Advanced mode and opens on Profile', () => {
     renderEntitiesTab(WORLD, 'advanced');
     selectEntity('Wren');
-    expect(panelTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Presence', 'Traits', 'Stats', 'Placeholders', 'Openings']);
+    expect(panelTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Skills', 'Presence', 'Traits', 'Stats', 'Placeholders', 'Openings']);
     expect(panelTab('Profile')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('offers four tabs in Simple mode', () => {
+  it('offers five tabs in Simple mode', () => {
     renderEntitiesTab(WORLD, 'simple');
     selectEntity('Wren');
-    expect(panelTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Presence']);
+    expect(panelTabNames()).toEqual(['Profile', 'Descriptions', 'Items', 'Skills', 'Presence']);
   });
 
   it('puts the identity fields, the picture and its tags on Profile, and no description', () => {

@@ -123,7 +123,7 @@ The description the player sees until the item is identified. It sits directly u
 
 The **Modifiers** tab lists what the item does as sentences, such as *While equipped, modify Vigor by +2.* Each underlined part opens its own editor. Select the first part to move the row to another When.
 
-To add a row, select **Add a modifier…** at the end of the list, pick a When, then pick **Add Stat**, **Add Trait**, **Add Effect** or **Add Body**. **Add Body** shows when the world has a Body, once per When.
+To add a row, select **Add a modifier…** at the end of the list, pick a When, then pick **Add Stat**, **Add Trait**, **Add Effect**, **Add Body** or **Add Skill**. **Add Skill** shows under **While Equipped** and **While Owned** only. **Add Body** shows when the world has a Body, once per When.
 
 | When | When its rows act |
 |---|---|
@@ -138,6 +138,7 @@ To add a row, select **Add a modifier…** at the end of the list, pick a When, 
 | 🧬 **Trait** | *give Brave* | Gives the owner a trait from their own list |
 | ✨ **Effect** | *apply Poison at full power* | Applies an Effect from the [**Effects** tab](World-Editor-Effects) under **Combat**, at a power |
 | 🐺 **Body** | *set the Body to Wolf* | Sets the owner's [Body](#bodies), one row per When |
+| 🪄 **Skill** | *give Fireball* | Gives the owner a [Skill](World-Editor-Skills) while the item is equipped or owned |
 
 A stat row's amount also picks the part of the stat it changes. A part other than **Value** shows after the stat's name, as in *modify Vigor Max by +5*:
 
@@ -368,7 +369,7 @@ On the player or an entity, a row whose item has a slot also shows **Equipped**.
 ## Items in the story
 <!-- keywords: inventory pass, ai gives items, story picks up item, invented item, runtime item, item names, narrator item changes -->
 
-After each turn's narration, the **Inventory** prompt reads the turn and records what it did to items. It can give, take, move, equip, unequip and use an item, change its State, and reveal a hidden or unidentified one. It sees the items of the player, of the entities in the scene, and of the location.
+After each turn's narration, the **Inventory Updates** prompt reads the turn and records what it did to items. It can give, take, move, equip, unequip and use an item, change its State, and reveal a hidden or unidentified one. It sees the items of the player, of the entities in the scene, and of the location.
 
 - 🧪 A use follows the item's **When Empty**. For a plain item the story made, the story says whether the use kept it or used it up.
 - 🔤 A name in the story matches your item when it's the same name, ignoring case and the spaces at the ends. "iron sword" is your **Iron Sword**. "iron swords" is not. An unidentified instance also matches its **Unidentified Name**.

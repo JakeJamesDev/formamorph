@@ -21,7 +21,7 @@ import { ruleText } from '@/lib/traitGateLine';
 import { FIXED_FORMAT_LOCALE, formatList } from '@/i18n/formatLocale';
 import {
   effectLog, effectTraitHolds, plainHours, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite,
-  type EffectEvent, type RowApplication,
+  type EffectEvent, type InstantWrite, type RowApplication,
 } from '@/lib/modifierSettle';
 import type {
   BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, RuntimeItem, Slot,
@@ -32,6 +32,7 @@ import { heldWants, rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemUse } fr
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
 import { grantingTrait, traitChain, withoutTraitHeld } from '@/lib/traitChain';
+import type { OwnerId } from '../scope';
 
 /** How many passes a settle runs before it stops (Q66). */
 export const SETTLE_CAP = 10;
@@ -50,6 +51,10 @@ export interface InventorySettleState {
   itemUses?: readonly ItemUse[];
   /** The script Effect writes this settle lands, in call order, after the uses' Effects. */
   effectWrites?: readonly EffectCodeWrite[];
+  /** The Effects a Skill Use applies, before any item use's. */
+  applications?: readonly EffectApplication[];
+  /** A Skill Use's stat rows, which land once the grants hold. */
+  instants?: readonly InstantWrite[];
   /** The story clock's `gameTime`, which the Effects this settle applies start from. Absent ⇒ 0. */
   now?: number;
   /** The Body state before the change. Absent ⇒ none. */
@@ -80,6 +85,8 @@ export interface InventorySettleWorld {
   cap?: number;
   /** Keeps requirement unequips out of the log, as a new game does (Q50). */
   quietUnequips?: boolean;
+  /** Keeps the gates' own trait switches out of the log, as a new game does: its log names the traits it ends with. */
+  quietGateSwitches?: boolean;
 }
 
 export type SettleBodies = Omit<BodyWorld, 'modifierPicks' | 'basePicks'> & { slots?: readonly Slot[] };
@@ -90,6 +97,10 @@ export interface InventorySettleResult {
   ledger: ItemEffectLedger;
   modifiers: ModifierLedger;
   log: string[];
+  /** The `log` lines that say a grant switched a trait, each by its index there. */
+  grantLines: GrantLine[];
+  /** What the settle did besides `changes`: the traits it switched, and every diagnostic, a Hidden Effect's included. */
+  notes: string[];
   /** The Modifier settle's events in order, which the stat callouts read. */
   changes: EffectEvent[];
   /** The traits a gate cascade turned off, and their names as the banner reads them. */
@@ -104,6 +115,14 @@ export interface InventorySettleResult {
   bodyUnequipped: number;
   /** The Item Instances the owners' Bodies no longer held. */
   offByBody: readonly ItemInstance[];
+}
+
+/** A trait a grant switched, and the log line at `at` that says so. */
+export interface GrantLine {
+  ownerId: OwnerId;
+  traitId: string;
+  on: boolean;
+  at: number;
 }
 
 /** One item's rows of one When acting once on a holder. */
@@ -127,6 +146,9 @@ interface Pass {
   ledger: ItemEffectLedger;
   modifiers: ModifierLedger;
   log: string[];
+  /** Indexed within this pass's `log`. */
+  grantLines: GrantLine[];
+  notes: string[];
   changes: EffectEvent[];
   cascade: Trait[];
   cascadeNames: string[];
@@ -260,7 +282,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     const statsBefore = state.traits.entityStats ?? {};
     const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, statsBefore);
     const acts = actsOf(itemUses ?? [], firsts, statsBefore);
-    const applications = applicationsOf(acts);
+    const applications = [...state.applications ?? [], ...applicationsOf(acts)];
     const writes = codeWrites && writesOf(codeWrites, statsBefore);
     const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, statsBefore);
     const modifierWorld = { effects: world.effects, items: world.items };
@@ -278,6 +300,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     const chain = traitChain(traitsIn, grants.held, chainWorld(tw));
     const granted = setGrantedTraits(traitsIn, chain.held, tw);
     const log: string[] = [];
+    const granting: GrantLine[] = [];
     for (const { ownerId, trait, on } of granted.switched) {
       if (isHidden(trait)) continue;
       const key = grantKey(ownerId, trait.id);
@@ -286,16 +309,20 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
       const byTrait = source ? undefined : chain.sources.get(key) ?? grantingTrait(ownerId, trait.id, chainWorld(tw));
       const traitBy = byTrait && !isHidden(byTrait.trait) ? traitNameIn(tw, byTrait.trait.id, nameOf, byTrait.ownerId) ?? byTrait.trait.name : undefined;
       const by = source ? (name ? resolve(name) : i18n.t(($) => $.game.inventoryLog.anItem)) : traitBy;
-      log.push(...traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by));
+      for (const line of traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by)) {
+        granting.push({ ownerId, traitId: trait.id, on, at: log.length });
+        log.push(line);
+      }
     }
     for (const [key, source] of grants.sources) lastSources.set(key, source);
     // The held sources and Instant rows land once the grants hold, so a bound a granted trait moves is in force.
     const held = settleModifiers(
-      { ledger: applied.ledger, entityStats: granted.state.entityStats ?? {}, now, held: wants.held, rowApplications: rowApplicationsOf(acts, false) },
+      { ledger: applied.ledger, entityStats: granted.state.entityStats ?? {}, now, held: wants.held, rowApplications: rowApplicationsOf(acts, false), instants: state.instants },
       modifierWorld, (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
     );
     const moved = held.entityStats === (granted.state.entityStats ?? {}) ? granted.state : { ...granted.state, entityStats: held.entityStats };
     const settled = settleTraits(moved, tw, nameOf);
+    const appliedLines = effectLog(applied, resolve);
     return {
       bodyWrites: bodyWritesOf(acts, [...applications, ...(writes ?? []).flatMap((write) => (write.kind === 'apply' ? [write] : []))]),
       traits: settled.state,
@@ -304,7 +331,9 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
         ...(Object.keys(grants.firstObtainTraits).length && { firstObtainTraits: grants.firstObtainTraits }),
       },
       modifiers: held.ledger,
-      log: [...effectLog(applied, resolve), ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...chain.diagnostics, ...settled.log],
+      grantLines: granting.map((line) => ({ ...line, at: line.at + appliedLines.length })),
+      log: [...appliedLines, ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...chain.diagnostics, ...(world.quietGateSwitches ? [] : settled.log)],
+      notes: [...applied.diagnostics, ...log, ...held.diagnostics, ...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics, ...settled.log],
       changes: [...applied.events, ...held.events],
       chained: chainText(before),
       cascade: settled.cascade,
@@ -375,6 +404,8 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   let instances = state.instances;
   let current: Omit<InventorySettleState, 'instances'> = state;
   const log: string[] = [];
+  const grantLines: GrantLine[] = [];
+  const notes: string[] = [];
   const changes: EffectEvent[] = [];
   const cascade: Trait[] = [];
   const cascadeNames: string[] = [];
@@ -390,7 +421,9 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     changes.push(...passChanges);
     current = { ...passed, ...(state.now !== undefined && { now: state.now }) };
     if (Object.keys(bodyWrites).length) baseAfter = { ...baseAfter, ...bodyWrites };
+    grantLines.push(...done.grantLines.map((line) => ({ ...line, at: line.at + log.length })));
     log.push(...done.log);
+    notes.push(...done.notes);
     cascade.push(...done.cascade);
     cascadeNames.push(...done.cascadeNames);
     const tw: TraitWorld = { ...world.traits, itemInstances: instances };
@@ -440,7 +473,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     ...(Object.keys(baseAfter).length ? { base: baseAfter } : {}),
   };
   return {
-    instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, changes, cascade, cascadeNames, events,
+    instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, grantLines, notes, changes, cascade, cascadeNames, events,
     bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody,
   };
 }

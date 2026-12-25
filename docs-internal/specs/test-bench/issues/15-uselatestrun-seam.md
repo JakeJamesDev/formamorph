@@ -1,6 +1,6 @@
 # 15 — Extract the run-guard shape into a useLatestRun seam
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

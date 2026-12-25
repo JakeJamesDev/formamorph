@@ -163,6 +163,7 @@ export const setups = {
             state = { ...state, contextSize: opts.contextSize, gpuLayers: opts.gpuLayers, flashAttention: opts.flashAttention, parallelRequests: opts.parallelRequests };
             return state;
           },
+          setContextOverflow: async (policy) => policy,
           onStatus: idle,
           onMoveProgress: idle,
           onDownloadProgress: idle,

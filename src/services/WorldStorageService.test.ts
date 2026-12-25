@@ -12,6 +12,8 @@ import { PUBLISH_LIMITS, measureMascotBytes } from '@/lib/publishLimits';
 import { KIND_LABELS } from '@/lib/catalogKinds';
 import { openWorldLibrary, putWorldRecords } from '@/lib/worldLibrary';
 import { Blob as NodeBlob } from 'node:buffer';
+import { gunzipSync } from 'node:zlib';
+import { writeAutoBackup } from '@/lib/backupWrite';
 import { WORLD_CHANGE_CHANNEL } from '@/lib/worldChangeSignal';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 
@@ -777,6 +779,74 @@ describe('loadDefaultWorlds (content-hash refresh)', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].message).toBe('no-such-world');
     expect(errors[0].cause).toBeInstanceOf(Error);
+  });
+});
+
+describe('a default world replaced by a community download', () => {
+  const seed = [{ id: 'rampage', defaultName: 'Rampage' }];
+  /** The bundle after an app update changed this world. */
+  const updatedBundle = { ...bundledWorlds, hashOf: async () => 'NEXT-VERSION' };
+
+  /** The worlds an auto backup holds, by id. */
+  const worldsInAutoBackup = async () => {
+    const chunks: Uint8Array[] = [];
+    const sink = new WritableStream<Uint8Array>({ write: (chunk) => { chunks.push(chunk); } });
+    const { wrote } = await writeAutoBackup('2026-12-20T00:00:00.000Z', sink);
+    if (!wrote) return new Map<string, StoredWorldRecord>();
+    const { data } = JSON.parse(gunzipSync(Buffer.concat(chunks)).toString('utf8')) as { data: { worlds: StoredWorldRecord[] } };
+    return new Map(data.worlds.map((world) => [world.id, world]));
+  };
+
+  /** Seed the default, edit it, publish it, then install the listing's next version over it. */
+  const replaceByDownload = async () => {
+    await WorldStorageService.loadDefaultWorlds(seed, bundledWorlds);
+    const { id, name, data } = (await readRaw('rampage'))!;
+    await WorldStorageService.storeWorld({ id, name, data, dirty: true, editedAt: '2026-12-01T00:00:00.000Z' });
+    await WorldStorageService.linkWorldToListing(id, 'srv-1', 'T1');
+    await WorldStorageService.storeWorld({
+      id, name: 'My Rampage', data, sourceId: 'srv-1', dirty: false, downloadedAt: '2026-12-02T00:00:00.000Z', sourceUpdatedAt: 'T2',
+    });
+  };
+
+  afterEach(async () => {
+    await WorldStorageService.deleteWorld('rampage').catch(() => {});
+  });
+
+  it('is in the auto backup', async () => {
+    await replaceByDownload();
+
+    expect((await worldsInAutoBackup()).get('rampage')?.name).toBe('My Rampage');
+  });
+
+  it('is left alone by the sync when the bundled content changes, on every launch', async () => {
+    await replaceByDownload();
+
+    for (let launch = 1; launch <= 2; launch++) {
+      const { updated } = await WorldStorageService.loadDefaultWorlds(seed, updatedBundle);
+      expect(updated).toEqual([]);
+      expect((await readRaw('rampage'))?.name).toBe('My Rampage');
+    }
+  });
+
+  it('is left alone by the sync when the copy never had a bundle hash', async () => {
+    await replaceByDownload();
+    const record = (await readRaw('rampage'))!;
+    delete record.sourceHash; // a world seeded before hashing existed
+    await writeRaw(record);
+
+    await WorldStorageService.loadDefaultWorlds(seed, bundledWorlds);
+
+    expect((await readRaw('rampage'))?.name).toBe('My Rampage');
+  });
+
+  it('changes nothing for an untouched default: no auto backup holds it, and it updates with the app', async () => {
+    await WorldStorageService.loadDefaultWorlds(seed, bundledWorlds);
+    // Published as it is: a listing link alone is not a download.
+    await WorldStorageService.linkWorldToListing('rampage', 'srv-1', 'T1');
+
+    expect((await worldsInAutoBackup()).has('rampage')).toBe(false);
+    const { updated } = await WorldStorageService.loadDefaultWorlds(seed, updatedBundle);
+    expect(updated).toHaveLength(1);
   });
 });
 

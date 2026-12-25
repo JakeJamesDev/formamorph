@@ -123,6 +123,8 @@ export interface CharacterMentions {
   forgetProbe(): void;
   /** The download size of what Auto or the choice would fetch first, in bytes; null when the manifest is unreachable. */
   plannedSize(choice: CorefModelChoice): Promise<number | null>;
+  /** Resolves once every queued run and model reload has ended, those queued meanwhile included. */
+  whenIdle(): Promise<void>;
   /** The reading of one finished passage, or null when the feature is not ready. An aborted `signal` drops a
    *  read that has not started. */
   readPassage(text: string, cast: MentionCast, scene: MentionSceneContext, signal?: AbortSignal): Promise<PassageReading | null>;
@@ -556,6 +558,13 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     },
     forgetProbe() {
       if (state.returnTo !== 'auto') remove(PROBE_KEY);
+    },
+    async whenIdle() {
+      // A run or reload can queue another, so wait until neither changes.
+      for (let seen: unknown[] = []; seen[0] !== queue || seen[1] !== recovering;) {
+        seen = [queue, recovering];
+        await Promise.allSettled([queue, recovering]);
+      }
     },
     async plannedSize(choice) {
       try {

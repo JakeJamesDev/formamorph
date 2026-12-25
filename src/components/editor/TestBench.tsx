@@ -29,6 +29,7 @@ import { AiContextInstrument } from './AiContextInstrument';
 import { IssuesInstrument } from './IssuesInstrument';
 import { OpeningInstrument } from './OpeningInstrument';
 import { OpeningPickSelect } from './OpeningPickSelect';
+import { SkillsInstrument } from './SkillsInstrument';
 import { TriggersInstrument } from './TriggersInstrument';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
@@ -40,7 +41,7 @@ const PLACEMENT_TOGGLE: Record<BenchPlacement, { readonly label: string; icon: t
 };
 
 export function TestBench({
-  tab, onTabChange, onClose, onFixRule, issues, lens, triggers, aiContext, opening, placementControl,
+  tab, onTabChange, onClose, onFixRule, issues, lens, triggers, aiContext, opening, skills, placementControl,
 }: TestBenchProps) {
   const { t } = useTranslation('editor');
   const toggle = placementControl && PLACEMENT_TOGGLE[placementControl.placement];
@@ -119,6 +120,7 @@ export function TestBench({
             )}
             {benchTab.value === 'aiContext' && <AiContextInstrument data={aiContext} />}
             {benchTab.value === 'opening' && <OpeningInstrument {...opening} />}
+            {benchTab.value === 'skills' && <SkillsInstrument {...skills} />}
           </TabsContent>
         ))}
       </Tabs>

@@ -37,17 +37,20 @@ function unitLabel(t: TFunction<'editor'>, unit: TurnTimeUnit, count: number): s
   }
 }
 
-/** The pick that leaves an apply row on the Effect's own duration. */
+/** The pick with no duration of its own: the Effect's, or none. */
 // eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
 const EFFECT_DURATION = 'effect';
 
 /** A duration: Instant, Until Removed (`permanent`), or an amount of story time (Q7). With `inherit`, also the Effect's own
- *  duration (`undefined`). `plain` offers only Instant, labeled Permanent, and reads `undefined` as it. */
-export function DurationField({ value, onChange, frame, inherit, plain }: {
+ *  duration (`undefined`). `choices` narrows the list: `plain` offers only Instant, labeled Permanent, and reads
+ *  `undefined` as it; `time` offers `inherit` and the time units alone. `label` names it in place of Duration. */
+export function DurationField({ value, onChange, frame, inherit, choices, label }: {
   value: ItemEffectDuration | undefined; onChange: (duration: ItemEffectDuration | undefined) => void; frame: ReturnType<typeof fieldFrame>;
   inherit?: string;
-  plain?: boolean;
+  choices?: 'plain' | 'time';
+  label?: string;
 }) {
+  const plain = choices === 'plain';
   const { t } = useTranslation('editor');
   const hours = value?.kind === 'time' ? value.hours : null;
   const [draft, setDraft] = useState(() => ({ hours, ...splitTurnHours(hours ?? 1) }));
@@ -69,13 +72,13 @@ export function DurationField({ value, onChange, frame, inherit, plain }: {
   return (
     <>
       <Select value={picked} onValueChange={pick}>
-        <SelectTrigger className={inherit ? 'w-44' : 'w-32'} aria-label={t(($) => $.editor.itemEffectsFields.duration)} {...frame}>
+        <SelectTrigger className={inherit ? 'w-44' : 'w-32'} aria-label={label ?? t(($) => $.editor.itemEffectsFields.duration)} {...frame}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {inherit && <SelectItem value={EFFECT_DURATION}>{inherit}</SelectItem>}
-          <SelectItem value="instant">{plain ? t(($) => $.editor.itemEffectsFields.permanent) : t(($) => $.editor.itemEffectsFields.instant)}</SelectItem>
-          {!plain && <SelectItem value="permanent">{t(($) => $.editor.itemEffectsFields.untilRemoved)}</SelectItem>}
+          {choices !== 'time' && <SelectItem value="instant">{plain ? t(($) => $.editor.itemEffectsFields.permanent) : t(($) => $.editor.itemEffectsFields.instant)}</SelectItem>}
+          {!choices && <SelectItem value="permanent">{t(($) => $.editor.itemEffectsFields.untilRemoved)}</SelectItem>}
           {TURN_TIME_UNITS.map((unit) => (
             <SelectItem key={unit} value={unit}>{unitLabel(t, unit, Number(draft.amount))}</SelectItem>
           ))}
@@ -98,18 +101,25 @@ export function useStatOwners() {
   return useMemo(() => ({ owners, known: new Map<string, Stat>(owners.flatMap((o) => o.stats.map((s) => [s.id, s]))) }), [owners]);
 }
 
-/** A stat picker over each entity's own stats, grouped by entity. */
-export function StatSelect({ statId, onChange, frame }: { statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
+/** The pick of no stat. */
+// eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
+const NO_STAT = 'none:';
+
+/** A stat picker over each entity's own stats, grouped by entity. With `none`, that choice leads and picks `''`. */
+export function StatSelect({ statId, onChange, frame, none, ariaLabel }: {
+  statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame>; none?: string; ariaLabel?: string;
+}) {
   const { t } = useTranslation('editor');
   const { label } = useModifierWorld();
   const { owners, known } = useStatOwners();
   const stat = known.get(statId);
   return (
-    <Select value={statId || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-44" aria-label={t(($) => $.editor.itemEffectsFields.stat)} {...frame}>
-        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectStat)}>{stat ? label(stat.name) : statId}</SelectValue>
+    <Select value={statId || (none ? NO_STAT : undefined)} onValueChange={(v) => onChange(v === NO_STAT ? '' : v)}>
+      <SelectTrigger className="w-44" aria-label={ariaLabel ?? t(($) => $.editor.itemEffectsFields.stat)} {...frame}>
+        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectStat)}>{stat ? label(stat.name) : statId ? t(($) => $.editor.modifierSentence.aStat) : none}</SelectValue>
       </SelectTrigger>
       <SelectContent>
+        {none && <SelectItem value={NO_STAT}>{none}</SelectItem>}
         {owners.map((owner) => (
           <SelectGroup key={owner.id}>
             <SelectLabel>{label(owner.name)}</SelectLabel>

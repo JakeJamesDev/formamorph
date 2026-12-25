@@ -11,6 +11,9 @@ export const PRE_EXPANSION_SHA = pins.preExpansion;
 /** The last commit before Entity Places removed the stored list from entities with a kind. */
 export const PRE_ENTITY_PLACES_SHA = pins.preEntityPlaces;
 
+/** The commit whose build sent the world-question probe's saved control requests. */
+export const WORLD_QUESTION_CONTROL_SHA = pins.worldQuestionControl;
+
 /** The world without its first stat: a global one, else the first an entity owns. Null when it has none. */
 export function withoutAStat(world: World): World | null {
   if (world.stats.length) return { ...world, stats: world.stats.slice(1) };

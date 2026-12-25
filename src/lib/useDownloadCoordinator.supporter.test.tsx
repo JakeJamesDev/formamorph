@@ -14,7 +14,7 @@ const fetchCatalogContent = vi.fn(async (..._a: unknown[]): Promise<unknown> => 
 const fetchDependencies = vi.fn(async (_id: string): Promise<DependencyRow[]> => []);
 const fetchDependencyContent = vi.fn(async (_w: string, id: string): Promise<unknown> => ({ name: `source ${id}` }));
 const fetchAddons = vi.fn(async (_id: string): Promise<Record<string, unknown>[]> => []);
-const saveDownloadToLibrary = vi.fn(
+const installSource = vi.fn(
   async (_kind: LibraryKind, _content: unknown, listing: { sourceId: string; name?: string }): Promise<InstalledSource> => ({
     sourceId: listing.sourceId, libraryId: `lib-${listing.sourceId}`, name: listing.name ?? 'Source', revision: 'R1',
   }),
@@ -30,8 +30,12 @@ vi.mock('@/services/WorldStorageService', () => ({
   },
 }));
 vi.mock('@/lib/fetchCatalogContent', () => ({ fetchCatalogContent: (...a: unknown[]) => fetchCatalogContent(...a) }));
+vi.mock('@/lib/libraryArrival', () => ({
+  judgeArrival: async (...a: Parameters<typeof installSource>) => ({ source: await installSource(...a) }),
+  settleArrival: async ({ source }: { source: InstalledSource }) => (
+    { status: 'stored', item: { id: source.libraryId, name: source.name, revision: source.revision } }),
+}));
 vi.mock('@/lib/librarySources', () => ({
-  saveDownloadToLibrary: (...a: Parameters<typeof saveDownloadToLibrary>) => saveDownloadToLibrary(...a),
   libraryItems: async () => [],
 }));
 vi.mock('@/lib/version', () => ({ migrateWorld: (w: unknown) => w }));

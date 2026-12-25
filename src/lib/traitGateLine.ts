@@ -31,13 +31,18 @@ export function shownWhileLine(rows: readonly (readonly string[])[]): string | n
  */
 export function gateLine(gate: GateState | undefined, { revealHidden = false } = {}): string | null {
   if (!gate?.rows.length) return null;
-  const shown = (rows: readonly RowState[]) => rows
-    .map((row) => row.conditions.filter((c) => revealHidden || !c.hidden).map((c) => c.clause))
-    .filter((clauses) => clauses.length > 0);
-  if (!gate.unlocked) {
-    const rows = shown(gate.rows);
-    return rows.length ? i18n.t(($) => $.game.traitGateLine.requires, { rule: ruleText(rows) }) : i18n.t(($) => $.game.traitGateLine.locked);
-  }
-  const holding = shown(gate.rows.filter((row) => row.holds));
+  if (!gate.unlocked) return requiresLine(gate.rows, { revealHidden }) ?? i18n.t(($) => $.game.traitGateLine.locked);
+  const holding = shownClauses(gate.rows.filter((row) => row.holds), revealHidden);
   return holding.length ? i18n.t(($) => $.game.traitGateLine.unlockedBy, { rule: ruleText(holding) }) : null;
+}
+
+/** Each row's Condition clauses the reader may see; a row left with none is dropped. */
+const shownClauses = (rows: readonly RowState[], revealHidden: boolean): string[][] => rows
+  .map((row) => row.conditions.filter((c) => revealHidden || !c.hidden).map((c) => c.clause))
+  .filter((clauses) => clauses.length > 0);
+
+/** "Requires: A and B, or C." from the rows of an unmet rule; null when the reader may see none. */
+export function requiresLine(rows: readonly RowState[], { revealHidden = false } = {}): string | null {
+  const shown = shownClauses(rows, revealHidden);
+  return shown.length ? i18n.t(($) => $.game.traitGateLine.requires, { rule: ruleText(shown) }) : null;
 }

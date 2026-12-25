@@ -20,6 +20,7 @@ import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -40,12 +41,7 @@ const sourceA = argVal("--source-a")
   ? await readFile(argVal("--source-a"), "utf8")
   : execFileSync("git", ["show", `${argVal("--base", "HEAD")}:${PROMPTS}`], { cwd: REPO_ROOT, encoding: "utf8" });
 
-const grabFrom = (source) => (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  return source.slice(from, source.indexOf("`;", from)).trimEnd();
-};
+const grabFrom = (source) => (name) => readPrompt(source, name);
 
 const { world, playerTrait, location } = JSON.parse(
   await readFile(path.resolve(HARNESS_DIR, "../planning-cases.json"), "utf8"),
@@ -60,16 +56,6 @@ const PERSONA = {
 const personaBlock = `- **${PERSONA.name}**\n  - **pronouns:** ${PERSONA.pronouns}\n  - **description:** ${PERSONA.description}\n`;
 const personaName = `${PERSONA.name} (${PERSONA.pronouns})`;
 
-// Affix-aware render, as lib/promptTemplate does it: a blank value drops the placement and its affixes.
-const TOKEN_RE = /<([A-Z][A-Z ]+?)(?:\|([a-z.]+))?(?:\|pre="([^"]+)")?(?:\|post="([^"]+)")?>/g;
-const render = (template, values) =>
-  template.replace(TOKEN_RE, (match, base, variant, pre, post) => {
-    const key = variant ? `<${base}|${variant}>` : `<${base}>`;
-    const value = values[key] ?? values[`<${base}>`];
-    if (value === undefined) return match;
-    if (!pre && !post) return value;
-    return value.trim() === "" || value === "N/A" ? "" : `${pre ?? ""}${value}${post ?? ""}`;
-  });
 
 const renderEntities = (entities) =>
   entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
@@ -77,8 +63,6 @@ const renderEntities = (entities) =>
 function contextValues(arm, c) {
   const persona = arm === "B";
   return {
-    "<LENGTH GUIDANCE>": "Aim for two to four tight paragraphs; land the moment and stop.",
-    "<LANGUAGE>": "",
     "<WORLD DESCRIPTION>": world,
     "<DICTIONARY|before>": "N/A",
     "<DICTIONARY>": "N/A",
@@ -87,7 +71,7 @@ function contextValues(arm, c) {
     "<PERSONA|markdown>": persona ? personaBlock : "N/A",
     "<PERSONA|name>": persona ? personaName : "N/A",
     "<PERSONA|name.markdown>": persona ? personaName : "N/A",
-    "<NOTES>": "None",
+    "<NOTES>": "N/A",
     "<LOCATION|markdown>": `- **name:** ${location}`,
     "<LOCATION|summary.markdown>": `- **name:** ${location}`,
     "<LOCATION|sublocations.summary.markdown>": "N/A",
@@ -188,7 +172,7 @@ function scoreNarration(out, c) {
 const STAGES = {
   narration: {
     sys: (grab) => grab("defaultSystemPrompt"),
-    user: (grab, c) => render(grab("defaultNarrationUserPrompt"), { "<PLAYER ACTION>": c.action }),
+    user: (grab, c) => fillPrompt(grab("defaultNarrationUserPrompt"), { "<PLAYER ACTION>": c.action }),
     history: (c) => [{ role: "assistant", content: c.prevNarration }],
     cases: CASES,
     runs,
@@ -197,7 +181,7 @@ const STAGES = {
   },
   choices: {
     sys: (grab) => grab("defaultChoicesPrompt"),
-    user: (grab, c) => render(grab("defaultChoicesUserPrompt"), { "<NARRATION>": c.prevNarration }),
+    user: (grab, c) => fillPrompt(grab("defaultChoicesUserPrompt"), { "<NARRATION>": c.prevNarration }),
     cases: CASES.filter((c) => ["shared-table", "gate-guard"].includes(c.name)),
     runs: auxRuns,
     max: 200,
@@ -211,7 +195,7 @@ const STAGES = {
   },
   summary: {
     sys: (grab) => grab("defaultSummaryPrompt"),
-    user: (grab, c) => render(grab("defaultSummaryUserPrompt"), { "<PLAYER ACTION>": c.action, "<NARRATION>": c.prevNarration }),
+    user: (grab, c) => fillPrompt(grab("defaultSummaryUserPrompt"), { "<PLAYER ACTION>": c.action, "<NARRATION>": c.prevNarration }),
     cases: CASES.filter((c) => ["ferry-boarding", "market-browse"].includes(c.name)),
     runs: auxRuns,
     max: 120,
@@ -232,7 +216,7 @@ const STAGES = {
   },
   director: {
     sys: (grab) => grab("defaultDirectorPrompt"),
-    user: (grab, c) => render(grab("defaultDirectorUserPrompt"), { "<PLAYER ACTION>": c.action, "<NARRATION>": c.prevNarration }),
+    user: (grab, c) => fillPrompt(grab("defaultDirectorUserPrompt"), { "<PLAYER ACTION>": c.action, "<NARRATION>": c.prevNarration }),
     cases: CASES.filter((c) => ["shared-table", "tavern-arrival"].includes(c.name)),
     runs: auxRuns,
     max: 260,
@@ -261,7 +245,7 @@ for (const [stageName, stage] of Object.entries(STAGES)) {
     for (const c of stage.cases) {
       for (let r = 0; r < stage.runs; r++) {
         const values = contextValues(arm, c);
-        const sys = render(stage.sys(grab), values);
+        const sys = fillPrompt(stage.sys(grab), values);
         if (arm === "B" && !sys.includes(PERSONA.name)) throw new Error(`${stageName}: arm B carries no persona`);
         let out;
         try {

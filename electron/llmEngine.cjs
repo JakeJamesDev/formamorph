@@ -124,9 +124,16 @@ const withTimeout = (promise, ms) => {
  * finds the bundled build, `workRoot` holds each start's preset and empty model cache. `onChatEvent(name)` hears a
  * proxied chat's `hangup` and its end: `dropped`, `stopped` or `forwarded`.
  */
-function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.binaryPath, platform = process.platform, workRoot = os.tmpdir(), listProcesses = () => llamaServer.listProcesses({ platform }), onChatEvent = () => {} } = {}) {
+function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.binaryPath, platform = process.platform, workRoot = os.tmpdir(), listProcesses = () => llamaServer.listProcesses({ platform }), freePort = llamaServer.freePort, onChatEvent = () => {} } = {}) {
   let state = stoppedState();
   const statusListeners = new Set();
+
+  /** A free port for the router, never the front server's: the front server binds only after the load. */
+  async function routerPort(frontPort) {
+    const port = await freePort();
+    return port === frontPort ? routerPort(frontPort) : port;
+  }
+
   // The live start (see `start`). Null while stopped.
   let launch = null;
   let starts = 0;
@@ -176,7 +183,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
       l.server = server;
       const fail = (fallback) => finish({ ok: false, error: llamaServer.describeLoadError(server.log, { ...l.settings, cpu }) ?? fallback });
 
-      llamaServer.freePort().then((port) => {
+      routerPort(l.port).then((port) => {
         if (l.aborted) return finish({ ok: false, error: null });
         server.port = port;
         const args = llamaServer.serverArgs({ presetPath: l.presetPath, port, ...l.settings, device: cpu ? null : l.device, cpu });
@@ -461,7 +468,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     // This start: its settings, work folder, device, router (`server`), front server, and teardown state.
     // `projector` is the vision projector file, or null: without one, image parts are dropped.
     // `slotContext` is one slot's context in tokens once loaded, or null when the server didn't say.
-    const l = { modelId, settings, projector: findProjector(modelPath), aborted: false, server: null, front: null, lost: null, slotContext: null };
+    const l = { modelId, port, settings, projector: findProjector(modelPath), aborted: false, server: null, front: null, lost: null, slotContext: null };
     l.workDir = path.join(workRoot, `formamorph-engine-${process.pid}-${++starts}`);
     l.presetPath = path.join(l.workDir, 'preset.ini');
     // An empty cache, so the router lists no Hugging Face downloads beside our model.

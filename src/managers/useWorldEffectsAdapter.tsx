@@ -32,13 +32,14 @@ const durationMeta = (effect: Effect) => <span className="block truncate max-sm:
  * The World Editor's Effects tab as a List Editor adapter: the folder tree, a flat search over Effects, and the
  * group or Effect panel. The panel's tab is held by the host, so it survives a switch between Effects.
  */
-export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, onTabChange, focusField }: {
+export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, onTabChange, onOpenSkills, focusField }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** The tree's collapsed groups, held by the World Editor for the visit. */
   collapse: TreeCollapse;
   tab: EffectPanelTab;
   onTabChange: (tab: EffectPanelTab) => void;
+  onOpenSkills?: () => void;
   /** The search target the find bar just navigated to. */
   focusField?: FocusFieldHint | null;
 }): ListEditorAdapter {
@@ -89,7 +90,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     }
     const effect = id ? byId.get(id) : undefined;
     if (effect) {
-      return <EffectManager key={effect.id} effect={effect} tab={tab} onTabChange={onTabChange} focusField={focusFieldForItem(focusField ?? null, effect.id)} />;
+      return <EffectManager key={effect.id} effect={effect} tab={tab} onTabChange={onTabChange} onOpenSkills={onOpenSkills} focusField={focusFieldForItem(focusField ?? null, effect.id)} />;
     }
     return (
       <div className="space-y-2">

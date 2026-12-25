@@ -22,12 +22,13 @@
 //
 // Usage:
 //   node output-header-probe.mjs                                   # cloud default endpoint, 12 runs/case/arm
-//   node output-header-probe.mjs --endpoint http://127.0.0.1:1234/v1/chat/completions \
+//   node output-header-probe.mjs --endpoint http://192.168.1.102:8080/v1/chat/completions \
 //                                --model cydonia-24b-v4.3@q4_k_m --runs 3 --concurrency 1
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -47,21 +48,10 @@ const { world, playerTrait, location, cases } = JSON.parse(
 );
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
 const OUTPUT_HEADER = "## Output\n";
 if (!SYS.includes(OUTPUT_HEADER)) throw new Error("defaultSystemPrompt has no `## Output` header — arms are identical");
-
-const MARKDOWN_ON = `## Formatting
-- Write immersive, flowing prose - never a list, menu, or table.
-- Reach for Markdown emphasis where it genuinely lands: **bold** the single most important noun of the moment (a threat, a key object, a revealed name) and *italicize* a sharp inner thought, sound, or stressed word - because the moment earns it, not to fill a quota.`;
 
 // The section under test only exists when lore actually fired, so both arms get a real Foreground Lore block.
 const LORE = `The Rope Ferry: The crossing is worked hand over hand along a tarred rope strung bank to bank. It carries four standing, or two and a handcart, and it will not run once the current picks up after rain.
@@ -74,20 +64,20 @@ const renderEntities = (entities) =>
     : "N/A";
 
 const renderSys = (c) =>
-  SYS.replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Coin:** light")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "N/A")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", renderEntities(c.reachableEntities))
-    .replaceAll("<DICTIONARY>", LORE)
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON);
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady\n- **Coin:** light",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": renderEntities(c.reachableEntities),
+    "<DICTIONARY>": LORE,
+  });
 
 /** The two arms: one line's difference, so anything measured here is that line. */
 const ARMS = {
@@ -142,7 +132,7 @@ async function call(sys, c) {
         { role: "user", content: c.action },
       ],
       max_tokens: maxTokens,
-      stream: false,
+      reasoning_effort: "none", stream: false,
     }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);

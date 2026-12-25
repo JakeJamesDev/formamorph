@@ -1,6 +1,7 @@
 import { PromptNavigationRail } from './PromptNavigationRail';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useLivePreviewValues } from '@/components/modals/useLivePreviewValues';
 import { Trans, useTranslation } from 'react-i18next';
 import { formatList } from '@/i18n/formatLocale';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -11,6 +12,8 @@ import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
 import { SurfaceTab } from '@/components/ui/surface';
 import { findTargetRow, routeText, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { BackupRestoreButtons, type BackupStart } from '@/components/menu/BackupRestoreDialog';
+import { AutoBackupRows } from '@/components/modals/AutoBackupRows';
+import { useAutoBackupsKeptOnClose } from '@/lib/autoBackup/appAutoBackup';
 import { useLanding } from '@/lib/surface/useLanding';
 import { ToolsTab } from '@/components/modals/ToolsTab';
 import { EMPTY_TOOLS_VIEW, TOOL_EDIT_TABS, type ToolsView } from '@/components/modals/toolsView';
@@ -42,6 +45,7 @@ import { usePresetPublish } from '@/components/modals/usePresetPublish';
 import { type SharedPreset } from '@/lib/promptPresetShare';
 import { APP_VERSION } from '@/lib/version';
 import { computePromptTabAvailability } from '@/lib/promptTabAvailability';
+import { hasOwnEndpoint } from '@/lib/promptEndpoints';
 import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
@@ -193,7 +197,8 @@ function AttachmentsControl({ checked, disabled, onChange }: AttachmentsControlP
  *  `disabled` locks every control when the active prompt preset is built-in (Default/Simple). */
 function PromptOptionsPanel({ endpoint, attachments, maxOutput, verbatim, reasoning, samplers, disabled, readOnlyReason, onRequestEdit }: {
   /** Read-only under a built-in prompt preset, like the rest of the panel. */
-  endpoint: React.ComponentProps<typeof EndpointRouteField>;
+  /** Null on a prompt that sends where another prompt sends. */
+  endpoint: React.ComponentProps<typeof EndpointRouteField> | null;
   /** Absent while Image Attachments is off. */
   attachments: Omit<AttachmentsControlProps, 'disabled'> | null;
   /** Absent on a prompt without a Max Output row. */
@@ -218,9 +223,11 @@ function PromptOptionsPanel({ endpoint, attachments, maxOutput, verbatim, reason
       {/* Flush with the editor beside it. The slider thumb's clearance is on the slider rows themselves, so
           it no longer narrows the whole panel; the scroll frame supplies the right-hand gutter. */}
       <div className="space-y-5 py-3">
-        <div {...targetAttribute('settingsPromptSurfaces.options', 'prompt-endpoint')}>
-          <EndpointRouteField {...endpoint} disabled={disabled} />
-        </div>
+        {endpoint && (
+          <div {...targetAttribute('settingsPromptSurfaces.options', 'prompt-endpoint')}>
+            <EndpointRouteField {...endpoint} disabled={disabled} />
+          </div>
+        )}
         {attachments && <AttachmentsControl {...attachments} disabled={disabled} />}
         {maxOutput && <MaxOutputControl {...maxOutput} disabled={disabled} />}
         {verbatim && <VerbatimTurnsField id="promptVerbatim" value={verbatim.value} onChange={verbatim.set} disabled={disabled} />}
@@ -237,7 +244,7 @@ const MODE_SELECT_TARGETS: Record<string, TargetAttribute> & { data: TargetAttri
   data: targetAttribute('settings.data', 'settings-mode'),
 };
 
-export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
+export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreviewValues, readPreviewValues, subscribePreviewValues, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after Restore Default Worlds re-seeds, so a world list on screen can refresh. */
@@ -248,6 +255,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   onOpenBackup?: (start: BackupStart) => void;
   /** Live variable values for the prompt-editor Preview tab. Supplied only in game; absent, it shows samples. */
   previewValues?: TokenValues;
+  /** Builds the live values when asked; read and followed while the Prompts tab shows. Wins over `previewValues`. */
+  readPreviewValues?: () => TokenValues;
+  /** Calls the listener when `readPreviewValues` may build something new. */
+  subscribePreviewValues?: (listener: () => void) => () => void;
   /** The open world as a Tool Snapshot, for Try It. Supplied only in game; absent, Try It uses the sample world. */
   toolWorld?: () => ToolSnapshot;
   /** DEV dev-router: open on this top-level tab instead of the default (see `devRouter.ts`). */
@@ -458,6 +469,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
     setStatUpdatesUserPrompt,
+    statPickPrompt,
+    setStatPickPrompt,
+    statPickUserPrompt,
+    setStatPickUserPrompt,
     locationChangeUserPrompt,
     setLocationChangeUserPrompt,
     moveCheckPrompt,
@@ -473,10 +488,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     entityLocationUserPrompt,
     setEntityLocationUserPrompt,
     summaryUserPrompt,
-    milestoneSelectPrompt,
-    setMilestoneSelectPrompt,
-    milestoneSelectUserPrompt,
-    setMilestoneSelectUserPrompt,
     nowLinePrompt,
     setNowLinePrompt,
     timePassedPrompt,
@@ -503,6 +514,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     setInventoryPrompt,
     inventoryUserPrompt,
     setInventoryUserPrompt,
+    skillUsesPrompt,
+    setSkillUsesPrompt,
+    skillUsesUserPrompt,
+    setSkillUsesUserPrompt,
+    itemPickPrompt,
+    setItemPickPrompt,
+    itemPickUserPrompt,
+    setItemPickUserPrompt,
     setSummaryUserPrompt,
     promptPresets,
     builtinPresets,
@@ -535,6 +554,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     setAutosaveEnabled,
     autosaveSlots,
     setAutosaveSlots,
+    autoBackupsKept,
+    setAutoBackupsKept,
     editorAutoSave,
     setEditorAutoSave,
     editorAutoSaveIdleSeconds,
@@ -610,6 +631,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const [autosaveSlotsAtOpen, setAutosaveSlotsAtOpen] = useState(autosaveSlots);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- taken on open only; the edits after it are what it is compared with
   useEffect(() => { if (isOpen) setAutosaveSlotsAtOpen(autosaveSlots); }, [isOpen]);
+  // Auto Backups Kept works the same way, and its files go when Settings closes.
+  const autoBackupsKeptAtOpen = useAutoBackupsKeptOnClose(isOpen, autoBackupsKept);
   const themeState = useTheme();
   const desktop = isDesktop();
   const [connectionGuideOpen, setConnectionGuideOpen] = useState(false);
@@ -744,6 +767,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // so the stand-in content is never mistaken for the player's own world.
   // Guidance follows the player's own settings and is real either way; only the world-state tokens are
   // stand-ins, which is what the badge speaks to.
+  const livePreviewValues = useLivePreviewValues(readPreviewValues, subscribePreviewValues, isOpen && activeTab === 'prompts');
+  const previewValues = livePreviewValues ?? heldPreviewValues;
   const usingSampleValues = !previewValues;
   // Both preview surfaces describe narration, so use the exact cap its request resolves to.
   const narrationPreviewMaxTokens = resolveEndpointForKind('narration').maxTokens;
@@ -786,13 +811,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     narration: { label: PROMPT_LABELS.narration, value: systemPrompt, def: styledDefaults.systemPrompt, set: setSystemPrompt, variables: PROMPT_KIND_VARIABLES.narration },
     thinking: { label: PROMPT_LABELS.thinking, value: thinkingPrompt, def: styledDefaults.thinkingPrompt, set: setThinkingPrompt, variables: PROMPT_KIND_VARIABLES.thinking },
     choices: { label: PROMPT_LABELS.choices, value: choicesPrompt, def: styledDefaults.choicesPrompt, set: setChoicesPrompt, variables: PROMPT_KIND_VARIABLES.choices },
+    statpick: { label: PROMPT_LABELS.statpick, value: statPickPrompt, def: styledDefaults.statPickPrompt, set: setStatPickPrompt, variables: PROMPT_KIND_VARIABLES.statpick },
     statupdates: { label: PROMPT_LABELS.statupdates, value: statUpdatesPrompt, def: styledDefaults.statUpdatesPrompt, set: setStatUpdatesPrompt, variables: PROMPT_KIND_VARIABLES.statupdates },
     location: { label: PROMPT_LABELS.location, value: locationChangePromptText, def: styledDefaults.locationChangePromptText, set: setLocationChangePromptText, variables: PROMPT_KIND_VARIABLES.location },
     movecheck: { label: PROMPT_LABELS.movecheck, value: moveCheckPrompt, def: styledDefaults.moveCheckPrompt, set: setMoveCheckPrompt, variables: PROMPT_KIND_VARIABLES.movecheck },
     narratedmove: { label: PROMPT_LABELS.narratedmove, value: narratedMovePrompt, def: styledDefaults.narratedMovePrompt, set: setNarratedMovePrompt, variables: PROMPT_KIND_VARIABLES.narratedmove },
     entitylocation: { label: PROMPT_LABELS.entitylocation, value: entityLocationPrompt, def: styledDefaults.entityLocationPrompt, set: setEntityLocationPrompt, variables: PROMPT_KIND_VARIABLES.entitylocation },
     summary: { label: PROMPT_LABELS.summary, value: summaryPrompt, def: styledDefaults.summaryPrompt, set: setSummaryPrompt, variables: PROMPT_KIND_VARIABLES.summary },
-    milestone: { label: PROMPT_LABELS.milestone, value: milestoneSelectPrompt, def: styledDefaults.milestoneSelectPrompt, set: setMilestoneSelectPrompt, variables: PROMPT_KIND_VARIABLES.milestone },
     timepassed: { label: PROMPT_LABELS.timepassed, value: timePassedPrompt, def: styledDefaults.timePassedPrompt, set: setTimePassedPrompt, variables: PROMPT_KIND_VARIABLES.timepassed },
     timeopening: { label: PROMPT_LABELS.timeopening, value: openingTimePrompt, def: styledDefaults.openingTimePrompt, set: setOpeningTimePrompt, variables: PROMPT_KIND_VARIABLES.timeopening },
     weather: { label: PROMPT_LABELS.weather, value: weatherPrompt, def: styledDefaults.weatherPrompt, set: setWeatherPrompt, variables: PROMPT_KIND_VARIABLES.weather },
@@ -801,7 +826,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     director: { label: PROMPT_LABELS.director, value: directorPrompt, def: styledDefaults.directorPrompt, set: setDirectorPrompt, variables: PROMPT_KIND_VARIABLES.director },
     character: { label: PROMPT_LABELS.character, value: characterPrompt, def: styledDefaults.characterPrompt, set: setCharacterPrompt, variables: PROMPT_KIND_VARIABLES.character },
     discover: { label: PROMPT_LABELS.discover, value: discoverEntityPrompt, def: styledDefaults.discoverEntityPrompt, set: setDiscoverEntityPrompt, variables: PROMPT_KIND_VARIABLES.discover },
+    itempick: { label: PROMPT_LABELS.itempick, value: itemPickPrompt, def: styledDefaults.itemPickPrompt, set: setItemPickPrompt, variables: PROMPT_KIND_VARIABLES.itempick },
     inventory: { label: PROMPT_LABELS.inventory, value: inventoryPrompt, def: styledDefaults.inventoryPrompt, set: setInventoryPrompt, variables: PROMPT_KIND_VARIABLES.inventory },
+    skilluses: { label: PROMPT_LABELS.skilluses, value: skillUsesPrompt, def: styledDefaults.skillUsesPrompt, set: setSkillUsesPrompt, variables: PROMPT_KIND_VARIABLES.skilluses },
     storyboard: { label: PROMPT_LABELS.storyboard, value: storyboardPrompt, def: styledDefaults.storyboardPrompt, set: setStoryboardPrompt, variables: PROMPT_KIND_VARIABLES.storyboard },
   };
   // Each prompt tab only exists while its prompt is enabled (toggled in Generation → System Prompts, or
@@ -890,20 +917,22 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     // in other modes so a change there can't silently do nothing.
     ...(thinkingMode === 'off' ? { narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES } } : {}),
     choices: { value: choicesUserPrompt, set: setChoicesUserPrompt, def: styledDefaults.choicesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.choices ?? NO_VARIABLES },
+    statpick: { value: statPickUserPrompt, set: setStatPickUserPrompt, def: styledDefaults.statPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statpick ?? NO_VARIABLES },
     statupdates: { value: statUpdatesUserPrompt, set: setStatUpdatesUserPrompt, def: styledDefaults.statUpdatesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statupdates ?? NO_VARIABLES },
     location: { value: locationChangeUserPrompt, set: setLocationChangeUserPrompt, def: styledDefaults.locationChangeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.location ?? NO_VARIABLES },
     movecheck: { value: moveCheckUserPrompt, set: setMoveCheckUserPrompt, def: styledDefaults.moveCheckUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.movecheck ?? NO_VARIABLES },
     narratedmove: { value: narratedMoveUserPrompt, set: setNarratedMoveUserPrompt, def: styledDefaults.narratedMoveUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narratedmove ?? NO_VARIABLES },
     entitylocation: { value: entityLocationUserPrompt, set: setEntityLocationUserPrompt, def: styledDefaults.entityLocationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.entitylocation ?? NO_VARIABLES },
     summary: { value: summaryUserPrompt, set: setSummaryUserPrompt, def: styledDefaults.summaryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.summary ?? NO_VARIABLES },
-    milestone: { value: milestoneSelectUserPrompt, set: setMilestoneSelectUserPrompt, def: styledDefaults.milestoneSelectUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.milestone ?? NO_VARIABLES },
     timepassed: { value: timePassedUserPrompt, set: setTimePassedUserPrompt, def: styledDefaults.timePassedUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timepassed ?? NO_VARIABLES },
     timeopening: { value: openingTimeUserPrompt, set: setOpeningTimeUserPrompt, def: styledDefaults.openingTimeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timeopening ?? NO_VARIABLES },
     weather: { value: weatherUserPrompt, set: setWeatherUserPrompt, def: styledDefaults.weatherUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.weather ?? NO_VARIABLES },
     director: { value: directorUserPrompt, set: setDirectorUserPrompt, def: styledDefaults.directorUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.director ?? NO_VARIABLES },
     scenetags: { value: sceneTagsUserPrompt, set: setSceneTagsUserPrompt, def: styledDefaults.sceneTagsUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.scenetags ?? NO_VARIABLES },
     discover: { value: discoverEntityUserPrompt, set: setDiscoverEntityUserPrompt, def: styledDefaults.discoverEntityUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.discover ?? NO_VARIABLES },
+    itempick: { value: itemPickUserPrompt, set: setItemPickUserPrompt, def: styledDefaults.itemPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itempick ?? NO_VARIABLES },
     inventory: { value: inventoryUserPrompt, set: setInventoryUserPrompt, def: styledDefaults.inventoryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.inventory ?? NO_VARIABLES },
+    skilluses: { value: skillUsesUserPrompt, set: setSkillUsesUserPrompt, def: styledDefaults.skillUsesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.skilluses ?? NO_VARIABLES },
   };
   const activeUserPrompt = userPrompts[activePromptTab];
   const showingUser = promptView === 'user' && !!activeUserPrompt;
@@ -1003,13 +1032,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       discoverEntityUser: discoverEntityUserPrompt,
       choices: choicesPrompt,
       choicesUser: choicesUserPrompt,
+      statPick: statPickPrompt,
+      statPickUser: statPickUserPrompt,
       statUpdates: statUpdatesPrompt,
       statUpdatesUser: statUpdatesUserPrompt,
       statText: statTextFor(statTextPrompts, { worldPrompt: false }),
       summary: summaryPrompt,
       summaryUser: summaryUserPrompt,
-      milestoneSelect: milestoneSelectPrompt,
-      milestoneSelectUser: milestoneSelectUserPrompt,
       timePassed: timePassedPrompt,
       timePassedUser: timePassedUserPrompt,
       openingTime: openingTimePrompt,
@@ -1021,15 +1050,20 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       sceneTagsUser: sceneTagsUserPrompt,
       inventory: inventoryPrompt,
       inventoryUser: inventoryUserPrompt,
+      skillUses: skillUsesPrompt,
+      skillUsesUser: skillUsesUserPrompt,
+      itemPick: itemPickPrompt,
+      itemPickUser: itemPickUserPrompt,
     },
   }), [
     systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
     locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, directorPrompt, directorUserPrompt,
     characterPrompt, storyboardPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
-    choicesPrompt, choicesUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
+    choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
-    discoverEntityPrompt, discoverEntityUserPrompt, milestoneSelectPrompt, milestoneSelectUserPrompt, inventoryPrompt, inventoryUserPrompt,
+    discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
+    skillUsesPrompt, skillUsesUserPrompt,
   ]);
 
   // Which editors the open prompt actually has — the rail lists exactly these under it.
@@ -1723,7 +1757,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {showingOptions && (
                 <ScrollArea landingRoom className="mt-4 flex-1 min-h-0">
                   <PromptOptionsPanel
-                    endpoint={endpointControl}
+                    endpoint={hasOwnEndpoint(activeKind) ? endpointControl : null}
                     attachments={attachmentsControl}
                     maxOutput={maxOutputControl}
                     verbatim={verbatimApplicable ? activeVerbatimEntry : null}
@@ -1854,6 +1888,23 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               )}
 
               {statUpdatesEnabled && (
+                <TabsContent value="statpick" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
+                  <PromptField
+                    value={showingUser ? statPickUserPrompt : statPickPrompt}
+                    onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
+                    previewValues={effectivePreviewValues}
+                    sampleData={usingSampleValues}
+                    readOnlyReason={readOnlyReason}
+                    onRequestEdit={duplicatePreset}
+                    fullscreen={promptsFullscreen}
+                    onRequestFullscreen={promptsMorph.toggle}
+                    readOnly={activePresetIsBuiltIn}
+                  />
+                </TabsContent>
+              )}
+
+              {statUpdatesEnabled && (
                 <TabsContent value="statupdates" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
                   <PromptField
                     value={showingUser ? statUpdatesUserPrompt : statUpdatesPrompt}
@@ -1944,23 +1995,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     value={showingUser ? summaryUserPrompt : summaryPrompt}
                     onChange={showingUser ? setSummaryUserPrompt : setSummaryPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.summary ?? []) : PROMPT_KIND_VARIABLES.summary}
-                    previewValues={effectivePreviewValues}
-                    sampleData={usingSampleValues}
-                    readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
-                    fullscreen={promptsFullscreen}
-                    onRequestFullscreen={promptsMorph.toggle}
-                    readOnly={activePresetIsBuiltIn}
-                  />
-                </TabsContent>
-              )}
-
-              {memoryDigests && (
-                <TabsContent value="milestone" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
-                  <PromptField
-                    value={showingUser ? milestoneSelectUserPrompt : milestoneSelectPrompt}
-                    onChange={showingUser ? setMilestoneSelectUserPrompt : setMilestoneSelectPrompt}
-                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.milestone ?? []) : PROMPT_KIND_VARIABLES.milestone}
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
@@ -2089,11 +2123,41 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 </TabsContent>
               )}
 
+              <TabsContent value="itempick" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
+                <PromptField
+                  value={showingUser ? itemPickUserPrompt : itemPickPrompt}
+                  onChange={showingUser ? setItemPickUserPrompt : setItemPickPrompt}
+                  variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itempick ?? []) : PROMPT_KIND_VARIABLES.itempick}
+                  previewValues={effectivePreviewValues}
+                  sampleData={usingSampleValues}
+                  readOnlyReason={readOnlyReason}
+                  onRequestEdit={duplicatePreset}
+                  fullscreen={promptsFullscreen}
+                  onRequestFullscreen={promptsMorph.toggle}
+                  readOnly={activePresetIsBuiltIn}
+                />
+              </TabsContent>
+
               <TabsContent value="inventory" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                 <PromptField
                   value={showingUser ? inventoryUserPrompt : inventoryPrompt}
                   onChange={showingUser ? setInventoryUserPrompt : setInventoryPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
+                  previewValues={effectivePreviewValues}
+                  sampleData={usingSampleValues}
+                  readOnlyReason={readOnlyReason}
+                  onRequestEdit={duplicatePreset}
+                  fullscreen={promptsFullscreen}
+                  onRequestFullscreen={promptsMorph.toggle}
+                  readOnly={activePresetIsBuiltIn}
+                />
+              </TabsContent>
+
+              <TabsContent value="skilluses" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
+                <PromptField
+                  value={showingUser ? skillUsesUserPrompt : skillUsesPrompt}
+                  onChange={showingUser ? setSkillUsesUserPrompt : setSkillUsesPrompt}
+                  variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.skilluses ?? []) : PROMPT_KIND_VARIABLES.skilluses}
                   previewValues={effectivePreviewValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
@@ -2226,13 +2290,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 <DownloadsSection />
               </div>
 
-              {onOpenBackup && (
               <Section title={t(($) => $.settings.settingsModal.backupTitle)}>
+              {onOpenBackup && (
               <Row {...rowCopy('backupRestore')}>
                 <BackupRestoreButtons onStart={onOpenBackup} backUpLabel={settingsButtons().backUp} restoreLabel={settingsButtons().restoreBackup} />
               </Row>
-              </Section>
               )}
+              <AutoBackupRows kept={autoBackupsKept} keptAtOpen={autoBackupsKeptAtOpen} onChange={setAutoBackupsKept} />
+              </Section>
 
               <Section title={t(($) => $.settings.settingsModal.savesTitle)}>
               <CheckRow

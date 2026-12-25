@@ -34,6 +34,8 @@ export interface StorySoFarInput {
   verbatimFloor: number;
   /** The turn ids milestone selection removes. */
   milestoneDrop: Set<string> | null;
+  /** The turn ids the player pinned; they leave last. */
+  pinnedIds?: ReadonlySet<string> | null;
   stripMedia: boolean;
   budget?: number;
 }
@@ -67,26 +69,33 @@ function storyText(memories: string, turns: readonly StoryTurn[]): string {
 
 /** The story so far, held under `budget` characters. The memories leave as they do in the narration's history, all
  *  newest and with no limit: the opening and the newest two go last. Then the oldest turn leaves. */
-export function storySoFar({ turns, memoryDigests, verbatimFloor, milestoneDrop, stripMedia, budget = HELP_STORY_CHAR_BUDGET }: StorySoFarInput): StorySoFar {
+export function storySoFar({ turns, memoryDigests, verbatimFloor, milestoneDrop, pinnedIds, stripMedia, budget = HELP_STORY_CHAR_BUDGET }: StorySoFarInput): StorySoFar {
   const window = windowFor(estimateTokens(budget));
   let recent: StoryTurn[];
   let memories: string[] = [];
+  let pinnedAt = new Set<number>();
   if (memoryDigests) {
     const banded = buildBandedHistory({
       turns, contextWindow: window, promptTokens: 0, maxTokens: 0, verbatimFloor, keywords: [], actionEntities: [],
-      rehydrateCap: 0, milestoneDrop, recapPrompt: '', stripMedia,
+      rehydrateCap: 0, milestoneDrop, pinnedIds, recapPrompt: '', stripMedia,
     });
     // The recap rides as the first exchange whenever it holds a memory; its text is one memory per line.
     memories = banded.recap ? banded.recap.split('\n').slice(1) : [];
+    // One id per line while no note rides in the recap.
+    if (pinnedIds && banded.bandTurnIds.length === memories.length) {
+      pinnedAt = new Set(banded.bandTurnIds.flatMap((id, i) => (pinnedIds.has(id) ? [i] : [])));
+    }
     recent = turnsOf(banded.messages.slice(banded.recap ? 2 : 0));
   } else {
     recent = turnsOf(buildVerbatimHistory(turns, window, 0, 0, [], '', stripMedia).messages);
   }
   // The builders count tokens by estimate, so the characters can still run over.
   while (storyText(memories.join('\n'), recent).length > budget && (memories.length > 0 || recent.length > 1)) {
-    const leaving = memoryKeepOrder(memories.length, 0, null).at(-1);
-    if (leaving !== undefined) memories = memories.filter((_, i) => i !== leaving);
-    else recent.shift();
+    const leaving = memoryKeepOrder(memories.length, 0, null, pinnedAt).at(-1);
+    if (leaving !== undefined) {
+      memories = memories.filter((_, i) => i !== leaving);
+      pinnedAt = new Set([...pinnedAt].filter((i) => i !== leaving).map((i) => (i > leaving ? i - 1 : i)));
+    } else recent.shift();
   }
   const memoryText = memories.join('\n');
   return { text: storyText(memoryText, recent), memories: memoryText, turns: recent };

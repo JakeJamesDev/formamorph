@@ -12,8 +12,8 @@ import { openingFold } from '@/lib/openingState';
 import { playsAs } from '@/lib/owners';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { ownerStatParts } from '@/lib/statContext';
-import { buildLens, EMPTY_LENS } from '@/lib/testBench/lens';
-import { lensStartPicks, type OpeningWorld } from '@/lib/testBench/opening';
+import { buildLens, EMPTY_LENS, lensSetup } from '@/lib/testBench/lens';
+import { type OpeningWorld } from '@/lib/testBench/opening';
 import { enabledStats } from '@/lib/traitEffects';
 import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
@@ -111,13 +111,13 @@ export function capturedInScene(turn: Turn, { hereIds }: { hereIds: string[] }, 
   return entities.filter((e) => names.includes(e.name)).map((e) => e.id);
 }
 
-/** The scene at a place with the traits and stats a new game settles; an authored scene alone holds every default trait, gated or not. */
+/** The scene at a place with the traits and stats a new game settles. */
 export function openingScene(world: AuthoredWorld, location: GameLocation, rolls: PlaceholderRolls): ChipScene {
-  const picks = lensStartPicks(world as OpeningWorld, buildLens(world as OpeningWorld, EMPTY_LENS));
+  const { picks } = lensSetup(world as OpeningWorld, buildLens(world as OpeningWorld, EMPTY_LENS));
   const ownedTraits = Object.fromEntries(Object.entries(picks.owners).map(([id, ids]) => [id, [...ids]]));
   const { state } = openingFold(world, { traits: [...picks.global], owned: ownedTraits });
   const ownedStats = Object.fromEntries((state.owners ?? []).map((o) => [o.id, enabledStats([...o.stats], o.enabled)]));
-  const base = authoredChipScene(world, { location, rolls, activeTraitIds: [...picks.global], stats: enabledStats([...state.stats], state.enabled) });
+  const base = authoredChipScene(world, { location, rolls, activeTraitIds: [...picks.global], ownedPicks: picks.owners, stats: enabledStats([...state.stats], state.enabled) });
   return { ...base, ownedTraits, ownedStats, playedStats: ownerStatParts(base.playedEntities ?? [], ownedStats) };
 }
 

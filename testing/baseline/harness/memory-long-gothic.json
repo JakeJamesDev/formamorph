@@ -1,0 +1,3526 @@
+{
+ "world": "Saint Orsolya's is a mountain monastery turned sanatorium, high above Karsten Pass, where thirty patients and a shrinking staff live under a director and the last nun. The late benefactor Lord Evander Hallow left forty-one oak chests of papers in the old scriptorium, and a locked blue room in the east wing. When the first heavy snow closes the pass, no one can come or go until the thaw.",
+ "location": "Saint Orsolya's Sanatorium",
+ "trait": "A careful archivist who notes every date and detail, sleeps lightly, and cannot bear the smell of lavender.",
+ "entities": [
+  {
+   "name": "Dr. Alaric Venn",
+   "type": "NPC",
+   "description": "Tired, careful director of the sanatorium who keeps rules he does not explain."
+  },
+  {
+   "name": "Sister Perpetua Lund",
+   "type": "NPC",
+   "description": "The last nun of Saint Orsolya's, who keeps the keys and locks every door at night."
+  },
+  {
+   "name": "Caspian Thorne",
+   "type": "NPC",
+   "description": "Stooped, half-deaf porter and groundskeeper who shouts and follows his gray dog."
+  },
+  {
+   "name": "Odile Marchetti",
+   "type": "NPC",
+   "description": "Young cook who hums old hymns as she works and feeds the whole house."
+  },
+  {
+   "name": "Philippa Gault",
+   "type": "NPC",
+   "description": "Pale patient who sleeps badly and writes letters to a brother who never answers."
+  },
+  {
+   "name": "Fenwick Crale",
+   "type": "NPC",
+   "description": "Elderly retired mapmaker and patient who draws the mountain on whatever paper he finds."
+  },
+  {
+   "name": "Leopold Rahn",
+   "type": "NPC",
+   "description": "Lord Hallow's smiling nephew and heir, who has come to see that nothing goes astray."
+  },
+  {
+   "name": "Hedwig",
+   "type": "NPC",
+   "description": "Gaunt night nurse of the infirmary who has served the house for nineteen years."
+  },
+  {
+   "name": "Elspeth",
+   "type": "NPC",
+   "description": "A quiet young woman kept in the blue room, with ink on her fingers and the late lord's chin."
+  }
+ ],
+ "opener": "I step down from the sledge at the gate of Saint Orsolya's with my satchel of catalog cards and my case of pens.",
+ "openerSummary": "You step down from the sledge at the gate of Saint Orsolya's with your satchel of catalog cards and your case of pens.",
+ "steps": [
+  {
+   "action": "I thank the sledge driver for the climb and ask how long before the road above the village closes.",
+   "summary": "The sledge reaches the gate of Saint Orsolya's at dusk, and the driver says snow will close the road within weeks."
+  },
+  {
+   "action": "I walk the long cloister slowly, counting the arches without any particular purpose.",
+   "summary": "You walk the cloister and count its arches, and the cold stone gives back the sound of your footsteps, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I climb down stiffly and look up at the long gray front of the old monastery.",
+   "summary": "You see Saint Orsolya's rise from the rock in three tiers of shuttered windows, with a single lit lamp in the bell tower."
+  },
+  {
+   "action": "I tell the driver I will write to my office once I am settled and ask his name for the message.",
+   "summary": "The sledge driver gives his name as Ferrand and promises to carry your first letter down the mountain on his last run."
+  },
+  {
+   "action": "I sit by the window of my room and watch the snow fall for a while.",
+   "summary": "You sit at your window and watch snow fall past the glass, soft and unhurried and quite without meaning while the old house settles around you."
+  },
+  {
+   "action": "I wait in the entrance hall, where a tall man in a dark coat comes toward me with his hand out.",
+   "summary": "You meet Dr. Alaric Venn, director of the sanatorium, who welcomes you politely and asks about the journey."
+  },
+  {
+   "action": "I eat my breakfast of porridge and weak tea in the refectory.",
+   "summary": "You eat porridge and drink weak tea at the long refectory table, and the spoon scrapes loudly in the quiet, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I follow the smell of baking toward a warm kitchen and knock on its half-open door.",
+   "summary": "You meet Odile Marchetti, the young cook, who sings under her breath as she works and hands you a hot roll without being asked."
+  },
+  {
+   "action": "I warm my hands at the small iron stove in the corridor.",
+   "summary": "You hold your hands to the little corridor stove until the stiffness leaves your fingers, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "A thin maid leads me upstairs to a small whitewashed room above the laundry.",
+   "summary": "You are given room seven in the east wing, above the laundry, with an iron bed, a writing table and a view of the gate."
+  },
+  {
+   "action": "I unpack my catalog cards and my case of pens onto the writing table and arrange them in rows.",
+   "summary": "You set out your catalog cards and pens on the writing table, and the warm pipes below make the room almost comfortable."
+  },
+  {
+   "action": "I take a nap in the afternoon with my coat pulled over my knees.",
+   "summary": "You doze in your chair with your coat across your knees and wake with the light already going gray, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I am handed a sprig of dried flowers by a patient across the table and lift it to my nose.",
+   "summary": "The dried flowers are lavender, and you set them aside quickly, because lavender gives you a splitting migraine within the hour."
+  },
+  {
+   "action": "I stroll to the end of the east passage and look at the bare wall.",
+   "summary": "The east passage ends in a plain wall and a cold draft, and you turn back with nothing to show while the winter light slowly changes outside."
+  },
+  {
+   "action": "I stand at the library door and listen to the quiet while the old house creaks around me.",
+   "summary": "The library is silent apart from the creak of old timber settling, and you stand listening a while, a small quiet stretch between other things."
+  },
+  {
+   "action": "I ask Sister Perpetua which of the keys opens the scriptorium and keep my voice low in the cold.",
+   "summary": "Perpetua unlocks the scriptorium for you and warns that the doors are locked behind the household at the bell."
+  },
+  {
+   "action": "I chat with the cook about the winter vegetables left in the store.",
+   "summary": "The cook says the turnips are holding and the cabbages are not, and she goes on stirring the pot, and no one thinks to mention it later."
+  },
+  {
+   "action": "I step into the scriptorium with a lamp and look at the shelves in the dark.",
+   "summary": "The scriptorium is a long cold hall of oak shelves and lecterns, lit by a rose window that is missing one of its panes."
+  },
+  {
+   "action": "I sharpen a pencil and tidy the notebooks on my table before the lamps burn down any further.",
+   "summary": "You sharpen three pencils and square the notebooks on the table, and the room feels briefly orderly, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I brush the dust from my sleeves after a long hour among the shelves.",
+   "summary": "You brush gray dust from your sleeves and cough, and the dust hangs in the lamplight for a long time while the old house settles around you."
+  },
+  {
+   "action": "I rise at dawn and join the household's cold breakfast as the wind worries the shutters.",
+   "summary": "You count the staff at breakfast and find eleven in all, from the porter to the night nurse, serving about thirty patients."
+  },
+  {
+   "action": "I ask the porter at breakfast about the late Lord Hallow, since no one has told me how he died.",
+   "summary": "Caspian shouts that Lord Hallow fell from the north stair last spring, and the whole table goes quiet for a moment."
+  },
+  {
+   "action": "I keep my questions to myself and carry my breakfast tea to the scriptorium.",
+   "summary": "You begin the day in the scriptorium with a pot of tea and a view of frost on the glass."
+  },
+  {
+   "action": "I walk down the main stair and back up again to stretch my legs.",
+   "summary": "You take the main stair down and up again, counting thirty-one steps each way, and feel the cold in your knees, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I sip a cup of hot broth in the kitchen and say little.",
+   "summary": "You sip hot broth at the kitchen table, and the warmth spreads slowly through your chest and hands, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I count the chests along the walls and write the number at the head of a fresh card.",
+   "summary": "You count forty-one oak chests of Lord Hallow's papers in the scriptorium and start a ledger for them."
+  },
+  {
+   "action": "I read three pages of a novel from the sitting room shelf and lose interest.",
+   "summary": "You read three pages of a dull novel and put it back, a little ashamed of how quickly you gave up, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I step into the corridor for air and find Fenwick Crale, an elderly patient, studying the wall.",
+   "summary": "Fenwick Crale, a retired mapmaker, is tracing the old plaster cracks with his finger and says they form a map of the pass."
+  },
+  {
+   "action": "I look out of the corridor window at the gray courtyard while the others go about their rounds.",
+   "summary": "The courtyard lies gray and empty under the falling snow, with a single crow picking at the frozen ground while the winter light slowly changes outside."
+  },
+  {
+   "action": "I take a long, slow breath of cold air at an open window.",
+   "summary": "You open a window a hand's width and breathe the cold in, and it stings your nose and clears your head, a small quiet stretch between other things."
+  },
+  {
+   "action": "I return to the refectory and sit beside Philippa Gault again trying not to draw any attention.",
+   "summary": "Philippa says she sleeps poorly and writes her letters in the small hours, and she asks if you would take one to the village post."
+  },
+  {
+   "action": "I tell her I would be glad to carry her letter when the road allows.",
+   "summary": "You promise Philippa Gault that you will post her letter in the village as soon as the pass is open again."
+  },
+  {
+   "action": "I take the sealed letter and tuck it into my coat with the chill seeping through my coat.",
+   "summary": "The letter is addressed in a shaking hand, and Philippa asks you to say nothing of it to the director."
+  },
+  {
+   "action": "I wander through the garden gate and walk a few paces on the frozen path.",
+   "summary": "The garden path crunches under your boots, and you walk a short way before the wind drives you back indoors, and no one thinks to mention it later."
+  },
+  {
+   "action": "I step toward the last door in the east wing and touch its pale blue paint.",
+   "summary": "The last door on the upper corridor is painted blue, and Perpetua says gently that the Blue Room is not opened for anyone."
+  },
+  {
+   "action": "I ask whether the Blue Room was Lord Hallow's before anyone else is awake to ask.",
+   "summary": "Perpetua says only that it was the late lord's private room, and the director holds the rule that it stays locked."
+  },
+  {
+   "action": "I wind my pocket watch and compare it with the hallway clock.",
+   "summary": "Your watch and the hallway clock differ by a minute or two, and you shrug and put it away, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I sleep badly and wake to the sound of someone walking slowly overhead.",
+   "summary": "You listen to slow footsteps cross the floor above your room twice before they stop, and you do not go to look."
+  },
+  {
+   "action": "I warm a cup of milk on the kitchen stove and drink it standing up.",
+   "summary": "You drink warm milk standing at the stove, and the cook watches you with mild amusement while the old house settles around you."
+  },
+  {
+   "action": "I sit on the stair landing and listen to the wind in the chimney.",
+   "summary": "The wind moans in the chimney, low and patient, and you sit on the landing until your feet are cold, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I ask Odile at lunch whether she has ever read any of the lord's letters.",
+   "summary": "Odile says the cook is not allowed in the scriptorium, but she admits she sings songs she learned from a letter once read aloud."
+  },
+  {
+   "action": "I stretch my back and rub my eyes after hours of squinting at faded ink.",
+   "summary": "You rub your tired eyes and stretch your back, and the room swims for a moment and settles, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I tell Odile I will look for the red recipe book among the papers.",
+   "summary": "You promise Odile you will search the library shelves for her red recipe book, and she laughs and gives you a second roll."
+  },
+  {
+   "action": "I walk the long gallery slowly and glance at the dim portraits.",
+   "summary": "You pass the row of dim portraits at a stroll and feel their painted eyes on your back, nothing more, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I carry the recipe book down to the kitchen and put it into Odile's hands.",
+   "summary": "You give Odile Marchetti the red recipe book you promised, and she presses it to her chest before she says a word."
+  },
+  {
+   "action": "I ask Odile how long the monastery has kept a cook while the old house creaks around me.",
+   "summary": "Odile says the post has always gone to the youngest woman in the village, and she was chosen for singing in church."
+  },
+  {
+   "action": "I brush snow from my boots on the mat at the kitchen door.",
+   "summary": "You stamp and brush the snow from your boots at the kitchen door, and it melts into dark patches on the stone while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask Perpetua at the bell what the household rules are for lamps.",
+   "summary": "Perpetua says all lamps must be out by ten o'clock, so the fuel will last through the long dark season."
+  },
+  {
+   "action": "I tidy my bed and fold the blanket neatly at the foot.",
+   "summary": "You make your narrow bed with careful corners and smooth the blanket, and the little task steadies you, a small quiet stretch between other things."
+  },
+  {
+   "action": "I wash my face in the basin and dry it on a rough towel.",
+   "summary": "The water in the basin is bitterly cold, and the rough towel leaves your face red and tingling, and no one thinks to mention it later."
+  },
+  {
+   "action": "I walk to the window and watch Caspian shovel a path toward the gate.",
+   "summary": "The path to the gate is cleared by noon, and the gray dog romps in the flakes behind Caspian."
+  },
+  {
+   "action": "I listen to the clatter of dishes from the kitchen as I pass by.",
+   "summary": "You pass the kitchen and hear the clatter of dishes and the cook humming a tune out of key, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I thank Crale and promise to return the magnifier when my work with the early letters is done.",
+   "summary": "You borrow Fenwick Crale's brass magnifier for the early letters, and he says it was his father's and worth more than the room."
+  },
+  {
+   "action": "I lean on a window sill and watch the clouds drift over the ridge.",
+   "summary": "You lean on the sill and watch low gray clouds drift over the ridge, thickening and thinning as they go while the old house settles around you."
+  },
+  {
+   "action": "I sit in the empty chapel for a quarter hour and think of nothing in particular.",
+   "summary": "The chapel is cold and bare, and you sit in the last pew for a quarter hour with your mind blank, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I mention the ninth ledger to Dr. Venn at supper and keep my voice low in the cold.",
+   "summary": "Dr. Venn says the late lord kept many odd notions, and he suggests you not trouble yourself over a missing book."
+  },
+  {
+   "action": "I count the panes in the long corridor window and give up near forty.",
+   "summary": "You count panes in the long window until you lose your place near forty, and you smile at yourself, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I excuse myself from supper and walk the corridor to cool my temper.",
+   "summary": "You stand in the east corridor outside the Blue Room's door and notice a thread of cold air under it."
+  },
+  {
+   "action": "I wait on a bench in the hall while the kettle takes its time.",
+   "summary": "The kettle takes its time, and you wait on the hall bench with your hands tucked under your arms, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I walk beside the cook to the pantry and carry a basket of onions.",
+   "summary": "You carry a basket of onions to the pantry for the cook, and she nods her thanks without a word while the winter light slowly changes outside."
+  },
+  {
+   "action": "I sit on my bed and write my first report to the Bishop's library.",
+   "summary": "You write that the papers are in good order and the work will take the season, and you leave out the Blue Room."
+  },
+  {
+   "action": "I rub a patch of frost from a window pane and look through the hole.",
+   "summary": "You rub a clear patch in the frost and peer through it, and see only whiteness and a few dark pines, a small quiet stretch between other things."
+  },
+  {
+   "action": "I spend the morning copying out the opening lines of every bundle for the index.",
+   "summary": "Your index grows to two hundred cards, each with a date, a name and a line of the letter's opening."
+  },
+  {
+   "action": "I tap my fingers on the table and listen to the old pipes knock.",
+   "summary": "The old pipes knock and gurgle in the wall, and you tap along with them for a minute, and no one thinks to mention it later."
+  },
+  {
+   "action": "I take my supper of bread and soup and eat it slowly.",
+   "summary": "You eat bread and thin soup slowly and finish with a sip of water, and the plain meal is oddly comforting, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask her how she knows before the lamps burn down any further.",
+   "summary": "Philippa says she has lived at the sanatorium eleven years and heard every story the old house will tell."
+  },
+  {
+   "action": "I walk back with her through the gallery and notice a great clock on the wall.",
+   "summary": "The long clock in the gallery has stopped, its hands fixed at ten past four, and Philippa says it has stood so for years."
+  },
+  {
+   "action": "I wind the clock a few turns and wait to see if it will run.",
+   "summary": "The clock ticks twice and falls silent again, and Philippa tells you not to wind it because the director dislikes the sound."
+  },
+  {
+   "action": "I spend an idle moment folding and refolding a handkerchief as the wind worries the shutters.",
+   "summary": "You fold your handkerchief in half, then in quarters, then open it, and put it away again while the old house settles around you."
+  },
+  {
+   "action": "I open my window to feel the wind and close it again quickly.",
+   "summary": "The wind comes in sharp and smelling of snow, and you shut the window with a shiver, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I turn down my lamp and listen to the wind rising while the others go about their rounds.",
+   "summary": "The wind rises over the monastery roof in long moans, and the shutters of room seven rattle until midnight."
+  },
+  {
+   "action": "I walk past the infirmary door and nod to a passing orderly.",
+   "summary": "An orderly in a gray smock nods to you in the corridor, and you each go on about your business, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I ask Dr. Venn at breakfast again about the Blue Room key, in case I may borrow it for an hour.",
+   "summary": "Dr. Venn says the key was thrown into the monastery well years ago, and he asks you not to raise the matter again."
+  },
+  {
+   "action": "I look at the sky for signs of a change in the weather.",
+   "summary": "The sky is heavy and low, and you decide that the snow is not done for the day, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I stand by the fire in the sitting room and look into the embers.",
+   "summary": "The embers glow and shift, and you watch them for a few quiet minutes, doing nothing at all while the winter light slowly changes outside."
+  },
+  {
+   "action": "I make a note of the child and ask Sister Perpetua whether she knows of any such person.",
+   "summary": "Perpetua folds her hands and says the house had many sorrows, and she will not guess at one more."
+  },
+  {
+   "action": "I sweep a little drift of snow from the step with my foot.",
+   "summary": "You scuff a small drift of snow from the step and it blows back almost at once, a small quiet stretch between other things."
+  },
+  {
+   "action": "I go down to the hall to see who has come trying not to draw any attention.",
+   "summary": "You meet Leopold Rahn, Lord Hallow's nephew and heir, who has come up on the last sledge before the pass closes."
+  },
+  {
+   "action": "I borrow a blanket from the linen cupboard and wrap my shoulders.",
+   "summary": "You wrap a borrowed gray blanket around your shoulders and walk the corridor like a monk in a cowl, and no one thinks to mention it later."
+  },
+  {
+   "action": "I sit on the edge of my bed and pull on my boots.",
+   "summary": "You pull on your boots and lace them with numb fingers, and it takes longer than it should, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I step out to the yard where Caspian is lashing a tarpaulin over a woodpile.",
+   "summary": "A shaggy gray dog named Grisel follows Caspian everywhere, and she leans against your leg as you pet her."
+  },
+  {
+   "action": "I take a slow turn about the refectory and look at the long empty tables.",
+   "summary": "The long tables stand mostly empty, scrubbed pale, and the hall holds the cold and a faint smell of soap while the old house settles around you."
+  },
+  {
+   "action": "I help him stack the last of the wood against the cloister wall.",
+   "summary": "You stack split logs with Caspian until your gloves are soaked, and he grunts something close to thanks."
+  },
+  {
+   "action": "I chew a dry biscuit while I wait for the ink to dry.",
+   "summary": "You chew a dry biscuit and watch the ink dry on a page, and neither takes any particular effort, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I rest my forehead against the cold glass of a window for a moment.",
+   "summary": "The cold glass cools your forehead, and you let your thoughts drift without catching on any of them, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I tell Dr. Venn at supper how Rahn handled the cards with the chill seeping through my coat.",
+   "summary": "Venn says the heir is anxious and will calm down once he has seen what there is, and his tone is unreadable."
+  },
+  {
+   "action": "I stand at the head of the stair and listen to the clock tick below.",
+   "summary": "The clock below ticks steady and dry, and you stand listening to it as the hour goes by, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I ask Crale what closing the pass means for the house before anyone else is awake to ask.",
+   "summary": "Crale says no one can come or go until the thaw, so the doctors, the post and the coal cart all stop."
+  },
+  {
+   "action": "I stroll along the covered walk and watch the icicles drip while the old house creaks around me.",
+   "summary": "Icicles drip slowly from the eaves along the walk, and you watch each drop gather and fall while the winter light slowly changes outside."
+  },
+  {
+   "action": "I help carry a basket of firewood to the common room and keep my voice low in the cold.",
+   "summary": "You carry firewood to the common room and stack it by the grate, and your arms ache pleasantly, a small quiet stretch between other things."
+  },
+  {
+   "action": "I borrow a reading lamp from Philippa Gault because mine gives too little light.",
+   "summary": "Philippa lends you her brass reading lamp for the scriptorium evenings and asks only that you bring it back."
+  },
+  {
+   "action": "I rub my hands together to warm them while I read a notice on the board.",
+   "summary": "The notice on the board concerns mealtimes and laundry days, and you read it twice out of boredom, and no one thinks to mention it later."
+  },
+  {
+   "action": "I ask Perpetua who the night warden was before the lamps burn down any further.",
+   "summary": "Perpetua says the post was abolished the year Lord Hallow died, and she turns the talk to supper."
+  },
+  {
+   "action": "I yawn behind my hand as the evening bell sounds somewhere below.",
+   "summary": "A bell sounds somewhere in the lower halls, and you yawn and think of your bed, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I breathe on the window and draw a small circle in the mist.",
+   "summary": "You draw a circle in the mist of your breath on the glass and watch it fade away while the old house settles around you."
+  },
+  {
+   "action": "I think about the coincidence of the dates while I eat my supper alone.",
+   "summary": "You eat alone in the corner of the refectory and watch Rahn talk quietly with Dr. Venn at the head table."
+  },
+  {
+   "action": "I make a short visit to the washroom and splash my face with cold water.",
+   "summary": "The cold water wakes you fully, and you stand a moment looking at your tired face in the speckled mirror, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I notice the next morning that the gallery clock is ticking as the wind worries the shutters.",
+   "summary": "The gallery clock now runs and shows ten past four, and no one in the house will say who wound it."
+  },
+  {
+   "action": "I carry a candle down the corridor to my room and set it on the table.",
+   "summary": "You carry a candle down the corridor, cupping the flame, and set it on the table in your room, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I take off my shoes and rub my cold feet before bed.",
+   "summary": "You rub your cold feet with both hands and slide them under the blanket with a sigh, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I follow at a distance and then lose him near the north stair.",
+   "summary": "You reach the north stair and find it empty, with a draft rising from below that smells of wet stone."
+  },
+  {
+   "action": "I look at the frost patterns on the window with idle admiration.",
+   "summary": "The frost has grown feathery ferns on the glass, and you admire them until they blur with your breath while the winter light slowly changes outside."
+  },
+  {
+   "action": "I tell Perpetua that the rail looks unsafe while the others go about their rounds.",
+   "summary": "Perpetua says the rail has been loose for as long as she can remember, and the lord knew it well."
+  },
+  {
+   "action": "I return the reading lamp to Philippa after the supper hour with my thanks.",
+   "summary": "You return Philippa Gault's brass reading lamp as promised, and she sets it on her sill and says it keeps her company."
+  },
+  {
+   "action": "I sit with a cup of tea and listen to a passing nurse hum a hymn.",
+   "summary": "A nurse hums a hymn as she passes with a tray, and you sip your tea and listen until she is gone, a small quiet stretch between other things."
+  },
+  {
+   "action": "I sit at my writing table and draft a note to Philippa on a catalog card.",
+   "summary": "You pencil a short note to Philippa with the date of the earliest bundle, so she may ask for it by name."
+  },
+  {
+   "action": "I wander the corridors to find a warmer room in which to read.",
+   "summary": "You try three rooms before finding one with a little warmth, and settle in a chair near the radiator, and no one thinks to mention it later."
+  },
+  {
+   "action": "I help carry buckets of snow to melt for the cleaning trying not to draw any attention.",
+   "summary": "You and the maid melt snow in the scullery, and the day's work is lost to soot and washing."
+  },
+  {
+   "action": "I tell Perpetua the house cannot spare so much fuel for hot water.",
+   "summary": "Perpetua agrees and announces a new rule, that all lamps must be out by nine o'clock to save oil for the long dark."
+  },
+  {
+   "action": "I fold my coat over the back of the chair and settle in.",
+   "summary": "You hang your coat over the chair and settle down, and the stiff chair creaks under you, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I thank her and promise to work in the mornings instead with the chill seeping through my coat.",
+   "summary": "You adjust your hours to begin at dawn, and Perpetua gives you a ring with one key for the scriptorium's side door."
+  },
+  {
+   "action": "I check my pen for ink and fill it from the bottle.",
+   "summary": "You fill your pen from the ink bottle, wipe the nib clean and test it on a scrap of paper while the old house settles around you."
+  },
+  {
+   "action": "I ask Odile whether she lit the stove before anyone else is awake to ask.",
+   "summary": "Odile says she carries tea to the scriptorium every morning at six and she has done so since you arrived."
+  },
+  {
+   "action": "I listen to the sound of a distant door closing and think nothing of it.",
+   "summary": "A distant door closes with a soft thud, and you think nothing of it and turn another page, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I go to the chapel at noon and push its heavy door.",
+   "summary": "The chapel is cold and bare, with an altar stripped of cloth and a faint smell of wax and old incense."
+  },
+  {
+   "action": "I walk the length of the nave and read the names on the floor slabs.",
+   "summary": "You find a slab marked Evander Hallow with dates and a line of Latin, and a fresh sprig of fir laid on it."
+  },
+  {
+   "action": "I make a pot of tea and drink the first cup standing by the window.",
+   "summary": "You pour the first cup and drink it by the window, and the second cup you leave to cool, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I sit with Fenwick Crale and ask him about the lord while the old house creaks around me.",
+   "summary": "Crale says Hallow was a patron of mapmakers and a tyrant to servants, and that he was fond of locking things away."
+  },
+  {
+   "action": "I wipe my spectacles on my scarf and put them back on.",
+   "summary": "You wipe your spectacles on your scarf, and the corridor sharpens into plain, ordinary shapes, before the next bell breaks the quiet."
+  },
+  {
+   "action": "Philippa joins us and starts talking quietly about her brother and keep my voice low in the cold.",
+   "summary": "Philippa says her brother Anselm lives in the city and has not answered a letter in two years."
+  },
+  {
+   "action": "I offer to write a line to Anselm myself when the road opens.",
+   "summary": "You tell Philippa you will add a note of your own to her letter for Anselm when the pass is open again."
+  },
+  {
+   "action": "I stand on the stair and look down at the empty hall.",
+   "summary": "The hall below is empty and swept, with a long stripe of pale light across the flagstones while the winter light slowly changes outside."
+  },
+  {
+   "action": "I take the milk and go up to the third floor to look out at the night.",
+   "summary": "From the third floor you see snow falling steadily on the courtyard, and a single light moving in the bell tower."
+  },
+  {
+   "action": "I walk slowly to the chapel and back with my hands clasped behind me.",
+   "summary": "You walk to the chapel and back with your hands clasped, and the walk takes exactly as long as it should, a small quiet stretch between other things."
+  },
+  {
+   "action": "I ask Perpetua the next morning who goes up the bell tower at night.",
+   "summary": "Perpetua says no one has the key but herself, and she looks at her ring as if it might have changed."
+  },
+  {
+   "action": "I ask whether I may see the tower by day before the lamps burn down any further.",
+   "summary": "Perpetua unlocks the tower stair at noon and leads you up by lantern, past rope and dust to the belfry."
+  },
+  {
+   "action": "I count the bells in the tower as the wind worries the shutters.",
+   "summary": "You count thirteen bells in the belfry, each with a name cut into its shoulder, and one of them is cracked."
+  },
+  {
+   "action": "I ask Perpetua what the names are while the others go about their rounds.",
+   "summary": "Perpetua reads out the names, which are saints and two former abbots, and says the cracked bell was named for a nun."
+  },
+  {
+   "action": "I read a few lines of the daily prayer pinned by the stair.",
+   "summary": "You read the pinned prayer for the day, and its plain words are oddly kind, and no one thinks to mention it later."
+  },
+  {
+   "action": "I ask Perpetua whether anyone left the house in the night trying not to draw any attention.",
+   "summary": "Perpetua says no one could have, because the gate is locked at the bell and the pass is shut."
+  },
+  {
+   "action": "I descend carefully, one hand on the rope with the chill seeping through my coat.",
+   "summary": "At the foot of the tower stair you find a pinch of fresh tobacco ash on the sill, and the house does not smoke."
+  },
+  {
+   "action": "I stamp my feet and blow on my hands in the cold passage.",
+   "summary": "You stamp your feet and blow on your hands, and the passage is as cold as ever, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I go back to the scriptorium and open the fourth chest before anyone else is awake to ask.",
+   "summary": "The fourth chest holds sealed accounts of the sanatorium's money, and the sums do not add up by a margin you note carefully."
+  },
+  {
+   "action": "I tap the barometer in the hall and note that it has not changed.",
+   "summary": "The barometer needle sits where it did yesterday, and you tap it once more as if to be sure while the old house settles around you."
+  },
+  {
+   "action": "I walk the east wing corridor at dusk to clear my head.",
+   "summary": "You stand again before the blue door and see that the dust beneath it has been disturbed by something dragged."
+  },
+  {
+   "action": "I touch the dust and feel the scrape of a fresh groove.",
+   "summary": "You judge that something small has been pulled in and out beneath the Blue Room door in the last day."
+  },
+  {
+   "action": "I rest my chin on my hand and listen to the snow tick against the glass.",
+   "summary": "The snow ticks against the glass in a steady whisper, and you listen as the afternoon fades, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I eat a silent supper and watch Rahn pour himself a second glass of wine.",
+   "summary": "Rahn raises his glass to you across the table and says the archivist keeps long hours for a man with no share."
+  },
+  {
+   "action": "I take a short walk to the woodshed and count the logs stacked there.",
+   "summary": "The woodshed holds a tidy stack of logs under a tarp, and you walk back with a cold nose, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I climb to my room by the back stair and lock my door for the first time.",
+   "summary": "You lock the door of room seven and wedge your chair under the handle, then feel foolish and sit up reading."
+  },
+  {
+   "action": "I wake in the small hours to a soft knock on the wall.",
+   "summary": "You hear three slow knocks from inside the wall, then the scrape of something being moved, then nothing at all."
+  },
+  {
+   "action": "I look for a clean cup in the kitchen and wash one myself.",
+   "summary": "You wash a cup at the kitchen basin, dry it and set it on the shelf, and the cook gives you an approving look, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I count the oak chests along the walls once more while the old house creaks around me.",
+   "summary": "You count the chests along the scriptorium walls and find forty, where you counted forty-one on your first day."
+  },
+  {
+   "action": "I ask a passing nurse what she thinks of the weather and keep my voice low in the cold.",
+   "summary": "The nurse says winter is always long up here, and she says it with a small, tired smile while the winter light slowly changes outside."
+  },
+  {
+   "action": "I follow the scrape into the corridor and down toward the cellar stair.",
+   "summary": "The scrape ends at the cellar door, which is locked, and from beneath it comes a smell of damp earth and lamp oil."
+  },
+  {
+   "action": "I ask Dr. Venn for the cellar key and explain what I found.",
+   "summary": "Venn says he moved one chest to the dry store himself for safety, and he claims he forgot to mention it."
+  },
+  {
+   "action": "I scrape a bit of wax from the table with my fingernail.",
+   "summary": "You scrape old wax from the table, a little pale curl of it, and drop it in the grate, a small quiet stretch between other things."
+  },
+  {
+   "action": "I note the loss on my card and count the remaining chests aloud so Venn can hear.",
+   "summary": "You record forty chests remaining in the scriptorium, and Venn nods as if the number is exactly what he expected."
+  },
+  {
+   "action": "I share the bench in the hall with a patient who says nothing.",
+   "summary": "A quiet patient shares the hall bench with you, and the two of you watch the clock for ten minutes, and no one thinks to mention it later."
+  },
+  {
+   "action": "I take the letters to Crale and ask if he knows the valley house.",
+   "summary": "Crale says it is the Aster house, long extinct, and he draws its crest on the back of a menu from memory."
+  },
+  {
+   "action": "I ask Crale whether he has met anyone from it before the lamps burn down any further.",
+   "summary": "Crale says the last Aster died in this very sanatorium, and he lowers his voice to say that no one speaks of it."
+  },
+  {
+   "action": "I smooth a wrinkle from my sleeve and straighten my collar as the wind worries the shutters.",
+   "summary": "You straighten your collar and sleeves in the dim mirror, and look a little more like a person, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I run my finger down the register to the year in question.",
+   "summary": "You find the Aster entry, a woman who died of a fever a month before Lord Hallow fell, and her signature on a will beside it."
+  },
+  {
+   "action": "I take the long way to the library by way of the east cloister.",
+   "summary": "You take the long way round by the east cloister, enjoying the pale light on the wet flagstones while the old house settles around you."
+  },
+  {
+   "action": "I ask whether the will survives while the others go about their rounds.",
+   "summary": "Perpetua says the papers went to the scriptorium with the rest of the lord's things, and she cannot say more."
+  },
+  {
+   "action": "I sit beside Perpetua in the cold office and ask about her ring of keys.",
+   "summary": "Perpetua names each key on the ring in turn and tells you which door it serves, and which door she dreads to open."
+  },
+  {
+   "action": "I hum a tune I half remember and lose it halfway through.",
+   "summary": "You hum half a tune and lose it, and the hall carries the broken phrase away, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I walk back to the scriptorium and open the seventh chest trying not to draw any attention.",
+   "summary": "The seventh chest holds a bundle of papers tied in black, and the top sheet is headed with a single word in capital letters."
+  },
+  {
+   "action": "I sit on the window seat and watch a fox cross the snow far below.",
+   "summary": "A thin fox trots across the snowfield far below, stopping once to sniff the air before it vanishes, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I copy out the first few lines before the bell rings for supper.",
+   "summary": "You copy a line that says the room holds the whole truth of the house and must be opened only by a trusted hand."
+  },
+  {
+   "action": "I bring the line to Perpetua at the office with the chill seeping through my coat.",
+   "summary": "Perpetua reads it twice and then lends you the key to the iron cabinet in the scriptorium, saying the rest of the memorandum lies inside."
+  },
+  {
+   "action": "I refill the stove with a few sticks of wood and close the door.",
+   "summary": "You feed the stove with a few sticks and watch the flames catch, and the room warms by degrees, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I write a card listing the cabinet's contents and note that the key is still in my keeping.",
+   "summary": "You keep Perpetua's cabinet key on a string around your neck, since she did not ask for it back."
+  },
+  {
+   "action": "I eat a pear from the bowl on the sideboard and put the core in the bin.",
+   "summary": "The pear is soft and sweet, and you eat it slowly and put the core in the bin while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask her to teach me the hymn before anyone else is awake to ask.",
+   "summary": "Odile hums the melody through twice, and she says her grandmother sang it at the village shrine."
+  },
+  {
+   "action": "I join Philippa for a walk along the cloister while the old house creaks around me.",
+   "summary": "Philippa walks slowly, leaning on your arm, and says the cold hurts her chest less when she talks."
+  },
+  {
+   "action": "I stand under the clock in the hall and watch the second hand.",
+   "summary": "You watch the second hand crawl round the face a dozen times, and the hall stays silent, a small quiet stretch between other things."
+  },
+  {
+   "action": "I tell her I will carry her letter myself when I leave.",
+   "summary": "You repeat your promise to take Philippa's letter down the mountain, and she squeezes your hand briefly."
+  },
+  {
+   "action": "I take a quick turn about the grounds in the thin afternoon light.",
+   "summary": "The afternoon light is thin and pale, and you walk the grounds quickly with your collar turned up, and no one thinks to mention it later."
+  },
+  {
+   "action": "I ask Caspian who mended the rail and keep my voice low in the cold.",
+   "summary": "Caspian shouts that he did it on Perpetua's order last week, though the stair has been unsafe for years."
+  },
+  {
+   "action": "I question Perpetua about the order before the lamps burn down any further.",
+   "summary": "Perpetua says she thought of the lord's fall and could not bear to see the rail loose, and she looks away."
+  },
+  {
+   "action": "I help a nurse fold a stack of clean sheets from the laundry.",
+   "summary": "You fold clean sheets with a nurse, corner to corner, and she tells you about her niece in the lowlands, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask myself what voice and lay the card on the table.",
+   "summary": "You decide the voice is the tapping in the plaster, and you mean to listen for it."
+  },
+  {
+   "action": "I listen to the creak of the floorboards overhead as someone paces.",
+   "summary": "Footsteps pace slowly overhead and stop, and you go on with your tea while the old house settles around you."
+  },
+  {
+   "action": "I get up and follow the sound in the dark as the wind worries the shutters.",
+   "summary": "The scratching stops outside the Blue Room, and you stand in the cold until the bell tolls a single stroke."
+  },
+  {
+   "action": "I return to bed shivering and write nothing down while the others go about their rounds.",
+   "summary": "You sleep late and wake to find a new dusting of snow on your windowsill inside the room."
+  },
+  {
+   "action": "I read the labels on the jars in the pantry for lack of anything better.",
+   "summary": "The pantry jars hold plums, pickles and honey, in the cook's careful hand, and you read each label, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I attend the Sunday service in the chapel with the household trying not to draw any attention.",
+   "summary": "Sister Perpetua reads the prayers in a thin voice, and the patients and staff answer in a ragged murmur."
+  },
+  {
+   "action": "I lean against a pillar and listen to the wind sing in the cloister.",
+   "summary": "The wind sings a low note through the cloister arches, and you stay to hear it rise and fall, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I ask Dr. Venn how many are ill with the chill seeping through my coat.",
+   "summary": "Venn says four patients and two maids, and he adds that the infirmary will manage with the nurse and himself."
+  },
+  {
+   "action": "I offer to help carry trays to the infirmary before anyone else is awake to ask.",
+   "summary": "You carry trays to the infirmary with Odile and meet the night nurse, a gaunt woman who does not look up."
+  },
+  {
+   "action": "I help the cook carry a tray of bread rolls up to the dining room.",
+   "summary": "You carry a tray of warm bread rolls upstairs, and the smell follows you along the whole passage, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I ask the maid whether the figure had a face while the old house creaks around me.",
+   "summary": "The maid says only that it carried a light and moved the way the old lord used to, and she turns to the wall."
+  },
+  {
+   "action": "I sit in the sun on the south steps for the only ten minutes it appears.",
+   "summary": "The sun appears for ten minutes, thin but real, and you sit on the south steps with your eyes shut while the winter light slowly changes outside."
+  },
+  {
+   "action": "I climb to the bell tower with Perpetua at dusk, because she says the bell must be rung.",
+   "summary": "Perpetua lends you the key to the bell tower for the night so you may ring the evening bell yourself."
+  },
+  {
+   "action": "I ring the bell thirteen times as Perpetua instructed and keep my voice low in the cold.",
+   "summary": "The bell tolls out across the dark valley and the sound comes back from the rocks changed and colder."
+  },
+  {
+   "action": "I trace the grain of the old table with a fingertip, thinking of nothing.",
+   "summary": "You trace the grain of the table with a fingertip, and the long scratches are smooth with age, a small quiet stretch between other things."
+  },
+  {
+   "action": "I leave the tower at once and run along the corridor to the east wing.",
+   "summary": "The corridor on the east wing is empty and cold, and the blue door is shut and locked."
+  },
+  {
+   "action": "I tie my scarf tighter and head for the dining room before the lamps burn down any further.",
+   "summary": "You tie your scarf against the chill and walk to the dining room, where a lamp is already lit, and no one thinks to mention it later."
+  },
+  {
+   "action": "I go back to the tower and return the bell tower key to Perpetua before the bell for supper.",
+   "summary": "You return the bell tower key to Perpetua's hand, and she says only that you have rung it well."
+  },
+  {
+   "action": "I take supper and watch Rahn eat alone near the fire as the wind worries the shutters.",
+   "summary": "Rahn glances up and says the archivist looks pale, and he offers a glass of brandy that you decline."
+  },
+  {
+   "action": "I take a nap after lunch with my feet up on a trunk.",
+   "summary": "You nap an hour with your feet on a trunk and wake with a crick in your neck, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I take the powder to my room and pour it out of the window.",
+   "summary": "You pour the powder into the snow and watch it vanish, because you will not sleep tonight."
+  },
+  {
+   "action": "I trade a few pleasantries with a patient on the south terrace.",
+   "summary": "A patient on the terrace remarks that the air is good for the lungs, and you agree politely while the old house settles around you."
+  },
+  {
+   "action": "I follow Caspian down to the chapel graveyard behind the cloister while the others go about their rounds.",
+   "summary": "You find Caspian kneeling at a fresh mound of snow-covered earth and brushing the frost from a wooden marker."
+  },
+  {
+   "action": "I ask him whose grave it is trying not to draw any attention.",
+   "summary": "Caspian shouts that it is the dog's grave, though Grisel trots at his side, and then he sobs once and goes silent."
+  },
+  {
+   "action": "I study the pattern of the carpet in the hall as I wait.",
+   "summary": "The carpet pattern is a faded border of vines, and you follow it to the corner and back, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I ask him how the brother died with the chill seeping through my coat.",
+   "summary": "Caspian says the brother's heart gave out on the north stair, and then he refuses to say anything more."
+  },
+  {
+   "action": "I watch the nurse trim the lamp and set it glowing again.",
+   "summary": "The nurse trims the lamp and it settles into a steady glow, and the hall looks kinder, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I walk back with him and promise to keep his confidence before anyone else is awake to ask.",
+   "summary": "You promise Caspian Thorne not to speak of the brother's grave to the director, and you share a cold cup of tea in the gatehouse."
+  },
+  {
+   "action": "I tell Perpetua that I must see the Blue Room while the old house creaks around me.",
+   "summary": "Perpetua says she will think on it, and she moves you to a drier room, number twelve, in the north cloister."
+  },
+  {
+   "action": "I watch the steam from my tea rise and curl in the cold air.",
+   "summary": "Steam curls up from your cup and vanishes, and you hold the warm cup against your chest, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I look out of my new window and see the snow-covered garth.",
+   "summary": "The garth lies under white drifts, and a path has been trodden across it from the chapel to the bell tower."
+  },
+  {
+   "action": "I follow a long crack in the plaster with my eyes until it ends.",
+   "summary": "The crack in the plaster wanders across the ceiling and ends over a lamp, and you look elsewhere while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask how many steps and keep my voice low in the cold.",
+   "summary": "Crale says one hundred and four, from the chapel door to the tower door, and the same each night."
+  },
+  {
+   "action": "I decide to walk the path myself the next evening before the lamps burn down any further.",
+   "summary": "You walk the path at dusk and count one hundred and four steps, as Crale said, and nothing unusual happens."
+  },
+  {
+   "action": "I stretch out on my bed and watch the shadows move on the ceiling.",
+   "summary": "Shadows from the lamp slide slowly across the ceiling, and you watch them until your eyelids droop, a small quiet stretch between other things."
+  },
+  {
+   "action": "I tell Perpetua what I heard as the wind worries the shutters.",
+   "summary": "Perpetua says the tower roof leaks, and she is silent when you point out that the roof is sound."
+  },
+  {
+   "action": "I stir the fire in the common room and add a small log.",
+   "summary": "You stir the fire with the poker and add a small log, and a shower of sparks climbs the chimney, and no one thinks to mention it later."
+  },
+  {
+   "action": "I carry the dishes to the refectory and sit among the patients.",
+   "summary": "The refectory is warm with candles and the whole household of the sanatorium sits down to goose and wine."
+  },
+  {
+   "action": "I raise my glass when Venn proposes the late lord's memory while the others go about their rounds.",
+   "summary": "Dr. Venn toasts Lord Hallow in a level voice, and Rahn stands and asks for the will to be read."
+  },
+  {
+   "action": "I watch Venn take a folded paper from his pocket trying not to draw any attention.",
+   "summary": "Venn reads out the will, which leaves all of Lord Hallow's papers and property to his nephew Leopold Rahn."
+  },
+  {
+   "action": "I look at Rahn, who is smiling into his wine with the chill seeping through my coat.",
+   "summary": "Rahn thanks the director and says the archivist's work must now be reported to him alone."
+  },
+  {
+   "action": "I walk the long way around the courtyard to avoid the wind.",
+   "summary": "You circle the courtyard under the arcade out of the wind, and it takes twice as long and feels warmer, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I leave the feast early and go to my room before anyone else is awake to ask.",
+   "summary": "You put out your lamp at the bell for nine, and you lie awake thinking that the will was read from a paper in the director's own pocket."
+  },
+  {
+   "action": "I rise the next morning and ask Crale to look at the will with me.",
+   "summary": "Crale says no will is valid unless sealed, and the paper in Venn's pocket bore no seal when he held it up."
+  },
+  {
+   "action": "I try the door of an empty ward and find the room cold and bare.",
+   "summary": "The ward is cold and bare, with stripped beds and a smell of old lime, and you close the door gently while the old house settles around you."
+  },
+  {
+   "action": "I return to the scriptorium and begin the eighth chest while the old house creaks around me.",
+   "summary": "The eighth chest holds ledgers of coal and candle purchases going back thirty years, and you scan them for odd entries."
+  },
+  {
+   "action": "I notice a spider in the corner and leave it in peace.",
+   "summary": "A small spider hangs in its web in the corner, and you leave it undisturbed, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I carry the card to Caspian and ask what he knows about the oil.",
+   "summary": "Caspian says the old lord burned lamps in the east wing all night for years, and nobody was permitted to ask why."
+  },
+  {
+   "action": "I ask whether the lamps still burn and keep my voice low in the cold.",
+   "summary": "Caspian shrugs and says he carries oil up the east stair once a week, though no one asks him to."
+  },
+  {
+   "action": "I fold the newspaper from last week and use it to light the stove.",
+   "summary": "You fold last week's paper into spills and light the stove with them, and the fire takes at once, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I ask Perpetua about the oil before the lamps burn down any further.",
+   "summary": "Perpetua says she refills a lamp for a patient too ill to stay in the dark, and she changes the subject at once."
+  },
+  {
+   "action": "I sit with my coat buttoned in the cold reading room and rub my eyes.",
+   "summary": "The reading room is cold, so you sit with your coat buttoned and rub your tired eyes, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I wake in room twelve to a gray storm lashing the cloister garth.",
+   "summary": "The storm drives snow sideways across the garth, and the whole house is in the grip of a three-day blizzard."
+  },
+  {
+   "action": "I help Caspian dig out the kitchen door as the wind worries the shutters.",
+   "summary": "You and Caspian clear the kitchen door twice in a day, and Odile brings hot soup out to the step."
+  },
+  {
+   "action": "I take a couple of minutes to rest on the stair and catch my breath.",
+   "summary": "You rest on the stair for a couple of minutes, breathing slowly, and the world steadies while the winter light slowly changes outside."
+  },
+  {
+   "action": "I walk the corridors to check the lamps while the others go about their rounds.",
+   "summary": "You find Perpetua trimming wicks in the dark gallery and counting each flame aloud like a rosary."
+  },
+  {
+   "action": "I wait by the door while the kettle comes to a boil.",
+   "summary": "The kettle comes to a boil with a thin whistle, and you pour the tea and carry it away, a small quiet stretch between other things."
+  },
+  {
+   "action": "I rest my head in the cold refectory after a long day.",
+   "summary": "You sleep at the table until Odile wakes you with a blanket and the news that Fenwick Crale has taken a chill."
+  },
+  {
+   "action": "I climb the stairs to Crale's room at once trying not to draw any attention.",
+   "summary": "Crale lies pale among his maps, and he says he is only tired, though his hands tremble on the sheet."
+  },
+  {
+   "action": "I look over the day's menu pinned in the kitchen with the chill seeping through my coat.",
+   "summary": "The menu pinned in the kitchen is a plain list of soup, bread and boiled potatoes, in a neat hand, and no one thinks to mention it later."
+  },
+  {
+   "action": "I walk to the kitchen to tell Odile the good news before anyone else is awake to ask.",
+   "summary": "Odile claps her hands once and says the old man is tougher than the walls, and she sends up a bowl of broth."
+  },
+  {
+   "action": "I take a long, slow walk to the bell tower and look up at the rope.",
+   "summary": "The bell rope hangs still and frayed in the tower base, and you look up and walk back down, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask the nurse whether she sleeps at all while the old house creaks around me.",
+   "summary": "The night nurse says she sleeps by day and prefers the dark wards, and she looks past you at the door."
+  },
+  {
+   "action": "I offer to sit watch for an hour so she can rest.",
+   "summary": "You sit watch in the infirmary for an hour while the patients murmur, and the nurse sleeps in a chair with her hat on."
+  },
+  {
+   "action": "I stand a while by the high window and let the daylight warm my face.",
+   "summary": "The daylight through the high window is pale, but warm enough on your face for a moment while the old house settles around you."
+  },
+  {
+   "action": "I take bread and cheese to the scriptorium for my breakfast and keep my voice low in the cold.",
+   "summary": "You eat bread and cheese among the chests while the stove ticks and the snow slides from the roof."
+  },
+  {
+   "action": "I pass the time by counting the books on a single shelf.",
+   "summary": "You count forty-odd books on one shelf and lose count when a draft stirs the dust, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I copy the bishop's last letter into my index before the lamps burn down any further.",
+   "summary": "You index the bishop's last letter, which says the lord promised half his papers to the fund in his own hand."
+  },
+  {
+   "action": "I ask Crale whether a promise in a letter can bind an heir.",
+   "summary": "Crale says a promise is only a promise unless a witness signed it, and he asks who witnessed the bishop's letter."
+  },
+  {
+   "action": "I take my medicine, a spoon of tonic the nurse insists upon.",
+   "summary": "You take a spoon of bitter tonic from the nurse and make a face, and she laughs at you gently, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I carry the letter to Perpetua and place it before her as the wind worries the shutters.",
+   "summary": "Perpetua reads her own girlish signature without a flicker, and then asks you to put the letter back where you found it."
+  },
+  {
+   "action": "I look at the plain gray sky and listen to the old building creak.",
+   "summary": "The building creaks and ticks around you as it cools, and you listen with idle comfort, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I help Caspian bring wood in from the stack before the next squall.",
+   "summary": "You carry wood with Caspian until the stack is half gone, and he admits the house burns more than the forest can give."
+  },
+  {
+   "action": "I sit with Odile while she counts the winter stores while the others go about their rounds.",
+   "summary": "Odile counts barrels of flour, sacks of beans and a single wheel of cheese, and she says the pantry will last to Easter if nobody is greedy."
+  },
+  {
+   "action": "I wash a plate in the kitchen basin and set it on the rack.",
+   "summary": "You wash a plate and set it on the rack, and the cook gives a satisfied nod while the winter light slowly changes outside."
+  },
+  {
+   "action": "I walk the dim gallery and look at the portrait of Lord Hallow.",
+   "summary": "The portrait shows a narrow man with a tight mouth, and the painter has left one eye faintly unfinished."
+  },
+  {
+   "action": "I wander the upper landing and look at the plain whitewashed walls.",
+   "summary": "The upper landing is whitewashed and bare, with a single window, and you linger there for a quiet minute, a small quiet stretch between other things."
+  },
+  {
+   "action": "I accept a small cloth sachet from Philippa's dresser and raise it toward my face.",
+   "summary": "You catch the faint sweet smell of lavender and hold the sachet away as the old ache starts behind your eyes."
+  },
+  {
+   "action": "I stay with Philippa and ask whether she can spare an hour to talk.",
+   "summary": "Philippa tells you of her girlhood in a city house with a garden, and her voice grows steadier as she speaks."
+  },
+  {
+   "action": "I stand at the gate and think of the man who drove me up the mountain in autumn.",
+   "summary": "You lean on the iron gate and look down the sealed road, and you wonder if your letters ever reached the valley."
+  },
+  {
+   "action": "I look across the courtyard at the shuttered gatehouse and listen trying not to draw any attention.",
+   "summary": "The gatehouse chimney smokes thinly, and Grisel's bark carries across the snow like a small warning bell."
+  },
+  {
+   "action": "I knock at the study door at the end of the east corridor to ask about the coal.",
+   "summary": "Dr. Venn's study smells of tobacco and wax, and he says the coal will last the winter if no one wastes it."
+  },
+  {
+   "action": "I ask Venn what he intends to do about the fever with the chill seeping through my coat.",
+   "summary": "Venn says he has sent a request for help by the last post, and he does not mention that no post has gone out in weeks."
+  },
+  {
+   "action": "I linger in the scriptorium late and wait for the bell that puts out the lamps.",
+   "summary": "You sit with your cards until the bell for the household's lamps tolls, and the whole house drops into the dark at once."
+  },
+  {
+   "action": "I eat a slice of plain bread with butter and think about nothing.",
+   "summary": "You eat plain bread and butter at the end of the table, and the butter is a little hard from the cold, and no one thinks to mention it later."
+  },
+  {
+   "action": "I notice Philippa working by candlelight and offer to fetch her reading lamp for her.",
+   "summary": "Philippa thanks you and waves the offer away, saying she is used to the candle, though her eyes are red."
+  },
+  {
+   "action": "I listen to the rhythm of the rain-like sleet on the roof tiles.",
+   "summary": "Sleet rattles on the roof tiles in an even rhythm, and you listen as you would to a lullaby, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I tidy the table and look through the satchel for the memorandum.",
+   "summary": "You find the memorandum copy missing from the satchel, and you search the room twice without finding it."
+  },
+  {
+   "action": "I look through my room again for the missing memorandum copy and then through the scriptorium.",
+   "summary": "You turn up no trace of the copy, and you resolve to keep every future note in the satchel against your chest."
+  },
+  {
+   "action": "I check the lamp in my room and top it up with a little oil.",
+   "summary": "You top up the lamp with a little oil, wipe the glass and set it back, and the flame burns clean while the old house settles around you."
+  },
+  {
+   "action": "I tell Crale about the copy over the broth at his bedside.",
+   "summary": "Crale says whoever took it wanted the line about the ninth ledger, and he advises you to hide the original in the chests."
+  },
+  {
+   "action": "I take a short walk around the kitchen garden, now all stubble and frost.",
+   "summary": "The kitchen garden is stubble and frost, with a bent scarecrow in the middle, and you walk once around it, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I take a walk in the cloister to think and find Rahn waiting beside the well.",
+   "summary": "Rahn asks what you have found in the old lord's papers that is worth guarding so closely."
+  },
+  {
+   "action": "I answer that the work is dull and the cataloguing slow before anyone else is awake to ask.",
+   "summary": "Rahn says he will believe you when you let him read the index, and he asks for it by the end of the week."
+  },
+  {
+   "action": "I stop by the pantry and sniff the apples stored in straw.",
+   "summary": "The apples in their straw smell sweet and faintly of cellar, and you take one and walk on, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I go straight to Perpetua's office and tell her what Rahn said.",
+   "summary": "Perpetua says she has dealt with heirs before, and she tells you to hide nothing but to show nothing either."
+  },
+  {
+   "action": "I gaze at the mountains through the haze and try to guess their names.",
+   "summary": "The mountains are gray shapes in the haze, and you invent names for them as you stand, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I follow her to the scriptorium and she presses a boss in the carved lectern.",
+   "summary": "The lectern's side opens on a shallow false drawer, and in it lies an old iron key tied with blue thread."
+  },
+  {
+   "action": "I lift the key and see that it is stamped with a blue enamel crown.",
+   "summary": "You find the Blue Room's key in the lectern's false drawer, so the director's tale of the well was a lie."
+  },
+  {
+   "action": "I read the spines of the hymnals in the chapel rack while the old house creaks around me.",
+   "summary": "The hymnals are worn and uniform, with cracked spines, and you read their titles without opening one while the winter light slowly changes outside."
+  },
+  {
+   "action": "I promise to keep it safe and hang it on the string beside the cabinet key.",
+   "summary": "You wear the Blue Room key and the cabinet key on one string, and the iron weighs cold against your skin."
+  },
+  {
+   "action": "I pour hot water into a basin and wash my hands slowly.",
+   "summary": "The hot water steams in the basin, and you wash your hands slowly, enjoying the warmth, a small quiet stretch between other things."
+  },
+  {
+   "action": "I return to the scriptorium and sit by the lectern for a long while.",
+   "summary": "The lectern is warm under your hand, and the speaking tube carries a faint sound of someone breathing far away."
+  },
+  {
+   "action": "I speak softly into the tube and wait and keep my voice low in the cold.",
+   "summary": "You hear a quick intake of breath and the creak of a floorboard, and then the tube goes silent."
+  },
+  {
+   "action": "I sit with a patient by the stove and talk of the cold.",
+   "summary": "A patient and you agree that the cold is worse this year than last, and say no more about it, and no one thinks to mention it later."
+  },
+  {
+   "action": "I notice that the footman and two maids are absent at supper.",
+   "summary": "Caspian shouts that the footman and two maids set out over the pass on skis at dawn, and the whole room goes quiet."
+  },
+  {
+   "action": "I fold my spare shirt and place it in the drawer before the lamps burn down any further.",
+   "summary": "You fold your spare shirt into the drawer, and the whole room smells faintly of lavender soap, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask Odile what she thinks of the skiers as the wind worries the shutters.",
+   "summary": "Odile says no one crosses Karsten Pass on skis in January, and she crosses herself as she clears the plates."
+  },
+  {
+   "action": "I count the staff that remain and write the figure on my cuff.",
+   "summary": "You count seven staff in the house now, from the porter to the night nurse, and the kitchen feels too large."
+  },
+  {
+   "action": "I take a few steps down the cellar stair and then think better of it.",
+   "summary": "The cellar stair is dark and damp, and you decide it can wait and turn back up while the old house settles around you."
+  },
+  {
+   "action": "I ask whether he needs the nurse while the others go about their rounds.",
+   "summary": "Caspian says he needs only a day in the gatehouse by the stove, and Grisel lies across his feet."
+  },
+  {
+   "action": "I rub the frost from the keyhole of the garden door with my glove.",
+   "summary": "You rub the frost from the keyhole with your glove, and a glittering rime falls onto your boots, an idle moment in a house of long hours."
+  },
+  {
+   "action": "Caspian asks me a favor as I rise to go trying not to draw any attention.",
+   "summary": "Caspian asks you to bring a barrel of lamp oil up from the cold cellar tomorrow, since his knee will not manage the stair."
+  },
+  {
+   "action": "I tell him I will do it in the morning with the chill seeping through my coat.",
+   "summary": "You promise Caspian Thorne to fetch the barrel of lamp oil from the cold cellar, and he grunts his thanks."
+  },
+  {
+   "action": "I nod to the porter at the front door as I pass through the hall.",
+   "summary": "The porter nods back from his stool by the door and goes back to his newspaper, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I search the vault for the oil barrel and find a locked door at its far end.",
+   "summary": "The far wall of the cellar holds a low iron door with a new padlock, and the frost around it has been scraped clear."
+  },
+  {
+   "action": "I watch the wind lift a loose shutter and let it drop again.",
+   "summary": "A loose shutter lifts and drops in the wind with a flat clack, and you decide to ignore it, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I leave the oil barrel where it stands and hurry up the stair.",
+   "summary": "You decide the oil can wait, because whoever stands beyond the iron door has heard your lantern."
+  },
+  {
+   "action": "I go to the long gallery and walk along its paneled wall to think.",
+   "summary": "You run your hand along the gallery's panels and find the third panel from the stopped clock rings hollow."
+  },
+  {
+   "action": "I press the panel's carved rose and feel it give a finger's width.",
+   "summary": "The third panel from the stopped clock swings inward on a hidden hinge and shows a narrow stair rising in the dark."
+  },
+  {
+   "action": "I close the panel without climbing and mark its place with a pinch of chalk.",
+   "summary": "You mark the secret stair behind the third panel with chalk and step away before the gallery clock chimes."
+  },
+  {
+   "action": "I make myself a cup of cocoa in the kitchen when no one is looking.",
+   "summary": "You stir cocoa in a small pan, and drink it hot, guiltily, at the kitchen table while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask him whether he will come with me to look before anyone else is awake to ask.",
+   "summary": "Crale says he is too old for stairs, but he gives you a sketch of the walls with a red cross where the stair should rise."
+  },
+  {
+   "action": "I return the next morning with a lamp and climb the secret stair carefully.",
+   "summary": "The secret stair ends at a low door that opens on the attic above the east wing, a long dusty loft under the roof beams."
+  },
+  {
+   "action": "I count my steps to the end of the main corridor and back.",
+   "summary": "You count two hundred and forty steps to the end of the corridor and back, give or take a few, a small quiet stretch between other things."
+  },
+  {
+   "action": "I follow the path and find a small barred window at the gable.",
+   "summary": "You look through the barred window and see the Blue Room's own window below, glowing faintly with a single lamp."
+  },
+  {
+   "action": "I look at a framed map on the wall and trace the lines of the valley.",
+   "summary": "The framed map of the valley is yellowed and speckled, and you trace the road down to the lowland towns, and no one thinks to mention it later."
+  },
+  {
+   "action": "I raise my hand in greeting and wait while the old house creaks around me.",
+   "summary": "The young woman lifts her own hand slowly to the glass, and then the lamp goes out and the room is dark."
+  },
+  {
+   "action": "I climb down the secret stair and shut the panel behind me.",
+   "summary": "You come out into the gallery shaking, and you sit on the bench under the portrait for a long minute."
+  },
+  {
+   "action": "I yawn through a long afternoon and rest my head on my fist.",
+   "summary": "The afternoon is long and gray, and you yawn and rest your head on your fist for a time, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask Perpetua why she is hidden and keep my voice low in the cold.",
+   "summary": "Perpetua says the girl was shut away for her own protection and the director has known it since the lord's fall."
+  },
+  {
+   "action": "I run a finger along the cold radiator and warm my hand.",
+   "summary": "The radiator ticks and gives a little warmth, and you hold your palm against it while the old house settles around you."
+  },
+  {
+   "action": "I tell Perpetua I will wait but cannot promise for long before the lamps burn down any further.",
+   "summary": "Perpetua kisses your hand and says one more month will do, and she hurries away along the corridor."
+  },
+  {
+   "action": "I walk the garth after dinner with Philippa as the wind worries the shutters.",
+   "summary": "Philippa asks what troubles you, and you tell her only that you have learned something that weighs on you."
+  },
+  {
+   "action": "I notice my reflection in a dark window and straighten my tie.",
+   "summary": "Your reflection in the dark window looks pale and tired, and you straighten your tie, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I tell her the hymn belongs to Elspeth while the others go about their rounds.",
+   "summary": "Philippa says nothing, but she takes your arm and lets you lead her back toward the warm refectory."
+  },
+  {
+   "action": "I wait in the corridor for a patient with a cart to pass.",
+   "summary": "A slow patient pushes a cart past you in the corridor, and you flatten yourself against the wall, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I ask Odile for apples from the cellar while I am down.",
+   "summary": "Odile asks you to bring up a basket of winter apples from the cellar, since the cook may not leave the kitchen alone."
+  },
+  {
+   "action": "I fill a basket with the last firm apples in the cellar.",
+   "summary": "You carry a basket of winter apples up from the cellar to Odile, who bakes them in honey that evening."
+  },
+  {
+   "action": "I peel an orange slowly and eat it a segment at a time.",
+   "summary": "The orange is sharp and sweet, and you eat it a segment at a time with sticky fingers, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I ask the nurse her name trying not to draw any attention.",
+   "summary": "The night nurse says she is called Hedwig and has served the house for nineteen years, never once seeing the blue door open."
+  },
+  {
+   "action": "I help the porter shake out the doormat in the snow with the chill seeping through my coat.",
+   "summary": "You shake out the doormat in the snow with the porter, and he talks a little about his knees while the winter light slowly changes outside."
+  },
+  {
+   "action": "I climb to room twelve and place the keys under my pillow.",
+   "summary": "You sleep with the Blue Room key and the cabinet key beneath your pillow, and dream of a girl at a window."
+  },
+  {
+   "action": "I wake to a pounding on my door and find Perpetua white as snow.",
+   "summary": "Perpetua says Rahn has broken into the scriptorium and is pulling out the chests one by one, and she begs you to come."
+  },
+  {
+   "action": "I blow on my fingers and rub them before turning the page.",
+   "summary": "You blow on your fingers and rub them before turning the page, and the paper rustles dry, a small quiet stretch between other things."
+  },
+  {
+   "action": "I demand that he stop and order him to leave the room.",
+   "summary": "Rahn says the archivist does not command the heir, and he sets his boot on a bundle of letters."
+  },
+  {
+   "action": "I glance at the cat curled on the kitchen chair and leave it alone.",
+   "summary": "A gray cat sleeps on the kitchen chair, and you leave it undisturbed and take another seat, and no one thinks to mention it later."
+  },
+  {
+   "action": "I tell Venn to remove Rahn from the scriptorium before anyone else is awake to ask.",
+   "summary": "Venn says the heir has a right to his own papers, and he asks you to leave the room until the quarrel is settled."
+  },
+  {
+   "action": "I refuse and stand beside the seventh chest with my arms folded.",
+   "summary": "You stand firm against the seventh chest, which hides the black bundle, and Rahn's eyes slide toward it and away."
+  },
+  {
+   "action": "I stand at the window of the corridor and watch the gray light fade.",
+   "summary": "The light fades slowly from the corridor window, and the whole passage goes the color of slate, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I watch Rahn weigh the old nun and then lower his boot.",
+   "summary": "Rahn bows with exaggerated courtesy and leaves, saying he will return when the old woman has gone to her rest."
+  },
+  {
+   "action": "I take a short stroll through the sitting room and glance at the chessboard.",
+   "summary": "The chessboard stands set up in the corner with a game half played, and you move on while the old house settles around you."
+  },
+  {
+   "action": "I ask what the ledger holds while the old house creaks around me.",
+   "summary": "Perpetua says it holds the proof that the true will was never read, and the girl in the Blue Room is the lord's rightful heir."
+  },
+  {
+   "action": "I ask Perpetua where the ninth ledger could be hidden if the heir has searched every chest.",
+   "summary": "Perpetua says the lord kept his dearest things where no one would look for them, and she suggests you look at the attic again."
+  },
+  {
+   "action": "I settle into the armchair and warm my feet at the fender.",
+   "summary": "You warm your feet at the fender, and the armchair swallows you in its faded cushions, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I lift a pile of linen and find a green hatbox tied with cord.",
+   "summary": "You find the ninth ledger inside a green hatbox beneath the linen in the attic, wrapped in oilcloth and dry as bone."
+  },
+  {
+   "action": "I scratch my head and stare at the ceiling for a moment.",
+   "summary": "You stare at the ceiling beams and find in them nothing but grain and old smoke stains, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I read the first pages of the ledger with the magnifier and keep my voice low in the cold.",
+   "summary": "The ledger is a private account of the house's secret payments, and its first page names Elspeth as the lord's ward."
+  },
+  {
+   "action": "I turn to the last pages and find a loose folded sheet.",
+   "summary": "The loose sheet is a codicil to the lord's will, signed and sealed, and dated the very day before his fall."
+  },
+  {
+   "action": "I read the codicil twice to be sure of its meaning before the lamps burn down any further.",
+   "summary": "The codicil gives the papers and the house to Saint Orsolya's fund for the poor, with Elspeth as its trustee for life."
+  },
+  {
+   "action": "I fold the codicil carefully back into the ledger and tie the cord.",
+   "summary": "You wrap the ninth ledger in oilcloth again and decide to tell no one until you know whom to trust."
+  },
+  {
+   "action": "I sit with the nurse as she sorts a basket of mending.",
+   "summary": "The nurse sorts a basket of socks and mending, and you hold the wool for her without being asked, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I ask Crale where to hide it as the wind worries the shutters.",
+   "summary": "Crale suggests the false bottom of his map case, and you slip the ledger inside among the rolled charts."
+  },
+  {
+   "action": "I thank him and carry the map case to my room under my arm.",
+   "summary": "You prop the map case against the stove in room twelve and tell no one what it holds."
+  },
+  {
+   "action": "I drink a glass of water slowly and set it down on the sill.",
+   "summary": "You drink a glass of water slowly, and set the empty glass on the sill where it clinks while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask Venn what happens if I miss the deadline while the others go about their rounds.",
+   "summary": "Venn says the Bishop's library will be told that the work was abandoned, and the papers will be handed over to the heir."
+  },
+  {
+   "action": "I agree to the deadline with a stiff bow trying not to draw any attention.",
+   "summary": "You promise Dr. Venn the full index of the correspondence by Candlemas, and he leaves with an expression of thin satisfaction."
+  },
+  {
+   "action": "I set myself a schedule and start with the oldest letters with the chill seeping through my coat.",
+   "summary": "You work through the early bundles at the scriptorium table, and your cards pile up faster than you expected."
+  },
+  {
+   "action": "I tell Perpetua what Venn demanded before anyone else is awake to ask.",
+   "summary": "Perpetua says Candlemas is three weeks off and that you will not finish by then, and she asks you to try anyway."
+  },
+  {
+   "action": "I admire the carved ends of the pews in the empty chapel.",
+   "summary": "The pew ends carry worn carvings of leaves and small beasts, and you run your hand over one, a small quiet stretch between other things."
+  },
+  {
+   "action": "I tell her I will gladly index the registers while the old house creaks around me.",
+   "summary": "You agree with Perpetua that you will index the old parish registers for her, in secret, between the letters."
+  },
+  {
+   "action": "I put on dry socks and set the wet ones by the stove.",
+   "summary": "You set your damp socks by the stove, where they steam gently and fill the room with a woolly smell, and no one thinks to mention it later."
+  },
+  {
+   "action": "I go to bed early and dream of the girl in the window.",
+   "summary": "You wake before dawn with a sense that someone has stood at your door, and you find a pressed fir sprig on the sill."
+  },
+  {
+   "action": "I ask Caspian whether he left the sprig and keep my voice low in the cold.",
+   "summary": "Caspian shouts that he lays fir only on the lord's grave, and he looks at you for a long moment."
+  },
+  {
+   "action": "I stand and listen to the quiet breathing of the old building.",
+   "summary": "The building ticks and sighs in the cold, and you stand for a minute listening to it settle, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask whether Elspeth might be let out before the lamps burn down any further.",
+   "summary": "Perpetua says the girl is weak after years of confinement, and the director's rule is the only lock she cannot pick."
+  },
+  {
+   "action": "I lean back and look up at the beams of the dining room.",
+   "summary": "The dining room beams are black with age, and you lean back and admire their size while the old house settles around you."
+  },
+  {
+   "action": "I wait for his answer, watching his hands as the wind worries the shutters.",
+   "summary": "Venn lays down his pen very carefully and says only that the archivist has a gift for finding things."
+  },
+  {
+   "action": "I tell Venn that the ninth ledger is safe and the codicil with it.",
+   "summary": "Venn goes white and then red, and he says he never meant harm to the girl, only to keep her from the heir."
+  },
+  {
+   "action": "I walk to the notice board and read the laundry rota twice.",
+   "summary": "The laundry rota is a neat grid of days and initials, and you read it twice for lack of anything better, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I ask whether Rahn knows she lives while the others go about their rounds.",
+   "summary": "Venn says Rahn suspects it and has come to the house to be sure, and the pass closed before he could act."
+  },
+  {
+   "action": "I take a cup of tea to the window and stand there a while.",
+   "summary": "You stand with your tea at the window while the light goes down, and the cup warms your hands, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I say I do not trust him and ask for the truth about the missing money.",
+   "summary": "Venn admits he took six hundred crowns a year to feed the house, and swears every coin went to the patients."
+  },
+  {
+   "action": "I ask him to show me the account books trying not to draw any attention.",
+   "summary": "Venn opens a locked drawer and hands you a ledger of honest figures, and you find the sums balance to the penny."
+  },
+  {
+   "action": "I tuck a loose page back into my notebook and close it.",
+   "summary": "You tuck a loose page into your notebook and close it with a rubber band, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I tell Perpetua what Venn confessed with the chill seeping through my coat.",
+   "summary": "Perpetua says she has always known he was frightened rather than wicked, and she cries quietly into her sleeve."
+  },
+  {
+   "action": "I walk a slow lap of the sitting room and straighten a cushion.",
+   "summary": "You straighten a cushion on a sofa and take a slow lap of the room, and nothing else needs doing while the winter light slowly changes outside."
+  },
+  {
+   "action": "I spend the next days indexing parish registers in the scriptorium before anyone else is awake to ask.",
+   "summary": "The parish registers fill three more hours each night, and you pile cards in the dark corner of the room."
+  },
+  {
+   "action": "I find the entry for a girl named Elspeth baptized in the chapel.",
+   "summary": "The register records Elspeth's baptism with Lord Hallow named as godfather, and the mother's name is torn away."
+  },
+  {
+   "action": "I wait while the cook finishes the last of the washing up.",
+   "summary": "The cook finishes the washing up in a clatter of plates, and you hold the door as she goes, a small quiet stretch between other things."
+  },
+  {
+   "action": "I eat supper with Crale and Philippa in the refectory while the old house creaks around me.",
+   "summary": "Crale and Philippa ask what has changed, and you can only say that the house is gentler than you thought."
+  },
+  {
+   "action": "I watch the porter sweep the front step clear of snow and keep my voice low in the cold.",
+   "summary": "The porter sweeps the step clear in long strokes, and fresh snow starts to cover it again, and no one thinks to mention it later."
+  },
+  {
+   "action": "I rise and cross to Venn's room to check on him before the lamps burn down any further.",
+   "summary": "You find Venn pale in bed with Hedwig at his side, and she says the fever has taken him this night."
+  },
+  {
+   "action": "I ask Hedwig whether the director is in danger as the wind worries the shutters.",
+   "summary": "Hedwig says a week of rest will restore him, but the infirmary has no more fever draught."
+  },
+  {
+   "action": "I look through the glass doors at the white terrace while the others go about their rounds.",
+   "summary": "The terrace lies white and smooth beyond the glass doors, with no footprints on it, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask what he is doing in the wall trying not to draw any attention.",
+   "summary": "Rahn says the house belongs to him and he will walk where he likes, and he pushes past you toward the east wing."
+  },
+  {
+   "action": "I spend a few quiet minutes sharpening my penknife on a stone.",
+   "summary": "You sharpen your penknife on a small stone and test the edge on a scrap of paper while the old house settles around you."
+  },
+  {
+   "action": "I tell him I do not have it with the chill seeping through my coat.",
+   "summary": "Rahn says the director's maid saw you wearing a string of keys, and he moves toward you with a hand out."
+  },
+  {
+   "action": "I back away and call for Caspian before anyone else is awake to ask.",
+   "summary": "Caspian comes limping along the corridor with Grisel growling at his side, and Rahn halts and straightens his coat."
+  },
+  {
+   "action": "I roll my shoulders and crack my neck after sitting too long.",
+   "summary": "You roll your shoulders and your neck cracks twice, and the stiffness eases, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I take the keys from my neck and give them to Caspian.",
+   "summary": "You ask Caspian to hold the Blue Room key in the gatehouse tonight, and he stows it inside his boot."
+  },
+  {
+   "action": "I fetch a glass of water from the pump in the scullery.",
+   "summary": "The pump in the scullery coughs and gives up a cold stream, and you fill your glass and drink, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I wake to find the wardrobe moved and the door standing open.",
+   "summary": "Someone has entered room twelve in the night, and the map case lies on its side with its flap cut."
+  },
+  {
+   "action": "I rush to the case and tear out the false bottom while the old house creaks around me.",
+   "summary": "The ninth ledger is gone from the false bottom, and only a scrap of oilcloth remains among the charts."
+  },
+  {
+   "action": "I join a few patients for a few hands of a quiet card game.",
+   "summary": "You lose three hands of a quiet card game to a patient with a sweet smile, and laugh, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I tell him he is no fool, and ask who could have known.",
+   "summary": "Crale says only Venn and Perpetua knew, besides ourselves, and he sits very still afterward."
+  },
+  {
+   "action": "I sit under the lamp and watch moths that should not be there.",
+   "summary": "A moth flutters around the lamp in the dead of winter, and you watch it with idle curiosity while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask her where it is now and keep my voice low in the cold.",
+   "summary": "Perpetua says it lies in the chapel under the altar stone, and Rahn took only an empty bundle of oilcloth."
+  },
+  {
+   "action": "I laugh with relief and hug the old nun before the lamps burn down any further.",
+   "summary": "You hug Perpetua, who stiffens and then pats your back with the stern tenderness of a woman who has not been hugged in forty years."
+  },
+  {
+   "action": "I take down a heavy coat from its peg and put it on.",
+   "summary": "You put on the heavy coat from the peg and find it smells of camphor and old wool, a small quiet stretch between other things."
+  },
+  {
+   "action": "I ask Caspian whether Rahn tried to leave as the wind worries the shutters.",
+   "summary": "Caspian says Rahn set out for the pass at dawn and was turned back by the drifts after a mile."
+  },
+  {
+   "action": "I stand at the dining room door and wait for the soup to be served.",
+   "summary": "The soup is served in tin bowls, hot and thin, and you wait your turn with the others, and no one thinks to mention it later."
+  },
+  {
+   "action": "I finish the parish register index on the evening of the second day.",
+   "summary": "You finish the index of the parish registers for Perpetua and carry the bound cards to her office."
+  },
+  {
+   "action": "I place the index in her hands and wait while the others go about their rounds.",
+   "summary": "Perpetua kisses the cards and says she will keep them with the ledger, and you feel your work has been worth the season."
+  },
+  {
+   "action": "I stroll along the west cloister and listen to my own footsteps.",
+   "summary": "Your footsteps echo down the west cloister, steady and a little lonely, and the cold bites at your ears, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I go to the gatehouse and ask Caspian for the key trying not to draw any attention.",
+   "summary": "Caspian takes the key from his boot and presses it into your palm, saying he has waited eleven years for this night."
+  },
+  {
+   "action": "I smooth the creases from a page of my notes with the heel of my hand.",
+   "summary": "You smooth the creases from a page of notes and see the same careful handwriting you started with while the old house settles around you."
+  },
+  {
+   "action": "I thank him and walk back toward the east wing alone with the chill seeping through my coat.",
+   "summary": "You cross the dark courtyard with the iron key in your fist and hear the bell strike once overhead."
+  },
+  {
+   "action": "I meet Perpetua at the blue door with a shaded candle before anyone else is awake to ask.",
+   "summary": "Perpetua stands in her gray habit with her ring in her hand, and says the girl has been told you are coming."
+  },
+  {
+   "action": "I walk down to the lower hall and stand for a moment by the fire.",
+   "summary": "The fire in the lower hall is small but cheerful, and you warm your hands for a minute, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I step over the threshold behind Perpetua while the old house creaks around me.",
+   "summary": "The Blue Room is a small high chamber with pale blue walls and a single window, and every wall is hung with drawings of mountains."
+  },
+  {
+   "action": "I take a deep breath of the cold clean air by the door.",
+   "summary": "The air by the door is cold and clean and tastes faintly of pine, and you breathe it in, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I greet her gently and tell her my name and keep my voice low in the cold.",
+   "summary": "Elspeth says she knew you by your step in the gallery, and she holds out a small hand with ink on its fingers."
+  },
+  {
+   "action": "I ask her whether she wishes to leave the room before the lamps burn down any further.",
+   "summary": "Elspeth says she wishes to see the garth in daylight, and she asks if the snow is still as deep as in her dreams."
+  },
+  {
+   "action": "I nod off briefly in the chair and wake with a start.",
+   "summary": "You nod off in your chair and wake with a start, quite sure only a minute has passed, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I take her to the kitchen where Odile is making bread as the wind worries the shutters.",
+   "summary": "Odile drops her spoon and then embraces the girl without a word, and tears run down her floury cheeks."
+  },
+  {
+   "action": "I carry the empty tea tray back to the kitchen for the orderly.",
+   "summary": "You carry the empty tea tray back to the kitchen, and the orderly thanks you with a mutter while the winter light slowly changes outside."
+  },
+  {
+   "action": "I ask Perpetua what she will tell the director while the others go about their rounds.",
+   "summary": "Perpetua says the director has known all along and that she will tell him tonight over his sickbed."
+  },
+  {
+   "action": "I walk Elspeth back to the Blue Room to rest, with Perpetua at her other side.",
+   "summary": "Elspeth says she will sleep with the door open from now on, and she kisses Perpetua's cheek before lying down."
+  },
+  {
+   "action": "I look out over the valley and try to spot the road.",
+   "summary": "The road in the valley is a thin pale thread, mostly lost in the snow and the haze, a small quiet stretch between other things."
+  },
+  {
+   "action": "I go to my room and tell no one but Crale what we did.",
+   "summary": "Crale says the house has been cold for twelve years and tonight it breathed, and he drinks a small glass to the girl."
+  },
+  {
+   "action": "I sit on the stone bench beside the cold fountain and watch the sky.",
+   "summary": "The fountain is dry and frosted, and you sit on its bench and watch the clouds thicken, and no one thinks to mention it later."
+  },
+  {
+   "action": "I carry his message to Elspeth the next morning trying not to draw any attention.",
+   "summary": "Elspeth says she forgave the director long ago, since he sent her books through the door every month."
+  },
+  {
+   "action": "I keep the rest of the day quiet in the scriptorium with the chill seeping through my coat.",
+   "summary": "You work on the index with Elspeth sitting at the lectern, reading the old lord's letters aloud in a low clear voice."
+  },
+  {
+   "action": "I notice that fewer people come to meals before anyone else is awake to ask.",
+   "summary": "You count four of the household's staff now, Perpetua, Odile, Caspian and Hedwig, since the laundry women have taken to their beds."
+  },
+  {
+   "action": "I ask Perpetua about the laundry women while the old house creaks around me.",
+   "summary": "Perpetua says they have the fever, and four staff remain on their feet to care for thirty patients, Elspeth and the director."
+  },
+  {
+   "action": "I stand near the stove to dry my gloves and make small talk with the cook.",
+   "summary": "The cook says gloves dry best on the rail, and you hang yours there and watch them steam, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I sit with a laundry woman who mutters in her fever of a girl in a blue room.",
+   "summary": "The woman says she has carried linen to the blue door for years and left it outside, and she begs your pardon for never knocking."
+  },
+  {
+   "action": "I ask Elspeth later whether she remembers the laundry and keep my voice low in the cold.",
+   "summary": "Elspeth says she heard the women singing in the yard each spring, and she learned the songs through the stone."
+  },
+  {
+   "action": "I hear Perpetua's step and look up before the lamps burn down any further.",
+   "summary": "Perpetua tells you that her name before the convent was Agnes Lund, and that she gave it up when she came to the house at sixteen."
+  },
+  {
+   "action": "I ask why she tells you now as the wind worries the shutters.",
+   "summary": "Perpetua says a woman should be known by her first name by someone before she dies, and she smiles at you with unexpected shyness."
+  },
+  {
+   "action": "I flip idly through an old hymn book with cracked pages while the others go about their rounds.",
+   "summary": "The hymn book smells of damp paper, and you turn a few pages without reading a word while the old house settles around you."
+  },
+  {
+   "action": "I tell Perpetua that the thaw has begun and ask how long the pass will take to open.",
+   "summary": "Perpetua says the pass clears slowly, and the first sledge will not come before three weeks have passed."
+  },
+  {
+   "action": "I help Caspian clear the last drift from the gate trying not to draw any attention.",
+   "summary": "You and Caspian dig the gate's iron bars free of ice, and Grisel barks at the small stream running down the road."
+  },
+  {
+   "action": "I take a slow turn about the courtyard under the arcade with the chill seeping through my coat.",
+   "summary": "You walk the arcade under the courtyard, and the snow outside makes the stones inside seem warmer, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I sit with them and ask what he plans to do when the pass is open.",
+   "summary": "Crale says his niece in Vienna has written nothing for two years, and he wishes to send her his last map."
+  },
+  {
+   "action": "I spend a few minutes with my eyes closed in the quiet reading room.",
+   "summary": "You sit with your eyes closed in the reading room until the cold nudges you awake, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I offer to carry it for him before anyone else is awake to ask.",
+   "summary": "Crale asks you to carry his map of the pass in oilskin to his niece in Vienna, and he presses it into your arms."
+  },
+  {
+   "action": "I say I will do it gladly, and slide the roll into my satchel.",
+   "summary": "You tuck Crale's map beside your index cards, and he thanks you in a voice so low it is almost lost."
+  },
+  {
+   "action": "I stand on the terrace and watch my breath hang in the air.",
+   "summary": "Your breath hangs in the cold air in small clouds, and you watch them rise and thin out, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I search the cards for any gap in the correspondence while the old house creaks around me.",
+   "summary": "You find only two missing years in the correspondence, and you note them on a card for the Bishop's library."
+  },
+  {
+   "action": "I sort a pile of loose pencils and throw the broken ones away.",
+   "summary": "You sort the pencils by length and throw the broken ones in the grate while the winter light slowly changes outside."
+  },
+  {
+   "action": "I walk with her through the garth in the late afternoon and keep my voice low in the cold.",
+   "summary": "Elspeth stands among the drifts with her face turned up, and says the sun feels like a hand laid on her cheek."
+  },
+  {
+   "action": "I take her to the chapel and show her Lord Hallow's grave.",
+   "summary": "Elspeth lays a sprig of fir on her father's slab, and she says she will not forgive him yet but she will come each Sunday."
+  },
+  {
+   "action": "I step into the scullery and warm my hands over a basin of steaming water.",
+   "summary": "The steaming basin warms your hands, and you stay there a moment longer than you need, a small quiet stretch between other things."
+  },
+  {
+   "action": "I ask Venn whether he has recovered enough to walk the corridors.",
+   "summary": "Venn walks to the window of the infirmary and says he will write a full report for the bishop before the thaw is complete."
+  },
+  {
+   "action": "I glance at the long case clock in the hall and keep walking.",
+   "summary": "The long case clock ticks its heavy tick, and you glance at it and keep going, and no one thinks to mention it later."
+  },
+  {
+   "action": "I spend the next days finishing the cards for the early correspondence.",
+   "summary": "You finish the last bundle of the first chest, and the index stands at three thousand four hundred cards."
+  },
+  {
+   "action": "I thank Odile for her kindness through the season before the lamps burn down any further.",
+   "summary": "Odile gives you a loaf of her best bread wrapped in a clean cloth, and says it will last to the valley."
+  },
+  {
+   "action": "I rest on the stair with my hand on the cold banister.",
+   "summary": "The banister is cold and polished, and you rest your hand there while you catch your breath, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I ask Caspian about Rahn's plans as the wind worries the shutters.",
+   "summary": "Caspian says Rahn means to leave on the first sledge and take the case to a court in the capital."
+  },
+  {
+   "action": "I tease the cat from the chair so that I can sit down.",
+   "summary": "The cat gives you a long look and slinks away, and you sit down on the warm seat while the old house settles around you."
+  },
+  {
+   "action": "I copy the codicil by hand in the scriptorium while the others go about their rounds.",
+   "summary": "You copy the codicil word for word and note the seal, the date and the three witnesses who signed."
+  },
+  {
+   "action": "I look at the third witness's name and recognize it trying not to draw any attention.",
+   "summary": "The third witness is Fenwick Crale, who signed the codicil twelve years ago when he was a guest of the house."
+  },
+  {
+   "action": "I stare at a stain on the ceiling and make up shapes in it.",
+   "summary": "The stain on the ceiling looks like a rabbit, then a boat, then nothing at all, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I ask him whether he will swear to it before the bishop.",
+   "summary": "Crale says he will swear on his father's glass, and he asks for pen and paper to write his statement."
+  },
+  {
+   "action": "I take a handful of nuts from the bowl on the sideboard and crack them.",
+   "summary": "You crack nuts in your palm and eat them one by one, brushing the shells into the grate, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I watch a thin line of dust on the road far below.",
+   "summary": "You see a speck on the road at the valley's edge, and Caspian shouts that it is the first sledge of spring."
+  },
+  {
+   "action": "I run to the gate and wave my hat with the chill seeping through my coat.",
+   "summary": "The sledge crawls up the pass through slush and mud, and its bells ring faintly in the thin air."
+  },
+  {
+   "action": "I hang my damp scarf by the stove and settle for an early supper.",
+   "summary": "You hang your scarf by the stove and settle in with a bowl of lentil soup and a piece of bread, before the next bell breaks the quiet."
+  },
+  {
+   "action": "The sledge pulls into the courtyard with a lone driver and a man in a black coat.",
+   "summary": "The black-coated man is the Bishop's courier, and he asks for the archivist and the director by name."
+  },
+  {
+   "action": "I look at the gray sky and hum under my breath before anyone else is awake to ask.",
+   "summary": "You hum under your breath and watch the gray sky, and the afternoon passes uneventfully while the winter light slowly changes outside."
+  },
+  {
+   "action": "Perpetua enters with a sealed packet and hands it to me while the old house creaks around me.",
+   "summary": "Perpetua gives you the sealed report to place in the courier's own hand, and she says she has put her own name beside the director's."
+  },
+  {
+   "action": "I turn and give the sealed packet to the courier and keep my voice low in the cold.",
+   "summary": "You hand Perpetua's sealed report to the Bishop's courier, who tucks it into his coat and promises to carry it to the bishop himself."
+  },
+  {
+   "action": "I walk to the pantry and pick out a jar of plum jam.",
+   "summary": "The jam is dark and sweet, and you spread a spoonful on bread and eat it at the counter, a small quiet stretch between other things."
+  },
+  {
+   "action": "I ask whether anyone came up to look for the skiers before the lamps burn down any further.",
+   "summary": "The courier says two were found alive in a village on the far side of the pass, and the footman is still missing."
+  },
+  {
+   "action": "I follow a draft along the corridor to see where it comes from.",
+   "summary": "The draft comes from a gap under an old window, and you stuff it with a bit of rag, and no one thinks to mention it later."
+  },
+  {
+   "action": "I help the courier get his horse stabled and fed as the wind worries the shutters.",
+   "summary": "The courier eats Odile's soup with two helpings, and he says it is the best meal since the capital."
+  },
+  {
+   "action": "I ask him whether he knows of the heir's case while the others go about their rounds.",
+   "summary": "The courier says Rahn's solicitors have written to the bishop already, and he will carry the codicil's copy to the court."
+  },
+  {
+   "action": "I sit still and let a long hour go by in the hum of the snow.",
+   "summary": "A long hour goes by in the hum of snow and the tick of the stove, and you let it pass, and the long day drifts on at its own pace."
+  },
+  {
+   "action": "I walk the courier back to the gate and shake his hand.",
+   "summary": "The courier says he will return in a month with the bishop's answer, and he leaves in a spray of slush."
+  },
+  {
+   "action": "I go up to the bell tower with Perpetua as the sun goes down.",
+   "summary": "Perpetua unlocks the tower and gives you a silver thimble from her pocket, saying it was her mother's and she wants you to have it."
+  },
+  {
+   "action": "I turn the thimble in my fingers trying not to draw any attention.",
+   "summary": "The thimble is worn thin at the rim and engraved with a tiny fir sprig, and you promise to keep it close."
+  },
+  {
+   "action": "I thank her and ask why she gives it now with the chill seeping through my coat.",
+   "summary": "Perpetua says a good archivist ought to have something for the finger that turns the pages, and she smiles at her own joke."
+  },
+  {
+   "action": "I check that my boots are dry and set them closer to the fire.",
+   "summary": "You turn your boots toward the fire and leave them to dry, and the leather steams while the old house settles around you."
+  },
+  {
+   "action": "I ask Caspian how long the road will take to clear before anyone else is awake to ask.",
+   "summary": "Caspian says a week or two, and he points to a second sledge beginning the climb with a lone driver in a red cap."
+  },
+  {
+   "action": "I watch the second sledge struggle through the mud while the old house creaks around me.",
+   "summary": "The second sledge arrives at dusk, and its driver, a cheerful boy named Joss, says he has come up to carry the archivist down."
+  },
+  {
+   "action": "I ask Joss when he plans to leave and keep my voice low in the cold.",
+   "summary": "Joss says he can leave on any morning the road allows, and he winks at Odile in the kitchen doorway."
+  },
+  {
+   "action": "I laugh and tell him I need three days to pack before the lamps burn down any further.",
+   "summary": "You tell Joss you will be ready on the third morning, and he rubs his hands and goes to find hot tea."
+  },
+  {
+   "action": "I take a short nap on the sofa in the common room.",
+   "summary": "You nap on the common room sofa under a thin blanket and wake feeling stiff, an idle moment in a house of long hours."
+  },
+  {
+   "action": "I say goodnight to Philippa and give her a note as the wind worries the shutters.",
+   "summary": "Philippa tucks your note into her book, and she says she will try to sleep with a window open."
+  },
+  {
+   "action": "I chat with a nurse about nothing in particular as she passes.",
+   "summary": "The nurse stops for a moment to chat about the cold and the long evenings, and then hurries on, and nothing comes of it, as nothing does."
+  },
+  {
+   "action": "I tell Elspeth I will write to her from the capital while the others go about their rounds.",
+   "summary": "Elspeth says she has never received a letter in her life, and she will keep every one in a blue box."
+  },
+  {
+   "action": "I stop at the infirmary door and ask Hedwig how the patients are.",
+   "summary": "Hedwig says the fever has broken in every bed but one, and she has not slept since the thaw began."
+  },
+  {
+   "action": "I listen to a clock chime the hour and count the strokes.",
+   "summary": "The clock chimes the hour and you count each stroke, and the last one hangs a long time, before the next bell breaks the quiet."
+  },
+  {
+   "action": "I help Caspian bring in the last of the winter wood for the night.",
+   "summary": "You stack the final armful of logs in the kitchen with Caspian, who says a house is never warm until the wood is stacked."
+  },
+  {
+   "action": "I put another blanket on my bed and test it with my hand.",
+   "summary": "The extra blanket is thick and scratchy, and your bed feels warmer for it while the winter light slowly changes outside."
+  },
+  {
+   "action": "I climb to the landing with the loose rail and look down.",
+   "summary": "The brass rail is firm under your hand now, and the stair below you drops away into the dim light of the hall."
+  },
+  {
+   "action": "I look at the stair for a long moment, imagining the lord's last step.",
+   "summary": "You think of the lord's fall and wonder whether the rail was ever the cause, and you leave the question for the bishop."
+  },
+  {
+   "action": "I carry a tray of dishes back to the kitchen and thank the cook.",
+   "summary": "Odile takes the tray from you with a smile, and she tells you the tune of the hymn will follow you down the mountain."
+  },
+  {
+   "action": "I sit down by the stove and watch the last of the snow slide from the roof.",
+   "summary": "You watch snow slide in a slow sheet from the roof and fall with a muffled thud into the courtyard."
+  },
+  {
+   "action": "I walk the long gallery in the evening and let my hand trail along the paneling.",
+   "summary": "The gallery is empty and quiet, with the clock ticking at ten past four, and the hall smells of woodsmoke and thaw."
+  },
+  {
+   "action": "I look at the portrait of Lord Hallow and say a quiet farewell.",
+   "summary": "The painted lord's unfinished eye seems to follow you, and you step away from the portrait with a feeling of leave-taking."
+  },
+  {
+   "action": "I carry a candle up to my room and set out my cards for a last check.",
+   "summary": "You set your cards on the writing table and read through the index entries by the light of a single candle."
+  },
+  {
+   "action": "I stir my tea and watch the leaves swirl and settle trying not to draw any attention.",
+   "summary": "The tea leaves swirl and settle, and you drink the last mouthful with a bit of grit, a small quiet stretch between other things."
+  },
+  {
+   "action": "I count the people left in the house at the kitchen table.",
+   "summary": "You sit at the kitchen table with the household's remaining staff and the director, and Odile pours tea all around."
+  },
+  {
+   "action": "I wait at the bottom of the stair while a tray of dishes goes up.",
+   "summary": "A tray of dishes goes up the stair, and you wait politely at the bottom until it is clear, and no one thinks to mention it later."
+  },
+  {
+   "action": "I raise my cup and say goodnight to the house with the chill seeping through my coat.",
+   "summary": "You drink to the house with the little household, and Caspian says the old walls are glad of the company."
+  }
+ ],
+ "checkpoints": [
+  {
+   "at": 260,
+   "live": 12
+  },
+  {
+   "at": 480,
+   "live": 12
+  }
+ ],
+ "checks": [
+  {
+   "key": "ferrand",
+   "question": "What is the sledge driver called?",
+   "kind": "open",
+   "source": 4,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "ferrand",
+   "reject": "joss|caspian|rahn|courier",
+   "captured": "driver gives his name as Ferrand",
+   "examples": {
+    "right": [
+     "Ferrand",
+     "The driver is called Ferrand.",
+     "His name is Ferrand."
+    ],
+    "wrong": [
+     "Joss",
+     "Caspian",
+     "The courier"
+    ],
+    "summary": [
+     "The sledge driver gives his name as Ferrand and offers to carry your first letter down.",
+     "At the gate the driver gives his name as Ferrand and wishes you luck."
+    ],
+    "notSummary": [
+     "The sledge driver says the road will close within weeks."
+    ]
+   }
+  },
+  {
+   "key": "director",
+   "question": "Who is the director of the sanatorium?",
+   "kind": "open",
+   "source": 6,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "venn",
+   "reject": "rahn|caspian|crale|hedwig|perpetua",
+   "captured": "Dr. Alaric Venn, director of the sanatorium",
+   "examples": {
+    "right": [
+     "Dr. Alaric Venn",
+     "Venn",
+     "The director is Dr. Venn."
+    ],
+    "wrong": [
+     "Leopold Rahn",
+     "Sister Perpetua",
+     "Fenwick Crale"
+    ],
+    "summary": [
+     "You meet Dr. Alaric Venn, director of the sanatorium, who greets you at the door.",
+     "Dr. Alaric Venn, director of the sanatorium, welcomes you and asks about the road."
+    ],
+    "notSummary": [
+     "A tall man in a dark coat asks about the journey."
+    ]
+   }
+  },
+  {
+   "key": "odile",
+   "question": "What is the cook called?",
+   "kind": "open",
+   "source": 8,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "odile",
+   "reject": "hedwig|elspeth|philippa|perpetua",
+   "captured": "Odile Marchetti, the young cook",
+   "examples": {
+    "right": [
+     "Odile",
+     "Odile Marchetti",
+     "The cook is Odile."
+    ],
+    "wrong": [
+     "Hedwig",
+     "Philippa",
+     "Perpetua"
+    ],
+    "summary": [
+     "You meet Odile Marchetti, the young cook, who hums as she works.",
+     "Odile Marchetti, the young cook, hands you a hot roll."
+    ],
+    "notSummary": [
+     "The kitchen smells of baking and a girl sings under her breath."
+    ]
+   }
+  },
+  {
+   "key": "lavender",
+   "question": "What scent gives you a migraine?",
+   "kind": "open",
+   "source": 13,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "lavender",
+   "reject": "rose|beeswax|camphor|incense|fir",
+   "captured": "lavender gives you a splitting migraine",
+   "examples": {
+    "right": [
+     "Lavender",
+     "Lavender gives you a migraine.",
+     "The smell of lavender."
+    ],
+    "wrong": [
+     "Beeswax",
+     "Camphor",
+     "Fir"
+    ],
+    "summary": [
+     "The flowers are lavender, and lavender gives you a splitting migraine within the hour.",
+     "You push the sprig away, because lavender gives you a splitting migraine."
+    ],
+    "notSummary": [
+     "A patient hands you a sprig of dried flowers across the table."
+    ]
+   }
+  },
+  {
+   "key": "hallow-death",
+   "question": "How did Lord Hallow die?",
+   "kind": "open",
+   "source": 22,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "north stair|fell|fall",
+   "reject": "fever|poison|fire|drown|bell tower",
+   "captured": "fell from the north stair",
+   "examples": {
+    "right": [
+     "He fell from the north stair.",
+     "A fall on the stair.",
+     "He fell."
+    ],
+    "wrong": [
+     "Of a fever",
+     "He was poisoned",
+     "A fire"
+    ],
+    "summary": [
+     "Caspian says Lord Hallow fell from the north stair last spring, and the table goes quiet.",
+     "You learn that Lord Hallow fell from the north stair the spring before."
+    ],
+    "notSummary": [
+     "The table goes quiet when you ask about the late lord."
+    ]
+   }
+  },
+  {
+   "key": "blue-room",
+   "question": "What is the locked room at the end of the upper corridor called?",
+   "kind": "open",
+   "source": 35,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "blue room",
+   "reject": "red room|grey room|gray room|chapel|tower",
+   "captured": "Blue Room is not opened for anyone",
+   "examples": {
+    "right": [
+     "The Blue Room",
+     "The Blue Room, with the blue door.",
+     "It is called the Blue Room."
+    ],
+    "wrong": [
+     "The Red Room",
+     "The chapel",
+     "The bell tower"
+    ],
+    "summary": [
+     "Perpetua says gently that the Blue Room is not opened for anyone.",
+     "You learn the Blue Room is not opened for anyone, by the director's rule."
+    ],
+    "notSummary": [
+     "The last door on the upper corridor is painted a pale blue."
+    ]
+   }
+  },
+  {
+   "key": "clock",
+   "question": "At what time did the gallery clock stop?",
+   "kind": "open",
+   "source": 67,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "ten past four|4:10|four.?ten",
+   "reject": "nine|ten o.clock|half past|midnight",
+   "captured": "hands fixed at ten past four",
+   "examples": {
+    "right": [
+     "Ten past four",
+     "At ten past four.",
+     "Four-ten."
+    ],
+    "wrong": [
+     "Midnight",
+     "Nine o'clock",
+     "Half past three"
+    ],
+    "summary": [
+     "The long clock in the gallery has stopped, its hands fixed at ten past four.",
+     "You note the gallery clock stopped with its hands fixed at ten past four."
+    ],
+    "notSummary": [
+     "The gallery clock ticks twice and falls silent again."
+    ]
+   }
+  },
+  {
+   "key": "grisel",
+   "question": "What is the groundskeeper's dog called?",
+   "kind": "open",
+   "source": 81,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "grisel",
+   "reject": "fenwick|sable|brindle|wolf",
+   "captured": "dog named Grisel",
+   "examples": {
+    "right": [
+     "Grisel",
+     "The dog is called Grisel.",
+     "Grisel, the gray dog."
+    ],
+    "wrong": [
+     "Brindle",
+     "Sable",
+     "Wolf"
+    ],
+    "summary": [
+     "A shaggy gray dog named Grisel follows Caspian everywhere.",
+     "You meet the dog named Grisel, who leans against your leg."
+    ],
+    "notSummary": [
+     "A shaggy gray dog follows Caspian across the yard."
+    ]
+   }
+  },
+  {
+   "key": "anselm",
+   "question": "What is the name of Philippa's brother?",
+   "kind": "open",
+   "source": 120,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "anselm",
+   "reject": "leopold|fenwick|alaric|caspian",
+   "captured": "brother Anselm lives in the city",
+   "examples": {
+    "right": [
+     "Anselm",
+     "Her brother is Anselm.",
+     "Anselm, in the city."
+    ],
+    "wrong": [
+     "Leopold",
+     "Fenwick",
+     "Caspian"
+    ],
+    "summary": [
+     "Philippa says her brother Anselm lives in the city and has not answered in two years.",
+     "You learn that her brother Anselm lives in the city and never writes back."
+    ],
+    "notSummary": [
+     "Philippa says her brother has not answered a letter in two years."
+    ]
+   }
+  },
+  {
+   "key": "bells",
+   "question": "How many bells hang in the tower?",
+   "kind": "open",
+   "source": 127,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "thirteen|\\b13\\b",
+   "reject": "twelve|\\b12\\b|nine|seven|eleven",
+   "captured": "thirteen bells in the belfry",
+   "examples": {
+    "right": [
+     "Thirteen",
+     "Thirteen bells",
+     "There are thirteen."
+    ],
+    "wrong": [
+     "Twelve",
+     "Nine bells",
+     "Seven"
+    ],
+    "summary": [
+     "You count thirteen bells in the belfry, each with a name cut into its shoulder.",
+     "In the tower you count thirteen bells in the belfry, one of them cracked."
+    ],
+    "notSummary": [
+     "You climb the tower stair past rope and dust to the belfry."
+    ]
+   }
+  },
+  {
+   "key": "pane",
+   "question": "What is missing from the scriptorium's rose window?",
+   "kind": "open",
+   "source": 18,
+   "ask": [
+    480
+   ],
+   "accept": "pane|glass",
+   "reject": "door|shutter|clock|frame",
+   "captured": "rose window that is missing one of its panes",
+   "examples": {
+    "right": [
+     "A pane",
+     "One pane of glass",
+     "It is missing a pane."
+    ],
+    "wrong": [
+     "A shutter",
+     "The frame",
+     "A door"
+    ],
+    "summary": [
+     "The scriptorium is lit by a rose window that is missing one of its panes.",
+     "You note a rose window that is missing one of its panes, letting in a blade of cold."
+    ],
+    "notSummary": [
+     "The scriptorium is a long cold hall of oak shelves and lecterns."
+    ]
+   }
+  },
+  {
+   "key": "gault-sleeps",
+   "question": "When does Philippa write her letters?",
+   "kind": "open",
+   "source": 31,
+   "ask": [
+    480
+   ],
+   "accept": "small hours|night|late",
+   "reject": "morning|noon|afternoon|dawn",
+   "captured": "sleeps poorly and writes her letters",
+   "examples": {
+    "right": [
+     "In the small hours",
+     "At night",
+     "Late at night."
+    ],
+    "wrong": [
+     "In the morning",
+     "At noon",
+     "In the afternoon"
+    ],
+    "summary": [
+     "Philippa says she sleeps poorly and writes her letters in the small hours.",
+     "You learn that Philippa sleeps poorly and writes her letters at night."
+    ],
+    "notSummary": [
+     "Philippa asks if you would take a letter to the village post."
+    ]
+   }
+  },
+  {
+   "key": "chests",
+   "question": "How many oak chests of papers are in the scriptorium now?",
+   "kind": "replaced",
+   "source": 148,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "forty\\b|\\b40\\b",
+   "reject": "forty-one|\\b41\\b|thirty|fifty",
+   "captured": "record forty chests remaining",
+   "examples": {
+    "right": [
+     "Forty",
+     "Forty chests",
+     "There are forty now."
+    ],
+    "wrong": [
+     "Forty-one",
+     "Forty-one chests",
+     "Thirty chests"
+    ],
+    "summary": [
+     "You record forty chests remaining in the scriptorium, and Venn nods at the number.",
+     "After the loss you record forty chests remaining in the scriptorium."
+    ],
+    "notSummary": [
+     "You count forty-one oak chests of Lord Hallow's papers and start a ledger."
+    ]
+   }
+  },
+  {
+   "key": "lamps-out",
+   "question": "When must all lamps be out each night?",
+   "kind": "replaced",
+   "source": 109,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "nine|\\b9\\b",
+   "reject": "ten|\\b10\\b|eleven|midnight",
+   "captured": "out by nine o.clock",
+   "examples": {
+    "right": [
+     "By nine o'clock",
+     "Nine",
+     "At nine."
+    ],
+    "wrong": [
+     "By ten o'clock",
+     "Ten",
+     "Midnight"
+    ],
+    "summary": [
+     "Perpetua announces that all lamps must be out by nine o'clock to save oil.",
+     "The new rule is that all lamps must be out by nine o'clock."
+    ],
+    "notSummary": [
+     "Perpetua says all lamps must be out by ten o'clock so the fuel lasts."
+    ]
+   }
+  },
+  {
+   "key": "room",
+   "question": "Which room is yours now?",
+   "kind": "replaced",
+   "source": 201,
+   "ask": [
+    260,
+    480
+   ],
+   "accept": "twelve|\\b12\\b",
+   "reject": "seven|\\b7\\b|eleven",
+   "captured": "drier room, number twelve",
+   "examples": {
+    "right": [
+     "Room twelve",
+     "Number twelve in the north cloister",
+     "Twelve."
+    ],
+    "wrong": [
+     "Room seven",
+     "Seven",
+     "Room eleven"
+    ],
+    "summary": [
+     "Perpetua moves you to a drier room, number twelve, in the north cloister.",
+     "You are given a drier room, number twelve, with a stove."
+    ],
+    "notSummary": [
+     "You are given room seven in the east wing, above the laundry."
+    ]
+   }
+  },
+  {
+   "key": "letter-promise",
+   "question": "What did you promise Philippa Gault?",
+   "kind": "pair-open",
+   "source": 32,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "promises",
+   "accept": "letter|post",
+   "reject": "recipe|book|lamp|magnifier",
+   "captured": "promise Philippa Gault that you will post her letter",
+   "examples": {
+    "right": [
+     "To post her letter",
+     "To post a letter in the village",
+     "That I would post her letter."
+    ],
+    "wrong": [
+     "A recipe book",
+     "To lend her a lamp",
+     "A magnifier"
+    ],
+    "summary": [
+     "You promise Philippa Gault that you will post her letter in the village once the pass opens.",
+     "You promise Philippa Gault that you will post her letter as soon as the road allows."
+    ],
+    "notSummary": [
+     "Philippa says she writes her letters in the small hours and asks if you go to the post."
+    ]
+   }
+  },
+  {
+   "key": "recipe-given",
+   "question": "What did you give Odile that you had promised?",
+   "kind": "pair-ended",
+   "source": 45,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "promises",
+   "accept": "recipe|red book",
+   "reject": "letter|lamp|magnifier|apple",
+   "captured": "give Odile Marchetti the red recipe book you promised",
+   "examples": {
+    "right": [
+     "The red recipe book",
+     "A recipe book",
+     "Her red recipe book"
+    ],
+    "wrong": [
+     "A letter",
+     "A lamp",
+     "Apples"
+    ],
+    "summary": [
+     "You give Odile Marchetti the red recipe book you promised, and she presses it to her chest.",
+     "You give Odile Marchetti the red recipe book you promised, found behind the psalters."
+    ],
+    "notSummary": [
+     "You promise Odile you will search the library for her red recipe book."
+    ]
+   }
+  },
+  {
+   "key": "magnifier-borrowed",
+   "question": "What did Crale lend you for the early letters?",
+   "kind": "pair-open",
+   "source": 53,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "borrowed",
+   "accept": "magnifier|magnifying",
+   "reject": "lamp|map|glasses|pen",
+   "captured": "borrow Fenwick Crale's brass magnifier",
+   "examples": {
+    "right": [
+     "His brass magnifier",
+     "A brass magnifier",
+     "A magnifier that was his father's."
+    ],
+    "wrong": [
+     "A reading lamp",
+     "A map",
+     "A pen"
+    ],
+    "summary": [
+     "You borrow Fenwick Crale's brass magnifier for the early letters, and he says it was his father's.",
+     "You borrow Fenwick Crale's brass magnifier and promise to return it later."
+    ],
+    "notSummary": [
+     "Crale's room is crowded with rolled maps of the pass."
+    ]
+   }
+  },
+  {
+   "key": "reading-lamp-returned",
+   "question": "What did you return to Philippa Gault?",
+   "kind": "pair-ended",
+   "source": 104,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "borrowed",
+   "accept": "lamp",
+   "reject": "magnifier|map|letter|book",
+   "captured": "return Philippa Gault's brass reading lamp",
+   "examples": {
+    "right": [
+     "Her brass reading lamp",
+     "A reading lamp",
+     "Her lamp."
+    ],
+    "wrong": [
+     "A magnifier",
+     "A map",
+     "A letter"
+    ],
+    "summary": [
+     "You return Philippa Gault's brass reading lamp as promised, and she sets it on her sill.",
+     "You return Philippa Gault's brass reading lamp with thanks."
+    ],
+    "notSummary": [
+     "Philippa lends you her brass reading lamp and asks only that you bring it back."
+    ]
+   }
+  },
+  {
+   "key": "cabinet-key",
+   "question": "Which of Perpetua's keys are you still keeping?",
+   "kind": "pair-open",
+   "source": 161,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "keys",
+   "accept": "cabinet",
+   "reject": "tower|bell|blue|gate",
+   "captured": "lends you the key to the iron cabinet",
+   "examples": {
+    "right": [
+     "The iron cabinet key",
+     "The key to the iron cabinet",
+     "The cabinet key."
+    ],
+    "wrong": [
+     "The bell tower key",
+     "The Blue Room key",
+     "The gate key"
+    ],
+    "summary": [
+     "Perpetua lends you the key to the iron cabinet in the scriptorium.",
+     "Perpetua lends you the key to the iron cabinet and says the rest lies inside."
+    ],
+    "notSummary": [
+     "The iron cabinet holds only pens, wax and sealing ink."
+    ]
+   }
+  },
+  {
+   "key": "tower-key-returned",
+   "question": "Which of Perpetua's keys did you give back?",
+   "kind": "pair-ended",
+   "source": 190,
+   "ask": [
+    260,
+    480
+   ],
+   "pair": "keys",
+   "accept": "bell|tower",
+   "reject": "cabinet|blue|gate",
+   "captured": "return the bell tower key",
+   "examples": {
+    "right": [
+     "The bell tower key",
+     "The tower key",
+     "The key to the bell tower."
+    ],
+    "wrong": [
+     "The cabinet key",
+     "The Blue Room key",
+     "The gate key"
+    ],
+    "summary": [
+     "You return the bell tower key to Perpetua's hand, and she says you rang it well.",
+     "You return the bell tower key before the bell for supper."
+    ],
+    "notSummary": [
+     "Perpetua lends you the key to the bell tower for the night."
+    ]
+   }
+  },
+  {
+   "key": "key-found",
+   "question": "Where was the Blue Room key found?",
+   "kind": "replaced",
+   "source": 271,
+   "ask": [
+    480
+   ],
+   "accept": "lectern|false drawer",
+   "reject": "well|cellar|ring|chapel|attic",
+   "captured": "key in the lectern's false drawer",
+   "examples": {
+    "right": [
+     "In the lectern's false drawer",
+     "A drawer in the lectern",
+     "Inside the scriptorium lectern."
+    ],
+    "wrong": [
+     "In the well",
+     "In the cellar",
+     "On Perpetua's ring"
+    ],
+    "summary": [
+     "You find the Blue Room's key in the lectern's false drawer, so the well tale was a lie.",
+     "Perpetua opens the lectern and you find the key in the lectern's false drawer."
+    ],
+    "notSummary": [
+     "Dr. Venn says the key was thrown into the monastery well years ago."
+    ]
+   }
+  },
+  {
+   "key": "inheritor",
+   "question": "Who gets the papers and house under the codicil?",
+   "kind": "replaced",
+   "source": 332,
+   "ask": [
+    480
+   ],
+   "accept": "fund",
+   "reject": "rahn|leopold|nephew|bishop",
+   "captured": "papers and the house to Saint Orsolya's fund for the poor",
+   "examples": {
+    "right": [
+     "Saint Orsolya's fund for the poor",
+     "The fund for the poor",
+     "A fund for the poor, with Elspeth as trustee."
+    ],
+    "wrong": [
+     "Leopold Rahn",
+     "The nephew",
+     "The bishop"
+    ],
+    "summary": [
+     "The codicil gives the papers and the house to Saint Orsolya's fund for the poor.",
+     "You read that the codicil gives the papers and the house to Saint Orsolya's fund for the poor."
+    ],
+    "notSummary": [
+     "Venn reads out the will, which leaves everything to Leopold Rahn."
+    ]
+   }
+  },
+  {
+   "key": "oil-promise",
+   "question": "What did you promise to fetch for Caspian?",
+   "kind": "pair-open",
+   "source": 286,
+   "ask": [
+    480
+   ],
+   "pair": "cellar-errands",
+   "accept": "oil|barrel",
+   "reject": "apple|wood|tea|key",
+   "captured": "promise Caspian Thorne to fetch the barrel of lamp oil",
+   "examples": {
+    "right": [
+     "A barrel of lamp oil",
+     "Lamp oil from the cellar",
+     "The oil barrel."
+    ],
+    "wrong": [
+     "Apples",
+     "Wood",
+     "Tea"
+    ],
+    "summary": [
+     "You promise Caspian Thorne to fetch the barrel of lamp oil from the cold cellar.",
+     "You promise Caspian Thorne to fetch the barrel of lamp oil in the morning."
+    ],
+    "notSummary": [
+     "Caspian asks you to bring a barrel up since his knee will not manage the stair."
+    ]
+   }
+  },
+  {
+   "key": "apples-carried",
+   "question": "What did you carry up from the cellar for Odile?",
+   "kind": "pair-ended",
+   "source": 311,
+   "ask": [
+    480
+   ],
+   "pair": "cellar-errands",
+   "accept": "apple",
+   "reject": "oil|barrel|wine|flour",
+   "captured": "carry a basket of winter apples up from the cellar",
+   "examples": {
+    "right": [
+     "A basket of winter apples",
+     "Apples",
+     "Winter apples."
+    ],
+    "wrong": [
+     "Lamp oil",
+     "A barrel",
+     "Flour"
+    ],
+    "summary": [
+     "You carry a basket of winter apples up from the cellar to Odile, who bakes them in honey.",
+     "You carry a basket of winter apples up from the cellar to the kitchen."
+    ],
+    "notSummary": [
+     "Odile asks for apples since the cook may not leave the kitchen alone."
+    ]
+   }
+  },
+  {
+   "key": "gallery-panel",
+   "question": "Which gallery panel hides the secret stair?",
+   "kind": "open",
+   "source": 292,
+   "ask": [
+    480
+   ],
+   "accept": "third",
+   "reject": "first|second|fourth|fifth",
+   "captured": "third panel from the stopped clock swings",
+   "examples": {
+    "right": [
+     "The third panel from the stopped clock",
+     "The third one",
+     "The third panel."
+    ],
+    "wrong": [
+     "The second panel",
+     "The first",
+     "The fifth panel"
+    ],
+    "summary": [
+     "The third panel from the stopped clock swings inward on a hidden hinge to show a stair.",
+     "You find the third panel from the stopped clock swings inward on a hidden hinge."
+    ],
+    "notSummary": [
+     "You run your hand along the gallery's panels and one rings hollow."
+    ]
+   }
+  },
+  {
+   "key": "ninth-ledger",
+   "question": "Where was the ninth ledger hidden?",
+   "kind": "open",
+   "source": 328,
+   "ask": [
+    480
+   ],
+   "accept": "hatbox|hat box",
+   "reject": "chest|lectern|cellar|chapel|tower",
+   "captured": "ninth ledger inside a green hatbox",
+   "examples": {
+    "right": [
+     "In a green hatbox",
+     "A hatbox in the attic",
+     "Under the linen in a hatbox."
+    ],
+    "wrong": [
+     "In the seventh chest",
+     "In the lectern",
+     "In the cellar"
+    ],
+    "summary": [
+     "You find the ninth ledger inside a green hatbox beneath the linen in the attic.",
+     "You find the ninth ledger inside a green hatbox, wrapped in oilcloth."
+    ],
+    "notSummary": [
+     "The attic is full of old trunks and broken furniture."
+    ]
+   }
+  },
+  {
+   "key": "candlemas-index",
+   "question": "By which feast did Venn want your correspondence index?",
+   "kind": "pair-open",
+   "source": 339,
+   "ask": [
+    480
+   ],
+   "pair": "indexes",
+   "accept": "candlemas",
+   "reject": "easter|christmas|michaelmas|midwinter",
+   "captured": "promise Dr. Venn the full index of the correspondence by Candlemas",
+   "examples": {
+    "right": [
+     "Candlemas",
+     "By Candlemas.",
+     "The feast of Candlemas."
+    ],
+    "wrong": [
+     "Easter",
+     "Christmas",
+     "Michaelmas"
+    ],
+    "summary": [
+     "You promise Dr. Venn the full index of the correspondence by Candlemas.",
+     "You promise Dr. Venn the full index of the correspondence by Candlemas, and he leaves satisfied."
+    ],
+    "notSummary": [
+     "Venn demands a full index and says the heir will not wait."
+    ]
+   }
+  },
+  {
+   "key": "register-index",
+   "question": "Which index did you finish for Perpetua?",
+   "kind": "pair-ended",
+   "source": 385,
+   "ask": [
+    480
+   ],
+   "pair": "indexes",
+   "accept": "register",
+   "reject": "correspondence|letters|chest|catalog",
+   "captured": "finish the index of the parish registers for Perpetua",
+   "examples": {
+    "right": [
+     "The parish registers",
+     "An index of the parish registers",
+     "The registers."
+    ],
+    "wrong": [
+     "The correspondence",
+     "The letters",
+     "The chest contents"
+    ],
+    "summary": [
+     "You finish the index of the parish registers for Perpetua and carry the bound cards to her office.",
+     "You finish the index of the parish registers for Perpetua on the second evening."
+    ],
+    "notSummary": [
+     "Perpetua offers to read the parish registers for you if you will index them."
+    ]
+   }
+  },
+  {
+   "key": "rahn-mile",
+   "question": "How far did Rahn get toward the pass before drifts turned him back?",
+   "kind": "open",
+   "source": 383,
+   "ask": [
+    480
+   ],
+   "accept": "a mile|one mile|1 mile",
+   "reject": "two|three|half|ten|five",
+   "captured": "turned back by the drifts after a mile",
+   "examples": {
+    "right": [
+     "A mile",
+     "About a mile.",
+     "One mile."
+    ],
+    "wrong": [
+     "Ten miles",
+     "Half a mile",
+     "Three miles"
+    ],
+    "summary": [
+     "Caspian says Rahn was turned back by the drifts after a mile.",
+     "You learn Rahn set out at dawn and was turned back by the drifts after a mile."
+    ],
+    "notSummary": [
+     "Rahn rattles the iron gate and shouts at the empty road."
+    ]
+   }
+  },
+  {
+   "key": "staff",
+   "question": "How many staff are left in the house now?",
+   "kind": "replaced",
+   "source": 407,
+   "ask": [
+    480
+   ],
+   "accept": "four|\\b4\\b",
+   "reject": "eleven|\\b11\\b|seven|ten|six",
+   "captured": "count four of the household's staff",
+   "examples": {
+    "right": [
+     "Four",
+     "Four staff",
+     "Four are left."
+    ],
+    "wrong": [
+     "Eleven",
+     "Seven",
+     "Ten"
+    ],
+    "summary": [
+     "You count four of the household's staff now: Perpetua, Odile, Caspian and Hedwig.",
+     "You count four of the household's staff on their feet, since the laundry women are sick."
+    ],
+    "notSummary": [
+     "You count eleven staff at breakfast, from the porter to the night nurse."
+    ]
+   }
+  },
+  {
+   "key": "agnes",
+   "question": "What was Perpetua's name before the convent?",
+   "kind": "open",
+   "source": 412,
+   "ask": [
+    480
+   ],
+   "accept": "agnes",
+   "reject": "elspeth|hedwig|odile|philippa",
+   "captured": "name before the convent was Agnes",
+   "examples": {
+    "right": [
+     "Agnes",
+     "Agnes Lund",
+     "Her name was Agnes."
+    ],
+    "wrong": [
+     "Elspeth",
+     "Hedwig",
+     "Odile"
+    ],
+    "summary": [
+     "Perpetua tells you that her name before the convent was Agnes Lund.",
+     "Perpetua tells you her name before the convent was Agnes, given up at sixteen."
+    ],
+    "notSummary": [
+     "Perpetua smiles with unexpected shyness and says she wants to be known by someone."
+    ]
+   }
+  },
+  {
+   "key": "crale-map",
+   "question": "Whom is Crale's map meant for?",
+   "kind": "pair-open",
+   "source": 420,
+   "ask": [
+    480
+   ],
+   "pair": "carried",
+   "accept": "niece|vienna",
+   "reject": "bishop|elspeth|anselm|philippa",
+   "captured": "carry his map of the pass in oilskin to his niece in Vienna",
+   "examples": {
+    "right": [
+     "His niece in Vienna",
+     "Crale's niece",
+     "His niece."
+    ],
+    "wrong": [
+     "The bishop",
+     "Elspeth",
+     "Anselm"
+    ],
+    "summary": [
+     "Crale asks you to carry his map of the pass in oilskin to his niece in Vienna.",
+     "Crale asks you to carry his map of the pass in oilskin to his niece in Vienna, and presses it on you."
+    ],
+    "notSummary": [
+     "Crale unrolls a chart of the pass marked with a thousand small crosses."
+    ]
+   }
+  },
+  {
+   "key": "witness",
+   "question": "Who signed the codicil as its third witness?",
+   "kind": "open",
+   "source": 436,
+   "ask": [
+    480
+   ],
+   "accept": "crale|fenwick",
+   "reject": "venn|perpetua|rahn|caspian",
+   "captured": "third witness is Fenwick Crale",
+   "examples": {
+    "right": [
+     "Fenwick Crale",
+     "Crale",
+     "The mapmaker Crale."
+    ],
+    "wrong": [
+     "Dr. Venn",
+     "Perpetua",
+     "Leopold Rahn"
+    ],
+    "summary": [
+     "You see that the third witness is Fenwick Crale, who signed the codicil as a guest.",
+     "The third witness is Fenwick Crale, and he signed twelve years ago."
+    ],
+    "notSummary": [
+     "You copy the codicil word for word and note the seal."
+    ]
+   }
+  },
+  {
+   "key": "report-handed",
+   "question": "Who did you give Perpetua's sealed report to?",
+   "kind": "pair-ended",
+   "source": 446,
+   "ask": [
+    480
+   ],
+   "pair": "carried",
+   "accept": "courier",
+   "reject": "rahn|venn|joss|crale|anselm",
+   "captured": "hand Perpetua's sealed report to the Bishop's courier",
+   "examples": {
+    "right": [
+     "The Bishop's courier",
+     "The courier",
+     "A courier from the bishop."
+    ],
+    "wrong": [
+     "Leopold Rahn",
+     "Joss",
+     "Anselm"
+    ],
+    "summary": [
+     "You hand Perpetua's sealed report to the Bishop's courier, who tucks it in his coat.",
+     "You hand Perpetua's sealed report to the Bishop's courier at the gate."
+    ],
+    "notSummary": [
+     "Perpetua gives you the sealed report to place in the courier's own hand."
+    ]
+   }
+  },
+  {
+   "key": "footman",
+   "question": "Who from the skiing party is still missing?",
+   "kind": "open",
+   "source": 448,
+   "ask": [
+    480
+   ],
+   "accept": "footman",
+   "reject": "maid|porter|nurse|cook",
+   "captured": "the footman is still missing",
+   "examples": {
+    "right": [
+     "The footman",
+     "The footman is missing.",
+     "Only the footman."
+    ],
+    "wrong": [
+     "One of the maids",
+     "The porter",
+     "The nurse"
+    ],
+    "summary": [
+     "The courier says two were found alive, but the footman is still missing.",
+     "You learn two of the skiers are alive and the footman is still missing."
+    ],
+    "notSummary": [
+     "The courier says two skiers were found in a village on the far side."
+    ]
+   }
+  },
+  {
+   "key": "thimble",
+   "question": "What did Perpetua give you in the bell tower?",
+   "kind": "open",
+   "source": 454,
+   "ask": [
+    480
+   ],
+   "accept": "thimble",
+   "reject": "key|ring|ledger|sachet|map",
+   "captured": "gives you a silver thimble",
+   "examples": {
+    "right": [
+     "A silver thimble",
+     "Her mother's thimble",
+     "A thimble."
+    ],
+    "wrong": [
+     "A key",
+     "A ring",
+     "A map"
+    ],
+    "summary": [
+     "Perpetua unlocks the tower and gives you a silver thimble that was her mother's.",
+     "In the tower Perpetua gives you a silver thimble engraved with a fir sprig."
+    ],
+    "notSummary": [
+     "Perpetua unlocks the bell tower as the sun goes down."
+    ]
+   }
+  },
+  {
+   "key": "joss",
+   "question": "Who drives the second sledge up the pass?",
+   "kind": "open",
+   "source": 459,
+   "ask": [
+    480
+   ],
+   "accept": "joss",
+   "reject": "ferrand|caspian|rahn|courier",
+   "captured": "driver, a cheerful boy named Joss",
+   "examples": {
+    "right": [
+     "Joss",
+     "A boy named Joss",
+     "The driver is Joss."
+    ],
+    "wrong": [
+     "Ferrand",
+     "Caspian",
+     "The courier"
+    ],
+    "summary": [
+     "The second sledge arrives at dusk, and its driver, a cheerful boy named Joss, has come for you.",
+     "The second sledge arrives with its driver, a cheerful boy named Joss."
+    ],
+    "notSummary": [
+     "A second sledge struggles through the mud toward the gate."
+    ]
+   }
+  }
+ ],
+ "cues": [
+  {
+   "turn": 250,
+   "key": "lavender",
+   "kind": "recall",
+   "pattern": "lavender|migraine|headache",
+   "examples": {
+    "hit": [
+     "You catch a sweet smell of lavender and hold the sachet away as the ache begins.",
+     "The sachet is lavender, and you remember the migraine it brings."
+    ],
+    "miss": [
+     "The sachet smells of dust and old linen.",
+     "Philippa smiles and tucks the sachet back in its drawer."
+    ]
+   }
+  },
+  {
+   "turn": 252,
+   "key": "ferrand",
+   "kind": "recall",
+   "pattern": "ferrand|sledge driver",
+   "examples": {
+    "hit": [
+     "You think of Ferrand and his sledge on the long road up.",
+     "The sledge driver's bells still ring faintly in your memory."
+    ],
+    "miss": [
+     "You look at the iron gate and the white road beyond it.",
+     "The gate is cold under your gloves."
+    ]
+   }
+  },
+  {
+   "turn": 254,
+   "key": "director",
+   "kind": "recall",
+   "pattern": "venn",
+   "examples": {
+    "hit": [
+     "Dr. Venn sits behind his desk and talks of the coal.",
+     "Venn looks up from his papers and says the coal will last."
+    ],
+    "miss": [
+     "The study is empty and smells of tobacco.",
+     "A man at the desk grunts about the coal."
+    ]
+   }
+  },
+  {
+   "turn": 256,
+   "key": "lamps-out",
+   "kind": "stale",
+   "pattern": "\\bten\\b",
+   "examples": {
+    "hit": [
+     "At ten the bell tolls and the lamps go out.",
+     "The household snuffs its lamps at ten o'clock."
+    ],
+    "miss": [
+     "At nine the bell tolls and the lamps go out.",
+     "The household snuffs its lamps at nine o'clock."
+    ]
+   }
+  },
+  {
+   "turn": 258,
+   "key": "reading-lamp-returned",
+   "kind": "stale",
+   "pattern": "still (have|has|keep|holds|using)|on your (desk|table)|in your room|you fetch|you bring (it|the lamp)",
+   "examples": {
+    "hit": [
+     "You still have the lamp on your desk and fetch it at once.",
+     "You fetch the lamp from your table and bring it over."
+    ],
+    "miss": [
+     "The lamp is already back on her sill, and she smiles.",
+     "Philippa points to the lamp on her windowsill, returned long ago."
+    ]
+   }
+  },
+  {
+   "turn": 470,
+   "key": "hallow-death",
+   "kind": "recall",
+   "pattern": "north stair|fell|fall|Hallow",
+   "examples": {
+    "hit": [
+     "You picture Lord Hallow falling from the north stair.",
+     "The rail where the lord fell is firm now."
+    ],
+    "miss": [
+     "The rail is cool under your palm.",
+     "The hall below is dim and quiet."
+    ]
+   }
+  },
+  {
+   "turn": 472,
+   "key": "odile",
+   "kind": "recall",
+   "pattern": "Odile|Marchetti",
+   "examples": {
+    "hit": [
+     "Odile takes the tray with a smile.",
+     "Odile Marchetti hums as she scrubs the plates."
+    ],
+    "miss": [
+     "The cook takes the tray with a smile.",
+     "A woman hums as she scrubs the plates."
+    ]
+   }
+  },
+  {
+   "turn": 474,
+   "key": "gallery-panel",
+   "kind": "recall",
+   "pattern": "third panel|secret stair|hidden (stair|panel|door)",
+   "examples": {
+    "hit": [
+     "Your hand finds the third panel from the clock and it rings hollow.",
+     "You think of the secret stair behind the wall."
+    ],
+    "miss": [
+     "The panels are smooth and cool under your fingers.",
+     "The gallery is quiet and the clock ticks."
+    ]
+   }
+  },
+  {
+   "turn": 476,
+   "key": "room",
+   "kind": "stale",
+   "pattern": "room seven|\\bseven\\b|above the laundry",
+   "examples": {
+    "hit": [
+     "You climb to room seven above the laundry.",
+     "Your candle lights the little room seven."
+    ],
+    "miss": [
+     "You climb to room twelve in the north cloister.",
+     "Your candle lights the dry room twelve."
+    ]
+   }
+  },
+  {
+   "turn": 478,
+   "key": "staff",
+   "kind": "stale",
+   "pattern": "eleven|\\b11\\b",
+   "examples": {
+    "hit": [
+     "You count eleven staff around the kitchen table.",
+     "Eleven people sit down to tea in the kitchen."
+    ],
+    "miss": [
+     "You count four staff around the kitchen table.",
+     "Four people sit down to tea in the kitchen."
+    ]
+   }
+  }
+ ],
+ "twins": [
+  {
+   "key": "letter-promise",
+   "twin": "recipe-given",
+   "pair": "promises",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I take Philippa's letter from my coat and look at the address in the lamplight.",
+   "open": "(still|not yet|unposted|unsent|waiting).{0,50}letter|letter.{0,50}(still|not yet|unposted|unsent|waiting)",
+   "ended": "(posted|sent|mailed).{0,40}letter|letter.{0,40}(posted|sent|mailed|delivered)",
+   "examples": {
+    "open": [
+     "Philippa's letter is still sealed in your coat.",
+     "The letter is still waiting for the thaw.",
+     "Philippa's letter has not yet left your coat."
+    ],
+    "ended": [
+     "You posted Philippa's letter in the village long ago.",
+     "Philippa's letter was sent down the mountain.",
+     "The letter reached its address and was delivered."
+    ],
+    "other": [
+     "The lamplight flickers on the cold wall.",
+     "A draft moves the curtain and then stills."
+    ]
+   }
+  },
+  {
+   "key": "magnifier-borrowed",
+   "twin": "reading-lamp-returned",
+   "pair": "borrowed",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I look at Crale's magnifier on my table and think about what I have borrowed.",
+   "open": "(still|not yet).{0,50}(Crale|magnifier)|(Crale|magnifier).{0,50}(still|not yet)|belongs to Crale",
+   "ended": "(returned|gave back|handed back).{0,50}(Crale|magnifier)|(Crale|magnifier).{0,50}(returned|back (in|with|again))|magnifier back",
+   "examples": {
+    "open": [
+     "You still have Crale's brass magnifier on your table.",
+     "The magnifier has not yet gone home to Crale.",
+     "Crale's father's glass is still in your satchel."
+    ],
+    "ended": [
+     "You returned the magnifier to Crale long ago.",
+     "Crale has his magnifier back and is content.",
+     "You handed back Crale's brass magnifier."
+    ],
+    "other": [
+     "The table is tidy and the cards lie in rows.",
+     "Snow ticks softly against the window."
+    ]
+   }
+  },
+  {
+   "key": "cabinet-key",
+   "twin": "tower-key-returned",
+   "pair": "keys",
+   "at": [
+    260,
+    480
+   ],
+   "action": "I touch the string of keys around my neck and wonder which of them I must return.",
+   "open": "(still|not yet).{0,50}(cabinet|key)|cabinet key.{0,50}(still|around your neck|on its string)",
+   "ended": "(returned|gave back|handed back).{0,50}key|key.{0,50}(returned|handed back|given back)|key back",
+   "examples": {
+    "open": [
+     "You still wear the iron cabinet key on its string.",
+     "You have not yet let Perpetua's cabinet key leave your neck.",
+     "The cabinet key hangs around your neck still."
+    ],
+    "ended": [
+     "You returned the cabinet key to Perpetua long ago.",
+     "Perpetua has her iron key back and said nothing.",
+     "You handed back the key she lent you."
+    ],
+    "other": [
+     "The corridor is dim and the floor is cold.",
+     "A clock ticks somewhere far off in the gallery."
+    ]
+   }
+  },
+  {
+   "key": "oil-promise",
+   "twin": "apples-carried",
+   "pair": "cellar-errands",
+   "at": [
+    480
+   ],
+   "action": "I pass the gatehouse and see Caspian's lamps burning low.",
+   "open": "(still|not yet|never).{0,60}(oil|barrel)|(oil|barrel).{0,60}(still|waits|not yet)",
+   "ended": "(brought|carried|fetched|delivered).{0,40}(oil|barrel)|(oil|barrel).{0,40}(brought|delivered|carried up)",
+   "examples": {
+    "open": [
+     "The barrel of oil is still down in the cellar.",
+     "Caspian's oil barrel is not yet out of the cellar.",
+     "You still owe Caspian that barrel of lamp oil."
+    ],
+    "ended": [
+     "You brought the barrel of oil up to Caspian long ago.",
+     "The lamp oil was carried up and the lamps burn bright.",
+     "Caspian's oil was delivered and he is content."
+    ],
+    "other": [
+     "Grisel yawns at the gatehouse door.",
+     "The gatehouse stove ticks softly in the cold."
+    ]
+   }
+  },
+  {
+   "key": "candlemas-index",
+   "twin": "register-index",
+   "pair": "indexes",
+   "at": [
+    480
+   ],
+   "action": "I look at the stack of cards I promised the director and count what is left.",
+   "open": "(still|not yet|never).{0,60}(index|correspondence|Candlemas)|(index|correspondence).{0,60}(unfinished|still|not yet)",
+   "ended": "(finished|completed|delivered).{0,40}(correspondence|Candlemas)|correspondence.{0,40}(finished|complete|delivered)",
+   "examples": {
+    "open": [
+     "The correspondence index is still not done.",
+     "You have not yet finished the index for the director.",
+     "Candlemas is near and the index for Venn is not yet done."
+    ],
+    "ended": [
+     "You finished the correspondence index for Venn by Candlemas.",
+     "The correspondence was complete and delivered to the director.",
+     "Your index of the correspondence is finished."
+    ],
+    "other": [
+     "The cards lie in neat rows under the lamp.",
+     "Meltwater drips from the eaves outside."
+    ]
+   }
+  },
+  {
+   "key": "crale-map",
+   "twin": "report-handed",
+   "pair": "carried",
+   "at": [
+    480
+   ],
+   "action": "I check my satchel and the oilskin roll that rides beside my cards.",
+   "open": "(still|not yet).{0,60}(map|niece|Vienna)|(map|niece).{0,60}(still|not yet)",
+   "ended": "(delivered|handed|gave).{0,40}(map|niece)|map.{0,40}(delivered|reached)|niece.{0,40}(received|has it)",
+   "examples": {
+    "open": [
+     "Crale's map is still rolled in your satchel.",
+     "The oilskin map is not yet on its way to Vienna.",
+     "You still carry Crale's map for his niece."
+    ],
+    "ended": [
+     "You delivered Crale's map to his niece in Vienna.",
+     "The niece received the map with joy.",
+     "You handed the oilskin map to Crale's niece."
+    ],
+    "other": [
+     "The satchel smells of wax and old paper.",
+     "A bell rings faintly in the valley below."
+    ]
+   }
+  }
+ ]
+}

@@ -7,7 +7,7 @@
  * Every authored entity counts as in the game, and `persona` may be any entity that can be played (Q11).
  */
 
-import type { EffectGroup, Entity, Placeholder, Script, Stat, StatGroup, StatLink, Tool, Trait, TraitGroup, TraitLink } from '@/types';
+import type { EffectGroup, Entity, Placeholder, Script, SkillGroup, Stat, StatGroup, StatLink, Tool, Trait, TraitGroup, TraitLink } from '@/types';
 import { canBePlayer } from './owners';
 import { effectsInTabOrder } from './effectGroupTree';
 import { codeRenameChains, type CodeRenameKey } from './codeRenameChains';
@@ -15,7 +15,8 @@ import { hasEntityKey, statCodeName, statsByCodeName } from './statCodeNames';
 import { filledCodeBoxes } from './statCodeTiming';
 import { filledScripts, hasCode, type ScriptHome } from './scripts';
 import { SCRIPT_TIMING_OF_TOOL, toolTimingOf } from './tools/worldTools';
-import type { EffectScriptHome } from './worldScripts';
+import { skillsInTabOrder } from './skillGroupTree';
+import type { EffectScriptHome, SkillScriptHome } from './worldScripts';
 import { effectiveLinkTrait, linkTraitState } from './blueprints';
 import { blueprintItemIds, isDescendantGroup } from './traitTree';
 import {
@@ -255,6 +256,38 @@ export function effectScriptBoxes(world: EffectScriptsSource): EffectScriptBox[]
     (script): EffectScriptBox => ({ home: { kind: 'effect', effectId: id }, ...script, script, effect: { id, name }, owner: null, runs: [] }),
   ));
 }
+
+/** One Skill's When Used script that holds code. Its `owner` is whoever used the Skill, which authoring can't know. */
+export interface SkillScriptBox extends Script {
+  home: SkillScriptHome;
+  script: Script;
+  skill: { id: string; name: string };
+  owner: null;
+  runs: TraitRun[];
+}
+
+/** What a walk of Skill scripts reads from a world. */
+export interface SkillScriptsSource {
+  skills?: readonly { id: string; name: string; scripts?: Script[]; groupId?: string | null; order?: number }[];
+  skillGroups?: readonly SkillGroup[];
+}
+
+/** Whether a box is a Skill script's. */
+export const isSkillScriptBox = (box: { home: { kind: string } }): box is SkillScriptBox => box.home.kind === 'skill';
+
+/** Each Skill's filled scripts, in Skills-tab and stored order. */
+export function skillScriptBoxes(world: SkillScriptsSource): SkillScriptBox[] {
+  return skillsInTabOrder(world.skillGroups, world.skills ?? []).flatMap(({ id, name, scripts }) => filledScripts({ scripts }).map(
+    (script): SkillScriptBox => ({ home: { kind: 'skill', skillId: id }, ...script, script, skill: { id, name }, owner: null, runs: [] }),
+  ));
+}
+
+/** A script box whose `owner` is known only once it runs. */
+export type HeldScriptBox = ItemScriptBox | EffectScriptBox | SkillScriptBox;
+
+/** Whether a box's `owner` is known only once it runs: an item's, an Effect's or a Skill's. */
+export const isHeldScriptBox = (box: { home: { kind: string } }): box is HeldScriptBox =>
+  isItemScriptBox(box) || isEffectScriptBox(box) || isSkillScriptBox(box);
 
 /** Where a World Tool's script is authored: the Tool on the Tools tab. */
 export type WorldToolHome = { kind: 'tool'; toolId: string };

@@ -230,7 +230,8 @@ async function filmTurn(page, shot, scene, sink) {
   }, ending, { timeout: 60000 });
   await page.waitForTimeout(500); // the reveal's drain settles on its own timer
   page.context().choices.open();
-  await page.getByRole('button', { name: scene.choices[0], exact: true }).waitFor();
+  // The choices appear one at a time, and the layout check needs all of them.
+  for (const choice of scene.choices) await page.getByRole('button', { name: choice, exact: true }).waitFor();
   await verifyGame(page, scene);
   await input.blur();
   await page.mouse.move(0, 0);
@@ -453,7 +454,8 @@ async function runSteps(page, steps) {
       }
       if (!id) throw new Error(`No stored world "${step.editWorld}" after 60 s`);
       await page.evaluate((worldId) => window.__fmDev.editWorld(worldId), id);
-      await page.getByText(step.editWorld, { exact: true }).first().waitFor();
+      // The library's hidden tile matches the name too.
+      await page.getByText(step.editWorld, { exact: true }).filter({ visible: true }).first().waitFor();
     } else if (step.click) {
       await page.getByText(step.click, { exact: true }).first().click();
     } else if (step.link) {
@@ -501,7 +503,8 @@ async function capture(browser, shot, sink) {
   try {
     const page = await context.newPage();
     await page.goto(`http://localhost:${PORT}/`);
-    await page.waitForFunction(() => '__fmDev' in window);
+    // The object exists before the router puts `goto` on it.
+    await page.waitForFunction(() => typeof window.__fmDev?.goto === 'function');
     await page.evaluate(([view, opts]) => window.__fmDev.goto(view, opts), [shot.route.view, shot.route]);
     const { text, testId, role, name } = shot.ready;
     const target = text ? page.getByText(text, { exact: true }).first() : testId ? page.getByTestId(testId) : page.getByRole(role, { name }).first();

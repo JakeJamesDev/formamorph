@@ -6,7 +6,7 @@ import { formatList } from "@/i18n/formatLocale"
  *  would file them under text-color — so `cn("text-helper text-muted-foreground")` would drop the
  *  size, and `cn("text-sm", "text-helper")` would emit both and let CSS order decide. */
 // eslint-disable-next-line no-restricted-syntax -- font-size role ids
-const FONT_SIZE_ROLES = ["display", "heading", "title", "body", "label", "helper", "meta"] as const
+const FONT_SIZE_ROLES = ["hero", "banner", "display", "heading", "title", "body", "label", "helper", "meta"] as const
 
 const twMerge = extendTailwindMerge({
   extend: {

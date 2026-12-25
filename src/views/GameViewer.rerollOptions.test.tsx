@@ -4,13 +4,14 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { callingTool, offerToolsToNarration } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { optionRows } from '@/test/traitRows';
 import type { BooleanWorldOption, Effect, Entity, Item, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-roll reads the World Option values the turn read (Q40, Q44). */
 
@@ -25,9 +26,9 @@ const number = (id: string, name: string, value: number, over: Partial<PlayerSta
   ({ id, name, type: 'number', description: '', min: 0, max: 100000, value, regen: 0, descriptors: [], ...over });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {
@@ -192,6 +193,17 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
       await rerollStats(calls);
       await waitFor(() => expect(landed()).toEqual(turn));
     }
+  }, 30_000);
+
+  it('gives Each Turn the latest Options and an item script the sent ones, after the before box flips', async () => {
+    gained = 'Gem';
+    const scripts = [script('w', 'before', `effects.Gleam.apply(entities.Golem); ${FLIP}`)];
+    await playTurn(worldOf(scripts, true, { effects: [gleam], items: [gem] }));
+    // Calm 1000, then Each Turn over Lit off (33010), then the Gem's script over Lit on, with Glow gone in the settle (11001).
+    const turn = landed();
+    expect(turn.calm).toBe(45011);
+    await rerollStats(2);
+    await waitFor(() => expect(landed()).toEqual(turn));
   }, 30_000);
 
   it('asks with the placeholder pins of the Options the turn had', async () => {

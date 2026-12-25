@@ -55,11 +55,13 @@ function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
  * a selected trait's details slide in over the list. The World Editor holds the selection, as it holds the
  * panel's tab, since the panel remounts per entity; the editor clears one the entity doesn't hold.
  */
-const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects }: {
+const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects, onOpenSkills }: {
   entity: Entity;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onOpenEffects?: () => void;
+  /** Opens the World Editor's Skills tab, for the Add menu's line with no Skills. */
+  onOpenSkills?: () => void;
 }) => {
   const { t } = useTranslation('editor');
   const store = useWorldEntityTraitStore(entity);
@@ -70,6 +72,7 @@ const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects }: {
       selectedId={selectedId}
       onSelect={onSelect}
       onOpenEffects={onOpenEffects}
+      onOpenSkills={onOpenSkills}
       ownerLine={false}
       placeholder={t(($) => $.editor.entityTraitsMirror.filterTraits)}
       emptyHint={<Hint className="p-2">{t(($) => $.editor.entityTraitsMirror.emptyHint)}</Hint>}

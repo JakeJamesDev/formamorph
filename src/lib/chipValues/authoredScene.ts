@@ -1,7 +1,8 @@
 import { flattenEnabledBookEntries } from '../dictionaryUtils';
 import { ownerStatParts, statPlacementOf } from '../statContext';
 import { idsAt, samplePlacement } from '../entityPlaces';
-import { startRoutinePick } from '../inPlayWorld';
+import { setupGates, setupWorldOf, type StartSample } from '../setupGates';
+import { scoped } from '../scope';
 import { allPlaceholders } from '../placeholderHomes';
 import { inCast, playsAs, resolveOwners, type Owner } from '../owners';
 import { characterAsPlayer } from '../builtinPlaceholders';
@@ -10,12 +11,12 @@ import { copyLookup, readerFor, type CopyLookup, type CopyReader } from '../blue
 import { borneByPlayer, inPlayOwners, withOwnerTrees } from '../ownedTraitsInPlay';
 import { resolveOwnerText, resolveEntityText, resolvePlaceholders } from '../placeholders';
 import { bindBlueprintPins, traitScopedPins } from '../placeholderPins';
-import { activeStatEnabled, defaultPicks, enabledStats, inAuthoredOrder, statsOffFor, traitOrderIndex } from '../traitEffects';
+import { activeStatEnabled, enabledStats, inAuthoredOrder, statsOffFor, traitOrderIndex } from '../traitEffects';
 import {
   resolveEntityTexts, resolveOwnedTraitTexts, type ResolveEntityText, type ResolveOwnedTraitText,
 } from '../resolveWorldNames';
 import { resolveStartingLocation } from '../startingLocation';
-import { seedNewGameStats, startingTraitState, traitGateInput, type TraitWorld } from '../traitRuntime';
+import { seedNewGameStats, startingTraitState, type TraitWorld } from '../traitRuntime';
 import { enabledOwnerStats } from '../statOwners';
 import { lensStatsOff, statGateHolders } from '../inPlayGates';
 import { playStatWorld } from '../statLinks';
@@ -52,8 +53,10 @@ export interface AuthoredWorld {
 /** Overrides for a scene scoped tighter than "the world's own opening" — the Test Bench's Opening
  *  instrument passes the lens PC's traits, its settled stats and its frozen rolls through these. */
 export interface AuthoredSceneOptions {
-  /** The traits in force, in place of the world's defaults. */
+  /** The traits in force, in place of the new game's default picks. */
   activeTraitIds?: string[];
+  /** Each entity's picks in force, in place of its default picks. */
+  ownedPicks?: Readonly<Record<string, readonly string[]>>;
   /** The stats the Stats chips render, in place of the authored list at its starting values. */
   stats?: PlayerStat[];
   /** The Option values in force. Absent = each Option's default. */
@@ -72,14 +75,14 @@ export interface AuthoredSceneOptions {
   persona?: OpeningPersona;
   /** A playthrough's frozen placeholder rolls, in place of a fresh roll. */
   rolls?: PlaceholderRolls;
+  /** What places the cast under the caller's picks. Absent, the picks this scene holds place it. */
+  sample?: StartSample;
 }
-
 
 /**
  * The world being edited as a Chip Scene: its own opening. The scene is at the starting location with the
- * cast the author placed there, every stat seeded as a new game opens it, the traits the author marked
- * default, and every enabled lore entry (nothing has been typed yet, so no keyword has fired to narrow
- * them). With no persona given, the Custom Persona entity is the persona, as under None. There are no
+ * cast the author placed there, the default traits and stats a new game starts with, and every enabled lore
+ * entry (nothing has been typed yet, so no keyword has fired to narrow them). With no persona given, the Custom Persona entity is the persona, as under None. There are no
  * notes and no clock: a world has none until a player enters it.
  */
 export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOptions = {}): ChipScene {
@@ -94,7 +97,6 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
   const rolls = options.rolls ?? {};
   // A world with no locations yet previews as "nowhere" rather than failing.
   const location = options.location !== undefined ? options.location : resolveStartingLocation(locations, null) ?? null;
-  const placesOf = samplePlacement(entities, { locations, connections }, location?.id, startRoutinePick({ ...world, entities, locations, traits, traitGroups, stats }));
   // Chips resolve against the given rolls, else a fresh roll, since a world has no playthrough of its own.
   const resolve = options.resolve
     ?? ((text: string) => resolvePlaceholders(text, { placeholders, rolls }));
@@ -102,6 +104,17 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     ? undefined
     : (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders, rolls }));
   const personaRef = options.persona?.ref;
+  const libraryPersona = options.persona?.libraryEntity;
+  const setup = setupGates(setupWorldOf(world), {
+    persona: personaRef ?? { source: 'none' }, optionValues: options.optionValues,
+    library: libraryPersona ? [libraryPersona] : [], opening: null,
+  });
+  const defaults = setup.defaultPicks();
+  const activeIds = new Set(options.activeTraitIds ?? defaults.global);
+  const ownedPicks = options.ownedPicks ?? defaults.owners;
+  const picks = scoped([...activeIds], Object.fromEntries(Object.entries(ownedPicks).map(([id, ids]) => [id, [...ids]])));
+  const sample = options.sample ?? setup.sample(picks);
+  const placesOf = samplePlacement(entities, { locations, connections }, location?.id, sample.pick, sample.at);
   // Every tree under the persona: global scope's, and each entity's with its links expanded.
   const { global, owners: trees } = resolveOwners({ traits, traitGroups, entities }, personaRef);
   const treeOf = new Map(trees.map((b) => [b.id, b]));
@@ -127,9 +140,6 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     ? resolveOwnedTraitTexts(resolveEntityTexts(withLinks, resolveEntity), resolveOwned, resolveEntity)
     : withLinks;
   const presentIds = idsAt(location?.id, personaRef?.source === 'world' ? entities.filter((e) => inCast(e, personaRef)) : entities, placesOf);
-  const defaultsOf = (tree: Pick<Owner, 'traits' | 'groups'>) =>
-    defaultPicks(tree.traits, tree.groups);
-  const activeIds = new Set(options.activeTraitIds ?? defaultsOf(global));
   const globalCopies = copiesOf(globalReader);
   // A global trait's Entity Name reads as the Persona Name, under a caller's resolve or own pins.
   const globalText = (trait: Trait, text: string) => (options.resolve
@@ -137,9 +147,8 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     : resolveOwnerText(null, text, { placeholders, rolls, pins: ownPins(trait, globalReader), copies: globalCopies }));
 
   const played = entities.filter((entity) => playsAs(entity, personaRef));
-  // Every stat starts as a new game's does: Option starts, then the default picks, global and owned.
+  // Every stat starts as a new game's does: Option starts, then the picks, global and owned.
   const optionWorld = { options: world.options, optionValues: options.optionValues };
-  const ownedPicks = Object.fromEntries(trees.map((b) => [b.id, defaultsOf(b)]));
   const traitWorld: TraitWorld = {
     traits, groups: traitGroups, entities, persona: personaRef, ...optionWorld, ...inPlayOwners({ traits, traitGroups, entities }, personaRef),
   };
@@ -147,13 +156,11 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     stats,
     inAuthoredOrder(global.traits.filter((t) => activeIds.has(t.id)), traitOrderIndex(traits, traitGroups)),
     traitWorld,
-    ownedPicks,
+    picks.owners,
     Object.fromEntries(entities.filter((e) => e.stats?.length).map((e) => [e.id, seedNewGameStats(e.stats ?? [])])),
   ).state;
-  // The stat gates read the picks and Option values; a Condition the preview can't answer holds.
-  const statsOff = lensStatsOff(
-    statGateHolders(stats, entities.map((e) => ({ id: e.id, stats: e.stats ?? [] }))), traitGateInput(start, traitWorld),
-  );
+  // The stat gates read the start; a Condition the preview can't answer holds.
+  const statsOff = lensStatsOff(statGateHolders(stats, entities.map((e) => ({ id: e.id, stats: e.stats ?? [] }))), setup.gate(picks));
   const ownedStats = enabledOwnerStats(start.entityStats ?? {}, (id) => statsOffFor(statsOff, id));
   let instanceCount = 0;
   const openingPlayed = openingPlayedEntity(entities, options.persona);
@@ -170,10 +177,10 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     traits: borneByPlayer(global.traits.filter((trait) => activeIds.has(trait.id))
       .map((trait) => (trait.aiDescription ? { ...trait, aiDescription: globalText(trait, trait.aiDescription) } : trait))),
     traitGroups: borneByPlayer(global.groups),
-    // Each entity holds its default traits, owned and linked, as the entry step preselects them.
+    // Each entity holds its picked traits, owned and linked.
     ownedTraits: Object.fromEntries(trees.flatMap((tree) => {
-      const defaults = defaultsOf(tree);
-      return defaults.length ? [[tree.id, defaults]] : [];
+      const held = picks.owners[tree.id] ?? [];
+      return held.length ? [[tree.id, [...held]]] : [];
     })),
     ownedStats,
     // Under None the Custom Persona entity is the persona, as play resolves it.
@@ -198,7 +205,7 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     currencies: world.currencies,
     placements: world.placements,
     // The Item Instances a new game would start with, ids numbered since nothing keeps them.
-    itemInstances: startingInstances({ ...world, entities }, personaRef, () => `preview-instance-${instanceCount++}`),
+    itemInstances: startingInstances({ ...world, entities, optionValues: options.optionValues }, personaRef, () => `preview-instance-${instanceCount++}`),
     // The played Body is the persona's, else the Custom Persona entity's.
     equipment: { world: { bodies: world.bodies, slots: world.slots, entities }, persona: personaRef },
     // Turn one's labels: nobody is met in play yet, so the start rule alone leaves a stranger unmet.

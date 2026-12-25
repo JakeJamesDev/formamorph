@@ -25,16 +25,12 @@
 
 import { readFile } from "node:fs/promises";
 import { parseArgs, parsePlan, jaccard, scorePlan, DEFER_RE, callMessages, grab, printOut } from "./planner-probe-lib.mjs";
+import { splicePrompt } from "./promptFill.mjs";
 
 // Splice the CURRENT (edited) planner template's framing onto the real recorded data block, so a
 // GamePrompts.ts edit is testable against the real recap/entities. Both share the "## Game World" (data
 // start) and "Respond in exactly this format:" (tail start) markers.
-function rerenderSystem(recordedSys) {
-  const START = "## Game World", END = "Respond in exactly this format:";
-  const data = recordedSys.slice(recordedSys.indexOf(START), recordedSys.indexOf(END)).trimEnd();
-  const tmpl = grab("defaultThinkingPrompt");
-  return tmpl.slice(0, tmpl.indexOf(START)) + data + "\n\n" + tmpl.slice(tmpl.indexOf(END));
-}
+const rerenderSystem = (recordedSys) => splicePrompt(grab("defaultThinkingPrompt"), recordedSys, "## Game World", "Respond in exactly this format:");
 
 const argv = process.argv.slice(2);
 const file = argv.find((a) => !a.startsWith("--")) || null;

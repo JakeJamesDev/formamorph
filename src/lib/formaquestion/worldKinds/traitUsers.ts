@@ -2,7 +2,7 @@
 import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { galleryLinks } from '@/lib/entityImages';
 import { broughtIds } from '@/lib/owners';
-import type { Entity, GalleryLink, ItemModifierRow, Trait, TraitRequirementRow, TraitRow, EffectRow } from '@/types';
+import type { Entity, GalleryLink, ItemModifierRow, Trait, TraitModifierRow, TraitRequirementRow, TraitRow, EffectRow } from '@/types';
 import { imageName } from './imageRules';
 import { actsOnce, spanWord } from './modifierText';
 import type { PageContext } from './pageContext';
@@ -19,7 +19,7 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
   const images = (user: string, links: readonly GalleryLink[]) => links.forEach((link, index) =>
     condition(user, link.requires, `Visibility Rule of ${imageName(link, index, world.worldOverview?.mediaList)}`));
   const gives = <R extends TraitRow | ItemModifierRow | EffectRow>(rows: readonly R[] | undefined) =>
-    (rows ?? []).filter((row) => row.kind === 'trait' && row.traitId === id);
+    (rows ?? []).filter((row): row is R & TraitModifierRow => row.kind === 'trait' && row.traitId === id);
   const givenBy = (user: string, rows: readonly (TraitRow | EffectRow)[] | undefined) =>
     gives(rows).forEach(() => users.push(`${user} (gives it)`));
   const traitRows = (user: string, trait: Trait) => {
@@ -68,6 +68,7 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
       `${user}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
     images(user, galleryLinks(item));
   });
+  (world.skills ?? []).forEach((skill) => condition(`Skill ${skill.name}`, skill.requires, 'Requirements'));
   (world.effects ?? []).forEach((effect) => givenBy(`Effect ${effect.name}`, effect.modifiers));
   for (const entry of Object.values(world.worldOverview?.mediaList ?? {})) {
     if (entry.kind !== 'layered') continue;

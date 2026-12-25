@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import {
-  OFFLINE_WINDOW_MS, REFRESH_AFTER_MS, REFRESH_MIN_GAP_MS, SupporterContentError, createSupporterContent,
+  OFFLINE_WINDOW_MS, REFRESH_AFTER_MS, REFRESH_MIN_GAP_MS, RETRY_REFUSED_MS, SupporterContentError, createSupporterContent,
   type SupporterItemRef, type SupporterSession,
 } from './supporterContent';
 import { createSupporterCache } from './cache';
@@ -24,6 +24,8 @@ class FakeServer {
   expired: SupporterItemRef[] = [];
   offline = false;
   entitlementStatus = 200;
+  /** The `code` of an entitlement refusal, as the server's Privacy Policy gate sends it. */
+  entitlementCode: string | null = null;
   gatedStatus = 200;
   /** The tier the entitlement reply names; omitted when null, as an older server does. */
   tier: string | null = null;
@@ -48,9 +50,11 @@ class FakeServer {
     this.requests.push({ url, authorization: (init?.headers as Record<string, string> | undefined)?.Authorization });
     if (this.offline) throw new TypeError('Failed to fetch');
     if (url === `${API}/supporter-content/entitlement`) {
+      if (this.entitlementStatus !== 200) {
+        return Response.json({ success: false, ...(this.entitlementCode ? { code: this.entitlementCode } : {}) }, { status: this.entitlementStatus });
+      }
       return Response.json(
         { success: true, data: { qualifies: this.qualifies, ...(this.tier ? { tier: this.tier } : {}), items: this.qualifies ? this.listed : [], expired: this.expired } },
-        { status: this.entitlementStatus },
       );
     }
     const gated = /\/worlds\/([^/]+)\/supporter-content$/.exec(url);
@@ -674,6 +678,95 @@ describe('refresh', () => {
     now += REFRESH_MIN_GAP_MS;
     await app.refresh({ failedOnly: true });
     expect(server.entitlementCalls()).toBe(3);
+  });
+
+  describe('after the server refuses the session', () => {
+    const MINUTE = 60 * 1000;
+    /** The retry timer's calls: one `failedOnly` refresh a minute. */
+    const retryFor = async (app: ReturnType<typeof startApp>, minutes: number) => {
+      for (let i = 0; i < minutes; i += 1) {
+        now += MINUTE;
+        await app.refresh({ failedOnly: true });
+      }
+    };
+
+    it.each([
+      ['a sign-in it no longer takes', 401, null],
+      ['an unaccepted Privacy Policy', 403, 'PRIVACY_REQUIRED'],
+    ])('retries %s every RETRY_REFUSED_MS, not every minute', async (_, status, code) => {
+      server.entitlementStatus = status;
+      server.entitlementCode = code;
+      const app = await startAndCheck();
+
+      await retryFor(app, RETRY_REFUSED_MS / MINUTE - 1);
+      expect(server.entitlementCalls()).toBe(1);
+
+      await retryFor(app, 1);
+      expect(server.entitlementCalls()).toBe(2);
+
+      await retryFor(app, RETRY_REFUSED_MS / MINUTE - 1);
+      expect(server.entitlementCalls()).toBe(2);
+    });
+
+    it('recovers by itself when the refusal was a server fault', async () => {
+      server.list(['excl', 1]);
+      server.entitlementStatus = 401;
+      const app = await startAndCheck();
+
+      server.entitlementStatus = 200;
+      await retryFor(app, RETRY_REFUSED_MS / MINUTE);
+
+      expect(app.getSnapshot().qualifies).toBe(true);
+    });
+
+    it('sends a new token for the same account on the next retry', async () => {
+      server.list(['excl', 1]);
+      server.entitlementStatus = 401;
+      const app = await startAndCheck();
+
+      session = { ...ALICE, token: 'token-a2' };
+      server.entitlementStatus = 200;
+      await retryFor(app, 1);
+
+      expect(server.requests.at(-1)?.authorization).toBe('Bearer token-a2');
+      expect(app.getSnapshot().qualifies).toBe(true);
+    });
+
+    it('asks again when the player returns to the app', async () => {
+      server.list(['excl', 1]);
+      server.entitlementStatus = 403;
+      server.entitlementCode = 'PRIVACY_REQUIRED';
+      const app = await startAndCheck();
+
+      server.entitlementStatus = 200;
+      now += REFRESH_MIN_GAP_MS;
+      await app.refresh();
+
+      expect(app.getSnapshot().qualifies).toBe(true);
+    });
+
+    it('goes back to a retry a minute once a later check fails without a refusal', async () => {
+      server.entitlementStatus = 401;
+      const app = await startAndCheck();
+      server.offline = true;
+      await app.check();
+
+      await retryFor(app, 3);
+
+      expect(server.entitlementCalls()).toBe(5);
+    });
+  });
+
+  it.each([403, 404, 426, 429, 500, 503])('with failedOnly, retries an uncoded %i every minute', async (status) => {
+    server.entitlementStatus = status;
+    const app = await startAndCheck();
+
+    for (let i = 0; i < 3; i += 1) {
+      now += 60 * 1000;
+      await app.refresh({ failedOnly: true });
+    }
+
+    expect(server.entitlementCalls()).toBe(4);
   });
 
   it('does nothing while signed out', async () => {

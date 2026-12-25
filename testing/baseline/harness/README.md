@@ -61,14 +61,14 @@ network requests. After the request is approved, `npm run probe:narration-tools 
 cloud batch. Set `FORMAMORPH_PROBE_TOKEN` only when the endpoint requires a bearer token; credentials are never
 written to the evidence file.
 
-Run the same bounded batch against a loaded LM Studio model with a fixed seed:
+Run the same bounded batch against the local GPU server's loaded model with a fixed seed:
 
 ```bash
-npm run probe:narration-tools -- --lm-studio <model-id>
+npm run probe:narration-tools -- --local <model-id>
 ```
 
-This targets `http://127.0.0.1:1234/v1/chat/completions`, records the selected model and seed in every request,
-and writes a separate `lm-studio-batch-*.json` evidence file.
+This targets the local probe endpoint (`localEndpoint.mjs`; set `PROBE_LOCAL_BASE` to point it elsewhere), records the
+selected model and seed in every request, and writes a separate `local-batch-*.json` evidence file.
 
 ## World probe
 

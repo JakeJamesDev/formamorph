@@ -14,6 +14,7 @@ import {
   OpeningIcon,
   PersonaIcon,
   PlaceholderIcon,
+  SkillIcon,
   StatIcon,
   TraitIcon,
   WorldIcon,
@@ -49,6 +50,7 @@ describe('element icon map', () => {
     expect(iconOf('entities')).toBe(EntitiesIcon);
     expect(iconOf('locations')).toBe(LocationIcon);
     expect(iconOf('traits')).toBe(TraitIcon);
+    expect(iconOf('skills')).toBe(SkillIcon);
     expect(iconOf('dictionary')).toBe(DictionaryIcon);
     expect(iconOf('placeholders')).toBe(PlaceholderIcon);
   });
@@ -67,7 +69,7 @@ describe('element icon map', () => {
   it('exports every component alias for its map entry', () => {
     expect([
       TraitIcon, EntityIcon, EntitiesIcon, ItemIcon, LocationIcon, StatIcon, DictionaryIcon, PlaceholderIcon,
-      BlueprintIcon, PersonaIcon, AvatarIcon, MascotIcon, OpeningIcon, WorldIcon, GroupIcon, EffectIcon,
+      BlueprintIcon, PersonaIcon, AvatarIcon, MascotIcon, OpeningIcon, WorldIcon, GroupIcon, EffectIcon, SkillIcon,
     ]).toEqual(Object.values(ELEMENT_ICONS));
   });
 });

@@ -40,8 +40,6 @@ const pendingRequests = new Map<string, PendingRequest>();
 let workerInstance: Worker | null = null;
 /** Who waits for the model or uses it. It is freed when the last one lets go. */
 const holders = new Set<EmbeddingModelUser>();
-/** Who asked for a model that has not come. A failed load keeps them, so a later try still answers them. */
-const unanswered = new Set<EmbeddingModelUser>();
 
 const getWorker = (): Worker => {
   if (!workerInstance) {
@@ -144,7 +142,6 @@ function startLoad(rows: Iterable<EmbeddingModelRow>): RunningLoad {
         publish({ downloading, progress });
       });
       if (stopped()) throw terminated();
-      unanswered.clear();
       publishEmbeddingModelState({ ...IDLE_EMBEDDING_MODEL, ready: true });
       void dropRetiredEmbeddingModel().then(filesChanged);
     } catch (failure) {
@@ -169,7 +166,6 @@ function startLoad(rows: Iterable<EmbeddingModelRow>): RunningLoad {
 export function loadEmbeddingModel(user: EmbeddingModelUser, row?: EmbeddingModelRow): Promise<void> {
   holders.add(user);
   if (isEmbeddingModelReady()) return Promise.resolve();
-  unanswered.add(user);
   // eslint-disable-next-line i18next/no-literal-string -- a user id
   if (!running) running = startLoad(row ? [...embeddingModelState().rows, row] : user === 'game' ? [] : embeddingModelState().rows);
   else if (row && !running.rows.has(row)) {
@@ -195,11 +191,7 @@ export function leaveEmbeddingModelRow(row: EmbeddingModelRow): void {
 /** This user waits for the model or uses it no more. A load in flight goes on, and a loaded model stays. */
 export function leaveEmbeddingModelLoad(user: EmbeddingModelUser): void {
   holders.delete(user);
-  unanswered.delete(user);
 }
-
-/** Whether this user asked for a model that has not come: its load runs, or failed and can be tried again. */
-export const waitsForEmbeddingModel = (user: EmbeddingModelUser): boolean => unanswered.has(user);
 
 /** Whether the load in flight is for this user too. */
 export const isEmbeddingModelLoadingFor = (user: EmbeddingModelUser): boolean => running !== null && holders.has(user);
@@ -230,7 +222,7 @@ export function useHoldLoadedModel(user: EmbeddingModelUser, wanted: boolean): v
 
 /** Opens the model when it is loaded or all its files are in the browser cache. Never downloads; false when it can't,
  *  or when `signal` ends the wait for the cache. */
-export async function openCachedEmbeddingModel(user: EmbeddingModelUser, signal?: AbortSignal): Promise<boolean> {
+export async function openCachedEmbeddingModel(user: EmbeddingModelUser, signal?: Pick<AbortSignal, 'aborted'>): Promise<boolean> {
   while (!isEmbeddingModelReady()) {
     if (closing) await closing;
     if (!(await isEmbeddingModelCached())) return false;
@@ -293,7 +285,6 @@ function filesChanged(changed: boolean) {
  *  starts meanwhile waits, and downloads them again. */
 export async function deleteEmbeddingModelFiles(urls: readonly string[]): Promise<void> {
   holders.clear();
-  unanswered.clear();
   void endModel();
   publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
   try {
@@ -308,7 +299,7 @@ export async function reloadEmbeddingModel(user: EmbeddingModelUser): Promise<vo
   if (isEmbeddingModelReady()) {
     const users = [...holders];
     void endModel();
-    users.forEach((held) => { holders.add(held); unanswered.add(held); });
+    users.forEach((held) => holders.add(held));
   }
   await loadEmbeddingModel(user);
 }

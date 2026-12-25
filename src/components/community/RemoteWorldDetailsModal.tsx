@@ -492,7 +492,7 @@ export function RemoteWorldDetailsModal({
   const models = world ? listingModels(world) : [];
   const madeFor = world ? listingAppVersion(world) : null;
   // Resolve through the same blob cache the card thumbnails use.
-  const { src: thumbSrc, onError: onThumbError } = useCachedThumbnail(thumbFile, thumbUrl, world?.updated_at);
+  const { src: thumbSrc, onError: onThumbError, onLoad: onThumbLoad } = useCachedThumbnail(thumbFile, thumbUrl, world?.updated_at);
 
   // Matched on either id or name, the same pair the card uses — a catalog row and the signed-in user come
   // from different endpoints and have disagreed on which one is populated before.
@@ -573,6 +573,7 @@ export function RemoteWorldDetailsModal({
           <img
             src={thumbSrc}
             onError={onThumbError}
+            onLoad={onThumbLoad}
             alt={world.name}
             className={cn("absolute top-0 left-0 w-full h-full", thumbFit(aspect))}
           />

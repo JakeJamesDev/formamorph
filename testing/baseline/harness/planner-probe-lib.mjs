@@ -11,6 +11,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -19,7 +21,7 @@ export function parseArgs(argv, defaults = {}) {
   const args = argv.slice(2);
   const val = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
   return {
-    endpoint: val("--endpoint", "http://127.0.0.1:1234/v1/chat/completions"),
+    endpoint: val("--endpoint", LOCAL_CHAT_ENDPOINT),
     model: val("--model", "cydonia-24b-v4.3@q4_k_m"),
     runs: Number(val("--runs", defaults.runs ?? "3")),
     maxTokens: Number(val("--max", "256")),
@@ -33,14 +35,7 @@ export function parseArgs(argv, defaults = {}) {
 // Pull the live prompt text from source so editing GamePrompts.ts is all that's needed between runs.
 // PROMPTS_SRC overrides the source file — lets an A/B run point the same probe at a baseline snapshot.
 const source = await readFile(process.env.PROMPTS_SRC ?? path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-export function grab(name) {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-}
+export const grab = (name) => readPrompt(source, name);
 const THINK = grab("defaultThinkingPrompt");
 
 const renderEntities = (entities) =>
@@ -48,16 +43,17 @@ const renderEntities = (entities) =>
 
 /** Fill the planner system prompt from a case (world, playerTrait, location, entities). */
 export function renderThinkingSys(c) {
-  return THINK
-    .replaceAll("<WORLD DESCRIPTION>", c.world)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${c.playerTrait}`)
-    .replaceAll("<LOCATION|summary.markdown>", `- **name:** ${c.location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<NOTES>", c.notes ?? "None");
+  return fillPrompt(THINK, {
+    "<WORLD DESCRIPTION>": c.world,
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${c.playerTrait}`,
+    "<LOCATION|summary.markdown>": `- **name:** ${c.location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<NOTES>": c.notes ?? "N/A",
+  });
 }
 
 /** Assemble the planner user message exactly as GameViewer's precall stage does. */

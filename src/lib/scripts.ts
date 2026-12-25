@@ -26,6 +26,10 @@ export const isItemTiming = (timing: ScriptTiming): timing is ItemScriptTiming =
 /** The timings an Effect's scripts run at (R28). */
 export const EFFECT_SCRIPT_TIMINGS = ['eachTurn'] as const satisfies readonly EffectScriptTiming[];
 
+/** The timing a Skill's scripts run at: each use of it (Q19). */
+// eslint-disable-next-line no-restricted-syntax -- a script timing id
+export const SKILL_SCRIPT_TIMINGS = ['used'] as const satisfies readonly ItemScriptTiming[];
+
 /** Whether `timing` is one of an Effect's. */
 export const isEffectTiming = (timing: ScriptTiming): timing is EffectScriptTiming =>
   (EFFECT_SCRIPT_TIMINGS as readonly ScriptTiming[]).includes(timing);

@@ -1,10 +1,9 @@
-// @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NOTED_FAILURES, testNote, writeGateNote } from './gateNote.mjs';
+import { NOTED_FAILURES, NOTED_WARNINGS, testNote, warningLines, writeGateNote } from './gateNote.mjs';
 
 const LINT_GATE = path.resolve('scripts/changedLint.mjs');
 const CHILD_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('VITEST') && !['NODE_ENV', 'TEST', 'CI'].includes(key)));
@@ -49,6 +48,25 @@ describe('the test gate note', () => {
     const green = ['a.test.mjs > starved', 'b.test.mjs > starved'];
     expect(testNote('Full selection: why.', { failed: [] }, green)).toEqual({ selection: 'Full selection: why.', rerunGreen: green });
     expect(testNote('Full selection: why.', { failed: [] }, [])).toEqual({ selection: 'Full selection: why.' });
+  });
+});
+
+describe('the warning lines', () => {
+  const row = (list, test) => ({ list, test, line: `${list} ${test}` });
+
+  it('keeps one line a test, new ones first, then regressed, then loaded', () => {
+    const rows = [row('loaded', 'a'), row('regressed', 'b'), row('new', 'c'), row('regressed', 'c'), row('regressed', 'a')];
+    expect(warningLines(rows)).toEqual(['new c', 'regressed b', 'regressed a']);
+  });
+
+  it(`stays under the note limit with ${NOTED_WARNINGS} long lines, the count of the rest and ${NOTED_FAILURES} long failed names`, () => {
+    const long = (i) => `src/a.test.ts > ${'語'.repeat(600)} ${i}`;
+    const rows = Array.from({ length: 40 }, (_, i) => row('regressed', long(i)));
+    const failed = Array.from({ length: NOTED_FAILURES }, (_, i) => ({ test: `src/a.test.ts > ${'x'.repeat(250)} ${i}` }));
+    const note = testNote('Full selection: why.', { failed }, [], rows);
+    expect(note.warnings).toHaveLength(NOTED_WARNINGS + 1);
+    expect(note.warnings.at(-1)).toBe('… and 30 more');
+    expect(Buffer.byteLength(JSON.stringify(note))).toBeLessThanOrEqual(16_384);
   });
 });
 

@@ -1,0 +1,1184 @@
+{
+  "id": "shipped",
+  "name": "Resaved",
+  "worldId": "fixture-world",
+  "messageHistory": [
+    {
+      "role": "user",
+      "content": "START GAME"
+    },
+    {
+      "role": "assistant",
+      "content": "{\"narration\":\"The pier creaks under the tide.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-1\"}"
+    },
+    {
+      "role": "user",
+      "content": "I wait."
+    },
+    {
+      "role": "assistant",
+      "content": "{\"narration\":\"Wren sets down a lamp.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-2\"}"
+    }
+  ],
+  "currentState": {
+    "globalStats": [
+      {
+        "id": "grit",
+        "name": "Grit",
+        "type": "number",
+        "description": "",
+        "min": 0,
+        "max": 100,
+        "regen": 0,
+        "descriptors": [],
+        "starting": 50,
+        "value": 45,
+        "baseMin": 0,
+        "baseMax": 100,
+        "baseRegen": 0
+      }
+    ],
+    "globalTraits": [
+      {
+        "id": "steady",
+        "name": "Steady",
+        "modifiers": [
+          {
+            "statId": "grit",
+            "value": 5,
+            "type": "max"
+          }
+        ]
+      }
+    ],
+    "ownedTraits": {
+      "wren": {
+        "chosen": [
+          "brave"
+        ]
+      }
+    },
+    "entityStats": {
+      "wren": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 105,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 58,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0,
+          "modifierDelta": {
+            "max": 5
+          }
+        }
+      ]
+    },
+    "entityPositions": {
+      "wren": "pier",
+      "bram": "cellar"
+    },
+    "uniqueStates": {
+      "wren": {
+        "startId": "at-pier",
+        "lastRun": 5820
+      },
+      "bram": {
+        "startId": "at-cellar",
+        "lastRun": 5820
+      }
+    },
+    "metEntities": [
+      "wren"
+    ],
+    "strangerAliases": {
+      "bram": "the cook"
+    },
+    "itemInstances": [
+      {
+        "id": "lamp-1",
+        "item": {
+          "kind": "item",
+          "itemId": "lamp"
+        },
+        "where": {
+          "kind": "entity",
+          "id": "wren"
+        },
+        "quantity": 1,
+        "visibility": "visible"
+      }
+    ],
+    "itemEffects": {
+      "firstObtained": {
+        "wren": [
+          "lamp"
+        ]
+      }
+    },
+    "modifiers": {
+      "wren": [
+        {
+          "copyId": "wren:effect-2aba9906fbd4994c:90",
+          "origin": {
+            "kind": "effect",
+            "effectId": "effect-2aba9906fbd4994c"
+          },
+          "startedAt": 90,
+          "endsAt": 91,
+          "values": {
+            "calm": 2
+          },
+          "itemId": "lamp"
+        },
+        {
+          "copyId": "held:lamp:owned::",
+          "origin": {
+            "kind": "held",
+            "itemId": "lamp",
+            "when": "owned"
+          },
+          "startedAt": 0,
+          "values": {},
+          "itemId": "lamp"
+        }
+      ],
+      "": [
+        {
+          "copyId": "trait:steady",
+          "origin": {
+            "kind": "trait",
+            "ownerId": null,
+            "traitId": "steady"
+          },
+          "startedAt": 0,
+          "values": {
+            "grit": 5
+          }
+        }
+      ]
+    },
+    "visibleEntities": [
+      {
+        "name": "Wren",
+        "revealed": true
+      }
+    ],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [
+      "Stranger"
+    ],
+    "logEntries": [
+      {
+        "text": "You arrive at the pier.",
+        "gameTime": 0,
+        "repeat": 0,
+        "kind": "world"
+      },
+      {
+        "text": "Game loaded from \"Shipped\"",
+        "gameTime": 0,
+        "repeat": 0,
+        "kind": "system"
+      }
+    ],
+    "gameplayText": "Wren sets down a lamp.",
+    "locationId": "pier",
+    "gameTime": 90,
+    "startHour": 7,
+    "weather": "rain",
+    "playerStartLocationId": "pier",
+    "characterData": null,
+    "choices": [
+      "Wait.",
+      "Leave."
+    ],
+    "isGameStarted": true,
+    "timestamp": "2026-06-01T12:00:00.000Z",
+    "worldName": "Sedge Landing",
+    "playerNotes": "Ask Wren about the lamp.",
+    "previousStateIndex": 0,
+    "stateVersion": 2
+  },
+  "stateHistory": [
+    {
+      "globalStats": [
+        {
+          "id": "grit",
+          "name": "Grit",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 105,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 45,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ],
+      "globalTraits": [
+        {
+          "id": "steady",
+          "name": "Steady",
+          "modifiers": [
+            {
+              "statId": "grit",
+              "value": 5,
+              "type": "max"
+            }
+          ]
+        }
+      ],
+      "ownedTraits": {
+        "wren": {
+          "chosen": [
+            "brave"
+          ]
+        }
+      },
+      "entityStats": {
+        "wren": [
+          {
+            "id": "calm",
+            "name": "Calm",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 105,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 58,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0,
+            "modifierDelta": {
+              "max": 5
+            }
+          }
+        ]
+      },
+      "metEntities": [
+        "wren"
+      ],
+      "strangerAliases": {
+        "bram": "the cook"
+      },
+      "entityStatChanges": {
+        "wren": {
+          "calm": 2
+        }
+      },
+      "itemInstances": [
+        {
+          "id": "lamp-1",
+          "item": {
+            "kind": "item",
+            "itemId": "lamp"
+          },
+          "where": {
+            "kind": "entity",
+            "id": "wren"
+          },
+          "quantity": 1,
+          "visibility": "visible"
+        }
+      ],
+      "visibleEntities": [
+        {
+          "name": "Wren",
+          "revealed": true
+        }
+      ],
+      "discoveredEntities": [],
+      "suppressedCharacterNames": [
+        "Stranger"
+      ],
+      "logEntries": [
+        {
+          "text": "You arrive at the pier.",
+          "gameTime": 0,
+          "repeat": 0,
+          "kind": "world"
+        }
+      ],
+      "gameplayText": "Wren sets down a lamp.",
+      "locationId": "pier",
+      "gameTime": 60,
+      "startHour": 7,
+      "weather": "rain",
+      "playerStartLocationId": "pier",
+      "characterData": null,
+      "choices": [
+        "Wait.",
+        "Leave."
+      ],
+      "isGameStarted": true,
+      "timestamp": "2026-05-01T00:00:00.000Z",
+      "worldName": null,
+      "playerNotes": "Ask Wren about the lamp.",
+      "previousStateIndex": null,
+      "stateVersion": 2,
+      "itemEffects": {
+        "firstObtained": {
+          "wren": [
+            "lamp"
+          ]
+        }
+      },
+      "modifiers": {
+        "": [
+          {
+            "copyId": "trait:steady",
+            "origin": {
+              "kind": "trait",
+              "ownerId": null,
+              "traitId": "steady"
+            },
+            "startedAt": 0,
+            "values": {
+              "grit": 5
+            }
+          }
+        ],
+        "wren": [
+          {
+            "copyId": "wren:effect-2aba9906fbd4994c:60",
+            "origin": {
+              "kind": "effect",
+              "effectId": "effect-2aba9906fbd4994c"
+            },
+            "startedAt": 60,
+            "endsAt": 61,
+            "values": {
+              "calm": 2
+            },
+            "itemId": "lamp"
+          },
+          {
+            "copyId": "held:lamp:owned::",
+            "origin": {
+              "kind": "held",
+              "itemId": "lamp",
+              "when": "owned"
+            },
+            "startedAt": 0,
+            "values": {},
+            "itemId": "lamp"
+          }
+        ]
+      },
+      "entityPositions": {
+        "wren": "pier",
+        "bram": "cellar"
+      },
+      "uniqueStates": {
+        "wren": {
+          "startId": "at-pier",
+          "lastRun": 4020
+        },
+        "bram": {
+          "startId": "at-cellar",
+          "lastRun": 4020
+        }
+      }
+    },
+    {
+      "globalStats": [
+        {
+          "id": "grit",
+          "name": "Grit",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 105,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 45,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ],
+      "globalTraits": [
+        {
+          "id": "steady",
+          "name": "Steady",
+          "modifiers": [
+            {
+              "statId": "grit",
+              "value": 5,
+              "type": "max"
+            }
+          ]
+        }
+      ],
+      "ownedTraits": {
+        "wren": {
+          "chosen": [
+            "brave"
+          ]
+        }
+      },
+      "entityStats": {
+        "wren": [
+          {
+            "id": "calm",
+            "name": "Calm",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 105,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 58,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0,
+            "modifierDelta": {
+              "max": 5
+            }
+          }
+        ]
+      },
+      "metEntities": [
+        "wren"
+      ],
+      "strangerAliases": {
+        "bram": "the cook"
+      },
+      "entityStatChanges": {
+        "wren": {
+          "calm": 2
+        }
+      },
+      "itemInstances": [
+        {
+          "id": "lamp-1",
+          "item": {
+            "kind": "item",
+            "itemId": "lamp"
+          },
+          "where": {
+            "kind": "entity",
+            "id": "wren"
+          },
+          "quantity": 1,
+          "visibility": "visible"
+        }
+      ],
+      "visibleEntities": [
+        {
+          "name": "Wren",
+          "revealed": true
+        }
+      ],
+      "discoveredEntities": [],
+      "suppressedCharacterNames": [
+        "Stranger"
+      ],
+      "logEntries": [
+        {
+          "text": "You arrive at the pier.",
+          "gameTime": 0,
+          "repeat": 0,
+          "kind": "world"
+        }
+      ],
+      "gameplayText": "Wren sets down a lamp.",
+      "locationId": "pier",
+      "gameTime": 90,
+      "startHour": 7,
+      "weather": "rain",
+      "playerStartLocationId": "pier",
+      "characterData": null,
+      "choices": [
+        "Wait.",
+        "Leave."
+      ],
+      "isGameStarted": true,
+      "timestamp": "2026-05-01T00:00:00.000Z",
+      "worldName": null,
+      "playerNotes": "Ask Wren about the lamp.",
+      "previousStateIndex": 0,
+      "stateVersion": 2,
+      "itemEffects": {
+        "firstObtained": {
+          "wren": [
+            "lamp"
+          ]
+        }
+      },
+      "modifiers": {
+        "": [
+          {
+            "copyId": "trait:steady",
+            "origin": {
+              "kind": "trait",
+              "ownerId": null,
+              "traitId": "steady"
+            },
+            "startedAt": 0,
+            "values": {
+              "grit": 5
+            }
+          }
+        ],
+        "wren": [
+          {
+            "copyId": "wren:effect-2aba9906fbd4994c:90",
+            "origin": {
+              "kind": "effect",
+              "effectId": "effect-2aba9906fbd4994c"
+            },
+            "startedAt": 90,
+            "endsAt": 91,
+            "values": {
+              "calm": 2
+            },
+            "itemId": "lamp"
+          },
+          {
+            "copyId": "held:lamp:owned::",
+            "origin": {
+              "kind": "held",
+              "itemId": "lamp",
+              "when": "owned"
+            },
+            "startedAt": 0,
+            "values": {},
+            "itemId": "lamp"
+          }
+        ]
+      },
+      "entityPositions": {
+        "wren": "pier",
+        "bram": "cellar"
+      },
+      "uniqueStates": {
+        "wren": {
+          "startId": "at-pier",
+          "lastRun": 5820
+        },
+        "bram": {
+          "startId": "at-cellar",
+          "lastRun": 5820
+        }
+      }
+    }
+  ],
+  "version": "<APP_VERSION>",
+  "dictionaries": [
+    {
+      "id": "harbor",
+      "name": "Harbor",
+      "entries": []
+    }
+  ],
+  "memoryPins": {
+    "turn-1": "keep"
+  },
+  "memoryNotes": [
+    {
+      "id": "note-1",
+      "text": "Wren owes a favor.",
+      "anchorTurn": 2
+    }
+  ],
+  "sentActions": {
+    "turn-2": {
+      "told": true,
+      "after": {
+        "state": {
+          "globalStats": [
+            {
+              "id": "grit",
+              "name": "Grit",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 105,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 45,
+              "baseMin": 0,
+              "baseMax": 100,
+              "baseRegen": 0
+            }
+          ],
+          "globalTraits": [
+            {
+              "id": "steady",
+              "name": "Steady",
+              "modifiers": [
+                {
+                  "statId": "grit",
+                  "value": 5,
+                  "type": "max"
+                }
+              ]
+            }
+          ],
+          "appliedTraitValues": {
+            "global": {
+              "steady": {
+                "grit": 5
+              }
+            }
+          },
+          "ownedTraits": {
+            "wren": {
+              "chosen": [
+                "brave"
+              ]
+            }
+          },
+          "entityStats": {
+            "wren": [
+              {
+                "id": "calm",
+                "name": "Calm",
+                "type": "number",
+                "description": "",
+                "min": 0,
+                "max": 105,
+                "regen": 0,
+                "descriptors": [],
+                "starting": 50,
+                "value": 58,
+                "baseMin": 0,
+                "baseMax": 100,
+                "baseRegen": 0,
+                "modifierDelta": {
+                  "max": 5
+                }
+              }
+            ]
+          },
+          "metEntities": [
+            "wren"
+          ],
+          "strangerAliases": {
+            "bram": "the cook"
+          },
+          "entityStatChanges": {
+            "wren": {
+              "calm": 2
+            }
+          },
+          "itemInstances": [
+            {
+              "id": "lamp-1",
+              "item": {
+                "kind": "item",
+                "itemId": "lamp"
+              },
+              "where": {
+                "kind": "entity",
+                "id": "wren"
+              },
+              "quantity": 1,
+              "visibility": "visible"
+            }
+          ],
+          "visibleEntities": [
+            {
+              "name": "Wren",
+              "revealed": true
+            }
+          ],
+          "discoveredEntities": [],
+          "suppressedCharacterNames": [
+            "Stranger"
+          ],
+          "logEntries": [
+            {
+              "text": "You arrive at the pier.",
+              "gameTime": 0,
+              "repeat": 0,
+              "kind": "world"
+            }
+          ],
+          "gameplayText": "Wren sets down a lamp.",
+          "locationId": "pier",
+          "gameTime": 89,
+          "startHour": 7,
+          "weather": "rain",
+          "playerStartLocationId": "pier",
+          "characterData": null,
+          "choices": [
+            "Wait.",
+            "Leave."
+          ],
+          "isGameStarted": true,
+          "timestamp": "2026-05-01T00:00:00.000Z",
+          "worldName": null,
+          "playerNotes": "Ask Wren about the lamp.",
+          "previousStateIndex": 0,
+          "stateVersion": 2,
+          "itemEffects": {
+            "firstObtained": {
+              "wren": [
+                "lamp"
+              ]
+            }
+          },
+          "modifiers": {
+            "wren": [
+              {
+                "copyId": "wren:effect-2aba9906fbd4994c:89",
+                "origin": {
+                  "kind": "effect",
+                  "effectId": "effect-2aba9906fbd4994c"
+                },
+                "startedAt": 89,
+                "endsAt": 90,
+                "values": {
+                  "calm": 2
+                },
+                "itemId": "lamp"
+              },
+              {
+                "copyId": "held:lamp:owned::",
+                "origin": {
+                  "kind": "held",
+                  "itemId": "lamp",
+                  "when": "owned"
+                },
+                "startedAt": 0,
+                "values": {},
+                "itemId": "lamp"
+              }
+            ]
+          },
+          "entityPositions": {
+            "wren": "pier",
+            "bram": "cellar"
+          },
+          "uniqueStates": {
+            "wren": {
+              "startId": "at-pier",
+              "lastRun": 5760
+            },
+            "bram": {
+              "startId": "at-cellar",
+              "lastRun": 5760
+            }
+          }
+        },
+        "persona": null
+      },
+      "entries": [
+        {
+          "id": "use-lamp",
+          "facts": {
+            "kind": "use",
+            "item": {
+              "key": "item:lamp",
+              "name": "Lamp"
+            },
+            "instanceId": "lamp-1"
+          },
+          "count": 1,
+          "hidden": false,
+          "snapshots": [
+            {
+              "state": {
+                "globalStats": [
+                  {
+                    "id": "grit",
+                    "name": "Grit",
+                    "type": "number",
+                    "description": "",
+                    "min": 0,
+                    "max": 105,
+                    "regen": 0,
+                    "descriptors": [],
+                    "starting": 50,
+                    "value": 45,
+                    "baseMin": 0,
+                    "baseMax": 100,
+                    "baseRegen": 0
+                  }
+                ],
+                "globalTraits": [
+                  {
+                    "id": "steady",
+                    "name": "Steady",
+                    "modifiers": [
+                      {
+                        "statId": "grit",
+                        "value": 5,
+                        "type": "max"
+                      }
+                    ]
+                  }
+                ],
+                "appliedTraitValues": {
+                  "global": {
+                    "steady": {
+                      "grit": 5
+                    }
+                  }
+                },
+                "ownedTraits": {
+                  "wren": {
+                    "chosen": [
+                      "brave"
+                    ]
+                  }
+                },
+                "entityStats": {
+                  "wren": [
+                    {
+                      "id": "calm",
+                      "name": "Calm",
+                      "type": "number",
+                      "description": "",
+                      "min": 0,
+                      "max": 105,
+                      "regen": 0,
+                      "descriptors": [],
+                      "starting": 50,
+                      "value": 58,
+                      "baseMin": 0,
+                      "baseMax": 100,
+                      "baseRegen": 0,
+                      "modifierDelta": {
+                        "max": 5
+                      }
+                    }
+                  ]
+                },
+                "metEntities": [
+                  "wren"
+                ],
+                "strangerAliases": {
+                  "bram": "the cook"
+                },
+                "entityStatChanges": {
+                  "wren": {
+                    "calm": 2
+                  }
+                },
+                "itemInstances": [
+                  {
+                    "id": "lamp-1",
+                    "item": {
+                      "kind": "item",
+                      "itemId": "lamp"
+                    },
+                    "where": {
+                      "kind": "entity",
+                      "id": "wren"
+                    },
+                    "quantity": 1,
+                    "visibility": "visible"
+                  }
+                ],
+                "visibleEntities": [
+                  {
+                    "name": "Wren",
+                    "revealed": true
+                  }
+                ],
+                "discoveredEntities": [],
+                "suppressedCharacterNames": [
+                  "Stranger"
+                ],
+                "logEntries": [
+                  {
+                    "text": "You arrive at the pier.",
+                    "gameTime": 0,
+                    "repeat": 0,
+                    "kind": "world"
+                  }
+                ],
+                "gameplayText": "Wren sets down a lamp.",
+                "locationId": "pier",
+                "gameTime": 89,
+                "startHour": 7,
+                "weather": "rain",
+                "playerStartLocationId": "pier",
+                "characterData": null,
+                "choices": [
+                  "Wait.",
+                  "Leave."
+                ],
+                "isGameStarted": true,
+                "timestamp": "2026-05-01T00:00:00.000Z",
+                "worldName": null,
+                "playerNotes": "Ask Wren about the lamp.",
+                "previousStateIndex": 0,
+                "stateVersion": 2,
+                "itemEffects": {
+                  "firstObtained": {
+                    "wren": [
+                      "lamp"
+                    ]
+                  }
+                },
+                "modifiers": {
+                  "wren": [
+                    {
+                      "copyId": "wren:effect-2aba9906fbd4994c:89",
+                      "origin": {
+                        "kind": "effect",
+                        "effectId": "effect-2aba9906fbd4994c"
+                      },
+                      "startedAt": 89,
+                      "endsAt": 90,
+                      "values": {
+                        "calm": 2
+                      },
+                      "itemId": "lamp"
+                    },
+                    {
+                      "copyId": "held:lamp:owned::",
+                      "origin": {
+                        "kind": "held",
+                        "itemId": "lamp",
+                        "when": "owned"
+                      },
+                      "startedAt": 0,
+                      "values": {},
+                      "itemId": "lamp"
+                    }
+                  ]
+                },
+                "entityPositions": {
+                  "wren": "pier",
+                  "bram": "cellar"
+                },
+                "uniqueStates": {
+                  "wren": {
+                    "startId": "at-pier",
+                    "lastRun": 5760
+                  },
+                  "bram": {
+                    "startId": "at-cellar",
+                    "lastRun": 5760
+                  }
+                }
+              },
+              "persona": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "actionList": [
+    {
+      "id": "use-lamp",
+      "facts": {
+        "kind": "use",
+        "item": {
+          "key": "item:lamp",
+          "name": "Lamp"
+        },
+        "instanceId": "lamp-1"
+      },
+      "count": 1,
+      "hidden": false,
+      "snapshots": [
+        {
+          "state": {
+            "globalStats": [
+              {
+                "id": "grit",
+                "name": "Grit",
+                "type": "number",
+                "description": "",
+                "min": 0,
+                "max": 105,
+                "regen": 0,
+                "descriptors": [],
+                "starting": 50,
+                "value": 45,
+                "baseMin": 0,
+                "baseMax": 100,
+                "baseRegen": 0
+              }
+            ],
+            "globalTraits": [
+              {
+                "id": "steady",
+                "name": "Steady",
+                "modifiers": [
+                  {
+                    "statId": "grit",
+                    "value": 5,
+                    "type": "max"
+                  }
+                ]
+              }
+            ],
+            "appliedTraitValues": {
+              "global": {
+                "steady": {
+                  "grit": 5
+                }
+              }
+            },
+            "ownedTraits": {
+              "wren": {
+                "chosen": [
+                  "brave"
+                ]
+              }
+            },
+            "entityStats": {
+              "wren": [
+                {
+                  "id": "calm",
+                  "name": "Calm",
+                  "type": "number",
+                  "description": "",
+                  "min": 0,
+                  "max": 105,
+                  "regen": 0,
+                  "descriptors": [],
+                  "starting": 50,
+                  "value": 58,
+                  "baseMin": 0,
+                  "baseMax": 100,
+                  "baseRegen": 0,
+                  "modifierDelta": {
+                    "max": 5
+                  }
+                }
+              ]
+            },
+            "metEntities": [
+              "wren"
+            ],
+            "strangerAliases": {
+              "bram": "the cook"
+            },
+            "entityStatChanges": {
+              "wren": {
+                "calm": 2
+              }
+            },
+            "itemInstances": [
+              {
+                "id": "lamp-1",
+                "item": {
+                  "kind": "item",
+                  "itemId": "lamp"
+                },
+                "where": {
+                  "kind": "entity",
+                  "id": "wren"
+                },
+                "quantity": 1,
+                "visibility": "visible"
+              }
+            ],
+            "visibleEntities": [
+              {
+                "name": "Wren",
+                "revealed": true
+              }
+            ],
+            "discoveredEntities": [],
+            "suppressedCharacterNames": [
+              "Stranger"
+            ],
+            "logEntries": [
+              {
+                "text": "You arrive at the pier.",
+                "gameTime": 0,
+                "repeat": 0,
+                "kind": "world"
+              }
+            ],
+            "gameplayText": "Wren sets down a lamp.",
+            "locationId": "pier",
+            "gameTime": 89,
+            "startHour": 7,
+            "weather": "rain",
+            "playerStartLocationId": "pier",
+            "characterData": null,
+            "choices": [
+              "Wait.",
+              "Leave."
+            ],
+            "isGameStarted": true,
+            "timestamp": "2026-05-01T00:00:00.000Z",
+            "worldName": null,
+            "playerNotes": "Ask Wren about the lamp.",
+            "previousStateIndex": 0,
+            "stateVersion": 2,
+            "itemEffects": {
+              "firstObtained": {
+                "wren": [
+                  "lamp"
+                ]
+              }
+            },
+            "modifiers": {
+              "wren": [
+                {
+                  "copyId": "wren:effect-2aba9906fbd4994c:89",
+                  "origin": {
+                    "kind": "effect",
+                    "effectId": "effect-2aba9906fbd4994c"
+                  },
+                  "startedAt": 89,
+                  "endsAt": 90,
+                  "values": {
+                    "calm": 2
+                  },
+                  "itemId": "lamp"
+                },
+                {
+                  "copyId": "held:lamp:owned::",
+                  "origin": {
+                    "kind": "held",
+                    "itemId": "lamp",
+                    "when": "owned"
+                  },
+                  "startedAt": 0,
+                  "values": {},
+                  "itemId": "lamp"
+                }
+              ]
+            },
+            "entityPositions": {
+              "wren": "pier",
+              "bram": "cellar"
+            },
+            "uniqueStates": {
+              "wren": {
+                "startId": "at-pier",
+                "lastRun": 5760
+              },
+              "bram": {
+                "startId": "at-cellar",
+                "lastRun": 5760
+              }
+            }
+          },
+          "persona": null
+        }
+      ]
+    }
+  ],
+  "openingAction": "START GAME",
+  "playthroughSeed": "id-2",
+  "format": 15
+}

@@ -25,13 +25,14 @@ import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { migrateWorld } from '@/lib/version';
+import { LOCAL_CHAT_ENDPOINT } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
   const i = args.indexOf(flag);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const endpoint = argVal('--endpoint', 'http://127.0.0.1:1234/v1/chat/completions');
+const endpoint = argVal('--endpoint', LOCAL_CHAT_ENDPOINT);
 const model = argVal('--model', 'g4-meromero-v2-31b-i1');
 const token = argVal('--token', process.env.PROBE_TOKEN ?? '');
 const runs = Number(argVal('--runs', '3'));

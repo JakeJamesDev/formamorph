@@ -1,6 +1,6 @@
 # In-world time — research & design
 
-**Status (2026-12-01):** phases 1 and 2 are built, both behind settings that default off (`timeContext`, `aiClock`): `src/lib/gameClock.ts`, time-stamped digests, and the measured `AITurnResult.timeDelta`. Phase 2b added `GameState.startHour`. Phases 3 and 4 are not started. Still needs a user decision on export-shape versioning for `timeDelta` and `startHour`.
+**Status (2026-12-24):** phases 1 and 2 are built. `aiClock` (Measured Clock) defaults on since 2026-12-24; `timeContext` defaults off. They are: `src/lib/gameClock.ts`, time-stamped digests, and the measured `AITurnResult.timeDelta`. Phase 2b added `GameState.startHour`. Phases 3 and 4 are not started. Still needs a user decision on export-shape versioning for `timeDelta` and `startHour`.
 
 **Problem:** memory is accurate about *what* happened and useless about *when*. Digests ride as an undated chronicle, so the model cannot tell whether a remembered moment was an hour or three weeks ago, and it invents. No prompt fix reaches this — the data isn't recorded.
 
@@ -251,7 +251,7 @@ Calendar leak (probe C): cloud **0/108**. Cydonia ~**2/22 (9%)** — a daypart w
 | Phase | Content | Gate to advance |
 |---|---|---|
 | 1 ✅ **built + probed** | `gameClock.ts` + stamps derived from the **existing** flat 1h; rendered in `nowLine` + digests behind the `timeContext` setting (default off). No export-shape change — the calendar stayed hardcoded. | ✅ Probe B/C passed (§7) — default-on is a product call |
-| 2 ✅ **built + probed** | The `timePassed` pass measures each turn; `AITurnResult.timeDelta` stores it; cumulative time is derived, so stamps and regen use the real clock. Behind the `aiClock` setting (default off). Prompt is preset-editable — `timePassedPrompt`/`timePassedUserPrompt` in `PROMPT_TEXT_KEYS`, Settings → Prompts → **Clock** tab (gated on `aiClock`). | ✅ Probe A: 100% Cydonia / 88% cloud vs 25% flat. Residual: cloud's `sleep` case |
+| 2 ✅ **built + probed** | The `timePassed` pass measures each turn; `AITurnResult.timeDelta` stores it; cumulative time is derived, so stamps and regen use the real clock. Behind the `aiClock` setting (default on since 2026-12-24). Prompt is preset-editable — `timePassedPrompt`/`timePassedUserPrompt` in `PROMPT_TEXT_KEYS`, Settings → Prompts → **Clock** tab (gated on `aiClock`). | ✅ Probe A: 100% Cydonia / 88% cloud vs 25% flat. Residual: cloud's `sleep` case |
 | 2b ✅ **built + probed** | The `openingTime` pass seeds where the clock *starts*. `GameState.startHour` (additive, save-only) feeds the `WorldCalendar` every reader already accepted, so Layer 0's seam is finally wired — from the save, not from the world. Behind `aiClock`. Prompt is preset-editable — Settings → Prompts → **Opening**. | ✅ See below |
 | 3 | Story-time decay in `memoryRelevance` | Its own A/B on real-session recall |
 | 4 | Validity intervals for durative facts | Only if 1–3 hold up |
@@ -291,6 +291,6 @@ Phase 1 is independently shippable and needs no new AI call — worth doing firs
 ## 9. Decisions needed from you
 
 1. **Version / migration** for the two additive fields (§4).
-2. **Default-on or opt-in** for the AI clock — it's a per-turn request on every turn.
+2. ✅ **Settled 2026-12-24: default on** for the AI clock, once for existing installs unless Time Per Turn was changed.
 3. **Calendar authoring** — World Editor panel now, or hardcode Day 1 / 08:00 / 24h for phase 1?
 4. **Phase 1 alone first?** Recommended: it answers the cheaper question first and can't regress anything.

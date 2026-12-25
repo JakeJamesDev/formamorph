@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import type { KeptReason } from '@/lib/batchArrival';
 import { toast } from 'react-toastify';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
@@ -7,6 +8,7 @@ import { filesFrom } from '@/lib/filesFrom';
 import { linkToast } from '@/lib/linkToast';
 import { diskWriteCause, isDiskWriteError, isQuotaError } from '@/lib/saveFailureToast';
 import { NEWER_CONTENT_ERROR, newerContentMessage } from '@/lib/contentFormat';
+import { BACKUP_FILE_ERROR, backupFileMessage } from '@/lib/backupFileKind';
 import { importReportDetails, importReportNames, isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 
 /**
@@ -77,6 +79,15 @@ export interface SkippedImport {
   lorebook?: boolean;
 }
 
+/** The written cause for a file a batch kept the library's copy over. */
+export function keptCause(reason: KeptReason): string {
+  switch (reason) {
+    case 'changes': return i18n.t(($) => $.shared.import.kept.changes);
+    case 'repeat': return i18n.t(($) => $.shared.import.kept.repeat);
+    case 'locked': return i18n.t(($) => $.shared.import.kept.locked);
+  }
+}
+
 /** The written cause for a file that could not be stored. */
 export function storageCause(error: unknown, noun: ImportNoun): string {
   if (isQuotaError(error)) return i18n.t(($) => $.shared.import.storageFull);
@@ -98,6 +109,7 @@ export function worldFileCause(error: unknown): string {
   const { name } = (error ?? {}) as { name?: unknown };
   // A worker's error arrives as a plain Error that keeps only its name; the world parse gates worlds only.
   if (name === NEWER_CONTENT_ERROR) return newerContentMessage('world');
+  if (name === BACKUP_FILE_ERROR) return backupFileMessage();
   return name === 'SyntaxError' || name === 'InvalidWorldDataError'
     ? i18n.t(($) => $.shared.import.invalidWorldFile)
     : i18n.t(($) => $.shared.import.cannotReadFile);
@@ -114,8 +126,9 @@ export interface StoredImport {
 
 /**
  * The summary with its skipped files and the stored files whose report is not empty. One skipped or lossy file is named; several keep a count.
+ * `already` counts the files the library already held, which are neither imported nor skipped.
  * View Details lists each skipped file's cause and raw failure, then each lossy file's report. Warns when
- * anything was imported, errors when nothing was.
+ * anything was imported or already held, errors when every file was skipped.
  */
 export function importReportToast(
   ok: number,
@@ -123,21 +136,26 @@ export function importReportToast(
   noun: ImportNoun,
   lorebooks = 0,
   stored: readonly StoredImport[] = [],
+  already = 0,
 ): void {
   const lossy = stored.filter(({ report }) => !isEmptyImportReport(report));
+  const held = already ? [i18n.t(($) => $.shared.import.alreadyInLibrary, { count: already })] : [];
   if (!skipped.length && !lossy.length) {
-    importSummaryToast(ok, 0, noun, lorebooks);
+    if (!held.length) importSummaryToast(ok, 0, noun, lorebooks);
+    else toast.success([...(ok ? [importedSentence(ok, noun, lorebooks, 0)] : []), ...held].join(' '));
     return;
   }
   const lines = skipped.length === 1
     ? [
       ...(ok ? [importedSentence(ok, noun, lorebooks, 0)] : []),
+      ...held,
       skipped[0].lorebook
         ? i18n.t(($) => $.shared.import.couldNotImportLorebook, { fileName: skipped[0].fileName })
         : i18n.t(($) => $.shared.import.couldNotImport, { fileName: skipped[0].fileName }),
       skipped[0].cause,
     ]
-    : [importedSentence(ok, noun, lorebooks, skipped.length)];
+    // With files already held and none stored, only skips make the count sentence worth its line.
+    : [...(ok || skipped.length || !held.length ? [importedSentence(ok, noun, lorebooks, skipped.length)] : []), ...held];
   if (lossy.length === 1) {
     const parts = formatList(importReportNames(lossy[0].report), 'unit');
     lines.push(i18n.t(($) => $.shared.import.partsNotImported, { fileName: lossy[0].fileName, parts }));
@@ -149,5 +167,5 @@ export function importReportToast(
     ...lossy.map(({ fileName, report }) => importReportDetails(fileName, report)),
   ];
   const entry = { message: lines.join(' '), details: details.join('\n\n') };
-  linkToast(lines, i18n.t(($) => $.shared.toast.viewDetails), () => showErrorDetails(entry), {}, ok ? 'warning' : 'error');
+  linkToast(lines, i18n.t(($) => $.shared.toast.viewDetails), () => showErrorDetails(entry), {}, ok || already ? 'warning' : 'error');
 }

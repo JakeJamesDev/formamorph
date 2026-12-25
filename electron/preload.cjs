@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
     vramClass: (saved) => ipcRenderer.invoke('llm-vram-class', saved),
     download: (opts) => ipcRenderer.invoke('llm-download', opts),
     cancelDownload: () => ipcRenderer.invoke('llm-download-cancel'),
+    setDownloadLoads: (fileName, loads) => ipcRenderer.invoke('llm-download-loads', fileName, loads),
+    setEngineWanted: (wanted) => ipcRenderer.invoke('llm-engine-wanted', wanted),
     listPartials: () => ipcRenderer.invoke('llm-list-partials'),
     discardPartial: (fileName) => ipcRenderer.invoke('llm-discard-partial', fileName),
     deleteModel: (fileName) => ipcRenderer.invoke('llm-delete-model', fileName),
@@ -82,6 +84,20 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
       ipcRenderer.on('llm-download-progress', handler);
       return () => ipcRenderer.removeListener('llm-download-progress', handler);
     },
+  },
+  // Auto backup files in the Documents folder. See backupFiles.cjs.
+  backups: {
+    info: () => ipcRenderer.invoke('backup-info'),
+    list: () => ipcRenderer.invoke('backup-list'),
+    begin: (name) => ipcRenderer.invoke('backup-begin', name),
+    write: (id, bytes) => ipcRenderer.invoke('backup-write', id, bytes),
+    commit: (id) => ipcRenderer.invoke('backup-commit', id),
+    discard: (id) => ipcRenderer.invoke('backup-discard', id),
+    clearTemps: () => ipcRenderer.invoke('backup-clear-temps'),
+    marks: () => ipcRenderer.invoke('backup-marks'),
+    setMarks: (marks) => ipcRenderer.invoke('backup-set-marks', marks),
+    read: (name, offset) => ipcRenderer.invoke('backup-read', name, offset),
+    remove: (name) => ipcRenderer.invoke('backup-remove', name),
   },
   // Profile merge: whether the AppData profile waits to merge, its record summaries and records, and the
   // marker that ends the offer.
@@ -111,6 +127,7 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
   update: {
     check: () => ipcRenderer.invoke('update-check'),
     pending: () => ipcRenderer.invoke('update-pending'),
+    missingLauncher: () => ipcRenderer.invoke('update-missing-launcher'),
     download: (opts) => ipcRenderer.invoke('update-download', opts),
     apply: () => ipcRenderer.invoke('update-apply'),
     onAvailable: (cb) => {

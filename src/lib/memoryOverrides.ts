@@ -40,8 +40,7 @@ export interface MemoryOverrides {
   notes?: MemoryNote[];
 }
 
-/** Importance stamped on a player rewrite. The selector's scale is 1-3 and `importanceFactors` ranks
- *  within the band, so the top of that scale is what "the player touched this" resolves to. */
+/** Importance stamped on a player rewrite: the top of the 1-3 scale `importanceFactors` ranks within the band. */
 export const PLAYER_EDIT_IMPORTANCE = 3;
 
 /** Fold the override layer into parsed turns. A tombstoned turn loses its `summary` only — the turn

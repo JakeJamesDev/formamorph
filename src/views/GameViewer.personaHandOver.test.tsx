@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Entity, Item, ItemInstance, OwnedTraitStates, Placement, Trait, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A persona change hands the possessions over and gives a first-played owner its start (Q2, Q3, Q8). */
 
@@ -29,7 +30,7 @@ let instances: readonly ItemInstance[] = [];
 let owned: OwnedTraitStates = {};
 let seeded: readonly string[] | null = null;
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   instances = play.itemInstances;
   owned = play.ownedTraits;
   seeded = play.seededOwnerIds;

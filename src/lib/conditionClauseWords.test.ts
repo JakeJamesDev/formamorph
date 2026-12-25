@@ -108,6 +108,7 @@ const CASES: [string, TraitRequirement[], ClauseView, 'author' | 'player'][] = [
   ['a missing owner', owned({ kind: 'entity', id: 'gone' }), { host: MIRA }, 'author'],
   ['this entity', owned(), { host: { kind: 'entity' } }, 'author'],
   ["the item's owner", owned(), { host: { kind: 'item' } }, 'author'],
+  ["the Skill's user", owned(), { host: { kind: 'skill' } }, 'author'],
   ['no subject', [
     { kind: 'trait', id: 'Paladin' }, { kind: 'group', id: 'combat' }, { kind: 'stat', id: 'gold', operator: '≠', value: 12.5, unit: 'raw' },
   ], { host: { kind: 'world' } }, 'author'],

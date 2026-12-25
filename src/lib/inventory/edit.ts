@@ -25,6 +25,10 @@ export const withUndoneEdit = (redos: ItemRedos, { item, description, slotIds }:
   [item.key]: [...(redos[item.key] ?? []), { ...(description && { description: description.to }), ...(slotIds && { slotIds: slotIds.to }) }],
 });
 
+/** `items` with `next` in place of the item of its id. */
+export const withRuntimeItem = (items: readonly RuntimeItem[], next: RuntimeItem): RuntimeItem[] =>
+  items.map((r) => (r.id === next.id ? next : r));
+
 /** An edited runtime item and the fields the edit changed. */
 export interface EditedItem {
   item: RuntimeItem;

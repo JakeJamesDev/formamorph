@@ -1,5 +1,5 @@
 import type { WorldMetadata } from './world';
-import type { EntityHides, EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
+import type { EntityHides, EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, ItemInstanceWhere, UniqueStates } from './gameplay';
 import type { TurnScriptMemory } from '@/lib/scriptMemory';
 import type { ReplayedTrigger, SavedScriptWrites } from '@/lib/statCodeTurn';
 
@@ -82,6 +82,7 @@ export type AIRequestType =
   | 'storyboard'
   | 'narration'
   | 'choices'
+  | 'statPick'
   | 'statUpdates'
   | 'locationChange'
   | 'moveCheck'
@@ -95,8 +96,20 @@ export type AIRequestType =
   | 'openingTime'
   | 'weather'
   | 'sceneTags'
+  | 'itemPick'
+  | 'skillUses'
   | 'inventory'
   | EditorRequestType;
+
+/** Requests the app no longer sends; past usage still names and groups them. */
+export type RetiredRequestType = 'milestoneSelect';
+
+/** The requests the app sends. */
+export type LiveRequestType = Exclude<AIRequestType, RetiredRequestType>;
+
+/** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. The Skill pass only
+ *  names what the narration shows. */
+export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick' | 'skillUses'>;
 
 /** The World Editor's generate buttons and the Formaquestion help prompt. No preset rows: they follow the
  *  active endpoint with reasoning off. */
@@ -155,7 +168,7 @@ export interface Tool {
   /** The text the AI receives when the handler finds nothing. */
   emptyResult: string;
   /** The prompts that send this Tool. */
-  offeredTo: AIRequestType[];
+  offeredTo: ToolTargetType[];
   /** Formaquestion Tools only: the Intents that send this Tool. Absent reads as Help, Code and World. */
   intents?: Intent[];
   /** Calls allowed per request; absent uses the global default. */
@@ -177,6 +190,15 @@ export interface TurnStatAsk {
   id: string;
   value: number;
   max: number;
+}
+
+/** One Skill Use a turn's story made, as it landed. */
+export interface TurnSkillUse {
+  user: Exclude<ItemInstanceWhere, { kind: 'location' }>;
+  skillId: string;
+  /** Whom it reached. */
+  targets: Exclude<ItemInstanceWhere, { kind: 'location' }>[];
+  hit: boolean;
 }
 
 /**
@@ -204,10 +226,8 @@ export interface AITurnResult {
   /** The ids of the entities the player hid when this turn's narration was requested, which the narration naming
    *  does not make participants. Absent when none were, and on saves written before the field. */
   hiddenEntityIds?: string[];
-  /** How much the story turns on this turn, 1-3, as judged once by the memory selector when the digest
-   *  aged in. Ranks the digest band so a pivotal moment outbids a topical one. The scale is model-
-   *  relative, so consumers rank-normalize it rather than reading it directly. Absent on pre-weight
-   *  saves and whenever the model omitted a rating (~1 in 5) — absent means neutral, never zero. */
+  /** How much the story turns on this turn, 1-3: a weight stored by an older save, or set by a player
+   *  rewrite. Ranks the digest band, so consumers rank-normalize it. Absent means neutral, never zero. */
   importance?: number;
   /** Lazily-generated per-character diary: character name → that character's first-person entry about
    *  this turn. Written for each participant as turns age out; a character's full diary is these across
@@ -235,6 +255,9 @@ export interface AITurnResult {
    *  moved the clock, which a re-roll charges. Absent when it equals `timeDelta`, and on saves written before
    *  the field; absent reads as `timeDelta`. */
   timeDeltaBeforeCode?: number;
+  /** The net clock edits since the previous turn's end, signed, which the stamps add to `timeDelta`. Regen, stat
+   *  code and re-rolls read `timeDelta` alone. Absent reads as zero. */
+  clockOffset?: number;
   /** The booru tag line this turn's scene images were generated from, kept so the player's edits survive a
    *  reload and a saved scene stays reproducible without carrying its pixels. Absent until a scene image is
    *  made. The images themselves are deliberately NOT here — see lib/sceneImages. */
@@ -257,6 +280,8 @@ export interface AITurnResult {
   inventoryOwners?: InventoryOwner[];
   /** Where the pass landed, which the re-roll validates against. Set with `inventoryOps`; absent when it had no location. */
   inventoryLocationId?: string;
+  /** The Skill Uses the story made, in landing order, which a stat re-roll lands again. Absent when it made none. */
+  skillUses?: TurnSkillUse[];
   /** Where the player stood when the turn was sent, which a re-roll's before box reads. Absent when it equals
    *  `locationId`, and on saves written before the field. */
   startLocationId?: string;

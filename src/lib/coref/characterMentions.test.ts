@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COREF_ORIGIN as ORIGIN, corefRig as rig, urlsOf, type CorefRig as Rig } from '@/test/corefRig';
+import { COREF_ORIGIN as ORIGIN, corefRig as rig, forgetRigs, rigsIdle, urlsOf, type CorefRig as Rig } from '@/test/corefRig';
 import { createCharacterMentions, PROBE_LIMIT_MS } from './characterMentions';
 import { CorefModelLostError } from './corefClient';
 import { sha256Hex } from './corefModelStore';
@@ -14,8 +14,12 @@ function refuseOnce(r: ReturnType<typeof rig>, model: 'big' | 'small') {
   });
 }
 
-/** A run that only checks the manifest ends without a state change, so wait for its quiet. */
-const quiet = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+/** A run that only checks the manifest ends without a state change, so wait for the controllers' queues. */
+const quiet = rigsIdle;
+/** A pause for work that does not end while a download is held. */
+const briefly = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+
+afterEach(forgetRigs);
 
 describe('Character Mentions on the device', () => {
   it('downloads, verifies and caches the chosen model, with progress in bytes', async () => {
@@ -351,6 +355,8 @@ describe('Character Mentions on the device', () => {
       first.server.requests.length = 0;
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      // The run queues behind real async work, so load can hold its manifest request past any fixed wait.
+      await vi.waitFor(() => expect(first.server.requests).toContain(`${ORIGIN}manifest.json`));
       await quiet();
       await idle(r);
       expect(r.controller.getState()).toMatchObject({ model: 'big', version: 1 });
@@ -1464,7 +1470,7 @@ describe('Character Mentions on the device', () => {
         r.crashes.add('small');
         expect(await read(r)).toBeNull();
         const later = read(r);
-        await quiet();
+        await briefly();
         expect(r.host.load).toHaveBeenCalledTimes(1);
         r.crashes.clear();
         release();
@@ -1478,7 +1484,7 @@ describe('Character Mentions on the device', () => {
         const load = r.host.load.getMockImplementation()!;
         r.host.load.mockImplementationOnce(async (...args) => {
           void r.controller.deleteFiles();
-          await quiet();
+          await briefly();
           return load(...args);
         });
         await read(r);

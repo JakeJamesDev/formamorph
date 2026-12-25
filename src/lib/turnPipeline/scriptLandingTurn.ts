@@ -7,6 +7,7 @@ import type { PlayedSideStats } from '@/lib/starvation';
 import { effectLog } from '@/lib/modifierSettle';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { appliedStatDeltas } from '@/lib/statChanges';
+import { deltasShown } from '@/lib/statDeltaState';
 import { applyStatResponse, type StatResponse, type StatUpdateDiagnostic } from '@/lib/statRequest';
 import { activeStatEnabled, enabledStats, statsOffFor } from '@/lib/traitEffects';
 import type { OwnerId } from '@/lib/scope';
@@ -15,14 +16,18 @@ import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ReplayedTrigger, ScriptTrigger, StatCodeTurn, StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
+import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { EffectTickCopy } from './turnEffects';
-import { runEffectTickRuns, runItemEventRuns, type BetweenTurnsPort } from './scriptLandingBetweenTurns';
+import { runEffectTickRuns, runItemEventRuns, runSkillUseRuns, runTurnSettleRuns } from './scriptLandingBetweenTurns';
+import type { PlayLanding } from './playEffects';
+import type { LandTarget } from './landTarget';
 import {
-  awaitSettleBase, executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
-  type TurnCodeState,
+  executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
+  type ScriptLandingContext, type TurnCodeState,
 } from './scriptLanding';
-import type { EntityStatValues, PlayerStat } from '@/types';
+import type { EntityStatValues, PlayerStat, TurnSkillUse } from '@/types';
+import { landsNothing } from '@/lib/chainFailure';
 
 /** What one stat-code run left for the Turn Landing. */
 export interface StatCodeLanding {
@@ -56,17 +61,23 @@ export interface TurnScripts<S> {
   ): PromiseLike<StatCodeLanding | null>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
+  /** The When Used scripts of the Skill Uses the turn landed. */
+  runSkillUses(uses: readonly TurnSkillUse[], totals: ActionTotals): Promise<void>;
+  /** The switch runs a settle fired from `from` to `to`, then the committed item events. */
+  runSettleRuns(
+    events: readonly ItemScriptEvent[], from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals,
+  ): Promise<void>;
 }
 
-/** The Script Landing's port with what the stat response's landing reads and commits. */
+/** The Script Landing's port with the stat response's effects. */
 export interface TurnScriptsPort extends ScriptLandingPort {
-  /** The player's stats as they stand, which a run with no base starts from. */
-  readStats: () => PlayerStat[];
-  readEntityStats: () => EntityStatValues;
   statDiagnostics: (requestId: string, diagnostics: readonly StatUpdateDiagnostic[]) => void;
-  /** Shows the response's applied changes on the stat chips. */
-  showStatDeltas: (changes: Record<string, number>) => void;
+  /** The response's changes show on the stat chips, which start their clear timer. */
+  chipsShown: () => void;
 }
+
+/** What the live turn's runs land through. */
+export type TurnScriptsLanding = PlayLanding<TurnScriptsPort, ScriptLandingContext>;
 
 /** The live turn's During AI Output run, held until the reply landed. */
 export interface HeldOutputRun {
@@ -83,18 +94,16 @@ export interface LiveOutputSource {
   readOnCallState: () => TurnCodeState | null;
   /** The output run over `base`. */
   assembleOutput: (base: TurnCodeState) => ScriptAssembly | null;
-  /** A turn that never commits puts the output writes back with the before box's. */
-  holdBeforeBoxUndo: () => void;
+  /** The turn's own target, so a turn that never commits puts the run's writes back with its other runs'. */
+  target: LandTarget;
 }
 
 /** A stat re-roll's side of the replayed During AI Output landing. */
 export interface ReplayedOutputSource {
-  /** Resolves once the run's settles can read what the re-roll queued. */
-  awaitLandedWrites: () => Promise<void>;
   assembleOutput: () => ScriptAssembly | null;
   prompts: ScriptPromptHost;
-  /** What the replayed writes landed, over the saved base. */
-  landed: (run: LandedScriptRun, base: TurnCodeState) => void;
+  /** What the replayed writes left over the saved base, their settle included. */
+  landed: (left: TurnCodeState) => void;
 }
 
 /** One After the AI run of the turn. */
@@ -105,8 +114,7 @@ export interface TurnRunInput extends ScriptRunInput {
 
 /** The live turn's runs, or a stat re-roll's replay of them, with the output run each lands. */
 export type TurnScriptsInput = {
-  port: TurnScriptsPort;
-  betweenTurns: BetweenTurnsPort;
+  landing: TurnScriptsLanding;
   /** Takes this landing's reads over `base` as a call starts, and hands back what assembles its run; that answers null
    *  when the assembly failed. */
   assemblerOver: (base: TurnCodeState | null) => (run: TurnRunInput) => ScriptAssembly | null;
@@ -130,43 +138,45 @@ export function askedOver(response: StatResponse, baseStats: PlayerStat[], entit
 
 /** The Script Landing as the Turn Landing calls it. */
 export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState> {
-  const { port, betweenTurns, assemblerOver, mode, signal, resolvePH } = input;
+  const { landing, assemblerOver, mode, signal, resolvePH } = input;
+  const { port, target, context } = landing;
   /** A run's stats before its asks: the base's, else the player's as they stand. */
-  const statsOf = (base: TurnCodeState | null) => base?.globalStats ?? port.readStats();
+  const statsOf = (base: TurnCodeState | null) => base?.globalStats ?? target.state().globalStats;
 
   const runAfterBatch = (
     assemble: ReturnType<typeof assemblerOver>, before: PlayerStat[], afterAsks: PlayerStat[], asks: StatCodeTurn['asks'], clock: StatClock, base: TurnCodeState | null,
     reads: Pick<TurnRunInput, 'triggers' | 'thresholdStats' | 'gates' | 'entityTurn'>,
   ): Promise<LandedScriptRun | null> => {
     const run = assemble({ before, afterAsks, asks, clock, base, timing: 'after', ...reads });
-    return run ? runScriptRun(port, run, { mode, signal }) : Promise.resolve(null);
+    return run ? runScriptRun(landing, run, { mode, signal }) : Promise.resolve(null);
   };
 
   const landLiveOutput = async (live: LiveOutputSource): Promise<OutputLanding<TurnCodeState>> => {
     const held = live.takeOutputRun();
-    const play = port.playSignal();
+    const play = context.playSignal();
     const result = await held?.landing();
-    if (result) await awaitSettleBase(port, result);
     // The On Call runs landed after the run opened, so the run's writes go on over theirs.
     const onCalled = live.readOnCallState();
-    if (!held || !result || !port.mounted() || play.aborted) return { written: onCalled };
+    if (!held || !result || !context.mounted() || play.aborted) return { written: onCalled };
     const run = onCalled ? live.assembleOutput(onCalled) : held.assembly;
     if (!run) return { written: onCalled };
-    const { written, world } = landScriptRun(port, run, result, { mode: 'live' });
-    if (written) live.holdBeforeBoxUndo();
+    const { written, world } = landScriptRun({ ...landing, target: live.target }, run, result, { mode: 'live' });
     return { written: written ?? onCalled, world, writes: result.outputWrites };
   };
 
   const landReplayedOutput = async (replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] }) => {
-    // The writes' settles read the live state, so it must hold what the reset and the replay queued.
-    await replayed.awaitLandedWrites();
-    const run = signal?.aborted ? null : replayed.assembleOutput();
-    if (!run) return { written: saved.base };
-    const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes });
-    if (signal?.aborted) return { written: saved.base };
-    const landed = landScriptRun(port, run, result, { mode });
-    replayed.landed(landed, saved.base);
-    return { written: landed.written ?? saved.base };
+    const run = replayed.assembleOutput();
+    if (!run || signal?.aborted) return { written: saved.base };
+    const play = context.playSignal();
+    const stop = () => !!signal?.aborted || !context.mounted() || play.aborted;
+    const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes, stop })
+      .catch(landsNothing('Error processing stat code:'));
+    if (!result || signal?.aborted) return { written: saved.base };
+    const landed = landScriptRun(landing, run, result, { mode });
+    // The After batch starts from the run's Effect settle too, as the live batch reads it from the store (Q29).
+    const left = landed.settled ?? landed.written ?? saved.base;
+    replayed.landed(left);
+    return { written: left };
   };
 
   return {
@@ -178,20 +188,24 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
       const assemble = assemblerOver(base);
       // A base is the pre-turn state a re-roll starts from, so repeated re-rolls never stack.
       const baseStats = statsOf(base);
-      const entityBase = base ? base.entityStats ?? {} : port.readEntityStats();
+      const entityBase = base ? base.entityStats ?? {} : target.state().entityStats;
       const { applied, entityApplied, asks, entityTurn } = askedOver(response, baseStats, entityBase, gates);
       const directApplied = applied.stats;
       port.statDiagnostics(response.requestId, [...applied.diagnostics, ...entityApplied.diagnostics]);
       for (const line of effectLog({ events: [...applied.events, ...entityApplied.events], playerDiagnostics: [] }, resolvePH)) port.log(line);
-      // Onto the latest values, owner by owner: regen and code land on these the same way.
-      if (entityApplied.values !== entityBase) {
-        port.entityStats((prev) => ({ ...prev, ...Object.fromEntries(
-          Object.entries(entityApplied.values).filter(([id, stats]) => stats !== entityBase[id] && prev[id]),
-        ) }));
-      }
       // The chips show the applied change, clamped and gated, so they match the history view's diff.
-      port.showStatDeltas(appliedStatDeltas(resolveStatNames(baseStats, resolvePH), resolveStatNames(directApplied, resolvePH)));
-      port.stats(() => directApplied);
+      const shown = appliedStatDeltas(resolveStatNames(baseStats, resolvePH), resolveStatNames(directApplied, resolvePH));
+      target.land((step) => {
+        step.set('statDeltas', (prev) => deltasShown(prev, null, shown));
+        target.afterLand(() => port.chipsShown());
+        // Onto the latest values, owner by owner: regen and code land on these the same way.
+        if (entityApplied.values !== entityBase) {
+          step.set('entityStats', (prev) => ({ ...prev, ...Object.fromEntries(
+            Object.entries(entityApplied.values).filter(([id, stats]) => stats !== entityBase[id] && prev[id]),
+          ) }));
+        }
+        step.set('globalStats', directApplied);
+      });
       return runAfterBatch(assemble, baseStats, directApplied, asks, clock, base, { entityTurn, thresholdStats, gates, triggers });
     },
     runStatCode: (clock, base, triggers, thresholdStats, gates) => {
@@ -199,7 +213,9 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
       const stats = statsOf(base);
       return runAfterBatch(assemble, stats, stats, [], clock, base, { thresholdStats, gates, triggers });
     },
-    runEffectTicks: (...args) => runEffectTickRuns(betweenTurns, ...args),
-    runItemEvents: (...args) => runItemEventRuns(betweenTurns, ...args),
+    runEffectTicks: (...args) => runEffectTickRuns(landing, ...args),
+    runItemEvents: (...args) => runItemEventRuns(landing, ...args),
+    runSkillUses: (uses, totals) => runSkillUseRuns(landing, uses, 'story', totals),
+    runSettleRuns: (...args) => runTurnSettleRuns(landing, ...args),
   };
 }

@@ -47,7 +47,7 @@ describe('MiddlePanel — the Scene Plate in Pages', () => {
     expect(shown()).toBe(IMAGES[0]);
 
     act(() => { view.gameplay().setUserPage(1); });
-    view.setProps({ sceneTurnId: 't1', sceneTags: '1boy, forest', sceneImages: IMAGES });
+    view.setProps({ sceneTurnId: 't1', sceneImages: IMAGES });
     expect(shown()).toBe(IMAGES[2]);
     expect(screen.getByText('3/3')).toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 /** What a page builder reads besides its own item: the world, its names and its text reader. */
 import { withEffectiveCopies } from '@/lib/blueprints';
+import { LIBRARY_EDITOR_SHOWS, type LibraryEditorField } from '@/lib/libraryEditorShows';
 import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { PinEditorWorld } from '@/lib/placeholderPins';
 import { qualifiedPlaceholderName } from '@/lib/placeholderTree';
@@ -48,9 +49,12 @@ export interface PageContext {
   world: WorldIndexInput;
   /** True in a library editor's one-item world. */
   library: boolean;
+  /** False for a field that the page's library editor does not show. */
+  shows(field: LibraryEditorField): boolean;
   statName(id: string, own?: readonly Stat[]): string;
   traitName(id: string): string;
   effectName(id: string): string;
+  skillName(id: string): string;
   bodyName(pick: BodyPick | undefined): string;
   conditions: ConditionLines;
   /** The entity that owns this trait or stat; undefined for a world one. */
@@ -92,19 +96,21 @@ export const worldTextOf = (world: WorldIndexInput): TextReader => textReader(pl
 export function pageContextOf(world: WorldIndexInput, { library = false }: PageOptions = {}): PageContext {
   const placeholders = placeholdersOf(world);
   const text = textReader(placeholders);
-  // A part the world does not hold reads as its id in a world, and by kind outside a library item.
-  const absent = (part: string, id: string) => (library ? `${part} ${NOT_IN_LIBRARY_ITEM}` : id);
-  const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? absent('a location', id);
+  // A part the world does not hold was deleted; a library item may only lack it. Its id never shows.
+  const absent = (kind: string) => (library ? `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind} ${NOT_IN_LIBRARY_ITEM}` : `a deleted ${kind}`);
+  const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? absent('location');
   const owners = placeholderOwners(world);
   const placeholderName = (id: string) => qualifiedPlaceholderName(placeholders, id) ?? 'A missing placeholder';
   return {
     world,
     library,
+    shows: (field) => !library || LIBRARY_EDITOR_SHOWS[field],
     statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
-      ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('a stat', id),
-    traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? absent('a trait', id),
-    effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? absent('an effect', id),
-    bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? absent('a body', pick.id)),
+      ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('stat'),
+    traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? absent('trait'),
+    effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? absent('effect'),
+    skillName: (id) => world.skills?.find((skill) => skill.id === id)?.name ?? absent('Skill'),
+    bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? absent('body')),
     locationName,
     conditions: conditionLines(world, { library }),
     entityHolding: (owned) => world.entities.find((entity) => [...(entity.traits ?? []), ...(entity.stats ?? [])].some((held) => held === owned)),

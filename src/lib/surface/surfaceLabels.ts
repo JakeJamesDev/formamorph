@@ -21,6 +21,7 @@ import { DICTIONARY_PANEL_TABS } from '@/views/dictionaryPanelTabs';
 import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, ENTITY_PANEL_TABS } from '@/views/entityPanelTabs';
 import { ITEM_PANEL_TABS } from '@/views/itemPanelTabs';
 import { EFFECT_PANEL_TABS } from '@/views/effectPanelTabs';
+import { SKILL_PANEL_TABS } from '@/views/skillPanelTabs';
 import { LOCATION_PANEL_TABS } from '@/views/locationPanelTabs';
 import { STAT_PANEL_TABS } from '@/views/statPanelTabs';
 import { OVERVIEW_PANEL_TABS } from '@/views/overviewPanelTabs';
@@ -85,10 +86,11 @@ const ENTRIES: [string, string][] = [
   ['cantFitEndpoint', 'Endpoint'],
   ['export', 'Export story'],
   ['intro', 'Introduction'],
-  ['firstRun', 'Welcome to Formamorph'],
+  ['firstRun', 'Emberwatch'],
   ['location', 'Change Location'],
   ['menu', 'Load Game'],
   ['backup', 'Backup & Restore'],
+  ['restoreOffer', 'Restore Your Data?'],
   ['unreadableWorlds', "Worlds That Can't Be Read"],
   ['updateRequired', 'Update Formamorph'],
   ['whatsNew', "What's New"],
@@ -103,6 +105,8 @@ const ENTRIES: [string, string][] = [
   ['credits', 'Credits'],
   ['profileMerge', 'Merge Your Other Data'],
   ['translationNotice', 'New Translation'],
+  ['backupReminder', 'Backup Reminder'],
+  ['semanticModelNotice', 'Semantic Model Is On'],
   ['usernameRename', 'Choose a New Username'],
   ['profile', 'User Profile'],
   ['deleteAccount', 'Delete Account'],
@@ -137,6 +141,7 @@ const ENTRIES: [string, string][] = [
   ...tabsOf('worldEditorEntity', ENTITY_PANEL_TABS),
   ...tabsOf('worldEditorItem', ITEM_PANEL_TABS),
   ...tabsOf('worldEditorEffect', EFFECT_PANEL_TABS),
+  ...tabsOf('worldEditorSkill', SKILL_PANEL_TABS),
   ...tabsOf('worldEditorLocation', LOCATION_PANEL_TABS),
   ...tabsOf('worldEditorStat', STAT_PANEL_TABS),
   ...tabsOf('worldEditorTrait', TRAIT_PANEL_TABS),
@@ -186,6 +191,7 @@ const ENTRIES: [string, string][] = [
   ['gameViewer.stats', 'Stats'],
   ['gameViewer.traits', 'Traits'],
   ['gameViewer.effects', 'Effects'],
+  ['gameViewer.skills', 'Skills'],
   ['gameViewer.inventory', 'Inventory'],
   ['gameViewer.location', 'Location'],
   ['gameViewer.options', 'World Options'],

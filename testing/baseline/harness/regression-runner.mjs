@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import {
   parseArgs, renderThinkingSys, buildThinkingUser, callMessages, parsePlan, scorePlan, FREEZE_RE, grab,
 } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(HARNESS_DIR, "regression-baseline.json");
@@ -64,7 +65,7 @@ const JUDGE_SYS = `You check whether a short memory note preserves a list of fac
 
 // ── Runner ──
 const t0 = Date.now();
-const SUM = { sys: grab("defaultSummaryPrompt"), user: grab("defaultSummaryUserPrompt") };
+const SUM = { sys: fillPrompt(grab("defaultSummaryPrompt")), user: grab("defaultSummaryUserPrompt") };
 let calls = 0;
 const call = (args, msgs) => { calls++; return callMessages(args, msgs); };
 
@@ -85,7 +86,7 @@ async function continuation() {
 async function digests() {
   let dFreeze = 0, kept = 0, total = 0, n = 0;
   for (const c of DIGEST) {
-    const user = SUM.user.replaceAll("<PLAYER ACTION>", c.action).replaceAll("<NARRATION>", c.narration);
+    const user = fillPrompt(SUM.user, { "<PLAYER ACTION>": c.action, "<NARRATION>": c.narration });
     for (let r = 0; r < RUNS; r++) {
       const dig = (await call({ ...opts, maxTokens: 160, temp: 0, seed: opts.seed + r }, [{ role: "system", content: SUM.sys }, { role: "user", content: user }])).trim();
       dFreeze += (dig.match(FREEZE_RE) || []).length; n++;

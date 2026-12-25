@@ -2,13 +2,14 @@
 // Live state keys trait stat records by `recordKey`; a save keeps them as trait copies in the Modifier ledger.
 
 import type {
-  CascadeOffTraitIds, CodePins, EntityStatValues, GameState, LoreToggles, MediaOverrides, OwnedTraitStates, PlayerStat, SavedAppliedValues, Trait,
+  CascadeOffTraitIds, CodePins, EntityStatValues, GameState, LoreToggles, MediaOverrides, OwnedTraitStates, PlayerStat, SavedAppliedValues,
+  SkillCooldowns, Trait,
 } from '@/types';
 import { splitRecordKey } from './ownedTraitState';
 import { appliedValuesOf } from './traitCopies';
 import { compactCascadeOff, type AppliedTraitValues } from './traitRuntime';
 
-/** The trait and stat slice of a snapshot, in the shapes live state holds. */
+/** The slice of a snapshot a stat re-roll puts back, in the shapes live state holds. */
 export interface LiveSnapshot {
   globalStats: PlayerStat[];
   globalTraits: Trait[];
@@ -20,6 +21,7 @@ export interface LiveSnapshot {
   codePins?: CodePins;
   loreToggles?: LoreToggles;
   mediaOverrides?: MediaOverrides;
+  skillCooldowns?: SkillCooldowns;
 }
 
 const hasKeys = (map: object | undefined): boolean => !!map && Object.keys(map).length > 0;
@@ -65,6 +67,7 @@ export const liveSnapshotOf = (state: GameState): LiveSnapshot => ({
   codePins: state.codePins,
   loreToggles: state.loreToggles,
   mediaOverrides: state.mediaOverrides,
+  skillCooldowns: state.skillCooldowns,
 });
 
 /** A snapshot as a save held it before global scope had its own fields. */

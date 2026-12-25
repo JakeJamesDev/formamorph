@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MapPinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
@@ -89,13 +89,17 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   onOpenLocation: (locationId: string) => void;
 }): ListEditorParts {
   const {
-    worldOverview, updateWorldOverview, entities, entityGroups, updateEntity, locations, updateLocation, placeholders,
+    worldOverview, updateWorldOverview, entities, entityGroups, updateEntity, locations, updateLocation, connections, placeholders,
     placementLetters, placeholderOwners,
   } = useGameData();
   const { t } = useTranslation('editor');
   // Folded groups live in the World Editor's per-tab store, so they outlast a tab switch.
   const [searchFolds, setSearchFolds] = useState<{ query: string; collapsed: ReadonlySet<string> }>({ query: '', collapsed: NONE_COLLAPSED });
-  const view = openingsEditorView({ overview: worldOverview, entities, locations });
+  // Memoized: the World Editor renders this hook on every tab, and the view walks every entity's schedule.
+  const view = useMemo(
+    () => openingsEditorView({ overview: worldOverview, entities, locations, connections }),
+    [worldOverview, entities, locations, connections],
+  );
   const weatherKinds = weatherKindsOf(worldOverview);
   const names: ListSearchNames = { placeholders, letters: placementLetters, owners: placeholderOwners };
   const label = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });

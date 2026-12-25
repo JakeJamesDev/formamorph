@@ -15,6 +15,7 @@ import { PatreonMarkReference } from '@/components/design-system/PatreonMarkRefe
 import { PresetHeaderReference } from '@/components/design-system/PresetHeaderReference';
 import { LandingPulseReference } from '@/components/design-system/LandingPulseReference';
 import { PanelCrashCardReference } from '@/components/design-system/PanelCrashCardReference';
+import { SetupWindowReference } from '@/components/design-system/SetupWindowReference';
 import { TranslationNoticeReference } from '@/components/design-system/TranslationNoticeReference';
 import { ChipOptionsReference } from '@/components/design-system/ChipOptionsReference';
 import { CodeCardReference } from '@/components/design-system/CodeCardReference';
@@ -62,6 +63,7 @@ import { ContextMenuReferences } from '@/components/design-system/ContextMenuRef
 import { FooterActionOrderReference } from '@/components/design-system/FooterActionOrderReference';
 import { NarrationTurnReference } from '@/components/design-system/NarrationTurnReference';
 import { SpeakerQuotesReference } from '@/components/design-system/SpeakerQuotesReference';
+import { DotGridReference } from '@/components/design-system/DotGridReference';
 import { WhatsNewTilesReference } from '@/components/design-system/WhatsNewTilesReference';
 import { MentionCardsReference } from '@/components/design-system/MentionCardsReference';
 import { InlineScriptImageReference } from '@/components/design-system/InlineScriptImageReference';
@@ -475,6 +477,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     Component: SpeakerQuotesReference,
   },
   {
+    id: 'dot-grid',
+    label: 'Dot Grid',
+    description: 'One color from a grid of dots, with a sample line',
+    Component: DotGridReference,
+  },
+  {
     id: 'mention-cards',
     label: 'Mention Cards',
     description: 'A card for whoever a name or quote in narration refers to',
@@ -543,7 +551,7 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
   {
     id: 'modifier-sentences',
     label: 'Modifier Sentences',
-    description: 'An item’s Modifiers read as sentences, grouped by When, with an Add menu at the end',
+    description: 'An item’s Modifiers and a Skill’s results read as sentences, with an Add menu at the end',
     Component: ModifierSentencesReference,
   },
   {
@@ -581,6 +589,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Preset Header',
     description: 'Preset select, actions, reachability, and Reset and Compare',
     Component: PresetHeaderReference,
+  },
+  {
+    id: 'setup-window',
+    label: 'Setup Window',
+    description: 'One question per step over a full-screen world image',
+    Component: SetupWindowReference,
   },
   {
     id: 'landing-pulse',

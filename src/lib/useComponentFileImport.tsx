@@ -7,14 +7,15 @@ import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import { ImportComponentModal } from '@/components/modals/ImportComponentModal';
 import { addCopyToStoredWorld, storedWorldReferences } from '@/lib/addToStoredWorld';
 import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
-import { associationRows, heldLibraryItem, type AssociationRow } from '@/lib/componentImport';
+import type { CardArrival } from '@/lib/arrivalContent';
+import { associationRows, type AssociationRow } from '@/lib/componentImport';
+import { commitArrival, judgeArrival, type Arrival } from '@/lib/libraryArrival';
+import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import type { ComponentFileLinks } from '@/lib/componentFileLinks';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
-import {
-  libraryItems, saveCopyToLibrary, saveDownloadToLibrary, type LibraryKind,
-} from '@/lib/librarySources';
-import { carriedPlaceholders } from '@/lib/placeholderHomes';
+import type { LibraryKind } from '@/lib/librarySources';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
+import { useMountedRef } from '@/lib/useMountedRef';
 import {
   planConnections, suggestedChoices,
   type ConnectionPlan, type ReferenceChoices, type ReferenceRow,
@@ -32,11 +33,8 @@ export interface ComponentFileImportOptions {
 
 /** The file under review, with what it says about where it came from. */
 interface PendingImport {
-  kind: LibraryKind;
-  content: LinkableContent;
-  links: ComponentFileLinks;
+  arrival: Extract<Arrival, { verdict: 'new' }>;
   rows: AssociationRow[];
-  libraryDetails?: LibraryDetails;
 }
 
 /** One world still waiting for its copy, once the library item exists. */
@@ -60,8 +58,8 @@ const NOTHING_TO_CONNECT: ConnectionPlan = {
  *
  * The file's associations are claims, not links. A world is linked because the player ticked it here, and
  * a world this machine has not got is downloaded through Community Creations rather than from the file.
- * A file whose source already has a library item is not a new component at all: it opens that item's
- * update review with the file as the incoming revision.
+ * A file whose source already has a library item is not a new component at all: it is judged against that
+ * item, and the update review or the replace question answers it.
  */
 export function useComponentFileImport({ onFindWorld, onImported }: ComponentFileImportOptions) {
   const { t } = useTranslation('game');
@@ -70,6 +68,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
   const [connect, setConnect] = useState<ConnectFlow | null>(null);
   const [choices, setChoices] = useState<ReferenceChoices>({});
   const { reviewImportedFile, updateDialog } = useComponentUpdates();
+  const mounted = useMountedRef();
 
   // What the remaining worlds need, held outside render because the connection step walks them one by one.
   const queue = useRef<PendingWorld[]>([]);
@@ -118,82 +117,76 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
   /** Review one component file. */
   const reviewFile = useCallback(async (
     kind: LibraryKind, content: LinkableContent, links: ComponentFileLinks, libraryDetails?: LibraryDetails,
+    card?: Omit<CardArrival, 'links'>,
   ) => {
-    const library = await libraryItems(kind).catch(() => []);
-    const item = heldLibraryItem(links.source, library);
-    if (item) {
-      // Not a new component: the player already holds its source, so this is a revision of it.
-      await reviewImportedFile(kind, item.id, content, libraryDetails);
-      onImported(kind);
+    let arrival: Arrival;
+    try {
+      arrival = await judgeArrival(kind, content, { kind: 'file', links, libraryDetails, ...card });
+      if (arrival.verdict !== 'new') {
+        // Not a new component: the player already holds its source, so this is a revision of it.
+        await reviewImportedFile(arrival, { onStored: () => onImported(kind) });
+        return;
+      }
+    } catch (error) {
+      if (!offerNewerContentUpdate(error)) toastError(error, i18n.t(($) => $.game.useComponentFileImport.addToLibraryFailed));
       return;
     }
     const worlds = await WorldStorageService.getWorldMetadata().catch(() => []);
+    if (!mounted.current) return;
     setSelected([]);
-    setPending({ kind, content, links, libraryDetails, rows: associationRows(links.associations ?? [], worlds) });
-  }, [onImported, reviewImportedFile]);
+    setPending({ arrival, rows: associationRows(links.associations ?? [], worlds) });
+  }, [mounted, onImported, reviewImportedFile]);
 
-  /**
-   * Put one file's content in the library.
-   *
-   * A file that names a listing lands as a copy of that listing, so a later check can tell it is behind
-   * and a second import of the same listing refreshes the copy rather than leaving two rows of one name.
-   * One with no listing behind it is simply the player's own item.
-   *
-   * @param kind - Which library the file belongs to
-   * @param content - The file's content
-   * @param links - What the file says about where it came from
-   * @returns The library item, as the copies that follow it name it
-   */
-  const storeFile = useCallback(async (
-    kind: LibraryKind, content: LinkableContent, links: ComponentFileLinks, libraryDetails?: LibraryDetails,
-  ): Promise<LibrarySource> => {
-    const listing = links.source?.sourceId;
-    if (!listing) return saveCopyToLibrary(content, carriedPlaceholders(content), [], libraryDetails);
-    const installed = await saveDownloadToLibrary(kind, content, {
-      sourceId: listing,
-      ...(links.source?.sourceName ? { name: links.source.sourceName } : {}),
-    }, libraryDetails);
-    return {
-      id: installed.libraryId,
-      name: installed.name,
-      revision: installed.revision,
-      owned: false,
-      sourceId: installed.sourceId,
-    };
-  }, []);
+  /** Give each world a copy of the stored content, linked to its library item. */
+  const placeIn = useCallback(async (worlds: PendingWorld[], content: LinkableContent, source: LibrarySource) => {
+    if (!worlds.length) return;
+    queue.current = [...worlds];
+    placing.current = { content, source };
+    await advance();
+  }, [advance]);
 
   /** Store the reviewed file, then give each ticked world its copy. */
   const confirmImport = useCallback(async () => {
     const review = pending;
     setPending(null);
     if (!review) return;
-    const { kind, content, links, rows, libraryDetails } = review;
+    const { arrival, rows } = review;
+    const { kind } = arrival;
+    const chosen = new Set(selected);
+    const worlds = rows
+      .filter((row) => row.worldId && chosen.has(row.listingId))
+      .map((row) => ({ worldId: row.worldId!, worldName: row.worldName ?? row.name }));
 
-    let source: LibrarySource;
+    let result;
     try {
-      source = await storeFile(kind, content, links, libraryDetails);
+      result = await commitArrival(arrival);
+      // The library gained the item while the dialog was open, so the file is a revision of it now.
+      if (result.status === 'stale') {
+        const held = result.arrival.verdict === 'new' ? undefined : result.arrival.held;
+        // A world that links the item already is the review's to answer.
+        const linked = new Set(held ? (await WorldStorageService.linkedCopies(held.id)).map((copy) => copy.worldId) : []);
+        const unlinked = worlds.filter((world) => !linked.has(world.worldId));
+        await reviewImportedFile(result.arrival, {
+          onStored: () => onImported(kind),
+          onSettled: (item, content) => { void placeIn(unlinked, content, item); },
+        });
+        return;
+      }
     } catch (error) {
       toastError(error, i18n.t(($) => $.game.useComponentFileImport.addToLibraryFailed));
       return;
     }
 
     onImported(kind);
-    toast.success(i18n.t(($) => $.game.useComponentFileImport.savedToLibrary, { name: source.name }));
-
-    const chosen = new Set(selected);
-    queue.current = rows
-      .filter((row) => row.worldId && chosen.has(row.listingId))
-      .map((row) => ({ worldId: row.worldId!, worldName: row.worldName ?? row.name }));
-    if (!queue.current.length) return;
-    placing.current = { content, source };
-    await advance();
-  }, [advance, onImported, pending, selected, storeFile]);
+    toast.success(i18n.t(($) => $.game.useComponentFileImport.savedToLibrary, { name: result.item.name }));
+    await placeIn(worlds, result.content, result.item);
+  }, [onImported, pending, placeIn, reviewImportedFile, selected]);
 
   const dialogs: ReactNode = (
     <>
       <ImportComponentModal
-        kind={pending?.kind ?? null}
-        name={pending?.content.name ?? ''}
+        kind={pending?.arrival.kind ?? null}
+        name={pending?.arrival.content.name ?? ''}
         rows={pending?.rows ?? []}
         selected={selected}
         offline={typeof navigator !== 'undefined' && navigator.onLine === false}
@@ -229,5 +222,5 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     </>
   );
 
-  return { reviewFile, storeFile, dialogs };
+  return { reviewFile, dialogs };
 }

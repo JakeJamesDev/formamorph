@@ -6,20 +6,21 @@ import { Button } from '@/components/ui/button';
 import { LinkExplanation } from '@/components/modals/LinkExplanation';
 import type { LibraryKind } from '@/lib/librarySources';
 
-const linkChoices: ComponentProps<typeof LinkExplanation>['choices'] = ['own', 'independent'];
+const linkChoices: ComponentProps<typeof LinkExplanation>['choices'] = ['own', 'other', 'independent'];
 
 /**
  * Review a file about to become world content: what it is called, and whether it arrives through the
  * library or on its own.
  *
- * With the link kept, the file becomes a library item the author owns and the world holds a linked copy of
- * it. Without it, the world holds the only copy.
+ * With the link kept, the world holds a copy linked to the file's library item. Without it, the world holds the only copy.
  */
-const ImportContentModal = ({ kind, name, onCancel, onConfirm }: {
+const ImportContentModal = ({ kind, name, othersListing, onCancel, onConfirm }: {
   /** Which library the file belongs to, or null while nothing is under review. */
   kind: LibraryKind | null;
   /** The content's own name, as the file gives it. */
   name: string;
+  /** The file names a listing that is not the player's own. */
+  othersListing?: boolean;
   onCancel: () => void;
   onConfirm: (link: boolean) => void;
 }) => {
@@ -44,7 +45,7 @@ const ImportContentModal = ({ kind, name, onCancel, onConfirm }: {
             <Checkbox checked={link} onCheckedChange={(v) => setLink(v === true)} className="shrink-0" />
             <span>{t(($) => $.game.importContent.linkThroughLibrary)}</span>
           </label>
-          <LinkExplanation value={link ? 'own' : 'independent'} choices={linkChoices} />
+          <LinkExplanation value={!link ? 'independent' : othersListing ? 'other' : 'own'} choices={linkChoices} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>

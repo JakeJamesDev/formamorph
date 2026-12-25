@@ -65,14 +65,12 @@ export function WhatsNewTiles({ summary }: { summary: ReleaseSummary }) {
   );
 }
 
-/** The What's New tab: the lead paragraph, the tiles, then the rest of the intro. */
+/** The What's New tab: the intro, then the tiles. */
 export function WhatsNewSummary({ summary }: { summary: ReleaseSummary }) {
-  const [lead, ...rest] = summary.intro;
   return (
     <div className="space-y-4">
-      {lead && <p className="text-body text-muted-foreground"><Inline text={lead} /></p>}
+      {summary.intro.map((p, i) => <p key={i} className="text-body text-muted-foreground"><Inline text={p} /></p>)}
       <WhatsNewTiles summary={summary} />
-      {rest.map((p, i) => <p key={i} className="text-meta text-muted-foreground"><Inline text={p} /></p>)}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type {
 import { inCast, playsAs, resolveOwners, type Owner, type OwnerWorld } from './owners';
 import { copyLookup, customPersonaEntity, readerFor, type CopyLookup, type CopyReader } from './blueprints';
 import { characterAsPlayer } from './builtinPlaceholders';
+import { readChipTexts } from './chipFields';
 import { entityTexts } from './entityTexts';
 import { bindBlueprintPins, bindStatPins, collectPins, type EntityPinStats, type PinnableStat, type PinSources } from './placeholderPins';
 import { blueprintIds } from './placeholderBlueprints';
@@ -26,7 +27,7 @@ export const playedEntityId = (ref: PersonaRef | undefined): string | null =>
   (ref && ref.source !== 'none' ? ref.entityId : null);
 
 /** One owner's picks in force: the chosen ids less those switched off. */
-const pickedOn = (s: OwnedTraitState): string[] => {
+export const pickedOn = (s: OwnedTraitState): string[] => {
   const off = new Set(s.disabled ?? []);
   return s.chosen.filter((t) => !off.has(t));
 };
@@ -458,8 +459,6 @@ type PrimingTree = Pick<Owner, 'traits' | 'groups'> & ({ entity: null } | Pick<O
 
 /** What roll priming walks per owner, whoever ends up played. */
 export interface OwnerPriming {
-  /** Each entity's own trait and group names and descriptions; linked originals are world text. */
-  texts: string[];
   /** Every owner's traits that pin, bound for that owner. The player's bind under None and under each
    *  persona, world or library. */
   pinTraits: Trait[];
@@ -472,10 +471,6 @@ export function ownerPriming(world: OwnerWorld, library: readonly Entity[], shar
   const resolved = resolveOwners(world, undefined, library);
   // Global scope's tree first, with no entity, then each entity owner's.
   const owners: PrimingTree[] = [{ ...resolved.global, entity: null }, ...resolved.owners];
-  const texts = resolved.owners.flatMap((owner) => [...owner.traits, ...owner.groups]
-    .filter((item) => !owner.linkOf.has(item.id))
-    .flatMap((item) => [item.name, item.playerDescription, item.aiDescription])
-    .filter((text): text is string => !!text));
   const blueprints = { placeholders: shared, entities: world.entities };
   const libraryIds = new Set(library.map((e) => e.id));
   const playerReaders: CopyReader[] = [
@@ -490,9 +485,9 @@ export function ownerPriming(world: OwnerWorld, library: readonly Entity[], shar
     .filter((t) => t.placeholderPins?.length)
     .map((t) => bindBlueprintPins(t, blueprints, reader))));
   const copyTexts = owners.flatMap((owner) => {
-    const own = [...owner.traits, ...owner.groups].flatMap((item) => [item.name, item.playerDescription, item.aiDescription]);
-    const texts = [...own, ...(owner.entity ? entityTexts(owner.entity) : [])].filter((text): text is string => !!text);
+    const own = [...owner.traits.flatMap((t) => readChipTexts('trait', t)), ...owner.groups.flatMap((g) => readChipTexts('traitGroup', g))];
+    const texts = [...own, ...(owner.entity ? entityTexts(owner.entity) : [])];
     return texts.length ? readersOf(owner).map((reader) => ({ texts, copies: copyLookup(blueprints, reader) })) : [];
   });
-  return { texts, pinTraits, copyTexts };
+  return { pinTraits, copyTexts };
 }

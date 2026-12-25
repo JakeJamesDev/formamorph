@@ -7,7 +7,7 @@ import { editorGateInput } from './owners';
 import { liveOpeningKey, readOpeningKey, type OpeningKey } from './drawnOpening';
 import { openingPickGroups } from './testBench/openingPick';
 import { gateLine } from './traitGateLine';
-import { inPlayWorldOf } from './inPlayWorld';
+import { inPlayWorldAt } from '@/test/setupWorld';
 import type { Entity, GameLocation, Opening, OpeningRequirement, Trait, TraitRequirementRow, WorldOverview } from '@/types';
 
 const ambush: Opening = { id: 'o1', text: 'Ambush!', kind: 'action', name: 'ambush' };
@@ -122,7 +122,7 @@ describe('the Opening Condition outside play', () => {
   it('drives the Test Bench readout of who is in play', () => {
     const guard = { id: 'guard', name: 'Guard', description: '', locations: [], enabledWhen: [{ all: [onOpening([AMBUSH])] }] } as Entity;
     const bench = { entities: [guard], locations: [] as GameLocation[], worldOverview: undefined };
-    const onstage = (benchOpening: OpeningKey | null) => inPlayWorldOf({ ...bench, benchOpening }, null).entities.map((e) => e.id);
+    const onstage = (benchOpening: OpeningKey | null) => inPlayWorldAt({ ...bench, benchOpening }, null).entities.map((e) => e.id);
     expect(onstage(AMBUSH)).toEqual(['guard']);
     expect(onstage(QUIET)).toEqual([]);
     expect(onstage(null)).toEqual([]);

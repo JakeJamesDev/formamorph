@@ -1,5 +1,6 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { i18n } from '@/i18n/instance';
+import { grantRows } from '@/lib/grantRows';
 import { rowRegenUnit } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
 import type {
@@ -12,7 +13,7 @@ const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []
 const FACETS = new Set(['value', 'min', 'max', 'regen']);
 
 /** A duration from untrusted input; anything unreadable reads as `fallback`. */
-export function parseDuration(raw: unknown, fallback: ItemEffectDuration): ItemEffectDuration {
+export function parseDuration<T extends ItemEffectDuration | undefined>(raw: unknown, fallback: T): ItemEffectDuration | T {
   if (!isRecord(raw)) return fallback;
   if (raw.kind === 'permanent') return { kind: 'permanent' };
   if (raw.kind === 'instant') return { kind: 'instant' };
@@ -29,6 +30,7 @@ const parseRow = (raw: unknown): EffectRow[] => {
       ? [{ id, kind: 'stat', statId: raw.statId, facet: raw.facet as StatModifierRow['facet'], amount: raw.amount, ...rowRegenUnit(raw) }] : [];
   }
   if (raw.kind === 'trait') return typeof raw.traitId === 'string' ? [{ id, kind: 'trait', traitId: raw.traitId }] : [];
+  if (raw.kind === 'skill') return typeof raw.skillId === 'string' ? [{ id, kind: 'skill', skillId: raw.skillId }] : [];
   if (raw.kind !== 'body') return [];
   const pick = isRecord(raw.pick) && (raw.pick.kind === 'none' ? { kind: 'none' as const }
     : raw.pick.kind === 'body' && typeof raw.pick.id === 'string' ? { kind: 'body' as const, id: raw.pick.id } : undefined);
@@ -42,10 +44,10 @@ const parseRows = (raw: unknown): EffectRow[] => {
   return rows.filter((row) => row.kind !== 'body' || row === body);
 };
 
-/** An Effect's Each Turn script from untrusted input; anything else is dropped. */
-const parseScript = (raw: unknown): Script[] =>
-  (isRecord(raw) && typeof raw.id === 'string' && raw.timing === 'eachTurn' && typeof raw.code === 'string' ? [{
-    id: raw.id, timing: 'eachTurn', code: raw.code,
+/** A script of the one timing its holder runs, from untrusted input; anything else is dropped. */
+export const parseTimedScript = (raw: unknown, timing: Script['timing']): Script[] =>
+  (isRecord(raw) && typeof raw.id === 'string' && raw.timing === timing && typeof raw.code === 'string' ? [{
+    id: raw.id, timing, code: raw.code,
     ...(typeof raw.name === 'string' && { name: raw.name }), ...(typeof raw.order === 'number' && Number.isFinite(raw.order) && { order: raw.order }),
   }] : []);
 
@@ -73,7 +75,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
     ...(value.tellNarrator === false && { tellNarrator: false as const }),
-    ...scriptsField(listOf(value.scripts).flatMap(parseScript)),
+    ...scriptsField(listOf(value.scripts).flatMap((script) => parseTimedScript(script, 'eachTurn'))),
     ...(typeof value.groupId === 'string' && { groupId: value.groupId }),
     ...(typeof value.order === 'number' && { order: value.order }),
   }];
@@ -94,6 +96,10 @@ export const effectTraitRows = (effect: EffectRows): UntimedRow<TraitModifierRow
 /** An Effect's Body row. */
 export const effectBodyRow = (effect: EffectRows): UntimedRow<BodyModifierRow> | undefined =>
   effect?.modifiers.find((row): row is UntimedRow<BodyModifierRow> => row.kind === 'body');
+
+/** The ids of the Skills an Effect grants. */
+export const effectSkillIds = (effect: EffectRows): string[] =>
+  grantRows(effect?.modifiers).map((row) => row.skillId);
 
 /** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
 export function withTags(tags: readonly string[]): { tags?: string[] } {

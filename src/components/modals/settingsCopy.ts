@@ -262,7 +262,6 @@ export const settingsCopy = () => ({
   measuredClock: {
     get label() { return i18n.t(($) => $.settings.copy.measuredClock.label); },
     get description() { return i18n.t(($) => $.settings.copy.measuredClock.description); },
-    experimental: true,
     get info() { return i18n.t(($) => $.settings.copy.measuredClock.info); },
   },
   timePerTurn: {
@@ -672,6 +671,23 @@ export const settingsCopy = () => ({
     get label() { return i18n.t(($) => $.settings.copy.backupRestore.label); },
     get description() { return i18n.t(($) => $.settings.copy.backupRestore.description); },
     get info() { return i18n.t(($) => $.settings.copy.backupRestore.info); },
+  },
+  autoBackupsKept: {
+    get label() { return i18n.t(($) => $.settings.copy.autoBackupsKept.label); },
+    get description() { return i18n.t(($) => $.settings.copy.autoBackupsKept.description); },
+    get info() { return i18n.t(($) => $.settings.copy.autoBackupsKept.info); },
+  },
+  /** Android 10 and older, where the reminder runs beside the auto backups. */
+  autoBackupsKeptWithReminder: {
+    get label() { return i18n.t(($) => $.settings.copy.autoBackupsKept.label); },
+    get description() { return i18n.t(($) => $.settings.copy.autoBackupsKept.description); },
+    get info() { return i18n.t(($) => $.settings.copy.autoBackupsKeptWithReminder.info); },
+  },
+  /** The web's form of the same setting, where no auto backups run. */
+  backupReminder: {
+    get label() { return i18n.t(($) => $.settings.copy.backupReminder.label); },
+    get description() { return i18n.t(($) => $.settings.copy.backupReminder.description); },
+    get info() { return i18n.t(($) => $.settings.copy.backupReminder.info); },
   },
   authoringTour: {
     get label() { return i18n.t(($) => $.settings.copy.authoringTour.label); },

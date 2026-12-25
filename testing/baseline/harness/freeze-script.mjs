@@ -17,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callMessages, grab } from "./planner-probe-lib.mjs";
 import { renderNarrationSys, renderChoicesSys, VOICE_RIDER } from "./rider-arms.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -68,7 +69,7 @@ const SPEECH_TURNS = baseMod.SPEECH_TURNS ?? [
 const { ENTITIES } = base;
 const PC_TIC_SRC = PC_TIC ?? DEFAULT_PC.tic;
 
-const NARR_SYS = renderNarrationSys(grab("defaultSystemPrompt"), base, { markdown: grab("MARKDOWN_ON") });
+const NARR_SYS = renderNarrationSys(grab("defaultSystemPrompt"), base);
 const CHOICES_SYS = renderChoicesSys(grab("defaultChoicesPrompt"), base);
 const CHOICES_USER = grab("defaultChoicesUserPrompt");
 const OPENING_CUE = grab("OPENING_SCENE_CUE");
@@ -99,7 +100,7 @@ for (let i = 0; i < TURNS; i++) {
   // Next action: the shipped choices stage, picked round-robin for determinism.
   const raw = await callMessages(
     { ...opts, maxTokens: 300, seed: SEED, temp: 0.8, repPen: 1 },
-    [{ role: "system", content: CHOICES_SYS }, { role: "user", content: CHOICES_USER.replace("<NARRATION>", text) }],
+    [{ role: "system", content: CHOICES_SYS }, { role: "user", content: fillPrompt(CHOICES_USER, { "<NARRATION>": text }) }],
   );
   const options = parseOptions(raw);
   if (!options.length) throw new Error(`turn ${i}: choices stage produced no parseable options:\n${raw.slice(0, 300)}`);

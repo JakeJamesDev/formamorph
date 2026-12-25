@@ -1,6 +1,7 @@
 # Spec: Keep Every Memory
 
-Status: ready-for-agent
+Status: wontfix
+Status note: superseded by [Remove the Milestone Selector](../remove-milestone-selector/spec.md) (2026-12-18). Evidence below stays on record.
 Spec session: keep-every-memory — spec
 
 The game stops asking the AI which turn summaries to remember. Every summary stays a memory until the player forgets it, a later summary settles it (if that probe wins), or the prompt has no room. **What this effort verifies:** removing the selector improves memory, or leaves it equal, and reduces the cost of a turn on Formamorph AI. Probes decide first; the build follows only if they pass.

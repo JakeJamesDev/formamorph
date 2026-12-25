@@ -12,7 +12,7 @@ vi.mock('@/components/game/MarkdownRenderer', () => ({
   MarkdownRenderer: ({ text }: { text: string }) => <div data-testid="md">{text}</div>,
 }));
 // The field tabs reach into settings and image generation; the tab under test is another one.
-vi.mock('@/managers/EntityFields', () => ({ EntityProfileFields: () => null, EntityDescriptionFields: () => null }));
+vi.mock('@/managers/EntityFields', () => ({ EntityProfileFields: () => null, EntityDescriptionFields: () => null, EntityStrangerDescriptionField: () => null }));
 
 const draft: Entity = {
   id: 'e1',

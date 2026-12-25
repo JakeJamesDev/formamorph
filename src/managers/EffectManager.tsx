@@ -64,7 +64,7 @@ const STACK_MODES: readonly { value: EffectStackMode; readonly label: string; re
 ];
 
 /** Apply Effect rows stay out, so no Effect applies another in a loop. */
-const rowKinds: readonly EffectRow['kind'][] = ['stat', 'trait', 'body'];
+const rowKinds: readonly EffectRow['kind'][] = ['stat', 'trait', 'body', 'skill'];
 
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
 export const effectModifiersInfo = (): string => i18n.t(($) => $.editor.effectManager.modifiersInfo);
@@ -73,10 +73,12 @@ export const effectModifiersInfo = (): string => i18n.t(($) => $.editor.effectMa
  * Right-panel editor for one Effect: Profile, Modifiers and, in Advanced mode, Scripts. The panel remounts per
  * Effect, so the tab arrives as a prop.
  */
-const EffectManager = ({ effect, tab, onTabChange, focusField }: {
+const EffectManager = ({ effect, tab, onTabChange, onOpenSkills, focusField }: {
   effect: Effect;
   tab: EffectPanelTab;
   onTabChange: (tab: EffectPanelTab) => void;
+  /** Opens the World Editor's Skills tab. */
+  onOpenSkills?: () => void;
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
@@ -225,7 +227,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
       <PanelTabContent value="changes">
         <div className="space-y-2">
           <InfoLabel field={t(($) => $.editor.effectManager.modifiers)} info={effectModifiersInfo()} />
-          <ModifiersField rows={effect.modifiers} kinds={rowKinds} onChange={(modifiers) => onChange({ ...effect, modifiers })} />
+          <ModifiersField rows={effect.modifiers} kinds={rowKinds} onOpenSkills={onOpenSkills} onChange={(modifiers) => onChange({ ...effect, modifiers })} />
         </div>
       </PanelTabContent>
 

@@ -16,7 +16,7 @@ export interface Polar { plain: string; not: string }
 /** A shape whose first part is a fixed word, with the forms that open a sentence. */
 export interface LeadPolar extends Polar { plainLead: string; notLead: string }
 /** A shape per subject. A named owner leads with author text, so it has no lead form. */
-export interface OwnedShapes { you: LeadPolar; player: LeadPolar; named: Polar; thisEntity: LeadPolar; itemOwner: LeadPolar }
+export interface OwnedShapes { you: LeadPolar; player: LeadPolar; named: Polar; thisEntity: LeadPolar; itemOwner: LeadPolar; skillUser: LeadPolar }
 
 export interface ClauseShapes {
   trait: OwnedShapes & { none: Polar };
@@ -89,6 +89,12 @@ const FIXED_SHAPES: ClauseShapes = {
       plainLead: fixedEnglish("<subject>The item's owner</subject> <verb>has</verb> <target/>"),
       notLead: fixedEnglish("<subject>The item's owner</subject> <verb>doesn't have</verb> <target/>"),
     },
+    skillUser: {
+      plain: fixedEnglish("<subject>the user</subject> <verb>has</verb> <target/>"),
+      not: fixedEnglish("<subject>the user</subject> <verb>doesn't have</verb> <target/>"),
+      plainLead: fixedEnglish("<subject>The user</subject> <verb>has</verb> <target/>"),
+      notLead: fixedEnglish("<subject>The user</subject> <verb>doesn't have</verb> <target/>"),
+    },
     none: {
       plain: fixedEnglish('<target/> <verb>is</verb> active'),
       not: fixedEnglish('<target/> <verb>is not</verb> active'),
@@ -122,6 +128,12 @@ const FIXED_SHAPES: ClauseShapes = {
       not: fixedEnglish("<subject>the item's owner</subject> <verb>has no trait in</verb> <target/>"),
       plainLead: fixedEnglish("<subject>The item's owner</subject> <verb>has a trait in</verb> <target/>"),
       notLead: fixedEnglish("<subject>The item's owner</subject> <verb>has no trait in</verb> <target/>"),
+    },
+    skillUser: {
+      plain: fixedEnglish("<subject>the user</subject> <verb>has a trait in</verb> <target/>"),
+      not: fixedEnglish("<subject>the user</subject> <verb>has no trait in</verb> <target/>"),
+      plainLead: fixedEnglish("<subject>The user</subject> <verb>has a trait in</verb> <target/>"),
+      notLead: fixedEnglish("<subject>The user</subject> <verb>has no trait in</verb> <target/>"),
     },
     none: {
       plain: fixedEnglish('<verb>a trait in</verb> <target/> is active'),
@@ -159,6 +171,12 @@ const FIXED_SHAPES: ClauseShapes = {
       plainLead: fixedEnglish("<subject>The item's owner</subject> <verb>owns</verb> <target/>"),
       notLead: fixedEnglish("<subject>The item's owner</subject> <verb>doesn't own</verb> <target/>"),
     },
+    skillUser: {
+      plain: fixedEnglish("<subject>the user</subject> <verb>owns</verb> <target/>"),
+      not: fixedEnglish("<subject>the user</subject> <verb>doesn't own</verb> <target/>"),
+      plainLead: fixedEnglish("<subject>The user</subject> <verb>owns</verb> <target/>"),
+      notLead: fixedEnglish("<subject>The user</subject> <verb>doesn't own</verb> <target/>"),
+    },
   },
   equipped: {
     you: {
@@ -189,6 +207,12 @@ const FIXED_SHAPES: ClauseShapes = {
       plainLead: fixedEnglish("<subject>The item's owner</subject> <verb>has equipped</verb> <target/>"),
       notLead: fixedEnglish("<subject>The item's owner</subject> <verb>doesn't have equipped</verb> <target/>"),
     },
+    skillUser: {
+      plain: fixedEnglish("<subject>the user</subject> <verb>has equipped</verb> <target/>"),
+      not: fixedEnglish("<subject>the user</subject> <verb>doesn't have equipped</verb> <target/>"),
+      plainLead: fixedEnglish("<subject>The user</subject> <verb>has equipped</verb> <target/>"),
+      notLead: fixedEnglish("<subject>The user</subject> <verb>doesn't have equipped</verb> <target/>"),
+    },
   },
   stat: {
     you: {
@@ -218,6 +242,12 @@ const FIXED_SHAPES: ClauseShapes = {
       not: fixedEnglish("<subject>the item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"),
       plainLead: fixedEnglish("<subject>The item's owner</subject>'s <target/> <verb>is</verb> <comparison/> <value/>"),
       notLead: fixedEnglish("<subject>The item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"),
+    },
+    skillUser: {
+      plain: fixedEnglish("<subject>the user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>"),
+      not: fixedEnglish("<subject>the user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"),
+      plainLead: fixedEnglish("<subject>The user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>"),
+      notLead: fixedEnglish("<subject>The user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"),
     },
     none: {
       plain: fixedEnglish('<target/> <verb>is</verb> <comparison/> <value/>'),
@@ -297,6 +327,12 @@ const UI_SHAPES: ClauseShapes = {
       get plainLead() { return i18n.t(($) => $.game.conditionClause.trait.itemOwner.plainLead); },
       get notLead() { return i18n.t(($) => $.game.conditionClause.trait.itemOwner.notLead); },
     },
+    skillUser: {
+      get plain() { return i18n.t(($) => $.game.conditionClause.trait.skillUser.plain); },
+      get not() { return i18n.t(($) => $.game.conditionClause.trait.skillUser.not); },
+      get plainLead() { return i18n.t(($) => $.game.conditionClause.trait.skillUser.plainLead); },
+      get notLead() { return i18n.t(($) => $.game.conditionClause.trait.skillUser.notLead); },
+    },
     none: {
       get plain() { return i18n.t(($) => $.game.conditionClause.trait.none.plain); },
       get not() { return i18n.t(($) => $.game.conditionClause.trait.none.not); },
@@ -330,6 +366,12 @@ const UI_SHAPES: ClauseShapes = {
       get not() { return i18n.t(($) => $.game.conditionClause.group.itemOwner.not); },
       get plainLead() { return i18n.t(($) => $.game.conditionClause.group.itemOwner.plainLead); },
       get notLead() { return i18n.t(($) => $.game.conditionClause.group.itemOwner.notLead); },
+    },
+    skillUser: {
+      get plain() { return i18n.t(($) => $.game.conditionClause.group.skillUser.plain); },
+      get not() { return i18n.t(($) => $.game.conditionClause.group.skillUser.not); },
+      get plainLead() { return i18n.t(($) => $.game.conditionClause.group.skillUser.plainLead); },
+      get notLead() { return i18n.t(($) => $.game.conditionClause.group.skillUser.notLead); },
     },
     none: {
       get plain() { return i18n.t(($) => $.game.conditionClause.group.none.plain); },
@@ -367,6 +409,12 @@ const UI_SHAPES: ClauseShapes = {
       get plainLead() { return i18n.t(($) => $.game.conditionClause.owned.itemOwner.plainLead); },
       get notLead() { return i18n.t(($) => $.game.conditionClause.owned.itemOwner.notLead); },
     },
+    skillUser: {
+      get plain() { return i18n.t(($) => $.game.conditionClause.owned.skillUser.plain); },
+      get not() { return i18n.t(($) => $.game.conditionClause.owned.skillUser.not); },
+      get plainLead() { return i18n.t(($) => $.game.conditionClause.owned.skillUser.plainLead); },
+      get notLead() { return i18n.t(($) => $.game.conditionClause.owned.skillUser.notLead); },
+    },
   },
   equipped: {
     you: {
@@ -397,6 +445,12 @@ const UI_SHAPES: ClauseShapes = {
       get plainLead() { return i18n.t(($) => $.game.conditionClause.equipped.itemOwner.plainLead); },
       get notLead() { return i18n.t(($) => $.game.conditionClause.equipped.itemOwner.notLead); },
     },
+    skillUser: {
+      get plain() { return i18n.t(($) => $.game.conditionClause.equipped.skillUser.plain); },
+      get not() { return i18n.t(($) => $.game.conditionClause.equipped.skillUser.not); },
+      get plainLead() { return i18n.t(($) => $.game.conditionClause.equipped.skillUser.plainLead); },
+      get notLead() { return i18n.t(($) => $.game.conditionClause.equipped.skillUser.notLead); },
+    },
   },
   stat: {
     you: {
@@ -426,6 +480,12 @@ const UI_SHAPES: ClauseShapes = {
       get not() { return i18n.t(($) => $.game.conditionClause.stat.itemOwner.not); },
       get plainLead() { return i18n.t(($) => $.game.conditionClause.stat.itemOwner.plainLead); },
       get notLead() { return i18n.t(($) => $.game.conditionClause.stat.itemOwner.notLead); },
+    },
+    skillUser: {
+      get plain() { return i18n.t(($) => $.game.conditionClause.stat.skillUser.plain); },
+      get not() { return i18n.t(($) => $.game.conditionClause.stat.skillUser.not); },
+      get plainLead() { return i18n.t(($) => $.game.conditionClause.stat.skillUser.plainLead); },
+      get notLead() { return i18n.t(($) => $.game.conditionClause.stat.skillUser.notLead); },
     },
     none: {
       get plain() { return i18n.t(($) => $.game.conditionClause.stat.none.plain); },

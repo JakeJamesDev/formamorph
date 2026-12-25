@@ -6,11 +6,11 @@ const shape = (advanced: boolean) =>
   editorTabGroupsFor(advanced).map((group) => [group.label ?? null, group.tabs.map((tab) => tab.label)]);
 
 describe('editorTabGroupsFor', () => {
-  it('puts Overview and Media ahead of the groups, Effects alone in Combat, Dictionary alone in Vocabulary and Options alone in Logic in Simple mode', () => {
+  it('puts Overview and Media ahead of the groups, Effects and Skills in Combat, Dictionary alone in Vocabulary and Options alone in Logic in Simple mode', () => {
     expect(shape(false)).toEqual([
       [null, ['Overview', 'Media']],
       ['Content', ['Entities', 'Locations', 'Items', 'Traits', 'Stats']],
-      ['Combat', ['Effects']],
+      ['Combat', ['Effects', 'Skills']],
       ['Vocabulary', ['Dictionary']],
       ['Logic', ['Options']],
     ]);
@@ -20,7 +20,7 @@ describe('editorTabGroupsFor', () => {
     expect(shape(true)).toEqual([
       [null, ['Overview', 'Openings', 'Media']],
       ['Content', ['Entities', 'Locations', 'Items', 'Traits', 'Stats']],
-      ['Combat', ['Effects']],
+      ['Combat', ['Effects', 'Skills']],
       ['Vocabulary', ['Dictionary', 'Placeholders']],
       ['Logic', ['Scripts', 'Tools', 'Options']],
     ]);

@@ -69,9 +69,17 @@ export function isRoutableId(store: TextEndpointPresetStore, id: string | undefi
   return isBuiltInPresetId(id) || store.presets.some((p) => p.id === id);
 }
 
+/** The kinds that send where another kind sends, with no pin of their own: each pick follows the pass it gates, so
+ *  the pick and its pass take the same schema or text path. */
+// eslint-disable-next-line no-restricted-syntax -- request type ids
+const ENDPOINT_FOLLOWS: Partial<Record<AIRequestType, AIRequestType>> = { statPick: 'statUpdates', itemPick: 'inventory' };
+
+/** Whether a kind takes its own endpoint pin. */
+export const hasOwnEndpoint = (kind: AIRequestType): boolean => !ENDPOINT_FOLLOWS[kind];
+
 /** The preset a kind routes to, or null for Use Active Endpoint. Ghost ids (deleted preset) read as unpinned. */
 export function routedPresetId(kind: AIRequestType, map: PromptEndpointMap, store: TextEndpointPresetStore): string | null {
-  const id = map[kind];
+  const id = map[ENDPOINT_FOLLOWS[kind] ?? kind];
   return isRoutableId(store, id) ? (id as string) : null;
 }
 

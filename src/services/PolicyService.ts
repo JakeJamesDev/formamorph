@@ -21,6 +21,8 @@ export const PRIVACY_REQUIRED = 'PRIVACY_REQUIRED';
  * shows it before the account exists.
  */
 class PolicyService {
+  private privacyAcceptedListeners = new Set<() => void>();
+
   private get apiUrl() {
     return AuthService.API_URL;
   }
@@ -111,9 +113,14 @@ class PolicyService {
       headers: authHeaders(),
     });
 
-    if (response.status === 404) return;
+    if (response.status !== 404) await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAcceptance));
+    this.privacyAcceptedListeners.forEach((listener) => listener());
+  }
 
-    await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAcceptance));
+  /** Listen for the Privacy Policy no longer standing in the way of the current user. Returns the unsubscribe. */
+  onPrivacyPolicyAccepted(listener: () => void): () => void {
+    this.privacyAcceptedListeners.add(listener);
+    return () => { this.privacyAcceptedListeners.delete(listener); };
   }
 
   /** Record a refusal of the Privacy Policy. Enforces nothing on its own — an unanswered policy already

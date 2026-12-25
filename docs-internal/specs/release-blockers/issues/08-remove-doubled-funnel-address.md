@@ -1,7 +1,7 @@
 # 08 — Remove the doubled offer count address
 
 Type: task
-Status: ready-for-human
+Status: done
 Base: 080fe2a
 Blocks: release
 Repo: FormamorphServer

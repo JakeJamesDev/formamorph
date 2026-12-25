@@ -1,6 +1,7 @@
 import { act, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
+import { pastClickGuard } from '@/test/clickGuard';
 import { serverEvent } from '@/test/serverEvents';
 import AuthService from '@/services/AuthService';
 import { resetReleaseFetch } from '@/services/UpdateService';
@@ -8,7 +9,6 @@ import { markFirstRunStepSeen, markWhatsNewSeen, whatsNewSeenVersion } from '@/l
 import { whatsNewDue } from '@/lib/firstTimeFlow';
 import { resetTutorials, TUTORIAL_APPEAR_DELAY_MS } from '@/lib/tutorials';
 import { APP_VERSION } from '@/lib/version';
-import type { LocalLlmState } from '@/lib/imageGen/desktop';
 import { markAutoLoadPending, markAutoLoadSettled } from '@/lib/engineAutoLoad';
 
 /** The installed version a launch sees; null keeps the build's own. */
@@ -175,7 +175,9 @@ describe('What\'s New on launch', () => {
 
   it('records the version without opening on a fresh install', async () => {
     renderMainMenu({ introSeenAtLaunch: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse Worlds' }));
+    const browse = await screen.findByRole('button', { name: 'Browse Worlds' });
+    await pastClickGuard();
+    fireEvent.click(browse);
     await settle();
 
     expect(whatsNew()).not.toBeInTheDocument();
@@ -254,54 +256,27 @@ describe('startup prompts behind What\'s New', () => {
   });
 });
 
-describe('What\'s New behind the AI setup gate', () => {
+describe('What\'s New on the desktop app', () => {
   /** A desktop whose built-in engine reports `initial` at launch and has a model on disk. */
-  function stubDesktop(initial: LocalLlmState['status']) {
-    const listeners = new Set<(s: LocalLlmState) => void>();
-    const status = (s: LocalLlmState['status']) => ({ status: s, modelPath: null, modelId: null, port: null, error: null }) as LocalLlmState;
+  it('opens at once with a stopped engine, and no AI setup window opens', async () => {
+    const status = { status: 'stopped', modelPath: null, modelId: null, port: null, error: null };
     window.formamorphDesktop = {
       fetch: () => Promise.resolve({ ok: true, status: 200, body: '' }),
       vramStats: () => Promise.resolve({ gpus: [], processes: [], selfPid: null }),
       llm: {
-        status: () => Promise.resolve(status(initial)),
-        onStatus: (cb: (s: LocalLlmState) => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; },
+        status: () => Promise.resolve(status),
+        onStatus: () => () => {},
         listDevices: () => Promise.resolve({ backend: null, devices: [], autoPick: null }),
         listModels: () => Promise.resolve(['m.gguf']),
         listInstalled: () => Promise.resolve([]),
       },
     } as unknown as Window['formamorphDesktop'];
-    return (next: LocalLlmState['status']) => act(() => { listeners.forEach((cb) => cb(status(next))); });
-  }
-
-  const setupGate = () => screen.queryByRole('dialog', { name: /model didn.t load/ });
-
-  it('waits while the engine loads its model, then opens', async () => {
-    // The player answered the setup nudge on an earlier launch; only the model load is pending.
-    localStorage.setItem('FORMAMORPH_aiSetupSeen', '1');
-    const pushEngine = stubDesktop('loading');
-    existingPlayer('0.0.1');
-    renderMainMenu({ introSeenAtLaunch: true });
-    await settle();
-    expect(whatsNew()).not.toBeInTheDocument();
-
-    await pushEngine('ready');
-
-    expect(await screen.findByRole('dialog', { name: `v${APP_VERSION}` })).toBeInTheDocument();
-  });
-
-  it('waits while the AI setup gate is open, then opens after the player closes it', async () => {
     // Auto-load has nothing coming, so the stopped engine stays stopped.
-    stubDesktop('stopped');
     markAutoLoadSettled();
     existingPlayer('0.0.1');
     renderMainMenu({ introSeenAtLaunch: true });
-    const gate = await screen.findByRole('dialog', { name: /model didn.t load/ });
-    await settle();
-    expect(whatsNew()).not.toBeInTheDocument();
-
-    fireEvent.keyDown(gate, { key: 'Escape' });
-    await waitFor(() => expect(setupGate()).not.toBeInTheDocument());
-
     expect(await screen.findByRole('dialog', { name: `v${APP_VERSION}` })).toBeInTheDocument();
+    await settle();
+    expect(screen.queryByRole('dialog', { name: /model didn.t load/ })).not.toBeInTheDocument();
   });
 });

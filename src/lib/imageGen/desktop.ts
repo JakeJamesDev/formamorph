@@ -9,6 +9,24 @@ import type { UpdateDownloadResult } from '@/lib/updates/updateBridge';
 import type { VramClass } from '@/lib/vramClass';
 import type { WindowChromeBridge } from '@/lib/windowChromeBridge';
 
+/** The preload's `backups` bridge. */
+export interface BackupBridge {
+  info: () => Promise<{ folder: string; installId: string }>;
+  list: () => Promise<{ name: string; time: number; size: number }[]>;
+  /** Starts a file under a temp name; the id names it in the calls after it. */
+  begin: (name: string) => Promise<number>;
+  write: (id: number, bytes: Uint8Array) => Promise<void>;
+  commit: (id: number) => Promise<void>;
+  discard: (id: number) => Promise<void>;
+  clearTemps: () => Promise<void>;
+  /** This install's marks (see `BackupMarks`). The site bundle reaches this file, so it can't import that type. */
+  marks: () => Promise<{ held: string | null; partials: string[]; releaseDue: boolean }>;
+  setMarks: (marks: { held: string | null; partials: string[]; releaseDue: boolean }) => Promise<void>;
+  /** Bytes from `offset`, empty at the end of the file. */
+  read: (name: string, offset: number) => Promise<Uint8Array>;
+  remove: (name: string) => Promise<void>;
+}
+
 export interface DesktopFetchRequest {
   url: string;
   method?: string;
@@ -324,6 +342,10 @@ declare global {
         download: (opts: LocalDownloadOptions) => Promise<{ path: string }>;
         /** Cancel (pause) the in-flight download; its partial is kept for a later resume. */
         cancelDownload: () => Promise<boolean>;
+        /** Change whether the running download of `fileName` loads on finish. */
+        setDownloadLoads?: (fileName: string, loads: boolean) => Promise<void>;
+        /** Say whether anything uses the engine. A download that finishes while nothing does stays unloaded. */
+        setEngineWanted?: (wanted: boolean) => Promise<void>;
         /** Partial downloads waiting to be resumed. */
         listPartials: () => Promise<LocalPartial[]>;
         /** Discard a partial download. */
@@ -333,6 +355,8 @@ declare global {
         /** Subscribe to download progress; returns an unsubscribe fn. */
         onDownloadProgress: (cb: (progress: LocalDownloadProgress) => void) => () => void;
       };
+      /** Auto backup files in the Documents folder (electron/backupFiles.cjs). */
+      backups?: BackupBridge;
       /** The AppData profile merge (electron/profileMergeSource.cjs). */
       profileMerge?: ProfileMergeBridge;
       /** Desktop auto-updater bridge (implemented in preload.cjs / electron/updater.cjs). Detection is done
@@ -342,6 +366,8 @@ declare global {
         check: () => Promise<void>;
         /** A previously downloaded update still staged on disk (survives a restart), or null. */
         pending: () => Promise<{ version: string } | null>;
+        /** True for a Windows copy with no launcher, which cannot apply updates. */
+        missingLauncher: () => Promise<boolean>;
         /** Start the platform download for the given target release (channel drives the Linux updater). */
         download: (opts: { version?: string; channel?: 'stable' | 'prerelease' }) => Promise<UpdateDownloadResult | void>;
         /** Apply a downloaded update and relaunch (Windows launcher swap / Linux quitAndInstall). */
@@ -481,6 +507,16 @@ export const downloadLocalModel = (opts: LocalDownloadOptions): Promise<{ path: 
 
 /** Cancel (pause) the in-flight model download; the partial is kept for a later resume. */
 export const cancelLocalDownload = (): Promise<boolean> => requireLlm().cancelDownload();
+
+/** Change whether the running download of `fileName` loads on finish. */
+export const setLocalDownloadLoads = async (fileName: string, loads: boolean): Promise<void> => {
+  await requireLlm().setDownloadLoads?.(fileName, loads);
+};
+
+/** Tell the shell whether anything uses the engine, so a finished download loads only then. */
+export const setLocalEngineWanted = async (wanted: boolean): Promise<void> => {
+  await requireLlm().setEngineWanted?.(wanted);
+};
 
 /** Partial downloads waiting to be resumed (empty off desktop). */
 export const listLocalPartials = (): Promise<LocalPartial[]> => requireLlm().listPartials();

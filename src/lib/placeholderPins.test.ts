@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Entity, GameLocation, PersonaRef, Placeholder, PlaceholderPin, Trait, TraitLink } from '@/types';
+import type { Entity, GameLocation, PersonaRef, Placeholder, PlaceholderPin, Trait, TraitLink, WorldOption } from '@/types';
 import { phValueId, phValues } from '@/test/placeholderValues';
 import { readerFor } from './blueprints';
 import { decodePlaceholderToken } from './placeholders';
@@ -308,6 +308,20 @@ describe('allPinTexts — every text any source could pin', () => {
   it('walks an entity’s owned trait pins too', () => {
     const out = allPinTexts({ entities: [{ traits: [trait('t', [pin('town', 'Tame')])] }], placeholders: [P('town', ['Sedge'])] });
     expect(out).toEqual({ town: ['Tame'] });
+  });
+});
+
+describe('allPinTexts over World Options', () => {
+  it('reads both sides of a boolean Option and every value of a choice Option', () => {
+    const to = (value: string) => [pin('town', value)];
+    const out = allPinTexts({
+      placeholders: [P('town', ['Sedge'])],
+      options: [
+        { id: 'b', type: 'boolean', onPins: to('on'), offPins: to('off') },
+        { id: 'c', type: 'choice', values: [{ id: 'one', placeholderPins: to('first') }, { id: 'two', placeholderPins: to('second') }] },
+      ] as unknown as WorldOption[], // Only the fields the walk reads.
+    });
+    expect(out.town).toEqual(['on', 'off', 'first', 'second']);
   });
 });
 

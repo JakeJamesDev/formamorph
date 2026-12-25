@@ -12,12 +12,12 @@ import { rowRegenUnit } from './regenUnits';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { WrittenImportError } from './writtenImportError';
+import { backupFileMessage, isBackupFile } from './backupFileKind';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryEntity } from './version';
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
 import type { WorldAssociation } from './compatibleWorlds';
 import { readComponentFileLinks, type ComponentFileLinks, type ComponentFileSource } from './componentFileLinks';
-import { chipTexts } from './linkedContent';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from './placeholderHomes';
 import { portablePlaceholders } from './placeholderGroups';
 import type { Dictionary, MediaList, OnMap } from '@/types';
@@ -32,7 +32,8 @@ import { isEmbeddedLayered, mapVariants, readPortableLayered } from './portableL
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
-import { SELF_ENTITY, portableEnabledGate, portableImages, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { SELF_ENTITY, portableEnabledGate, portableImages, portableLinkGates, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { parseSkillIds, skillIdsField } from './skills';
 import { carriedBlueprints } from './blueprintTravel';
 import { mapConditions, notFlag } from './requirementRows';
 import { withEntityRules } from './entityRules';
@@ -85,7 +86,7 @@ export interface EntityCardData {
   placeholders?: Placeholder[];
   /** The shared placeholders the entity's chips and its own reach, so they resolve after import. */
   sharedPlaceholders?: Placeholder[];
-  /** The blueprints the entity's copies read, so a receiving world can bind each copy (see lib/blueprintTravel). */
+  /** The blueprints the entity's copies and pins use, so a receiving world can bind each copy (see lib/blueprintTravel). */
   blueprints?: Placeholder[];
   /** The entity's own openings and their weights (see lib/openings). Import mints fresh ids for both. */
   openings?: Opening[];
@@ -101,6 +102,8 @@ export interface EntityCardData {
   statGroups?: StatGroup[];
   /** The entity's stat links, each storing its Blueprint's name so a receiving world can bind it. */
   statLinks?: StatLink[];
+  /** The entity's Skill ids as they are. One the receiving world lacks does nothing. */
+  skills?: string[];
   /** Where this character came from, so an importer can reconnect it (see lib/componentFileLinks). */
   source?: ComponentFileSource;
   /** The worlds this character is offered for, by listing id. Never the worlds themselves. */
@@ -128,13 +131,13 @@ export function buildEntityCardData(
 ): EntityCardData {
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(entity.placeholders ?? []);
-  const blueprints = portablePlaceholders(carriedBlueprints(entity, available));
-  // The blueprints' values, and the copies' reworded ones, reach shared placeholders too.
-  const reworded = owned.flatMap((p) => Object.values(p.valueOverrides ?? {}).flatMap((o) => (o.text ? [o.text.value] : [])));
-  const shared = portablePlaceholders(sharedPlaceholdersUsed([...chipTexts(entity), ...reworded], [...owned, ...blueprints], available));
+  const blueprints = portablePlaceholders(carriedBlueprints(entity, available, world?.blueprints));
+  // The blueprints' values reach shared placeholders too.
+  const shared = portablePlaceholders(sharedPlaceholdersUsed(entity, [...owned, ...blueprints], available));
   const [primary, ...extras] = portableImages(entity, world, media);
   const enabledWhen = portableEnabledGate(entity, world);
   const gatedStats = portableStatGates(entity, world);
+  const linked = portableLinkGates(entity, world);
   const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -159,9 +162,10 @@ export function buildEntityCardData(
     ...(entity.openings?.length ? { openings: entity.openings } : {}),
     ...(entity.openings?.length && entity.openingWeights && Object.keys(entity.openingWeights).length
       ? { openingWeights: entity.openingWeights } : {}),
-    ...portableOwnedTraits(entity, world),
-    ...portableOwnedStats(entity, world),
+    ...portableOwnedTraits(linked, world),
+    ...portableOwnedStats(linked, world),
     ...(gatedStats ? { stats: gatedStats } : {}),
+    ...skillIdsField(entity.skills ?? []),
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
     ...(entity.vrmPick ? { vrmPick: entity.vrmPick } : {}),
@@ -191,6 +195,11 @@ export const adoptCardVrm = (entity: Entity, fields: CardVrmFields): Promise<Ent
  * the gallery holds only the carried extras. Rejects world/save/dictionary payloads with a targeted message.
  */
 export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
+  return parseEntityCard(raw, pixels).entity;
+}
+
+/** {@link parseEntityCardData}, with the fresh id each of the card's opening ids became. */
+function parseEntityCard(raw: unknown, pixels?: Base64Data): { entity: Entity; openingIds: ReadonlyMap<string, string> } {
   if (!raw || typeof raw !== 'object') throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notEntityCard));
   const kind = (raw as Record<string, unknown>).formamorphKind;
   if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.worldFile));
@@ -222,7 +231,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
       .filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])))
     : undefined;
   const { carried, ids: openingIds } = remintOpeningIds({ openings, openingWeights: weights });
-  return withSelfOpeningIds({
+  const entity = withSelfOpeningIds({
     id: randomUUID(),
     name: typeof obj.name === 'string' && obj.name ? obj.name : i18n.t(($) => $.game.entityFile.importedCharacter),
     ...(aliases.length ? { aliases } : {}),
@@ -247,7 +256,9 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     ...(carried.openingWeights ? { openingWeights: carried.openingWeights } : {}),
     ...cardOwnedTraits(obj),
     ...cardOwnedStats(obj),
+    ...skillIdsField(parseSkillIds(obj.skills)),
   }, openingIds);
+  return { entity, openingIds };
 }
 
 /** The entity with each Opening Condition on its own Openings following their fresh ids. */
@@ -373,6 +384,7 @@ const rowFacets: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies
 const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] => {
   if (!isRecord(c) || typeof c.id !== 'string') return [];
   if (c.kind === 'trait') return typeof c.traitId === 'string' ? [{ id: c.id, kind: 'trait', traitId: c.traitId }] : [];
+  if (c.kind === 'skill') return typeof c.skillId === 'string' ? [{ id: c.id, kind: 'skill', skillId: c.skillId }] : [];
   if (c.kind === 'effect') {
     if (typeof c.effectId !== 'string') return [];
     return [{ id: c.id, kind: 'effect', effectId: c.effectId, ...(typeof c.power === 'number' && c.power > 0 && { power: c.power }) }];
@@ -532,7 +544,21 @@ function cardOpening(raw: unknown): Opening[] {
     text: row.text,
     kind: row.kind === 'narration' ? 'narration' : 'action',
     ...(row.self === true ? { self: true } : {}),
+    ...(isDaypart(row.time) ? { time: row.time } : {}),
+    ...(isWeatherKind(row.weather) ? { weather: row.weather } : {}),
   }];
+}
+
+/** A portrait as the pixels a card carries: downloaded, and in WebP. */
+export async function asCardPixels(picture: string): Promise<string> {
+  // A card is its pixels, so a linked portrait has to be downloaded here. Deliberately not falling back to
+  // the generated placeholder: shipping a card with the wrong face is worse than a failure the author can act on.
+  let imageUrl = isRemoteImage(picture) ? await fetchAsDataUrl(picture, IMAGE_CAPS.entity) : picture;
+  // Force WebP even if it comes out larger than the source: the card embeds its metadata in a WebP chunk, so
+  // a PNG/JPEG portrait (which the size-optimizing path would keep for an already-small image) is unusable.
+  if (dataUrlMime(imageUrl) !== 'image/webp') imageUrl = await optimizeToWebpDataUrl(imageUrl, IMAGE_CAPS.entity);
+  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error(i18n.t(($) => $.shared.entityFile.portraitNotWebp));
+  return imageUrl;
 }
 
 /**
@@ -551,13 +577,7 @@ export async function exportEntityCard(
     entity.name,
     available ?? carriedPlaceholders(entity),
   );
-  // A card is its pixels, so a linked portrait has to be downloaded here. Deliberately not falling back to
-  // the generated placeholder: shipping a card with the wrong face is worse than a failure the author can act on.
-  if (isRemoteImage(imageUrl)) imageUrl = await fetchAsDataUrl(imageUrl, IMAGE_CAPS.entity);
-  // Force WebP even if it comes out larger than the source: the card embeds its metadata in a WebP chunk, so
-  // a PNG/JPEG portrait (which the size-optimizing path would keep for an already-small image) is unusable.
-  if (dataUrlMime(imageUrl) !== 'image/webp') imageUrl = await optimizeToWebpDataUrl(imageUrl, IMAGE_CAPS.entity);
-  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error(i18n.t(($) => $.shared.entityFile.portraitNotWebp));
+  imageUrl = await asCardPixels(imageUrl);
   const { w, h } = await measureDataUrl(imageUrl);
   const bytes = new Uint8Array(await (await fetch(imageUrl)).arrayBuffer());
   const card = embedEntityCard(bytes, JSON.stringify(buildEntityCardData(await withCarriedVrm(entity, vrmStore), available, links, libraryDetails, world, media)), { w, h });
@@ -583,6 +603,11 @@ export async function importEntityCard(file: File): Promise<Entity> {
  * Image cards use their pixels as the portrait; JSON cards keep their avatar URL. A Formamorph card adopts its
  * Avatar into the Avatar library, unless `deferVrm` asks for its fields back in `vrm` for `adoptCardVrm` later.
  */
+/** Whether `text` parses to a backup; read only after the card read failed. */
+function isBackupText(text: string): boolean {
+  try { return isBackupFile(JSON.parse(text)); } catch { return false; }
+}
+
 export async function importCharacterFile(
   file: File,
   { deferVrm = false }: { deferVrm?: boolean } = {},
@@ -590,10 +615,13 @@ export async function importCharacterFile(
   entity: Entity; book: Dictionary | null; links: ComponentFileLinks; libraryDetails?: LibraryDetails; vrm?: CardVrmFields;
   /** What the card lost; `bookReport` is what its book lost. */
   report: ImportReport; bookReport: ImportReport;
+  /** A Formamorph card's opening ids, each mapped to the fresh id the entity holds. */
+  openingIds?: ReadonlyMap<string, string>;
 }> {
   if (file.type === 'application/json' || /\.json$/i.test(file.name)) {
-    const tavern = readTavernJson(await file.text());
-    if (!tavern) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notTavernJson));
+    const text = await file.text();
+    const tavern = readTavernJson(text);
+    if (!tavern) throw new WrittenImportError(isBackupText(text) ? backupFileMessage() : i18n.t(($) => $.game.entityFile.notTavernJson));
     return { ...tavern, links: {} };
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -606,10 +634,10 @@ export async function importCharacterFile(
     } catch {
       throw new WrittenImportError(i18n.t(($) => $.game.entityFile.cardCorrupted));
     }
-    const parsed = parseEntityCardData(raw, bytesToDataUrl(bytes, 'image/webp'));
+    const { entity: parsed, openingIds } = parseEntityCard(raw, bytesToDataUrl(bytes, 'image/webp'));
     const read = {
       book: null, links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw),
-      report: emptyImportReport(), bookReport: emptyImportReport(),
+      report: emptyImportReport(), bookReport: emptyImportReport(), openingIds,
     };
     return deferVrm
       ? { entity: parsed, vrm: cardVrmFields(raw), ...read }

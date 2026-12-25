@@ -99,6 +99,9 @@
   "toast": {
     "viewDetails": "View Details →"
   },
+  "storageDataLoss": {
+    "notice": "Formamorph's saved data was damaged and had to be cleared. If you have a backup, use Backup & Restore to get your data back."
+  },
   "import": {
     "imported": {
       "save_one": "Imported {{count, number}} save.",
@@ -130,6 +133,13 @@
     },
     "lorebooks_one": "{{count, number}} lorebook",
     "lorebooks_other": "{{count, number}} lorebooks",
+    "alreadyInLibrary_one": "{{count, number}} already in your library.",
+    "alreadyInLibrary_other": "{{count, number}} already in your library.",
+    "kept": {
+      "changes": "Your library copy has changes. Import this file alone to replace it.",
+      "repeat": "This import already added another version of it.",
+      "locked": "Your library copy needs a newer version of Formamorph."
+    },
     "couldNotImport": "Couldn't import {{fileName}}.",
     "partsNotImported": "Parts of {{fileName}} didn't import: {{parts}}.",
     "partsNotImportedFiles": "Parts of {{files, number}} files didn't import.",
@@ -142,6 +152,7 @@
       "avatar": "Formamorph cannot save the player avatar."
     },
     "invalidWorldFile": "This isn't a valid world file.",
+    "backupFile": "That's a backup file. Restore it in Settings, on the Data tab.",
     "invalidDictionaryFile": "This isn't a valid dictionary file.",
     "cannotReadFile": "Formamorph cannot read this file.",
     "couldNotImportLorebook": "Couldn't import the lorebook in {{fileName}}.",

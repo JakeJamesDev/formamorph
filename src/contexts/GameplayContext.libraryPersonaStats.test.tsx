@@ -3,10 +3,11 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameplayProvider } from './GameplayContext';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import type { Entity, Stat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -31,10 +32,10 @@ const world = {
 
 describe('the library persona in play', () => {
   it('plays with its own stats and each linked Blueprint stat, the link’s override over the Blueprint', () => {
-    let gameplay: ReturnType<typeof useGameplay> | null = null;
+    let gameplay: TestGameplay | null = null;
     let data: ReturnType<typeof useGameData> | null = null;
     const Expose = () => {
-      gameplay = useGameplay();
+      gameplay = useTestGameplay();
       data = useGameData();
       return null;
     };

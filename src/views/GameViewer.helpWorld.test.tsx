@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords, putSaveRecord } from '@/components/modals/dbUtils';
 import { helpWorld } from '@/lib/formaquestion/helpWorld';
 import { createCodeTest, HELP_CODE_TEST } from '@/lib/formaquestion/helpCodeTest';
@@ -9,6 +9,7 @@ import { statCodeNames } from '@/lib/statCodeTestRun';
 import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
 import { runToolCall } from '@/lib/tools/toolRunner';
 import type { Entity, PlayerStat, SaveRecord, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** What the game registers for Formaquestion: a Tool and the code test read the Player View (Q20). */
 
@@ -43,8 +44,8 @@ const world = (): World => ({
 
 const GET_ENTITY = TOOL_CATALOG.find((t) => t.id === 'get_entity')!;
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 
 beforeEach(async () => {
   for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);

@@ -398,8 +398,7 @@ test.describe('the Windows desktop app', () => {
       env: { ...process.env, VITE_DEV_SERVER_URL: baseURL as string } as Record<string, string>,
     });
     page = await app.firstWindow();
-    // The desktop build's first-run AI prompt, already answered: this spec opens no game that needs a model.
-    await openApp(page, { 'vite-ui-theme': 'dark', FORMAMORPH_aiSetupSeen: 'true' }, { url: baseURL as string });
+    await openApp(page, { 'vite-ui-theme': 'dark' }, { url: baseURL as string });
   });
 
   test.afterAll(async () => {
@@ -670,7 +669,7 @@ test.describe('the Windows desktop app', () => {
 
   for (const mode of ['simple', 'advanced']) {
     test(`keeps the World Editor search centered in ${mode} mode, in and out of full screen`, async ({ baseURL }) => {
-      await openApp(page, { 'vite-ui-theme': 'dark', FORMAMORPH_aiSetupSeen: 'true', 'formamorph.worldEditorMode': mode }, { url: baseURL as string });
+      await openApp(page, { 'vite-ui-theme': 'dark', 'formamorph.worldEditorMode': mode }, { url: baseURL as string });
       await setSize(1690, 900);
       await gotoDev(page, 'mainMenu', { modal: 'worldEditor', tab: 'overview' });
       await page.getByRole('search').first().waitFor();

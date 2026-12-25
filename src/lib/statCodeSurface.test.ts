@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { phMap, phNode } from '@/test/sandboxPlaceholders';
 import { executeStatCode, type CodeBoundField } from './statCodeExecutor';
 import {
-  BUILTIN_MEMBERS, CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, EFFECT_FIELDS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, DELTA_FIELDS, DICTIONARY_FIELDS, DELTA_MEMBERS, ENTITY_FIELDS, LANGUAGE_NAMES, PERSONA_FIELDS, placeholderEntryFields, PREVIOUS_FIELDS, SANDBOX_BUILTINS, SANDBOX_GLOBALS,
+  BUILTIN_MEMBERS, CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, EFFECT_FIELDS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, DELTA_FIELDS, DICTIONARY_FIELDS, DELTA_MEMBERS, ENTITY_FIELDS, LANGUAGE_NAMES, PERSONA_FIELDS, placeholderEntryFields, PREVIOUS_FIELDS, SANDBOX_BUILTINS, SANDBOX_GLOBALS, SKILL_FIELDS,
   SELF_WRITABLE_FIELDS, STAT_FIELDS, TRAIT_ENTRY_FIELDS, nearestSurfaceName,
 } from './statCodeSurface';
 import { runStatCodeTurn } from './statCodeTurn';
@@ -90,6 +90,13 @@ describe('the described surface against the sandbox that provides it', () => {
       `return Object.keys(effects.Poisoned).sort().join(',') === ${JSON.stringify(fields)} && ${verbs}.every((verb) => typeof effects.Poisoned[verb] === 'function') ? 1 : 0;`,
       stats, stats[0], { effects },
     )).resolves.toEqual({ value: 1, error: null });
+  });
+
+  it('describes every field of a skills entry, and nothing it does not', async () => {
+    const fields = SKILL_FIELDS.map((entry) => entry.name).sort().join(',');
+    const skills = [{ id: 'sk', name: 'Mend', description: '' }];
+    await expect(executeStatCode(`return Object.keys(skills.Mend).sort().join(',') === ${JSON.stringify(fields)} ? 1 : 0;`, stats, stats[0], { skills }))
+      .resolves.toEqual({ value: 1, error: null });
   });
 
   // Retired routes; the load rewrite moves released code off them.

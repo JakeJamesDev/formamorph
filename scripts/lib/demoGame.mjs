@@ -7,6 +7,17 @@ import { randomUUID } from 'node:crypto';
 const ROOT = new URL('../../', import.meta.url);
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, ROOT), 'utf8'));
 
+/** The scene file of the landing page's game shot. */
+export const GAME_SCENE = 'scripts/fixtures/site-game.json';
+
+/** The scene's location and entity in `world`. Throws when the world lacks one. The capture scene test checks Presence. */
+export function sceneTargets(world, scene) {
+  const location = world.locations.find((item) => item.name === scene.location);
+  const entity = world.entities.find((item) => item.name === scene.entity);
+  if (!location || !entity) throw new Error(`Capture scene does not match the world: ${scene.entity} at ${scene.location}`);
+  return { location, entity };
+}
+
 /**
  * The scene file's shape: `location`, `entity`, `opening`, `choices`, and one `action` + `narration` or a `turns` list of them.
  * Optional: `items`, `[name, quantity]` pairs the player carries; `noGlobalStats`, so the Stats tab shows only the player's.
@@ -14,9 +25,7 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, ROOT), 'utf8'))
  */
 export async function prepareGame(context, scene, source = 'src/defaultworlds/drone.json', { openingOnly = false } = {}) {
   const world = typeof source === 'string' ? readJson(source) : structuredClone(source);
-  const location = world.locations.find((item) => item.name === scene.location);
-  const entity = world.entities.find((item) => item.name === scene.entity);
-  if (!location || !entity || !entity.locations.includes(location.id)) throw new Error('Capture scene does not match the world');
+  const { location, entity } = sceneTargets(world, scene);
   const itemInstances = (scene.items ?? []).map(([name, quantity]) => {
     const item = world.items?.find((candidate) => candidate.name === name);
     if (!item) throw new Error(`Capture scene item is not in the world: ${name}`);

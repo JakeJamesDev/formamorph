@@ -16,6 +16,7 @@ import { blendColor } from '@/lib/oklab';
 import { COLOR_CHANNELS, type ColorPlan } from '@/lib/avatarLook';
 import { usePanelLoopGate } from '@/lib/panelShown';
 import { waitForPrograms } from '@/lib/waitForPrograms';
+import { avatarStep } from '@/lib/avatarStep';
 
 // VRM/MToon material: the base three Material plus the standard/MToon fields the color code touches.
 type VrmMaterial = THREE.Material & {
@@ -662,9 +663,8 @@ const VRMViewer = forwardRef<VRMViewerHandle, VRMViewerProps>(({
       // An off-screen panel's viewer stops until the panel shows again.
       if (!panelLoop.shown.current) { asleep = true; return; }
       rafId = requestAnimationFrame(renderFrame);
-      // Always consume the delta (so unpausing doesn't jump); feed 0 while paused to freeze in place.
-      const deltaTime = clock.getDelta();
-      const dt = pausedRef.current ? 0 : deltaTime;
+      // Always consume the delta (so unpausing doesn't jump); feed 0 while paused, and cap a stall so it pauses, not snaps.
+      const dt = avatarStep(clock.getDelta(), pausedRef.current);
 
       if (mixerRef.current) {
         mixerRef.current.update(dt);

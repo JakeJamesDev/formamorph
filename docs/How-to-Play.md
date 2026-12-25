@@ -192,10 +192,11 @@ An earlier page is read-only. The side panel shows a banner, *Viewing turn n of 
 <!-- route: location -->
 
 1. In the right panel, open the **Location** tab.
-2. Select **Current Location**. The **Change Location** dialog opens.
-3. Select a place on the **List** tab, or a box on the **Map** tab.
+2. Select a place on the small map, or a name under **Connected Locations**.
 
-You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
+To choose from every place, select **Current Location**. The **Change Location** dialog opens. Select a place on its **List** tab, or a box on its **Map** tab.
+
+You move at once. Travel costs no turn and writes no narration. A place with a lock 🔒 is locked: the line under it says why, and you can't travel there yet. After you travel from the small map or the list, both stay where they are until the narrator answers your next action. Select **Recenter Map**, beside **Current Location**, to move them to your place sooner. To see places outside the small map, drag it with the mouse, or drag it with two fingers on a touch screen. One finger still scrolls the tab. Dragging never travels, and **Recenter Map** brings the map back to your place. The narrator can also suggest a move: select **Go** in the *Move to …?* bar, or **Dismiss**.
 
 ## How to Export the Story
 <!-- keywords: save as text, download, txt, markdown, copy, transcript, share, print, log, novel, archive, read later, ebook, document, pdf, keep the text, post online -->
@@ -319,8 +320,9 @@ The **Logs** tab lists what the game changed. That includes your starting traits
 | **Stats** | The global stats under **Global**, and your persona's stats under its name. **Edit Stats** lets you drag them; **Regenerate Stats** asks the AI again. A picker shows the stats of one entity in the scene. A stat that changes the Avatar shows an Avatar icon; hover it to see which sliders or colors. Shows only when the world has stats you can see. |
 | **Traits** | Your active traits. A **Global** section holds the global traits you picked. Your persona's section is marked **You**. Entities in the scene follow. Filter them, or switch one on or off. A trait that changes the Avatar shows an Avatar icon; hover it to see which sliders or colors. |
 | **Effects** | The Effects you're under, each with its time left or **Until Removed**, its description, and ×2 or more when it stacks. Expand one to see what it changes. A picker shows the Effects of one entity in the scene. Shows only when the world has Effects. |
+| **Skills** | The Skills you hold, each with its description, cost, cooldown time left, and why it can't be used. A picker shows the Skills of one entity in the scene. Shows only when the world has Skills. |
 | **Inventory** | What you wear and what you carry. See [How to Use Your Inventory](#how-to-use-your-inventory). Shows only when the world has items or money. |
-| **Location** | Where you are, its description and the places it connects to |
+| **Location** | Where you are, a small map of it and the places it connects to, those places as a list, and its description. Select a place on the map or the list to travel there. Selecting a place on the list moves the map to your new place and leaves the list as it is until the narrator answers. Drag the map with any mouse button, or with two fingers, to pan it. **Recenter Map** centers the map and the list on your place. A world with one location shows no map. On an earlier page the map shows that turn's place, dimmed. |
 | **World Options** | The World Options you can change during play. Shows only when the world has any. See [How to Change a World Option](#how-to-change-a-world-option). |
 
 ## How to Change a World Option
@@ -376,7 +378,7 @@ Changes apply at once, and the next turn's narration sees them.
 ### When the story changes your items
 <!-- keywords: pick up, picked up, found an item, item appeared, item vanished, stolen, story took my item, inventory pass, new item -->
 
-After each turn's narration, the **Inventory** prompt reads what happened and updates the inventory. Pick up a key in the story and it lands in **Carried**. Hand a knife over and it leaves. Drink a potion and it's used up, with its effects. Search a room and a hidden item can show up on the location card.
+After each turn's narration, the **Inventory Updates** prompt reads what happened and updates the inventory. Pick up a key in the story and it lands in **Carried**. Hand a knife over and it leaves. Drink a potion and it's used up, with its effects. Search a room and a hidden item can show up on the location card.
 
 - An item the world doesn't define gets a plain entry with no effects. You can still **Use** it.
 - 🧤 A new item you can wear or wield usually gets a slot, in worlds where characters have slots. Find some gloves in the story, and you can **Equip** them once they have one.
@@ -386,6 +388,29 @@ After each turn's narration, the **Inventory** prompt reads what happened and up
 - 🚫 If you can't afford a payment or a purchase, your money stays as it was, even when the story says you paid. You don't get the item either.
 - 🎒 You can only sell what you hold.
 - Worlds with no items and no money skip this step.
+
+### When the story uses a Skill
+<!-- keywords: use a skill, cast a spell, cast heal, companion heals me, skill missed, couldn't use skill, skill cost, cooldown started -->
+
+Type that you use a Skill, such as "I cast Heal on Mara". Other entities can use their own too. The **Skill Updates** prompt finds each use after the narration. Then its cost is paid, its cooldown starts, and a hit makes its changes.
+
+- 📜 The [**Logs**](#logs) tab shows who used what, on whom, and what changed.
+- 🎯 A miss still costs and still starts the cooldown.
+- 🚫 A Skill that can't be used changes nothing, even when the story says it worked. The log says why.
+- One entity can use the same Skill once per turn.
+
+### Use a Skill from the Skills tab
+<!-- keywords: use button, cancel a skill, pick a target, skill waits, waits for send, queue a skill, skills tab in play -->
+
+1. In play, open the **Skills** tab and select **Use** next to one of your Skills.
+2. If the Skill reaches one entity, pick it. You can pick yourself.
+3. The Skill waits, and **Use** becomes **Cancel**. **Since Last Turn**, above the action box, lists it too.
+4. Send your action. The Skill pays its cost and makes its changes, then the AI writes what happened.
+
+- 🎯 You see a hit or a miss only after you send.
+- 💧 The cost of a waiting Skill counts at once, so you can't spend the same points twice.
+- 🚫 If you can't use the Skill anymore when you send, it costs nothing. The **Logs** tab says why.
+- 🔁 Regenerating the turn makes the Skill wait again, with the same outcome if nothing else changed. On page one, it clears your waiting Skills.
 
 ## The Entity Dialog
 <!-- keywords: npc profile, character sheet, portrait, bio, unknown name, who is this, click a name, cast details -->
@@ -532,6 +557,8 @@ A card with Morphie appears once, under the latest narration and above the choic
 
 Each card shows once per device, and seeing one doesn't hide the other. You can still pick a choice or type your action while a card shows.
 
+Only one card shows at a time, and the next one waits at least 5 of your turns, across all your games. This also covers the Character Mentions card and [The Like Prompt](#the-like-prompt). An opening, a regenerate and a loaded save don't count as turns.
+
 | Button | What it does |
 |---|---|
 | **Not Now** | Closes the card. It doesn't come back on this device. |
@@ -560,7 +587,7 @@ The cards and **See Levels** don't show when your support already includes Forma
 <!-- keywords: enjoying popup, heart, rate this world, thumbs up, upvote, stop asking, favorite, review -->
 <!-- route: likePrompt -->
 
-After 15 turns in a world you downloaded from Community Creations, a card under the story asks *Enjoying …?*
+After 15 turns in a world you downloaded from Community Creations, a card under the latest narration asks *Enjoying …?* It also waits at least 5 turns after a card.
 
 | Button | What it does |
 |---|---|

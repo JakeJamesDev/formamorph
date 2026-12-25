@@ -11,6 +11,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -32,21 +33,14 @@ if (only) { const subs = only.split(","); cases = cases.filter((c) => subs.some(
 // --source <file>: read the prompts from a snapshot (e.g. `git show <rev>:src/components/game/GamePrompts.ts`
 // dumped to the scratchpad) instead of the working tree — baseline arms without touching checked-out files.
 const source = await readFile(argVal("--source") ?? path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
-const SYS = grab("defaultSummaryPrompt");
+const grab = (name) => readPrompt(source, name);
+const SYS = fillPrompt(grab("defaultSummaryPrompt"));
 const USER = grab("defaultSummaryUserPrompt");
 // Matches the app's assembly: GameViewer strips OOC bracket directives (stripOocDirectives) from the
 // action before the summary request, so a direction's wording can never reach the digest writer.
 const stripOoc = (a) => a.replace(/\s*\[[^\]]+\]/g, "").replace(/\s{2,}/g, " ").trim();
 const renderUser = (action, narration) =>
-  USER.replaceAll("<PLAYER ACTION>", stripOoc(action)).replaceAll("<NARRATION>", narration);
+  fillPrompt(USER, { "<PLAYER ACTION>": stripOoc(action), "<NARRATION>": narration });
 
 // A rough sentence count: terminal .!? runs, ignoring a single trailing terminator.
 const sentenceCount = (s) => (s.trim().replace(/[.!?]+$/, "").match(/[.!?]+(\s|$)/g) || []).length + 1;

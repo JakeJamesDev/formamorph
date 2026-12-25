@@ -213,10 +213,9 @@
     "restoreMemory": "Diese Erinnerung wiederherstellen",
     "revertToOriginal": "Auf das Original zurücksetzen",
     "editMemory": "Diese Erinnerung bearbeiten",
-    "cancelRewrite": "Neuschreiben abbrechen",
-    "rewriteMemory": "Diese Erinnerung von der Geschichte neu schreiben lassen",
-    "forgetMemory": "Diese Erinnerung vergessen",
-    "pinMemory": "Diese Erinnerung fixieren",
+    "regenerateMemory": "Erinnerung neu generieren",
+    "stopRegenerating": "Generierung stoppen",
+    "more": "Mehr",
     "deleteMemory": "Diese Erinnerung löschen",
     "yours": "Von dir",
     "scene": "Szene",
@@ -249,8 +248,8 @@
     "restoreEntry": "Diesen Eintrag wiederherstellen",
     "revertToOriginal": "Auf das Original zurücksetzen",
     "editEntry": "Diesen Eintrag bearbeiten",
-    "cancelRewrite": "Neuschreiben abbrechen",
-    "rewriteEntry": "Diesen Eintrag von {{name}} neu schreiben lassen",
+    "regenerateEntry": "Eintrag neu generieren",
+    "stopRegenerating": "Generierung stoppen",
     "deleteEntry": "Diesen Eintrag löschen"
   },
   "regeneratePreview": {
@@ -271,6 +270,14 @@
     "regenerate": "Neu generieren",
     "diaryLink_one": "Tagebuch von {{name}} · {{count, number}} Eintrag",
     "diaryLink_other": "Tagebuch von {{name}} · {{count, number}} Einträge"
+  },
+  "itemModal": {
+    "edit": "Bearbeiten",
+    "redo": "Wiederholen",
+    "description": "Beschreibung",
+    "slot": "Slot",
+    "noSlot": "Keiner",
+    "save": "Speichern"
   },
   "locationModal": {
     "title": "Ort wechseln",
@@ -361,6 +368,7 @@
     "exitFullScreen": "Vollbild beenden",
     "exitToMainMenu": "Zum Hauptmenü",
     "moreActions": "Weitere Aktionen",
+    "moreActionsDownloads": "Weitere Aktionen ({{downloads}})",
     "saveNamePlaceholder": "Name des Spielstands eingeben",
     "save": "Speichern",
     "saveSceneImages_one": "{{count, number}} Szenenbild mitspeichern",
@@ -520,7 +528,7 @@
       "characterMentions": {
         "label": "Charaktererwähnungen",
         "description": "Verknüpft jeden Namen und jedes Pronomen in der Erzählung mit seiner Entität",
-        "info": "Erkennt, wer „sie“, „er“ oder „der Bote“ in jedem Abschnitt ist, sobald er fertig ist.\n\n- Führt ein Modell **auf deinem Gerät** aus\n- Einmaliger Download beim Einschalten\n- Nur englische Geschichten\n- Ausschalten löscht den Download"
+        "info": "Erkennt, wer „sie“, „er“ oder „der Bote“ in jedem Abschnitt ist, sobald er fertig ist.\n\n- Führt ein Modell **auf deinem Gerät** aus\n- Einmaliger Download beim Einschalten\n- Nur englische Geschichten\n- Ausschalten löscht den Download\n- Die Größe und **Löschen** findest du unter **Daten** › **Downloads**"
       },
       "characterMentionsModel": {
         "label": "Erwähnungsmodell",
@@ -535,11 +543,17 @@
         "label": "CUDA",
         "description": "Lädt die CUDA-Version der Engine für deine NVIDIA-Grafikkarte herunter"
       },
+      "memoryPriority": {
+        "label": "Erinnerungspriorität"
+      },
       "sceneRecall": {
         "label": "Szenenabruf"
       },
       "semanticLore": {
         "label": "Semantische Lore"
+      },
+      "diaryPriority": {
+        "label": "Tagebuchpriorität"
       }
     },
     "notes": {
@@ -733,8 +747,65 @@
     "notChecked": "Nicht geprüft",
     "recheck": "Erneut prüfen"
   },
+  "downloads": {
+    "title": "Downloads",
+    "download": "Herunterladen",
+    "downloadNamed": "{{name}} herunterladen",
+    "cancelNamed": "Download abbrechen: {{name}}",
+    "retry": "Erneut versuchen",
+    "retryNamed": "Download erneut versuchen: {{name}}",
+    "delete": "Löschen",
+    "deleteNamed": "{{name}} löschen",
+    "progressLabel": "Download: {{name}}",
+    "updating": "Wird auf eine neue Version aktualisiert",
+    "failed": "Download fehlgeschlagen: {{error}}",
+    "megabytes": "{{megabytes, number}} MB",
+    "sizeToDownload": "{{size}} Download",
+    "sizeOnDevice": "{{size}} auf diesem Gerät",
+    "nothingOnDevice": "Nichts auf diesem Gerät",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteDescription": "{{frees}} {{afterDelete}}",
+    "deleteDescriptionWithWarning": "{{frees}} {{warning}} {{afterDelete}}",
+    "turnsOffAndFrees": "Das schaltet {{settings}} aus und gibt {{size}} frei.",
+    "frees": "Das gibt {{size}} frei.",
+    "deleteFailed": "{{name}} konnte nicht gelöscht werden",
+    "done": "Fertig",
+    "circle": {
+      "preparing": "Downloads: Vorbereitung",
+      "progress": "Downloads: {{percent, number}} %",
+      "failed": "Downloads: Ein Download ist fehlgeschlagen",
+      "preparingFailed": "Downloads: Vorbereitung, und ein Download ist fehlgeschlagen",
+      "progressFailed": "Downloads: {{percent, number}} %, und ein Download ist fehlgeschlagen",
+      "manage": "Downloads verwalten"
+    },
+    "semanticModel": {
+      "name": "Semantisches Modell",
+      "description": "Findet Erinnerungen, Lore und Hilfeabschnitte nach Bedeutung",
+      "afterDelete": "Du kannst es jederzeit erneut herunterladen.",
+      "notStored": "Die Dateien konnten nicht auf diesem Gerät gespeichert werden"
+    },
+    "characterMentions": {
+      "afterDelete": "Du kannst sie jederzeit erneut herunterladen."
+    },
+    "textToSpeech": {
+      "name": "Sprachausgabe",
+      "description": "Liest die Erzählung vor",
+      "afterDelete": "Das Stimmmodell wird erneut heruntergeladen, wenn du die Sprachausgabe das nächste Mal nutzt."
+    },
+    "nvidiaEngine": {
+      "name": "CUDA-Engine",
+      "description": "Lässt die integrierte Engine auf NVIDIA-Grafikkarten schneller laufen",
+      "afterDelete": "Ohne CUDA nutzt die integrierte Engine Vulkan."
+    },
+    "linkedImages": {
+      "name": "Verknüpfte Bilder",
+      "description": "Speichert Kopien der verknüpften Bilder deiner Welten, damit sie auch offline erscheinen",
+      "afterDelete": "Deine Welten und Spielstände ändern sich nicht. Die Bilder werden erneut heruntergeladen, wenn du online bist."
+    }
+  },
   "characterMentionsRows": {
     "downloadFailed": "Modell-Download fehlgeschlagen: {{error}}",
+    "startFailed": "Das Modell konnte nicht gestartet werden: {{error}}",
     "retry": "Erneut versuchen",
     "downloadSize": "{{megabytes, number}} MB Download"
   },
@@ -859,8 +930,24 @@
     "descriptionPick": "Wähle ein Modell für dein Gerät. Größere Modelle schreiben besser und laufen langsamer.",
     "descriptionIntro": "Formamorph führt seine KI auf deinem eigenen Gerät aus. Lade ein Modell herunter, um loszuspielen. Du brauchst kein Konto und keinen Endpunkt.",
     "pause": "Pausieren",
-    "closeWhileDownloading": "Du kannst dieses Fenster schließen. Der Download läuft weiter, und eine Benachrichtigung zeigt den Fortschritt.",
-    "closeWhileLoading": "Du kannst dieses Fenster schließen. Eine Benachrichtigung sagt dir, wann das Modell bereit ist.",
+    "resume": "Fortsetzen",
+    "retry": "Erneut versuchen",
+    "titleDownloadPaused": "Download pausiert",
+    "titleDownloadStopped": "Download abgebrochen",
+    "descriptionDownloadPaused": "Der heruntergeladene Teil bleibt auf deinem Computer. Wähle <strong>Fortsetzen</strong>, um weiterzumachen.",
+    "descriptionDownloadStopped": "Der heruntergeladene Teil bleibt auf deinem Computer. Wähle <strong>Erneut versuchen</strong>, um weiterzumachen.",
+    "untilReady": "Bis dein Modell bereit ist",
+    "playOnDemoAi": "Jetzt mit der Demo-KI spielen",
+    "playOnDemoAiHint": "Die Demo-KI ist ein kleines kostenloses Online-Modell. Dein Geschichtstext geht an ihren Server, bis dein Modell bereit ist.",
+    "waitForModel": "Auf mein Modell warten",
+    "waitForModelHint": "Dein Geschichtstext bleibt auf deinem Computer. Du kannst spielen, wenn dein Modell bereit ist.",
+    "chooseAnotherModel": "Anderes Modell wählen",
+    "switchedNamed": "Das Spiel nutzt ab deinem nächsten Zug {{name}} statt der Demo-KI.",
+    "switchedUnnamed": "Das Spiel nutzt ab deinem nächsten Zug dein Modell statt der Demo-KI.",
+    "downloadFailedError": "Der Download deines Modells wurde abgebrochen: {{error}}",
+    "loadFailedError": "Dein Modell wurde nicht geladen: {{error}}",
+    "staysOnDemoAi": "Das Spiel bleibt bei der Demo-KI",
+    "closedWhileLoading": "Die App wurde geschlossen, während das Modell geladen wurde.",
     "runsLocally": "Alles läuft auf deinem Gerät. Zum Spielen brauchst du kein Konto und kein Internet.",
     "unknownModelHint": "Lade ein Modell auf deinem Server, dann geht es in diesem Fenster von selbst weiter. Du musst nicht neu laden.",
     "embedBlockedHint": "Ein neuer Tab kann sich verbinden, nachdem du die Abfrage deines Browsers erlaubt hast. Der neue Tab hat seinen eigenen Speicher, also exportiere die Welten und Spielstände, die du behalten willst, und importiere sie dort. Zum regelmäßigen Spielen nutze die Desktop-App mit einem lokalen Modell oder hier einen Cloud-Endpunkt.",
@@ -1132,7 +1219,7 @@
     "resetToDefaults": "Auf Standard zurücksetzen",
     "replay": "Erneut abspielen",
     "done": "Fertig",
-    "choose": "Einblendanimation wählen…"
+    "choose": "Einblendeanimation wählen…"
   },
   "rootCrash": {
     "title": "Formamorph funktioniert nicht mehr",
@@ -1174,9 +1261,34 @@
     "exitWithoutSaving": "Ohne Speichern beenden",
     "saveAndExit": "Speichern & beenden"
   },
+  "setup": {
+    "step": "Schritt {{step, number}} von {{steps, number}}",
+    "ai": {
+      "modelTitle": "Wähle deine KI",
+      "modelLine": "Die KI schreibt deine Geschichte. Sie läuft auf deinem eigenen Computer, und du brauchst kein Konto.",
+      "modelList": "KI-Modell",
+      "yourModel": "Dein Modell",
+      "waitTitle": "Jetzt spielen oder warten?",
+      "waitLine": "Du kannst mit der Demo-KI spielen, bis dein Modell bereit ist, oder darauf warten.",
+      "readyTitle": "Dein Modell ist bereit",
+      "readyLine": "Es läuft auf deinem eigenen Computer, also bleibt dein Geschichtstext dort.",
+      "loaded": "Auf deinem Computer geladen",
+      "amount": "{{received}} / {{total}} ({{percent, number}} %)",
+      "stateDetail": "{{state}} · {{detail}}",
+      "demoAi": "Demo-KI",
+      "demoAiHint": "Die Demo-KI ist ein kleines kostenloses Online-Modell. Dein Geschichtstext geht an ihren Server. Du kannst dein eigenes Modell später unter <strong>Einstellungen → Endpunkte</strong> herunterladen.",
+      "demoAiUntilReady": "Du spielst mit der Demo-KI, bis dein Modell bereit ist. Dann wechselt das Spiel zu deinem Modell."
+    },
+    "semanticModel": {
+      "hint": "Hilft der KI, sich an frühere Ereignisse und Lore zu erinnern, wenn sie wichtig sind. Wird einmal heruntergeladen und läuft auf diesem Gerät.",
+      "failed": "Der Download ist fehlgeschlagen. Er startet erneut, wenn du wieder online bist oder spielst.",
+      "off": "Aus, keine Dateien auf diesem Gerät"
+    }
+  },
   "firstRun": {
-    "title": "Willkommen bei Formamorph",
-    "canPlay": "Emberwatch ist eine Fantasywelt, die bereit zum Spielen ist. Fang dort an oder sieh dir zuerst die anderen Welten an.",
+    "title": "Emberwatch",
+    "canPlay": "Eine Fantasywelt, die bereit zum Spielen ist. Fang hier an oder sieh dir zuerst die anderen Welten an.",
+    "browseOnlyTitle": "Willkommen bei Formamorph",
     "browseOnly": "Sieh dir die Welten an und finde eine zum Spielen.",
     "browse": "Welten ansehen",
     "play": "Emberwatch spielen"
@@ -1421,7 +1533,7 @@
   },
   "modifiers": {
     "unknownSource": "Unbekannte Quelle",
-    "untilRemoved": "Bis zum Entfernen",
+    "untilRemoved": "Bis entfernt",
     "timeLeft": "noch {{time}}",
     "perUnit": {
       "minutes": "{{amount}} / Min.",
@@ -1488,26 +1600,27 @@
       "storyboard": "Storyboard wird generiert…",
       "narration": "Erzählung wird generiert…",
       "choices": "Optionen werden generiert…",
+      "statPick": "Statuswert-Auswahl wird generiert…",
       "statUpdates": "Statuswert-Änderungen werden generiert…",
-      "locationChange": "Ortswechsel wird generiert…",
-      "narratedMove": "Erzählter Ortswechsel wird generiert…",
-      "entityLocation": "Entitätsort wird generiert…",
+      "locationChange": "Ortswechsel: Aktion wird generiert…",
+      "moveCheck": "Ortswechsel: Prüfung wird generiert…",
+      "narratedMove": "Ortswechsel: Erzählung wird generiert…",
+      "entityLocation": "Ortswechsel der Entitäten wird generiert…",
       "summary": "Zusammenfassungen werden generiert…",
-      "milestoneSelect": "Meilensteinauswahl wird generiert…",
       "diary": "Tagebuch wird generiert…",
       "discoverEntity": "Entität entdecken wird generiert…",
       "timePassed": "Uhr wird generiert…",
       "openingTime": "Einstieg wird generiert…",
       "weather": "Wetter wird generiert…",
       "sceneTags": "Szenen-Tags werden generiert…",
-      "inventory": "Inventar wird generiert…",
+      "itemPick": "Gegenstandsauswahl wird generiert…",
+      "inventory": "Inventar-Updates werden generiert…",
       "response": "Antwort wird generiert…"
     },
     "waitingForAnswer": "Warte auf deine Antwort…"
   },
   "backgroundPass": {
     "digest": "Zug wird zusammengefasst…",
-    "milestone": "Erinnerungen werden ausgewählt…",
     "diary": "Tagebuch wird geschrieben…",
     "discover": "Charakter wird beschrieben…",
     "describeItem": "Gegenstand wird beschrieben…"
@@ -1537,13 +1650,15 @@
       "narration": "{{hint}}. Klicke, um den Prompt „Erzählung“ zu öffnen.",
       "thinking": "{{hint}}. Klicke, um den Prompt „Planung“ zu öffnen.",
       "choices": "{{hint}}. Klicke, um den Prompt „Optionen“ zu öffnen.",
+      "statpick": "{{hint}}. Klicke, um den Prompt „Statuswert-Auswahl“ zu öffnen.",
       "statupdates": "{{hint}}. Klicke, um den Prompt „Statuswert-Änderungen“ zu öffnen.",
-      "inventory": "{{hint}}. Klicke, um den Prompt „Inventar“ zu öffnen.",
-      "location": "{{hint}}. Klicke, um den Prompt „Ortswechsel“ zu öffnen.",
-      "narratedmove": "{{hint}}. Klicke, um den Prompt „Erzählter Ortswechsel“ zu öffnen.",
-      "entitylocation": "{{hint}}. Klicke, um den Prompt „Entitätsort“ zu öffnen.",
+      "itempick": "{{hint}}. Klicke, um den Prompt „Gegenstandsauswahl“ zu öffnen.",
+      "inventory": "{{hint}}. Klicke, um den Prompt „Inventar-Updates“ zu öffnen.",
+      "location": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Aktion“ zu öffnen.",
+      "movecheck": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Prüfung“ zu öffnen.",
+      "narratedmove": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Erzählung“ zu öffnen.",
+      "entitylocation": "{{hint}}. Klicke, um den Prompt „Ortswechsel der Entitäten“ zu öffnen.",
       "summary": "{{hint}}. Klicke, um den Prompt „Zusammenfassungen“ zu öffnen.",
-      "milestone": "{{hint}}. Klicke, um den Prompt „Meilensteinauswahl“ zu öffnen.",
       "timepassed": "{{hint}}. Klicke, um den Prompt „Uhr“ zu öffnen.",
       "timeopening": "{{hint}}. Klicke, um den Prompt „Einstieg“ zu öffnen.",
       "weather": "{{hint}}. Klicke, um den Prompt „Wetter“ zu öffnen.",
@@ -1941,11 +2056,11 @@
     "upToDate": "Du bist auf dem neuesten Stand.",
     "releaseChannel": "Update-Kanal",
     "stable": "Stabil",
-    "prerelease": "Vorabversion",
+    "prerelease": "Vorschauversion",
     "checking": "Wird geprüft…",
     "checkForUpdates": "Nach Updates suchen",
     "whatsNew": "Neuigkeiten",
-    "recentChanges": "Letzte Änderungen",
+    "recentChanges": "Neueste Änderungen",
     "previewing": "Vorschau: {{version}}",
     "backTo": "Zurück zu {{version}}",
     "loading": "Wird geladen…",
@@ -2081,6 +2196,21 @@
     "notNow": "Nicht jetzt",
     "download": "Herunterladen"
   },
+  "backupReminder": {
+    "region": "Sicherungserinnerung",
+    "title": "Sichere deine Daten",
+    "bodyBrowser": "Dein Browser kann deine Welten und Spielstände löschen. Lade eine Sicherung herunter, um eine Kopie davon zu behalten.",
+    "bodyApp": "Wenn du die App deinstallierst, werden deine Welten, deine Spielstände und ihre automatischen Sicherungen gelöscht. Speichere eine Sicherungsdatei, um eine Kopie zu behalten.",
+    "remindLater": "In 7 Tagen erinnern",
+    "backUp": "Sichern"
+  },
+  "semanticModelNotice": {
+    "title": "Semantisches Modell ist an",
+    "body": "Formamorph nutzt jetzt ein kleines Modell, das der KI hilft, sich an frühere Ereignisse und Lore zu erinnern. Es wird einmal heruntergeladen (etwa {{size}}) und läuft auf diesem Gerät.",
+    "turnsOff": "<strong>Ausschalten</strong> schaltet auch {{settings}} aus.",
+    "turnOff": "Ausschalten",
+    "keep": "Behalten"
+  },
   "translationNotice": {
     "region": "Neue Übersetzung",
     "title": "Übersetzung: {{language}} (in Arbeit)",
@@ -2202,7 +2332,7 @@
     "tabs": {
       "messages": "Nachrichten",
       "notifications": "Benachrichtigungen",
-      "terms": "Nutzungsbedingungen",
+      "terms": "AGB",
       "settings": "Einstellungen"
     },
     "changePasswordTitle": "Passwort ändern",
@@ -2330,10 +2460,20 @@
     "backup": "Sichern",
     "restore": "Wiederherstellen",
     "reading": "Sicherung wird gelesen…",
+    "pickBackup": "Wähle eine automatische Sicherung aus, um festzulegen, was wiederhergestellt wird, oder wähle eine Sicherungsdatei",
+    "findingBackups": "Automatische Sicherungen werden gesucht…",
+    "noAutoBackups": "Keine automatischen Sicherungen gefunden",
+    "listFailed": "Die App kann den Sicherungsordner nicht lesen. Du kannst trotzdem eine Datei auswählen.",
+    "chooseFile": "Datei auswählen",
+    "folderHint": "Automatische Sicherungen liegen in {{folder}}. Wenn eine nicht in der Liste steht, klicke auf <strong>Datei auswählen</strong> und wähle sie aus diesem Ordner aus.",
     "checking": "Deine Bibliothek wird geprüft…",
     "nothingToBackUp": "Noch nichts zu sichern",
     "selectBackup": "Wähle aus, was gesichert werden soll",
+    "unreadable_one": "Die App kann {{count, number}} Element in deiner Bibliothek nicht lesen. Die Sicherung lässt es aus.",
+    "unreadable_other": "Die App kann {{count, number}} Elemente in deiner Bibliothek nicht lesen. Die Sicherung lässt sie aus.",
     "saved": "Sicherung gespeichert. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_one": "Sicherung ohne {{count, number}} Element gespeichert, das die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_other": "Sicherung ohne {{count, number}} Elemente gespeichert, die die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
     "empty": "Diese Sicherung ist leer, daher gibt es nichts wiederherzustellen.",
     "selectRestore": "Wähle aus, was wiederhergestellt werden soll. Ein Element mit der Markierung <tag>vorhanden</tag> ist bereits gespeichert. Aktiviere <strong>Vorhandene überschreiben</strong> für seine Gruppe, um es zu ersetzen.",
     "restored": "Sicherung wiederhergestellt. Wird neu geladen…",
@@ -2446,8 +2586,8 @@
     "login": "Anmelden",
     "replayIntro": "Intro erneut abspielen",
     "copyright": "© 2026 {{owner}}",
-    "basedOn": "Basiert auf <ext>{{project}} von {{author}}</ext>",
-    "basedOnPlain": "Basiert auf {{project}} von {{author}}",
+    "basedOn": "Basierend auf <ext>{{project}} von {{author}}</ext>",
+    "basedOnPlain": "Basierend auf {{project}} von {{author}}",
     "credits": "Credits",
     "more": "Mehr",
     "githubRepository": "GitHub-Repository",
@@ -2654,6 +2794,8 @@
     "hostedStopped": "Formamorph AI hat die Antwort abgebrochen",
     "noBody": "Die Antwort hat keinen Inhalt zum Streamen",
     "unreachable": "Dein KI-Server ist nicht erreichbar.",
+    "serverDown": "Dein KI-Server antwortet nicht. Versuch es später noch einmal.",
+    "tokenRefused": "Dein KI-Server hat dein „API-Token“ nicht akzeptiert.",
     "fixConnection": "Verbindung reparieren →",
     "failed": "Die KI-Anfrage konnte nicht verarbeitet werden",
     "extraParamsError": "Die zusätzlichen Parameter dieses Endpunkts enthalten einen Fehler. Anfragen werden ohne sie gesendet.",
@@ -2738,6 +2880,7 @@
     "needsNewer": "Dieses Modell braucht eine neuere Version von Formamorph",
     "checksumMismatch": "Eine heruntergeladene Datei passt nicht zu ihrer Prüfsumme",
     "fileMissing": "Eine Modelldatei fehlt im Cache",
+    "modelStopped": "Das Modell reagiert nicht mehr",
     "downloadFailed": "Eine Modelldatei konnte nicht heruntergeladen werden (Fehler {{status}})"
   },
   "imageGen": {
@@ -2865,6 +3008,8 @@
       "tooFewAt": "Inventar (Durchlauf) übersprang {{label}}: keine oder zu wenige bei „{{owner}}“",
       "sameSum": "Inventar (Durchlauf) übersprang {{label}}: ein Kauf in der Antwort hat dieselbe Summe",
       "repeats": "Inventar (Durchlauf) übersprang {{label}}: die Antwort wiederholt es",
+      "priceNotTold": "Inventar (Durchlauf) übersprang Preis „{{price}}“ von {{label}}: die Geschichte nennt keinen solchen Preis",
+      "sumNotTold": "Inventar (Durchlauf) übersprang {{label}}: die Geschichte nennt keine solche Summe",
       "buyCovers": "Inventar (Durchlauf) übersprang {{label}}: ein Kauf in der Antwort deckt diesen Gegenstand ab",
       "payCovers": "Inventar (Durchlauf) übersprang {{label}}: eine Zahlung in der Antwort deckt dieses Geld ab",
       "undone": "Inventar (Durchlauf) übersprang {{label}}: {{line}}",
@@ -3008,7 +3153,8 @@
   "tts": {
     "voiceFailed": "Stimme „{{voice}}“ konnte nicht geladen werden ({{status}}).",
     "phonemesFailed": "Phonemdaten konnten nicht geladen werden ({{status}}).",
-    "noWebGpu": "Dieser Browser unterstützt kein WebGPU, daher kann die Sprachausgabe nicht laufen. Öffne Formamorph in einem Browser mit WebGPU, etwa Chrome oder Edge."
+    "noWebGpu": "Dieser Browser unterstützt kein WebGPU, daher kann die Sprachausgabe nicht laufen. Öffne Formamorph in einem Browser mit WebGPU, etwa Chrome oder Edge.",
+    "fileIncomplete": "Eine heruntergeladene Datei ist unvollständig"
   },
   "openingPick": {
     "world": "Welt",
@@ -3211,6 +3357,8 @@
     "gave": "{{item}} an {{to}} gegeben",
     "dropped": "{{item}} fallen gelassen",
     "pickedUp": "{{item}} aufgehoben",
+    "deleted": "{{item}} gelöscht",
+    "edited": "{{item}} bearbeitet",
     "stat": "{{stat}} {{from, number}} → {{to, number}}",
     "statOwned": "{{stat}} von {{owner}} {{from, number}} → {{to, number}}",
     "traitOn": "{{trait}} aktiviert",
@@ -3221,6 +3369,8 @@
     "persona": "Persona gewechselt: {{persona}}",
     "personaNone": "Persona gewechselt: Keine",
     "option": "{{option}} {{from}} → {{to}}",
+    "waited": "{{span}} gewartet",
+    "setBack": "Uhr um {{span}} zurückgestellt",
     "repeated": "{{line}} ×{{times, number}}"
   },
   "componentUpdateRun": {
@@ -3270,8 +3420,10 @@
   "anatomyPreview": {
     "example": "Dieses Beispiel ist {{name}}.",
     "locationAuto": "Wird vor der Erzählung gesendet. Der Ortswechsel gilt zuerst, also läuft der ganze Zug am neuen Ort.",
-    "narratedMove": "Wird nach der Erzählung gesendet, wenn deine Aktion dich nirgendwohin bewegt hat. Der Ortswechsel gilt vor dem Rest des Zugs.",
-    "locationSuggest": "Wird nach der Erzählung gesendet. Der Ortswechsel wird angeboten, und du entscheidest, ob du ihn annimmst.",
+    "moveCheck": "Wird nach der Erzählung gesendet, wenn deine Aktion dich nirgendwohin bewegt hat. „Ortswechsel: Erzählung“ folgt, außer die Antwort ist Nein.",
+    "moveCheckSuggest": "Wird nach der Erzählung gesendet. „Ortswechsel: Erzählung“ folgt, außer die Antwort ist Nein.",
+    "narratedMove": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel gilt vor dem Rest des Zugs.",
+    "locationSuggest": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel wird angeboten, und du entscheidest, ob du ihn annimmst.",
     "entityLocation": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann. Dieses Beispiel ist {{name}}."
   },
   "crashReport": {
@@ -3400,14 +3552,32 @@
     "saveFile": "Das ist eine Spielstanddatei, kein Wörterbuch.",
     "notRecognized": "Diese Datei ist kein Wörterbuch. Importiere ein Formamorph-Wörterbuch oder ein Lorebook aus SillyTavern, Agnai, NovelAI oder RisuAI."
   },
+  "restoreOffer": {
+    "title": "Deine Daten wiederherstellen?",
+    "description": "Deine Welten, Spielstände und Bibliothekselemente sind nicht in der App. Du hast eine automatische Sicherung vom {{date}} ({{size}}) und kannst auswählen, was daraus wiederhergestellt wird.",
+    "later": "Du kannst sie auch später in den <strong>Einstellungen</strong> im Tab <strong>Daten</strong> wiederherstellen.",
+    "notNow": "Nicht jetzt",
+    "restore": "Sicherung wiederherstellen"
+  },
+  "autoBackup": {
+    "failed": "Die automatische Sicherung deiner Daten ist fehlgeschlagen.",
+    "failedDiskFull": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die Festplatte voll ist.",
+    "failedNoAccess": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die App nicht im Sicherungsordner speichern kann.",
+    "failedDelete": "Eine alte automatische Sicherung konnte nicht gelöscht werden. Deine neueste Sicherung ist sicher.",
+    "failedSkipped_one": "Die automatische Sicherung konnte {{count, number}} Element nicht lesen und hat es ausgelassen.",
+    "failedSkipped_other": "Die automatische Sicherung konnte {{count, number}} Elemente nicht lesen und hat sie ausgelassen."
+  },
   "backup": {
     "notJson": "Keine gültige JSON-Datei.",
     "notBackup": "Diese Datei ist kein Formamorph-Backup.",
+    "damaged": "Diese Sicherungsdatei ist beschädigt oder unvollständig.",
+    "nothingRead": "Die App kann keines der ausgewählten Elemente lesen.",
     "categories": {
       "worlds": "Welten",
       "saves": "Spielstände",
       "entities": "Entitäten",
-      "dictionaries": "Wörterbücher"
+      "dictionaries": "Wörterbücher",
+      "avatars": "Avatare"
     }
   },
   "imageSource": {
@@ -4116,7 +4286,7 @@
         "info": "True bei einer Erinnerung unter „Eigene“: einer, die der Spieler geschrieben oder ein Skript fixiert hat"
       },
       "kept": {
-        "info": "True, wenn die Geschichte die Erinnerung behält, auch wenn der Abruf sie in einem Zug trotzdem weglassen kann"
+        "info": "True, außer die Erinnerung ist vergessen. Sie kann in einem Zug trotzdem weggelassen werden."
       },
       "inContext": {
         "info": "True, wenn die Erinnerung im letzten Zug an die KI ging"
@@ -4128,10 +4298,10 @@
         "info": "True, wenn die Erinnerung zum Vergessen fixiert ist"
       },
       "pin": {
-        "info": "Fixiert die Erinnerung zum Behalten, wenn der Zug endet, wie „Diese Erinnerung fixieren“ in der Erinnerungsverwaltung. Bei einer eigenen Erinnerung wird der Aufruf ignoriert, und der Lauf führt ihn auf."
+        "info": "Fixiert die Erinnerung zum Behalten, wenn der Zug endet, wie „Fixieren“ in der Erinnerungsverwaltung. Bei einer eigenen Erinnerung wird der Aufruf ignoriert, und der Lauf führt ihn auf."
       },
       "forget": {
-        "info": "Fixiert die Erinnerung zum Vergessen, wenn der Zug endet, wie „Diese Erinnerung vergessen“ in der Erinnerungsverwaltung. Bei einer eigenen Erinnerung wird der Aufruf ignoriert, und der Lauf führt ihn auf."
+        "info": "Fixiert die Erinnerung zum Vergessen, wenn der Zug endet, wie „Vergessen“ in der Erinnerungsverwaltung. Bei einer eigenen Erinnerung wird der Aufruf ignoriert, und der Lauf führt ihn auf."
       },
       "edit": {
         "info": "Schreibt die Erinnerung um, wenn der Zug endet, wie eine Bearbeitung in der Erinnerungsverwaltung. Eine Zusammenfassung behält ihr Original und bleibt fixiert, und bei einer benannten Erinnerung wird die Bearbeitung mit ihrem Zug zurückgespult."
@@ -5301,8 +5471,6 @@
       "inFrame": "Im Bild",
       "firstPassage": "Erste Passage",
       "laterMaterial": "Späteres Material",
-      "rememberedMoments": "Erinnerte Momente",
-      "newMoments": "Neue Momente",
       "moveOptions": "Ortswechsel-Optionen",
       "moveState": "Ortswechsel-Status",
       "language": "Sprache"
@@ -5330,7 +5498,9 @@
       "reachableHelp": "Sendet den umgebenden Ort und seine Nachbarn",
       "destinations": "Ziele",
       "destinationsHelp_one": "Sendet jeden Ort, an den die Geschichte den Spieler bringen kann, bis zu {{count, number}} Schritt entfernt, mit den Orten auf dem Weg",
-      "destinationsHelp_other": "Sendet jeden Ort, an den die Geschichte den Spieler bringen kann, bis zu {{count, number}} Schritte entfernt, mit den Orten auf dem Weg"
+      "destinationsHelp_other": "Sendet jeden Ort, an den die Geschichte den Spieler bringen kann, bis zu {{count, number}} Schritte entfernt, mit den Orten auf dem Weg",
+      "selected": "Ausgewählt",
+      "selectedHelp": "Sendet den aktuellen Ort und die Orte, auf die sich die Aktion des Spielers bezieht, oder „Aktuell“, „Unterorte“ und „Erreichbar“, wenn keine gefunden wurden"
     },
     "entityScope": {
       "here": "Hier",
@@ -5342,7 +5512,13 @@
       "known": "Bekannt",
       "knownHelp": "Sendet die Zusammenfassungen der Entitäten, deren „Bekannt in“ diesen Ort abdeckt",
       "inScene": "In der Szene",
-      "inSceneHelp": "Sendet die Entitäten der letzten paar Züge, wo auch immer sie sind"
+      "inSceneHelp": "Sendet die Entitäten der letzten paar Züge, wo auch immer sie sind",
+      "selected": "Ausgewählt",
+      "selectedHelp": "Sendet die Entitäten, auf die sich die Aktion des Spielers bezieht, oder „Liste“, wenn keine gefunden wurden",
+      "roster": "Liste",
+      "rosterHelp": "Sendet die Entitäten, die hier, in der Nähe oder hier bekannt sind oder in der Aktion des Spielers oder der letzten Erzählung genannt werden, mit weniger Details, je weiter sie entfernt sind",
+      "involved": "Beteiligt",
+      "involvedHelp": "Sendet die Entitäten hier und andere, die eine Beziehung zu ihnen oder zum Spieler haben oder in der Aktion des Spielers oder der letzten Erzählung genannt werden"
     },
     "content": {
       "label": "Inhalt",
@@ -5399,7 +5575,9 @@
       "statsHelp": "Sendet die Statuswerte jeder Entität: Bereich, Stufenbezeichnung und Beschreibung",
       "personaStatsHelp": "Sendet die eigenen Statuswerte der Persona: Bereich, Stufenbezeichnung und Beschreibung",
       "movement": "Bewegung",
-      "movementHelp": "Markiert jede Entität, die dem Spieler folgt, auf ihn wartet oder gerade nicht weggehen kann"
+      "movementHelp": "Markiert jede Entität, die dem Spieler folgt, auf ihn wartet oder gerade nicht weggehen kann",
+      "presence": "Anwesenheit",
+      "presenceHelp": "Gibt an, wo jede Entität ist: hier, in der Nähe, anderswo oder fort"
     },
     "strangers": {
       "knownNameOnly": "Nur bekannter Name",
@@ -5409,7 +5587,11 @@
       "foreground": "Vordergrund",
       "foregroundHelp": "Sendet durch Schlüsselwörter ausgelöstes Weltwissen spät im Prompt, unter „## Foreground Lore“",
       "background": "Hintergrund",
-      "backgroundHelp": "Sendet Weltwissen früh mit dem Welt-Setup, unter „## Background Lore“"
+      "backgroundHelp": "Sendet Weltwissen früh mit dem Welt-Setup, unter „## Background Lore“",
+      "triggered": "Ausgelöst",
+      "triggeredHelp": "Sendet das Weltwissen, dessen Schlüsselwörter der Zug auslöst",
+      "selected": "Ausgewählt",
+      "selectedHelp": "Sendet das Weltwissen, auf das sich die Aktion des Spielers bezieht, oder das ausgelöste Weltwissen, wenn keines gefunden wurde"
     },
     "time": {
       "format": "Format",
@@ -5845,6 +6027,7 @@
   "promptGroups": {
     "groups": {
       "story": "Geschichte",
+      "movement": "Bewegung",
       "trackers": "Tracker",
       "memory": "Erinnerung",
       "images": "Bilder"
@@ -5853,11 +6036,14 @@
       "narration": "Erzählung",
       "thinking": "Planung",
       "choices": "Optionen",
+      "statpick": "Statuswert-Auswahl",
       "statupdates": "Statuswert-Änderungen",
-      "inventory": "Inventar",
-      "location": "Ortswechsel",
-      "narratedmove": "Erzählter Ortswechsel",
-      "entitylocation": "Ort der Entitäten",
+      "itempick": "Gegenstandsauswahl",
+      "inventory": "Inventar-Updates",
+      "location": "Ortswechsel: Aktion",
+      "movecheck": "Ortswechsel: Prüfung",
+      "narratedmove": "Ortswechsel: Erzählung",
+      "entitylocation": "Ortswechsel der Entitäten",
       "summary": "Zusammenfassungen",
       "milestone": "Meilenstein-Auswahl",
       "timepassed": "Uhr",
@@ -5874,13 +6060,15 @@
       "narration": "Schreibt die Geschichte selbst, den Text, den du in jedem Zug liest",
       "thinking": "Plant den Zug, bevor er geschrieben wird: wer anwesend ist und was als Nächstes passiert",
       "choices": "Bietet dir deine Optionen für den Zug an, in deiner eigenen Stimme formuliert",
+      "statpick": "Nennt die Statuswerte, die sich in diesem Zug geändert haben. Wenn es keine gibt, wird „Statuswert-Änderungen“ nicht gesendet.",
       "statupdates": "Liest, was passiert ist, und hält fest, welche Statuswerte sich dadurch geändert haben",
+      "itempick": "Nennt die Gegenstände und das Geld, die sich in diesem Zug geändert haben. Wenn es keine gibt, wird „Inventar-Updates“ nicht gesendet.",
       "inventory": "Liest, was passiert ist, und hält fest, wer einen Gegenstand erhalten, verloren, bewegt, benutzt oder gefunden hat",
       "location": "Entscheidet, ob dich deine Aktion an einen neuen Ort bringt",
-      "narratedmove": "Entscheidet, ob du am Ende der Erzählung an einem neuen Ort bist",
+      "movecheck": "Entscheidet, ob die Erzählung dich von deinem Ort weggebracht hat. Wenn nicht, wird „Ortswechsel: Erzählung“ nicht gesendet.",
+      "narratedmove": "Entscheidet, an welchem Ort du nach der Erzählung bist",
       "entitylocation": "Entscheidet für jede Entität hier, ob sie mitkommt oder bleibt",
       "summary": "Fasst einen älteren Zug in einer Zeile zusammen, die die KI später noch lesen kann",
-      "milestone": "Entscheidet zwischen den Zügen, welche zusammengefassten Züge als Langzeiterinnerung erhalten bleiben",
       "diary": "Hält für jeden anwesenden Charakter eine private Notiz in der Ich-Form zum Zug fest",
       "timepassed": "Misst, wie viel Zeit in der Welt ein Zug gedauert hat",
       "timeopening": "Liest die Einstiegsszene einmal, um zu entscheiden, zu welcher Tageszeit die Geschichte beginnt",
@@ -5949,10 +6137,10 @@
     },
     "ownerAndTiming": "{{owner}} · {{timing}}",
     "replaceCodeTitle": "Vorhandenen Code ersetzen",
-    "replaceCodeDescription": "Dieses Feld enthält bereits Code. Wenn du diesen Baustein einfügst, wird er überschrieben."
+    "replaceCodeDescription": "Dieses Feld enthält bereits Code. Wenn du diesen Baustein einfügst, wird er überschrieben.",
+    "stopped": "Die Skripte der Welt wurden abgebrochen, bevor sie fertig waren. Ihre Änderungen wurden nicht übernommen."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{name}} von {{owner}}",
     "overview": "Übersicht"
   },
   "publishLimits": {
@@ -6554,7 +6742,12 @@
     },
     "sentAsScene": "Im letzten Zug als vollständige Szene an die KI gesendet",
     "sent": "Im letzten Zug an die KI gesendet",
-    "clearPin": "Fixierung aufheben und die Geschichte entscheiden lassen"
+    "pin": "Fixieren",
+    "default": "Standard",
+    "forget": "Vergessen",
+    "pinned": "Fixiert",
+    "forgotten": "Vergessen",
+    "pinChoice": "Fixieren oder vergessen"
   },
   "onMap": {
     "always": "Immer",

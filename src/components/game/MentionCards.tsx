@@ -253,6 +253,11 @@ export function MentionTurn({ turnId, children }: { turnId: string | undefined; 
   return <MentionTurnContext.Provider value={turnId}>{children}</MentionTurnContext.Provider>;
 }
 
+const NO_COLORS: SpeakerColors = new Map();
+
+/** The speaker colors the mention cards allow; none outside a provider. */
+export const useSpeakerColors = (): SpeakerColors => useContext(MentionCardsContext)?.colors ?? NO_COLORS;
+
 /**
  * The one card of a narration surface, and what its triggers read. `rows` is the Player View's entities: a
  * mention or speaker without a row stays plain text (Q46). `onCorrect` corrects the opened mention or quote; the

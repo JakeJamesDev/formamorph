@@ -1,0 +1,210 @@
+[
+  {
+    "id": "night-inn",
+    "start": 23,
+    "action": "I go up to my room and get some sleep.",
+    "narration": "The stairs creak under you and the key sticks before it turns. You get one boot off, then the other, and fall back onto the mattress with your coat still half on.\n\nA cart in the yard wakes you. Light lies in a stripe across the floorboards, and downstairs somebody is frying onions. Your neck aches from the angle you slept at.",
+    "min": 5,
+    "max": 12
+  },
+  {
+    "id": "night-camp",
+    "start": 21,
+    "action": "I turn in for the night.",
+    "narration": "Hale takes the first watch without being asked. You roll yourself in the cloak and put your back to the coals.\n\nHe did not wake you for your turn. The coals are gray and cold, dew has soaked the edge of the cloak, and Hale is asleep sitting up with his chin on his chest while the sun clears the ridge.",
+    "min": 6,
+    "max": 13
+  },
+  {
+    "id": "night-late",
+    "start": 1,
+    "action": "I finally let myself sleep.",
+    "narration": "You had not meant to stay up so long over the letters. You blow out the lamp and lie down on top of the covers.\n\nWhen you wake, the bells are ringing for morning prayers and the ink has dried in the open pot.",
+    "min": 3,
+    "max": 11
+  },
+  {
+    "id": "night-dream",
+    "start": 22,
+    "action": "I close my eyes.",
+    "narration": "Sleep takes you at once. You dream of the lake again, of the boat with no oars and the woman who will not turn around. You call to her. The water closes over the sound.\n\nYou wake with your jaw clenched. Birds are arguing in the gutter, and your mother is already calling you down to breakfast.",
+    "min": 5,
+    "max": 12
+  },
+  {
+    "id": "night-together",
+    "start": 23,
+    "action": "I pull her close and we fall asleep.",
+    "narration": "She fits herself against your side and says something into your shoulder that you do not catch. Her breathing slows before yours does.\n\nIn the morning her half of the bed is still warm. You can hear her humming in the kitchen, and water coming to the boil.",
+    "min": 5,
+    "max": 12
+  },
+  {
+    "id": "night-sick",
+    "start": 20,
+    "action": "I let the healer put me to bed.",
+    "narration": "The draught is bitter and works quickly. The healer's face blurs, then the ceiling, then nothing.\n\nSunlight, and a dry mouth. The healer is asleep in the chair with a book open on her lap. Your fever has broken in the night; the sheets are damp with it.",
+    "min": 8,
+    "max": 15
+  },
+  {
+    "id": "nap",
+    "start": 14,
+    "action": "I lie down in the shade for a short nap.",
+    "narration": "The grass is warm and the bees do not care about you. You drift.\n\nWhen you sit up, the shade has moved off your legs and your cheek is printed with grass. The others are only now packing up what is left of lunch.",
+    "min": 0.3,
+    "max": 2.5
+  },
+  {
+    "id": "woken-soon",
+    "start": 23,
+    "action": "I go to sleep.",
+    "narration": "You have barely gone under when a hand closes over your mouth. It is Teller. The candle by the bed has burned down no more than a finger's width. \"Up,\" he whispers. \"They're in the yard.\"",
+    "min": 0.03,
+    "max": 2.5
+  },
+  {
+    "id": "knocked-out",
+    "start": 17,
+    "action": "I turn to see who is behind me.",
+    "narration": "Something hits you above the ear and the street tilts. You are on your knees, then you are not anywhere.\n\nYou come back to the taste of blood and two voices arguing over your purse. The lamplighter has not yet reached this end of the lane.",
+    "min": 0.05,
+    "max": 2
+  },
+  {
+    "id": "onset-bed",
+    "start": 22,
+    "action": "I get into bed.",
+    "narration": "The sheets are cold enough to make you hiss. You curl up until they are not. Outside, the rain settles into a steady patter on the slates, and your thoughts start to come loose from each other, one by one.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-camp",
+    "start": 21,
+    "action": "I bed down by the fire.",
+    "narration": "You clear the stones from a patch of ground and unroll the blanket. Wren nods at you from across the flames, her bow over her knees. \"Sleep,\" she says. \"I'll wake you if anything moves.\" You lie back and look at the stars until they blur.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-together",
+    "start": 23,
+    "action": "I rest my head on his shoulder and shut my eyes.",
+    "narration": "He shifts to make room and pulls the blanket over you both. His heartbeat is slow under your ear. \"Goodnight,\" he murmurs, and you are too far gone to answer.",
+    "min": 0,
+    "max": 0.6
+  },
+  {
+    "id": "onset-drug",
+    "start": 19,
+    "action": "I drink what she gives me.",
+    "narration": "It tastes of honey and something underneath the honey. You set the cup down and miss the table. She catches your elbow, very gently, and lowers you onto the cushions. \"There,\" she says from a long way off. The room folds up and goes dark.",
+    "min": 0,
+    "max": 0.5
+  },
+  {
+    "id": "other-sleeps",
+    "start": 22,
+    "action": "I sit with the child until she falls asleep.",
+    "narration": "She asks for the story about the fox, then asks for it again. Halfway through the second telling her grip on your finger loosens. You wait to be sure, then ease your hand free and pull the door to.",
+    "min": 0.02,
+    "max": 0.6
+  },
+  {
+    "id": "talk-about-sleep",
+    "start": 8,
+    "action": "\"Did you sleep at all?\"",
+    "narration": "\"Not a wink.\" Oren rubs his eyes with the heels of his hands. \"All night, that dog. All night.\" He pours himself the last of the coffee and glares at the window as if the dog might be listening.",
+    "min": 0,
+    "max": 0.25
+  },
+  {
+    "id": "say-dawn",
+    "start": 20,
+    "action": "\"When do we leave?\"",
+    "narration": "\"Dawn,\" says Brannoc, without looking up from the map. \"Sooner if the river's still rising.\" He taps the ford with one thick finger. \"If we're not across by noon we don't cross at all.\" Around the table nobody argues.",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "say-tonight",
+    "start": 10,
+    "action": "I ask what time the feast starts.",
+    "narration": "\"Tonight, once the lamps are lit,\" the steward says, ticking something off his list. \"You'll want to wash first.\" He looks you up and down. \"Twice, perhaps.\" Then he is off across the hall, shouting at a boy with a tray.",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "say-morning",
+    "start": 16,
+    "action": "\"Can you mend it?\"",
+    "narration": "The smith turns the hinge over in her blackened hands. \"I can. Not now.\" She drops it in a bucket with a dozen others. \"Come back in the morning. And bring the other half, whatever's left of it.\"",
+    "min": 0,
+    "max": 0.35
+  },
+  {
+    "id": "say-midnight",
+    "start": 18,
+    "action": "I read the note.",
+    "narration": "The paper has been folded small enough to hide in a ring. *Midnight. The east stair. Come alone, and burn this.* There is no name. You hold it to the candle and watch the edge curl black, then drop it in the grate.",
+    "min": 0,
+    "max": 0.4
+  },
+  {
+    "id": "say-walk-evening",
+    "start": 12,
+    "action": "I walk her back to the shop.",
+    "narration": "She takes your arm at the corner. \"Father closes at evening bell,\" she says, \"so you may call on us after that, if you like.\" You pass the cooper's yard and the well. At the shop door she lets go of your arm and pretends to look for her key. \"This evening, I mean,\" she adds. \"In case that wasn't clear.\"",
+    "min": 0.03,
+    "max": 0.6
+  },
+  {
+    "id": "say-text",
+    "start": 13,
+    "action": "I check my phone.",
+    "narration": "Three messages. One from your sister, all capitals. One from the bank. And one from a number you don't know: *see you tonight, same place. bring the bag.* You read it twice while the kettle clicks off behind you.",
+    "min": 0,
+    "max": 0.3
+  },
+  {
+    "id": "say-fight-dusk",
+    "start": 15,
+    "action": "I ask the guard to let us through.",
+    "narration": "\"Gate's shut till dusk,\" he says. \"Captain's orders.\" You show him the seal. He studies it, then you, then the seal again, and jerks his chin at the man on the winch. The gate grinds up just far enough to duck under.",
+    "min": 0,
+    "max": 0.5
+  },
+  {
+    "id": "wait-spoken",
+    "start": 15,
+    "action": "I wait with him until it is time.",
+    "narration": "\"After dark,\" he said, so you wait. He whittles. You sharpen a knife that is already sharp. The square empties, the shutters close, and one by one the windows turn yellow and then go out. He folds his blade away. \"Now,\" he says.",
+    "min": 2.5,
+    "max": 8
+  },
+  {
+    "id": "work-day",
+    "start": 8,
+    "action": "I help with the harvest.",
+    "narration": "You cut and bind until the lines on your palms open. They bring bread and cheese out to the field, and you eat it standing. By the time the last cart is loaded your shadow is as long as the barn, and the children have been called in to supper.",
+    "min": 6,
+    "max": 12
+  },
+  {
+    "id": "watch-night",
+    "start": 22,
+    "action": "I keep watch while they sleep.",
+    "narration": "The first hours are the worst. A fox comes to the edge of the light and thinks better of it. You walk the ring of tents, sit, walk it again. The moon goes down behind the pines. When the sky behind the hill turns the color of slate you nudge Teller with your foot. \"Your turn to be cold,\" you tell him.",
+    "min": 5,
+    "max": 10
+  },
+  {
+    "id": "travel-day",
+    "start": 7,
+    "action": "We ride for Harrow.",
+    "narration": "The road is dry and the horses are fresh, and you make good time as far as the bridge. After the bridge it is mud. You lead the horses on foot through the worst of it. The gates of Harrow are being closed for the night when you come up to them, and Wren has to shout to be let in.",
+    "min": 8,
+    "max": 14
+  }
+]

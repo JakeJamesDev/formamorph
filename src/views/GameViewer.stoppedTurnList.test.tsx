@@ -1,14 +1,16 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
+import { pageTurnId } from '@/lib/actionAttachments';
 import { defaultActionListPrompt } from '@/components/game/GamePrompts';
 import type { Item, Placement, Slot, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A turn that fails or is stopped keeps the listed actions it was sent with (ticket 09). */
 
@@ -31,18 +33,18 @@ const world: World = {
   bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
 };
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
 };
 
 /**
- * How the narration request answers: in full, with a server error, or held open after `partial` (empty: no
- * text) until the turn is stopped.
+ * How the narration request answers: in full, with a server error, held open after `partial` (empty: no
+ * text) until the turn is stopped, or cut off a moment after `partial`.
  */
-type Narration = { kind: 'reply' } | { kind: 'fail' } | { kind: 'hold'; partial: string };
+type Narration = { kind: 'reply' } | { kind: 'fail' } | { kind: 'hold'; partial: string } | { kind: 'breaks'; partial: string };
 let narration: Narration = { kind: 'reply' };
 let opened = 0;
 let requests: string[][] = [];
@@ -64,10 +66,13 @@ function stubEndpoint() {
     if (narration.kind === 'reply') return sseResponse(sseReply(NARRATION));
     const encoder = new TextEncoder();
     const partial = narration.partial;
+    const breaks = narration.kind === 'breaks';
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         if (partial) controller.enqueue(encoder.encode(sseFrame({ content: partial })));
         init.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+        // The connection drops once the partial reply has rendered.
+        if (breaks) setTimeout(() => controller.error(new TypeError('network connection lost')), 100);
       },
     });
     return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
@@ -202,34 +207,55 @@ describe.each(ends)('a turn that %s before its narration lands', (_, endTurn) =>
     expect(closedTurns(history())).toBe(1);
   });
 
-  it('leaves the turn before it regenerating in Chat from its state at send (Q55)', async () => {
+  it('gives its list and text back in Chat, and leaves the turn before it reopening from its state at send', async () => {
     await startChat();
     await useTonic();
     await send('I wait.');
     await useTonic();
     await endTurn('I ring the bell.');
-    const before = requests.length;
+    expect(box()).toHaveValue('I ring the bell.');
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
+    expect(tonics()).toBe(1);
+
     regenerate();
-    await waitFor(() => expect(requests.length).toBeGreaterThan(before));
-    await turnDone();
-    expect(closedTurns(history())).toBe(2);
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
     expect(tonics()).toBe(2);
+    expect(closedTurns(history())).toBe(1);
   });
 });
 
-describe('a Chat regenerate that fails', () => {
-  it('gives the re-sent list back to the live list, its actions applied, and the next send records it once', async () => {
+describe('a reopened Chat turn that fails when sent again', () => {
+  it('gives its list back to the live list, its actions applied, and the next send records it once', async () => {
+    localStorage.setItem('FORMAMORPH_imageAttachments', 'true');
     await startChat();
     await useTonic();
     await send('I wait.');
-    await endTurn({ kind: 'fail' }, regenerate);
+    const image = { id: 'a1', mime: 'image/jpeg' as const, dataUrl: 'data:image/jpeg;base64,AAAA' };
+    act(() => gameplay().setActionAttachments({ [pageTurnId(history(), 2) ?? '']: [image] }));
+    regenerate();
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await sendFailing('I wait.');
+    expect(screen.getByRole('button', { name: 'Remove attached image 1' })).toBeInTheDocument();
     expect(closedTurns(history())).toBe(1);
+    expect(box()).toHaveValue('I wait.');
     expect(tonics()).toBe(2);
     await waitFor(() => expect(gameplay().actionList.map((e) => e.facts.kind)).toEqual(['use']));
 
     await send('I wait.');
     expect(Object.values(gameplay().sentActions).map((r) => r.entries.length)).toEqual([1]);
     expect(tonics()).toBe(2);
+  });
+});
+
+describe('a turn whose reply breaks after its narration started', () => {
+  it('puts back the choices of the turn before it', async () => {
+    await start();
+    const before = gameplay().choices;
+    expect(before).toEqual(['Ring the bell', 'Wait at the dock']);
+    await endTurn({ kind: 'breaks', partial: 'The tide turns. ' }, typeAndSend('I wait.'));
+    expect(history().at(-1)?.content).toContain('The tide turns.');
+    expect(gameplay().choices).toEqual(before);
   });
 });
 
@@ -248,15 +274,14 @@ describe('a turn stopped after its narration started', () => {
     expect(box()).toHaveValue('I wait.');
   });
 
-  it('regenerates in Chat from its state at send (Q55)', async () => {
+  it('keeps its page in Chat, and a regenerate reopens it', async () => {
     await startChat();
     await useTonic();
     await sendStopped('I wait.', 'The tide');
-    const before = requests.length;
     regenerate();
-    await waitFor(() => expect(requests.length).toBeGreaterThan(before));
-    await turnDone();
-    expect(closedTurns(history())).toBe(2);
+    await waitFor(() => expect(box()).toHaveValue('I wait.'));
+    await waitFor(() => expect(rowTexts()).toEqual(['Used Tonic']));
     expect(tonics()).toBe(2);
+    expect(closedTurns(history())).toBe(1);
   });
 });

@@ -19,7 +19,7 @@ const playerScrollEvents: readonly (keyof HTMLElementEventMap)[] = ['wheel', 'to
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 /** The scroll offset of an element inside the scroller. */
-function offsetIn(scroller: HTMLElement, el: Element): number {
+export function offsetIn(scroller: HTMLElement, el: Element): number {
   return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 }
 

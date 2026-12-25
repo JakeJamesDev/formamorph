@@ -40,10 +40,11 @@ function grouped(changes: readonly ChangeView[]): ChangeGroup[] {
   return [...groups.values()];
 }
 
-/** One change: "Max Health +10", "Trait: Night Vision", "Body: Wolf Form". */
+/** One change: "Max Health +10", "Trait: Night Vision", "Body: Wolf Form", "Skill: Smite". */
 function changeText(change: ChangeView) {
   if (change.kind === 'trait') return i18n.t(($) => $.game.modifiers.changeTrait, { name: change.traitName });
   if (change.kind === 'body') return i18n.t(($) => $.game.modifiers.changeBody, { name: change.bodyName });
+  if (change.kind === 'skill') return i18n.t(($) => $.game.modifiers.changeSkill, { name: change.skillName });
   const name = change.facet === 'max' || change.facet === 'min' ? boundStatName(change.facet, change.statName) : change.statName;
   return <>{name} <Amount amount={change.amount} facet={change.facet} per={change.per} /></>;
 }

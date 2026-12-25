@@ -1,6 +1,7 @@
 # 12: Remove The Milestone Prompt From Presets And Settings
 
-Status: ready-for-agent
+Status: wontfix
+Status note: superseded by [Remove the Milestone Selector](../../remove-milestone-selector/spec.md) (2026-12-18).
 Blocked by: 10
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

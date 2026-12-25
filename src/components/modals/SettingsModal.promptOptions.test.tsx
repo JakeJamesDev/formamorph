@@ -137,7 +137,7 @@ describe('the Max Output row', () => {
 
   it('shows on the capped prompts and on no other', () => {
     openOptions('director');
-    const withRow = ['director', 'character', 'discover', 'storyboard', 'summary', 'milestone', 'diary', 'choices', 'scenetags'] as const;
+    const withRow = ['director', 'character', 'discover', 'storyboard', 'summary', 'diary', 'choices', 'scenetags'] as const;
     const withoutRow = ['narration', 'statupdates', 'location', 'timepassed', 'timeopening'] as const;
     for (const tab of withRow) { switchTo(tab); expect(hasMaxOutputRow(), tab).toBe(true); }
     for (const tab of withoutRow) { switchTo(tab); expect(hasMaxOutputRow(), tab).toBe(false); }
@@ -146,11 +146,6 @@ describe('the Max Output row', () => {
   it('reads Auto with the shipped 256 on Choices', () => {
     openOptions('choices');
     expect(within(maxOutputRow().row).getByText('Auto · 256 tok')).toBeTruthy();
-  });
-
-  it('reads Auto with the shipped 300 on Milestone Select', () => {
-    openOptions('milestone');
-    expect(within(maxOutputRow().row).getByText('Auto · 300 tok')).toBeTruthy();
   });
 
   it('reads Auto with the shipped 200 on Discover Entity', () => {
@@ -328,32 +323,16 @@ describe('the Reasoning Budget readout', () => {
   });
 });
 
-describe('the Milestone Select tab', () => {
+describe('the Memory group', () => {
   beforeEach(() => localStorage.clear());
 
-  const openSurface = (surface: string) =>
-    fireEvent.click(screen.getAllByRole('button', { name: surface }).at(-1)!);
-
-  it('sits in Memory between Summaries and Diary, with both editors and their chips', () => {
+  it('lists Summaries then Diary, and nothing names Milestone Select', () => {
     localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
     localStorage.setItem('FORMAMORPH_characterDiaries', 'true');
-    openOptions('milestone');
-    const rail = screen.getAllByRole('button').map((b) => b.textContent);
-    const at = (label: string) => rail.findIndex((t) => t === label);
-    expect(at(PROMPT_LABELS.summary)).toBeLessThan(at(PROMPT_LABELS.milestone));
-    expect(at(PROMPT_LABELS.milestone)).toBeLessThan(at(PROMPT_LABELS.diary));
-
-    openSurface(SURFACE_LABELS.system);
-    expect(screen.getAllByText(/You are the memory keeper of an interactive story/).length).toBeGreaterThan(0);
-    openSurface(SURFACE_LABELS.user);
-    expect(screen.getAllByText('Remembered Moments').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('New Moments').length).toBeGreaterThan(0);
-  });
-
-  it('is absent when memory digests are off', () => {
-    localStorage.setItem('FORMAMORPH_memoryDigests', 'false');
     openOptions('narration');
-    expect(screen.queryAllByRole('button', { name: PROMPT_LABELS.milestone })).toHaveLength(0);
+    const rail = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(rail.indexOf(PROMPT_LABELS.diary)).toBe(rail.indexOf(PROMPT_LABELS.summary) + 1);
+    expect(screen.queryAllByText(/Milestone/)).toHaveLength(0);
   });
 });
 

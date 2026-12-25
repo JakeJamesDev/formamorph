@@ -61,18 +61,28 @@
 // timePassed pin). Cloud is nondeterministic at temp 0, hence the higher run count there.
 //
 //   node opening-time-probe.mjs --endpoint https://api.lyonade.net/v1/chat/completions --model default --runs 12
-//   node opening-time-probe.mjs --runs 3 [--only vigil] [--arm B] [--verbose]
+//   node opening-time-probe.mjs --runs 3 [--only vigil] [--skip tempe] [--arm B] [--verbose]
+//   node opening-time-probe.mjs --arms-file <rewrites.json> --arm A,G,C [--vary-seed] [--dump <out.json>]
 
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, callMessages, grab } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const argVal = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
 const ONLY = argVal("--only", null);
+const SKIP = (argVal("--skip", "") || "").split(",").filter(Boolean);
 const ARM = argVal("--arm", null);
+// JSON `{ key: { sys, label } }` of extra pass prompts, e.g. model-written rewrites of arm A.
+const ARMS_FILE = argVal("--arms-file", null);
+// Seeds each run's narration apart, so a seed-honoring local server does not repeat one opening every run.
+const VARY_SEED = args.includes("--vary-seed");
+// Writes every narration with each arm's answer, to check whether a miss lost the time in the prose.
+const DUMP = argVal("--dump", null);
+const dumped = [];
 const VERBOSE = args.includes("--verbose");
 const opts = parseArgs(process.argv, { runs: "3" });
 
@@ -112,24 +122,34 @@ const FORCED = `Answer with exactly one of these words: ${DAYPARTS.join(", ")}.
 //   B   forced. Tied with A on cloud (78/78); behind on Cydonia (70 vs 73) and coin-flips the no-sky cases.
 //   Ag/Bg  REJECTED (gloss): -7pp stated on both arms over 120 samples, by dragging "past midnight" into
 //          `evening`. Runnable with --arm for re-checking; not in the default set.
+//   Ac  A plus the opening action before the narration: 31B narration drops or rewrites a stated time in
+//       ~26 of 30 misses, so the pass never sees it. Acs adds one line ranking the action's time first.
+const CUE_LINE = `\n- When the opening action names a time, answer with that time, even where the scene's wording drifts from it.`;
 const ARMS_DEF = {
   A: { sys: `${BODY}\n\n${HATCH}\n\n${CLOSER}`, loc: false, label: "A  hatch (shipped)" },
   Al: { sys: `${BODY}\n\n${HATCH}\n\n${CLOSER}`, loc: true, label: "Al hatch + location" },
   B: { sys: `${BODY}\n\n${FORCED}\n\n${CLOSER}`, loc: false, label: "B  forced" },
   Ag: { sys: `${BODY}${GLOSS}\n\n${HATCH}\n\n${CLOSER}`, loc: false, label: "Ag hatch+gloss (rejected)" },
   Bg: { sys: `${BODY}${GLOSS}\n\n${FORCED}\n\n${CLOSER}`, loc: false, label: "Bg forced+gloss (rejected)" },
+  Ac: { sys: `${BODY}\n\n${HATCH}\n\n${CLOSER}`, loc: false, cue: true, label: "Ac hatch + opening action" },
+  Acs: { sys: `${BODY}${CUE_LINE}\n\n${HATCH}\n\n${CLOSER}`, loc: false, cue: true, label: "Acs Ac + action-first line" },
 };
 const DEFAULT_ARMS = ["A", "Al", "B"];
+if (ARMS_FILE) {
+  for (const [key, def] of Object.entries(JSON.parse(await readFile(ARMS_FILE, "utf8")))) {
+    ARMS_DEF[key] = { sys: def.sys, loc: false, label: def.label ?? key };
+  }
+}
 
 // `where` is the authored location description, present only on the `loc` arms. It goes BEFORE the
 // narration so the generated prose stays the most recent thing the model read — the scene as it actually
 // came out should outrank the description it was grown from.
-const USER = (narration, where) =>
-  `${where ? `Where the scene takes place:\n${where}\n\n` : ""}The opening scene:\n${narration}\n\nWhat time of day does this scene take place at?`;
+const USER = (narration, where, cue) =>
+  `${where ? `Where the scene takes place:\n${where}\n\n` : ""}${cue ? `How the story opens:\n${cue}\n\n` : ""}The opening scene:\n${narration}\n\nWhat time of day does this scene take place at?`;
 
 const SYS = grab("defaultSystemPrompt");
 const cases = JSON.parse(await readFile(path.join(HARNESS_DIR, "../opening-time-cases.json"), "utf8"))
-  .filter((c) => !ONLY || c.id === ONLY);
+  .filter((c) => (!ONLY || c.id === ONLY) && !SKIP.includes(c.id));
 
 const worldCache = new Map();
 async function loadWorld(file) {
@@ -167,21 +187,21 @@ const renderEntities = (es) =>
  *  the design's suppression guard, not a simplification — asking a model what time it is right after
  *  telling it would measure nothing. */
 function openingMessages(r, c) {
-  const sys = SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", "Write plain prose - no headings, lists, or tables.")
-    .replaceAll("<WORLD DESCRIPTION>", r.world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "N/A")
-    .replaceAll("<NOTES>", "N/A")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${r.locName}\n- **description:** ${r.locDesc}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(r.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  const sys = fillPrompt(SYS, {
+    "<MARKDOWN GUIDANCE>": "",
+    "<WORLD DESCRIPTION>": r.world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady",
+    "<TRAITS DESCRIPTION|markdown>": "N/A",
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${r.locName}\n- **description:** ${r.locDesc}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(r.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
   return [
     { role: "system", content: sys },
     { role: "user", content: c.action },
@@ -211,7 +231,7 @@ for (const c of cases) resolved.set(c.id, await resolve(c));
 const stated = cases.filter((c) => c.group === "stated");
 const unstatedCases = cases.filter((c) => c.group === "unstated");
 const ARMS = (ARM ? ARM.split(",") : DEFAULT_ARMS).filter((a) => ARMS_DEF[a]);
-const hatched = (arm) => arm.startsWith("A");
+const hatched = (arm) => ARMS_DEF[arm].sys.includes("unstated");
 
 console.log(`${stated.length} stated · ${unstatedCases.length} unstated · model ${opts.model} · runs ${opts.runs} · arms ${ARMS.join("+")}\n`);
 await callMessages({ ...opts, temp: 0, maxTokens: 4 }, [{ role: "user", content: "ping" }]).catch(() => {});
@@ -222,23 +242,40 @@ await callMessages({ ...opts, temp: 0, maxTokens: 4 }, [{ role: "user", content:
 const answers = {};
 for (const arm of ARMS) answers[arm] = new Map(cases.map((c) => [c.id, []]));
 
+/** callMessages with two retries on gateway and network failures, so one timeout does not lose the run. */
+async function call(o, messages) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await callMessages(o, messages);
+    } catch (e) {
+      if (attempt >= 2 || !/HTTP 5\d\d|fetch failed/.test(String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
+}
+
 for (const c of cases) {
   const r = resolved.get(c.id);
   for (let i = 0; i < opts.runs; i++) {
-    const narration = await callMessages({ ...opts, temp: 0.7, maxTokens: 600 }, openingMessages(r, c));
+    const seed = VARY_SEED ? opts.seed + i : opts.seed;
+    const narration = await call({ ...opts, seed, temp: 0.7, maxTokens: 600 }, openingMessages(r, c));
+    const row = { id: c.id, run: i + 1, seed, expect: c.expect ?? null, narration, answers: {} };
+    dumped.push(row);
     for (const arm of ARMS) {
       const def = ARMS_DEF[arm];
-      const reply = await callMessages({ ...opts, temp: 0, maxTokens: 8 }, [
+      const reply = await call({ ...opts, temp: 0, maxTokens: 8 }, [
         { role: "system", content: def.sys },
-        { role: "user", content: USER(narration, def.loc ? `${r.locName} — ${r.locDesc}` : null) },
+        { role: "user", content: USER(narration, def.loc ? `${r.locName} — ${r.locDesc}` : null, def.cue ? c.action : null) },
       ]);
       answers[arm].get(c.id).push(readDaypart(reply));
+      row.answers[arm] = readDaypart(reply);
       if (VERBOSE) console.log(`    ${c.id}#${i + 1} ${arm} -> "${reply.replace(/\s+/g, " ").slice(0, 24)}"`);
     }
     if (VERBOSE) console.log(`${narration.slice(0, 300)}\n`);
   }
   process.stdout.write(`  generated ${c.id}\n`);
 }
+if (DUMP) await writeFile(DUMP, JSON.stringify(dumped, null, 2));
 
 for (const arm of ARMS) {
   console.log(`\n--- arm ${ARMS_DEF[arm].label} ---`);

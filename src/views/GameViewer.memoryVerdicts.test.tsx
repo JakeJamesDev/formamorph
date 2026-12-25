@@ -5,13 +5,14 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import { deletedMemoryIds, memoryRewrite, type TextRewrite } from '@/lib/turnTextEdits';
 import type { ChatMessage, PlayerStat, Script, Tool, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A script's verbs on `memories` entries land at commit on the Memory Manager's fields (Q3, Q9, Q18, Q23, Q40). */
 
@@ -36,14 +37,14 @@ const assistant = (turnId: string, summary: string): ChatMessage => ({
 });
 const SEEDED = [user('a1'), assistant('t1', 's1'), user('a2'), assistant('t2', 's2'), user('a3'), assistant('t3', 's3'), user('a4'), assistant('t4', 's4')];
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 let pins: Record<string, 'keep' | 'drop'> = {};
 let edits: Record<string, TextRewrite> = {};
 let deleted: string[] = [];
 let notes: MemoryNote[] = [];
 let history: ChatMessage[] = [];
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   pins = play.memoryPins;
   const layer = play.turnTextEdits;
   edits = Object.fromEntries(Object.keys(layer).flatMap((id) => {
@@ -93,7 +94,7 @@ async function openMemoryManager() {
 /** The Memory Manager row that shows `text`. */
 function managerRow(dialog: HTMLElement, text: string): HTMLElement {
   let row = within(dialog).getByText(text).parentElement;
-  while (row && !within(row).queryByRole('button', { name: 'Delete This Memory' })) row = row.parentElement;
+  while (row && !within(row).queryByRole('button', { name: 'More' })) row = row.parentElement;
   return row!;
 }
 
@@ -149,9 +150,9 @@ describe('memory verdicts in play', () => {
     expect(within(dialog).getByText('The harbor burned.')).toBeInTheDocument();
     expect(within(dialog).getByText('Originally: s3')).toBeInTheDocument();
     expect(within(dialog).queryByText('s4')).not.toBeInTheDocument();
-    // Each verdict row offers Clear the Pin; the dropped row offers Pin, the kept ones Forget.
-    expect(within(dialog).getAllByRole('button', { name: 'Clear the Pin and Let the Story Decide' })).toHaveLength(3);
-    expect(within(dialog).getAllByRole('button', { name: 'Pin This Memory' })).toHaveLength(1);
+    // Each verdict row's pin button names its own choice.
+    expect(within(dialog).getAllByRole('button', { name: 'Pinned' })).toHaveLength(2);
+    expect(within(dialog).getAllByRole('button', { name: 'Forgotten' })).toHaveLength(1);
   });
 
   it('drops a pin on a Custom line and edits it in place', async () => {
@@ -179,7 +180,8 @@ describe('memory verdicts in play', () => {
     await waitFor(() => expect(vigorNow()).toBe(1));
     // The player sets a verdict on the row in the Memory Manager while the narration streams.
     const dialog = await openMemoryManager();
-    fireEvent.click(within(managerRow(dialog, 's1')).getByRole('button', { name: /^(Pin|Forget) This Memory$/ }));
+    fireEvent.click(within(managerRow(dialog, 's1')).getByRole('button', { name: 'Pin or Forget' }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Forget' }));
     await waitFor(() => expect(pins.t1).toBeDefined());
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     endpoint.release();

@@ -154,6 +154,7 @@
     "itemInstances": [],
     "itemEffects": {},
     "modifiers": {},
+    "skillCooldowns": {},
     "bodies": {},
     "runtimeItems": [],
     "statDeltas": {
@@ -474,6 +475,8 @@
     "mentionCorrections": {},
     "openingAction": null,
     "drawnOpening": null,
+    "playthroughSeed": null,
+    "openingRecord": {},
     "pendingAttachments": [],
     "actionList": [],
     "sentActions": {},
@@ -485,7 +488,6 @@
     "personaRef": {
       "$undefined": true
     },
-    "milestoneSelection": null,
     "turnTextEdits": {},
     "memoryNotes": []
   },

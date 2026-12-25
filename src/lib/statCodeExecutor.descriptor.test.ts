@@ -36,7 +36,8 @@ async function readSelf(s: PlayerStat, expr: string, enabled: Record<string, boo
   log.mockClear();
   const res = await executeStatCode(`console.log(JSON.stringify(${expr}));`, [s], s, { enabled });
   expect(res.error).toBeNull();
-  return JSON.parse(String(log.mock.calls[0]?.[0])) as unknown;
+  // The main thread logs the run's whole output under one label.
+  return JSON.parse(String(log.mock.calls[0]?.[1])) as unknown;
 }
 
 const bram: Entity = { id: 'bram', name: 'Bram' };

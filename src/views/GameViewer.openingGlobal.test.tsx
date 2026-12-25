@@ -4,11 +4,12 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { oneRoutine } from '@/test/routines';
 import { phValues } from '@/test/placeholderValues';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import type { ChatMessage, Entity, Opening, PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Scripts read the Drawn Opening through `opening` in play: At Game Start, later turns, and after a re-roll. */
 
@@ -55,9 +56,9 @@ const worldWith = (over: { entities?: Entity[]; harbor?: Opening[]; world?: Open
 };
 
 let history: ChatMessage[] = [];
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   history = play.fullMessageHistory;
   return null;
 }

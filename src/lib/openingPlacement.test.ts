@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, EntityStart, GameLocation, ScheduleRow } from '@/types';
 import type { PlacesWorld } from '@/lib/entityPlaces';
-import { startRoutinePick } from '@/lib/inPlayWorld';
+import { setupAt } from '@/test/setupWorld';
 import { openingPlacesOf, placementOf } from '@/lib/openingPlacement';
 
 const loc = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...over });
@@ -22,7 +22,7 @@ const VELA: Entity = {
 
 describe('openingPlacesOf', () => {
   const cast = [VELA];
-  const pickOf = (playing: string | null) => startRoutinePick({ entities: [VELA, ASH], locations: LOCATIONS, worldOverview: undefined }, playing);
+  const pickOf = (playing: string | null) => setupAt({ entities: [VELA, ASH], locations: LOCATIONS }, playing).routinePick();
 
   it('places a save with no stored placement from the Routine whose gate holds at the start', () => {
     expect(openingPlacesOf(undefined, cast, WORLD, 'town', pickOf(null))(VELA)).toEqual(['forest']);

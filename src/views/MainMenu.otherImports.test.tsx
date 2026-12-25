@@ -134,7 +134,7 @@ describe('importing dictionaries from the Main Menu', () => {
 
   it('stores the lorebook inside a NovelAI PNG, and names why another PNG was refused', async () => {
     await open();
-    const store = vi.spyOn(DictionaryStorageService, 'storeDictionary');
+    const store = vi.spyOn(DictionaryStorageService, 'storeDictionaryIf');
     const lorebook = btoa(JSON.stringify({ lorebookVersion: 5, entries: [{ keys: ['gate'], text: 'The gate sticks.', enabled: true }] }));
 
     pickDictionaries(pngFile('Picture Lore.png', 'naidata', lorebook), pngFile('Portrait.png', 'Comment', 'hello'));
@@ -148,7 +148,7 @@ describe('importing dictionaries from the Main Menu', () => {
 
   it('names the file when storage is full', async () => {
     await open();
-    vi.spyOn(DictionaryStorageService, 'storeDictionary').mockRejectedValue(quotaError());
+    vi.spyOn(DictionaryStorageService, 'storeDictionaryIf').mockRejectedValue(quotaError());
 
     pickDictionaries(dictionaryFile('Gatehouse Lore'));
 
@@ -169,7 +169,7 @@ describe('importing dictionaries from the Main Menu', () => {
       json('Listed Lore again.json', listed),
     );
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 5 dictionaries.'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 4 dictionaries. 1 already in your library.'));
     const names = (await DictionaryStorageService.getDictionaryMetadata()).map((meta) => meta.name);
     expect(names.filter((name) => ['Native Lore', 'Info Lore', 'Wren', 'Listed Lore'].includes(name)).sort())
       .toEqual(['Info Lore', 'Listed Lore', 'Native Lore', 'Wren']);
@@ -236,7 +236,7 @@ describe('importing entities from the Main Menu', () => {
 
   it('names the file when storage fails, and keeps the raw message in View Details', async () => {
     await open();
-    vi.spyOn(EntityStorageService, 'storeEntity').mockRejectedValue(new Error('Transaction aborted'));
+    vi.spyOn(EntityStorageService, 'storeEntityIf').mockRejectedValue(new Error('Transaction aborted'));
 
     pickEntities(tavernCard('Wren Watcher'));
 
@@ -247,7 +247,7 @@ describe('importing entities from the Main Menu', () => {
 
   it('keeps a card that stored when its lorebook fails, and names the lorebook as skipped', async () => {
     await open();
-    vi.spyOn(DictionaryStorageService, 'storeDictionary').mockRejectedValue(quotaError());
+    vi.spyOn(DictionaryStorageService, 'storeDictionaryIf').mockRejectedValue(quotaError());
 
     pickEntities(tavernCard('Wren Watcher', true));
 
@@ -293,7 +293,7 @@ describe('importing entities from the Main Menu', () => {
 
   it('reports nothing lost for a card that failed to store', async () => {
     await open();
-    vi.spyOn(EntityStorageService, 'storeEntity').mockRejectedValueOnce(new Error('Transaction aborted'));
+    vi.spyOn(EntityStorageService, 'storeEntityIf').mockRejectedValueOnce(new Error('Transaction aborted'));
 
     pickEntities(lossyCard('Dock Hand'), tavernCard('Wren Watcher'));
 
@@ -304,7 +304,7 @@ describe('importing entities from the Main Menu', () => {
 
   it("reports nothing lost for a card's lorebook that failed to store", async () => {
     await open();
-    vi.spyOn(DictionaryStorageService, 'storeDictionary').mockRejectedValue(quotaError());
+    vi.spyOn(DictionaryStorageService, 'storeDictionaryIf').mockRejectedValue(quotaError());
 
     pickEntities(lossyCard('Dock Hand'));
 

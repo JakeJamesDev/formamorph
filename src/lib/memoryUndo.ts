@@ -45,9 +45,6 @@ const samePart = (a: MemoryRowState[typeof PARTS[number]], b: MemoryRowState[typ
   return a.text === b.text && a.source === b.source && a.deleted === b.deleted;
 };
 
-/** Sets `row`'s `part` as `from` holds it. */
-const copyPart = <P extends typeof PARTS[number]>(row: MemoryRowState, part: P, from: MemoryRowState): void => { row[part] = from[part]; };
-
 const sameRow = (a: MemoryRowState, b: MemoryRowState): boolean => PARTS.every((part) => samePart(a[part], b[part]));
 
 /** The row `id` as `fields` hold it. */
@@ -120,33 +117,3 @@ export function undoMemory(fields: MemoryFields, record: readonly MemoryRowChang
 /** `writes` that touch no row the player changed. */
 export const remadeWrites = (writes: readonly MemoryWrite[] | undefined, changed: readonly MemoryRowChange[]): MemoryWrite[] =>
   (writes ?? []).filter(({ id }) => !changed.some((row) => row.id === id));
-
-/** The rows a re-roll wrote, as it left them. */
-export type LeftRows = Readonly<Record<string, MemoryRowState>>;
-
-/** The memory fields as a stat re-roll found them, and what it left on the rows it wrote, for a Stop. */
-export interface RerollMemory {
-  then: MemoryFields;
-  left: LeftRows;
-}
-
-/** `left` after one more write's `changes`; a part no write changed stays as `then` held it. */
-export function withLeftRows(left: LeftRows, changes: readonly MemoryRowChange[], then: MemoryFields): LeftRows {
-  const out = { ...left };
-  for (const { id, before, after } of changes) {
-    const row: MemoryRowState = { ...(out[id] ?? memoryRow(then, id)) };
-    for (const part of PARTS) if (!samePart(before[part], after[part])) copyPart(row, part, after);
-    out[id] = row;
-  }
-  return out;
-}
-
-/** The rows that put `then` back after a stopped re-roll left `left`. A part the player changed meanwhile stays. */
-export function stoppedRows(now: MemoryFields, then: MemoryFields, left: LeftRows): RowState[] {
-  return Object.entries(left).map(([id, leftRow]) => {
-    const row: MemoryRowState = memoryRow(now, id);
-    const was = memoryRow(then, id);
-    for (const part of PARTS) if (samePart(row[part], leftRow[part])) copyPart(row, part, was);
-    return { id, row };
-  });
-}

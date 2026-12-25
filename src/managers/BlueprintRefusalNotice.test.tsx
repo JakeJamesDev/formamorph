@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BlueprintRefusalNotice } from './BlueprintRefusalNotice';
-import type { BlueprintRefusal } from '@/lib/placeholderBlueprints';
+import type { BlueprintRefusal } from '@/lib/blueprintMove';
 
 const line = (refusal: BlueprintRefusal, removing = false) => {
   render(<BlueprintRefusalNotice refusal={refusal} removing={removing} placeholders={[]} onDismiss={() => {}} />);

@@ -39,6 +39,7 @@ Each area of the Catalog Move writes into one namespace:
 |---|---|---|
 | UI primitives, the confirm dialog, drag and drop, the toast, import and storage helpers | 04 | `shared` |
 | Files directly in `src/components/` | 05 | `game` |
+| `src/components/aiSetup/` | 05 | `game` |
 | Settings files in `src/components/modals/` | 06 | `settings` |
 | Every other file in `src/components/modals/` | 07 | `game` |
 | `src/components/game/`, `src/components/aiContext/` | 08 | `play` |
@@ -620,7 +621,7 @@ export const groupNameTakenMessage = (): string => i18n.t(($) => $.game.library.
 
 A component that shows such text calls `useTranslation()`, so it renders again when the language changes.
 
-- ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. `AiSetupGate` is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
+- ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. The AI setup window (`useAiSetupNotices`) is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
 - 🏷️ A default name that the app writes into stored data reads the catalog when the record is made (Q8): a function (`newWorldName()`, `autosaveName(turn)`), or a getter field on a typed constant (`fallbackName` in `defaultAvatar.ts`). A test that compared to the old constant compares to the English literal. Where a worker also builds the record, it keeps a fixed English twin (`firstRoutine` beside `newFirstRoutine` in `entityKind.ts`).
 
 ### A table of copy
@@ -851,7 +852,7 @@ From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qps', probe: 'u
 
 ## The literal guard
 
-The literal guard keeps inline English out of the three client surfaces: the game app (`src/`), the account site (`site/`) and the desktop shell (`electron/`). It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint.literal-guard.js`](../../eslint.literal-guard.js).
+The literal guard keeps inline English out of the three client surfaces: the game app (`src/`), the account site (`site/`) and the desktop shell (`electron/`). It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint/eslint.literal-guard.js`](../../eslint/eslint.literal-guard.js).
 
 - 🎯 In every file of the three surfaces, every string with a letter is an error unless an exemption names it: JSX text, expressions in JSX, props, handlers, plain modules, templates.
 - 🔕 Outside them (the landing page, scripts, tests), it does not run.
@@ -873,11 +874,11 @@ The selectors use the same word patterns, callees, attributes and object keys as
 
 ### Exempt a string
 
-Text the player never reads passes by rule. Add to the lists in [`eslint.literal-guard.js`](../../eslint.literal-guard.js) only when a whole kind of string is not player text:
+Text the player never reads passes by rule. Add to the lists in [`eslint/eslint.literal-guard.js`](../../eslint/eslint.literal-guard.js) only when a whole kind of string is not player text:
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, the built-in errors (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `AggregateError`), `DOMException`, the backup scanner's parse errors, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a Formaquestion gap note (`temporarySkip`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`), the desktop shell's paths, files, hashes, child processes and headers (`path.*`, `fs.*`, `crypto.*`, `digest`, `spawn`, `execFile`, `fork`, `setHeader`, `setEncoding`). Only the call's own arguments pass, never a function inside them | `DEVELOPER_CALLEES` |
+| 📞 Callee | `console.*`, `logger.*`, the built-in errors (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `AggregateError`), `DOMException`, the backup scanner's parse errors, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a Formaquestion gap note (`temporarySkip`), a failed Script landing's console label (`reportChainFailure`, `landsNothing`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`), the desktop shell's paths, files, hashes, child processes and headers (`path.*`, `fs.*`, `crypto.*`, `digest`, `spawn`, `execFile`, `fork`, `setHeader`, `setEncoding`). Only the call's own arguments pass, never a function inside them | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`, SVG's `preserveAspectRatio`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
 | 🗝️ Object key | `id`, `value`, `type`, `kind`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`, `animationDelay`, `borderColor`), a MutationObserver's `attributeFilter`, a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required`, the desktop shell's `backend`, `phase` and `origin` ids and a child process's or file's `stdin`, `stdio` and `flags`. A `status` or `state` is checked, because a status line can be player text. | `DEVELOPER_PROPERTIES` |
 | 🏷️ Class field | `displayName`, and an error class's `name` (`override name = 'LoadError'`) | `class-properties` |

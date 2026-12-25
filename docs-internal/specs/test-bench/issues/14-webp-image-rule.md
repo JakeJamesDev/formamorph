@@ -1,6 +1,6 @@
 # 14 — WebP image rule + async Fix + Optimize popup honesty
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

@@ -491,25 +491,6 @@ The full screen has the search field and the contents on the left, and the secti
 - Escape closes the full screen too, and the window shows the section you ended on.
 - A mobile-size screen shows one part at a time. It shows the contents, or a section with **Contents** above it.
 
-## The Semantic Search Card
-<!-- keywords: first open, ask me to turn on, search by meaning prompt, download once, card won't go away, card gone, decide later, failed download -->
-<!-- route: formaquestion -->
-
-The card offers [Semantic Search](Formaquestion-Settings#how-to-turn-on-semantic-search) at the top of the window. It says **Recommended** and that the app downloads a small model once. It shows in each chat style. You can ask a question while it shows.
-
-| Button | What it does |
-|---|---|
-| **Turn On** | Turns on Semantic Search and starts the download. The card shows the progress, then hides when the model is ready. |
-| **No Thanks** | Hides the card. It does not show again. The **Semantic Search** checkbox in **General** still works. |
-| **Retry** | Shows after a failed download. Starts the download again. |
-| **Dismiss** | Shows after a failed download. Hides the card. **Retry** stays on the **Semantic Search** row in **General**. |
-
-- You see the card until you choose, also when you used Formaquestion before.
-- Close the window with no choice, and the card shows again the next time you open it.
-- The card does not show when you already set the **Semantic Search** checkbox.
-- The card does not show when the model is already on your device. Semantic Search turns on with no card.
-- After a reload, a failed download shows no card. Select the **Semantic Search** checkbox in **General** to start it again.
-
 ## AI Context
 <!-- keywords: debug a question, see the request, inspect help, sorted as, wrong section, trace, export json, bug report, search block, samplers, request card -->
 <!-- route: formaquestionAiContext -->

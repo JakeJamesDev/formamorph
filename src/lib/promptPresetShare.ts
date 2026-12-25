@@ -1,4 +1,4 @@
-import { PROMPT_TEXT_KEYS, hasOverviewContent, normalizeOverview, type PresetOverview, type PromptValues, type SectionStyle, type VerbatimMap, type ReasoningMap, type ReasoningBudgetMap } from './promptPresets';
+import { PROMPT_TEXT_KEYS, dropRetiredPrompts, hasOverviewContent, normalizeOverview, type PresetOverview, type PromptValues, type SectionStyle, type VerbatimMap, type ReasoningMap, type ReasoningBudgetMap } from './promptPresets';
 import type { PromptSamplerMap, PromptSampler, PromptSamplerSetting } from './promptSamplers';
 import type { AIRequestType, Tool, ToolEnabledMap } from '@/types';
 import { MAX_REASONING_BUDGET_PCT, parsePromptReasoningSetting } from './reasoningEffort';
@@ -143,7 +143,7 @@ export function parseSharedCode(code: string, currentAppVersion: string): ParseR
  *  are dropped (not fatal) and an app version mismatch is a warning; a newer format is refused. */
 function sanitize(obj: unknown, currentAppVersion: string): ParseResult {
   if (!obj || typeof obj !== 'object') return { ok: false, warnings: [], error: i18n.t(($) => $.game.promptPresetShare.notPresetFile) };
-  const o = obj as Record<string, unknown>;
+  const o = dropRetiredPrompts(obj as Record<string, unknown>);
   if (!isSmallKindFile(SHARE_KIND, o, o.kind === RELEASED_SHARE_KIND)) return { ok: false, warnings: [], error: i18n.t(($) => $.game.promptPresetShare.notPromptPreset) };
   const verdict = gateContent('prompt', o);
   if (!verdict.readable) return { ok: false, warnings: [], error: new NewerContentError('prompt', verdict.format).message };

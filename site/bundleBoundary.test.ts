@@ -343,7 +343,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 110: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits before a language report; `i18n/site` already bundled it.
     // 112: `feedbackLists` and `playerStart`, the leaves that hold the feedback lists and the Start id.
     // 113: `ui/dialog-focus`, the dialog wrappers' focus return.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(113);
+    // 114: `chipFields`, the field list `entityTexts` reads.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(114);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

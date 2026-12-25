@@ -29,7 +29,7 @@ The module between the **Request Transport** and the screen that turns streamed 
 _Avoid_: sentence splitter, narration sink, reveal feed
 
 **Background Pass Queue**:
-The module that runs the silent passes a turn leaves behind — discover, digest, diary, milestone — while no turn and no scene render is running. It keeps two dependencies: a milestone waits for every due digest, and a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
+The module that runs the silent passes a turn leaves behind — discover, digest, diary — while no turn and no scene render is running. It keeps one dependency: a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
 _Avoid_: drainer, idle loop, background worker (the embedding batch is not one of these)
 
 **Tool**:
@@ -151,7 +151,7 @@ Where an **entity** stands now in the running game. A **Unique** entity has one;
 _Avoid_: location (of an entity), current place
 
 **Sample Placement**:
-Where authoring places each **entity** at the start of the story, from the first **Routine** whose gate holds there: a **Unique** entity from its first **Start**, a **Generic** entity from all of them. Previews, the **Test Bench** and Test Code read it, so they show one stable cast.
+Where authoring places each **entity** at the start of the story, from the first **Routine** whose gate holds there: a **Unique** entity from its first **Start**, a **Generic** entity from all of them. It places at the world's Default Time, else 8 AM (the Test Bench's Opening Pool at each Opening's Time), and leaves out the locations that are off. Previews, the **Test Bench** and Test Code read it, so they show one stable cast.
 _Avoid_: opening cast, preview position
 
 **Presence**:
@@ -211,8 +211,35 @@ One change to a stat facet (value, min, max or regen), a trait or a **Body**: a 
 _Avoid_: buff, bonus, stat effect
 
 **Effect**:
-A named, timed condition in the world's Effects list, such as Poisoned or Blessed: a package of **Modifier** rows with identity. It has a description, a default duration (Instant, Permanent or story time), and one `modifiers` list in the author's order: stat rows that move a stat's value, min, max or regen, trait rows that hold a trait from the holder's own list, and at most one **Body** row. The rows have no duration of their own. An Apply Effect row on an **item** or trait, or a **script**, applies it at a power that multiplies its stat rows, with an optional duration. Its per-source switch keeps one copy chain per applying holder. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an **In Scene** entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
+A named, timed condition in the world's Effects list, such as Poisoned or Blessed: a package of **Modifier** rows with identity. It has a description, a default duration (Instant, Permanent or story time), and one `modifiers` list in the author's order: stat rows that move a stat's value, min, max or regen, trait rows that hold a trait from the holder's own list, **Grant Skill** rows, and at most one **Body** row. The rows have no duration of their own. An Apply Effect row on an **item** or trait, or a **script**, applies it at a power that multiplies its stat rows, with an optional duration. Its per-source switch keeps one copy chain per applying holder. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an **In Scene** entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
+
+**Skill**:
+A named action in the world's Skills list, such as Heal or Drain Life. It has a description for the player and one for the AI, a cost in one of the user's stats, a cooldown in story time, a **Condition**, a target kind, a Where (Combat, Out of Combat or Both), a success chance and one list of result rows in the author's order. A result row changes a stat at once (value or max), applies an **Effect**, or removes Effects by Effect or by tag, and acts on the target or on the user. Anything timed, and any trait or **Body** change, comes from an applied Effect. Its When Used **scripts** run once per **Skill Use**, on a hit and on a miss, after the turn's item scripts. The user is whoever uses it, and a Condition with no owner reads the user. An **entity** lists the ids of the Skills it has; the played persona's are the player's. A **Grant Skill** row gives one too. Skills live in the World Editor's Skills tab, under Combat.
+_Avoid_: ability, spell, move, power (that is an Effect's power)
+
+**Grant Skill**:
+A row on a trait, an **Effect** or an **item** that gives its holder a **Skill** while the source is in force: the trait is on, the **Effect Copy** is held, or the item is owned or equipped. An item row takes only those two Whens. An Instant Effect keeps no copy, so its row grants nothing. What a holder has is worked out on each read and never saved: the row is not a **Modifier**, and a save's copy of a trait leaves it out. So a **Cooldown** outlasts a lost grant. A Skill from several places is held once.
+_Avoid_: skill modifier, learned skill
+
+**Skill Use**:
+One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same. A use the player queues in the Skills tab waits in the **Action List** and lands at Send, before the Before the AI scripts.
+_Avoid_: cast, activation, skill check
+
+**Skill Outcomes**:
+What each **Skill** of the player and of everyone present would do if used this turn: hit, miss, or refused with its reason. The engine rolls them before the planning calls, again after an On Call write lands, and the narrator and the planning calls read them as the Skills block. A Skill already used this turn shows how that use ended.
+
+**Skill pass**:
+The request after the narration that names which **Skills** the story used, by whom and on whom (prompt "Skill Updates", request type `skillUses`). It goes out only when the **Skill Outcomes** hold a hit or a miss. The engine lands each use with the outcome the narrator was told, after the **Inventory pass**'s changes and before the stat deltas, with no second check. A refused Skill lands nothing and logs why. The turn keeps its landed uses, and a stat re-roll lands them again without the pass.
+_Avoid_: skill detection, skill tracker
+
+**Cooldown**:
+The story time before one user can use one **Skill** again. The save keeps the time each one is ready, by the holder's Modifier ledger id and the Skill id. A Cooldown is ready at its exact time and is dropped once the story clock reaches it, as an **Effect Copy** ends: a clock edit forward ends the ones it reaches, and a clock edit backward changes none.
+_Avoid_: recharge, timer
+
+**Playthrough Seed**:
+A random text a new game makes once and its saves keep, which every **Skill Use** roll and every start placement reads. A save without one gets one on load.
+_Avoid_: world seed, RNG state
 
 **Effect Copy**:
 One application of an **Effect** held by one holder: a **Modifier** copy in the save's Modifier ledger, with its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the **Turn Landing**, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its **Stack Mode**.
@@ -223,12 +250,16 @@ What a second application of an **Effect** does to a holder who has it. **Refres
 _Avoid_: stacking rule, reapply mode
 
 **Action List**:
-The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest entry can be undone.
+The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest landed entry can be undone. A queued **Skill Use** waits in the list instead of landing: Undo, reversal and merge skip it, and it can be canceled anywhere in the list.
 _Avoid_: action queue, pending actions, history
 
 **Listed Action**:
-One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one.
+One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one. The clock kind records a story clock edit by its `from` and `to`; back-to-back clock edits merge into one entry, and a merge back to the entry's starting minute undoes it.
 _Avoid_: action log entry, pending action
+
+**Action List Runner**:
+The module every listed panel action enters through. It refuses an action while the AI runs, a past page is open, or an earlier action's runs go on. It undoes the newest entry when the action reverses it, lands the action through its kind's handler, and adds the **Listed Action**. After a stat re-roll it lands the live list again through the same handlers.
+_Avoid_: action list manager, panel action handler
 
 **Use**:
 The one action on an **Item Instance**: drink, read, blow, spend. It runs the **item**'s After Use effects and When Used scripts, then spends one of the instance's **Uses** when the item has them. An item can be used when it has Uses, After Use effects, an After Use Effect or a When Used script. A runtime item's use removes one.
@@ -313,6 +344,10 @@ _Avoid_: cue, opening cue, greeting, first message (the SillyTavern term)
 The **Opening** a playthrough started from, recorded in the save by its owner and id. A page-one re-roll that draws another Opening replaces it. It reads against the current world, so a renamed Opening reads under its new name, and a deleted one, the shipped default opening, or a save without the record reads as none.
 _Avoid_: chosen opening, starting opening
 
+**Opening Record**:
+What a playthrough keeps about its own start, so a page-one re-roll gives the same result after a load. It has two parts. The setup holds the player's picks, the ids the start minted and the number of log lines it wrote; only a new game's start writes it. The before part holds the state and the persona from just before page one was sent; every send from an empty history writes it, ahead of the **At Game Start** scripts. A save from before the record has neither, and a load never makes a setup for it.
+_Avoid_: initial state, pre-game snapshot, start handle
+
 **Opening Action**:
 An **Opening** that fills the player's input box at Start Game. The player can edit it before they send it, and the AI writes page one from it.
 _Avoid_: player action (unqualified), prompt
@@ -329,7 +364,7 @@ An **Opening** that is page one itself. Its text shows as written, and no narrat
 _Avoid_: scripted opening, greeting
 
 **Starting Location**:
-A location where a new game can begin, flagged by its author. When no location is flagged, every location is one. An **entity**'s **openings** count only when the entity is at the player's Starting Location.
+A location where a new game can begin, flagged by its author. When no location is flagged, every location is one. An **entity**'s **openings** count only when the entity is at the player's Starting Location at the hour the story starts.
 _Avoid_: start location, spawn point
 
 **Avatar**:
@@ -443,6 +478,10 @@ _Avoid_: fan, voter
 A world the server picks for its **likes** in the last 60 days, set against few downloads in that window. Up to three at a time, rotated every 12 hours. The app shows them in slots 3, 6 and 9 of page 1 on the Worlds tab, in the plain browse view only.
 _Avoid_: featured, spotlight, trending
 
+**Library Arrival**:
+An **entity** or dictionary from outside that reaches the player's library: a download, an imported file, or an item a downloaded world requires. One set of rules matches it to the item the library already holds and decides whether it is new, the same, a replacement, or in conflict with the player's own changes. An **Avatar**, a preset and a Mascot do not arrive this way.
+_Avoid_: import (files only), download (listings only), install (an **Install** is a copy of the app's storage)
+
 **Listing Changelog**:
 The author-maintained update history on a published listing (any kind) — a date-sorted list of **Changelog Entries**, newest first. Listing metadata, not world content: it never travels with downloads or exports, and editing it never marks the listing as updated.
 _Avoid_: changelog (unqualified — that's the app's own changelog), version history
@@ -466,6 +505,10 @@ _Avoid_: node graph, map view
 **Map**:
 The player-facing readonly twin of the **Locations Canvas**, shown during the game — same layout and arrows, no editing. Clicking a location travels there.
 _Avoid_: canvas (authoring term), world map
+
+**Local Map**:
+The small **Map** in the Location tab. It frames the player's place and the places its **Connections** lead to, or the parent and siblings when it has none. A click travels, and the camera holds until a sent turn lands; a re-roll of its choices or stats, or a stopped turn, does not end the hold.
+_Avoid_: minimap (the Locations Canvas's full-screen overview), mini map
 
 **List Editor**:
 The one editor shell every authoring list runs on: a filter box with the **+** control (a search box in the Entity Editor and Dictionary Editor modals), the tree (or a flat list of matches while a search is typed), and the selected item's detail. Each list plugs in what it shows and how it adds. A panel or modal shows the detail beside the list or pushed over it.
@@ -552,8 +595,44 @@ The computed state delta a finished turn applies — history, clock, stats, disc
 _Avoid_: turn state, commit object
 
 **Turn Landing**:
-The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with two modes, the live turn and the stat re-roll.
+The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with three modes: the live turn, the stat re-roll, and the clock edit, which lands a change to the story clock without a turn.
 _Avoid_: apply step, turn apply, commit handler
+
+**Running Turn**:
+The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock and memories, the slices its runs wrote, which a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. So does a run with no Running Turn, or a landed one, once a later discard puts an item slice back (Item Instances, item effects, Modifiers or Bodies). The Effect time, the held writes and the choices hold are not part of it.
+_Avoid_: turn refs, current turn state
+
+**Turn Replay**:
+The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on page one when the **Opening Record** has a setup, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, all in one draft that a Stop drops. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
+_Avoid_: re-roll module, regen replay
+
+**Playthrough Store**:
+The module outside React that holds one playthrough's runtime state: every field a save records, the **Action List** included, plus the unsaved state the landings touch. One exists for each mounted game; tests and the **Test Bench** make their own. Landings write it directly. The stat re-roll works on a draft of it and commits once; a Stop drops the draft. Panels read it through per-value hooks. UI state, such as the open tab or the input box, is not part of it: that is in the **Game View Store**.
+_Avoid_: game state store, gameplay state (for this module)
+
+**Game View Store**:
+The module outside React that holds one mounted game's UI state: the open tab, the input box and its attachments, the reveal flags, the page the player paged back to, and the read-aloud position and sentences. Nothing in it is saved. One exists for each mounted game; tests and the **Test Bench** make their own. Panels read it through per-value hooks, as they read the **Playthrough Store**.
+_Avoid_: UI context, view state
+
+**Game Actions**:
+The action modules of one mounted game, in seven families: turn actions, scene image actions, page and history actions, clock and panel actions, narration tools, save actions, and new game actions. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
+_Avoid_: handlers, game controller
+
+**Save Actions**:
+The **Game Actions** family that loads a save, saves from the menu and autosaves after a turn. A load takes a save id and an optional world id, decodes the save before it changes anything, then replaces the playthrough and ends the old play with no wait between them. A failed load leaves the open game as it was. See ADR-0025.
+_Avoid_: load handler, save manager
+
+**New Game Actions**:
+The **Game Actions** family that opens a playthrough. A start takes the player's setup picks, builds the whole state with the drawn Opening settled in, then replaces the playthrough once. A start that throws while it builds changes nothing. It fills the input box with an Opening Action, or sends an Opening Narration as page one. The family also redraws page one's Opening, in a new game and on a loaded save, from the same list and with the same result as the first draw. See ADR-0026.
+_Avoid_: start handler, game init
+
+**Setup Gates**:
+What every gate reads before turn one, under the player's setup picks: the persona, the trait picks, the **World Option** values, the cast, the stats those picks start with, the starting **Item Instances**, and the world's Default Time and Default Weather. A starting equip counts as worn, even when the item's own requirement then leaves it carried. The stat effects of starting items do not count. Enter World, the start of a new game and the **Test Bench** read the same Setup Gates, so they agree on which traits, characters and **Starting Locations** are open. A new game draws its **Drawn Opening** later, so these gates read none; the Test Bench can add the one the author picked.
+_Avoid_: start gates, setup state, starting world
+
+**Viewed Gates**:
+What pictures, trait gates and Skills read for the turn on the page the player is viewing: that turn's traits, stats, **Item Instances**, clock, weather, **World Option** values and place, and the characters who were on at that turn. On the latest page that is the current turn. A picture, a trait gate or a Skill that reads a stat switched off at that turn fails its **Condition**; the Enabled and Lock gates still read such a stat by its value. The exits and locks that a past page shows are that turn's too. The **persona** is the one played now, because a save does not record it for each turn. Mention cards read the current turn on every page.
+_Avoid_: turn gates (the gates a turn was sent with), page gates, live gates
 
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
@@ -612,6 +691,10 @@ _Avoid_: variable (unqualified), template, macro
 **Chip**:
 One placement of a **Placeholder** inside authored text, carrying its own mode (World or Unique) and, optionally, a path into the Placeholder's Parts.
 _Avoid_: token (internal only), tag, insert
+
+**Chip Field**:
+An authored text field that accepts **Chips**, such as a location's Locked Text or a stat band's description. An **Override** of such a field is one too. A field whose editor takes no Chips is not, even if a Chip was pasted into it.
+_Avoid_: chip text, chip-bearing text, chip-capable field
 
 **Roll**:
 The value a playthrough draws for a Wildcard, made once at Enter World and kept for that playthrough. World **Chips** share one Roll per **Placeholder**; each Unique Chip draws its own.
@@ -706,7 +789,7 @@ The **Scripts** of one **Timing** run one after another, each over the state the
 _Avoid_: script stack, pipeline
 
 **Script Landing**:
-One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it, and the **Test Bench** runs it with nothing landed.
+One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it. The **Test Bench** does not: its script check takes the chain's **Sandbox Snapshot** and walks the Scripts in its own loop.
 _Avoid_: stat code run, script apply, finish step
 
 **Sandbox Snapshot**:
@@ -726,7 +809,7 @@ The **Timing** that runs once for each completed narration sentence, never for e
 _Avoid_: stream hook, token hook, live edit
 
 **At Game Start**:
-The **Timing** that runs once for each new playthrough, on the opening turn, before the **Before the AI** scripts. A loaded save never runs it.
+The **Timing** that runs once for each new playthrough, on the opening turn, before the **Before the AI** scripts. A page-one re-roll restores the state from before it and runs it again, live or loaded. It never runs in a playthrough whose **Opening Record** has no setup.
 _Avoid_: on load, setup script, init
 
 **When a Trait Switches**:

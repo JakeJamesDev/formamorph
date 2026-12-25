@@ -4,6 +4,7 @@ import { entryGateInput } from './entryDraft';
 import { gateOf, gateStates } from './traitGates';
 import { libraryGateInput } from './libraryGateInput';
 import type { Entity, Opening, Trait, WorldOverview } from '@/types';
+import { entryWorldOf } from '@/test/setupWorld';
 
 const rainOnly: Trait = { id: 'rainy', name: 'Rainy', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] };
 const nightOnly: Trait = { id: 'nocturnal', name: 'Nocturnal', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
@@ -45,23 +46,23 @@ describe('the first settle reads the start', () => {
 
 describe('Enter World and the library entity editor read the defaults', () => {
   const defaults = overview({ weather: { allowed: ['clear', 'rain'], defaultWeather: 'rain' }, defaultTime: 'night' });
-  const entryWorld = { traits: [rainOnly, nightOnly], traitGroups: [], entities: [], library: [] };
-  const unlockedIn = (world: typeof entryWorld & { overview?: WorldOverview }, id: string) =>
+  const entryWorld = entryWorldOf({ traits: [rainOnly, nightOnly] });
+  const unlockedIn = (world: typeof entryWorld, id: string) =>
     gateOf(gateStates(entryGateInput(world, { traitIds: [], ownedTraitIds: {}, persona: { source: 'none' } })), null, id)!.unlocked;
 
   it('unlocks the Rain and night traits at the world defaults in Enter World', () => {
-    expect(unlockedIn({ ...entryWorld, overview: defaults }, 'rainy')).toBe(true);
-    expect(unlockedIn({ ...entryWorld, overview: defaults }, 'nocturnal')).toBe(true);
+    expect(unlockedIn({ ...entryWorld, worldOverview: defaults }, 'rainy')).toBe(true);
+    expect(unlockedIn({ ...entryWorld, worldOverview: defaults }, 'nocturnal')).toBe(true);
   });
 
   it('reads Clear and the shipped hour in Enter World with neither set', () => {
-    expect(unlockedIn({ ...entryWorld, overview: overview() }, 'rainy')).toBe(false);
+    expect(unlockedIn({ ...entryWorld, worldOverview: overview() }, 'rainy')).toBe(false);
     expect(unlockedIn(entryWorld, 'nocturnal')).toBe(false);
   });
 
   it('unlocks them at the world defaults in the library entity editor', () => {
     const entity = { id: 'e', name: 'E', description: '', locations: [], traits: [] } as Entity;
-    const world = { traits: [rainOnly, nightOnly], traitGroups: [], entities: [], placeholders: [], weather: defaults.weather, defaultTime: defaults.defaultTime };
+    const world = { items: [], options: [], traits: [rainOnly, nightOnly], traitGroups: [], entities: [], placeholders: [], weather: defaults.weather, defaultTime: defaults.defaultTime };
     const states = gateStates(libraryGateInput(entity, world));
     expect(gateOf(states, null, 'rainy')!.unlocked).toBe(true);
     expect(gateOf(states, null, 'nocturnal')!.unlocked).toBe(true);

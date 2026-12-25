@@ -2,11 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { ITEM_RUN_TOTAL, SWITCH_RUN_TOTAL } from '@/lib/statCodeTurn';
 import type { Entity, Item, PlayerStat, Script, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A trait granted by an item, whose switch script takes or gives that item, flips between turns. One action's totals span every pass it starts. */
 
@@ -44,8 +45,8 @@ const world = (scripts: Script[], over: Partial<World> = {}): World => ({
   items: [charm()], traits: [toggle('lever', 'Lever'), toggle('other', 'Other')], scripts, ...over,
 });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

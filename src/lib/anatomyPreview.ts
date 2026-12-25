@@ -2,7 +2,7 @@ import type { AIRequestType, ChatMessage, Entity } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
-import { milestoneSelectPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
+import { narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
 import {
   emptyTurnMaterial,
   type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPlanInput, type TurnPrompts,
@@ -14,9 +14,10 @@ import { estimateTokens } from './memoryUtils';
 import { buildStamper, hoursByPosition } from './gameClock';
 import type { ToldAction } from './actionList';
 import type { SectionStyle } from './promptPresets';
+import type { SkillOutcomeTable } from './skillOutcomes';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
-import { SAMPLE_MOMENTS, SAMPLE_TURN } from './previewValuePool';
+import { SAMPLE_TURN } from './previewValuePool';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -228,10 +229,10 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
     settings: {
       thinkingMode: settings.thinkingMode,
       concurrentTurnRequests: true,
-      choicesEnabled: true, statUpdatesEnabled: true, statCount: 3,
+      choicesEnabled: true, statUpdatesEnabled: true, worldStatPrompt: false, statCount: 3,
       locationChangeEnabled: true, locationAutoApply: settings.locationAutoApply, entityMovement: true,
       aiClock: true, memoryDigests: recap, characterDiaries: true, describeCharacters: true,
-      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
       imageAttachments: false, promptAttachments: {}, language: settings.language,
       stripLinksAndImages: false,
     },
@@ -264,9 +265,19 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     sceneCast: FIXTURE_SCENE_CAST,
     subject: FIXTURE_SUBJECT,
     subjects: { entityLocationAuto: [FIXTURE_SUBJECT], entityLocationSuggest: [FIXTURE_SUBJECT] },
-    milestone: SAMPLE_MOMENTS,
   };
 }
+
+/** The Skill the Skill Updates hub asks about: the subject's own. */
+/* eslint-disable no-restricted-syntax -- sample request text, which the AI reads in English */
+const FIXTURE_SKILLS: SkillOutcomeTable = [{
+  user: { kind: 'entity', id: FIXTURE_SUBJECT_ENTITY.id }, name: FIXTURE_SUBJECT.name,
+  rows: [{
+    skill: { id: 'steady', name: 'Steady the Boat', description: '', target: 'everyone', rows: [] },
+    name: 'Steady the Boat', description: 'Holds the ferry level through rough water.', reach: 'everyone here', outcome: { kind: 'rolled', hit: true },
+  }],
+}];
+/* eslint-enable no-restricted-syntax */
 
 /** One request in a hub, ready to draw. */
 export interface AnatomyRequestPreview {
@@ -296,8 +307,11 @@ const hubPass: Record<string, TurnPassId> = {
   discover: 'discoverEntity',
   storyboard: 'storyboard',
   choices: 'choices',
+  statpick: 'statPick',
   statupdates: 'statUpdates',
+  itempick: 'itemPick',
   inventory: 'inventory',
+  skilluses: 'skillUses',
   summary: 'summary',
   timepassed: 'timePassed',
   timeopening: 'openingTime',
@@ -365,7 +379,9 @@ export function buildAnatomyHub(
   const input = previewInput(prompts, settings, recap);
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
-  const material = previewMaterial(values, FIXTURE_ACTION, plannerRecap);
+  const material = {
+    ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
+  };
   const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
     key,
     type: request.type,
@@ -394,7 +410,6 @@ export function buildAnatomyHub(
       .map(({ id, caption }) => draw(passById(id), caption));
   }
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
-  if (tab === 'milestone') return [draw(milestoneSelectPass, hubCaption(tab))];
   const id = hubPass[tab];
   return id ? [draw(passById(id), hubCaption(tab))] : [];
 }

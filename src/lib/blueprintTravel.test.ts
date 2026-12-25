@@ -11,9 +11,13 @@ import { saveCopyToLibrary } from './librarySources';
 import { encodePlaceholderToken } from './placeholders';
 import { applyLibraryUpdate, routinePlacesOf, type LibrarySource } from './linkedContent';
 import { traitWorldOf, type TraitWorld } from './portableTraits';
+import { libraryPersonaIn } from './gameActions/crossWorldLoad';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
-import type { Entity, Placeholder, PlaceholderGroup, PlaceholderValue, Trait, TraitGroup } from '@/types';
+import { mergeCardIntoHeld } from './arrivalContent';
+import { unresolvedReferences } from './worldReferences';
+import { albus, albusWith, BLUEPRINT_GROUP, garb, pinsOf, platePin, trustStats } from '@/test/pinnedBlueprintFixture';
+import type { Entity, Placeholder, PlaceholderGroup, PlaceholderValue, Stat, StatGroup, Trait, TraitGroup } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
 
@@ -38,7 +42,7 @@ const home = {
   placeholders: [tone, homeGarb, homeCrest], placeholderGroups: [BLUEPRINTS],
   traits: [blueprintTrait('w-paladin', 'Paladin')], traitGroups: [TRAIT_BLUEPRINTS],
 };
-const homeTraits: TraitWorld = { traits: home.traits, traitGroups: home.traitGroups, entities: [] };
+const homeTraits: TraitWorld = { items: [], options: [], traits: home.traits, traitGroups: home.traitGroups, entities: [] };
 
 /** Elsewhere: every placeholder under new ids and new placements. Crest has an eagle in place of the hawk. */
 const newTone: Placeholder = { id: 'n-tone', name: 'Tone', values: [value('n-dry', 'dry')] };
@@ -115,12 +119,12 @@ const NO_PLAN = { placeholders: {}, locations: {}, newLocations: [], newPlacehol
 
 /** `carried` imported into a stored world holding `world`, and the entity as it landed. */
 async function importInto(
-  world: { placeholders: Placeholder[]; placeholderGroups: PlaceholderGroup[]; traits: Trait[]; traitGroups: TraitGroup[] }, carried: Entity,
+  world: { placeholders: Placeholder[]; placeholderGroups: PlaceholderGroup[]; traits: Trait[]; traitGroups: TraitGroup[]; stats?: Stat[]; statGroups?: StatGroup[] }, carried: Entity,
 ) {
   await WorldStorageService.storeWorld({
     id: 'w-1', name: 'Target', author: 'Ann',
     data: {
-      worldOverview: { name: 'Target' }, stats: [], statUpdates: [], entities: [], dictionaries: [], locations: [],
+      worldOverview: { name: 'Target' }, stats: (world.stats ?? []) as unknown as unknown[], statGroups: (world.statGroups ?? []) as unknown as unknown[], statUpdates: [], entities: [], dictionaries: [], locations: [],
       traits: world.traits as unknown as unknown[],
       traitGroups: world.traitGroups as unknown as unknown[],
       placeholders: world.placeholders as unknown as unknown[],
@@ -256,14 +260,14 @@ describe('a library update', () => {
   it('binds the source revision’s copies to the world holding the linked copy', async () => {
     const data = await carriers[2][1](mira);
     const linked: Entity = { id: 'mira-here', name: 'Mira', link: { libraryId: 'lib-1', sourceRevision: 'r0' } };
-    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, elsewhere.placeholders, routinePlacesOf([]), traitWorldOf(elsewhere));
+    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, elsewhere.placeholders, routinePlacesOf([]), traitWorldOf({ ...elsewhere, items: [], options: [] }));
     expect(item).not.toHaveProperty('blueprints');
     expect(item.placeholders!.map((p) => p.blueprintId)).toEqual(['n-garb', 'n-crest']);
   });
 });
 
 describe('a library persona at play', () => {
-  const world = (w: typeof elsewhere) => ({ traits: w.traits, traitGroups: w.traitGroups, entities: [], ...blueprintBindWorld(w) });
+  const world = (w: typeof elsewhere) => ({ traits: w.traits, traitGroups: w.traitGroups, entities: [], items: [], options: [], ...blueprintBindWorld(w) });
 
   it('binds its copies and links to the world it enters', async () => {
     const there = bindLibraryEntity(await carriers[2][1](mira), world(elsewhere));
@@ -275,5 +279,227 @@ describe('a library persona at play', () => {
     const garb = copyNamed(bindLibraryEntity(await carriers[2][1](mira), world(bare)), 'Class Garb');
     expect(garb).not.toHaveProperty('blueprintId');
     expect(garb.values.map((v) => v.text)).toEqual([`plate under ${chip('mira-crest', 'crest')}`, 'a silk robe', 'a sash']);
+  });
+});
+
+describe('a carried entity’s own stats, stat groups and stat links', () => {
+  const band = (id: string, description: string, extra = {}) => ({ id, threshold: 50, description, ...extra });
+  const keeper: Entity = {
+    ...mira,
+    stats: [{
+      id: 's', name: `Own ${chip('crest')}`, type: 'number', description: '', min: 0, max: 100, regen: 0,
+      descriptors: [band('b', chip('crest'), { placeholderPins: [{ placeholderId: 'crest', value: 'a lion', valueId: 'v-lion' }] })],
+    }],
+    statGroups: [{ id: 'sg', name: chip('crest'), parentId: null }],
+    statLinks: [{
+      id: 'sl', originalId: 'o', kind: 'stat', originalName: 'Trust', groupId: null,
+      overrides: { o: {
+        description: { value: chip('crest'), blueprint: chip('crest') },
+        descriptors: {
+          value: [band('lb', '', { placeholderPins: [{ placeholderId: 'crest', value: 'a lion', valueId: 'v-lion' }] })],
+          blueprint: [],
+        },
+      } },
+    }],
+    blueprints: [homeGarb, homeCrest],
+  };
+  const read = (e: Entity) => ({
+    name: e.stats![0].name,
+    band: e.stats![0].descriptors![0].description,
+    pin: e.stats![0].descriptors![0].placeholderPins![0],
+    group: e.statGroups![0].name,
+    override: e.statLinks![0].overrides!.o.description,
+    linkPin: e.statLinks![0].overrides!.o.descriptors!.value[0].placeholderPins![0],
+  });
+
+  it('moves them to the world blueprint bound by name', () => {
+    const got = read(bindLibraryEntity(keeper, { ...homeTraits, ...blueprintBindWorld(elsewhere) }));
+    const pinned = { placeholderId: 'n-crest', value: 'a lion', valueId: 'n-lion' };
+    expect(got).toEqual({
+      name: `Own ${chip('n-crest', 'crest')}`, band: chip('n-crest', 'crest'), pin: pinned, group: chip('n-crest', 'crest'),
+      override: { value: chip('n-crest', 'crest'), blueprint: chip('n-crest', 'crest') }, linkPin: pinned,
+    });
+  });
+
+  it('drops a chip and a pin whose blueprint binds nowhere', () => {
+    const gone: Placeholder = { id: 'ghost', name: 'Ghost', values: [value('v-g', 'boo')] };
+    const haunted: Entity = {
+      ...keeper,
+      blueprints: [homeGarb, homeCrest, gone],
+      stats: [{ ...keeper.stats![0], name: `Own ${chip('ghost')}`, descriptors: [band('b', '', { placeholderPins: [{ placeholderId: 'ghost', value: 'boo' }] })] }],
+    };
+    const got = bindLibraryEntity(haunted, { ...homeTraits, ...blueprintBindWorld(elsewhere) });
+    expect(got.stats![0].name).toBe('Own ');
+    expect(got.stats![0].descriptors![0]).not.toHaveProperty('placeholderPins');
+  });
+
+  it('moves them to the plain copy where the world has no such blueprint', () => {
+    const got = read(bindLibraryEntity(keeper, { ...homeTraits, ...blueprintBindWorld(bare) }));
+    expect(got.name).toBe(`Own ${chip('mira-crest', 'crest')}`);
+    expect(got.group).toBe(chip('mira-crest', 'crest'));
+    expect(got.linkPin.placeholderId).toBe('mira-crest');
+  });
+});
+
+describe('a Blueprint that only a band Pin names', () => {
+  const groups = [BLUEPRINT_GROUP];
+  const stored = (placeholders: Placeholder[]) => ({ placeholders, placeholderGroups: groups, traits: [], traitGroups: [], ...trustStats });
+  const origin = (...placeholders: Placeholder[]): TraitWorld => ({
+    items: [], options: [], traits: [], traitGroups: [], entities: [], blueprints: placeholders.filter((p) => p.groupId === 'g-bp'),
+  });
+  const cardFrom = (e: Entity, placeholders: Placeholder[] = [garb]) =>
+    buildEntityCardData(e, [...placeholders, ...(e.placeholders ?? [])], {}, undefined, origin(...placeholders));
+  const read = (e: Entity, placeholders: Placeholder[] = [garb]) => parseEntityCardData(JSON.parse(JSON.stringify(cardFrom(e, placeholders))));
+  const otherGarb: Placeholder = { id: 'n-garb', name: 'Garb', groupId: 'g-bp', values: [value('n-mail', 'mail'), value('n-plate', 'plate')] };
+  const bound = { placeholderId: 'n-garb', value: 'plate', valueId: 'n-plate' };
+
+  it('is carried as a Blueprint, not as a shared placeholder', () => {
+    const card = cardFrom(albus);
+    expect(card.blueprints!.map((b) => b.id)).toEqual(['garb']);
+    expect(card).not.toHaveProperty('sharedPlaceholders');
+  });
+
+  it('is carried when only the Override’s snapshot pins it', () => {
+    expect(cardFrom(albusWith([], [platePin])).blueprints!.map((b) => b.id)).toEqual(['garb']);
+  });
+
+  it('leaves a Pin at an ordinary placeholder in the shared list', () => {
+    const card = cardFrom(albusWith([{ placeholderId: 'tone', value: 'dry', valueId: 'v-dry' }]), [garb, tone]);
+    expect(card.sharedPlaceholders!.map((p) => p.id)).toEqual(['tone']);
+    expect(card).not.toHaveProperty('blueprints');
+  });
+
+  it('loses its Pin in a world with no such Blueprint, and nothing is added', async () => {
+    const { entity, placeholders } = await importInto(stored([]), read(albus));
+    expect(pinsOf(entity)).toEqual([]);
+    expect(placeholders).toEqual([]);
+  });
+
+  it('has its Pin moved to the world’s Blueprint of that name', async () => {
+    const { entity, placeholders } = await importInto(stored([otherGarb]), read(albus));
+    expect(pinsOf(entity)).toEqual([bound]);
+    expect(placeholders.map((p) => p.id)).toEqual(['n-garb']);
+  });
+
+  it('keeps its Pin where the world has the same Blueprint', async () => {
+    const { entity, placeholders } = await importInto(stored([garb]), read(albus));
+    expect(pinsOf(entity)).toEqual([platePin]);
+    expect(placeholders.map((p) => p.id)).toEqual(['garb']);
+  });
+
+  it('has its Pin moved to the world’s Blueprint when the character also has a Copy of it', async () => {
+    const copied: Entity = { ...albus, placeholders: [{ id: 'albus-garb', name: 'Garb', blueprintId: 'garb', values: [] }] };
+    const { entity } = await importInto(stored([otherGarb]), read(copied));
+    expect(pinsOf(entity)).toEqual([bound]);
+  });
+
+  it('loses a Pin at a value the world’s Blueprint lacks', async () => {
+    const lacking: Placeholder = { ...otherGarb, values: [value('n-mail', 'mail')] };
+    const { entity, placeholders } = await importInto(stored([lacking]), read(albus));
+    expect(pinsOf(entity)).toEqual([]);
+    expect(placeholders.map((p) => p.id)).toEqual(['n-garb']);
+  });
+
+  /** Garb pins Crest and places Tone; Crest places Garb back. */
+  const crest: Placeholder = { id: 'crest', name: 'Crest', groupId: 'g-bp', values: [value('v-lion', `a lion on ${chip('garb')}`)] };
+  const nested: Placeholder = {
+    ...garb,
+    values: [{ ...value('v-plate', 'plate'), pins: [{ placeholderId: 'crest', value: crest.values[0].text, valueId: 'v-lion' }] }, value('v-robe', `${chip('tone')} robe`)],
+  };
+  const deep = [nested, crest, tone];
+
+  it('carries the Blueprints it reaches as Blueprints, and the shared placeholders they use as shared', () => {
+    const card = cardFrom(albus, deep);
+    expect(card.blueprints!.map((b) => b.id)).toEqual(['garb', 'crest']);
+    expect(card.sharedPlaceholders!.map((p) => p.id)).toEqual(['tone']);
+  });
+
+  it('reaches a Blueprint through a chip as through a Pin', () => {
+    const chipped: Placeholder = { ...garb, values: [value('v-plate', `plate with ${chip('crest')}`)] };
+    expect(cardFrom(albus, [chipped, { ...crest, values: [value('v-lion', 'a lion')] }]).blueprints!.map((b) => b.id)).toEqual(['garb', 'crest']);
+  });
+
+  it.each([['drops its Pin', []], ['binds its Pin', [otherGarb]]])('adds no shared placeholder only it uses where the import %s', async (_how, world) => {
+    const { entity, placeholders } = await importInto(stored(world), read(albus, deep));
+    expect(placeholders.map((p) => p.name)).toEqual(world.map((p) => p.name));
+    expect(entity).not.toHaveProperty('blueprints');
+  });
+
+  it('adds a shared placeholder the character’s own text also uses', async () => {
+    const spoken: Entity = { ...albus, playerDescription: chip('tone') };
+    const { placeholders } = await importInto(stored([]), read(spoken, deep));
+    expect(placeholders.map((p) => p.name)).toEqual(['Tone']);
+  });
+
+  it('adds a shared placeholder that a Copy which turns plain also uses', async () => {
+    const hat: Placeholder = { id: 'hat', name: 'Hat', groupId: 'g-bp', values: [] };
+    const capped: Entity = { ...albus, placeholders: [{ id: 'albus-hat', name: 'Hat', blueprintId: 'hat', values: [value('v-cap', `${chip('tone')} cap`)] }] };
+    const { placeholders } = await importInto(stored([]), read(capped, [...deep, hat]));
+    expect(placeholders.map((p) => p.name)).toEqual(['Tone']);
+  });
+
+  const robePin = { placeholderId: 'garb', value: `${chip('tone')} robe`, valueId: 'v-robe' };
+
+  it.each([['drops', []], ['binds', [otherGarb]]])('adds no shared placeholder that the pinned value places, where the import %s the Pin', async (_how, world) => {
+    const { placeholders } = await importInto(stored(world), read(albusWith([robePin]), deep));
+    expect(placeholders.map((p) => p.name)).toEqual(world.map((p) => p.name));
+    expect(unresolvedReferences(read(albusWith([robePin]), deep), { placeholders: [], locations: [] })).toEqual([]);
+  });
+
+  it('carries a Blueprint that only a Pin’s own text places as a Blueprint', () => {
+    const stale = { ...platePin, value: `plate with ${chip('crest')}` };
+    const card = cardFrom(albusWith([stale]), [garb, { ...crest, values: [value('v-lion', 'a lion')] }]);
+    expect(card.blueprints!.map((b) => b.id)).toEqual(['garb', 'crest']);
+    expect(card).not.toHaveProperty('sharedPlaceholders');
+  });
+
+  it('asks about no shared placeholder the import will not add', () => {
+    expect(unresolvedReferences(read(albus, deep), { placeholders: [], locations: [] })).toEqual([]);
+  });
+
+  const inLibrary = async () => {
+    const saved = await saveCopyToLibrary(albus, [garb], [], undefined, origin(garb));
+    return { ...await EntityStorageService.getEntityData(saved.id), id: 'copy' } as Entity;
+  };
+
+  it.each([['drops the Pin', [], []], ['moves the Pin to the world’s Blueprint', [otherGarb], [bound]]])('%s on a library update', async (_how, world, pins) => {
+    const sourceData = await inLibrary();
+    const { item, toAdd } = applyLibraryUpdate(
+      { id: 'held', name: 'Albus' } as Entity, sourceData, source, world, routinePlacesOf([]), origin(...world),
+    );
+    expect(pinsOf(item)).toEqual(pins);
+    expect(toAdd).toEqual([]);
+  });
+
+  it.each([['drops the Pin', [], []], ['moves the Pin to the world’s Blueprint', [otherGarb], [bound]]])('%s for a library Persona at play', async (_how, world, pins) => {
+    const played = { ...trustStats, worldPlaceholders: world, placeholderGroups: groups } as unknown as Parameters<typeof libraryPersonaIn>[1];
+    expect(pinsOf(libraryPersonaIn(await inLibrary(), played))).toEqual(pins);
+  });
+
+  it('stays a Blueprint through a library character’s second export', async () => {
+    const again = buildEntityCardData(await inLibrary());
+    expect(again.blueprints!.map((b) => b.id)).toEqual(['garb']);
+    expect(again).not.toHaveProperty('sharedPlaceholders');
+  });
+
+  it('stays through a card replacement that keeps the linked stat', async () => {
+    const held = await inLibrary();
+    const arriving = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(held))));
+    const merged = await mergeCardIntoHeld(arriving, held, { links: {} });
+    expect(merged.blueprints!.map((b) => b.id)).toEqual(['garb']);
+    expect(pinsOf(merged)).toEqual([platePin]);
+  });
+
+  it('binds its Pin on a library update', async () => {
+    const data = await inLibrary();
+    const linked: Entity = { id: 'albus-here', name: 'Albus', link: { libraryId: 'lib-1', sourceRevision: 'r0' } };
+    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, [otherGarb], routinePlacesOf([]), traitWorldOf({ ...stored([otherGarb]), items: [], options: [] }));
+    expect(pinsOf(item)).toEqual([bound]);
+    expect(item).not.toHaveProperty('blueprints');
+  });
+
+  it('binds its Pin for a library Persona at play', async () => {
+    const world = { traits: [], traitGroups: [], entities: [], items: [], options: [], ...trustStats, ...blueprintBindWorld(stored([otherGarb])) };
+    expect(pinsOf(bindLibraryEntity(await inLibrary(), world))).toEqual([bound]);
   });
 });

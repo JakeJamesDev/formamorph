@@ -5,7 +5,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { RequestAnatomyView } from '@/components/game/RequestAnatomyView';
 import { ToolRoundsView } from '@/components/game/ToolRoundsView';
 import { StillGlyph } from '@/components/game/statusGlyphs/StatusGlyph';
-import { FALLBACK_STATUS, REQUEST_STATUS } from '@/components/game/statusGlyphs/glyphMap';
+import { requestStatus } from '@/components/game/statusGlyphs/glyphMap';
 import { LENGTH_FINISH_REASON } from '@/lib/aiRequest/aiStream';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import { toAnatomyBlocks } from '@/lib/requestAnatomy';
@@ -152,7 +152,7 @@ export function AiContextRequestCard({ record, index, folded, isOpen, onOpenChan
   const groupOpen = isOpen('group');
   // A help request names itself, so its type is no request kind.
   const kind = record.type as AIRequestType;
-  const status = REQUEST_STATUS[kind] ?? FALLBACK_STATUS;
+  const status = requestStatus(kind);
   // The text-pass mark is a notice, and skipped entities get their own line.
   const skippedEntities = record.statDiagnostics?.filter(({ reason }) => reason === 'skipped') ?? [];
   const skippedUpdates = record.statDiagnostics?.filter(({ reason }) => reason !== 'textPass' && reason !== 'skipped') ?? [];

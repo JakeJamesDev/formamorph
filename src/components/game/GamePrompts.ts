@@ -125,7 +125,7 @@ Now write my options - one per line, each a single action I take.`;
 
 export const defaultStatUpdatesUserPrompt = `Narration: <NARRATION>
 
-Give each character's stats their change from this narration: 0 for every value and maximum it did not move. A clear shift in how a character regards the player moves that character's own stat.`;
+Give each character's stats their change from this narration: 0 for every value and maximum it did not move. A clear shift in how an In Scene character regards the player moves a stat in that character's own block, and leaves the Player Character block as it was.`;
 
 /** The text pass's user message: what a built-in preset falls back to on an endpoint that refuses the schema. */
 export const textStatUpdatesUserPrompt = `Narration: <NARRATION>
@@ -178,7 +178,8 @@ Current readings (shown as current-value/maximum) with what each stat means, so 
 ## What to change
 - The RIGHT stat in the RIGHT direction is what matters most. A rough amount on the stat the turn actually moved beats a precise amount on the wrong one.
 - Many turns move no stat at all. Outputting nothing is a correct and common answer: a calm, idle, or purely conversational turn usually changes nothing. Never invent a change just to have something to write.
-- List a stat only for a change you can point to in the narration - a real exertion, injury, loss, or gain, or a clear shift in how a character regards the player. A stat being relevant, on the character's mind, or thematically related is NOT a change. When you're unsure whether a stat moved, leave it out.
+- List a stat only for a change you can point to in the narration - a real exertion, injury, loss, or gain, or something the player did for or against a character. A stat being relevant, on the character's mind, or thematically related is NOT a change. When you're unsure whether a stat moved, leave it out.
+- A character's regard for the player moves when the player helps, gives to, saves, harms, insults, or betrays that character. Friendly talk, good manners, a paid service, and the character's own cheerful mood leave it where it was.
 - Report each stat that genuinely moved and no others. If two stats plainly shifted, give both; if one did, give one; if none did, give nothing. Don't pad the list with a related-but-unmoved stat, and don't drop one the turn clearly hit.
 - The amount is a rough judgment, not a calculation - no one knows the exact number. Pick a small whole number scaled loosely to the stat's range and how big the moment was, and commit to it. Never report the value because you're unsure of the change.
 - Each stat belongs to the character it sits under. A stat moves only for what that character does, goes through, or feels this turn.
@@ -188,6 +189,79 @@ Current readings (shown as current-value/maximum) with what each stat means, so 
 - Put the sign on the number: a leading minus lowers the stat.
 - Only a value or maximum the turn did not touch gets 0. A slight but clear shift gets a noticeable number, a small share of the stat's range.
 - Write the whole object on one line.`;
+
+// stat-pick-probe.cli.ts is the evidence bar for any wording change.
+export const defaultStatPickPrompt = `You are the stat picker for an interactive story game. Each stat is a number that tracks one thing about one character, and it changes only when the story changes it. You read what happened this turn and name the stats it moved. A later step sets the amounts.
+
+## Stats
+Each character's stats sit under their name and belong to that character: the player's character in the Player Character block, each other character present this turn in the In Scene block. The Global Stats block holds the stats that belong to no character. Current readings, with what each stat means:
+<STATS DESCRIPTION|numbers.meaning.markdown|header="Global Stats">\
+<TRAITS DESCRIPTION|markdown|header="Global Traits">\
+<PERSONA|withstats.summary.markdown|header="Player Character">\
+<ENTITIES|inscene.withstats.summary.markdown|header="In Scene">\
+<NOTES|format=markdown|header="Player Notes">
+## What to pick
+- Pick a stat only for a change you can point to in the narration: a real exertion, injury, loss, or gain, or a clear shift in how an In Scene character regards the player, picked in that character's own block.
+- A stat being relevant, on a character's mind, or thematically related is not a change.
+- Many turns move no stat. An empty pick is a correct and common answer.`;
+
+export const defaultStatPickUserPrompt = `Narration: <NARRATION>
+
+Name the stats this narration moved.`;
+
+/** The Stat Pick's reply format. The reader depends on it, so no preset edits it. */
+export const STAT_PICK_FORMAT = `
+- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
+
+// item-pick-lik.cli.ts ranks any wording change; item-pick-probe.cli.ts confirms it sampled.
+export const defaultItemPickPrompt = `You are the item spotter for an interactive story. You read what happened this turn and name each item or sum of money the turn moved, used or changed. A later step records the details.
+
+## What counts
+- An item moves when someone gains, finds, takes, gives, buys, sells, drops or leaves it, or puts it on or takes it off.
+- An item is used when someone eats, drinks, applies, reads, opens or spends it.
+- Money moves when someone pays, tips, or is paid.
+- A hidden item counts when someone uncovers it.
+
+## What to name
+- Name an item only for a change you can point to in the narration.
+- An item someone talks about, looks at, asks the price of, or keeps holding is not a change.
+- Many turns move nothing. An empty list is a correct and common answer.`;
+
+export const defaultItemPickUserPrompt = `Player action: <PLAYER ACTION>
+
+Narration: <NARRATION>
+
+Name the items and money this narration changed.`;
+
+/** The deeds an Item Pick entry may name. The reply schema allows only these. */
+export const ITEM_PICK_DEEDS = [
+  'gained', 'found', 'took', 'gave', 'bought', 'sold', 'paid', 'was paid', 'ate or drank', 'used', 'put on', 'took off', 'dropped',
+  'uncovered',
+] as const;
+
+/** The Item Pick's reply format. The reader depends on it, so no preset edits it. */
+export const ITEM_PICK_FORMAT = `
+
+Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
+
+// skill-pass-probe.cli.ts is the evidence bar for any wording change.
+export const defaultSkillUsesPrompt = `You are the skill spotter for an interactive story. A skill is a named ability that one person here owns. You read what happened this turn and name each skill that was used. A later step works out what it did. "I" in the player action and "you" in the narration are the player character.
+
+## What counts as a use
+- A skill is used when the narration shows its owner doing it, by its name or by a description that fits it.
+- A try is a use too: its owner reaches for the skill and it misses, fizzles, falls short, or never comes, and it was still used.
+- The narration decides. A skill the player asks for counts only when the narration shows it done or tried.
+
+## What to name
+- Name the skill under the person who used it. Two people can own the same skill.
+- A skill someone talks about, offers, gets ready, remembers or refuses to use is not a use. Neither is an ordinary act that a skill only resembles, or the same job done with bare hands or tools.
+- Many turns use no skill. An empty list is a correct and common answer.`;
+
+export const defaultSkillUsesUserPrompt = `Player action: <PLAYER ACTION>
+
+Narration: <NARRATION>
+
+Name the skills this narration shows being used.`;
 
 /** The text pass's system prompt: what a built-in preset falls back to, in its style, on an endpoint that refuses the schema. */
 export const textStatUpdatesPrompt = `You are the stat tracker for an interactive roleplay. You read what happened this turn and record how it moved the stats of the player's character and of the world. Your entire output is stat-change lines - nothing else.
@@ -322,55 +396,6 @@ export const defaultSummaryPrompt = `You are recording what one turn of an inter
 - State only what this turn establishes; do not carry in earlier events or summarize the whole story.
 - If the turn settled nothing worth carrying, output exactly: nothing notable`;
 
-// The milestone selector (requestType 'milestoneSelect'): runs silently between turns and judges only
-// NEWLY-AGED digests against the already-kept list, so old verdicts never flip-flop — an old memory
-// changes state only via an explicit Forget. Selection, never rewriting: code assembles the survivors
-// verbatim, and a malformed reply keeps every new entry. The worked examples are PLACEHOLDER-FORM:
-// concrete example stories get pattern-matched against real play and probe fixtures.
-// The pairing protocol is load-bearing: a Forget must cite WHICH kept new moment replaces the old
-// one ("Forget: 2 replaced by 4"), and the parser voids uncited forgets — prompt wording alone let
-// the model forget an old entry nearly every batch (probe arms 'shipped' 0.38 / 'restraint' 0.53
-// must recall vs 'paired' cloud 0.88-0.90, Cydonia 1.00, must-forgets 21→0). The second example
-// (none/none) teaches that most batches forget nothing; 'paired2's extra strictness clauses
-// REGRESSED closure keeps (0.80) — don't re-add them. Probe: milestone-select-probe.mjs --mode
-// incremental; keep its parser mirror in sync with lib/milestoneMemory.
-export const defaultMilestoneSelectPrompt = `You are the memory keeper of an interactive story. You are given the moments already in memory, then the new moments to judge. Keep a new moment only if someone in the story would bring it up again or act on it: a promise or debt still open, a threat or wound that persists, a thing gained and kept, a favor done or a slight given that changes how one character sees another, a secret learned, a role or pretense being played, or the player's own stated errand - who they say they are and where they are bound. Drop what no one would ever speak of again - passing movement and small talk. When unsure whether a new moment still matters, let it go.<PERSONA|name|pre=" The player is "|post=".">
-
-The already-kept moments are settled: never list them under Keep, and never forget one because it is old, already used, or quiet. A kept moment may be forgotten only when a NEW moment you are keeping carries its outcome - the promise now fulfilled, the debt now repaid - and then you must say which: "Forget: 2 replaced by 4". Most of the time nothing is replaced: reply "Forget: none".
-
-Example of the reasoning, with placeholder entries standing for any story:
-Moments already in memory, oldest first:
-1. <the player states who they are and what they mean to accomplish>
-2. <the player promises a character they will do some task>
-New moments to judge:
-3. <idle small talk with a passerby>
-4. <the player completes the promised task, and the character acknowledges it>
-Correct reply:
-Keep: 4
-Forget: 2 replaced by 4
-Entry 4 carries entry 2's outcome - the fulfilled promise replaces the promise itself, so the ending is kept and the setup is forgotten. Entry 3 is a passing moment. Entry 1 still steers the story and nothing replaced it, so it stays untouched.
-
-Second example:
-Moments already in memory, oldest first:
-1. <the player promises a character they will do some task>
-2. <the player takes something valuable and keeps it>
-New moments to judge:
-3. <the player walks from one place to another>
-Correct reply:
-Keep: none
-Forget: none
-The promise is still open and the valuable is still carried - nothing here touches either - and the walk is a passing moment no one would mention again.
-
-Every moment you keep also carries a weight: 3 when the story turns on it, 2 when it shapes what follows, 1 when it simply holds true.
-
-Reply with the Keep line, the Forget line, then the Weight line.`;
-
-// The selector's user message. Each chip carries its own header and numbering; code appends the reply
-// format the parser reads, so no edit here can break it.
-export const defaultMilestoneSelectUserPrompt = `<REMEMBERED MOMENTS>
-
-<NEW MOMENTS>`;
-
 // The character-diary pass: run once per participating character as turns age out, to record that
 // character's own first-person memory of the turn. Identity + narration arrive in the user message
 // (buildDiaryUserMessage); this system prompt is the generic diarist framing.
@@ -431,6 +456,7 @@ Decide how long it took.
 
 - A brief exchange, a glance, a few words traded: some number of minutes.
 - A conversation, a walk across town, a meal, a night's sleep, a task seen through: some number of hours.
+- Lying down or falling asleep, when the passage stops before the character wakes: some number of minutes.
 - An overland journey, a long convalescence, a season of training: some number of days or weeks.
 - When the passage says how much time passed, answer with the amount it names rather than your own estimate.
 - When no time passes at all, the count is zero.`;
@@ -468,9 +494,11 @@ Answer with exactly one of these words: night, dawn, morning, midday, afternoon,
 
 Your entire reply is that one word, with nothing before or after it.`;
 
-// The opening pass's user message. Reads the narration alone: the pass runs on turn one, where there is no
-// player action worth measuring against.
-export const defaultOpeningTimeUserPrompt = `<NARRATION|format=markdown|header="The opening scene">
+// The opening pass's user message. The opening action goes first: the narration drops or rewrites a time the
+// action states ("two hours past noon" -> "the midday sun"). Stated accuracy 77% -> 100% on Gemma 4 31B,
+// 83% -> 93% on cloud; unstated cases unchanged.
+export const defaultOpeningTimeUserPrompt = `<PLAYER ACTION|format=markdown|header="How the story opens">\
+<NARRATION|format=markdown|header="The opening scene">
 What time of day does this scene take place at?`;
 
 // The clock pass's user message. Same <PLAYER ACTION>/<NARRATION> tokens the other post-narration
@@ -657,6 +685,7 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   actionListPrompt: defaultActionListPrompt,
   effectsPrompt: defaultEffectsPrompt,
   choicesPrompt: defaultChoicesPrompt,
+  statPickPrompt: defaultStatPickPrompt,
   statUpdatesPrompt: defaultStatUpdatesPrompt,
   locationChangePromptText: defaultLocationChangePrompt,
   thinkingPrompt: defaultThinkingPrompt,
@@ -667,6 +696,7 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   characterPrompt: defaultCharacterPrompt,
   storyboardPrompt: defaultStoryboardPrompt,
   choicesUserPrompt: defaultChoicesUserPrompt,
+  statPickUserPrompt: defaultStatPickUserPrompt,
   statUpdatesUserPrompt: defaultStatUpdatesUserPrompt,
   locationChangeUserPrompt: defaultLocationChangeUserPrompt,
   moveCheckPrompt: defaultMoveCheckPrompt,
@@ -676,8 +706,6 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   entityLocationPrompt: defaultEntityLocationPrompt,
   entityLocationUserPrompt: defaultEntityLocationUserPrompt,
   summaryUserPrompt: defaultSummaryUserPrompt,
-  milestoneSelectPrompt: defaultMilestoneSelectPrompt,
-  milestoneSelectUserPrompt: defaultMilestoneSelectUserPrompt,
   nowLinePrompt: defaultNowLinePrompt,
   timePassedPrompt: defaultTimePassedPrompt,
   timePassedUserPrompt: defaultTimePassedUserPrompt,
@@ -691,4 +719,8 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   discoverEntityUserPrompt: defaultDiscoverEntityUserPrompt,
   inventoryPrompt: defaultInventoryPrompt,
   inventoryUserPrompt: defaultInventoryUserPrompt,
+  itemPickPrompt: defaultItemPickPrompt,
+  itemPickUserPrompt: defaultItemPickUserPrompt,
+  skillUsesPrompt: defaultSkillUsesPrompt,
+  skillUsesUserPrompt: defaultSkillUsesUserPrompt,
 };

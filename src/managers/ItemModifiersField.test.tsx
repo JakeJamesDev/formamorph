@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { bodyFixture } from '@/test/bodyFixture';
-import type { Effect, Item, ItemModifierRow, Stat, Trait } from '@/types';
+import type { Effect, Item, ItemModifierRow, Skill, Stat, Trait } from '@/types';
 import { ItemModifiersField } from './ItemModifiersField';
 import { ModifierWorldContext, type ModifierWorld } from './modifierWorld';
 
 const vigor = { id: 'vigor', name: 'Vigor' } as Stat;
 const brave = { id: 'brave', name: 'Brave' } as Trait;
 const poison = { id: 'poison', name: 'Poison' } as Effect;
+const spark = { id: 'spark', name: 'Spark' } as Skill;
 const wolf = bodyFixture({ id: 'wolf', name: 'Wolf', entries: [] });
 
 const worldOf = (over: Partial<ModifierWorld> = {}): ModifierWorld => ({
@@ -15,6 +16,7 @@ const worldOf = (over: Partial<ModifierWorld> = {}): ModifierWorld => ({
   traitOwners: [{ id: 'hero', name: 'Hero', traits: [brave] }],
   effects: [poison],
   bodies: [wolf],
+  skills: [spark],
   label: (name) => name,
   traitLabel: (name) => name,
   ...over,
@@ -24,11 +26,11 @@ const owned: ItemModifierRow = { id: 'a', kind: 'stat', statId: 'vigor', facet: 
 const used: ItemModifierRow = { id: 'b', kind: 'stat', statId: 'vigor', facet: 'value', when: 'used', amount: 3 };
 const item = (modifiers: ItemModifierRow[] = [owned, used]): Item => ({ id: 'i', name: 'Potion', modifiers, equipRequires: [] });
 
-const renderField = (it: Item, world = worldOf(), onOpenEffects?: () => void) => {
+const renderField = (it: Item, world = worldOf(), onOpenEffects?: () => void, onOpenSkills?: () => void) => {
   const apply = vi.fn();
   render(
     <ModifierWorldContext.Provider value={world}>
-      <ItemModifiersField item={it} apply={apply} onOpenEffects={onOpenEffects} />
+      <ItemModifiersField item={it} apply={apply} onOpenEffects={onOpenEffects} onOpenSkills={onOpenSkills} />
     </ModifierWorldContext.Provider>,
   );
   return apply;
@@ -166,6 +168,51 @@ describe('ItemModifiersField', () => {
     expect(full).toHaveTextContent('Has a Body');
     fireEvent.click(full);
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('offers Add Skill under the Whens that hold, and never under those that act once', () => {
+    const apply = renderField(item([]));
+    openAdd();
+    for (const label of ['On First Obtain', 'After Use']) {
+      pickWhen(label);
+      expect(screen.getByRole('button', { name: 'Add Trait' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Add Skill/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: label }));
+    }
+    pickWhen('While Owned');
+    expect(screen.getByRole('button', { name: 'Add Skill' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'While Owned' }));
+    pickWhen('While Equipped');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Skill' }));
+    expect(written(apply)).toEqual([{ id: expect.any(String), kind: 'skill', skillId: '', when: 'equipped' }]);
+  });
+
+  it('moves a Skill row between the Whens that hold, and refuses the others', () => {
+    const row: ItemModifierRow = { id: 'k', kind: 'skill', skillId: 'spark', when: 'equipped' };
+    const apply = renderField(item([row]));
+    expect(sentences()).toEqual(['While equipped, give Spark.']);
+    fireEvent.click(token(/^When: While equipped/));
+    for (const name of [/On First Obtain/, /After Use/]) {
+      const refused = screen.getByRole('option', { name });
+      expect(refused).toHaveAttribute('aria-disabled', 'true');
+      expect(refused).toHaveTextContent('Not for Skills');
+      fireEvent.click(refused);
+    }
+    expect(apply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('option', { name: 'While Owned' }));
+    expect(written(apply)).toEqual([{ ...row, when: 'owned' }]);
+  });
+
+  it('disables Add Skill with no Skills and links to the Skills tab', () => {
+    const onOpenSkills = vi.fn();
+    renderField(item(), worldOf({ skills: [] }), undefined, onOpenSkills);
+    openAdd();
+    pickWhen('While Owned');
+    const addSkill = screen.getByRole('button', { name: /^Add Skill/ });
+    expect(addSkill).toBeDisabled();
+    expect(addSkill).toHaveTextContent('No Skills yet');
+    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
+    expect(onOpenSkills).toHaveBeenCalledOnce();
   });
 
   it('leaves Add Body out of a world with no Body', () => {

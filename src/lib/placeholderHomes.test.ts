@@ -4,7 +4,7 @@ import { phValues } from '@/test/placeholderValues';
 import { decodePlaceholderToken, encodePlaceholderToken } from './placeholders';
 import {
   allPlaceholders, placeholderHome, placeholderHomeFor, scatterPlaceholders, mapListHolding, withoutPlaceholders,
-  remintScopedPlaceholders, duplicateEntityPlaceholders, remapEntityChips, remapBookChips,
+  remintScopedPlaceholders, duplicateEntityPlaceholders, repointRecord, remapBookChips,
   placeholderOwners, sameOwners, placeholderList, movePlaceholderHome, adoptEntityPlaceholders,
   adoptBookPlaceholders, carriedPlaceholders,
 } from './placeholderHomes';
@@ -177,7 +177,7 @@ describe('remintScopedPlaceholders', () => {
   });
 
   it('leaves an empty list empty', () => {
-    expect(remintScopedPlaceholders([])).toEqual({ placeholders: [], idMap: {} });
+    expect(remintScopedPlaceholders([])).toEqual({ placeholders: [], idMap: {}, valueIds: {} });
   });
 
   it('carries each value’s pins, re-aimed at the copy and re-bound to the copy’s value ids', () => {
@@ -256,13 +256,13 @@ describe('duplicateEntityPlaceholders', () => {
   });
 });
 
-describe('remapEntityChips / remapBookChips', () => {
+describe('repointRecord / remapBookChips', () => {
   it('rewrites every chip-bearing field of an entity and returns it as is when nothing maps', () => {
     const e = molly({ name: chip('eyes'), playerDescription: chip('eyes', 'x') });
-    const moved = remapEntityChips(e, { eyes: 'iris' });
+    const moved = repointRecord('entity', e, { eyes: 'iris' });
     expect(decodePlaceholderToken(moved.name)?.id).toBe('iris');
     expect(decodePlaceholderToken(moved.playerDescription!)?.id).toBe('iris');
-    expect(remapEntityChips(e, { other: 'x' })).toBe(e);
+    expect(repointRecord('entity', e, { other: 'x' })).toBe(e);
   });
 
   it('rewrites an entry’s name, keys, secondary keys and value', () => {

@@ -5,7 +5,7 @@ import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { PlayerStat, Script, World } from '@/types';
 
-/** The At Game Start timing on a mounted game: it shapes the opening request, and a loaded save never runs it. */
+/** The At Game Start timing on a mounted game: it shapes the opening request, and a load by itself never runs it. */
 
 // The hosted build: the Default preset is the Demo AI, so entering a game raises the gate the tests dismiss.
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });

@@ -48,6 +48,10 @@ export interface StatRequestSnapshot {
   inSceneIds: string[];
   /** The request takes the text pass, because its endpoint refused the schema. */
   textPass?: boolean;
+  /** The request holds only the stats a Stat Pick named, so its readings leave every other owned stat out. */
+  picked?: boolean;
+  /** The full request the text fallback asks about, where the picked stats are all entities' and the text pass skips those. */
+  textRequest?: StatRequestSnapshot;
 }
 
 /** An entity whose stats join the global stats in one request. */
@@ -118,20 +122,24 @@ function keyedParts(parts: readonly OwnerPart[]) {
 /** Capture the names and identities this stat request exposes, with plain names in every Stats chip. `stats`
  *  are the global stats, keyed Global Stats; `persona` and `played`, any other entity
  *  the player plays as, are keyed Player Character. Each of `entities` takes its own owner key. `inSceneIds`
- *  names every entity present this turn. A stat in `omit` is left out for every owner. */
+ *  names every entity present this turn. A stat in `omit` is left out for every owner. With `keep`, each owner
+ *  keeps only the stats whose {@link statAddress} it holds. */
 export function createStatRequest(
   stats: readonly PlayerStat[],
-  { textPass = false, entities = [], persona, played = [], placement, inSceneIds = [], omit }: {
+  { textPass = false, entities = [], persona, played = [], placement, inSceneIds = [], omit, keep }: {
     textPass?: boolean; entities?: readonly StatRequestOwner[]; persona?: StatRequestOwner;
     played?: readonly StatRequestOwner[]; placement?: StatPlacement; inSceneIds?: readonly string[]; omit?: ReadonlySet<string>;
+    keep?: ReadonlySet<string>;
   } = {},
 ): StatRequestSnapshot {
-  const kept = <S extends { id: string }>(list: readonly S[]): readonly S[] => (omit?.size ? list.filter((stat) => !omit.has(stat.id)) : list);
-  const global: OwnerPart = { id: null, stats: kept(stats), placement, ownerKey: GLOBAL_STATS_HEADING };
-  const own = [...(persona ? [persona] : []), ...played].map((owner) => ({ ...owner, stats: kept(owner.stats), ownerKey: PLAYER_STAT_HEADING }));
+  const kept = <S extends { id: string }>(ownerId: OwnerId, list: readonly S[]): readonly S[] =>
+    (omit?.size || keep ? list.filter((stat) => !omit?.has(stat.id) && (!keep || keep.has(targetKey(ownerId, stat.id)))) : list);
+  const global: OwnerPart = { id: null, stats: kept(null, stats), placement, ownerKey: GLOBAL_STATS_HEADING };
+  const own = [...(persona ? [persona] : []), ...played]
+    .map((owner) => ({ ...owner, stats: kept(owner.id, owner.stats), ownerKey: PLAYER_STAT_HEADING }));
   // Stat keys run global, persona, played, as the narration's chips number a played stat.
   const [globalPart, ...personaParts] = keyedParts([global, ...own]);
-  const owners = entities.map((owner) => ({ ...owner, stats: kept(owner.stats) })).filter((owner) => owner.stats.length);
+  const owners = entities.map((owner) => ({ ...owner, stats: kept(owner.id, owner.stats) })).filter((owner) => owner.stats.length);
   const keys = ownerKeys(owners.map((owner) => owner.name), new Set([PLAYER_STAT_HEADING, GLOBAL_STATS_HEADING]));
   const sections = owners.flatMap((owner, i) => keyedParts([{ ...owner, ownerKey: keys[i] }]));
   return {
@@ -141,19 +149,21 @@ export function createStatRequest(
     entityKeys: keys,
     inSceneIds: [...inSceneIds],
     ...(textPass && { textPass }),
+    ...(keep && { picked: true }),
   };
 }
 
 /** `scene` with each stat the request keys named by its key: the world's, each played entity's and each owned
  *  by an entity. Each entity owner reads as its owner key, and In Scene holds the request's present entities.
- *  The stat pass renders its chips from this scene. A stat the request does not hold keeps its name, and
- *  `scene` itself is left as it was. */
+ *  The stat pass renders its chips from this scene. A stat the request does not hold keeps its name, or leaves
+ *  the scene when the request holds a pick. `scene` itself is left as it was. */
 export function keyedScene(scene: ChipScene, snapshot: StatRequestSnapshot): ChipScene {
   if (!snapshot.targets.length) return scene;
-  const keys = new Map(snapshot.targets.map((target) => [targetKey(target.ownerId, target.id), target.key]));
-  const keyed = (ownerId: OwnerId, stats: readonly PlayerStat[]): PlayerStat[] => stats.map((stat) => {
+  const keys = new Map(snapshot.targets.map((target) => [statAddress(target), target.key]));
+  const keyed = (ownerId: OwnerId, stats: readonly PlayerStat[]): PlayerStat[] => stats.flatMap((stat) => {
     const key = keys.get(targetKey(ownerId, stat.id));
-    return key === undefined || key === stat.name ? stat : { ...stat, name: key };
+    if (key === undefined) return snapshot.picked ? [] : [stat];
+    return key === stat.name ? [stat] : [{ ...stat, name: key }];
   });
   const entityKeys = new Set(snapshot.entityKeys);
   const entityOwnerKeys = new Map(snapshot.targets.filter((t) => entityKeys.has(t.ownerKey)).map((t) => [t.ownerId, t.ownerKey]));
@@ -175,6 +185,9 @@ export function keyedScene(scene: ChipScene, snapshot: StatRequestSnapshot): Chi
 
 /** One stat's address: its scope, then its id. */
 const targetKey = (ownerId: OwnerId, statId: string) => `${scopeKey(ownerId)}/${statId}`;
+
+/** A target's address, unique across owners: what `createStatRequest`'s `keep` holds. */
+export const statAddress = (target: Pick<StatRequestTarget, 'ownerId' | 'id'>): string => targetKey(target.ownerId, target.id);
 
 /** The played and global targets, with no entity owner's: what the text pass asks about. */
 export function textPassTargets(snapshot: StatRequestSnapshot): StatRequestTarget[] {
@@ -258,10 +271,13 @@ export function readStatResponse(raw: string, snapshot: StatRequestSnapshot): St
   if (reply === null) return { requestId: snapshot.id, updates: [], diagnostics: [{ name: raw.trim(), reason: 'invalid' }] };
   const updates = new Map<string, ResolvedStatUpdate>();
   // A refused schema, or a server that ignored one, leaves the text pass's lines; an empty reply is one too.
+  const asked = snapshot.textRequest ?? snapshot;
   const diagnostics: StatUpdateDiagnostic[] = [
-    { name: '', reason: 'textPass' }, ...snapshot.entityKeys.map((name) => ({ name, reason: 'skipped' as const })),
+    { name: '', reason: 'textPass' }, ...asked.entityKeys.map((name) => ({ name, reason: 'skipped' as const })),
   ];
-  const targets = textPassTargets(snapshot);
+  const targets = textPassTargets(asked);
+  // A server that ignored the schema answers about the picked entity stats, so a name they share is nobody's.
+  const pickedNames = new Set(snapshot.textRequest && snapshot.targets.flatMap((target) => [target.key, target.plainName].map(nameKey)));
   for (const line of raw.split('\n').filter((text) => text.trim())) {
     const plain = stripMarkdown(line);
     const separator = plain.lastIndexOf(':');
@@ -281,7 +297,7 @@ export function readStatResponse(raw: string, snapshot: StatRequestSnapshot): St
     if (!matches.length && symbolKey(name)) {
       matches = targets.filter((target) => symbolKey(target.plainName) === symbolKey(name));
     }
-    if (matches.length !== 1) {
+    if (matches.length !== 1 || pickedNames.has(nameKey(name))) {
       diagnostics.push({ name, reason: matches.length ? 'ambiguous' : 'unknown' });
       continue;
     }

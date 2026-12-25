@@ -6,6 +6,7 @@ import { conditionsOf } from './requirementRows';
 import { entryDefaults, entryGateInput, emptyEntryDraft } from './entryDraft';
 import { gateOf, gateStates } from './traitGates';
 import { gateLine } from './traitGateLine';
+import { entryWorldOf } from '@/test/setupWorld';
 
 const S = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...extra });
@@ -20,7 +21,7 @@ const wren = (far: StatRequirement = outward): Entity => ({
   traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [inward, far] }] })],
 });
 const { owner: _you, ...globalRage } = outward;
-const home: TraitWorld = { traits: [], traitGroups: [], entities: [], stats: [S('w-rage', 'Rage')], statGroups: [] };
+const home: TraitWorld = { items: [], options: [], traits: [], traitGroups: [], entities: [], stats: [S('w-rage', 'Rage')], statGroups: [] };
 const wounded = (e: Pick<Entity, 'traits'>) => conditionsOf(e.traits?.find((t) => t.name === 'Wounded')?.requires);
 
 /** The entity through a card: built against `home`, serialized, parsed back. */
@@ -53,7 +54,7 @@ describe('a stat Condition on a character card', () => {
     expect(wounded(bindOwnedTraits(carried, world([S('a', 'Rage'), S('b', 'Rage')])))[1]).toMatchObject({ id: '', name: 'Rage' });
     // The entity's own stat keeps its id, and a record with no stats binds none.
     expect(wounded(bindOwnedTraits(carried, world([])))[0]).toEqual(inward);
-    expect(wounded(bindOwnedTraits(carried, { traits: [], traitGroups: [], entities: [] }))[1].id).toBe('w-rage');
+    expect(wounded(bindOwnedTraits(carried, { items: [], options: [], traits: [], traitGroups: [], entities: [] }))[1].id).toBe('w-rage');
   });
 
   it('matches a stored name only among the owner’s own stats, so a name every entity shares still binds (Q25)', () => {
@@ -62,6 +63,7 @@ describe('a stat Condition on a character card', () => {
     const rows = [{ all: [health({ kind: 'entity', id: 'old-ash', name: 'Ash' }), health({ kind: 'you' }), health()] }];
     const carried: Entity = { id: 'wren', name: 'Wren', persona: true, stats: [S('wren-hp', 'Health')], traits: [T('t-wounded', { name: 'Wounded', requires: rows })] };
     const world: TraitWorld = {
+      items: [], options: [],
       traits: [], traitGroups: [], statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
       stats: [S('p-hp', 'Health'), S('bp-hp', 'Health', { groupId: 'bp' })],
       entities: [{ id: 'ash', name: 'Ash', stats: [S('ash-hp', 'Health')] }, { id: 'bo', name: 'Bo', stats: [S('bo-hp', 'Health')] }],
@@ -77,7 +79,7 @@ describe('a stat Condition on a character card', () => {
     const grit = (owner?: StatRequirement['owner']): StatRequirement =>
       ({ kind: 'stat', id: 'old', name: 'Grit', operator: '<', value: 20, unit: 'percent', ...(owner ? { owner } : {}) });
     const carried: Entity = { id: 'wren', name: 'Wren', traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [grit({ kind: 'you' })] }] })] };
-    const world = (entities: Entity[]): TraitWorld => ({ traits: [], traitGroups: [], statGroups: [], stats: [S('g-grit', 'Grit')], entities });
+    const world = (entities: Entity[]): TraitWorld => ({ items: [], options: [], traits: [], traitGroups: [], statGroups: [], stats: [S('g-grit', 'Grit')], entities });
     const ash: Entity = { id: 'ash', name: 'Ash', persona: true, stats: [S('ash-grit', 'Grit')] };
     expect(wounded(bindOwnedTraits(carried, world([ash]))).map((r) => r.id)).toEqual(['ash-grit']);
     const bo = { id: 'bo', name: 'Bo', customPersona: true, stats: [S('bo-grit', 'Grit')] };
@@ -98,7 +100,7 @@ describe('a stat Condition on a character card', () => {
 
 describe('a stat Condition at setup (Q23)', () => {
   const berserk = T('Berserk', { isDefault: true, requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '>=', value: 80, unit: 'raw' }] }] });
-  const world = (rage: Partial<Stat>) => ({ traits: [berserk], traitGroups: [], entities: [], library: [], stats: [S('rage', 'Rage', rage)], statGroups: [] });
+  const world = (rage: Partial<Stat>) => entryWorldOf({ traits: [berserk], stats: [S('rage', 'Rage', rage)] });
 
   it('starts a stat-gated default against the stat’s authored value, never `starting` (Q8)', () => {
     expect(entryDefaults(world({ value: 85 }), { source: 'none' }).traitIds).toEqual(['Berserk']);

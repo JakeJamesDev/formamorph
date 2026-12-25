@@ -1034,17 +1034,6 @@
   "selection": {}
  },
  {
-  "token": "<NEW MOMENTS>",
-  "parts": {
-   "base": "<NEW MOMENTS>",
-   "variantId": null,
-   "pre": "",
-   "post": "",
-   "key": "<NEW MOMENTS>"
-  },
-  "selection": {}
- },
- {
   "token": "<NOTES>",
   "parts": {
    "base": "<NOTES>",
@@ -1346,17 +1335,6 @@
    "key": "<PLAYER ACTION>",
    "headerFormat": "markdown",
    "header": "What the character did"
-  },
-  "selection": {}
- },
- {
-  "token": "<REMEMBERED MOMENTS>",
-  "parts": {
-   "base": "<REMEMBERED MOMENTS>",
-   "variantId": null,
-   "pre": "",
-   "post": "",
-   "key": "<REMEMBERED MOMENTS>"
   },
   "selection": {}
  },

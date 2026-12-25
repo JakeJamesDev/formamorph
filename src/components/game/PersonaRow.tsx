@@ -9,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PersonaPicker, type PersonaOption } from './PersonaPicker';
 import { YouMark } from './YouMark';
 import { personaOption, worldEntitiesOf } from '@/lib/persona';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useDevRoute } from '@/lib/devRouter';
@@ -23,14 +23,15 @@ import EntityStorageService from '@/services/EntityStorageService';
 import type { PersonaRef } from '@/types';
 
 /** The player's persona in the side panel: portrait, name, and a Change control that opens the picker.
- *  `onChange` runs after the persona changes, with the new persona's name, or null for None. */
+ *  `onChange` hands the pick over, with its name, or null for None; it answers whether the pick was taken. */
 export function PersonaRow({ onChange, disabled = false }: {
-  onChange: (ref: PersonaRef, name: string | null) => void;
-  /** Off while a turn or an earlier action's scripts run. */
+  onChange: (ref: PersonaRef, name: string | null) => boolean;
+  /** Off while a turn runs, a past page is open, or an earlier action's scripts run. */
   disabled?: boolean;
 }) {
   const { t } = useTranslation(['play', 'shared']);
-  const { personaRef, setPersonaRef, discoveredEntities } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const { worldId, worldOverview } = useGameData();
   const { persona, entities: cast, worldPersonas, customPersona, resolveEntityText, inPlay } = useResolvedWorld();
   const [open, setOpen] = useState(false);
@@ -72,11 +73,9 @@ export function PersonaRow({ onChange, disabled = false }: {
   };
 
   const apply = () => {
-    setPersonaRef(choice);
-    if (worldId) rememberWorldPersona(worldId, choice);
     const picked = choice.source === 'none' ? (offer.custom && { name: choice.name?.trim() || offer.custom.name })
       : [...offer.world, ...offer.library].find((option) => option.id === choice.entityId);
-    onChange(choice, picked?.name ?? null);
+    if (onChange(choice, picked?.name ?? null) && worldId) rememberWorldPersona(worldId, choice);
     showPicker(false);
   };
   // The visible primary, as the panel shows it.

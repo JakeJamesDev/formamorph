@@ -116,10 +116,10 @@ describe('the stored help settings', () => {
   });
 });
 
-describe('the Semantic Search offer', () => {
+describe('the Semantic Search answer', () => {
   const stored = (value: unknown) => helpSettingsCodec.parse(JSON.stringify(value));
 
-  it('reads as undecided for settings stored before the offer, and decided when their switch was on', () => {
+  it('reads as undecided for settings stored before the answer existed, and decided when their switch was on', () => {
     expect(stored({ sources: { semantic: false } }).semanticOffer).toBe('undecided');
     expect(stored({ historyLength: 2 }).semanticOffer).toBe('undecided');
     expect(stored({ sources: { semantic: true } }).semanticOffer).toBe('decided');

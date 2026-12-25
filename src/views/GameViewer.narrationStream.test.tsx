@@ -2,8 +2,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { ChatMessage } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The partial assistant message a streamed narration persists, seen through the history it writes. */
 
@@ -23,7 +24,7 @@ let histories: ChatMessage[][];
 let markRendered = 0;
 let mark: (n: number) => void = () => {};
 function HistoryProbe() {
-  const { fullMessageHistory } = useGameplay();
+  const { fullMessageHistory } = useTestGameplay();
   const [marker, setMarker] = useState(0);
   mark = setMarker;
   markRendered = marker;

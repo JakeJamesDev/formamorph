@@ -49,6 +49,8 @@ import { parseBodies, withoutBodyRows, withoutEntityBodyRefs, withoutSlotEntries
 import { parseCurrencies } from '@/lib/currency/parse';
 import { parseEffects, withoutEffectApplies, withoutEntityEffectApplies, withoutTraitEffectApplies } from '@/lib/effects';
 import { removeEffectGroupNode } from '@/lib/effectGroupTree';
+import { parseEntitySkills, parseSkills, withoutEntitySkill, withoutEntitySkillGrants, withoutSkillEffect, withoutSkillGrants } from '@/lib/skills';
+import { removeSkillGroupNode } from '@/lib/skillGroupTree';
 import {
   bodyWithoutMedia, entityWithoutMedia, itemWithoutMedia, locationWithoutMedia, overviewWithoutMedia, renameMediaEntry,
 } from '@/lib/mediaUnlink';
@@ -79,6 +81,8 @@ import type {
   Slot,
   Currency,
   Effect,
+  Skill,
+  SkillGroup,
   WorldOption,
   Placeholder,
   PlaceholderGroup,
@@ -105,7 +109,7 @@ const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: i18n.t(($) 
 // world field to the slices and it flows to dirty-detection, save, and download at once. An empty optional
 // list stays absent, so a world without it reads unchanged.
 function buildWorldData(slices: WorldSlices): WorldData {
-  const { scripts, tools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, options, ...rest } = slices;
+  const { scripts, tools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, options, ...rest } = slices;
   return {
     ...rest,
     ...(scripts.length ? { scripts } : {}),
@@ -118,6 +122,8 @@ function buildWorldData(slices: WorldSlices): WorldData {
     ...(currencies.length ? { currencies } : {}),
     ...(effects.length ? { effects } : {}),
     ...(effectGroups.length ? { effectGroups } : {}),
+    ...(skills.length ? { skills } : {}),
+    ...(skillGroups.length ? { skillGroups } : {}),
     ...(options.length ? { options } : {}),
   };
 }
@@ -156,6 +162,8 @@ function useProvideGameData() {
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [effects, setEffects] = useState<Effect[]>([]);
   const [effectGroups, setEffectGroups] = useState<EffectGroup[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [skillGroups, setSkillGroups] = useState<SkillGroup[]>([]);
   const [worldOptions, setWorldOptions] = useState<WorldOption[]>([]);
   // The world's own shared placeholders. Entities and books carry lists of their own; `placeholders` below
   // is the combined view every reader takes.
@@ -219,10 +227,10 @@ function useProvideGameData() {
   const slices = useMemo<WorldSlices>(() => ({
     worldOverview, stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, statUpdates, dictionaries,
     placeholders: worldPlaceholders, placeholderGroups, scripts: worldScripts, tools: worldTools, items, itemGroups, slots, bodies, placements, currencies,
-    effects, effectGroups, options: worldOptions,
+    effects, effectGroups, skills, skillGroups, options: worldOptions,
   }), [
     worldOverview, stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, statUpdates, dictionaries,
-    worldPlaceholders, placeholderGroups, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, worldOptions,
+    worldPlaceholders, placeholderGroups, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, worldOptions,
   ]);
   const sliceSetters = useMemo(() => ({
     worldOverview: setWorldOverview, stats: setStats, statGroups: setStatGroups, locations: setLocations, connections: setConnections,
@@ -230,7 +238,7 @@ function useProvideGameData() {
     statUpdates: setStatUpdates, dictionaries: setDictionaries, placeholders: setWorldPlaceholders,
     placeholderGroups: setPlaceholderGroups, scripts: setWorldScripts, tools: setWorldTools,
     items: setItems, itemGroups: setItemGroups, slots: setSlots, bodies: setBodies, placements: setPlacements, currencies: setCurrencies,
-    effects: setEffects, effectGroups: setEffectGroups, options: setWorldOptions,
+    effects: setEffects, effectGroups: setEffectGroups, skills: setSkills, skillGroups: setSkillGroups, options: setWorldOptions,
   }), [setDictionaries]);
   const { intent: writeIntent, controls: history, disarm: disarmHistory, beginSave: beginHistorySave } = useWorldRecorder(
     slices, worldId, sliceSetters, savedWorld,
@@ -297,6 +305,8 @@ function useProvideGameData() {
       updateCurrency: keyedTo('currencies', replaceIn(setCurrencies)),
       updateEffect: keyedTo('effects', replaceIn(setEffects)),
       updateEffectGroup: keyedTo('effectGroups', replaceIn(setEffectGroups)),
+      updateSkill: keyedTo('skills', replaceIn(setSkills)),
+      updateSkillGroup: keyedTo('skillGroups', replaceIn(setSkillGroups)),
       updateWorldOption: keyedTo('options', replaceIn(setWorldOptions)),
       updateWorldOverview: keyedTo('worldOverview', (updates: Partial<WorldOverview>) =>
         setWorldOverview((prev) => ({ ...prev, ...updates }))),
@@ -311,7 +321,7 @@ function useProvideGameData() {
   }, [keyNext, updateBookUnkeyed, updateEntryUnkeyed, dropBackings]);
   const {
     keyedTo, updateDictionary, updateDictionaryEntry, updateStat, updateStatGroup, updateLocation, updateConnection, updateEntity, editEntity,
-    updateEntityGroup, updateTrait, updateTraitGroup, updatePlaceholderGroup, updateWorldOverview, updateWorldScript, updateItem, updateItemGroup, updateSlot, updateCurrency, updateEffect, updateEffectGroup, updateWorldOption,
+    updateEntityGroup, updateTrait, updateTraitGroup, updatePlaceholderGroup, updateWorldOverview, updateWorldScript, updateItem, updateItemGroup, updateSlot, updateCurrency, updateEffect, updateEffectGroup, updateSkill, updateSkillGroup, updateWorldOption,
     updateWorldTool, addMedia, renameMedia,
   } = keyed;
   const dictStore = useMemo(() => ({
@@ -485,8 +495,9 @@ function useProvideGameData() {
     setItems(prev => withoutCurrencyRefs(prev, currencyId));
   }, []);
 
-  // Items and traits applying a removed Effect lose those rows.
+  // Items, traits and Skills with rows naming a removed Effect lose those rows.
   const removeEffect = useCallback((effectId: string) => {
+    setSkills(prev => withoutSkillEffect(prev, effectId));
     setEffects(prev => prev.filter(effect => effect.id !== effectId));
     setItems(prev => withoutEffectApplies(prev, effectId));
     setTraits(prev => withoutTraitEffectApplies(prev, effectId));
@@ -503,6 +514,27 @@ function useProvideGameData() {
     const next = removeEffectGroupNode(groups, held, groupId);
     if (next.groups !== groups) setEffectGroups(next.groups);
     if (next.effects !== held) setEffects(next.effects);
+  }, []);
+
+  // Entities with a removed Skill lose it from their list, and every row that grants it goes.
+  const removeSkill = useCallback((skillId: string) => {
+    setSkills(prev => prev.filter(skill => skill.id !== skillId));
+    setEntities(prev => withoutEntitySkillGrants(withoutEntitySkill(prev, skillId), skillId));
+    setTraits(prev => withoutSkillGrants(prev, skillId));
+    setItems(prev => withoutSkillGrants(prev, skillId));
+    setEffects(prev => withoutSkillGrants(prev, skillId));
+  }, []);
+
+  const addSkillGroup = useCallback((newGroup: SkillGroup) => {
+    setSkillGroups(prev => [...prev, newGroup]);
+  }, []);
+
+  // Like an Effect group: its subgroups and Skills take its slot in the parent.
+  const removeSkillGroup = useCallback((groupId: string) => {
+    const { skillGroups: groups, skills: held } = latest.current;
+    const next = removeSkillGroupNode(groups, held, groupId);
+    if (next.groups !== groups) setSkillGroups(next.groups);
+    if (next.skills !== held) setSkills(next.skills);
   }, []);
 
   // Items equipping into a removed slot lose the slot; Bodies lose its entries.
@@ -589,7 +621,7 @@ function useProvideGameData() {
     const nextStatGroups = Array.isArray(worldData.statGroups) ? worldData.statGroups : [];
     const nextLocations = Array.isArray(worldData.locations) ? worldData.locations : [];
     const nextConnections = Array.isArray(worldData.connections) ? worldData.connections : [];
-    const loadedEntities = Array.isArray(worldData.entities) ? worldData.entities : [];
+    const loadedEntities = Array.isArray(worldData.entities) ? worldData.entities.map(parseEntitySkills) : [];
     const nextEntityGroups = Array.isArray(worldData.entityGroups) ? worldData.entityGroups : [];
     const nextTraits = Array.isArray(worldData.traits) ? worldData.traits : [];
     const nextTraitGroups = Array.isArray(worldData.traitGroups) ? worldData.traitGroups : [];
@@ -609,6 +641,8 @@ function useProvideGameData() {
     const nextCurrencies = parseCurrencies(worldData.currencies);
     const nextEffects = parseEffects(worldData.effects);
     const nextEffectGroups = Array.isArray(worldData.effectGroups) ? worldData.effectGroups : [];
+    const nextSkills = parseSkills(worldData.skills);
+    const nextSkillGroups = Array.isArray(worldData.skillGroups) ? worldData.skillGroups : [];
     const nextOptions = parseWorldOptions(worldData.options);
     // Every owner holds the copies its traits need before the baseline is taken, so a world that arrives
     // without them opens clean.
@@ -647,6 +681,8 @@ function useProvideGameData() {
     setCurrencies(nextCurrencies);
     setEffects(nextEffects);
     setEffectGroups(nextEffectGroups);
+    setSkills(nextSkills);
+    setSkillGroups(nextSkillGroups);
     setWorldOptions(nextOptions);
 
     // Baseline for dirty detection: a freshly loaded world has no pending changes.
@@ -655,7 +691,7 @@ function useProvideGameData() {
       entities: nextEntities, entityGroups: nextEntityGroups, traits: nextTraits, traitGroups: nextTraitGroups, statUpdates: nextStatUpdates,
       dictionaries: nextDictionaries, placeholders: nextPlaceholders, placeholderGroups: nextPlaceholderGroups, scripts: nextScripts,
       tools: nextTools, items: nextItems, itemGroups: nextItemGroups, slots: nextSlots, bodies: nextBodies, placements: nextPlacements, currencies: nextCurrencies,
-      effects: nextEffects, effectGroups: nextEffectGroups, options: nextOptions,
+      effects: nextEffects, effectGroups: nextEffectGroups, skills: nextSkills, skillGroups: nextSkillGroups, options: nextOptions,
     }));
     setWorldStored(stored);
 
@@ -697,7 +733,7 @@ function useProvideGameData() {
   const placeholderOwnerIndex = ownersRef.current;
 
   // The committed state, which every action reads at call time so it keeps one identity.
-  const committed = { stats, statGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, currencies, traits, traitGroups, locations, bodies, placeholders, worldOverview, worldId, savedWorld, worldStored, getWorldData };
+  const committed = { stats, statGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups, currencies, traits, traitGroups, locations, bodies, placeholders, worldOverview, worldId, savedWorld, worldStored, getWorldData };
   const latest = useRef(committed);
   useLayoutEffect(() => { latest.current = committed; });
 
@@ -783,8 +819,8 @@ function useProvideGameData() {
   // The document's placement letters, rewalked on every edit and kept by identity while nothing changed,
   // so a keystroke that adds no chip leaves every chip field's vocabulary alone.
   const placementLetters = useStablePlacementLetters(useMemo(
-    () => worldPlacementLetters({ entities, entityGroups, items, locations, connections, traits, traitGroups, stats, dictionaries, worldOverview, placeholders: worldPlaceholders }),
-    [entities, entityGroups, items, locations, connections, traits, traitGroups, stats, dictionaries, worldOverview, worldPlaceholders],
+    () => worldPlacementLetters({ entities, entityGroups, items, locations, connections, traits, traitGroups, stats, statGroups, dictionaries, worldOverview, placeholders: worldPlaceholders }),
+    [entities, entityGroups, items, locations, connections, traits, traitGroups, stats, statGroups, dictionaries, worldOverview, worldPlaceholders],
   ));
 
   // Per-keystroke and canonical: unedited records match by identity, and key order or emptied fields don't count.
@@ -839,8 +875,9 @@ function useProvideGameData() {
       const markerAtSave = await ownRead;
       const writeBack = await planOwnedWriteBack({
         worldId: worldId ?? '',
-        entities: data.entities, dictionaries: data.dictionaries, placeholders, locations,
+        entities: data.entities, dictionaries: data.dictionaries, placeholders, placeholderGroups: data.placeholderGroups, locations,
         traits: data.traits, traitGroups: data.traitGroups ?? [], stats: data.stats, statGroups: data.statGroups ?? [],
+        items: data.items ?? [], options: data.options ?? [],
         vrmStore: worldOverview.vrmStore,
         mediaList: worldOverview.mediaList,
         supporterCopy: markerAtSave,
@@ -947,6 +984,7 @@ function useProvideGameData() {
     setDictionaries, setWorldPlaceholders, setWorldScripts, updateWorldScript, setWorldTools, updateWorldTool,
     setItems, updateItem, removeItem, setItemGroups, addItemGroup, updateItemGroup, removeItemGroup, setSlots, updateSlot, removeSlot, setBodies, removeBody, setPlacements, setCurrencies, updateCurrency, removeCurrency,
     setEffects, updateEffect, removeEffect, setEffectGroups, addEffectGroup, updateEffectGroup, removeEffectGroup,
+    setSkills, updateSkill, removeSkill, setSkillGroups, addSkillGroup, updateSkillGroup, removeSkillGroup,
     setWorldOptions, updateOption: updateWorldOption,
     loadWorldData, setWorldId, saveWorld, discardChanges, setOwnedLibraryIds, reloadWorld, keepWorldCopy,
   }), [
@@ -962,7 +1000,8 @@ function useProvideGameData() {
     addDictionary, updateDictionary, removeDictionary,
     addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry,
     addPlaceholder, updatePlaceholder, removePlaceholder,
-    addPlaceholderGroup, updatePlaceholderGroup, updateWorldScript, updateWorldTool, updateItem, removeItem, addItemGroup, updateItemGroup, removeItemGroup, updateSlot, removeSlot, removeBody, updateCurrency, removeCurrency, updateEffect, removeEffect, addEffectGroup, updateEffectGroup, removeEffectGroup, updateWorldOption,
+    addPlaceholderGroup, updatePlaceholderGroup, updateWorldScript, updateWorldTool, updateItem, removeItem, addItemGroup, updateItemGroup, removeItemGroup, updateSlot, removeSlot, removeBody, updateCurrency, removeCurrency, updateEffect, removeEffect, addEffectGroup, updateEffectGroup, removeEffectGroup,
+    updateSkill, removeSkill, addSkillGroup, updateSkillGroup, removeSkillGroup, updateWorldOption,
     setDictionaries, loadWorldData, saveWorld, discardChanges, setOwnedLibraryIds, reloadWorld, keepWorldCopy,
   ]);
 
@@ -996,6 +1035,8 @@ function useProvideGameData() {
     currencies,
     effects,
     effectGroups,
+    skills,
+    skillGroups,
     options: worldOptions,
     // The combined view: shared placeholders, then every entity's and book's own.
     placeholders,
@@ -1022,7 +1063,7 @@ function useProvideGameData() {
     placeholderOwners: placeholderOwnerIndex,
   }), [
     actions, worldMetadata, worldOverview, stats, statGroups, locations, connections, entities, entityGroups, playWorld, traits, traitGroups,
-    statUpdates, dictionaries, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, worldOptions, placeholders, worldPlaceholders, placeholderGroups, getWorldData, worldId, supporterCopy, worldLoaded,
+    statUpdates, dictionaries, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, worldOptions, placeholders, worldPlaceholders, placeholderGroups, getWorldData, worldId, supporterCopy, worldLoaded,
     isWorldDirty, worldStored, worldChangedElsewhere, dictStore, phStore, placementLetters, placeholderOwnerIndex,
   ]);
 

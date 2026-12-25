@@ -3,25 +3,26 @@
 
 import { act, render } from '@testing-library/react';
 import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
-import { GameplayProvider, useGameplay } from '@/contexts/GameplayContext';
+import { GameplayProvider } from '@/contexts/GameplayContext';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { copySaveRecord } from '@/components/modals/dbUtils';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import type { SaveRecord, World } from '@/types';
 import { playedStates, type Playthrough } from './playthroughs';
 import { readIn, type ProviderValue } from './valueList';
-import { loadArgsOf } from './worlds';
+import { SaveActionsHost } from '@/test/saveActionsHost';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 export { CAPTURING, decode, encode, storedText, writeStored } from './stored';
 
-type Gameplay = ReturnType<typeof useGameplay>;
+type Gameplay = TestGameplay;
 interface Live {
   gameplay: Gameplay;
   gameData: ReturnType<typeof useGameData>;
 }
 
 const Expose = ({ expose }: { expose: (live: Live) => void }) => {
-  expose({ gameplay: useGameplay(), gameData: useGameData() });
+  expose({ gameplay: useTestGameplay(), gameData: useGameData() });
   return null;
 };
 
@@ -32,7 +33,9 @@ export function mountGameplay(): () => Live {
     <GameDataProvider>
       <PlaceholderSessionProvider>
         <GameplayProvider>
-          <Expose expose={(l) => { live = l; }} />
+          <SaveActionsHost>
+            <Expose expose={(l) => { live = l; }} />
+          </SaveActionsHost>
         </GameplayProvider>
       </PlaceholderSessionProvider>
     </GameDataProvider>,
@@ -79,6 +82,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.runtimeItems) g.setRuntimeItems(p.runtimeItems);
     if (p.itemEffects) g.setItemEffects(p.itemEffects);
     if (p.modifiers) g.setModifiers(p.modifiers);
+    if (p.skillCooldowns) g.setSkillCooldowns(p.skillCooldowns);
     if (p.bodies) g.setBodies(p.bodies);
     if (p.visibleEntities) g.setVisibleEntities(p.visibleEntities);
     if (p.discoveredEntities) g.setDiscoveredEntities(p.discoveredEntities);
@@ -101,7 +105,6 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.memoryPins) g.setMemoryPins(p.memoryPins);
     if (p.entityVisualPreference) g.setEntityVisualPreference(p.entityVisualPreference);
     if (p.personaRef) g.setPersonaRef(p.personaRef);
-    if (p.milestoneSelection) g.setMilestoneSelection(p.milestoneSelection);
     if (p.turnTextEdits) g.setTurnTextEdits(p.turnTextEdits);
     if (p.memoryNotes) g.setMemoryNotes(p.memoryNotes);
     if (p.sceneImages) g.setSceneImages(p.sceneImages);
@@ -111,6 +114,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.mentionCorrections) g.setMentionCorrections(p.mentionCorrections);
     if (p.openingAction !== undefined) g.setOpeningAction(p.openingAction);
     if (p.drawnOpening) g.setDrawnOpening(p.drawnOpening);
+    if (p.playthroughSeed) g.setPlaythroughSeed(p.playthroughSeed);
     if (p.entityImageIndex) g.setEntityImageIndex(p.entityImageIndex);
     if (p.locationImageIndex) g.setLocationImageIndex(p.locationImageIndex);
     if (p.selectedEntityId) g.setSelectedEntityId(p.selectedEntityId);
@@ -124,6 +128,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
       g.setActionList(played.actionList);
       g.setSentActions(played.sentActions);
     }
+    if (p.openingSetup) g.setOpeningRecord(played.openingRecord);
   });
 }
 
@@ -147,27 +152,25 @@ export interface LoadedState {
 const readGroup = (g: Gameplay, group: 'state' | 'perSave' | 'provider') =>
   Object.fromEntries(readIn(group).map((key) => [key, g[key]]));
 
-/** Stores `record` as it is, loads it against `world` over a played `before`, and reads what the load left. With
- *  `locationsOnly`, the load gets the locations and no other world value. */
+/** Loads the stored save `id` through the save actions, as the load dialog does. */
+export async function loadStored(live: () => Live, id: string): Promise<boolean> {
+  let loaded = false;
+  await act(async () => { loaded = await live().gameplay.loadGame(id); });
+  // One more tick lets the effects a load starts settle.
+  await act(async () => {});
+  return loaded;
+}
+
+/** Stores `record` as it is, loads it against `world` over a played `before`, and reads what the load left. */
 export async function captureLoad(
-  record: SaveRecord, world: World, toasts: () => ShownToast[], before: Playthrough, locationsOnly = false,
+  record: SaveRecord, world: World, toasts: () => ShownToast[], before: Playthrough,
 ): Promise<LoadedState> {
   const live = mountGameplay();
-  const args = loadArgsOf(await openWorld(live, world));
+  await openWorld(live, world);
   await play(live, before);
   await copySaveRecord(record);
   const shownBefore = toasts().length;
-  let loaded = false;
-  await act(async () => {
-    loaded = locationsOnly
-      ? await live().gameplay.loadGame(record.id, args.locations)
-      : await live().gameplay.loadGame(
-        record.id, args.locations, args.worldStats, args.worldEntities, args.vrmStore, args.items, args.ownerStatTraits,
-        args.connections, undefined, args.effects,
-      );
-  });
-  // One more tick lets the effects a load starts settle.
-  await act(async () => {});
+  const loaded = await loadStored(live, record.id);
   const g = live().gameplay;
   return { loaded, toasts: toasts().slice(shownBefore), gameplayText: getGameplayText(), state: readGroup(g, 'state'), perSave: readGroup(g, 'perSave'), provider: readGroup(g, 'provider') };
 }

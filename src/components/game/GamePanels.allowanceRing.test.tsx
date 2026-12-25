@@ -15,7 +15,7 @@ import AuthService from '@/services/AuthService';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
-vi.mock('@/contexts/AgeGateContext', () => ({ useAgeGate: () => ({ requireAttestation: vi.fn() }) }));
+vi.mock('@/contexts/AgeGateContext', () => ({ useAgeGate: () => ({ requireAttestation: vi.fn() }), useAgeAttested: () => true }));
 vi.mock('@/contexts/PrivacyPolicyContext', () => ({ usePrivacyPolicy: () => ({ checkNow: vi.fn() }) }));
 
 const STATE = {

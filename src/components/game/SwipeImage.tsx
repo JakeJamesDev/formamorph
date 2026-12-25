@@ -88,7 +88,7 @@ export function SwipeImage({ images, index, onStep, alt, onZoom, className }: {
       onPointerCancel={onPointerUp}
     >
       <div
-        className="relative inline-flex max-w-full max-h-full"
+        className="relative inline-flex justify-center max-w-full max-h-full"
         style={{
           transform: `translateX(${dx}px)`,
           transition: settling !== null ? `transform ${SETTLE_MS}ms ease-out` : undefined,

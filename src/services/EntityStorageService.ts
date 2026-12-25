@@ -1,4 +1,4 @@
-import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
+import { LibraryStore, lockedRecordRow, type GuardedRecord, type StoredRecord, type WriteGuard } from './LibraryStore';
 import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
 import { entityPicture } from '@/lib/entityLook';
@@ -86,6 +86,13 @@ class EntityStorageService {
   async storeEntity(entity: StoredEntityRecord): Promise<void> {
     await this.store.store(entity);
     this.notify(entity.id);
+  }
+
+  /** {@link storeEntity}, only while `guard` holds. Returns whether it was written. */
+  async storeEntityIf(entity: GuardedRecord<Entity>, guard: WriteGuard): Promise<boolean> {
+    const written = await this.store.storeIf(entity, guard);
+    if (written) this.notify(entity.id);
+    return written;
   }
 
   /** Remove a character from the library by `id`. */

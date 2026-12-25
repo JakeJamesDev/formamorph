@@ -1,0 +1,156 @@
+{
+  "send": null,
+  "store": {
+    "actionAttachments": {},
+    "actionList": [],
+    "appliedTraitValues": {},
+    "beforeBoxShare": {},
+    "bodies": {},
+    "carriedSupporterCopy": null,
+    "cascadeOffTraitIds": {},
+    "characterData": null,
+    "choices": [],
+    "codePins": {},
+    "contextMemoryIds": [],
+    "currentLocation": {
+      "id": "harbor",
+      "isStarting": true,
+      "name": "Harbor"
+    },
+    "disabledTraitIds": [],
+    "discoveredEntities": [],
+    "drawnOpening": {
+      "openingId": "a1",
+      "ownerId": null
+    },
+    "earlyGo": {
+      "pending": false
+    },
+    "effectTime": null,
+    "entityHides": {},
+    "entityPositions": {},
+    "entityStatBaseline": {},
+    "entityStats": {},
+    "entityVisualPreference": {},
+    "fullMessageHistory": [],
+    "gameStates": [],
+    "gameTime": 0,
+    "genericStates": {},
+    "globalStats": [
+      {
+        "baseMax": 100,
+        "baseMin": 0,
+        "baseRegen": 0,
+        "description": "",
+        "descriptors": [],
+        "id": "mood",
+        "max": 100,
+        "min": 0,
+        "name": "Mood",
+        "regen": 0,
+        "starting": 50,
+        "type": "number",
+        "value": 50
+      }
+    ],
+    "globalTraits": [],
+    "heldChanges": {
+      "$undefined": true
+    },
+    "heldWrites": {
+      "$undefined": true
+    },
+    "isGameStarted": false,
+    "isWaitingForAI": false,
+    "itemEffects": {},
+    "itemInstances": [],
+    "itemRedos": {},
+    "logEntries": [
+      {
+        "gameTime": 0,
+        "kind": "world",
+        "repeat": 0,
+        "text": "Starting in location: Harbor"
+      }
+    ],
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "memoryNotes": [],
+    "memoryPins": {},
+    "mentionCorrections": {},
+    "mentionReadings": {},
+    "metEntities": [],
+    "modifiers": {},
+    "openingAction": null,
+    "openingPlacement": {
+      "genericPlaces": {},
+      "positions": {}
+    },
+    "openingRecord": {
+      "setup": {
+        "mintedIds": [],
+        "options": {},
+        "ownedTraits": {},
+        "startLogLines": 1,
+        "traits": []
+      }
+    },
+    "ownedTraits": {},
+    "personaRef": {
+      "source": "none"
+    },
+    "playedLibraryPersonaIds": [],
+    "playerNotes": "",
+    "playerStartLocationId": "harbor",
+    "playthroughSeed": "id-1",
+    "rehydratedMemoryIds": [],
+    "runtimeCharacterIds": [],
+    "runtimeDictionaries": [
+      {
+        "enabled": true,
+        "entries": [],
+        "id": "id-2",
+        "name": "Default"
+      }
+    ],
+    "runtimeItems": [],
+    "sceneImages": {},
+    "scriptTells": {},
+    "seededOwnerIds": [],
+    "sentActions": {},
+    "skillCooldowns": {},
+    "startHour": null,
+    "statDeltas": {
+      "chipsOpen": false,
+      "draining": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "recent": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "strangerAliases": {},
+    "suppressedCharacterNames": [],
+    "traitCascade": null,
+    "turnTextEdits": {},
+    "uniqueStates": {},
+    "visibleEntities": [],
+    "weather": "clear",
+    "worldOptionValues": {}
+  },
+  "view": {
+    "entityImageIndex": {},
+    "locationImageIndex": {},
+    "playerInput": "I step off the ferry.",
+    "selectedEntityId": {
+      "$undefined": true
+    }
+  }
+}

@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { Currency, Entity, Item, Placement, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Paying on a mounted game: the Inventory pass's reply through the turn commit, against the stat pass beside it. */
 
@@ -38,8 +39,8 @@ const itemWorld = (entities: Entity[] = []): World => ({
 
 const pay = (owner: string, to: string, price: string) => JSON.stringify({ operations: [{ op: 'pay', item: '', quantity: 1, owner, to, price }] });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

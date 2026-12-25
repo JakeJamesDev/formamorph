@@ -2,6 +2,8 @@
  * A small world and its live playthrough read, for tests at the Script Landing's interface.
  */
 import type { AuthoredData, InventoryReads, PlaythroughRead } from '@/lib/turnPipeline/scriptLanding';
+import type { LandReads } from '@/lib/turnPipeline/playEffects';
+import { liveItemsOf, traitStateFrom, type PlayState } from '@/lib/playReads';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { withPersonaEntry } from '@/lib/persona';
 import { silentPrompts } from '@/lib/scriptPrompts';
@@ -24,6 +26,8 @@ const needs = (statId: string, value: number): TraitRequirementRow[] =>
   [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
 const hand: Slot = { id: 'hand', name: 'Hand' };
 export const humanoid = bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] });
+/** A Body with no hand, which nothing can be held in. */
+export const serpent = bodyFixture({ id: 'serpent', name: 'Serpent', entries: [] });
 const sword: Item = {
   id: 'sword', name: 'Strong Sword', stackable: false, modifiers: [], equipRequires: needs('strength', 5), slotRule: { mode: 'either', slotIds: ['hand'] },
 };
@@ -37,11 +41,12 @@ export const lit: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolea
 
 export const scripts = (...codes: string[]): Script[] => codes.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
 
-const traitWorld = (instances: readonly ItemInstance[]): TraitWorld => {
+/** The fixture world's gates over `instances`. */
+export const traitWorld = (instances: readonly ItemInstance[], traits: Trait[] = [bold], worldItems: Item[] = items): TraitWorld => {
   const entered = [...withPersonaEntry([rook, mira], asMira, undefined)];
   return {
-    traits: [bold], groups: [], entities: entered, persona: asMira, items, itemInstances: instances, options: [lit],
-    ...inPlayOwners({ traits: [bold], traitGroups: [], entities: entered }, asMira, []),
+    traits, groups: [], entities: entered, persona: asMira, items: worldItems, itemInstances: instances, options: [lit],
+    ...inPlayOwners({ traits, traitGroups: [], entities: entered }, asMira, []),
   };
 };
 
@@ -49,8 +54,8 @@ export const authoredData = (worldScripts: Script[] = [], over: Partial<Authored
   traits: [bold], stats: [strength(0)], statEntities: [], entities: { world: [rook, mira], library: [] },
   scripts: worldScripts, scriptTab: { scripts: worldScripts, stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [] },
   placeholders: { placeholders: [], rolls: {} }, locations: [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
-  items, slots: [hand], effects: undefined, currencies: [], placements: [],
-  inventoryWorld: { items, slots: [hand], bodies: [humanoid], entities: [] },
+  items, slots: [hand], effects: undefined, skills: undefined, currencies: [], placements: [],
+  inventoryWorld: { items, slots: [hand], bodies: [humanoid, serpent], entities: [] },
   ...over,
 });
 
@@ -61,8 +66,8 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
   const traitState: TraitRuntimeState = { stats, traits: [], disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {} };
   const gatedWorld = () => traitWorld(instances);
   const inventory: InventoryReads = {
-    traits: [bold], world: { items, slots: [hand], bodies: [humanoid], entities: [] }, items, effects: undefined, persona: asMira, gameTime: 0,
-    gatedWorld, settleWorldOf: (world) => ({ items, traits: world, bodies: { items, slots: [hand], bodies: [humanoid], entities: [] } }),
+    traits: [bold], world: { items, slots: [hand], bodies: [humanoid, serpent], entities: [] }, items, effects: undefined, persona: asMira, gameTime: 0,
+    gatedWorld, settleWorldOf: (world) => ({ items, traits: world, bodies: { items, slots: [hand], bodies: [humanoid, serpent], entities: [] } }),
     liveTraits: () => traitState, liveItems: () => held(instances), liveRuntimeItems: () => [], effectTime: () => null,
   };
   const read: PlaythroughRead = {
@@ -78,7 +83,7 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
     memories: [], notes: 'Rook owes me.', turn: { action: 'wait', number: 3, narration: '', choices: [] }, opening: null,
     // No one placed: the places are not under test.
     places: { positions: {}, genericPositions: {}, followers: [], waiting: [], routineNow: {} } as unknown as PlaythroughRead['places'],
-    generics: undefined, effectNow: 0, discovered: [], worldOptionValues: {}, persona: asMira,
+    generics: undefined, effectNow: 0, skillCooldowns: {}, discovered: [], worldOptionValues: {}, persona: asMira,
     optionsNow: () => ({}), gatedWorld,
     // Each Code Pin as the world pin of its id; no owner copies, so the binders pass through.
     pinsFor: (codePins) => {
@@ -91,4 +96,22 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
     inventoryAt: () => inventory,
   };
   return read;
+}
+
+/** The fixture world's land reads over `state`: its trait state and items as the store holds them. */
+export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[] } = {}): LandReads {
+  const worldItems = over.items ?? items;
+  const bodies = { items: worldItems, slots: [hand], bodies: [humanoid, serpent], entities: [] };
+  const gatedWorld = () => traitWorld(state.itemInstances, over.traits, worldItems);
+  const settleWorldOf = (world: TraitWorld) => ({ items: worldItems, effects: over.effects, traits: world, bodies });
+  const traitState = () => traitStateFrom(state, state.globalStats, state.globalTraits);
+  const liveItems = () => liveItemsOf(state);
+  return {
+    traitState, liveItems, gatedWorld, settleWorldOf, recordOwned: (owned) => owned,
+    entityInForceUnder: () => () => [], entityOwnersOf: () => [],
+    inventoryReads: (effectTime) => ({
+      traits: over.traits ?? [bold], world: bodies, items: worldItems, effects: over.effects, persona: state.personaRef, gameTime: state.gameTime,
+      gatedWorld, settleWorldOf, liveTraits: traitState, liveItems, liveRuntimeItems: () => state.runtimeItems, effectTime,
+    }),
+  };
 }

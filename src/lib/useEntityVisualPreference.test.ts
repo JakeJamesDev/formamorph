@@ -6,18 +6,21 @@ import { useEntityVisualPreference } from './useEntityVisualPreference';
 
 const state = vi.hoisted(() => ({ preference: {} as EntityVisualPreference }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    entityVisualPreference: state.preference,
-    setEntityVisualPreference: (
-      update: EntityVisualPreference | ((prev: EntityVisualPreference) => EntityVisualPreference),
-    ) => {
-      state.preference = typeof update === 'function' ? update(state.preference) : update;
-    },
-  }),
-}));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
 
-beforeEach(() => { state.preference = {}; });
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ entityVisualPreference: state.preference }), {
+    onState: (at) => { state.preference = at.entityVisualPreference; },
+  });
+  mocks.resetStore = playthrough.reset;
+  return { usePlaythroughStore: playthrough.usePlaythroughStore };
+});
+
+beforeEach(() => {
+  state.preference = {};
+  mocks.resetStore();
+});
 
 describe('useEntityVisualPreference', () => {
   it('reads and writes only the named entity, leaving the rest of the map alone', () => {

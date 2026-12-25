@@ -53,7 +53,7 @@ describe('buildPlannerBand', () => {
     expect(recap).not.toContain('Digest three.');
   });
 
-  it('drops the memories milestone selection removed', () => {
+  it('drops the memories the player forgot', () => {
     const { recap } = buildPlannerBand(base({ milestoneDrop: new Set(['t2']) }));
     expect(recap).toContain('Digest one.');
     expect(recap).not.toContain('Digest two.');

@@ -14,6 +14,12 @@ function mark(key: string): void {
 export const isFirstRunStepSeen = (): boolean => isSet(FIRST_RUN_STEP_SEEN_KEY);
 export const markFirstRunStepSeen = (): void => mark(FIRST_RUN_STEP_SEEN_KEY);
 
+const SEMANTIC_MODEL_TOLD_KEY = 'FORMAMORPH_semanticModelTold';
+
+/** The player saw what the Semantic Model is for. Until then only a request of the player downloads it. */
+export const isSemanticModelTold = (): boolean => isSet(SEMANTIC_MODEL_TOLD_KEY);
+export const markSemanticModelTold = (): void => mark(SEMANTIC_MODEL_TOLD_KEY);
+
 const PATREON_PAGE_OPENED_KEY = 'FORMAMORPH_patreonPageOpened';
 
 /** This device opened the Patreon page from the support checklist. */
@@ -78,6 +84,17 @@ export const isMentionsCardSeen = (): boolean => isSet(MENTIONS_CARD_SEEN_KEY);
 export const markMentionsCardSeen = (): void => mark(MENTIONS_CARD_SEEN_KEY);
 export const isMentionsOfferAccepted = (): boolean => isSet(MENTIONS_OFFER_ACCEPTED_KEY);
 export const markMentionsOfferAccepted = (): void => mark(MENTIONS_OFFER_ACCEPTED_KEY);
+
+const CARD_GAP_TURN_COUNT_KEY = 'FORMAMORPH_cardGapTurnCount';
+
+/** Player turns since a story card or the like prompt last showed; null with no record. */
+export const cardGapTurnCount = (): number | null => (isSet(CARD_GAP_TURN_COUNT_KEY) ? turnCount(CARD_GAP_TURN_COUNT_KEY) : null);
+export function startCardGap(): void {
+  try { localStorage.setItem(CARD_GAP_TURN_COUNT_KEY, '0'); } catch { /* private mode: the record stays unset */ }
+}
+export function recordCardGapTurn(): void {
+  if (isSet(CARD_GAP_TURN_COUNT_KEY)) recordTurn(CARD_GAP_TURN_COUNT_KEY);
+}
 
 // eslint-disable-next-line no-restricted-syntax -- storage key prefix
 const CONTRIBUTE_ASKED_PREFIX = 'FORMAMORPH_contributeAsked_';

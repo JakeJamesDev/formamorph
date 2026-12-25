@@ -1,52 +1,40 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { useCallback, useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { bodyInForce, bodyPickEntities, bodySlots, type BodyPicks } from '@/lib/bodies';
-import { applyInventoryOps, instancesAt, type ItemUse, type InventoryOp, type ItemScriptEvent } from '@/lib/inventory';
+import { applyInventoryOps, instancesAt, type InventoryOp } from '@/lib/inventory';
 import { usePresence } from '@/lib/usePresence';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { randomUUID } from '@/lib/uuid';
 import { instanceName } from '@/lib/items';
-import { actionItemKey, type ActionSnapshot, type ListedActionFacts } from '@/lib/actionList';
+import { itemKey, YOU } from '@/lib/inventory/panelOp';
+import type { ActionInput, ActionListRunner } from '@/lib/actionListRunner';
 import type { ItemInstance } from '@/types';
 import type { InventoryTabProps } from './InventoryTab';
 import { useRuntimeItemEditing } from './useRuntimeItemEditing';
+import { usePlayLog, usePlayPage, useViewed } from '@/contexts/usePlayView';
 
-const YOU = { kind: 'you' } as const;
 const NONE: never[] = [];
 
-/** The live game's half of the panel: the equip check (Q49), the inventory settle that commits the new Item
- *  Instances with their effects, grants, requirements and uses (Q48) and runs their item scripts. */
+/** The live game's half of the panel: its writes, which the view applies and settles (Q48). */
 export interface InventoryPanelSettle {
-  requirement: (instance: ItemInstance, instances: readonly ItemInstance[]) => string | null;
-  commit: (
-    instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[], events: readonly ItemScriptEvent[],
-  ) => void;
+  /** Lands a listed action through the Action List Runner. */
+  act: ActionListRunner['act'];
+  /** Runs ops the Action List never takes, through the Runner's guard and busy count. */
+  runUnlisted: (ops: InventoryOp[]) => void;
   /** Each owner's winning Body Modifier pick. Absent = none. */
   modifierPicks?: BodyPicks;
   /** Each owner's base Body a script or an Instant row wrote. Absent = none. */
   basePicks?: BodyPicks;
-  /** The Action List the panel's actions go to. Absent = not listed. */
-  actions?: PanelActionList;
   /** Item scripts of an earlier action still run, so a new action would snapshot a state they have yet to write. */
   busy?: boolean;
 }
 
-/** The live game's Action List, as the panel writes it. */
-export interface PanelActionList {
-  /** Undoes the newest entry when `facts` exactly reverses it (Q17). True when it did. */
-  reverse: (facts: ListedActionFacts) => boolean;
-  /** The state just before an action. */
-  snapshot: () => ActionSnapshot;
-  add: (facts: ListedActionFacts, snapshot: ActionSnapshot) => void;
-}
-
-const itemKey = (instance: ItemInstance): string => actionItemKey(instance.item);
-
 /** What a panel `op` does, before it runs; null for an op the panel never lists. */
-function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name: (instance: ItemInstance) => string, entityName: (id: string) => string): ListedActionFacts | null {
+function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name: (instance: ItemInstance) => string, entityName: (id: string) => string): ActionInput | null {
   if (op.kind === 'gain') return null;
   const instance = instances.find((c) => c.id === op.instanceId);
   if (!instance) return null;
@@ -69,29 +57,21 @@ function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name:
   }
 }
 
-/** `facts` with the row an equip or unequip left: the instance itself, an instance split off it, or the stack it merged into. */
-function ranFacts(facts: ListedActionFacts, before: readonly ItemInstance[], after: readonly ItemInstance[]): ListedActionFacts {
-  if (facts.kind !== 'equip' && facts.kind !== 'unequip') return facts;
-  const equip = facts.kind === 'equip';
-  const grew = (c: ItemInstance) => c.id === facts.instanceId || c.quantity > (before.find((b) => b.id === c.id)?.quantity ?? 0);
-  const row = after.find((c) => !!c.equipped === equip && itemKey(c) === facts.item.key && grew(c));
-  return row ? { ...facts, resultId: row.id } : facts;
-}
-
-/** Whether `after` differs from `before`. A skipped op changes no Item Instance. */
-const changed = (before: readonly ItemInstance[], after: readonly ItemInstance[]) =>
-  before.length !== after.length || after.some((instance, i) => instance !== before[i]);
-
-/** The Inventory tab's data and its one write: panel operations through the Inventory module (Q17), then the
- *  settle. Without `settle`, the operations alone land. */
+/** The Inventory tab's data and its one write, which `settle` takes: it plans the facts of a listed op. Without
+ *  `settle`, the operations alone land. */
 export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: InventoryTabProps['imageOf']): InventoryTabProps {
   const data = useGameDataOptional();
   const items = data?.items ?? NONE;
   const slots = data?.slots ?? NONE;
   const bodies = data?.bodies ?? NONE;
-  const {
-    itemInstances, viewItemInstances, setItemInstances, runtimeItems, addLogEntry, isWaitingForAI, isViewingPast, personaRef,
-  } = useGameplay();
+  const { isViewingPast } = usePlayPage();
+  const { addLogEntry } = usePlayLog();
+  const viewItemInstances = useViewed('itemInstances');
+  const itemInstances = usePlaythroughSlice('itemInstances');
+  const runtimeItems = usePlaythroughSlice('runtimeItems');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const { itemInstances: setItemInstances } = usePlaythroughStore().setters;
   const { currentLocation, persona, entities: cast, worldPersonas, customPersona } = useResolvedWorld();
   const entities = useMemo(() => bodyPickEntities(cast, worldPersonas, customPersona), [cast, worldPersonas, customPersona]);
   const modifierPicks = settle?.modifierPicks;
@@ -111,27 +91,23 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
 
   const runtimeItemList = runtimeItems ?? NONE;
   const onOps = useCallback((ops: InventoryOp[]) => {
-    const list = settle?.actions;
-    const planned = list && ops.length === 1 ? plannedFacts(
-      ops[0], itemInstances, (instance) => instanceName(instance, items, runtimeItemList, resolveText),
-      // The Since Last Turn line goes to the AI, so its fallback name stays English.
-      (id) => present.find((e) => e.id === id)?.name ?? fixedEnglish('an entity'),
-    ) : null;
-    if (list && planned && list.reverse(planned)) return;
-    const before = list && planned ? list.snapshot() : null;
-    const result = applyInventoryOps(itemInstances, ops, {
-      world: { items, slots, bodies, entities, modifierPicks, basePicks }, source: 'panel', newId: randomUUID, persona: personaRef, runtimeItems: runtimeItemList,
-      presence: { locationId, entityIds: new Set(present.map((e) => e.id)) },
-      ...(settle && { requirement: settle.requirement }),
-    });
     if (settle) {
-      settle.commit(result.instances, itemInstances, result.diagnostics, result.itemUses, result.events);
-      if (list && planned && before && changed(itemInstances, result.instances)) list.add(ranFacts(planned, itemInstances, result.instances), before);
+      const planned = ops.length === 1 ? plannedFacts(
+        ops[0], itemInstances, (instance) => instanceName(instance, items, runtimeItemList, resolveText),
+        // The Since Last Turn line goes to the AI, so its fallback name stays English.
+        (id) => present.find((e) => e.id === id)?.name ?? fixedEnglish('an entity'),
+      ) : null;
+      if (planned) settle.act({ ...planned, op: ops[0] });
+      else settle.runUnlisted(ops);
       return;
     }
+    const result = applyInventoryOps(itemInstances, ops, {
+      world: { items, slots, bodies, entities }, source: 'panel', newId: randomUUID, persona: personaRef, runtimeItems: runtimeItemList,
+      presence: { locationId, entityIds: new Set(present.map((e) => e.id)) },
+    });
     setItemInstances(result.instances);
     for (const line of result.diagnostics) addLogEntry(line);
-  }, [itemInstances, items, runtimeItemList, resolveText, slots, bodies, entities, modifierPicks, basePicks, personaRef, locationId, present, settle, setItemInstances, addLogEntry]);
+  }, [itemInstances, items, runtimeItemList, resolveText, slots, bodies, entities, personaRef, locationId, present, settle, setItemInstances, addLogEntry]);
 
   return {
     ownerName: persona?.entity.name ?? null,

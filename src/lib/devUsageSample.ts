@@ -1,26 +1,34 @@
 import type { HostedAiAdminApi, HostedUsageReport } from '@/services/HostedAiAdminService';
 
-import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, type FunnelStage } from '@/lib/funnel';
+import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, SETUP_SOURCES, setupSourceSteps, type FunnelStage, type SetupStepId } from '@/lib/funnel';
 
 const DAY_MS = 86_400_000;
 const FUNNEL_SAMPLE_PER_DAY: Record<FunnelStage, number> = { offer_shown: 30, see_levels: 12, patreon_click: 3, checklist_finished: 1 };
+const SETUP_SAMPLE_PER_DAY: Record<SetupStepId, number> = {
+  shown: 40, download: 22, later: 9, demo_now: 12, wait: 7, play: 24, browse: 10, turned_off: 2, kept: 30, failed: 1,
+};
 const WAVE = [12, 15, 9, 18, 21, 16, 11, 14, 23, 26, 19, 13, 17, 24, 28, 22, 15, 18, 29, 31, 24, 17, 20, 33, 36, 27, 19, 25, 38, 22];
+
+/** A few common languages, then a long tail of rare ones, as a real list has. */
+const DEVICE_LANGUAGES: Record<string, number> = {
+  'en-US': 797, 'en-GB': 143, unknown: 74, 'ru-RU': 60, ru: 52, de: 33, 'pt-BR': 28, fr: 21, 'de-DE': 17, 'en-CA': 17, 'fr-FR': 16, 'es-ES': 15,
+};
+const RARE_LANGUAGES = ['zh-CN', 'zh-TW', 'ja', 'ja-JP', 'ko', 'ko-KR', 'it', 'it-IT', 'pl', 'pl-PL', 'nl', 'nl-NL', 'nl-BE', 'sv', 'sv-SE', 'da', 'da-DK', 'nb', 'fi', 'fi-FI', 'cs', 'cs-CZ', 'hu', 'hu-HU', 'tr', 'tr-TR', 'uk', 'uk-UA', 'vi', 'vi-VN', 'id', 'th', 'th-TH', 'el', 'ro', 'bg', 'es-MX', 'es-AR', 'es-CL', 'es-419', 'pt-PT', 'fr-CA', 'fr-BE', 'de-AT', 'de-CH', 'en-AU', 'en-NZ', 'en-IE', 'en-IN', 'en-ZA'];
+const AI_LANGUAGES: Record<string, number> = { en: 1322, unknown: 74, ru: 43, other: 8.5, es: 7.8, fr: 5.3, pt: 4.3, zh: 4, de: 3, pl: 1.8, it: 1.3, vi: 1.2 };
+
+const languageMeans = (means: Record<string, number>) => Object.entries(means).map(([language, averageDay]) => ({ language, averageDay }));
+
+/** Each release's mean day on the web. A longer range reaches more of the old ones. */
+const RELEASES: readonly (readonly [version: string, webMean: number])[] = [['3.6.2', 505], ['3.6.1', 320], ['3.6.0', 80], ['3.5.0', 28], ['3.4.0', 9], ['3.3.0', 4], ['3.2.0', 1.2], ['3.1.0', 0.4], ['3.0.0', 0.2]];
+const PLATFORM_SHARES = { web: 1, windows: 0.4, android: 0.12, linux: 0.04, mac: 0.01 };
 
 /**
  * DEV: an in-memory stand-in for the usage report route (`#dev?modal=adminPanel&tab=usage&fixture=usage`).
  *
  * Every figure is a placeholder to make the tab render; none is a real price, budget or count.
  */
-export function createDevUsageApi(): Pick<HostedAiAdminApi, 'fetchUsageReport' | 'fetchInstallMonths'> {
-  const languageCounts = (counts: Record<string, number>) => Object.entries(counts).map(([language, count]) => ({ language, count }));
+export function createDevUsageApi(): Pick<HostedAiAdminApi, 'fetchUsageReport'> {
   return {
-    fetchInstallMonths: async () => [{
-      month: new Date().toISOString().slice(0, 7),
-      languages: {
-        device: languageCounts({ 'en-US': 910, 'en-GB': 240, 'pt-BR': 210, 'es-419': 180, 'de-DE': 130, 'fr-FR': 110, 'zh-TW': 70, ru: 40, unknown: 10 }),
-        ai: languageCounts({ en: 1610, es: 100, pt: 80, other: 50, fr: 40, unknown: 20 }),
-      },
-    }],
     fetchUsageReport: async (count) => {
       const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
       const days: HostedUsageReport['days'] = Array.from({ length: count }, (_, index) => {
@@ -53,20 +61,24 @@ export function createDevUsageApi(): Pick<HostedAiAdminApi, 'fetchUsageReport' |
         failed: promptType === 'narration' ? 3 : 0,
       });
 
+      const builds = RELEASES.slice(0, count <= 7 ? 5 : count <= 14 ? 7 : 9).flatMap(([version, webMean]) => Object.entries(PLATFORM_SHARES)
+        .map(([platform, share]) => ({ platform, version, today: Math.round(webMean * share * 0.7), averageDay: webMean * share })));
       const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
 
       return {
         since: `${days[0].day}T00:00:00.000Z`,
-        week: { since: new Date(monday).toISOString(), resetAt: new Date(monday + 7 * DAY_MS).toISOString() },
+        week: { since: new Date(monday).toISOString(), resetAt: new Date(monday + 7 * DAY_MS).toISOString(), accounts: 9 },
         activeUsers: {
           installs: { today: 610, yesterday: 820, month: 1900, averageDay: 760 },
           accounts: { today: 6, yesterday: 9, month: 18, averageDay: 7.5 },
-          builds: [
-            { platform: 'web', version: '3.6.2', today: 420, yesterday: 560, month: 1300 },
-            { platform: 'windows', version: '3.6.2', today: 130, yesterday: 180, month: 410 },
-            { platform: 'android', version: '3.6.1', today: 40, yesterday: 55, month: 130 },
-            { platform: 'linux', version: '3.6.2', today: 20, yesterday: 25, month: 60 },
-          ],
+        },
+        installs: {
+          averageDay: builds.reduce((total, build) => total + build.averageDay, 0),
+          builds,
+          languages: {
+            device: languageMeans({ ...DEVICE_LANGUAGES, ...Object.fromEntries(RARE_LANGUAGES.map((language, index) => [language, 12 / (index + 1)])) }),
+            ai: languageMeans(AI_LANGUAGES),
+          },
         },
         totals: { calls, turns, accounts: 16, costMicros, failed: 3, providerMicros: sum((day) => day.providerMicros ?? 0), cachedShare: 0.5 },
         days,
@@ -95,6 +107,7 @@ export function createDevUsageApi(): Pick<HostedAiAdminApi, 'fetchUsageReport' |
           }))),
           ...FUNNEL_STAGES.map((stage) => ({ step: stage, count: count * FUNNEL_SAMPLE_PER_DAY[stage] })),
         ],
+        setupSteps: SETUP_SOURCES.flatMap((source) => setupSourceSteps[source].map((step) => ({ step: `${source}_${step}`, count: count * SETUP_SAMPLE_PER_DAY[step] }))),
         reservations: {
           overall: { calls: 400, reserveMicros: 4_000_000, costMicros: 1_400_000, ratio: 0.35 },
           promptTypes: [

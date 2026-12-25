@@ -3,7 +3,9 @@ package ai.formamorph.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -39,6 +41,11 @@ class FileExportPlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun sdkInt(call: PluginCall) {
+        call.resolve(JSObject().put("sdkInt", Build.VERSION.SDK_INT))
+    }
+
     private fun source(call: PluginCall): java.io.File {
         val uri = Uri.parse(call.getString("uri") ?: "")
         require(uri.scheme == "file") { "Invalid export source" }
@@ -53,7 +60,7 @@ class FileExportPlugin : Plugin() {
         }
         if (result.resultCode != Activity.RESULT_OK) {
             saving.set(false)
-            call.resolve()
+            call.resolve(JSObject().put("saved", false))
             return
         }
         try {
@@ -64,7 +71,7 @@ class FileExportPlugin : Plugin() {
                     val output = context.contentResolver.openOutputStream(uri, "wt")
                         ?: throw java.io.IOException("Could not open export destination")
                     output.use { ExportFiles.copy(file, it) }
-                    call.resolve()
+                    call.resolve(JSObject().put("saved", true))
                 } catch (error: Exception) {
                     call.reject("Could not save the file", error)
                 } finally {

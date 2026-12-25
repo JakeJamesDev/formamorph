@@ -1,16 +1,16 @@
-import type { Connection, Entity, EntityHides, EntityStart, GameLocation, GenericStates } from "@/types";
+import type { Connection, Entity, EntityHides, EntityRoutine, EntityStart, GameLocation, GenericStates } from "@/types";
 import { PLAYER_START } from "@/lib/playerStart";
-import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, type RoutinePick } from "@/lib/entityKind";
+import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, withBeginsFollowing, type RoutinePick } from "@/lib/entityKind";
 import type { Standings } from "@/lib/entityPresence";
 import { startingLocationIds } from "@/lib/locationGraph";
 import { NO_HIDES } from "@/lib/entityHides";
-import { placesOf, startReach } from "@/lib/positionEngine";
-import { openingBook } from "@/lib/positionPlay";
+import { placesAtStart, placesOf, rollable, startReach, type PositionBook } from "@/lib/positionEngine";
+import { openingBook, withoutOffLocations } from "@/lib/positionPlay";
 
 /**
  * Entity Places: where an entity is (ADR-0017). Four questions, each its own answer: Position (where it stands now),
  * Sample Placement (where authoring places it at the start of the story), Presence (every place it can be, with its
- * reasons) and Start places (where it can begin). An entity with no kind answers all four from its stored membership
+ * reasons) and Start places (where it can begin). `canStartAt` narrows Start places to one story minute. An entity with no kind answers all four from its stored membership
  * list, which only this module reads and writes; an entity with a kind stores none. "Who is at a place" inverts any
  * of them, in cast order (ADR-0003).
  */
@@ -76,12 +76,26 @@ export function positionAmong(
 /** The Position answer over `standings`. */
 export const positionsIn = (standings: Standings): PlacesOf => (entity) => positionOf(entity, standings);
 
+/** The story minute a game starts at, and the locations off then. Absent, 8 AM with every location on. */
+export interface SampleStart {
+  now?: number;
+  offLocationIds?: ReadonlySet<string>;
+}
+
 /** The Sample Placement of `cast` for a story that begins at `playerStart`: from the Routine `pick` applies at the
  *  authored start, a Unique entity from its first Start and a Generic entity from all of them, as a new game opens (Q18). */
-export function samplePlacement(
+export const samplePlacement = (...args: Parameters<typeof sampleBook>): PlacesOf => positionsIn(sampleBook(...args));
+
+/** The Position Book behind {@link samplePlacement}. */
+export function sampleBook(
   cast: readonly Entity[], world: PlacesWorld, playerStart: string | undefined, pick: RoutinePick = ungatedPick,
-): PlacesOf {
-  return positionsIn(openingBook(cast, world.locations, world.connections, playerStart, pick));
+  { now, offLocationIds }: SampleStart = {},
+): PositionBook {
+  // A reader of the In-Play World has no off location in `world`, so a place it lacks counts as off.
+  const known = new Set([...world.locations.map((l) => l.id), PLAYER_START]);
+  const off = new Set([...offLocationIds ?? [], ...cast.filter(hasKind).flatMap(namedPlacesOf).filter((id) => !known.has(id))]);
+  const on = withoutOffLocations(cast, world.locations, world.connections, off, playerStart);
+  return openingBook(on.cast, on.locations, on.connections, playerStart, pick, now);
 }
 
 /** Why an entity can be at a place, each with the Routine it comes from (Q18). `begins`: the Routine's Starts that
@@ -184,6 +198,20 @@ export const presenceIn = (world: PlacesWorld): PlacesOf => (entity) => presence
 export function startPlacesOf(entity: PlacedEntity, world: Pick<PlacesWorld, "locations">): string[] {
   if (!hasKind(entity)) return unique(membership(entity));
   return unique(everyStart(entity).flatMap((start) => beginsAt(start, world)));
+}
+
+/** The Starts of `routine` a new game can place `entity` from: each one a roll can give, or all of a Generic entity's.
+ *  A Generic entity never follows, whatever a Start kept from before it was Generic. */
+export const startsInGame = (entity: Pick<Entity, "kind">, routine: Pick<EntityRoutine, "starts">): readonly EntityStart[] =>
+  (isGeneric(entity) ? routine.starts.map((start) => withBeginsFollowing(start, false)) : rollable(routine.starts));
+
+/** Whether `entity` can stand at `place` when a new game begins there at `now`, over every Routine and every Start a
+ *  roll can give. No gate is read. An entity with no kind stands at its membership at any time. */
+export function canStartAt(entity: PlacedEntity, world: PlacesWorld, place: string, now: number): boolean {
+  if (!hasKind(entity)) return membership(entity).includes(place);
+  return (entity.routines ?? [])
+    .flatMap((routine) => startsInGame(entity, routine))
+    .some((start) => placesAtStart(start, now, place, world).includes(place));
 }
 
 /** The ids of `cast` that `placesOf` puts at `place`, in cast order. Empty for no place. */

@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { useGameplay } from "@/contexts/GameplayContext";
+import { useTtsEngine } from "@/contexts/GameplayContext";
+import { useGameView } from "@/contexts/useGameViewSlice";
 import { cn, formatMMSS } from "@/lib/utils";
 import { useVolumeMute } from "@/lib/useVolumeMute";
 import { Tip } from "@/components/ui/tooltip";
@@ -12,9 +13,11 @@ import { Meta } from "@/components/ui/typography";
 // that streams sentences as they generate also drives play/pause and scrubbing — no hand-off.
 export default function TtsPlaybackBar({ className }: { className?: string }) {
   const { t } = useTranslation('play');
-  const { ttsPlayback } = useGameplay();
   const { ttsVolume, setTtsVolume, toggleMute, VolumeIcon } = useVolumeMute();
-  const { position, duration, paused, togglePlay, seek } = ttsPlayback;
+  const { togglePlay, seek } = useTtsEngine();
+  const position = useGameView('ttsPosition');
+  const duration = useGameView('ttsDuration');
+  const paused = useGameView('ttsPaused');
 
   return (
     <div className={cn("flex h-10 items-center gap-2 w-2/3", className)}>

@@ -330,6 +330,10 @@ export const DEFAULT_TOOLS_ENABLED = true;
 export const DEFAULT_EDITOR_AUTO_SAVE = true;
 // The Daily Send that counts this install as active. Off sends nothing.
 export const DEFAULT_DAILY_SEND_ENABLED = true;
+// How many auto backups this install keeps. 0 is Off, which makes none.
+export const DEFAULT_AUTO_BACKUPS_KEPT = 2;
+export const MAX_AUTO_BACKUPS_KEPT = 7;
+export const clampAutoBackupsKept = (count: number) => Math.min(MAX_AUTO_BACKUPS_KEPT, Math.max(0, count));
 // Seconds the World Editor waits after the last change before an autosave. The slider spans the min and max.
 export const DEFAULT_EDITOR_AUTO_SAVE_IDLE_S = 30;
 export const MIN_EDITOR_AUTO_SAVE_IDLE_S = 10;
@@ -337,12 +341,18 @@ export const MAX_EDITOR_AUTO_SAVE_IDLE_S = 300;
 export const EDITOR_AUTO_SAVE_IDLE_STEP_S = 10;
 export const clampEditorAutoSaveIdle = (seconds: number) =>
   Math.min(MAX_EDITOR_AUTO_SAVE_IDLE_S, Math.max(MIN_EDITOR_AUTO_SAVE_IDLE_S, seconds));
-// The most memories a request carries while Limit Memories is on. The opening and the newest two always go in.
-export const DEFAULT_MEMORY_LIMIT = 12;
+// Whether a request limits its memories, and to how many. The opening and the newest two always go in.
+export const DEFAULT_LIMIT_MEMORIES = true;
+export const DEFAULT_MEMORY_LIMIT = 100;
 export const MIN_MEMORY_LIMIT = 3;
 export const clampMemoryLimit = (count: number) => Math.max(MIN_MEMORY_LIMIT, count);
-// The share of the memories that goes to the ones most relevant to the action. 0 is all newest.
-export const DEFAULT_MEMORY_PRIORITY = 0;
+// The share of the memories that goes to the ones most relevant to the action. 0 is all newest. Above 0, the game
+// downloads the embedding model when a story opens.
+export const DEFAULT_MEMORY_PRIORITY = 0.5;
+// Whether dictionary entries also activate by meaning. Uses the same model.
+export const DEFAULT_SEMANTIC_LORE = true;
+// Whether the AI measures how much story time each turn takes. Off, a turn costs the Time Per Turn setting.
+export const DEFAULT_AI_CLOCK = true;
 // How many entries of its own diary a character's motivation request carries.
 export const DEFAULT_DIARY_ENTRY_LIMIT = 5;
 export const MIN_DIARY_ENTRY_LIMIT = 1;

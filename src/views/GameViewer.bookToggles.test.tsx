@@ -3,12 +3,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import { buildInitialSelection, finalizeSelection } from '@/lib/dictionarySelection';
 import type { ChatMessage, Dictionary, LoreToggles, Script, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A script's book writes shape the prompts and the Tool lookup, and rewind with the turn (Q36–Q40). */
 
@@ -45,7 +46,7 @@ let runtime: Dictionary[] = [];
 let history: ChatMessage[] = [];
 let waiting = false;
 function Probe() {
-  const play = useGameplay();
+  const play = useTestGameplay();
   lore = play.loreToggles;
   runtime = play.runtimeDictionaries;
   history = play.fullMessageHistory;

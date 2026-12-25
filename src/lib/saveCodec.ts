@@ -1,95 +1,50 @@
 // The Save Codec: playthrough values in, a save record out, and a stored record back to a playthrough fitted to the
 // open world. It reads no clock, makes no id and calls no storage.
 
+import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import {
-  isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent, type ActionSnapshot, type ListedAction, type SentActionMap,
+  isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent, type ActionSnapshot,
 } from './actionList';
-import { restoreAttachments, type AttachmentMap } from './actionAttachments';
+import { pageTurnId, restoreAttachments } from './actionAttachments';
 import { lockedFormat } from './contentFormat';
-import { restoreMentionCorrections, type MentionCorrectionMap } from './coref/mentionCorrections';
-import { restoreMentionReadings, type MentionReadingMap } from './coref/mentionReadings';
-import { readOpeningKey, type OpeningKey } from './drawnOpening';
+import { restoreMentionCorrections } from './coref/mentionCorrections';
+import { restoreMentionReadings } from './coref/mentionReadings';
+import { readOpeningKey } from './drawnOpening';
+import { readOpeningRecord } from './openingRecord';
 import { convertTimedRows } from './effectMigration';
 import { runtimePositions, withRuntimePositions } from './entityFollowing';
 import { castCourses, type RoutineEntity } from './entityKind';
 import { positionedCast } from './entityPresence';
-import { backfillGameStateEntityStats, withoutEntityCodeBounds } from './entityStats';
+import { backfillGameStateEntityStats, entityStatDeltas, withoutEntityCodeBounds } from './entityStats';
 import { storyMinute } from './gameClock';
 import { migrateGlobalFields, savedCascadeOff } from './globalSaveFields';
 import { hasAnyGate } from './inPlayGates';
+import { withoutTraitGrants } from './grantRows';
 import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from './inventory';
+import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
-import type { StrangerLabels } from './locationContext';
-import type { MemoryNote } from './memoryOverrides';
-import type { MemoryPinMap } from './milestoneMemory';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
+import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
+import type { SliceAccess } from './sliceStore';
 import { positionWorld, reconcileBook } from './positionPlay';
-import type { SceneImageMap } from './sceneImages';
-import { restoreTells, type TellMap } from './scriptTells';
+import { restoreTells } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
 import { backfillGameStateStats, refreshGameStateBindings } from './statBackfill';
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import { pageOneLocationId } from './turnDigest';
-import type { TurnTextEdits } from './turnTextEdits';
+import { OPENING_STAND_IN } from './turnPipeline/turnPasses';
 import {
   APP_VERSION, isSaveEnvelope, migrateLegacySaveState, migrateSave, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory,
 } from './version';
 import { isWeatherKind, savedWeather } from './weather';
 import type {
-  BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Connection, Dictionary, DiscoveredEntity, Effect, Entity,
-  EntityHides, EntityPositions, EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, Item,
-  ItemEffectLedger, ItemInstance, LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef,
-  PlaceholderRolls, PlayerStat, RuntimeItem, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, Trait, UniqueStates,
-  WeatherKind, WorldOptionValues, WorldVrmStore,
+  Connection, Dictionary, Effect, Entity, GameLocation, GameState, ImageAttachment, Item, ModifierLedger, OpeningBefore, OpeningRecord,
+  PersonaRef, PlaceholderRolls, PlayerStat, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, WeatherKind, WorldVrmStore,
 } from '@/types';
 
-/** The live playthrough values a state snapshot holds, by the gameplay provider's names. */
-export interface PlaythroughValues {
-  globalStats: PlayerStat[];
-  globalTraits: Trait[];
-  disabledTraitIds: string[];
-  appliedTraitValues: AppliedTraitValues;
-  cascadeOffTraitIds: CascadeOffTraitIds;
-  ownedTraits: OwnedTraitStates;
-  entityStats: EntityStatValues;
-  entityStatChanges: EntityStatChanges;
-  entityPositions: EntityPositions;
-  uniqueStates: UniqueStates;
-  genericStates: GenericStates;
-  entityHides: Readonly<EntityHides>;
-  metEntities: readonly string[];
-  seededOwnerIds: readonly string[] | null;
-  playedLibraryPersonaIds: readonly string[];
-  strangerAliases: StrangerLabels;
-  codePins: CodePins;
-  loreToggles: LoreToggles;
-  mediaOverrides: MediaOverrides;
-  worldOptionValues: WorldOptionValues;
-  itemInstances: readonly ItemInstance[];
-  runtimeItems: readonly RuntimeItem[];
-  itemEffects: ItemEffectLedger;
-  modifiers: ModifierLedger;
-  bodies: BodyRuntime;
-  visibleEntities: SceneEntity[];
-  discoveredEntities: DiscoveredEntity[];
-  suppressedCharacterNames: string[];
-  logEntries: LogEntry[];
-  currentLocation: GameLocation | null;
-  gameTime: number;
-  startHour: number | null;
-  weather: WeatherKind;
-  playerStartLocationId: string | undefined;
-  openingPlacement: OpeningPlacement | undefined;
-  fullMessageHistory: ChatMessage[];
-  characterData: CharacterData | null;
-  choices: Choice[];
-  isGameStarted: boolean;
-  playerNotes: string;
-}
-
-/** What a snapshot takes from outside the playthrough values. */
+/** What a snapshot takes from outside the store. */
 export interface SnapshotMoment {
   /** ISO time the snapshot is stamped with. */
   timestamp: string;
@@ -99,25 +54,303 @@ export interface SnapshotMoment {
   currentPage: number;
 }
 
-/** The values a save holds beside its states, by the gameplay provider's names. */
-export interface PerSaveValues {
-  runtimeDictionaries: Dictionary[];
-  placeholderRolls: PlaceholderRolls;
-  memoryPins: MemoryPinMap;
-  entityVisualPreference: EntityVisualPreference;
-  personaRef: PersonaRef | undefined;
-  milestoneSelection: SaveRecord['milestoneSelection'] | null;
-  turnTextEdits: TurnTextEdits;
-  memoryNotes: MemoryNote[];
-  sceneImages: SceneImageMap;
-  actionAttachments: AttachmentMap;
-  scriptTells: TellMap;
-  mentionReadings: MentionReadingMap;
-  mentionCorrections: MentionCorrectionMap;
-  sentActions: SentActionMap<ActionSnapshot>;
-  actionList: ListedAction<ActionSnapshot>[];
-  openingAction: string | null;
-  drawnOpening: OpeningKey | null;
+/** The per-save slices a save writes beside its states. */
+const PER_SAVE_SLICES = [
+  'runtimeDictionaries', 'memoryPins', 'entityVisualPreference', 'personaRef', 'turnTextEdits', 'memoryNotes',
+  'sceneImages', 'actionAttachments', 'scriptTells', 'mentionReadings', 'mentionCorrections', 'sentActions', 'actionList', 'openingAction',
+  'drawnOpening', 'playthroughSeed', 'openingRecord',
+] as const satisfies readonly (keyof PlaythroughState)[];
+
+/** The values a save holds beside its states: the store's per-save slices and the session's placeholder rolls. */
+export type PerSaveValues = Pick<PlaythroughState, (typeof PER_SAVE_SLICES)[number]> & { placeholderRolls: PlaceholderRolls };
+
+/** `keys` of `values`, each as it is. */
+const pick = <S extends object, K extends keyof S>(values: S, keys: readonly K[]): Pick<S, K> =>
+  Object.fromEntries(keys.map((key) => [key, values[key]])) as Pick<S, K>;
+
+/** The per-save values of the store's state `s`. */
+export const perSaveOf = (s: Readonly<PlaythroughState>, placeholderRolls: PlaceholderRolls): PerSaveValues =>
+  ({ ...pick(s, PER_SAVE_SLICES), placeholderRolls });
+
+// The state snapshot's one field list: the save, the Listed Action projection and the load all read it.
+
+/** What a field loads from beside the saved state. */
+interface LoadFrom {
+  live: LiveStateValues;
+  /** A new playthrough's state, whose value a field the save left out loads as. */
+  empty: PlaythroughState;
+  locations: readonly GameLocation[];
+}
+
+/** One state snapshot field: its entries as the store writes them, and the slices a saved state loads back. */
+interface SnapshotField {
+  /** Every slice `load` can write. */
+  readonly slices: readonly (keyof PlaythroughState)[];
+  /** The field's snapshot entries; none when the snapshot leaves it out. */
+  readonly save: (s: Readonly<PlaythroughState>, at: SnapshotMoment) => Partial<GameState>;
+  /** The loaded slices; a slice it leaves out keeps its live value. */
+  readonly load: (state: GameState, from: LoadFrom) => Partial<PlaythroughState>;
+}
+
+/** The slices a snapshot key of the same name holds as they are. */
+type Mirrored = {
+  [K in keyof PlaythroughState & keyof GameState]-?: PlaythroughState[K] extends GameState[K]
+    ? (NonNullable<GameState[K]> extends PlaythroughState[K] ? K : never) : never;
+}[keyof PlaythroughState & keyof GameState];
+
+const hasKeys = (value: unknown): boolean => Object.keys(value as object).length > 0;
+
+/** The read-only list slices a snapshot key of the same name holds as a copy. */
+type CopiedList = {
+  [K in keyof PlaythroughState & keyof GameState]-?: PlaythroughState[K] extends readonly (infer T)[]
+    ? (T[] extends NonNullable<GameState[K]> ? (NonNullable<GameState[K]> extends PlaythroughState[K] ? K : never) : never) : never;
+}[keyof PlaythroughState & keyof GameState];
+
+// A computed key widens to an index signature, so each helper casts its entry once; `Mirrored` checks the types.
+
+/** A field every snapshot holds, loaded as saved. */
+const saved = <K extends Mirrored>(slice: K): SnapshotField => ({
+  slices: [slice],
+  save: (s) => ({ [slice]: s[slice] }) as Partial<GameState>,
+  load: (state) => ({ [slice]: state[slice] }) as Partial<PlaythroughState>,
+});
+
+/** A field every snapshot holds; a state without it loads the empty value. */
+const savedOrEmpty = <K extends Mirrored>(slice: K): SnapshotField => ({
+  ...saved(slice),
+  load: (state, { empty }) => ({ [slice]: state[slice] ?? empty[slice] }) as Partial<PlaythroughState>,
+});
+
+/** A field the snapshot holds only when it is set; a state without it loads the empty value. */
+const savedWhenSet = <K extends Mirrored>(slice: K, isSet: (value: PlaythroughState[K]) => boolean = hasKeys): SnapshotField => ({
+  ...savedOrEmpty(slice),
+  save: (s) => (isSet(s[slice]) ? { [slice]: s[slice] } as Partial<GameState> : {}),
+});
+
+/** A list the snapshot holds as a copy when it has entries; a state without it loads the empty value. */
+const copiedWhenSet = <K extends CopiedList>(slice: K): SnapshotField => ({
+  slices: [slice],
+  save: (s) => ((s[slice] as readonly unknown[]).length ? { [slice]: [...(s[slice] as readonly unknown[])] } as Partial<GameState> : {}),
+  load: (state, { empty }) => ({ [slice]: state[slice] ?? empty[slice] }) as Partial<PlaythroughState>,
+});
+
+/** A field every snapshot holds, loaded as `liveValuesOf` reads it. */
+const savedFromLive = <K extends Mirrored & keyof LiveStateValues>(slice: K): SnapshotField => ({
+  ...saved(slice),
+  load: (_, { live }) => ({ [slice]: live[slice] }) as Partial<PlaythroughState>,
+});
+
+/** Snapshot entries no slice loads from. */
+const snapshotOnly = (save: SnapshotField['save']): SnapshotField => ({ slices: [], save, load: () => ({}) });
+
+const isSetValue = (value: unknown) => value !== undefined;
+
+const SNAPSHOT_FIELDS: readonly SnapshotField[] = [
+  savedFromLive('globalStats'),
+  { ...saved('globalTraits'), save: (s) => ({ globalTraits: withoutTraitGrants(s.globalTraits) }) },
+  savedWhenSet('disabledTraitIds'),
+  {
+    slices: ['cascadeOffTraitIds'],
+    save: (s) => {
+      const cascade = savedCascadeOff(s.cascadeOffTraitIds);
+      return cascade ? { cascadeOffTraitIds: cascade } : {};
+    },
+    load: (state, { empty }) => ({ cascadeOffTraitIds: state.cascadeOffTraitIds ?? empty.cascadeOffTraitIds }),
+  },
+  savedWhenSet('ownedTraits'),
+  {
+    // A load starts the turn's entity deltas over.
+    slices: ['entityStats', 'entityStatBaseline'],
+    save: (s) => (hasKeys(s.entityStats) ? { entityStats: s.entityStats } : {}),
+    load: (state, { empty }) => {
+      const stats = state.entityStats ?? empty.entityStats;
+      return { entityStats: stats, entityStatBaseline: stats };
+    },
+  },
+  savedWhenSet('entityPositions'),
+  savedWhenSet('uniqueStates'),
+  savedWhenSet('genericStates'),
+  {
+    slices: ['entityHides'],
+    save: (s) => (hasKeys(s.entityHides) ? { entityHides: s.entityHides } : {}),
+    load: (state, { empty }) => ({ entityHides: state.entityHides ?? empty.entityHides }),
+  },
+  copiedWhenSet('metEntities'),
+  {
+    slices: ['seededOwnerIds'],
+    save: (s) => (s.seededOwnerIds ? { seededOwnerIds: [...s.seededOwnerIds] } : {}),
+    load: (state, { empty }) => ({ seededOwnerIds: state.seededOwnerIds ?? empty.seededOwnerIds }),
+  },
+  copiedWhenSet('playedLibraryPersonaIds'),
+  {
+    slices: ['strangerAliases'],
+    save: (s) => (hasKeys(s.strangerAliases) ? { strangerAliases: { ...s.strangerAliases } } : {}),
+    load: (state, { empty }) => ({ strangerAliases: state.strangerAliases ?? empty.strangerAliases }),
+  },
+  snapshotOnly((s) => {
+    const changes = entityStatDeltas(s.entityStats, s.entityStatBaseline);
+    return hasKeys(changes) ? { entityStatChanges: changes } : {};
+  }),
+  savedWhenSet('codePins'),
+  savedWhenSet('loreToggles'),
+  savedWhenSet('mediaOverrides'),
+  savedWhenSet('worldOptionValues'),
+  copiedWhenSet('itemInstances'),
+  copiedWhenSet('runtimeItems'),
+  savedWhenSet('itemEffects'),
+  {
+    // Trait records ride as trait copies in the ledger.
+    // eslint-disable-next-line no-restricted-syntax -- a slice name
+    slices: ['modifiers', 'appliedTraitValues'],
+    save: (s) => {
+      const ledger = withTraitCopies(s.modifiers, s.appliedTraitValues);
+      return ledger ? { modifiers: ledger } : {};
+    },
+    load: (_, { live }) => ({ modifiers: live.modifiers, appliedTraitValues: live.appliedTraitValues }),
+  },
+  savedWhenSet('skillCooldowns'),
+  // eslint-disable-next-line no-restricted-syntax -- a slice name
+  savedWhenSet('bodies'),
+  savedFromLive('visibleEntities'),
+  savedOrEmpty('discoveredEntities'),
+  savedOrEmpty('suppressedCharacterNames'),
+  saved('logEntries'),
+  snapshotOnly((_, at) => ({ gameplayText: at.gameplayText })),
+  {
+    // A location the world lacks keeps the live one.
+    slices: ['currentLocation'],
+    save: (s) => ({ locationId: s.currentLocation?.id }),
+    load: (state, { locations }) => {
+      const location = state.locationId ? locations.find((l) => l.id === state.locationId) : undefined;
+      return location ? { currentLocation: location } : {};
+    },
+  },
+  saved('gameTime'),
+  {
+    slices: ['startHour'],
+    save: (s) => (s.startHour !== null ? { startHour: s.startHour } : {}),
+    load: (state, { empty }) => ({ startHour: state.startHour ?? empty.startHour }),
+  },
+  {
+    // eslint-disable-next-line no-restricted-syntax -- a slice name
+    slices: ['weather'],
+    save: (s) => {
+      const weather = savedWeather(s.weather);
+      return weather ? { weather } : {};
+    },
+    load: (_, { live }) => ({ weather: live.weather }),
+  },
+  savedWhenSet('playerStartLocationId', isSetValue),
+  savedWhenSet('openingPlacement', isSetValue),
+  savedOrEmpty('fullMessageHistory'),
+  saved('characterData'),
+  // eslint-disable-next-line no-restricted-syntax -- a slice name
+  saved('choices'),
+  saved('isGameStarted'),
+  snapshotOnly((_, at) => ({ timestamp: at.timestamp, worldName: null })), // the save record names the world
+  savedFromLive('playerNotes'),
+  snapshotOnly((_, at) => ({ previousStateIndex: at.currentPage > 1 ? at.currentPage - 2 : null, stateVersion: 2 })),
+  {
+    // Only a nested legacy state holds rollback states of its own.
+    slices: ['gameStates'],
+    save: () => ({}),
+    load: (state) => (state.gameStates ? { gameStates: state.gameStates } : {}),
+  },
+];
+
+/** Every slice a saved state loads. */
+export const SNAPSHOT_SLICES: readonly (keyof PlaythroughState)[] = SNAPSHOT_FIELDS.flatMap((field) => field.slices);
+
+/** The slices a saved state sets, resolving `locationId` against `locations`. Throws on a state it cannot read. */
+export function stateSlicesOf(state: GameState, locations: readonly GameLocation[]): Partial<PlaythroughState> {
+  const from: LoadFrom = { live: liveValuesOf(state), empty: emptyPlaythrough(), locations };
+  return Object.assign({}, ...SNAPSHOT_FIELDS.map((field) => field.load(state, from))) as Partial<PlaythroughState>;
+}
+
+/** The slices a turn restore (rollback, regenerate, undo) leaves live: what the player wrote after the snapshot froze. */
+export const KEPT_ON_TURN_RESTORE = [
+  // The player's cast edits and deletions; the rewind handlers prune the cast to the surviving turns.
+  'discoveredEntities', 'suppressedCharacterNames',
+  // The player's post-turn narration and notes edits; the rewind handlers slice the history themselves.
+  'fullMessageHistory', 'playerNotes',
+  // The look is a viewing preference.
+  'characterData',
+] as const satisfies readonly (keyof PlaythroughState)[];
+
+/** `state` as the opening record keeps it, sent as `persona`: without what a turn restore leaves live. */
+export function openingBeforeOf(state: GameState, persona: PersonaRef | null): OpeningBefore {
+  const live: ReadonlySet<string> = new Set(KEPT_ON_TURN_RESTORE);
+  return { state: Object.fromEntries(Object.entries(state).filter(([key]) => !live.has(key))) as Omit<GameState, (typeof KEPT_ON_TURN_RESTORE)[number]>, persona };
+}
+
+/** The whole state from before page one, its left-out slices taken from `live`. */
+export const stateBeforeOpening = (before: OpeningBefore, live: Pick<GameState, (typeof KEPT_ON_TURN_RESTORE)[number]>): GameState =>
+  ({ ...pick(live, KEPT_ON_TURN_RESTORE), ...before.state });
+
+/** The recorded state from before page one, with the characters page one did not discover. Null when none was recorded. */
+export function stateBeforePageOne(state: Readonly<PlaythroughState>): GameState | null {
+  const { before } = state.openingRecord;
+  if (!before) return null;
+  const turnId = pageTurnId(state.fullMessageHistory, 1);
+  const discoveredEntities = state.discoveredEntities.filter((d) => !turnId || d.sourceTurnId !== turnId);
+  return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
+}
+
+/** Writes each of `slices` into `at`, except the `kept` ones. */
+export function writeSlices(
+  at: Pick<SliceAccess<PlaythroughState>, 'set'>, slices: Partial<PlaythroughState>, kept: readonly (keyof PlaythroughState)[] = [],
+): void {
+  const skip: ReadonlySet<keyof PlaythroughState> = new Set(kept);
+  // A present key holds the slice's own value, so an `undefined` there is one the slice allows.
+  const write = <K extends keyof PlaythroughState>(key: K) => at.set(key, slices[key] as PlaythroughState[K]);
+  for (const key of Object.keys(slices) as (keyof PlaythroughState)[]) {
+    if (!skip.has(key)) write(key);
+  }
+}
+
+/** The slices a loaded save leaves at their live values. */
+export const KEPT_ON_LOAD = [
+  // The next real turn sends its own digest band.
+  'contextMemoryIds',
+  // The next real turn sends its own full-prose memories.
+  'rehydratedMemoryIds',
+  // The turn under way clears it when it ends.
+  'isWaitingForAI',
+  // Kept only when the save holds no dictionaries: the entry-seeded set stays.
+  'runtimeDictionaries',
+  // Kept only when the world lacks the saved location.
+  'currentLocation',
+  // The banner stays until a settle of the loaded save writes its own, or the player dismisses it.
+  'traitCascade',
+  // Ids seen this session stay runtime ids, so a later follower write never files them as world entities.
+  'runtimeCharacterIds',
+  // A Go taken during a commit still lands with that commit's turn.
+  'earlyGo',
+] as const satisfies readonly (keyof PlaythroughState)[];
+
+/** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime'> = {
+  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, beforeBoxShare: NO_BOX_SHARE, effectTime: null,
+};
+
+/** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */
+const LOADED_PER_SAVE = [
+  ...PER_SAVE_SLICES.filter((slice): slice is Exclude<(typeof PER_SAVE_SLICES)[number], 'runtimeDictionaries'> => slice !== 'runtimeDictionaries'),
+  'carriedSupporterCopy',
+] as const;
+
+/** The store's whole state after loading `playthrough` over `live`. Throws on a state it cannot read. */
+export function loadedStoreState(
+  live: Readonly<PlaythroughState>, { state, rollbackStates, perSave }: LoadedPlaythrough, locations: readonly GameLocation[],
+): PlaythroughState {
+  return {
+    ...pick(live, KEPT_ON_LOAD),
+    ...stateSlicesOf(state, locations),
+    ...pick(perSave, LOADED_PER_SAVE),
+    ...(perSave.runtimeDictionaries && { runtimeDictionaries: perSave.runtimeDictionaries }),
+    gameStates: rollbackStates,
+    ...LOAD_RESETS,
+  } as PlaythroughState; // the slice-coverage test proves every slice is set
 }
 
 /** One save write: its record id, its names and how it was asked for. */
@@ -131,57 +364,11 @@ export interface SaveWrite {
   includeSceneImages: boolean;
 }
 
-/** The playthrough as one state snapshot, with no rollback states. Empty fields are left out; trait records
- *  ride as trait copies in the Modifier ledger. */
-export function buildStateSnapshot(v: PlaythroughValues, at: SnapshotMoment): GameState {
-  const savedModifiers = withTraitCopies(v.modifiers, v.appliedTraitValues);
-  const savedCascade = savedCascadeOff(v.cascadeOffTraitIds);
-  return {
-    globalStats: v.globalStats,
-    globalTraits: v.globalTraits,
-    ...(v.disabledTraitIds.length ? { disabledTraitIds: v.disabledTraitIds } : {}),
-    ...(savedCascade ? { cascadeOffTraitIds: savedCascade } : {}),
-    ...(Object.keys(v.ownedTraits).length ? { ownedTraits: v.ownedTraits } : {}),
-    ...(Object.keys(v.entityStats).length ? { entityStats: v.entityStats } : {}),
-    ...(Object.keys(v.entityPositions).length ? { entityPositions: v.entityPositions } : {}),
-    ...(Object.keys(v.uniqueStates).length ? { uniqueStates: v.uniqueStates } : {}),
-    ...(Object.keys(v.genericStates).length ? { genericStates: v.genericStates } : {}),
-    ...(Object.keys(v.entityHides).length ? { entityHides: v.entityHides } : {}),
-    ...(v.metEntities.length ? { metEntities: [...v.metEntities] } : {}),
-    ...(v.seededOwnerIds ? { seededOwnerIds: [...v.seededOwnerIds] } : {}),
-    ...(v.playedLibraryPersonaIds.length ? { playedLibraryPersonaIds: [...v.playedLibraryPersonaIds] } : {}),
-    ...(Object.keys(v.strangerAliases).length ? { strangerAliases: { ...v.strangerAliases } } : {}),
-    ...(Object.keys(v.entityStatChanges).length ? { entityStatChanges: v.entityStatChanges } : {}),
-    ...(Object.keys(v.codePins).length ? { codePins: v.codePins } : {}),
-    ...(Object.keys(v.loreToggles).length ? { loreToggles: v.loreToggles } : {}),
-    ...(Object.keys(v.mediaOverrides).length ? { mediaOverrides: v.mediaOverrides } : {}),
-    ...(Object.keys(v.worldOptionValues).length ? { worldOptionValues: v.worldOptionValues } : {}),
-    ...(v.itemInstances.length ? { itemInstances: [...v.itemInstances] } : {}),
-    ...(v.runtimeItems.length ? { runtimeItems: [...v.runtimeItems] } : {}),
-    ...(Object.keys(v.itemEffects).length ? { itemEffects: v.itemEffects } : {}),
-    ...(savedModifiers ? { modifiers: savedModifiers } : {}),
-    ...(Object.keys(v.bodies).length ? { bodies: v.bodies } : {}),
-    visibleEntities: v.visibleEntities,
-    discoveredEntities: v.discoveredEntities,
-    suppressedCharacterNames: v.suppressedCharacterNames,
-    logEntries: v.logEntries,
-    gameplayText: at.gameplayText,
-    locationId: v.currentLocation?.id,
-    gameTime: v.gameTime,
-    ...(v.startHour !== null ? { startHour: v.startHour } : {}),
-    ...(savedWeather(v.weather) ? { weather: savedWeather(v.weather) } : {}),
-    ...(v.playerStartLocationId !== undefined ? { playerStartLocationId: v.playerStartLocationId } : {}),
-    ...(v.openingPlacement !== undefined ? { openingPlacement: v.openingPlacement } : {}),
-    fullMessageHistory: v.fullMessageHistory,
-    characterData: v.characterData,
-    choices: v.choices,
-    isGameStarted: v.isGameStarted,
-    timestamp: at.timestamp,
-    worldName: null, // the save record names the world
-    playerNotes: v.playerNotes,
-    previousStateIndex: at.currentPage > 1 ? at.currentPage - 2 : null,
-    stateVersion: 2,
-  };
+/** The store's state `s` as one state snapshot, with no rollback states: the save's and the Listed Action
+ *  projection. Empty fields are left out. */
+export function buildStateSnapshot(s: Readonly<PlaythroughState>, at: SnapshotMoment): GameState {
+  // The fields' entries in list order; the byte tests pin every required key.
+  return Object.assign({}, ...SNAPSHOT_FIELDS.map((field) => field.save(s, at))) as GameState;
 }
 
 const historyFree = (snapshot: ActionSnapshot): ActionSnapshot => ({ ...snapshot, state: stripSnapshotHistory(snapshot.state) });
@@ -205,7 +392,6 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(Object.keys(p.memoryPins).length ? { memoryPins: p.memoryPins } : {}),
     ...(Object.keys(p.entityVisualPreference).length ? { entityVisualPreference: p.entityVisualPreference } : {}),
     ...(p.personaRef ? { persona: p.personaRef } : {}),
-    ...(p.milestoneSelection ? { milestoneSelection: p.milestoneSelection } : {}),
     ...(Object.keys(p.turnTextEdits).length ? { turnTextEdits: p.turnTextEdits } : {}),
     ...(p.memoryNotes.length ? { memoryNotes: p.memoryNotes } : {}),
     ...(keepSceneImages && Object.keys(p.sceneImages).length ? { sceneImages: p.sceneImages } : {}),
@@ -217,12 +403,11 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(p.actionList.length ? { actionList: mapLiveSnapshots(p.actionList, historyFree) } : {}),
     ...(p.openingAction !== null ? { openingAction: p.openingAction } : {}),
     ...(p.drawnOpening ? { drawnOpening: p.drawnOpening } : {}),
+    ...(p.playthroughSeed ? { playthroughSeed: p.playthroughSeed } : {}),
+    ...(p.openingRecord.setup || p.openingRecord.before ? { openingRecord: p.openingRecord } : {}),
     ...(write.isAutosave ? { isAutosave: true } : {}),
   };
 }
-
-/** The live Modifier ledger of a playthrough that holds none. */
-export const NO_MODIFIERS: ModifierLedger = {};
 
 /** The live values a saved state converts to. The state restore takes its other fields as saved. */
 export interface LiveStateValues {
@@ -309,10 +494,9 @@ export type LoadNotice =
   | { kind: 'rawLoadFailed'; error: unknown };
 
 /** The per-save values a load sets, each at its default when the save holds none. */
-export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries' | 'milestoneSelection'> {
+export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries'> {
   /** Null when the save holds none: the playthrough keeps the dictionaries it has. */
   runtimeDictionaries: Dictionary[] | null;
-  milestoneSelection: NonNullable<SaveRecord['milestoneSelection']> | null;
   carriedSupporterCopy: SupporterCopyMarker | null;
   entityImageIndex: Record<string, number>;
   locationImageIndex: Record<string, number>;
@@ -430,6 +614,23 @@ const withHeld = (state: GameState, world: SaveWorld, persona: PersonaRef | unde
   ? withHeldOwners(state, heldEntityIds(world.worldEntities.map((e) => e.id), state, persona))
   : state);
 
+/** The saved opening action; a started game saved before it was kept holds only the stand-in. */
+const openingActionOf = (saved: unknown, state: GameState): string | null =>
+  typeof saved === 'string' ? saved : (state.fullMessageHistory?.length ?? 0) > 0 ? OPENING_STAND_IN : null;
+
+/** The saved opening record, its `before` fitted over the slices the fitted current `state` holds. A part without its
+ *  shape reads as absent. */
+function loadedOpeningRecord(
+  saved: unknown, state: GameState, fit: (state: GameState, own: PersonaRef | undefined) => GameState,
+): OpeningRecord {
+  const { setup, before } = readOpeningRecord(saved);
+  if (!setup && !before) return NO_OPENING_RECORD;
+  return {
+    ...(setup && { setup }),
+    ...(before && { before: openingBeforeOf(fit(stateBeforeOpening(before, state), before.persona ?? undefined), before.persona) }),
+  };
+}
+
 /** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
 function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<string>): LoadedPlaythrough {
   const migrated = migrateSave(record);
@@ -452,7 +653,6 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       entityImageIndex: {},
       locationImageIndex: {},
       personaRef: persona,
-      milestoneSelection: migrated.milestoneSelection ?? null,
       turnTextEdits: migrated.turnTextEdits ?? {},
       memoryNotes: migrated.memoryNotes ?? [],
       sceneImages: migrated.sceneImages ?? {},
@@ -461,8 +661,10 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       mentionReadings: restoreMentionReadings(migrated.mentionReadings),
       mentionCorrections: restoreMentionCorrections(migrated.mentionCorrections),
       sentActions: mapSentSnapshots(restoreSent(migrated.sentActions, isActionSnapshot), loadedSnapshot),
-      openingAction: typeof migrated.openingAction === 'string' ? migrated.openingAction : null,
+      openingAction: openingActionOf(migrated.openingAction, state),
       drawnOpening: readOpeningKey(migrated.drawnOpening),
+      playthroughSeed: typeof migrated.playthroughSeed === 'string' && migrated.playthroughSeed ? migrated.playthroughSeed : null,
+      openingRecord: loadedOpeningRecord(migrated.openingRecord, state, fit),
       pendingAttachments: [],
       actionList: mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot),
     },
@@ -481,7 +683,7 @@ export async function decodeSave(record: unknown, world: SaveWorld, flatten: Fla
 }
 
 /** The per-save values of a legacy record: its dictionaries and Supporter Copy marker, every other value at its default. */
-function legacyPerSave(record: unknown): LoadedPerSave {
+function legacyPerSave(record: unknown, state: GameState): LoadedPerSave {
   const legacy = record as Partial<SaveRecord>;
   return {
     runtimeDictionaries: Array.isArray(legacy.dictionaries) ? legacy.dictionaries : null,
@@ -492,7 +694,6 @@ function legacyPerSave(record: unknown): LoadedPerSave {
     entityImageIndex: {},
     locationImageIndex: {},
     personaRef: undefined,
-    milestoneSelection: null,
     turnTextEdits: {},
     memoryNotes: [],
     sceneImages: {},
@@ -501,8 +702,10 @@ function legacyPerSave(record: unknown): LoadedPerSave {
     mentionReadings: {},
     mentionCorrections: {},
     sentActions: {},
-    openingAction: null,
+    openingAction: openingActionOf(undefined, state),
     drawnOpening: null,
+    playthroughSeed: null,
+    openingRecord: NO_OPENING_RECORD,
     pendingAttachments: [],
     actionList: [],
   };
@@ -521,7 +724,7 @@ async function decodeLegacy(record: unknown, world: SaveWorld, flatten: FlattenS
     if (rollbackStates.length) notices.push({ kind: 'legacyConverted' });
     const state = fit(convertedData);
     if (orphans.size) notices.push({ kind: 'orphansRemoved', count: orphans.size });
-    return { playthrough: { state, rollbackStates, perSave: legacyPerSave(record) }, notices };
+    return { playthrough: { state, rollbackStates, perSave: legacyPerSave(record, state) }, notices };
   } catch (error) {
     return decodeRaw(record, world, [...notices, { kind: 'conversionFailed', error }]);
   }
@@ -533,7 +736,7 @@ function decodeRaw(record: unknown, world: SaveWorld, notices: LoadNotice[]): De
   try {
     const migrated = migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(record as GameState)));
     const state = withChosenVrmRemapped(migrated, world.vrmStore);
-    return { playthrough: { state, rollbackStates: state.gameStates ?? [], perSave: legacyPerSave(record) }, notices };
+    return { playthrough: { state, rollbackStates: state.gameStates ?? [], perSave: legacyPerSave(record, state) }, notices };
   } catch (error) {
     return { playthrough: null, notices: [...notices, { kind: 'rawLoadFailed', error }] };
   }

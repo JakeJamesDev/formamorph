@@ -80,7 +80,11 @@ export function personaStartLocation(entity: Entity, locations: readonly GameLoc
 export interface PersonaPickContext {
   worldEntities: readonly Entity[];
   locations: readonly GameLocation[];
+  /** The ids of the locations open at the start. Absent, every location is open. */
+  openIds?: ReadonlySet<string>;
 }
+
+const openPlaces = ({ locations, openIds }: PersonaPickContext) => (openIds ? locations.filter((l) => openIds.has(l.id)) : locations);
 
 /** The entity whose start places a pick reads: the picked world persona, else the Custom Persona, which stands
  *  in for None and for a library persona. */
@@ -97,9 +101,15 @@ export function offeredStartLocations<L extends GameLocation>(
   return locations.filter((l) => l.isStarting || own.has(l.id));
 }
 
-/** The starting location after a persona pick. A location the step no longer lists drops to the new persona's
- *  own start, else Random. Otherwise a persona with start places preselects its own start until the player
- *  picks a location by hand, and a pick with none keeps the current one. */
+/** The start the step shows selected: the pick while the step lists it, else Random (Q10). */
+export function listedStartId(ref: PersonaRef, current: string | null, context: PersonaPickContext): string | null {
+  const listed = offeredStartLocations(ref, { worldEntities: context.worldEntities, locations: openPlaces(context) });
+  return listed.some((l) => l.id === current) ? current : null;
+}
+
+/** The starting location after a persona pick. A location the new persona does not list, open or not, drops to
+ *  its own open start, else Random. Otherwise a persona with an open start preselects it until the player picks
+ *  a location by hand, and a hand pick is kept while it is closed (D8). */
 export function locationForPersonaPick({ ref, current, locationChosen, ...context }: {
   ref: PersonaRef;
   current: string | null;
@@ -107,7 +117,7 @@ export function locationForPersonaPick({ ref, current, locationChosen, ...contex
   locationChosen: boolean;
 } & PersonaPickContext): { locationId: string | null; locationChosen: boolean } {
   const persona = startingPersona(ref, context.worldEntities);
-  const own = persona ? personaStartLocation(persona, context.locations) : null;
+  const own = persona ? personaStartLocation(persona, openPlaces(context)) : null;
   if (current !== null && !offeredStartLocations(ref, context).some((l) => l.id === current)) {
     return { locationId: own, locationChosen: false };
   }

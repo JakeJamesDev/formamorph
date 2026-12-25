@@ -34,7 +34,7 @@ function host(answer: (request: ScriptPromptRequest) => unknown, delayMs = 0) {
 }
 
 /** The engine the last run took, from the sandbox spy. */
-const engineRan = () => vi.mocked(runInSandbox).mock.lastCall?.[3];
+const engineRan = () => vi.mocked(runInSandbox).mock.lastCall?.[0].engine;
 
 describe('executeStatCode on the async engine', () => {
   // Only the console spy is restored: `restoreAllMocks` would also drop the sandbox spy the engine check reads.
@@ -55,6 +55,39 @@ describe('executeStatCode on the async engine', () => {
     expect(engineRan()).toBe('sync');
     await expect(executeStatCode('return typeof player === "undefined" ? 4 : 0;', [], makeStat({}))).resolves.toEqual({ value: 4, error: null });
     expect(engineRan()).toBe('sync');
+  });
+
+  it('runs a Script that only tells and toasts on the sync engine, its notices one-way and in order (Q18)', async () => {
+    // A host that never settles: a run that waited on a notice would never end.
+    const asked: ScriptPromptRequest[] = [];
+    const prompts: ScriptPromptHost = { prompt: (request) => { asked.push(request); return new Promise(() => {}); } };
+    const code = `player.tell('One'); player.toast('Two'); player . tell('Three'); return 5;`;
+    await expect(executeStatCode(code, [], makeStat({}), { prompts })).resolves.toEqual({ value: 5, error: null });
+    expect(engineRan()).toBe('sync');
+    expect(asked).toEqual([{ kind: 'tell', text: 'One' }, { kind: 'toast', text: 'Two' }, { kind: 'tell', text: 'Three' }]);
+  });
+
+  it('posts tells, toasts and shows one-way on the async engine too, in call order with its prompts', async () => {
+    // Notices never settle: a run that waited on one would never end. The confirm answers.
+    const asked: ScriptPromptRequest[] = [];
+    const prompts: ScriptPromptHost = {
+      prompt: (request) => {
+        asked.push(request);
+        return request.kind === 'confirm' ? Promise.resolve(true as never) : new Promise(() => {});
+      },
+    };
+    const code = `player.tell('One'); const sure = player.confirm('Sure?'); player.toast('Two'); return sure ? 6 : 0;`;
+    await expect(executeStatCode(code, [], makeStat({}), { prompts })).resolves.toEqual({ value: 6, error: null });
+    expect(engineRan()).toBe('async');
+    expect(asked).toEqual([{ kind: 'tell', text: 'One' }, { kind: 'confirm', question: 'Sure?' }, { kind: 'toast', text: 'Two' }]);
+  });
+
+  it('keeps the async engine for a Script that reaches player any other way', async () => {
+    const { prompts } = host(() => true);
+    for (const code of ["player.tell('Hi'); const p = player; return p.confirm('Sure?') ? 1 : 0;", "player.tell('Hi'); return player['confirm']('Sure?') ? 1 : 0;"]) {
+      await expect(executeStatCode(code, [], makeStat({}), { prompts })).resolves.toEqual({ value: 1, error: null });
+      expect(engineRan()).toBe('async');
+    }
   });
 
   it('maps label-value pairs back to their values, and multiple returns an array', async () => {

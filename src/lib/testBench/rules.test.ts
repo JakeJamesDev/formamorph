@@ -3,7 +3,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { traitRows } from '@/test/traitRows';
 import type {
   Daypart, Dictionary, DictionaryEntry, Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait, TraitGroup, TraitLink,
-  GalleryImage, Item, Script, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
+  GalleryImage, Item, MediaList, Opening, Script, Skill, StatGroup, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
 } from '@/types';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
@@ -25,6 +25,7 @@ import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
 import { entityImages } from '@/lib/entityImages';
 import { coverData } from '@/lib/mediaImages';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 
 /** A described entity at the starting location — what keeps the completeness rules quiet about a fixture
  *  that is about something else entirely. */
@@ -1804,6 +1805,13 @@ describe('the unused-placeholder rule', () => {
       'placeholder-unused')).toEqual([]);
   });
 
+  it('counts a chip in an old stat update prompt as a use', () => {
+    expect(only(base({
+      statUpdates: [{ id: 'u1', name: 'Hourly Drain', prompt: 'Drain {{ph:p1:world:pl1}}.', stats: [], messageHistory: [] }],
+      placeholders: [{ id: 'p1', name: 'Weather', values: phValues(['rain']) }],
+    }), 'placeholder-unused')).toEqual([]);
+  });
+
   it('counts a chip in the world blurb as a use', () => {
     expect(only(base({
       worldOverview: { name: 'Sedge Landing', description: 'A fen of {{ph:p1:world:pl1}}.', systemPrompt: '' } as WorldOverview,
@@ -1849,7 +1857,7 @@ describe('the pinned-but-unplaced rule', () => {
     // The placeholder is the defect; each pinning trait rides along as its own way in, labeled with
     // what it pins so the chip reads on its own.
     expect(found[0].items.map((i) => [i.id, i.section])).toEqual([['p1', undefined], ['t1', 'traits']]);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue”)');
     expect(found[0].message).toContain('Hue');
     expect(found[0].message).toContain('Dyed');
   });
@@ -1867,7 +1875,7 @@ describe('the pinned-but-unplaced rule', () => {
       ] })],
     }), 'placeholder-pinned-unused');
     expect(found).toHaveLength(2);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue” and “Tint”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue” and “Tint”)');
     expect(found[1].items[1].name).toBe(found[0].items[1].name);
   });
 
@@ -1883,7 +1891,7 @@ describe('the pinned-but-unplaced rule', () => {
       ] })],
     }), 'placeholder-pinned-unused');
     expect(found).toHaveLength(1);
-    expect(found[0].items[1].name).toBe('Dyed (pins “Hue”)');
+    expect(found[0].items[1].name).toBe('Trait: Dyed (pins “Hue”)');
   });
 
   it('says nothing once the pinned placeholder is placed somewhere', () => {
@@ -1914,6 +1922,95 @@ describe('the pinned-but-unplaced rule', () => {
   it('offers no fix — only the author knows where the chip belongs', () => {
     expect(isRuleFixable('placeholder-pinned-unused')).toBe(false);
     expect(applyRuleFix(pinnedOnly, 'placeholder-pinned-unused')).toBe(pinnedOnly);
+  });
+});
+
+describe('World Doctor on a placeholder that only a pin holds', () => {
+  const hue = { id: 'p1', name: 'Hue', values: phValues(['red', 'blue']) };
+  const tint = { id: 'p2', name: 'Tint', values: phValues(['warm', 'cool']) };
+  const red = { placeholderId: 'p1', value: 'red' };
+  const warm = { placeholderId: 'p2', value: 'warm' };
+  const band = (id: string, placeholderPins: PlaceholderPin[]) => ({ id, threshold: 50, description: '', placeholderPins });
+  const trust = (over: Partial<Stat> = {}): Stat => ({
+    id: 'trust', name: 'Trust', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...over,
+  });
+  const linkedBand = {
+    id: 'e', name: 'Molly', statLinks: [{
+      id: 'l', originalId: 'trust', kind: 'stat' as const, originalName: 'Trust', groupId: null,
+      overrides: { trust: { descriptors: { value: [band('b', [red])], blueprint: [] } } },
+    }],
+  };
+  const linkedTrait = {
+    id: 'e', name: 'Molly', traitLinks: [{
+      id: 'l', originalId: 'oath', kind: 'trait' as const, originalName: 'Oath', groupId: null,
+      overrides: { oath: { placeholderPins: { value: [red], blueprint: [] } } },
+    }],
+  };
+  const pinned = (w: RuleWorld) => only(w, 'placeholder-pinned-unused');
+  const entries = (w: RuleWorld) => groupFindings(pinned(w))[0]?.items.map((i) => [i.id, i.name, i.section]);
+
+  it('keeps the placeholder of every kind of pin through Fix, and the text each pin holds', () => {
+    const { world, pinTargets, pinTexts } = chipFieldWorld();
+    const after = new Set(allPlaceholders(applyRuleFix(world, 'placeholder-unused')).map((p) => p.id));
+    const warned = new Set(pinned(world).map((f) => f.items[0].id));
+    for (const { field, id } of pinTargets) {
+      expect(after, field).toContain(id);
+      expect(warned, field).toContain(id);
+    }
+    for (const { field, id } of pinTexts) expect(after, field).toContain(id);
+  });
+
+  it.each([
+    ['stat Link band', linkedBand],
+    ['trait Link', linkedTrait],
+  ])('keeps a placeholder that a %s pins after the original is gone', (_kind, entity) => {
+    const world = base({ placeholders: [hue], entities: [entity] });
+    expect(allPlaceholders(applyRuleFix(world, 'placeholder-unused')).map((p) => p.id)).toEqual(['p1']);
+    const original = entity === linkedBand ? 'Trust' : 'Oath';
+    expect(entries(world)).toEqual([['p1', 'Hue', undefined], ['e', `Molly's ${original} (pins “Hue”)`, 'entities']]);
+  });
+
+  it('names a working link’s pin once, and opens it on the link’s owner', () => {
+    const world = base({ placeholders: [hue], stats: [trust()], entities: [linkedBand] });
+    expect(entries(world)?.slice(1)).toEqual([['e', 'Molly\'s Trust ≤ 50 (pins “Hue”)', 'entities']]);
+  });
+
+  it('opens a working trait Link’s pin on the link’s own row, not on the original trait', () => {
+    const world = base({
+      placeholders: [hue], entities: [linkedTrait],
+      traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      traits: [trait({ id: 'oath', name: 'Oath', groupId: 'tbp' })],
+    });
+    expect(entries(world)?.slice(1)).toEqual([['l', 'Trait: Molly\'s Oath (pins “Hue”)', 'traits']]);
+  });
+
+  it('gives two sources on one record a single entry that names every pinned placeholder', () => {
+    const world = base({ placeholders: [hue, tint], stats: [trust({ descriptors: [band('a', [red]), { ...band('b', [warm]), threshold: 80 }] })] });
+    expect(entries(world)?.filter(([id]) => id === 'trust')).toEqual([
+      ['trust', 'Trust ≤ 50 and Trust ≤ 80 (pins “Hue” and “Tint”)', 'stats'],
+    ]);
+  });
+
+  it('says what a pinned placeholder pins itself, on its one entry', () => {
+    const world = base({ placeholders: [{ ...hue, values: [{ id: 'v', text: 'red', pins: [warm] }] }, tint], locations: [{ id: 'fen', name: 'Fen', placeholderPins: [red] }] });
+    expect(entries(world)?.find(([id]) => id === 'p1')?.[1]).toContain('(pins “Tint”)');
+  });
+
+  it('warns once on the blueprint when its copies are pinned', () => {
+    const copy = (id: string) => ({ id, name: 'Garb', blueprintId: 'garb', values: [] });
+    const world = base({
+      placeholders: [{ id: 'garb', name: 'Garb', values: phValues(['robe', 'mail']) }],
+      entities: [{ id: 'e', name: 'Molly', placeholders: [copy('c1'), copy('c2')] }],
+      locations: [{ id: 'fen', name: 'Fen', placeholderPins: [{ placeholderId: 'c1', value: 'robe' }, { placeholderId: 'c2', value: 'mail' }] }],
+    });
+    expect(pinned(world).map((f) => f.items[0].id)).toEqual(['garb']);
+    expect(only(world, 'placeholder-unused')).toEqual([]);
+  });
+
+  it('does not count a pin row that names no placeholder', () => {
+    const world = base({ placeholders: [hue], locations: [{ id: 'fen', name: 'Fen', placeholderPins: [{ placeholderId: '', value: 'red' }] }] });
+    expect(only(world, 'placeholder-unused')).toHaveLength(1);
+    expect(pinned(world)).toEqual([]);
   });
 });
 
@@ -3010,6 +3107,218 @@ describe('trait gate rules', () => {
     });
   });
 
+  const PICTURE = 'data:image/webp;base64,AAAA';
+  const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
+  const atLeastOne = (id: string, owner?: StatRequirement['owner']): StatRequirement =>
+    ({ kind: 'stat', id, name: 'Mana', operator: '>=', value: 1, unit: 'raw', ...(owner ? { owner } : {}) });
+
+  describe('a missing target in an entity gate outside its traits', () => {
+    const rule = 'entity-gate-missing-target';
+    const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
+    const inGate: Record<string, (rows: TraitRequirementRow[]) => Partial<Entity>> = {
+      '“Ash”, Enabled': (rows) => ({ enabledWhen: rows }),
+      '“Ash”, Routine “Night”': (rows) => ({ routines: [{ id: 'r', name: 'Night', requires: rows, starts: [] }] }),
+      '“Ash”, stat “Calm”': (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }),
+    };
+    const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
+    const hasLamp = (over: Partial<Extract<TraitRequirement, { kind: 'item' }>> = {}): TraitRequirement =>
+      ({ kind: 'item', id: 'lamp', status: 'owned', ...over });
+    const holding = (over: Partial<Entity>, world: Partial<RuleWorld> = {}) =>
+      gates([], { items: [lamp], entities: [resident, { ...resident, id: 'ash', name: 'Ash', ...over }], ...world });
+
+    describe.each(Object.keys(inGate))('%s', (subject) => {
+      const all = (...reqs: TraitRequirement[]) => inGate[subject]([{ all: reqs }]);
+
+      it('fires for a blank item and a blank World Option', () => {
+        const found = only(holding(all(hasLamp({ id: '', name: 'Lantern' }))), rule);
+        expect(found.map((f) => [f.severity, f.message])).toEqual([['error', `${subject} requires “Ash owns Lantern”, which this world no longer has`]]);
+        expect(ids(found)).toEqual([['ash']]);
+        expect(only(holding(all({ kind: 'option', id: '', name: 'Style', valueId: '', valueName: 'Grim' })), rule)).toHaveLength(1);
+      });
+
+      it('stays silent while the target exists', () => {
+        expect(only(holding(all(hasLamp())), rule)).toEqual([]);
+      });
+
+      it('names the row that can no longer hold, and reports only the lost Condition', () => {
+        const found = only(holding(all(hasLamp(), hasLamp({ id: '', name: 'Lantern' }))), rule);
+        expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/“Ash owns Lantern”, which this world no longer has, so “.*Lamp and .*Lantern” never holds$/)]);
+      });
+    });
+
+    it('reports a stat its owner lacks, and leaves one switched off to the stats rules', () => {
+      const w = (own: Stat[]) => holding(
+        { stats: own, enabledWhen: [{ all: [{ kind: 'stat', id: 'rage', name: 'Rage', operator: '>=', value: 1, unit: 'raw' }] }] },
+        { stats: [] },
+      );
+      expect(only(w([]), rule).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
+      // OFF names no Opening, so the stat's own gate reports; the Enabled gate that reads the stat does not.
+      expect(only(w([stat({ id: 'rage', name: 'Rage', ...OFF })]), rule).map((f) => f.message))
+        .toEqual([expect.stringContaining('“Ash”, stat “Rage” requires')]);
+    });
+
+    it('reads You as every entity the player can play as', () => {
+      const w = (over: Partial<Entity>) => gates([], { entities: [
+        { ...resident, ...over, stats: [stat({ id: 'mana', name: 'Mana' })] },
+        { ...resident, id: 'ash', name: 'Ash', enabledWhen: [{ all: [atLeastOne('mana', { kind: 'you' })] }] },
+      ] });
+      expect(only(w({ persona: true }), rule)).toEqual([]);
+      expect(only(w({}), rule)).toHaveLength(1);
+    });
+
+    it('reports a linked stat whose own Enabled override names a lost target', () => {
+      const w = (id: string) => holding(
+        { statLinks: [{ id: 'k', originalId: 'calm', kind: 'stat', originalName: 'Calm', groupId: null, overrides: { calm: { enabledWhen: { value: [{ all: [hasLamp({ id })] }], blueprint: [] } } } }] },
+        { stats: [{ ...calm, groupId: 'bp' }], statGroups: [blueprints] },
+      );
+      expect(only(w('lamp'), rule)).toEqual([]);
+      expect(only(w(''), rule).map((f) => f.message)).toEqual([expect.stringContaining('“Ash”, stat “Calm” requires')]);
+    });
+
+    describe('for a linked stat', () => {
+      const link = { id: 'k', originalId: 'calm', kind: 'stat' as const, originalName: 'Calm', groupId: null };
+      const mana = stat({ id: 'mana', name: 'Mana', groupId: 'bp' });
+      const ash = (over: Partial<Entity>) => ({ ...resident, id: 'ash', name: 'Ash', ...over });
+      const w = (own: Partial<Entity>, stats: Stat[]) => gates([], { stats, statGroups: [blueprints], entities: [resident, ash(own)] });
+      const needsMana = { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] };
+
+      it('ignores an override of a stat that left the linked group', () => {
+        const rows = [{ all: [hasLamp({ id: '', name: 'Lantern' })] }];
+        const inner: StatGroup = { id: 'inner', name: 'Moods', parentId: 'bp' };
+        const grouped = (groupId: string) => gates([], {
+          stats: [{ ...calm, groupId }], statGroups: [blueprints, inner],
+          entities: [resident, ash({ statLinks: [{ ...link, originalId: 'inner', kind: 'group', originalName: 'Moods', overrides: { calm: { enabledWhen: { value: rows, blueprint: [] } } } }] })],
+        });
+        expect(only(grouped('inner'), rule)).toHaveLength(1);
+        expect(only(grouped('bp'), rule)).toEqual([]);
+      });
+
+      it('reports a Blueprint requirement the entity can never meet, on the entity', () => {
+        const found = only(w({ statLinks: [link] }, [needsMana, mana]), rule);
+        expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/^“Ash”, stat “Calm” requires “.*Mana.*”, which names a stat its owner doesn’t have$/)]);
+        expect(ids(found)).toEqual([['ash']]);
+        const both = [link, { ...link, id: 'm', originalId: 'mana', originalName: 'Mana' }];
+        expect(only(w({ statLinks: both }, [needsMana, mana]), rule)).toEqual([]);
+      });
+
+      it('leaves what the world lost to the Blueprint itself', () => {
+        const lost = w({ statLinks: [link] }, [{ ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana'), hasLamp({ id: '', name: 'Lantern' })] }] }]);
+        expect(only(lost, rule)).toEqual([]);
+        expect(only(lost, 'stat-gate-missing-target')).toHaveLength(2);
+      });
+
+      it('judges only its own rows where it overrides them', () => {
+        const overrides = { calm: { enabledWhen: { value: [], blueprint: needsMana.enabledWhen } } };
+        expect(only(w({ statLinks: [{ ...link, overrides }] }, [needsMana, mana]), rule)).toEqual([]);
+      });
+    });
+  });
+
+  describe('a missing target in a gate of the world itself', () => {
+    const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
+    const smite: Skill = { id: 'smite', name: 'Smite', description: '', target: 'self', rows: [] };
+    const pier: GameLocation = { id: 'pier', name: 'Pier', playerDescription: '', aiDescription: '' };
+    const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
+    const has = (id: string): TraitRequirement => ({ kind: 'item', id, name: 'Lantern', status: 'owned' });
+    const hosts: { rule: string; subject: string; id: string; section: string; put: (rows: TraitRequirementRow[]) => Partial<RuleWorld> }[] = [
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }) },
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, groupId: 'bp', enabledWhen: rows }], statGroups: [blueprints] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Enabled', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, enabledWhen: rows }] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Unlocked', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, unlockedWhen: rows }] }) },
+      { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (rows) => ({ skills: [{ ...smite, requires: rows }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Pier”, image 1', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, images: [{ data: PICTURE, requires: rows }] }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Flask”, image 1', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', images: [{ data: PICTURE, requires: rows }] }] }) },
+      { rule: 'equip-requirement-missing-target', subject: 'Equipping “Flask”', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', equipRequires: rows }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Map Background”, image 2', id: 'map:map:image:1', section: 'media', put: (rows) => ({ worldOverview: { ...base().worldOverview, mapBackground: { images: [{ data: PICTURE }, { data: PICTURE, requires: rows }], frame: { x: 0, y: 0, width: 8, height: 8 }, opacity: 1 } } }) },
+    ];
+    const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill', 'location image', 'item image', 'item Equip Requirements', 'Map Background image'];
+    const rowsLost = (i: number, all: TraitRequirement[], over: Partial<RuleWorld> = {}) =>
+      only(gates([], { items: [lamp], ...over, ...hosts[i].put([{ all }]) }), hosts[i].rule);
+
+    it.each(label.map((name, i) => [name, i] as const))('%s: fires for a lost target only, and names the row', (_name, i) => {
+      const { subject, id, section } = hosts[i];
+      expect(rowsLost(i, [has('lamp')])).toEqual([]);
+      const found = rowsLost(i, [has('')]);
+      expect(found.map((f) => [f.severity, f.section, f.items.map((x) => x.id)])).toEqual([['error', section, [id]]]);
+      expect(found[0].message).toMatch(new RegExp(`^${subject} requires “.*Lantern”, which this world no longer has$`));
+      expect(rowsLost(i, [has('lamp'), has('')]).map((f) => f.message)).toEqual([expect.stringMatching(/, so “.*” never holds$/)]);
+    });
+
+    // Who holds the stat decides whether a Condition with no owner can read it.
+    const mana = stat({ id: 'mana', name: 'Mana' });
+    const held = (persona: boolean) => ({ entities: [{ ...resident, ...(persona ? { persona } : {}), stats: [mana] }] });
+    it.each([
+      ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0], ['location image', 5, 1], ['item image', 6, 0],
+      ['item Equip Requirements', 7, 0], ['Map Background image', 8, 1],
+    ] as const)('%s: a stat Condition with no owner', (_name, i, whenNoPersona) => {
+      expect(rowsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
+      expect(rowsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
+      expect(rowsLost(i, [atLeastOne('gone')], held(true)).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
+    });
+
+    it('stays silent for a Blueprint stat that reads another one no entity links', () => {
+      const w = gates([], { statGroups: [blueprints], stats: [{ ...mana, groupId: 'bp' }, { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] }] });
+      expect(only(w, 'stat-gate-missing-target')).toEqual([]);
+    });
+  });
+
+  describe('a requirement on Openings, time, weather or You, in every gate', () => {
+    const opening = (id: string) => ({ id, name: id, text: 'The bell rings.', kind: 'narration' }) as Opening;
+    const mediaList: MediaList = {
+      body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,AAAA' },
+      hurt: { id: 'hurt', name: 'hurt', kind: 'image', data: 'data:image/webp;base64,BBBB' },
+    };
+    type Put = (rows: TraitRequirementRow[]) => { traits?: Trait[]; ash?: Partial<Entity>; rig?: TraitRequirementRow[] };
+    const hosts: [name: string, rule: string, subject: string, put: Put][] = [
+      ['a trait', 'trait-requirement-unresolved', '“Oath”', (rows) => ({ traits: [trait({ id: 'oath', name: 'Oath', requires: rows })] })],
+      ['an entity', 'entity-gate-missing-target', '“Ash”, Enabled', (rows) => ({ ash: { enabledWhen: rows } })],
+      ['an image', 'image-rule-missing-target', '“Ash”, image 1', (rows) => ({ ash: { images: [{ data: 'data:image/webp;base64,AAAA', requires: rows }] } })],
+      ['a Layered Image', 'layered-rule-missing-target', '“Wick Rig · Face”, “hurt”', (rows) => ({ ash: { images: [{ mediaId: 'rig' }] }, rig: rows })],
+    ];
+    const build = (put: Put, all: TraitRequirement[], openings: Opening[] = [], mira: Partial<Entity> = {}) => {
+      const { traits = [], ash = {}, rig } = put([{ all }]);
+      const layers = rig && [{ id: 'body', name: 'Body', variants: [{ mediaId: 'body' }] }, { id: 'face', name: 'Face', variants: [{ mediaId: 'hurt', requires: rig }] }];
+      return gates(traits, {
+        worldOverview: { ...base().worldOverview, openings, mediaList: { ...mediaList, ...(layers && { rig: { id: 'rig', name: 'Wick Rig', kind: 'layered', layers } }) } },
+        entities: [{ ...resident, ...mira }, { ...resident, id: 'ash', name: 'Ash', ...ash }],
+      });
+    };
+    const onOpening = (...openings: string[]): TraitRequirement => ({ kind: 'opening', openings: openings.map((openingId) => ({ ownerId: null, openingId })) });
+    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+
+    describe.each(hosts)('%s', (_name, rule, subject, put) => {
+      const found = (all: TraitRequirement[], openings?: Opening[], mira?: Partial<Entity>) => only(build(put, all, openings, mira), rule).map((f) => f.message);
+
+      it('reports a deleted Opening, the last one included', () => {
+        expect(found([onOpening('ambush')], [opening('ambush')])).toEqual([]);
+        expect(found([onOpening('ambush')], [opening('dawn')])).toHaveLength(1);
+        expect(found([onOpening('ambush')])).toHaveLength(1);
+      });
+
+      it('says a row never holds only when no Opening it names is left', () => {
+        const held = [opening('dawn')];
+        expect(found([onOpening('ambush'), night], held)).toEqual([expect.stringContaining('never holds')]);
+        for (const req of [onOpening('ambush', 'dawn'), { ...onOpening('ambush'), not: true } as TraitRequirement]) {
+          expect(found([req, night], held)).toEqual([expect.not.stringContaining('never holds')]);
+        }
+      });
+
+      it.each<[string, TraitRequirement]>([
+        ['time of day', { kind: 'time', dayparts: [] }], ['weather', { kind: 'weather', kinds: [] }], ['Opening', { kind: 'opening', openings: [] }],
+      ])('says no %s is picked, not that the world lost it', (_kind, req) => {
+        expect(found([req])).toEqual([expect.stringMatching(/ requires “.*”, which has nothing picked$/)]);
+        expect(found([req])[0].startsWith(subject)).toBe(true);
+      });
+
+      it('reads You as every entity the player can play as', () => {
+        const you = [atLeastOne('mana', { kind: 'you' })];
+        const stats = [stat({ id: 'mana', name: 'Mana' })];
+        expect(found(you, [], { persona: true, stats })).toEqual([]);
+        expect(found(you, [], { stats })).toHaveLength(1);
+      });
+    });
+  });
+
   describe('image Visibility rules', () => {
     const rage = stat({ id: 'rage', name: 'Rage', min: 0, max: 100, starting: 50 });
     const atLeast = (id: string, value: number, over: Partial<StatRequirement> = {}): StatRequirement =>
@@ -3043,6 +3352,21 @@ describe('trait gate rules', () => {
           traitGroups: [{ id: 'g', name: 'Class', parentId: null }],
         });
         expect(only(w, rule)).toEqual([]);
+      });
+
+      it('covers a slot that links a Layered Image, and counts it in the numbers after it', () => {
+        const gone: TraitRequirement = { kind: 'trait', id: 'gone', name: 'Vowed' };
+        const rig = { id: 'rig', name: 'Wick Rig', kind: 'layered' as const, layers: [{ id: 'l', name: 'Body', variants: [{ mediaId: 'body' }] }] };
+        const w = crowd([{ ...owner([]), images: [{ mediaId: 'rig', requires: [{ all: [gone] }] }, { mediaId: 'deleted', requires: [{ all: [gone] }] }, image([gone])] }], {
+          worldOverview: { ...base().worldOverview, mediaList: { rig, body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,BBBB' } } },
+        });
+        expect(only(w, rule).map((f) => f.message)).toEqual([expect.stringContaining('“Ash”, image 1 requires'), expect.stringContaining('“Ash”, image 2 requires')]);
+      });
+
+      it('opens each finding on its own tab when a location and an entity share the row', () => {
+        const rows = [image([{ kind: 'trait', id: 'gone', name: 'Vowed' }])];
+        const w = pictured(rows, { locations: [{ ...base().locations[0], images: rows }] });
+        expect(only(w, rule).flatMap((f) => f.items.map((i) => [i.id, i.section]))).toEqual([['ash', 'entities'], ['harbor', 'locations']]);
       });
 
       it('names the row that can no longer hold when it has other Conditions', () => {
@@ -3338,6 +3662,40 @@ describe('trait gate rules', () => {
       // Fixing the dead target opens the prerequisite, and it is a default, so the dependent starts selected.
       const w = gates([gated('t', needs('gone'), def), gated('u', needs('t'), def)]);
       expect(only(w, rule)).toEqual([]);
+    });
+
+    describe('reads what a new game starts with (Setup Gates Q1)', () => {
+      const key = { items: [{ ...blankItem('key'), name: 'Key' }] };
+      const holding = { ...key, placements: [{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }] } as Partial<RuleWorld>;
+      const owns: TraitRequirement = { kind: 'item', id: 'key', status: 'owned' };
+      const overview = (over: Partial<WorldOverview>) => ({ worldOverview: { ...base().worldOverview, ...over } });
+      const flagged = (requires: TraitRequirement, over: Partial<RuleWorld>) => ids(only(gates([gated('a', [requires], def)], over), rule));
+
+      it.each([
+        ['a starting item', owns, holding, key],
+        ['the Default Time', { kind: 'time', dayparts: ['night'] } as TraitRequirement, overview({ defaultTime: 'night' }), {}],
+        ['the Default Weather', { kind: 'weather', kinds: ['rain'] } as TraitRequirement,
+          overview({ weather: { allowed: ['clear', 'rain'], defaultWeather: 'rain' } }), {}],
+      ])('passes a default that %s opens, and flags one that it closes', (_name, requires, withIt, without) => {
+        expect(flagged(requires, withIt)).toEqual([]);
+        expect(flagged(requires, without)).toEqual([['a']]);
+        expect(flagged(not(requires), without)).toEqual([]);
+        expect(flagged(not(requires), withIt)).toEqual([['a']]);
+      });
+
+      it('counts a group as met when its only default needs the Default Time', () => {
+        const short = (over: Partial<RuleWorld>) => only(gates([gated('a', [{ kind: 'time', dayparts: ['night'] }], { ...def, groupId: 'g1' })],
+          { traitGroups: [{ id: 'g1', name: 'Origin', parentId: null, minPicks: 1 }], ...over }), 'trait-group-defaults-below-min');
+        expect(short(overview({ defaultTime: 'night' }))).toEqual([]);
+        expect(short({})).toHaveLength(1);
+      });
+
+      it('flags an Opening-gated default, whatever Opening the Test Bench picked', () => {
+        const pick = { ownerId: null, openingId: 'o1' };
+        const w = gates([gated('a', [{ kind: 'opening', openings: [pick] }], def)],
+          overview({ openings: [{ id: 'o1', text: 'Ambush!', kind: 'action' }] }));
+        expect(ids(only({ ...w, benchOpening: pick } as RuleWorld, rule))).toEqual([['a']]);
+      });
     });
 
     describe('stat Conditions read the stats a new game starts with (Q26, Q36)', () => {
@@ -5514,6 +5872,11 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'trait-gate-reads-own-stat': 'simple',
   'requirement-percent-zero-span': 'simple',
   // The same rows editor as a trait gate, mounted on the gallery thumbnail.
+  'entity-gate-missing-target': 'simple',
+  'stat-gate-missing-target': 'advanced',
+  'location-gate-missing-target': 'simple',
+  'skill-requirement-missing-target': 'simple',
+  'equip-requirement-missing-target': 'simple',
   'image-rule-missing-target': 'simple',
   'entity-images-all-hideable': 'simple',
   'image-rule-percent-zero-span': 'simple',

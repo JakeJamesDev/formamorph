@@ -9,6 +9,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -70,48 +71,37 @@ const CASES = [
 ];
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
 // The app's thinking-off narration turn is the user TEMPLATE rendered, not the bare action — it carries the
 // voice clause, the strongest dialogue lever measured (~3x participation). A probe sending the bare action
 // measures a strictly weaker config than production. `--bare` restores it for ablation.
 const USER_TMPL = grab("defaultNarrationUserPrompt");
-const renderUser = (action) => (bare ? action : USER_TMPL.replaceAll("<PLAYER ACTION>", action));
-const MARKDOWN_ON = `## Formatting
-- Write immersive, flowing prose - never a list, menu, or table.
-- Reach for Markdown emphasis where it genuinely lands: **bold** the single most important noun of the moment and *italicize* a sharp inner thought, sound, or stressed word.`;
+const renderUser = (action) => (bare ? action : fillPrompt(USER_TMPL, { "<PLAYER ACTION>": action }));
 const renderEntities = (entities) =>
   entities.map((e) => `- **${e.name}**\n  - **description:** ${e.description}\n  - **type:** ${e.type}`).join("\n");
 const renderSys = (c) =>
-  SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
 
 async function call(sys, messages) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(endpoint, {
     method: "POST", headers,
-    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...messages], max_tokens: maxTokens, stream: false }),
+    body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...messages], max_tokens: maxTokens, reasoning_effort: "none", stream: false }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
   const j = await res.json();

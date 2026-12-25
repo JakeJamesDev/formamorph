@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Main-process code: it needs Node's fetch and AbortController, not jsdom's stand-ins (undici rejects a
 // jsdom AbortSignal outright).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';

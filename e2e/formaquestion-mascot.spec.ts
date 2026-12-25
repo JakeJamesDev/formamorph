@@ -678,3 +678,55 @@ test.describe('the Mascot on a mobile-size screen', () => {
     expect(drawn.x).toBeGreaterThanOrEqual(0);
   });
 });
+
+test.describe('the ⋮ menu of the bubble chrome', () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+  // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructuring first argument.
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'The bubble is the desktop form');
+  });
+
+  /** Holds a mouse press on More Actions and returns the button's box, the menu's box and what lies under the press. */
+  async function holdMenuOpen(page: Page) {
+    const button = helpWindow(page).getByRole('button', { name: 'More Actions' });
+    await button.hover();
+    const box = (await button.boundingBox())!;
+    const press = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const menuBox = (await menu.boundingBox())!;
+    const underPress = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label') ?? null, press);
+    return { box, menuBox, underPress };
+  }
+
+  for (const side of ['left', 'right'] as const) {
+    test(`opens ${side}ward beside the button, so the held press stays on it and its release picks nothing`, async ({ page }) => {
+      await openApp(page);
+      await page.keyboard.press('F1');
+      await expect(askField(page)).toBeFocused();
+      await helpWindow(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      if (side === 'right') {
+        // The Mascot is the bubble's drag handle; she carries it left, where the menu has room on the right.
+        const mascot = (await piece(page, 'mascot').boundingBox())!;
+        const from = { x: mascot.x + mascot.width / 2, y: mascot.y + mascot.height / 2 };
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(from.x - 600, from.y, { steps: 5 });
+        await page.mouse.up();
+      }
+
+      const { box, menuBox, underPress } = await holdMenuOpen(page);
+      expect(underPress).toBe('More Actions');
+      if (side === 'left') expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(box.x);
+      else expect(menuBox.x).toBeGreaterThanOrEqual(box.x + box.width);
+
+      await page.mouse.up();
+      // The release picked no row, so the chat style is unchanged and the menu stays open.
+      await expect(page.getByRole('menu')).toBeVisible();
+      await expect(page.getByRole('menuitemradio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true');
+    });
+  }
+});

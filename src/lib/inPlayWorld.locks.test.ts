@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { accentText } from '../../electron/generatedLanguage.cjs';
 import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
-import { lockLinePlain, resolveInPlayWorld, startLocationIdsOpen, type InPlayWorld } from './inPlayWorld';
+import { lockLinePlain, resolveInPlayWorld, type InPlayWorld } from './inPlayWorld';
 import { walkableDestinationEntries } from './locationContext';
 import { startingLocationIn } from './startingLocation';
 import { evaluateGates, sameVerdicts } from './inPlayGates';
 import { scoped } from './scope';
 import type { GateInput } from './traitGates';
 import type { Connection, GameLocation, OptionRequirement, TraitRequirementRow, WorldOption } from '@/types';
+import { openStartsOf } from '@/test/setupWorld';
 
 /**
  * Lock gates in the In-Play World: a failing gate locks its location and every location below it (Q53), the
@@ -100,18 +101,18 @@ describe('the travel gate', () => {
 
 describe('the lock line', () => {
   it('names a shown Option the gate reads', () => {
-    expect(line(play(), 'oldTown')).toBe('Requires: Gate Open is on.');
+    expect(line(play(), 'oldTown')).toBe('[Requires: Gate Open is on.]');
   });
 
   it('never names a hidden Option, reading "Locked" when nothing else is left (Q11)', () => {
     const sealed = [L('oldTown', undefined, { unlockedWhen: rows([open('seal')]) }), docks];
-    expect(line(play({ locations: sealed }), 'oldTown')).toBe('Locked');
+    expect(line(play({ locations: sealed }), 'oldTown')).toBe('[Locked]');
     const either = [L('oldTown', undefined, { unlockedWhen: rows([open('seal')], [open('gate')]) }), docks];
-    expect(line(play({ locations: either }), 'oldTown')).toBe('Requires: Gate Open is on.');
+    expect(line(play({ locations: either }), 'oldTown')).toBe('[Requires: Gate Open is on.]');
   });
 
   it('gives a child the nearest lock\'s line, and the child\'s own Locked text over it (Q53)', () => {
-    expect(line(play(), 'well')).toBe('Requires: Gate Open is on.');
+    expect(line(play(), 'well')).toBe('[Requires: Gate Open is on.]');
     const told = [{ ...oldTown, lockedText: 'The gate is barred' }, square, { ...well, lockedText: 'The well is boarded up' }, docks];
     expect(line(play({ locations: told }), 'square')).toBe('[The gate is barred]');
     expect(line(play({ locations: told }), 'well')).toBe('[The well is boarded up]');
@@ -157,7 +158,7 @@ describe('the new-game start pick (Q12, Q55)', () => {
     options: [{ ...GATE, default: gate }], worldOverview: undefined,
   });
   const startOf = (gate: boolean) => {
-    const open = startLocationIdsOpen(world(gate), 'ash');
+    const open = new Set(openStartsOf(world(gate), { source: 'world', entityId: 'ash' }));
     return startingLocationIn(world(gate).locations, (id) => open.has(id))?.id;
   };
 

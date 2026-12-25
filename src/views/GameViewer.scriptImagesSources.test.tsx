@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { Entity, Item, Placement, PlayerStat, Script, Tool, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** Where an item script's and an On Call Tool's `player.show` image lands, on a mounted game (Q8). */
 
@@ -40,8 +41,8 @@ const withImages = (world: World): World => ({
   },
 });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -182,13 +183,15 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
     fireEvent.click(statsButton());
     await screen.findByRole('group', { name: 'Ring it?' });
-    expect(entries()).toEqual([]);
+    // The panels hold the turn's images until the re-roll lands (Q10).
+    expect(entries()).toEqual(gemShown);
     fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
     await waitFor(() => expect(entries()).toEqual(gemShown));
   });
 
-  it('drops a between-turns panel equip’s entries with the equip, which the re-roll rolls back (Q35)', async () => {
+  // Clock Edit Q16 replaces Q35's roll-back: the re-roll lands the equip again, which tells once more.
+  it('keeps a between-turns panel equip through a re-roll, its entry shown once (Q35, Clock Edit Q16)', async () => {
     const helm: Item = {
       id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [],
       scripts: [{ id: 'on', timing: 'equipped', code: 'player.tell("The helm fits.");' }],
@@ -204,9 +207,9 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
     act(() => gameplay().setActiveTab('stats'));
     await reroll(calls);
-    expect(entries()).toEqual([]);
+    await waitFor(() => expect(entries()).toEqual([{ text: 'The helm fits.', timing: 'equipped' }]));
     act(() => gameplay().setActiveTab('inventory'));
-    expect(await screen.findByRole('button', { name: 'Equip Helm' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Unequip Helm' })).toBeInTheDocument();
   });
 
   describe('a switch the turn’s settle makes (Q36)', () => {
@@ -236,7 +239,7 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
       fireEvent.click(statsButton());
       await screen.findByRole('group', { name: 'Ring it?' });
-      expect(entries()).toEqual([]);
+      expect(entries()).toEqual(shown);
       fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
       await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
       await waitFor(() => expect(entries()).toEqual(shown));

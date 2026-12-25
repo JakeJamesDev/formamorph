@@ -13,7 +13,7 @@ Use semantic values from the app. Do not sample colors from screenshots; HDR and
 | Foundation | Approved source | Use |
 | --- | --- | --- |
 | Color | [`src/index.css`](../src/index.css) | Use `background`, `foreground`, `card`, `muted`, `accent`, `border`, `input`, `ring`, and semantic status tokens. Palettes override every value except the semantic status tokens, which come from the base light and dark blocks and stay constant across palettes. |
-| Typography | [`tailwind.config.js`](../tailwind.config.js) and [`typography.tsx`](../src/components/ui/typography.tsx) | Choose the role: `display`, `heading`, `title`, `body`, `label`, `helper`, or `meta`. Use `Hint`, `FieldError`, `SectionTitle`, and `Meta` for secondary text. |
+| Typography | [`tailwind.config.js`](../tailwind.config.js) and [`typography.tsx`](../src/components/ui/typography.tsx) | Choose the role: `hero` or `banner` (over a full-screen image only), `display`, `heading`, `title`, `body`, `label`, `helper`, or `meta`. Use `Hint`, `FieldError`, `SectionTitle`, and `Meta` for secondary text. |
 | Font | [`src/index.css`](../src/index.css) defines `--app-font`, [`SettingsContext.tsx`](../src/contexts/SettingsContext.tsx) sets it, and [`tailwind.config.js`](../tailwind.config.js) puts it in the sans stack. The font registry stays in [`settingsDefaults.ts`](../src/contexts/settingsDefaults.ts). | Inherit `--app-font`. Production font choices and per-font tuning remain authoritative. |
 | Borders and radius | [`src/index.css`](../src/index.css) | Use `border`, `input`, and `--radius`; use `h-hairline` or `w-hairline` for dividers. |
 | Spacing | Production component classes | Compose the existing 4-unit rhythm: 1rem between rows and 1.5rem between sections in settings surfaces. |
@@ -24,13 +24,14 @@ Cards use `card` rather than inventing a second panel color. Destructive, succes
 
 ## Rule: The Same Spot Keeps Doing What the User Expects
 
-After a click, a second click in the same place repeats the action on the next item, undoes it, or does nothing. It never triggers a different action. The rule protects the **action** under the cursor, so other movement is fine.
+Judge each control by its job. Some controls exist to change the layout, and the user expects things to move when they click one. For the rest, a second click in the same place should repeat the action on the next item, undo it, or do nothing.
 
 | Control | A second click means | So the layout |
 |---|---|---|
 | **Next**, **+**, or **Delete** in a list | Do it again, to the next one | Puts the next one's button under the cursor. Rows in a list with **Delete** share one height. |
-| Chevron, checkbox, star | Undo it | Keeps that same control under the cursor |
+| Checkbox, star | Undo it | Keeps that same control under the cursor |
 | **Send**, **Confirm**, **Buy** | Nothing, it was an accident | Puts no different action there |
+| Collapsible header, **Regenerate** | Depends on what the click changed | May move, the control included. Add no gaps or reserved space to hold it still. |
 
 - ⏳ **Changes the user didn't cause:** a page load, a live list, or a finished download never moves a control the user could be about to click. Keep the space of anything that comes and goes. In a Settings row, a download's progress, error, and **Retry** take the place of the description, at the height of its tallest text.
 - 🎯 **Choices the user steps through:** tiles, tabs, and segmented options stay put when one is selected. The content under them can change height.
@@ -74,6 +75,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Optional detail | `HintInfo` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx); in an editor panel, `InfoLabel` in [`InfoLabel.tsx`](../src/components/editor/InfoLabel.tsx) sets it beside the field's label |
 | Inputs and choices | `Input`, `Checkbox`, `Slider`, `Select`, and `ToggleGroup` in [`src/components/ui`](../src/components/ui) |
 | Color | `ColorPicker` in [`color-picker.tsx`](../src/components/ui/color-picker.tsx); see [Pattern: Color Picker](#pattern-color-picker) |
+| Color from a fixed set | `QuoteColorPicker` in [`QuoteColorPicker.tsx`](../src/components/editor/QuoteColorPicker.tsx); see [Pattern: Dot Grid](#pattern-dot-grid) |
 | Display tab body | `DisplaySettingsSection` in [`DisplaySettingsSection.tsx`](../src/components/modals/DisplaySettingsSection.tsx) |
 | Output tab body | `OutputSettingsSection` in [`OutputSettingsSection.tsx`](../src/components/modals/OutputSettingsSection.tsx) |
 | What a section reads and writes | `SettingsSource` in [`settingsSource.ts`](../src/components/modals/settingsSource.ts) |
@@ -107,6 +109,35 @@ Open `#dev?modal=designSystem&tab=settings`.
 - 🔌 **No game dependency.** The picker takes optional `onPickStart` and `onPickEnd` callbacks. The Avatar viewers use them to hold the Avatar still while it is sampled.
 
 The **Control States** card in the showcase shows it. Open `#dev?modal=designSystem&tab=settings`. The eyedropper button shows there in a browser that has the interface.
+
+## Pattern: Dot Grid
+
+**Purpose:** Pick one color from a fixed set, and compare all of them at a glance. An entity's **Quote Color** uses it.
+
+Use [`QuoteColorPicker`](../src/components/editor/QuoteColorPicker.tsx). Use `ColorPicker` for a free color.
+
+### Composition
+
+- 🎛️ **Trigger.** It shows the dot and the picked name in its color. A checker dot stands for **Auto**.
+- 🔘 **Popover.** **Auto** sits on top, then the dots by hue in rows of eight, then a sample quote line.
+- 👀 **Sample.** The quote takes the color of the dot under the pointer or with keyboard focus, else the current pick. **Auto** has no one color, so its line is the word **Auto** in plain text. The line keeps one height.
+- ✅ **A pick closes the popover.** The trigger then shows the sample on touch screens.
+
+### Keyboard and focus
+
+- The dots are one `grid` with one tab stop. Each dot is a `gridcell` button with the color name.
+- Arrow keys move by row and column, and stop at the edges.
+- The popover opens with focus on the picked dot, or on **Auto**.
+
+### States
+
+| State | Treatment |
+| --- | --- |
+| Selected | A two-pixel ring in the text color around the dot. It stays visible under focus. |
+| Hover | The accent fill behind the dot. |
+| Focus | The accent fill and the shared inset focus ring. |
+
+Open `#dev?modal=designSystem&tab=dot-grid`.
 
 ## Pattern: Mode Select
 
@@ -858,7 +889,7 @@ The [scrollbar and list inventory](../docs-internal/designs/design-system/rich-l
 
 ### Scroll guard
 
-A lint rule, [`formamorph/no-native-scroller`](../eslint.no-native-scroller.js), fails when a source file under `src` holds a native overflow scroller (`overflow-auto`, `overflow-y-auto`, `overflow-x-auto`, `overflow-scroll`, or the inline style). The file passes only when it carries one allow comment. Importing `ScrollArea` exempts nothing, so a file that mixes both needs the comment too. The check works per file, so one comment covers every native scroller in that file. Put the comment on its own line. The end of the file keeps it clear of other edits:
+A lint rule, [`formamorph/no-native-scroller`](../eslint/eslint.no-native-scroller.js), fails when a source file under `src` holds a native overflow scroller (`overflow-auto`, `overflow-y-auto`, `overflow-x-auto`, `overflow-scroll`, or the inline style). The file passes only when it carries one allow comment. Importing `ScrollArea` exempts nothing, so a file that mixes both needs the comment too. The check works per file, so one comment covers every native scroller in that file. Put the comment on its own line. The end of the file keeps it clear of other edits:
 
 ```ts
 // scroll-guard: allow popover-list: popover-hosted; dialog scroll lock can intercept wheel input
@@ -1267,10 +1298,12 @@ The mark shows only inside that tab. The entity panel's Routine tab and the full
 
 | Part | Treatment |
 | --- | --- |
-| Figure tile | Label, one large figure, and one line of context. Six across on a wide panel. |
+| Section | Each section tab opens with its own tiles, so its main figures read without a scroll. The rest follows by importance. |
+| Figure tile | Label, one large figure, and one line of context. Four or six across on a wide panel. |
 | Day chart | One column per day on a round axis, with a line at the top and at the midpoint. The readout above names the day under the pointer. A day with no value draws no column. Above 60 days, the columns touch. |
 | Second figure | A 2px `muted-foreground` tick across the column, named in a legend. One axis only. |
 | Ranked bars | Label, a 12px bar, and the figure. Rows sort longest first. |
+| Small rows | Rows under 1% of a list's total fold. Bars add them up in one muted last row, and a table says how many it hides. **Show All** on the section's heading brings them back, and **Show Fewer** takes the same spot. One small row alone never folds. |
 | Table | Figures align right and words align left. A wide table scrolls sideways inside its own frame. |
 
 ### Production mapping
@@ -1278,6 +1311,7 @@ The mark shows only inside that tab. The entity panel's Routine tab and the full
 | Need | Component |
 | --- | --- |
 | The report, its charts and tables | `UsagePanel` and `DayChart` in [`UsageTab.tsx`](../src/components/menu/UsageTab.tsx) |
+| The fold for small rows | `useSmallRowFold` in [`useSmallRowFold.ts`](../src/lib/useSmallRowFold.ts) |
 | Figure formats and CSV export | [`usageReport.ts`](../src/lib/usageReport.ts) |
 | Isolated reference | [`UsageReportReference.tsx`](../src/components/design-system/UsageReportReference.tsx) |
 
@@ -1292,6 +1326,7 @@ Tiles drop to three columns, then two. Paired sections stack on mobile. Charts k
 | Column under the pointer | Full opacity, and the readout names its day. |
 | Other columns | 75% opacity. The latest day stays full while the pointer is away. |
 | Before the first answer | A `Skeleton` block. |
+| Another range is loading | The last figures stay at 50% opacity, and the line under the title says which range loads. |
 | Report cannot be read | One `Meta` line, and an error toast. |
 | No rows in a section | One `Meta` line in place of the bars or table. |
 | A figure has no value | An em dash. A share under 1% reads `<1%`, never `0%`. |
@@ -1457,7 +1492,7 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 **Rule:**
 
 - 🌅 **Corner gradient.** In game, a soft gradient in the theme's background color sits in the top-right corner. It's above the location art and behind the panels and buttons, and it has no hard edge.
-- 🧱 Other screens get no gradient, because each has a solid background under the corner.
+- 🧱 The [Setup Window](#pattern-setup-window) gets the same gradient over its image. Other screens get none, because each has a solid background under the corner.
 - 🌫️ **Dimming.** While a dimming layer reaches the window buttons, their symbols fade to white at 25%, in step with the page. They return to the theme color when the popup closes.
 - 🪟 A full-window dialog covers its own dimming layer, so the symbols keep full color over it. While a nested dialog closes, its parent's layer keeps them dim.
 - 🪟 Both apply only in the Windows desktop app. A dimming layer carries `data-dim-layer`; the dialog, alert dialog and drawer overlays already do.
@@ -1467,8 +1502,55 @@ Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=
 | Piece | Where |
 |---|---|
 | The dimming check and fade | [`windowChrome.ts`](../src/lib/windowChrome.ts) |
-| The gradient | `.window-corner-gradient` in [`index.css`](../src/index.css), placed by [`GameViewer.tsx`](../src/views/GameViewer.tsx) |
+| The gradient | `.window-corner-gradient` in [`index.css`](../src/index.css), placed by [`GameViewer.tsx`](../src/views/GameViewer.tsx) and [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
 | The live reference | [`WindowCornerReference.tsx`](../src/components/design-system/WindowCornerReference.tsx) |
+
+## Pattern: Setup Window
+
+**Purpose:** Ask a new player one question at a time, over the image of the world they are about to play.
+
+> ✅ **Approved.** The user approved the look from a prototype (2026-12-23). Production: first-time setup. It has three steps on the desktop app with no model, and one step elsewhere.
+
+**Density:** Spacious. A step holds one title, one line, at most one panel and its buttons.
+
+### Composition
+
+- 🖼️ **Image.** A world's image fills the window and crops to fit. Each step sets the part that stays in view, and the image slides there when the step changes.
+- 🌑 **Dark in both themes.** The text sits on dark art, so the stage uses the dark colors of the player's theme. A black gradient darkens the bottom on narrow screens and the left side from `lg`.
+- 📐 **Column.** The content sits at the bottom left and takes no more than 36rem.
+- 🔤 **Text.** The title and one line are white, in that order. The step that names a world takes the `hero` size, and any other step takes `banner`. Both grow with the window width.
+- 🪟 **Panel.** Controls sit on one glass panel: the background color at 85%, a thin white border and a blur. A step with no controls has no panel.
+- 🔘 **Buttons.** The app's standard footer with stock buttons, as in [Paired Footer Actions](#pattern-paired-footer-actions). The main button is far right, and on top on mobile. **Back** sits apart on the left.
+- 📶 **Step bars.** One short bar for each step, above the title. The bars and **Back** show only when there is more than one step, and **Back** not on the first.
+
+### Behavior
+
+- 🖱️ **Double clicks.** A step ignores clicks for 700ms after it opens, so the second click of a double click never answers it.
+- ⌨️ **Focus** starts on the title of each step and stays in the window. A screen reader reads the step position, the title and the line. Enter presses nothing.
+- ⎋ **Escape** leaves the window like its quiet way out, such as **Browse Worlds**. The choices made so far still count.
+- ⏳ **Progress.** A download changes the text on the panel, never the height of its status block. The buttons stay in place, and no step opens by itself when the work ends.
+- 📏 **Short screens.** The text and the panel scroll. The buttons stay in view.
+- 🧘 **Reduced motion.** The image changes place at once.
+
+### Production mapping
+
+| Need | Component |
+| --- | --- |
+| The window, its steps and its click guard | `SetupWindow` in [`SetupWindow.tsx`](../src/components/setup/SetupWindow.tsx) |
+| First-time setup | `FirstRunStep` in [`FirstRunStep.tsx`](../src/components/FirstRunStep.tsx) |
+| The model choice on the panel | `AiModelPicker` in [`AiModelPicker.tsx`](../src/components/aiSetup/AiModelPicker.tsx) |
+| The download status on the panel | `AiModelStatus` in [`AiModelStatus.tsx`](../src/components/aiSetup/AiModelStatus.tsx) |
+| The Semantic Model line on the panel | `SemanticModelLine` in [`SemanticModelLine.tsx`](../src/components/setup/SemanticModelLine.tsx) |
+| Its download status, shared with the main menu notice | `SemanticModelStatus` in [`SemanticModelStatus.tsx`](../src/components/setup/SemanticModelStatus.tsx) |
+| Isolated reference | [`SetupWindowReference.tsx`](../src/components/design-system/SetupWindowReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=setup-window` to open a sample with three steps, or `#dev?modal=firstRun` for first-time setup. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady`, `semanticFailed` or `semanticOff` for each state of its Semantic Model line.
+
+`#dev?modal=firstRun&tab=model`, `tab=wait` or `tab=world` opens one of the three steps on any build. Add these:
+
+- `&fixture=downloading`, `paused`, `loading`, `downloadFailed`, `loadFailed` or `ready` for the state of the model. `tab=world` with no `fixture` is the step after **Later**.
+- `&subtab=demoAI` or `&subtab=wait` for the player's choice.
+- `&vramClass=low` for the Formamorph AI card.
 
 ## Pattern: Two-Segment Button
 
@@ -1635,16 +1717,19 @@ The live reference draws both layouts over one sample history, with buttons to a
 
 ### Composition
 
-The three parts, in reading order for Pages:
+The parts, in reading order:
 
 | Part | Holds | Notes |
 | --- | --- | --- |
+| **Sent actions line** | A Chat turn's sent list, folded to a count such as "2 actions" | Chat only: under the player's bubble and images, above the card. |
 | **Turn Card** | The plate, the action line, the reasoning block, the narration, then the action row | The caller supplies the body. Chat puts the plate under the narration and keeps the action bubble outside the card. |
 | **Scene Plate** | One turn's images, newest in view | A click zooms. Hover or focus within shows previous, the count, next, and delete. One image shows delete only. |
 | **Choice rows** | Unnumbered choices, then a Continue action; an inset muted line with centered, muted “or” separates them | Continue and **Regenerate Choices** share a segmented row with a muted vertical divider and no separate icon-button border. Regenerate sits below the choices when Continue is hidden. No rule appears when Continue is the only choice. |
 
 - The action row starts with the turn number, then the icon actions, then **More** for the menu-only actions.
 - The action line in Pages is the player's text with a left rule in the primary color and the muted foreground. It is upright, so the player's italics and quote color show. It has its own right-click menu, and that event does not reach the card's menu.
+- The sent actions line in Chat is the Action List icon, the row count and a chevron, in the muted foreground at the label size. It is no wider than the bubble's limit. A click opens the read-only rows below it, so the line does not move.
+- A turn sent without text draws no bubble. The line replaces it and opens the same menu, with **Copy Text** off.
 - A right-click on selected text keeps the browser menu.
 - The plate takes its box size from the image header, so the text below does not move when the image decodes.
 
@@ -1659,6 +1744,7 @@ The three parts, in reading order for Pages:
 | Choice rows | `ChoiceRows` in [`ChoiceRows.tsx`](../src/components/game/ChoiceRows.tsx) |
 | Chat's bubble choices and the shared choice text | `ChatChoices` and `ChoiceText` in [`ChatChoices.tsx`](../src/components/game/ChatChoices.tsx) |
 | Pages action line with its own menu | `ActionLine` in [`ActionLine.tsx`](../src/components/game/ActionLine.tsx) |
+| Chat's sent actions line | `SentActionsFold` in [`ActionListTray.tsx`](../src/components/game/ActionListTray.tsx) |
 | Stats panel's **Edit Stats** and **Regenerate Stats** pair | `StatsActions` in [`StatsActions.tsx`](../src/components/game/StatsActions.tsx) |
 | Pages host | [`GamePanels.tsx`](../src/components/game/GamePanels.tsx) |
 | Chat host | [`ChatNarration.tsx`](../src/components/game/ChatNarration.tsx) |
@@ -1685,7 +1771,7 @@ On a touch screen, a long press opens the card's menu, and a long press on a cho
 | Empty | No image: no plate. No actions: no row. No choices and no choices action: no block. |
 | Destructive | **Rewind to Here** is the last menu section and opens the existing confirm. |
 
-The live reference renders the production card, plate, action line, rows, and Stats panel pair with the production action lists. The latest page shows the action line above the narration, with its own menu. The pair appears on both pages: both actions work on the latest turn, and both are disabled on the past turn. Its handlers write to a local status line. It never calls an endpoint, draws an image, or reads or writes a save.
+The live reference renders the production card, plate, action line, rows, and Stats panel pair with the production action lists. The latest page shows the action line above the narration, with its own menu. A Chat sample shows the sent actions line under a bubble. The pair appears on both pages: both actions work on the latest turn, and both are disabled on the past turn. Its handlers write to a local status line. It never calls an endpoint, draws an image, or reads or writes a save.
 
 ### Writing review
 
@@ -1693,6 +1779,7 @@ The live reference renders the production card, plate, action line, rows, and St
 - **Unverified:** the headings "Latest Page" and "Past Page", their two `Meta` lines, the status line, and **Restore Images** have terminology review only; vocabulary and grammar evidence is not recorded.
 - The pair's labels and tooltips come from `StatsActions`, and the action line's menu from `playerBubbleActions`, so the reference and the game cannot drift.
 - **Unverified:** the description's "Right-click a card or the action line for its menu", the past page's "The Stats panel actions are disabled", and the "Stats Panel" label have terminology review only; vocabulary and grammar evidence is not recorded. The sample action text is creative prose and exempt.
+- **Unverified:** the heading "Chat Sent Actions" and its `Meta` line have terminology review only; vocabulary and grammar evidence is not recorded.
 
 ## Pattern: Speaker Quote Colors
 
@@ -1700,8 +1787,9 @@ Speaker Quote Colors give each character's quotes their own color, so the player
 
 ### Composition
 
-- 🎨 **Eight palette tokens.** `--speaker-0` to `--speaker-7`: orange, green, violet, rose, teal, ochre, olive and indigo. One set for light mode and one for dark. They stay the same in every palette, so a character keeps one color when the player changes the palette.
-- 🔑 **A stable slot.** The entity's place in the cast picks the slot: world entities first, then runtime characters in the order they joined. The player takes no slot. A character keeps its color in every turn and after a reload, and the first eight never share one. Reordering the world's entities changes the colors.
+- 🎨 **32 palette tokens, 21 for Auto.** `--speaker-0` to `--speaker-20` are the Auto colors, most distinct first. The other 11 are pin-only. One set for light mode and one for dark. They stay the same in every palette, so a character keeps one color when the player changes the palette.
+- 🔑 **A stable slot.** The entity's place in the cast picks the slot: world entities first, then runtime characters in the order they joined. The player takes no slot. A character keeps its color in every turn and after a reload, and the first 21 never share one. Reordering the world's entities changes the colors.
+- 🔘 **Picking.** An author pins any of the 32 in the entity's **Quote Color**, a [Dot Grid](#pattern-dot-grid).
 - 💬 **The whole quote.** The color covers the quote and its marks, across bold and italic inside it.
 - ⚪ **Unresolved quotes.** A quote with no speaker keeps the player's Quote Color, or the palette's dialogue color.
 
@@ -1851,7 +1939,7 @@ The live reference opens the production line in a store of its own under a sampl
 **Rule:**
 
 - One row at a time: the turn's request, a Tool round, or a background pass. **Show Silent Requests** gates the Tool and background rows.
-- The strip floats over the bottom edge of the narration frame, anchored to the top of the footer. It is out of flow, so the like prompt, the Pager and the action box never move.
+- The strip floats over the bottom edge of the narration frame, anchored to the top of the footer. It is out of flow, so the Pager and the action box never move.
 - The strip spans the frame's inner width. It has no fill. While it shows, the narration fades out above it: clear under the strip's bottom 1rem, then a 2.5rem fade. The fade stays at every scroll position.
 - The narration also fades at both edges as it scrolls, like the Formaquestion column. Each fade grows in over the first 32px of content past its edge and is gone at that edge. While the strip shows, its fixed fade takes the bottom edge.
 - The narration gets no reserved padding. The strip can cover the newest line while a request runs.
@@ -2131,13 +2219,14 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 
 **Purpose:** Read and edit Modifier rows as plain sentences, such as *While equipped, modify Vigor by +2.*
 
-- 📝 **One row, one sentence.** Stat: *modify Vigor by +2*, with *Min*, *Max* or *Regen* after the stat when the row moves that part. Trait: *give Brave*. Apply Effect: *apply Poison at full power* or *at power 2*. Body: *set the Body to Wolf*.
+- 📝 **One row, one sentence.** Stat: *modify Vigor by +2*, with *Min*, *Max* or *Regen* after the stat when the row moves that part. Trait: *give Brave*. Apply Effect: *apply Poison at full power* or *at power 2*. Skill: *give Fireball*. Body: *set the Body to Wolf*.
 - ⏱️ **Duration.** A row that acts once ends with *for 1 hour*, *for an instant*, *for the Effect's duration*, *permanently* (a plain row's Permanent) or *until removed* (an Effect's Until Removed).
-- 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The stat token edits the stat and its part (Min, Max, Regen), since it shows both; the amount token edits only the number. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Body*.
-- 🧭 **When lead.** On an item, a When token starts the sentence and lowercases the verb. Picking another When moves the row to the end of that When. A row moved to a When that acts all the time loses its duration. A Body row can't move to a When that already has one; that When reads *Has a Body*.
+- 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The stat token edits the stat and its part (Min, Max, Regen), since it shows both; the amount token edits only the number. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Skill*, *a Body*.
+- 🧭 **When lead.** On an item, a When token starts the sentence and lowercases the verb. Picking another When moves the row to the end of that When. A row moved to a When that acts all the time loses its duration. A Body row can't move to a When that already has one; that When reads *Has a Body*. A Skill row can't move to **On First Obtain** or **After Use**; both read *Not for Skills*.
 - 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
-- ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
+- ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Skill** does the same for the Skills tab, and shows only under the Whens that act all the time. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
+- 🪄 **Whom lead.** On a Skill, a two-way token starts each sentence: *On the target* or *On the user*. A click switches it. A Skill also has *remove Poison* and *remove every Effect tagged "curse"*, and its menu token reads **Add a result…**.
 - 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
 | Need | Component |
@@ -2146,10 +2235,11 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 | Add a modifier… and its menu | `AddModifierMenu` in [`AddModifierMenu.tsx`](../src/managers/AddModifierMenu.tsx) |
 | An item's list | `ItemModifiersField` in [`ItemModifiersField.tsx`](../src/managers/ItemModifiersField.tsx) |
 | A trait's or an Effect's list | `ModifiersField` in [`ModifiersField.tsx`](../src/managers/ModifiersField.tsx) |
+| A Skill's result rows | `SkillResultsField` in [`SkillResultsField.tsx`](../src/managers/SkillResultsField.tsx) |
 | A fixed world for a host with none | `ModifierWorldContext` in [`modifierWorld.tsx`](../src/managers/modifierWorld.tsx) |
 | Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens, in local state.
+Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens and a Skill with four results, in local state.
 
 ## Pattern: Quiet Trash Button
 
@@ -3040,12 +3130,13 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 
 ### Composition
 
-- 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". A Regen amount reads in the stat's Regen unit: `/ min`, `/ h`, `/ day` or `/ wk`. Traits read "Trait: Warded" and Bodies "Body: Wolf Form".
+- 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". A Regen amount reads in the stat's Regen unit: `/ min`, `/ h`, `/ day` or `/ wk`. Traits read "Trait: Warded", Skills "Skill: Smite" and Bodies "Body: Wolf Form".
 - 👥 **Grouped owners.** The same change on several characters is one line, with their names after a middle dot in authored order: "Affection +70 · Roxanne, Coco, Clementine". One character still reads "Health -2 / h · Wolf". Past six names, a **+N more** button shows the rest in place.
 - 📊 **Stat breakdown.** A popover under the stat row: the stat and its value, a **Base** line, then one line per source with its time left and amount. **Max**, **Min** and **Regen** groups follow, each only when it has a line. The name, the readout and the bar all open it; on an editable row only the name does.
 - 🖱️ **Hover and pin.** A mouse opens it on hover. While unpinned it lets the pointer through, so moving down the list opens each row's breakdown in turn, at once. A click or a tap pins it; a second click or a click outside closes it.
 - 🧬 **Trait sources.** Inside the trait's inline expansion: **From**, one line per source with its time left, then the trait's changes. A trait the player picked, or one that starts on, shows no **From**.
 - 🐺 **Body line.** One meta line above the figure, or above an entity's **Equipped** list: "Wolf Form · Moonlit Curse · 6 h left".
+- **Skills tab.** After Effects. The same owner cards, one row per Skill: name, a lock mark when unusable, cooldown time left at the end, then description, cost and the reason. The player's rows end in **Use**, which becomes **Cancel** in the same spot while the Skill waits. A Skill that reaches one entity opens a target popover first, like **Give** on the Inventory tab.
 - ⏳ **Effects tab.** Between Traits and Inventory. Each Effect is a trait-style row: its name, ×N for copies, the time left or **Until Removed** at the end, and the description under it. A chevron expands the changes, summed over the copies, at the bottom. Rows start collapsed.
 - 💬 **Callout.** A small bubble above the touched row's end: the source's name and the change, "Healing Tonic +12 Health". It lets the pointer through and fades after 4 seconds.
 
@@ -3343,6 +3434,8 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | Show rule and placement | `useDueTranslationNotice`, `TranslationNoticeHost` in the same file |
 | Slot above the bottom controls | [`menuCornerSlot.ts`](../src/lib/menuCornerSlot.ts) |
 | Tour wait | `useTutorialNoteWaiting` in [`tutorials.ts`](../src/lib/tutorials.ts) |
+| Second card in the same place | [`BackupReminder`](../src/components/menu/BackupReminder.tsx): icon, title, one paragraph, then a ghost and a primary button. It never shows in a launch that shows this notice, so a second click on **Got It** hits nothing. |
+| Third card in the same place | [`SemanticModelNotice`](../src/components/menu/SemanticModelNotice.tsx): icon, title, two paragraphs, the download status, then a ghost and a primary button. It ignores clicks for 700ms after it opens. It follows this notice and the CUDA offer, and holds both back while it is open. |
 
 ### Responsive behavior
 
@@ -3350,7 +3443,7 @@ The card keeps `w-80` and shrinks to the screen width less `2rem` on mobile.
 
 ### State reference
 
-Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language.
+Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language. `#dev?view=mainMenu&modal=backupReminder` shows the backup reminder, and `&tab=app` shows its Android 10 text. `#dev?view=mainMenu&modal=semanticModelNotice` shows the Semantic Model notice. Add `&downloads=semanticPreparing`, `semanticProgress`, `semanticReady` or `semanticFailed` for each state of its download.
 
 | State | Card shows |
 |---|---|

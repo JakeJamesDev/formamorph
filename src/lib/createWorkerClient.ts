@@ -36,7 +36,22 @@ export class WorkerTimeoutError extends Error {
   }
 }
 
-export function createWorkerClient(createWorker: () => Worker) {
+/** The worker died or never started: its `error` event fired, or constructing it threw. Every pending request fails with it. */
+export class WorkerFailedError extends Error {
+  override name = 'WorkerFailedError';
+}
+
+/** A message from the worker could not be read (its `messageerror` fired). Every pending request fails with it. */
+export class WorkerMessageError extends Error {
+  override name = 'WorkerMessageError';
+}
+
+export interface WorkerClientOptions {
+  /** Stop the worker on a `messageerror` too, for a worker whose lost message can leave it waiting for good. */
+  dropOnMessageError?: boolean;
+}
+
+export function createWorkerClient(createWorker: () => Worker, { dropOnMessageError = false }: WorkerClientOptions = {}) {
   const pendingRequests = new Map<string, PendingRequest>();
   let workerInstance: Worker | null = null;
 
@@ -90,14 +105,14 @@ export function createWorkerClient(createWorker: () => Worker) {
       // An `error` also drops the instance: a worker whose script failed to load won't answer later requests
       // either, so keeping it cached would hang every *subsequent* call too — the next run() builds a fresh
       // one (and can succeed once the transient cause, e.g. an offline chunk fetch, clears). A `messageerror`
-      // leaves the worker itself healthy, so that one keeps the instance.
+      // leaves the worker itself healthy, so that one keeps the instance unless `dropOnMessageError` is set.
       workerInstance.addEventListener('error', (event) => {
         const reason = event.message || i18n.t(($) => $.shared.workerClient.failedToLoad);
-        failAll(() => new Error(reason), true);
+        failAll(() => new WorkerFailedError(reason), true);
       });
       workerInstance.addEventListener('messageerror', () => {
         const reason = i18n.t(($) => $.shared.workerClient.unreadableMessage);
-        failAll(() => new Error(reason), false);
+        failAll(() => new WorkerMessageError(reason), dropOnMessageError);
       });
     }
     return workerInstance;
@@ -114,8 +129,14 @@ export function createWorkerClient(createWorker: () => Worker) {
   ): Promise<unknown> =>
     new Promise((resolve, reject) => {
       const id = randomUUID();
+      let worker: Worker;
       try {
-        const worker = getWorker();
+        worker = getWorker();
+      } catch (error) {
+        reject(new WorkerFailedError(error instanceof Error ? error.message : String(error)));
+        return;
+      }
+      try {
         const request: PendingRequest = { resolve, reject, onProgress, timeoutMs };
         pendingRequests.set(id, request);
         worker.postMessage({ ...payload, id }, transfer);
@@ -125,6 +146,9 @@ export function createWorkerClient(createWorker: () => Worker) {
         reject(error as Error);
       }
     });
+
+  /** Post `payload` with no reply awaited, such as an answer to a request the worker is waiting on. */
+  const send = (payload: Record<string, unknown>) => { getWorker().postMessage(payload); };
 
   /** Terminate the worker and reject any in-flight requests (e.g. on teardown). */
   const terminate = () => {
@@ -139,5 +163,5 @@ export function createWorkerClient(createWorker: () => Worker) {
   /** Whether the worker of the last request still lives. An `error` or a timeout stops it, and what it held is gone. */
   const isRunning = () => workerInstance !== null;
 
-  return { run, terminate, isRunning };
+  return { run, send, terminate, isRunning };
 }

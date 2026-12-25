@@ -4,7 +4,7 @@
  * or replaying turns. Loaded via dynamic `import()` so each fixture is a separate chunk fetched only when
  * `loadDevFixture` runs (DEV-gated), never in the production bundle. See `devRouter.ts` / [[formamorph-dev-router]].
  */
-import type { Body, Currency, Effect, EffectGroup, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
+import type { Body, Currency, Effect, EffectGroup, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Skill, SkillGroup, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
 import { withMembership } from './entityPlaces';
 import { DEFAULT_AVATAR_URL } from './defaultAvatar';
 import { DEFAULT_WORLDS, seedWorldData, type DefaultWorldSeed } from './defaultWorlds';
@@ -21,7 +21,7 @@ const BUNDLED_PREFIX = 'bundled-';
 export const DEV_FIXTURES = [
   'whiteRoom', 'thousandTurns', 'writtenOpening', 'pickedOpening', 'entityStats', 'entityMorphs', 'entityAvatars', 'avatarIcon',
   'entityPresence', 'entityFollowers', 'mapStrangers', 'mapBackground', 'items', 'options', 'lockedPlaces', 'speakerQuotes', 'scriptImages',
-  'enterOptions', 'diaries', 'entityEffects', 'layeredImages', 'layeredPerf', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
+  'enterOptions', 'diaries', 'entityEffects', 'entitySkills', 'layeredImages', 'layeredPerf', 'scriptLandingMany', 'scriptLandingBig', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
 ];
 
 // Real-sized images for the long save, fetched from the dev server.
@@ -160,7 +160,8 @@ const devItems = (valueStatId: string | undefined): Item[] => [
   },
   {
     id: 'dev-item-wand', name: 'Ash Wand', playerDescription: 'A wand of pale ash wood.', uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, bound: true,
-    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, modifiers: [], equipRequires: [],
+    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, equipRequires: [],
+    modifiers: [{ id: 'dev-wand-drain', when: 'equipped', kind: 'skill', skillId: 'dev-skill-drain' }],
   },
   {
     id: 'dev-item-sword', name: 'Greatsword of the Ashen Vigil', playerDescription: 'A long two-handed blade.', images: [{ data: portrait('#6b7a8f') }], slotRule: { mode: 'all', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] },
@@ -201,13 +202,33 @@ const DEV_EFFECTS: Effect[] = [{
   modifiers: [{ id: 'dev-effect-tonic-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 2 }],
 }, {
   id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 }, groupId: 'dev-effect-group-elixirs',
-  modifiers: [{ id: 'dev-effect-sunfire-max', kind: 'stat', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 1 }],
+  modifiers: [{ id: 'dev-effect-sunfire-max', kind: 'stat', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 1 }, { id: 'dev-effect-sunfire-heal', kind: 'skill', skillId: 'dev-skill-heal' }],
 }];
 /** The `items` fixture's Effect groups, one nested in the other. */
 const DEV_EFFECT_GROUPS: EffectGroup[] = [
   { id: 'dev-effect-group-remedies', name: 'Remedies', parentId: null, order: 0 },
   { id: 'dev-effect-group-elixirs', name: 'Elixirs', parentId: 'dev-effect-group-remedies', order: 0 },
 ];
+/** The `items` fixture's Skills: every field and row kind is set on one of the two. The Courier has Heal. */
+const DEV_SKILLS: Skill[] = [{
+  id: 'dev-skill-heal', name: 'Heal', description: 'Closes a wound with a touch.', aiDescription: 'Closes a wound.', target: 'one', order: 1,
+  cost: { statId: 'dev-vigor', amount: 2 }, cooldown: 1,
+  rows: [
+    { id: 'dev-heal-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 5 },
+    { id: 'dev-heal-cure', kind: 'removeEffects', pick: { kind: 'tag', tag: 'poison' } },
+    { id: 'dev-heal-tonic', kind: 'effect', effectId: 'dev-effect-tonic' },
+  ],
+}, {
+  id: 'dev-skill-drain', name: 'Drain Life', description: 'Takes strength from an enemy.', target: 'one', groupId: 'dev-skill-group-dark', where: 'combat', successChance: 75,
+  requires: [{ all: [{ kind: 'stat', id: 'dev-vigor', name: 'Vigor', operator: '>=', value: 3, unit: 'raw' }] }],
+  rows: [
+    { id: 'dev-drain-target', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: -4 },
+    { id: 'dev-drain-user', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 4, on: 'user' },
+    { id: 'dev-drain-sunfire', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'dev-effect-sunfire' }, on: 'user' },
+  ],
+}];
+/** The `items` fixture's Skill group. */
+const DEV_SKILL_GROUPS: SkillGroup[] = [{ id: 'dev-skill-group-dark', name: 'Dark Arts', parentId: null, order: 0 }];
 /** `items` with the Sunfire Elixir applying Sunfire. */
 const withSunfire = (items: Item[]): Item[] => items.map((item) => (item.id === 'dev-item-elixir'
   ? { ...item, modifiers: [{ id: 'dev-apply-sunfire', when: 'used', kind: 'effect', effectId: 'dev-effect-sunfire' }] } : item));
@@ -224,7 +245,7 @@ const DEV_PLACEMENTS = ([
 const DEV_ITEM_CAST: Entity[] = [
   // `devStat` lists only the fields play reads, hence the cast.
   { id: 'dev-you', name: 'You', customPersona: true, stats: [devStat('Vigor', 10)] } as Entity,
-  withMembership<Entity>({ id: 'dev-courier', name: 'Courier' }, [WHITE_ROOM_ID]),
+  withMembership<Entity>({ id: 'dev-courier', name: 'Courier', skills: ['dev-skill-heal'] }, [WHITE_ROOM_ID]),
   withMembership<Entity>({ id: 'dev-archivist', name: 'Archivist' }, [WHITE_ROOM_ID]),
   withMembership<Entity>({ id: 'dev-sentry', name: 'Sentry' }, ['dev-corridor']),
 ];
@@ -600,6 +621,39 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         saveName: 'DEV: Layered Perf',
       };
     }
+    case 'scriptLandingMany': {
+      // The white room with Owners that link Blueprint Scripts: 21 runs on send, 52 at the landing, for `e2e/perf`.
+      const [world, save, { devScriptLandingWorld }] = await Promise.all([
+        import('./devFixtures/whiteRoomWorld.json'),
+        import('./devFixtures/whiteRoomSave.json'),
+        import('./devScriptLanding'),
+      ]);
+      return {
+        world: devScriptLandingWorld(world.default as unknown as World, WHITE_ROOM_ID),
+        save: save.default as unknown as SaveObject,
+        saveName: 'DEV: Script Landing Many Runs',
+      };
+    }
+    case 'scriptLandingBig': {
+      // The white room with a few huge Scripts over a large world's counts; `autoAnswerPrompts` answers the player's prompts.
+      const [world, save, { devScriptLandingBigWorld }, { setAutoAnswer, answeredPrompts }, { registerDevHook }] = await Promise.all([
+        import('./devFixtures/whiteRoomWorld.json'),
+        import('./devFixtures/whiteRoomSave.json'),
+        import('./devScriptLandingBig'),
+        import('./devScriptPrompts'),
+        import('./devRouter'),
+      ]);
+      registerDevHook('autoAnswerPrompts', (on: boolean = true) => setAutoAnswer(on));
+      registerDevHook('answeredPrompts', answeredPrompts);
+      const built = devScriptLandingBigWorld(world.default as unknown as World, WHITE_ROOM_ID);
+      // The Scripts' source as authored, which no diet changes.
+      registerDevHook('scriptSourceKb', () => (built.scripts ?? []).reduce((sum, script) => sum + script.code.length, 0) / 1024);
+      return {
+        world: built,
+        save: save.default as unknown as SaveObject,
+        saveName: 'DEV: Script Landing Few Huge Scripts',
+      };
+    }
     case 'thousandTurns': {
       // Real narration from the Sedge Landing baseline runs, and real-sized images held as data URLs, as a save holds them.
       const [world, save, narrations, builder, { blobToDataUrl }] = await Promise.all([
@@ -819,6 +873,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       return {
         world: {
           ...world, slots: DEV_SLOTS, bodies: devBodies(), items: withSunfire(devItems(world.stats[0]?.id)), effects: DEV_EFFECTS, effectGroups: DEV_EFFECT_GROUPS,
+          skills: DEV_SKILLS, skillGroups: DEV_SKILL_GROUPS,
           currencies: devCurrencies(world.stats[0]?.id), placements: DEV_PLACEMENTS,
           // Starts in the White Room, so Give has its two entities.
           locations: world.locations.map((l) => (l.id === WHITE_ROOM_ID ? { ...l, isStarting: true } : l)),
@@ -840,7 +895,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, modifiers: [], hidden: true },
         {
           id: 'dev-effect-steeled', name: 'Steeled', description: 'Nerves of iron, for now.', duration: { kind: 'time', hours: 3 },
-          modifiers: [{ id: 'dev-steeled-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
+          modifiers: [{ id: 'dev-steeled-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 1 }, { id: 'dev-steeled-heal', kind: 'skill', skillId: 'dev-skill-heal' }],
         },
         {
           id: 'dev-effect-marked', name: 'Marked', description: '', duration: { kind: 'permanent' }, hidden: true,
@@ -879,6 +934,36 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
           },
         },
         saveName: 'DEV: Entity Effects',
+      };
+    }
+    case 'entitySkills': {
+      // `entityEffects` with Skills: the player and the Courier hold one ready, one cooling down and some unusable.
+      const base = (await loadDevFixture('entityEffects'))!;
+      const skills: Skill[] = [
+        ...DEV_SKILLS,
+        { id: 'dev-skill-rest', name: 'Second Wind', description: 'Draws on the last of your strength.', target: 'self', rows: [], cooldown: 3 },
+        { id: 'dev-skill-ward', name: 'Ward', description: 'A shield of will.', target: 'self', rows: [], requires: [{ all: [{ kind: 'stat', id: 'dev-vigor', name: 'Vigor', operator: '>=', value: 50, unit: 'raw' }] }] },
+      ];
+      const ids = skills.map((skill) => skill.id);
+      const save = base.save!;
+      const now = save.currentState.gameTime ?? 0;
+      const entities = base.world.entities ?? [];
+      return {
+        world: {
+          ...base.world, skills,
+          // The Courier leads, so `modal=entity` opens a Skill holder.
+          entities: [...entities.filter((e) => e.id === 'dev-courier'), ...entities.filter((e) => e.id !== 'dev-courier')]
+            .map((e) => (e.id === 'dev-courier' || e.id === 'dev-you' ? { ...e, skills: ids } : e)),
+        },
+        save: {
+          ...save,
+          currentState: {
+            ...save.currentState,
+            entityStats: { ...save.currentState.entityStats, 'dev-you': [devStat('Vigor', 10)] as unknown as PlayerStat[] },
+            skillCooldowns: { 'dev-you': { 'dev-skill-rest': now + 2.5 }, 'dev-courier': { 'dev-skill-rest': now + 1 } },
+          },
+        },
+        saveName: 'DEV: Entity Skills',
       };
     }
     case 'entityFollowers': {

@@ -18,6 +18,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, FREEZE_RE, DEFER_RE, callMessages } from "./planner-probe-lib.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -35,13 +36,8 @@ const opts = parseArgs(process.argv);
 
 // Self-contained template grab (not the lib's fixed-source one) so --prompts can point anywhere.
 const promptSrc = await readFile(promptsFile, "utf8");
-const grab = (name) => {
-  const at = promptSrc.indexOf(name + " = `");
-  if (at === -1) throw new Error(`missing ${name} in ${promptsFile}`);
-  const s = promptSrc.indexOf("`", at) + 1;
-  return promptSrc.slice(s, promptSrc.indexOf("`;", s));
-};
-const SUMMARY_SYS = grab("defaultSummaryPrompt");
+const grab = (name) => readPrompt(promptSrc, name);
+const SUMMARY_SYS = fillPrompt(grab("defaultSummaryPrompt"));
 const SUMMARY_USER = grab("defaultSummaryUserPrompt");
 
 const raw = JSON.parse(await readFile(file, "utf8"));
@@ -52,9 +48,7 @@ const oldDigestOf = (t) => (reqOf(t, "summary")?.response || "").trim();
 
 /** Re-fire the summary pass for one turn with the loaded prompt (summary sampler: temperature 0). */
 async function redigest(t) {
-  const user = SUMMARY_USER
-    .replaceAll("<PLAYER ACTION>", t.action || "")
-    .replaceAll("<NARRATION>", narrationOf(t));
+  const user = fillPrompt(SUMMARY_USER, { "<PLAYER ACTION>": t.action || "", "<NARRATION>": narrationOf(t) });
   return (await callMessages({ ...opts, temp: 0, maxTokens: 128 }, [
     { role: "system", content: SUMMARY_SYS },
     { role: "user", content: user },

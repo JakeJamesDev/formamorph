@@ -6,11 +6,12 @@
 //        node scripts/keptProtection.mjs project --module <path> --mutants <n> --wall-seconds <s> [--concurrency <n>]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { calibrate, coverageChange, coverageReport, deepCoverageModules, isScanner, killChange, killReport, projectMutationCost, projectionReport, strykerConfig, testChange } from './keptProtectionRules.mjs';
+import { removeSandboxes, removeStaleSandboxes } from './keptProtectionSandboxes.mjs';
 import { readDirJson, readLedger } from './testLedger.mjs';
 import { ALWAYS_RUN, gitFiles } from './testSelection.mjs';
 
@@ -41,23 +42,6 @@ function testFilesFor(module, listFile) {
   return listed.filter((file) => !scanners.includes(file));
 }
 
-/** Deletes a module's sandboxes and their Vitest caches in the shared node_modules. Each junction goes first, so nothing follows it. */
-function removeSandboxes(tempDir) {
-  if (!existsSync(tempDir)) return;
-  for (const name of readdirSync(tempDir)) {
-    const link = path.join(tempDir, name, 'node_modules');
-    if (lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(link);
-    // Windows can refuse this just after the workers exit; the next run retries it.
-    try {
-      rmSync(path.join(tempDir, name), { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-    } catch (error) {
-      console.warn(`Could not delete ${name} yet: ${error instanceof Error ? error.message : error}`);
-    }
-    const caches = path.resolve('node_modules/.vite');
-    for (const cache of readdirSync(caches).filter((folder) => folder.startsWith(`${name}-`))) rmSync(path.join(caches, cache), { recursive: true, force: true });
-  }
-}
-
 function mutantsCommand({ module, out, tests, concurrency, force }) {
   const testFiles = testFilesFor(module, tests);
   if (!testFiles.length) throw new Error(`${module} has no test files to mutate against.`);
@@ -67,8 +51,12 @@ function mutantsCommand({ module, out, tests, concurrency, force }) {
   const reportFile = path.resolve(out);
   mkdirSync(path.dirname(reportFile), { recursive: true });
   // Outside the worktree, whose removal would follow a junction a killed run left inside it.
-  const tempDir = path.join(path.dirname(commonDir()), '.stryker-tmp', slug);
-  removeSandboxes(tempDir);
+  const tempRoot = path.join(path.dirname(commonDir()), '.stryker-tmp');
+  const tempDir = path.join(tempRoot, slug);
+  const caches = path.resolve('node_modules/.vite');
+  const stale = removeStaleSandboxes(tempRoot, caches);
+  if (stale.length) console.log(`Cleared ${stale.length} old sandboxes from killed runs.`);
+  removeSandboxes(tempDir, caches);
   const configFile = path.join(store, `${slug}.config.json`);
   writeFileSync(configFile, JSON.stringify(strykerConfig({
     module,
@@ -84,7 +72,7 @@ function mutantsCommand({ module, out, tests, concurrency, force }) {
   const started = Date.now();
   const { status } = spawnSync(process.execPath, [stryker, 'run', configFile], { stdio: 'inherit', windowsHide: true });
   const wallMs = Date.now() - started;
-  removeSandboxes(tempDir);
+  removeSandboxes(tempDir, caches);
   if (status !== 0 || !existsSync(reportFile)) return status || 1;
   writeFileSync(reportFile, JSON.stringify({ ...JSON.parse(readFileSync(reportFile, 'utf8')), wallMs, concurrency: Number(concurrency), testList: testFiles }));
   console.log(`Wrote ${out} in ${(wallMs / 1000).toFixed(1)} s.`);

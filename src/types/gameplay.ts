@@ -472,6 +472,9 @@ export interface ModifierCopy {
  *  `GLOBAL_STATS_HOLDER` for the global stats. */
 export type ModifierLedger = Record<string, ModifierCopy[]>;
 
+/** Holder id → Skill id → the `gameTime` that holder can use the Skill again at. Holders are the Modifier ledger's. */
+export type SkillCooldowns = Record<string, Record<string, number>>;
+
 /** One active trait with a Body pick or a look pin: global (`ownerId` null) or an entity owner's. */
 export interface BodyTraitOn {
   ownerId: string | null;
@@ -587,6 +590,8 @@ export interface GameState {
   itemEffects?: ItemEffectLedger;
   /** The Modifier copies each holder holds. Absent ⇒ none. */
   modifiers?: ModifierLedger;
+  /** The Skill cooldowns still running. Absent ⇒ none. */
+  skillCooldowns?: SkillCooldowns;
   /** Body state beyond the authored picks. Absent ⇒ none. */
   bodies?: BodyRuntime;
   /** Absent ⇒ none. */
@@ -664,6 +669,33 @@ export interface TraitsPanelView {
   expanded: ReadonlySet<string>;
 }
 
+/** What a new game was set up with. Ids only: the content is read live from the world, and an id it lacks is skipped. */
+export interface OpeningSetup {
+  /** The global traits picked. */
+  traits: string[];
+  /** The owned traits picked, by entity id. */
+  ownedTraits: OwnedTraitPicks;
+  options: WorldOptionValues;
+  /** The ids the start minted, in order, which a later settle of the same start gives again. */
+  mintedIds: string[];
+  /** How many log entries the start wrote. */
+  startLogLines: number;
+}
+
+/** The state from just before page one was sent, without what a turn restore leaves live. */
+export interface OpeningBefore {
+  state: Omit<GameState, 'discoveredEntities' | 'suppressedCharacterNames' | 'fullMessageHistory' | 'playerNotes' | 'characterData'>;
+  persona: PersonaRef | null;
+}
+
+/** How a playthrough opened, which a regenerate of page one reads. */
+export interface OpeningRecord {
+  /** Written by a new game's start alone. Absent ⇒ a save from before the record. */
+  setup?: OpeningSetup;
+  /** Written by every send from an empty history. Absent ⇒ no such send since the record exists. */
+  before?: OpeningBefore;
+}
+
 /** Versioned save-file envelope persisted to IndexedDB (version 2). */
 export interface SaveObject {
   currentState: GameState;
@@ -684,20 +716,14 @@ export interface SaveObject {
    *  (one shared value across every World chip); `unique` keys by placement id (a per-spot value). Written
    *  lazily on first resolution; absent ⇒ nothing rolled yet. Variables need no roll. */
   placeholderRolls?: PlaceholderRolls;
-  /** v2.x milestone memory: the player's memory pins, keyed by turn id — 'keep' force-holds that turn's
-   *  digest in long-term memory, 'drop' force-removes it. Absent (or empty) on older saves ⇒ no pins;
-   *  the AI selection itself is derived state and is never persisted. */
+  /** The player's memory pins, keyed by turn id: 'keep' protects that turn's memory from trimming, 'drop'
+   *  forgets it. Absent (or empty) ⇒ no pins. */
   memoryPins?: Record<string, 'keep' | 'drop'>;
   /** Which of an entity's two pictures the player would rather look at, keyed by entity id. Only set for
    *  entities carrying both an image and a 3D model, and only where the player asked; an entity with no
    *  entry falls back to the image. A viewing preference rather than story state, so it sits on the
    *  envelope beside the memory maps and does not rewind with an undo. */
   entityVisualPreference?: EntityVisualPreference;
-  /** v2.x incremental milestone memory: the selector's accumulated verdicts — which candidate turn
-   *  ids it has judged (`seen`) and which of those it kept (`selected`; null = a legacy malformed
-   *  full-vote, treated as keep-everything-seen). Absent on older saves ⇒ the loaded history is
-   *  judged fresh in one incremental batch. */
-  milestoneSelection?: { seen: string[]; selected: string[] | null };
   /** The player's changes to AI-written turn text (lib/turnTextEdits), keyed by turn id or written memory id.
    *  The turn's own text is never overwritten, so clearing a change restores the original. Absent ⇒ none. */
   turnTextEdits?: TurnTextEdits;
@@ -729,6 +755,10 @@ export interface SaveObject {
   /** The Drawn Opening's key, set at New Game and on a page-one re-roll that draws another row. Read live
    *  against the cast in play, so a deleted Opening reads as none. Absent ⇒ none, as for the default opening. */
   drawnOpening?: OpeningKey;
+  /** The Playthrough Seed, which the cast's opening places and every Skill Use's roll come from. Absent ⇒ a load makes one. */
+  playthroughSeed?: string;
+  /** The setup picks and the state from before page one. Absent ⇒ neither was recorded. */
+  openingRecord?: OpeningRecord;
   /** v2.x memory editing: memories the player wrote by hand. `anchorTurn` is the message-history length
    *  at creation, which places the note chronologically among the digests. Never judged by the selector —
    *  a player-written memory rides until deleted. Absent (or empty) on older saves ⇒ none. A named memory adds

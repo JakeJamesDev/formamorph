@@ -1,6 +1,6 @@
 # Spec: Local-Network Embed Guidance (Pop-Out Button + Setup Guide Cause)
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

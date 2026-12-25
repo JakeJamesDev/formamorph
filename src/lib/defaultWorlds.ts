@@ -8,6 +8,7 @@ import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { World } from '@/types';
 import { migrateWorld } from '@/lib/version';
+import { holdsPlayerContent } from '@/lib/worldLibrary';
 
 /** A built-in world to seed on first run; `bundledWorlds` reads its JSON by `id`. */
 export interface DefaultWorldSeed {
@@ -37,6 +38,11 @@ export const DEFAULT_WORLDS: DefaultWorldSeed[] = [
 ];
 
 export const isDefaultWorldId = (id: string): boolean => DEFAULT_WORLDS.some((w) => w.id === id);
+
+/** Whether a library list row is a bundled default still holding the bundled content. Rows carry no bundle hash,
+ *  which the stored-record check (`isUneditedDefault`) reads. */
+export const isUnchangedDefaultWorld = (world: { id?: string; dirty?: boolean; downloadedAt?: string }): boolean =>
+  isDefaultWorldId(world.id ?? '') && !holdsPlayerContent(world);
 
 /**
  * The world data the seeder stores for a bundled file. `migrateWorld` spreads the parsed world, so every

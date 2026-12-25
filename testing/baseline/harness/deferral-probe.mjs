@@ -22,6 +22,7 @@
 //   node deferral-probe.mjs [--runs 5] [--temp 0.7] [--only kiss] [--verbose]
 
 import { parseArgs, grab, callMessages, DEFER_RE } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (f) => argv.includes(f);
@@ -43,33 +44,33 @@ const SARAH = "Sarah — AGE 27. Confident, warm, forward and talkative rather t
 
 // Fill a narration/choices template with a case's fields; unused data blocks → N/A.
 function fillNarr(recap) {
-  return NARR
-    .replaceAll("<LENGTH GUIDANCE>", "Two or three short paragraphs.")
-    .replaceAll("<MARKDOWN GUIDANCE>", "Write immersive, flowing prose - never a list or menu.")
-    .replaceAll("<WORLD DESCRIPTION>", WORLD)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "- **Identity:** Jessica, an adult woman")
-    .replaceAll("<NOTES>", recap ? `Immediately before this: ${recap}` : "None")
-    .replaceAll("<LOCATION|markdown>", "- **name:** Sarah's apartment")
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", `- **${SARAH}**`)
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  return fillPrompt(NARR, {
+    "<WORLD DESCRIPTION>": WORLD,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+    "<TRAITS DESCRIPTION|markdown>": "- **Identity:** Jessica, an adult woman",
+    "<NOTES>": recap ? `Immediately before this: ${recap}` : "N/A",
+    "<LOCATION|markdown>": "- **name:** Sarah's apartment",
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": `- **${SARAH}**`,
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
 }
 function fillChoices() {
-  return CHOICES
-    .replaceAll("<WORLD DESCRIPTION>", WORLD)
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "N/A")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "- **Identity:** Jessica, an adult woman")
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|summary.markdown>", "- **name:** Sarah's apartment")
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", `- **${SARAH}**`)
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A");
+  return fillPrompt(CHOICES, {
+    "<WORLD DESCRIPTION>": WORLD,
+    "<STATS DESCRIPTION|descriptions.markdown>": "N/A",
+    "<TRAITS DESCRIPTION|markdown>": "- **Identity:** Jessica, an adult woman",
+    "<NOTES>": "N/A",
+    "<LOCATION|summary.markdown>": "- **name:** Sarah's apartment",
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": `- **${SARAH}**`,
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+  });
 }
 
 // Decision-handoff cases: the player commits to advancing; the authored narration ends on a beat that a
@@ -143,7 +144,7 @@ for (const c of CASES.filter((c) => !only || c.name.includes(only))) {
     // Choices surface (on the authored narration, so the score is about the choices stage alone).
     const choices = await call([
       { role: "system", content: fillChoices() },
-      { role: "user", content: CHOICES_USER.replaceAll("<NARRATION>", c.narration) },
+      { role: "user", content: fillPrompt(CHOICES_USER, { "<NARRATION>": c.narration }) },
     ], opts.seed + r);
     const opt = optionsOf(choices);
     const retreat = opt.filter((o) => RETREAT_RE.test(o)).length;

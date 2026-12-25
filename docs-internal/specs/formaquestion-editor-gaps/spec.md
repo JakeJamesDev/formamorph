@@ -1,6 +1,7 @@
 # Spec: Formaquestion Editor Gaps
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-15, tickets 01–22, last landing 177854710. Review: spec text corrected, and one item-page label fixed (f72013a9d). Closed with world-options at 9/15 under the Q8 bar, by the user's call. 3 gaps deferred to the backlog. Lint green on 2026-12-15; test red on one tooling test under load (scripts/selectionReplay.test.mjs), green alone.
 Spec session: formaquestion-editor-gaps — spec
 
 Evidence, field by field with tab names: [inventory.md](inventory.md). It is the checklist for every page in this spec.
@@ -51,6 +52,7 @@ Settled with the user on 2026-12-11, in the grill and after an adversarial revie
 | Q12 | A later change to the World Editor must not make this stale again. The gates enforce it, so nobody has to remember it |
 | N1 | 2026-12-14, after ticket 15's tests: no "not listed" rule ships. The World Editor rules keep their text |
 | N2 | 2026-12-14: an item's page lists who and what holds it at the start (ticket 20). This changes Q7 for starting holders only. Evidence: MeroMero said no one starts with an item in 29 of 30 answers when only the owner's page held the fact |
+| N3 | 2026-12-15: the spec does not close on ticket 17's two misses (ticket 22). An unnamed opening's heading adds its first words. The user approved a wider `other-dwarf` key: one sentence break between stat and amount. The other-item miss on the open item gets a diagnosis, and a fix only if a rerun shows it |
 | D1 | The open item's page is sent whole. A page over the section size limit sends the open tab's part first |
 | D2 | The open item takes one of the five world sections |
 | D3 | Read the World off sends none of this, the library editors included |
@@ -225,12 +227,12 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 The inventory lists each missing fact with its tab. All of it is in scope, with these notes:
 
 - **Item:** who starts with the item goes on the owner's page. Since N2, the item's page also lists its starting holders, in a bold "Starting holders:" block (ticket 20).
-- **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07). Until then, only the first one prints.
+- **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07).
 - **Location conditions:** the Enabled and Unlocked gates of a location above also apply to the locations inside it. So a page names the nearest location above that has the gate: "Enabled: none (follows Old Mill)". A location with rows of its own prints them and then names it too, such as "also needs Old Mill".
   - **Blank Locked Text** (ticket 10): in play, the text of the nearest lock above shows. So when the location above that the Unlocked line names has a text, the page says so: "Locked Text: none (shows Old Mill's text while Old Mill is locked)". A location with Unlocked rows of its own shows its own lock line while its own lock is closed, so its page says "while only Old Mill is locked".
 - **Own and Linked:** an entity's Traits and Stats tabs list "Own:" with names only, because each has its own page. "Linked:" has one line per link with only what the link changes, or "no changes". A linked group has one line per changed member.
-  - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings wait for ticket 11, which owns those lines, as a temporary skip.
-- **Openings:** one block each: name (or "Opening N"), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
+  - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings print too (ticket 11).
+- **Openings:** one block each: name (or "Opening N" with the text's first six words, N3), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
 - **Starting items:** name, count, and Hidden, Equipped and the slot when set. The player's own starting items are edited on Equipment, so they go on the Equipment page (ticket 14).
 - **Sheltered:** prints both ways, "Sheltered" or "Not sheltered", while the editor shows its checkbox.
 - **Persona role:** always prints, in the editor's words: Cast, Playable, Persona-Only or Custom Persona.
@@ -291,6 +293,7 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - The code test and Formaquestion Tools read the same one-item world.
 - **Open item (ticket 16):** the draft entity or book is the open item whenever no nested stat, trait or entry is open, so its page always goes. No tab name line is sent.
 - **Source links (ticket 16):** a source in a library editor is a plain name and opens nothing. It never opens the World Editor behind it.
+- **Hidden tabs (ticket 21):** a library page leaves out each tab that its editor hides as world-only, such as an entity's Items and Presence. It reads the editor's own mark. The same goes for fields the editor hides: Stranger Name and Description, Relationships, the world Persona roles (Persona-Only, Custom Persona), the Persona mark on Self openings, and a book's Enabled state. A library entity's Avatar prints nothing, by Q4.
 - **Missing names (ticket 16):** "- Brave: not in this library item" for a link, "Brave (not in this library item)" for a Condition, "a stat not in this library item" for an id with no name. World Editor pages do not change.
 
 ### The "not listed" rule (dropped, N1)
@@ -340,7 +343,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - Cases gain an open Surface and a focus. The question does not name the item.
   - Fact groups: open item, placeholders, conditions, entry matching, modifiers, effects, openings, World details, World Options, used by, corrected facts, tab list, library editors, and "not listed".
   - Three different questions per group, five runs each: 15 runs per group and 210 in all.
-  - The tab list and World details groups set the open tab and no item. No question contains its own answer.
+  - The tab list and World details groups set the open tab and select no item. The probe sends the focus the app sends there, so Overview and Openings pin World details (ticket 17). No question contains its own answer.
   - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an entity's image tags, world script run order, and a third that ticket 20 picks. The item holder question leaves this group when the item page gains it (N2). It runs beside the app and other-item groups, outside the 210, so every group keeps three questions (Q8). The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
     - A pass here means only that no answer claims a false "none". It does not mean that the answer says "not listed".
   - Two more groups run with an item open: questions about the app, and questions about another item. They stay out of the 210. They must not score below the control arm.
@@ -362,12 +365,12 @@ A good test here reads what goes out: the request body or the page text. It does
 
 ## Further Notes
 
-- **Size:** the largest page in the bundled worlds is under 3,000 characters today, so a split page will be rare there. Pages will grow, so measure again before the close.
-- **Gaps found by the landed tickets:** the user ruled that ticket 19 fixes the first three. The location under two locks stays as it is, because it is rare. A linked row in a name list reads "Courage (Mara, linked)".
+- **Size:** ticket 17 measured again at the close. The largest page is Emberwatch's World Details at 14,379 characters, the only page over 6,000. The largest item page is 3,063.
+- **Gaps found by the landed tickets:** the user ruled that ticket 19 fixes the first three, and it did. Below, each as it was found. The location under two locks stays as it is, because it is rare. A linked row in a name list reads "Courage (Mara, linked)".
   - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
   - The tab name lists (ticket 14) leave out linked Blueprint rows, which the Stats and Traits tabs show under an entity.
   - The 50 ms rebuild target has little room. On the largest bundled world, ticket 14 measured 19 to 47 ms alone and 61 to 64 ms under parallel gates, where the test failed.
-    - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. A large world with two or more Presets goes over 50 ms. The rebuild runs after a pause in editing, so the author can see a short stall.
+    - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. Ticket 19 cut the check to about 4.5 ms for three Presets, and the rebuild test now adds three Presets.
     - With the Placeholder pages in, ticket 12 measured about 26 ms alone. The test failed again beside the full gates.
   - A location under two locks (ticket 10): while the nearer lock is open, the game shows the farther lock's text. The page names only the nearer one.
 - **Preset check, found by ticket 19 and fixed outside the tickets:** the editor's Preset check now reads the world's start time and weather for a trait row's Conditions. The Preset page uses the same check.

@@ -4,9 +4,10 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
 import { phValues } from '@/test/placeholderValues';
 import { encodePlaceholderToken } from '@/lib/placeholders';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { migrateEntityRoutine } from '@/lib/version';
 import type { AITurnResult, Entity, GameLocation, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A re-roll's scripts read the places and the cast the turn's scripts read (Q13). */
 
@@ -49,9 +50,9 @@ const world = {
   ],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
+let play: TestGameplay;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 
@@ -100,7 +101,8 @@ const castWorld = castWorldWith('if (turn.number === 2) entities.Asha.move("Well
 const castReads = () => ['ph-box', 'ph-batch'].map((id) => (play.codePins as Record<string, unknown>)[id]);
 
 describe('a re-roll of a turn after which a script moved a character', () => {
-  const READ = ['Village Village Village Cora here Asha not here', 'Hut Village Village Cora here Asha not here'];
+  // The After the AI batch reads the player in the Hut, so Cora at the Village is not in scene.
+  const READ = ['Village Village Village Cora here Asha not here', 'Hut Village Village Cora not here Asha not here'];
 
   it('reads the cast as the before box and the After the AI batch read it', async () => {
     renderGameViewer(castWorld, { inGameplay: <Probe /> });

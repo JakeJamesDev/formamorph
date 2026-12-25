@@ -1,5 +1,5 @@
 import type { ThinkingMode, ReasoningEffort } from '@/contexts/SettingsContext';
-import type { AIRequestType, EditorRequestType } from '@/types';
+import type { AIRequestType, EditorRequestType, LiveRequestType } from '@/types';
 import {
   probeKnownAbsent, recordProbeStatus, completionProbeAnswers, recordCompletionProbe, type CompletionProbeAnswers,
 } from '@/lib/probeMemo';
@@ -291,15 +291,14 @@ export function parsePromptReasoningSetting(raw: unknown): PromptReasoningSettin
   return { enabled, level };
 }
 
-/** Prompts whose shipped default is a small amount of native reasoning: the planning passes and milestone
- *  selection weigh several facts at once, so cheap thinking helps them. Summary, diary, parsers and choices
- *  ship switched off. */
+/** Prompts whose shipped default is a small amount of native reasoning: the planning passes weigh several
+ *  facts at once, so cheap thinking helps them. Summary, diary, parsers and choices ship switched off. */
 const LOW_REASONING_KINDS: readonly AIRequestType[] = [
   // eslint-disable-next-line no-restricted-syntax -- request type ids, not text
-  'thinking', 'director', 'character', 'storyboard', 'milestoneSelect',
+  'thinking', 'director', 'character', 'storyboard',
 ];
 
-/** Shipped setting per prompt: narration on at Global, planning passes and milestone selection on at Low,
+/** Shipped setting per prompt: narration on at Global, planning passes on at Low,
  *  the rest off (remembering Global for when they're switched on). */
 export function defaultPromptReasoningSetting(kind: AIRequestType): PromptReasoningSetting {
   if (kind === 'narration') return { enabled: true, level: 'global' };
@@ -342,8 +341,8 @@ export function nativeReasoningSuppressed(mode: ThinkingMode, kind: AIRequestTyp
 /* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const PROMPT_REQUEST_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
-  'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
-  'inventory', 'weather',
+  'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
+  'inventory', 'weather', 'statPick', 'itemPick', 'skillUses',
 ] as const satisfies readonly AIRequestType[];
 
 export const EDITOR_REQUEST_KINDS = ['descriptionSummary', 'descriptionBridge', 'imageTags', 'help'] as const satisfies readonly EditorRequestType[];
@@ -354,7 +353,7 @@ export const ALL_REQUEST_KINDS = [...PROMPT_REQUEST_KINDS, ...EDITOR_REQUEST_KIN
 /** The editor kinds that always send reasoning off. Help reads its own setting, which the help session puts in the snapshot. */
 const REASONING_OFF_KINDS: readonly AIRequestType[] = ['descriptionSummary', 'descriptionBridge', 'imageTags'];
 // Fails to compile when a kind is added to the union but not to the list above.
-type _EveryKindListed = Exclude<AIRequestType, (typeof ALL_REQUEST_KINDS)[number]> extends never ? true : never;
+type _EveryKindListed = Exclude<LiveRequestType, (typeof ALL_REQUEST_KINDS)[number]> extends never ? true : never;
 const _everyKindListed: _EveryKindListed = true;
 void _everyKindListed;
 
@@ -1160,6 +1159,15 @@ export function withSchemaRejected(stored: ReasoningCapability | null): Reasonin
   return mergeReasoningCapability(stored, {
     ...UNKNOWN_REASONING_CAPABILITY, structuredOutput: false, sources: { structuredOutput: 'observed' },
   });
+}
+
+/** Whether two records give the same answers from the same sources. */
+export function sameReasoningCapability(a: ReasoningCapability, b: ReasoningCapability): boolean {
+  const sameLevels = a.levels === b.levels
+    || (!!a.levels && !!b.levels && a.levels.length === b.levels.length && a.levels.every((level, i) => level === b.levels?.[i]));
+  return sameLevels && a.dialect === b.dialect && CAPABILITY_QUESTIONS.every((question) => (
+    a.sources[question] === b.sources[question] && (question === 'levels' || question === 'dialect' || a[question] === b[question])
+  ));
 }
 
 /**

@@ -6,7 +6,7 @@ import type { DocSection } from '@/lib/docs/docsIndex';
 import type { HelpFocus } from './helpFocus';
 
 /** The kinds of world item a source can name. */
-export type WorldItemKind = 'entity' | 'location' | 'item' | 'effect' | 'trait' | 'stat' | 'script' | 'tool' | 'dictionary' | 'book' | 'prompt' | 'option' | 'details' | 'equipment' | 'placeholder';
+export type WorldItemKind = 'entity' | 'location' | 'item' | 'effect' | 'skill' | 'trait' | 'stat' | 'script' | 'tool' | 'dictionary' | 'book' | 'prompt' | 'option' | 'details' | 'equipment' | 'placeholder';
 
 export interface WorldSource {
   kind: 'world';

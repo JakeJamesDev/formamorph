@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS } from '@/contexts/settingsDefaults';
 import { Row, Section } from '@/components/SettingsRows';
 import { settingsCopy, settingsButtons, settingsConfirms } from '@/components/modals/settingsCopy';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import { LocalModelPanel } from '@/components/modals/LocalModelPanel';
+import { LocalModelRow } from '@/components/modals/LocalModelRow';
+import { useModelReturn } from '@/lib/aiSetup/modelReturn';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,6 +87,7 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
     setContextWindowOverride, detectContextWindow, setSamplerEnabled, setSamplerValue, setExtraParams,
   } = edit;
   const builtIn = edited.builtIn;
+  const waiting = useModelReturn() !== null;
   const sharedEndpointActive = builtIn && !edited.engine;
   const extraParamsRead = readExtraParams(extraParams);
   const extraParamsError = 'error' in extraParamsRead ? extraParamsRead.error : null;
@@ -93,6 +96,12 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
   const handlePresetSelect = (v: string) => {
     if (v === ADD_PRESET_SENTINEL) setPresetDialog({ mode: 'add' });
     else onSelect(v);
+  };
+  // The select reports no change for the preset it already shows, and picking the Demo AI again ends a wait.
+  const repick = edited.demoAI && waiting && {
+    // Prevented for the release of the press that opened the list.
+    onPointerUp: (e: PointerEvent) => { if (!e.defaultPrevented) onSelect(edited.id); },
+    onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') onSelect(edited.id); },
   };
   const handlePresetNameSubmit = (name: string) => {
     if (presetDialog?.mode === 'add') onAdd(name);
@@ -197,7 +206,7 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
                       </SelectTrigger>
                       <SelectContent>
                         {presets.builtIn.map((p) => (
-                          <SelectItem key={p.id} value={p.id}><PresetOptionName id={p.id}>{p.name}</PresetOptionName></SelectItem>
+                          <SelectItem key={p.id} value={p.id} {...(p.id === edited.id && repick)}><PresetOptionName id={p.id}>{p.name}</PresetOptionName></SelectItem>
                         ))}
                         {presets.user.map((p) => (
                           <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -253,6 +262,8 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
       ) : fieldList(
         <>
           <div className="grid gap-4 py-4">
+            {/* Selecting the engine preset to reach its model list would end the wait. */}
+            {edited.demoAI && waiting && <LocalModelRow />}
             <Row top htmlFor="endpointUrl" target={targetAttribute('settingsEndpoints.text', 'endpoint-url')} {...rowCopy('endpointUrl')}>
               <div className="grid gap-1" data-row-stacked>
                 <Input

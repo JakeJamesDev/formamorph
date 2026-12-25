@@ -73,6 +73,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -186,7 +187,38 @@ describe('editing one', () => {
 
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][1]).not.toHaveProperty('startsAt');
+    expect(screen.getByRole('button', { name: 'Ends date' })).not.toBeDisabled();
     expect(update.mock.calls[0][1]).toHaveProperty('endsAt');
+  });
+
+  it('holds a passed end read-only and leaves it out, which the server would refuse to move', async () => {
+    const update = vi.spyOn(EventService, 'update').mockResolvedValue(event());
+    // Closed within the minute it opened, which the minute-wide fields read as an empty window.
+    const closed = event({ startsAt: '2020-01-01T12:00:05.000Z', endsAt: '2020-01-01T12:00:40.000Z' });
+    render(<EventFormDialog open onOpenChange={() => {}} editing={closed} />);
+
+    expect(screen.getByRole('button', { name: 'Ends date' })).toBeDisabled();
+    expect(screen.getByText('The end has passed, so it can’t change')).toBeTruthy();
+    type('Title', 'Corrected Title');
+    fireEvent.click(screen.getByRole('button', { name: /Save Event/ }));
+
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0][1]).toHaveProperty('title', 'Corrected Title');
+    expect(update.mock.calls[0][1]).not.toHaveProperty('endsAt');
+  });
+
+  it('still sends an end that passed while the form was open, and stays open on the refusal', async () => {
+    const update = vi.spyOn(EventService, 'update').mockRejectedValue(new Error('The end has passed'));
+    const onOpenChange = vi.fn();
+    render(<EventFormDialog open onOpenChange={onOpenChange} editing={event()} />);
+
+    vi.setSystemTime(new Date(at(30)));
+    fireEvent.change(field('Ends time'), { target: { value: '23:59' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Event/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(update.mock.calls[0][1]).toHaveProperty('endsAt');
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it('still moves the start of an event nobody has been told about', async () => {

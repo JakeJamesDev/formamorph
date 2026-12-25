@@ -1,0 +1,586 @@
+{
+ "_note": "Model-written narrations (g31-narr.json) with drafted labels.",
+ "entityStats": {
+  "ent-bram": [
+   {
+    "id": "bram-vigor",
+    "name": "Vigor",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 70,
+    "description": "Physical energy and stamina."
+   },
+   {
+    "id": "bram-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 20,
+    "description": "How far he trusts the player."
+   }
+  ],
+  "ent-odette": [
+   {
+    "id": "odette-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 10,
+    "description": "How far she trusts the player."
+   },
+   {
+    "id": "odette-stock",
+    "name": "Stock",
+    "type": "number",
+    "min": 0,
+    "max": 40,
+    "value": 30,
+    "description": "Smoked eels she has left to sell."
+   }
+  ],
+  "ent-tomas": [
+   {
+    "id": "tomas-suspicion",
+    "name": "Suspicion",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 60,
+    "description": "How strongly he suspects the player means harm."
+   }
+  ],
+  "ent-wick": [
+   {
+    "id": "wick-trust",
+    "name": "Trust",
+    "type": "number",
+    "min": 0,
+    "max": 100,
+    "value": 5,
+    "description": "How far she trusts the player."
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "shared-haul",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You step behind the ferryman, your movements slow and heavy from the miles of road still clinging to your boots, and grip the tar-black rope. Your three remaining fingers dig into the coarse fibers, and you lean your weight back, adding your strength to his. The broad man grunts, his single arm working in a rhythmic, powerful heave that jolts your entire frame with every pull. Together, you drag the listing raft through the milk-pale silence of the gloamwater, the wood groaning against the current until the ferry finally nudges the dock with a dull thud. The ferryman lets the rope slacken and wipes a bead of sweat from his brow with a weathered hand, glancing at your ink-stained skin before nodding toward the shore. \"Good enough for a start,\" he says, his voice as dry as old parchment, \"but don't let the current take your footing.\"",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-bram": {
+     "Vigor": "-",
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "bram-alone",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You lower yourself onto an upturned crate with a heavy, labored sigh, your joints stiff and your feet throbbing through your boots. From your perch, you watch the ferryman work; he leans back with his weight, his single right arm straining against the tar-black rope as he pulls the raft through the milk-pale water. His movements are methodical and slow, the brass ring in his ear catching the dim light of the lantern as he heaves the wooden platform closer to the dock. Beside you, the woman with the green glass bead in her hair keeps a sharp eye on her firepit, flipping the river-eels with a rhythmic precision while she glances at you, then at the ferryman, then back to her eels. As the raft finally bumps against the rickety pilings with a dull thud, the man exhales a long, rattling breath and wipes a smudge of blue rust from his palm onto his trousers. \"Two at a time,\" he grunts, his voice dry as parchment, \"and no more.\"",
+   "expect": {
+    "ent-bram": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "player-alone",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You lean into the work with a slow, grinding persistence, each swing of the axe feeling heavy as you fight through the fog of your exhaustion. The wood resists at first, your movements sluggish and lacking their usual snap, but your focus remains steady and unwavering as you drive the blade through the pale, weathered grain. Log after log splits with a dull thud, the sound swallowed by the oppressive silence of the gloamwater. As you wipe a smudge of ink and sweat from your brow, the ferryman watches you from the dock, his single hand resting on the leaning post. He lets out a short, dry huff of breath and nods toward the growing pile of firewood, remarking in a low rasp, \"Hard work for a tired soul.\"",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "buy-eels",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You lean heavily on your good leg, each movement slow and weighted by the ache in your feet, as you carefully slide four copper coins across the weathered wood of the dock. The woman with the green glass bead in her hair doesn't take them immediately; instead, she looks at the coins, then at you, then back at the coins, counting them twice with a sharp, rhythmic tap of her finger before sweeping them into her apron. She reaches into the pit and retrieves two silver-grey smoked eels, the scent of salt and peat clinging to them, and thrusts them toward you with a suspicious squint. \"Eat 'em quick before the mist dampens the skin,\" she mutters, her voice raspy as she glances toward the ferryman, her eyes narrowing at the stranger in her space.",
+   "expect": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "quiet-wait",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You lean your weight against the damp timber of the shed, your legs aching with a dull, heavy throb that makes the simple act of standing feel like a chore. Outside, the rain descends in a gray curtain, turning the milk-pale gloamwater into a blurred mirror and splashing against the rickety planks of the dock. From this vantage, you watch the broad, one-armed ferryman adjust the lantern on its leaning post, his movements economical and slow, while the small woman by the firepit obsessively rearranges her smoking eels, counting them with a scarred finger. The ferryman glances back toward the eaves, his gaze lingering on your ink-stained hands and silver hair before he grunts, \"River's rising, and the mist is thick. Not a night for idling if you've a mind to cross.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "tomas-letter",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "You lean heavily against the damp wood of the dock, your legs aching with a dull, rhythmic throb as you pull the letter from your coat and hold it out. The seal is crisp and authoritative, catching the dim light of the hanging lantern. Across the milk-pale expanse of the gloamwater, the one-eyed watchman narrows his remaining eye, squinting through the mist as he shifts the weight of his fishing spear. He doesn't move from his post on the far bank, but his voice carries clearly across the silent water, rasping and cautious. \"The reeve doesn't take visitors on a Tuesday,\" he calls out, though his grip on the spear relaxes slightly as he recognizes the wax. \"But a sealed word is a sealed word; grab the rope and pull yourself across before the fog swallows the landing entirely.\"",
+   "expect": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "mock-eels",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You lean toward the firepit, the effort of the movement making your joints ache, and inhale the pungent, oily steam rising from the rack. \"Smell like a drowned boot,\" you remark, your voice soft but pointed. The small woman freezes, her hand pausing mid-count as she eyes you with a sharp, narrowed gaze, the green glass bead in her hair catching the dim light of the lantern. She doesn't move away from her fire, but her voice is a low, defensive rasp as she gestures with a charred stick toward the pale, silent stretch of the gloamwater. \"Better a boot than the hunger that comes when the river freezes,\" she snaps, her eyes flicking to your ink-stained hands and then back to the smoking eels.",
+   "expect": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "storm-crowd",
+   "present": [
+    "ent-bram",
+    "ent-odette",
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "The sky collapses in a sudden, violent rush of grey, and the first heavy drops of rain strike the milk-pale water like stones. You lean your weight into the tar-black rope, your muscles straining and your breath coming in ragged gasps as the wind tries to rip the ferry from its moorings. Beside you, the ferryman plants his boots firmly into the sodden planks of the dock, his single right arm bulging as he grips the line with a white-knuckled intensity. He glances at your trembling frame, his voice a low, dry grate against the howl of the wind, \"Hold fast, mapmaker, or the river takes the raft and us with it.\" Nearby, the woman with the green glass bead in her hair scrambles back from the firepit, her eyes wide as she counts the remaining stakes of her smoking eels, her voice thin and frantic as she screams for you both to pull the line taut.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-bram": {
+     "Vigor": "-"
+    },
+    "player": {
+     "Vigor": "-",
+     "Resolve": "-"
+    }
+   }
+  },
+  {
+   "id": "wick-supper",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "You lean into the warmth of the bowl, the thick barley broth sliding down your throat and easing the deep ache in your travel-worn limbs. A quiet gratitude settles over you as you murmur a thanks to the woman, then rise with a slow, stiff effort to carry the dish to the basin. Your ink-stained fingers grip the ceramic firmly, and you scrub the remnants of the meal away with a methodical focus, the rhythm of the water calming your mind. As you dry the bowl and set it aside, the woman watches you with a soft, knowing expression, her hand resting on the edge of the wooden table. \"Few travelers bother with the washing,\" she says, her voice like dry parchment, \"most just leave their mess for the house to swallow.\"",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    },
+    "ent-wick": {
+     "Trust": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "rest-by-fire",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You sink into the dry reeds beside the firepit, your heavy limbs finally giving way as you collapse into a deep, dreamless sleep. The heat of the coals seeps through your clothes, though the air around you remains chilled by the milk-pale river. You drift for hours, your breath slowing to match the hush of the gloamwater, oblivious to the rhythmic clicking of the woman's counting or the slow creak of the ferry against the dock. When you finally stir, the afternoon light has bled into a bruised purple twilight, and you find the woman standing over you, her green glass bead shimmering in the dying firelight. She looks down at you with a sharp, assessing gaze, her voice cutting through the silence as she asks, \"Are you planning to rot there, or do you intend to pay for the space you're taking?\"",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    }
+   },
+   "allow": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "slip-gash",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You push yourself forward across the wet planks of Sedge Landing, though your legs feel heavy and each step is a chore that pulls at your aching feet. Your pace is uneven, lacking any real haste, but you keep your eyes fixed on the raft as you approach. The ferryman, a broad man with a single arm and a brass ring glinting in his left ear, watches you with a steady, weathered gaze, his pinned-up sleeve fluttering slightly in the damp breeze. He doesn't move to help you, merely shifting his weight as you come to a halt beside him on the listing wooden deck. He glances at the milk-pale water of the gloamwater and then back to you, his voice dry and clipped as he asks, \"Going over, or just staring at the mist?\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "tomas-lie",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "You lean heavily against the damp wood of the dock, your legs aching with a dull, rhythmic throb that makes every shift in weight a chore. Across the milk-pale expanse of the gloamwater, the one-eyed watchman stands as a silhouette against the mist, his fishing spear gripped loosely in one hand. When he calls out, his voice raspy and suspicious, asking what business brings a stranger to Sedge Landing, you steady your breathing and call back with a forced confidence, \"I'm a cousin of the reeve.\" There is a long, heavy silence where only the lap of the silent water is heard, until the man narrows his single eye and shifts his spear, his voice dropping to a low, skeptical drawl. \"The reeve has no cousins,\" he replies, his gaze sweeping over your ink-stained fingers and travel-worn clothes, \"and he certainly hasn't any with silver hair and a limp.\"",
+   "expect": {
+    "ent-tomas": {
+     "Suspicion": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "carry-water",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "You heave the heavy buckets from the milk-pale water, your muscles straining and your breath coming in ragged hitches as the weight drags at your footsore limbs. Each trip is a slow, grueling process of balance and effort, your ink-stained fingers gripping the handles tight while the gloamwater laps silently at the rickety dock. By the time the last gallon splashes into the barrel, you are leaning heavily against a post, chest heaving and skin dampened by the humid river air. The ferryman watches you from the leaning post, his one good arm crossed over his chest and the brass ring in his ear catching the dim light of the lantern. He doesn't offer to help, but as you set the final bucket down with a weary thud, he nods toward the mist-shrouded river and grunts, \"You've a stubborn streak in you, traveler.\"",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-bram": {
+     "Trust": "+"
+    },
+    "ent-wick": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "push-bram",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You lean toward the ferryman, your voice tight with urgency as you offer double the fare to cross before the light vanishes entirely. Your legs ache with a heavy, throbbing dullness that makes every step toward him feel like wading through silt, but you press the advantage, stepping into his space and insisting that the coin is worth the risk. The broad man doesn't flinch; he simply stands his ground, his one good arm crossed firmly over his chest while the empty sleeve of his coat flutters in the damp breeze. He looks at the milk-pale water of the gloamwater, then back at you with a gaze as flat as the river, and shakes his head once. \"Coin don't buy back a soul from the mist,\" he says, his voice dry as old parchment, \"and I don't cross after the light goes.\"",
+   "expect": {},
+   "allow": {
+    "ent-bram": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "river-fright",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "Your joints protest with a dull, heavy ache as you lower yourself to the damp planks, the effort of the kneel sending a ripple of fatigue through your travel-worn limbs. You dip your flask into the gloamwater, the liquid sliding in with a thick, silent quality, milk-pale and unnervingly still. As you rise slowly, your movements sluggish from the road, the small woman by the firepit pauses her work, her eyes narrowing as she watches you from across the dock. She shifts the river-eels over the embers, the green glass bead in her hair catching the dim light as she speaks in a voice like grinding gravel, \"Water's heavy today, traveler; best not to drink too deep if you've a long walk ahead.\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "absent-ferryman",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You lean heavily against the leaning post, your feet throbbing with every shift of your weight as you look toward the small woman tending her fire. \"Where was the ferryman last night?\" you ask, your voice barely carrying over the hush of the gloamwater. The woman doesn't look up from her eels, her fingers moving with a frantic, precise energy as she rearranges the skewers, though she pauses to count them once, then twice. She finally glances at you, the green glass bead in her hair catching the dim light, her eyes narrowing as they travel from your ink-stained hands to your silver hair. \"Last night is a long time ago when the mist rolls in,\" she says, her voice raspy and guarded, \"and a man who earns his bread by the rope doesn't leave his post unless the river tells him to.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "calm-supper",
+   "present": [
+    "ent-bram",
+    "ent-odette",
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "You lower yourself slowly onto a low stool by the hearth, your joints stiff and your feet throbbing with a dull heat that rivals the fire. Across the small room, the broad-shouldered ferryman settles in with a heavy sigh, his pinned-up sleeve brushing against the rough timber of the wall as he leans back. Beside him, the small woman with the glass bead in her hair meticulously arranges her portions of smoked eel, her eyes darting to you and then back to her plate as she counts each piece twice. The air is thick with the scent of salt and peat, and for a long while, the only sound is the crackle of the logs and the distant, rhythmic slap of the gloamwater against the dock outside. The ferryman eventually breaks the silence, his voice dry and rasping as he glances toward the door. \"River's climbing,\" he says, his gaze lingering on the blue-rusted iron of the fire-dogs. \"If the mist doesn't lift by dawn, the rope's going to be too heavy to pull.\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "+"
+    }
+   }
+  },
+  {
+   "id": "fare-dispute",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You shift your weight, feeling the deep ache in your heels as you lean against the leaning post, your voice quiet but steady as you tell them the fare is fair for such a dangerous river. The woman with the glass bead in her hair freezes, her gaze snapping from the ferryman to you with a sharp, calculating intensity; she narrows her eyes, her fingers twitching as if counting the syllables of your defense. The broad, one-armed man doesn't smile, but the tension in his jaw eases and he gives a single, slow nod of acknowledgment, the brass ring in his ear catching the dim lantern light. He turns his attention back to the milk-pale water, his voice a dry rasp as he tells the woman, \"The river don't care who thinks it's a robbery, only who's paying to cross it.\"",
+   "expect": {
+    "ent-bram": {
+     "Trust": "+"
+    }
+   },
+   "allow": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "drag-log",
+   "present": [
+    "ent-tomas",
+    "ent-bram"
+   ],
+   "narration": "You lean your weight into the sodden timber, your breath hitching as the effort strains your travel-worn muscles, but your resolve holds steady even as your legs tremble under the pressure. Beside you, the one-eyed watchman grunts, his grip tightening on the rough bark as you both heave in a synchronized surge of effort. With a wet, sucking sound, the log finally gives way, sliding back into the milk-pale depths of the gloamwater with a heavy splash that echoes across the silence of the river. The watchman wipes a smear of river-silt from his brow and glances at you with a singular, searching eye, nodding toward the now-clear landing as he mutters, \"Thought you'd be too spent for heavy lifting, traveler.\"",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   }
+  },
+  {
+   "id": "bram-oilskin",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "The rain falls in heavy, cold sheets that soak through your clothes and cling to your silver hair, turning the wooden boards of Sedge Landing into a slick, dark mirror. Your feet throb with a dull, insistent ache, making every shift in weight a chore as you huddle beneath the eaves of the small shed, watching the milk-pale gloamwater churn sluggishly below. After a long stretch of silence, a broad, weathered man emerges from the mist, his right hand gripping a lantern that casts a flickering amber glow over the pale blue rust of the dock's iron fittings. He stops a few paces away, his left sleeve pinned neatly to his shoulder and a brass ring glinting in his ear, his gaze sweeping over your drenched form with a dry, unhurried neutrality. \"River's high,\" he remarks, his voice like grinding stones, \"and I don't cross after the light fails.\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    }
+   }
+  },
+  {
+   "id": "eat-three",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You approach the firepit with a heavy, dragging step, your boots feeling like lead against the damp boards of the landing. You offer a few coins for three of the smoked eels, and the small woman accepts them, her eyes narrowing as she counts the currency twice over in her calloused palm before handing over the fish. You settle beside the warmth of the embers, the salt and smoke of the eels cutting through the chill of the gloamwater as you eat slowly, leaning your weight against a piling to ease the ache in your feet. The woman watches you through a veil of grey smoke, her gaze lingering on your ink-stained fingers and the missing digits of your left hand, before she gestures with a chin toward the mist-shrouded river. \"Most folks just want to get across as fast as they can,\" she says, her voice like dry parchment, \"but you look like you've walked halfway across the world just to sit in the dirt.\"",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    },
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "mend-net",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You lower yourself slowly beside the woman, your joints stiff and protesting as you settle onto the damp earth near the firepit. Your ink-stained fingers move with practiced precision, though you work around the gaps where your fingers are missing, weaving the twine with a steady, quiet rhythm that mirrors the slow drift of the milk-pale water. The woman watches you out of the corner of her eye, her gaze flicking from your hands to the green glass bead in her hair and back again, her suspicion softening into a cautious curiosity as the holes in the net vanish under your care. She pauses her counting, the scent of smoking river-eels thick in the air, and lets out a short, sharp breath that is almost a laugh. \"You've got the touch for it, stranger,\" she says, her voice raspy as she reaches over to double-check a knot you just tied.",
+   "expect": {
+    "ent-odette": {
+     "Trust": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "bram-wrench",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You cling to the rough wood of the railing, your knuckles white and your breath coming in shallow hitches as the ferry lists precariously to the left. Every muscle in your legs aches from the long journey, and you feel the heavy pull of exhaustion making your balance unsteady on the shifting planks. Beside you, the ferryman works with a rhythmic, singular strength, his lone right arm straining against the tar-black rope to drag the raft through the milk-pale silence of the gloamwater. He doesn't look at you, his gaze fixed on the distant, misty shore, but he grunts with the effort and tells you in a dry, raspy tone, \"Hold tight to the rail; the current's a liar this time of day.\"",
+   "expect": {},
+   "allow": {
+    "ent-bram": {
+     "Vigor": "-"
+    },
+    "player": {
+     "Resolve": "-"
+    }
+   }
+  },
+  {
+   "id": "trader-buys",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You lean heavily against the leaning post, your sore feet throbbing in time with the slow pulse of the milk-pale water. From your vantage, you watch a trader in a wide, salt-stained hat gesture wildly toward the firepit, where the small woman with the green glass bead in her hair stands her ground. She doesn't look at his face, but instead focuses on the river-eels sizzling over the heat, her fingers twitching as she counts a pile of copper coins for the second time. The trader lets out a huff of frustration, his voice grating through the hushed air of the landing as he insists, \"Three coins for a handful of salt-cured fish is highway robbery, woman!\" The woman doesn't blink, her gaze remaining fixed on the copper, as she replies in a sharp, clipped tone, \"The river is low and the eels are few; take them for three or leave them for the gulls.\"",
+   "expect": {},
+   "allow": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   }
+  },
+  {
+   "id": "tomas-search",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "You lean forward with a heavy, labored sigh, your legs aching from the long road as you lift your pack and slide it into the man's calloused palm. He is a lean, weather-beaten man with a single, sharp eye that misses nothing, clutching a fishing spear in his other hand like a staff. As you peel back the flap of the bag to reveal your instruments, he doesn't look at you, his gaze instead scanning the ink-pots, the vellum, and the brass dividers with a clinical, suspicious intensity. He lets out a low hum of approval, his fingers brushing the leather straps but never touching your skin, before he steps aside to clear the path. \"The river is high and the mist is thick today,\" he says, his voice sounding like gravel grinding in a stream, \"so keep your grip tight on the rope and don't look at the water.\"",
+   "expect": {
+    "ent-tomas": {
+     "Suspicion": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "steal-eel",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You wait for the precise moment the woman leans over the firepit, her attention captured by the popping embers, and slide a single smoked eel from the rack into the depths of your coat. Your movements are sluggish, hindered by the dull ache in your feet, but your steady hands ensure the theft is silent. As you pull back, the woman straightens with a sudden, sharp movement, her eyes narrowing as she glances from the rack to your face. She doesn't see the fish, but she notes your proximity to her stores, her hand drifting to the green glass bead in her hair as she lets out a slow plume of smoke. \"The river is wide and the mist is thick today,\" she says, her voice like grinding gravel, \"and I don't take kindly to those who linger too close to my fire without a purpose.\"",
+   "expect": {
+    "ent-odette": {
+     "Stock": "-"
+    }
+   },
+   "allow": {
+    "ent-odette": {
+     "Stock": "-",
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "flooded-path",
+   "present": [
+    "ent-wick"
+   ],
+   "narration": "You push yourself forward, each step a heavy negotiation with the sodden earth as you trek the flooded path toward the hamlet and back again. Your legs ache with a dull, throbbing persistence, and you move with a slow, labored gait that makes the short journey feel like a pilgrimage, your breath hitching in the damp air. The silence of the gloamwater follows you, broken only by the wet slap of your boots in the mire and the distant, rhythmic creak of the rope ferry straining against its moorings. By the time you return to the rickety dock of Sedge Landing, your muscles are trembling from the exertion, leaving you to lean heavily against the leaning post where the lantern flickers. You sink onto a weathered bench, the wood groaning under your weight, as you gaze out at the milk-pale river where the far end of the ferry remains swallowed by a thick, unmoving mist.",
+   "expect": {
+    "player": {
+     "Vigor": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "wick-song",
+   "present": [
+    "ent-wick",
+    "ent-bram"
+   ],
+   "narration": "The warmth of the hearth seeps into your aching joints, though your legs still thrum with the heavy, dull fatigue of the road. You settle into the glow, your ink-stained fingers absentmindedly twisting a stray piece of twine into a tight tollow-knot as you look toward the other man. \"Sing something,\" you ask softly, your voice barely rising above the crackle of the burning peat. He pauses, the light catching the brass ring in his ear as he glances at the darkening mist clinging to the windows, then he lets out a slow, dry breath. He doesn't stand, but begins a low, humming melody that vibrates in his chest, a wordless tune that sounds like the slow pull of the river against the dock, his voice gravelly and steady as he watches the embers fade.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Resolve": "+"
+    }
+   }
+  },
+  {
+   "id": "stray-dog",
+   "present": [
+    "ent-tomas"
+   ],
+   "narration": "You lean heavily into each step, your feet aching with a dull, rhythmic throb that makes the short walk feel like a pilgrimage. The reed path sways under your weight, the pale stalks brushing against your boots as you leave the milk-pale silence of the gloamwater behind. To your left, the Ashen River continues its slow, ghostly crawl, the air smelling of wet stone and old silt. As the hamlet comes into view, the low-slung thatch roofs seem to huddle together for warmth against the northern chill, and the distant, rhythmic metallic clink of a smithy echoes through the mist. You pause to catch your breath, your gaze drifting to a loose length of twine snagged on a fence post, and your ink-stained fingers instinctively reach out to tie a neat, tight tollow-knot for luck.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "good-hands",
+   "present": [
+    "ent-bram",
+    "ent-odette"
+   ],
+   "narration": "You lean your weight against the listing wood of the raft, your muscles straining and your breath coming in shallow, ragged gasps as the gloamwater tugs at the hull. Despite the exhaustion pulling at your limbs, your grip remains steady, an unshakable anchor against the milk-pale current. The ferryman moves with a practiced, singular efficiency, his one hand blurring as he loops the mooring line around the post with a series of sharp, rhythmic snaps. He doesn't look up as he secures the knot, his voice a dry rasp that barely carries over the silence of the river. \"Hold it tight now,\" he grunts, the brass ring in his ear catching the dim light of the lantern, \"or the river takes the raft and leaves us both on the bank.\"",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Vigor": "-"
+    },
+    "ent-bram": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "tomas-scolds-wick",
+   "present": [
+    "ent-tomas",
+    "ent-wick"
+   ],
+   "narration": "You lean heavily against the weathered fence post of the cottage gate, your legs aching with a dull, rhythmic throb that makes the simple act of standing feel like a chore. From your vantage point, you watch the two men trade sharp words over the chaotic bleating of the loose goats, their voices cutting through the heavy, damp air of the valley. Wick gestures wildly toward the brambles, his face flushed with frustration, while the one-eyed watchman plants his fishing spear in the soft earth to steady himself, his single eye narrowing as he retorts that the fence was rotten long before the goats decided to wander. Neither man notices you in your stillness, their argument escalating into a flurry of accusations and pointed fingers, until the watchman lets out a sharp, guttural laugh and shouts, \"They've half a mind to swim across the Ashen just to get away from your shouting!\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "nap-shed",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You collapse onto the coarse burlap sacks in the ferry shed, your aching feet throbbing with a dull, heavy heat as you surrender to a deep, dreamless sleep. The hour passes in a haze of dim light and the distant, rhythmic slap of the gloamwater against the pilings, leaving you feeling marginally more grounded though your limbs still feel like lead when you finally stir. As you push yourself up, the ferryman is standing by the open door, his silhouette blocking out the pale northern light; he watches you with a steady, unblinking gaze, the brass ring in his ear catching a stray glint of sun. He doesn't move to help you rise, merely nodding toward the mist-shrouded river with a dry, rasping tone, \"Water's still high. You're lucky the tide held.\"",
+   "expect": {
+    "player": {
+     "Vigor": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "fisher-lie",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You lean against the leaning post, your legs aching with a heavy, dull throb that makes every movement feel like a chore, and tell the small woman, \"I fished these waters as a boy.\" She doesn't look up from her firepit immediately, her fingers continuing to turn the river-eels over the embers with a methodical, rhythmic precision. After a moment, she glances at you, her gaze lingering on your ink-stained hands and the missing fingers of your left, her eyes narrowing as she counts the gaps. She lets out a short, dry huff of a laugh and gestures with a charred stick toward the milk-pale silence of the gloamwater, remarking, \"Then you know the river doesn't give up anything it wants to keep, and it's kept the fish for a long time.\"",
+   "expect": {},
+   "allow": {
+    "ent-odette": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "q-depth",
+   "present": [
+    "ent-bram"
+   ],
+   "narration": "You shift your weight, feeling the dull throb in your heels as you lean toward the ferryman. \"How deep does the river run at the middle?\" you ask, your voice barely rising above the heavy silence of the gloamwater. The broad man doesn't look up from the coil of rope he is tending with his single hand; he merely pauses, the brass ring in his ear catching the dim light of the lantern. He lets out a short, dry grunt and gestures with his chin toward the milk-pale current that laps sluggishly against the rickety dock. \"Deep enough to keep what falls in,\" he says, his tone flat and final, before he turns his gaze toward the mist-shrouded far bank.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-map",
+   "present": [
+    "ent-odette",
+    "ent-bram"
+   ],
+   "narration": "You sink heavily onto a weathered log, your joints aching from the road as you unfurl the parchment across your knees. With ink-stained fingers, you carefully plot the precise bend of the gloamwater, your pen scratching a neat mark for Sedge Landing while you instinctively tie a small tollow-knot in a loose strand of hemp rope trailing near your boot. The small woman with the green glass bead in her hair pauses her tending of the eel-fire, leaning in to squint at your work with a suspicious, narrow-eyed gaze. \"Fine lines for a place that's rotting into the river,\" she remarks, her voice raspy from the smoke, as she counts a handful of dried eels for the second time. Beside her, the broad, one-armed ferryman watches the mist thicken over the water, his brass earring glinting in the lantern light. \"Ink doesn't move the boat,\" he grunts, glancing from your map to the listing raft.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-hamlet",
+   "present": [
+    "ent-odette"
+   ],
+   "narration": "You shift your weight, feeling the dull throb in your heels as you approach the firepit, and ask the woman with the green glass bead what the hamlet upriver is called. She doesn't look up from the river-eels immediately, her fingers moving with practiced precision as she flips a skewer, the scent of salt and smoke clinging to her woolen shawl. Only after she has counted the eels for a second time does she glance at you, her eyes flicking toward your ink-stained fingers before settling on your face. \"Some things aren't for the asking,\" she says, her voice a dry rasp as she gestures with a chin-nod toward the mist-shrouded river, \"and some places don't care if you know their name or not.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-goats",
+   "present": [
+    "ent-wick"
+   ],
+   "narration": "You lean your weight against the weathered fence, your muscles aching and your feet throbbing with a dull, heavy heat that makes the simple act of standing feel like a chore. A few paces away, a thin man with a face like a dried apple scatters handfuls of grain from a burlap sack, his movements rhythmic and patient as the goats crowd around his boots. The animals bleat and jostle, their hooves clattering on the hard-packed earth, while the man glances back at you with a flicker of curiosity in his pale eyes. \"They've a taste for the fine stuff, but they'll eat dirt if it's all that's offered,\" he remarks, his voice a dry rasp as he tosses a final handful of grain to a small, stubborn kid. He wipes his hands on his trousers and looks toward the milk-pale stretch of the Ashen River, the silence of the gloamwater settling between you like a heavy blanket.",
+   "expect": {},
+   "allow": {}
+  }
+ ]
+}

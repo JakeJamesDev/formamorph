@@ -1,21 +1,17 @@
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
-import { splitLibraryContent } from './contentAuthor';
-import { NewerContentError, assertReadable } from './contentFormat';
-import { withoutStamp } from './contentStamp';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
 import { buildEntityCardData } from '@/lib/entityFile';
-import type { TraitWorld } from '@/lib/portableTraits';
+import { linksCarriedFrom, portableEntityRules, type TraitWorld } from '@/lib/portableTraits';
 import {
   libraryOwned, libraryRevision, withoutWorldFields,
   type LibrarySource, type LinkableContent,
 } from '@/lib/linkedContent';
-import type { InstalledSource } from '@/lib/worldDependencies';
 import AuthService from '@/services/AuthService';
+import type { GuardedRecord, WriteGuard } from '@/services/LibraryStore';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import { withLibraryPick } from '@/lib/libraryVrm';
-import { adoptListingVrm } from '@/lib/entityVrmCarry';
 import { namedPlacesOf } from '@/lib/entityPlaces';
 import type {
   CommunityLink, ContentLocationRef, Dictionary, DictionaryMetadata, Entity, EntityMetadata, LibraryDetails, GameLocation,
@@ -76,7 +72,7 @@ export function librarySourceLine(record: LibraryStamps): string {
 }
 
 /** The signed-in account's id, or undefined while nobody is signed in. */
-function currentUserId(): string | undefined {
+export function currentUserId(): string | undefined {
   return String(AuthService.getCurrentUser()?.id ?? '') || undefined;
 }
 
@@ -111,22 +107,26 @@ function summarize(kind: LibraryKind, record: LibraryStamps & { id: string; name
 
 /** How one kind reaches its own library. The two differ only in which service they go through and which
  *  extra field their picker row draws, so that difference lives here rather than at each call site. */
-const LIBRARIES: Record<LibraryKind, {
+export const LIBRARIES: Record<LibraryKind, {
   list: () => Promise<(LibraryStamps & { id: string; name: string; lockedFormat?: number })[]>;
   load: (id: string) => Promise<LinkableContent>;
   store: (record: CommunityLink & { id: string; name: string; createdAt: string; data: LinkableContent; libraryDetails?: LibraryDetails; supporterCopy?: LibrarySupporterCopyMarker }) => Promise<void>;
+  /** Write only while `guard` holds. */
+  storeIf: (record: GuardedRecord<LinkableContent>, guard: WriteGuard) => Promise<boolean>;
   row: (meta: DictionaryMetadata & EntityMetadata) => Partial<LibraryItemSummary>;
 }> = {
   dictionary: {
     list: () => DictionaryStorageService.getDictionaryMetadata(),
     load: (id) => DictionaryStorageService.getDictionaryData(id),
     store: (record) => DictionaryStorageService.storeDictionary({ ...record, data: record.data as Dictionary }),
+    storeIf: (record, guard) => DictionaryStorageService.storeDictionaryIf(record as GuardedRecord<Dictionary>, guard),
     row: (meta) => ({ entryCount: meta.entryCount }),
   },
   entity: {
     list: () => EntityStorageService.getEntityMetadata(),
     load: (id) => EntityStorageService.getEntityData(id),
     store: (record) => EntityStorageService.storeEntity({ ...record, data: record.data as Entity }),
+    storeIf: (record, guard) => EntityStorageService.storeEntityIf(record as GuardedRecord<Entity>, guard),
     row: (meta) => ({ image: meta.image ?? undefined }),
   },
 };
@@ -186,16 +186,17 @@ export function toLibraryItem<T extends LinkableContent>(
     : buildEntityCardData(item as Entity, available, {}, undefined, traitWorld);
   const locationRefs = kindOf(item) === 'entity' ? carriedPlaces(item as Entity, worldLocations) : [];
   const traits = 'traits' in carried ? carried.traits : undefined;
-  const traitLinks = 'traitLinks' in carried ? carried.traitLinks : undefined;
   // The world's own fields go, including its id: the caller stamps the library record's own.
   const own = withoutWorldFields(item);
+  // The gates outside its traits are named here, since the card form carries no Routine and only named gates.
+  const named = (): Partial<Entity> =>
+    withoutWorldFields(linksCarriedFrom(portableEntityRules(item as Entity, traitWorld), traitWorld));
   return {
-    ...(kindOf(item) === 'entity' ? withEmbeddedMedia(own as Partial<Entity>, mediaList) : own),
+    ...(kindOf(item) === 'entity' ? withEmbeddedMedia(named(), mediaList) : own),
     ...(carried.placeholders?.length ? { placeholders: carried.placeholders } : {}),
     ...(carried.sharedPlaceholders?.length ? { sharedPlaceholders: carried.sharedPlaceholders } : {}),
     ...('blueprints' in carried && carried.blueprints?.length ? { blueprints: carried.blueprints } : {}),
     ...(traits?.length ? { traits } : {}),
-    ...(traitLinks?.length ? { traitLinks } : {}),
     ...(locationRefs.length ? { locationRefs } : {}),
   } as T;
 }
@@ -236,61 +237,8 @@ export interface DownloadedListing {
   authorName?: string;
 }
 
-/**
- * Store a component downloaded from the catalog as a library item that follows its listing.
- *
- * One local copy per listing, as every other library download is: re-downloading refreshes the copy the
- * player already has rather than leaving them two rows with the same name. The copy takes its own record
- * id, never the content's — a listing forked from the same ancestor as a local original carries that id
- * too, and writing there would silently replace a different item.
- *
- * @param kind - Which library the component belongs in
- * @param content - The downloaded content
- * @param listing - Where it came from
- * @returns The library item, with the revision a world copy following it holds against
- */
-export async function saveDownloadToLibrary(
-  kind: LibraryKind, content: LinkableContent, listing: DownloadedListing,
-  libraryDetails?: LibraryDetails,
-): Promise<InstalledSource> {
-  // Downloaded content is untyped JSON; the gate has refused any shape this app cannot read.
-  const readable = withoutStamp(assertReadable(kind, content)) as unknown as LinkableContent;
-  const held = (await LIBRARIES[kind].list()).find((record) => record.sourceId === listing.sourceId);
-  // An edited copy is kept exactly as it is, and the world's copy follows it. Replacing it here would
-  // discard the player's own work with no warning; taking the source's version is an update review.
-  // An edited copy this app cannot read holds edits from a newer app, so it is neither replaced nor followed (Q54).
-  if (held?.dirty && held.lockedFormat !== undefined) throw new NewerContentError(kind, held.lockedFormat);
-  if (held?.dirty) {
-    return { sourceId: listing.sourceId, libraryId: held.id, name: held.name, revision: libraryRevision(held) };
-  }
-  const id = held?.id ?? randomUUID();
-  const now = new Date().toISOString();
-  const shared = splitLibraryContent(await adoptListingVrm(kind, readable), listing.authorName);
-  const data = { ...shared.content, id };
-  const name = data.name?.trim() || listing.name?.trim() || i18n.t(($) => $.game.librarySources.untitled);
-  await LIBRARIES[kind].store({
-    id,
-    name,
-    createdAt: held?.createdAt ?? now,
-    data: { ...data, name },
-    libraryDetails: libraryDetails ? { ...held?.libraryDetails, ...libraryDetails } : shared.libraryDetails,
-    sourceId: listing.sourceId,
-    downloadedAt: now,
-    // A fresh download is by definition unedited, which also clears the flag on a copy that was edited.
-    dirty: false,
-    ...(listing.sourceUpdatedAt ? { sourceUpdatedAt: listing.sourceUpdatedAt } : {}),
-    ...(listing.authorId ? { sourceAuthorId: listing.authorId } : {}),
-    ...(listing.authorName ? { sourceAuthorName: listing.authorName } : {}),
-  });
-  return {
-    sourceId: listing.sourceId,
-    libraryId: id,
-    name,
-    // Read the way a later library read computes it, so the copy that follows this item is not reported
-    // behind the moment it arrives. `editedAt` is sticky across a store and still wins.
-    revision: libraryRevision({ editedAt: held?.editedAt, downloadedAt: now, createdAt: now }),
-  };
-}
+/** A Community Creations listing as the origin of arriving content. */
+export type ListingOrigin = { kind: 'listing' } & DownloadedListing;
 
 /**
  * Record that a library item now has a listing of its own.

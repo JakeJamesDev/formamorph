@@ -3,18 +3,13 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryManagerModal } from './MemoryManagerModal';
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    fullMessageHistory: [],
-    memoryPins: {}, setMemoryPins: vi.fn(),
-    milestoneSelection: undefined,
-    turnTextEdits: {}, setTurnTextEdits: vi.fn(),
-    memoryNotes: [], setMemoryNotes: vi.fn(),
-    isWaitingForAI: false,
-    gameTime: 0, calendar: undefined,
-    contextMemoryIds: [], rehydratedMemoryIds: [],
-  }),
-}));
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  return {
+    usePlaythroughStore: seededPlaythroughStore(() => ({})).usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 2, aiClock: false }),
 }));

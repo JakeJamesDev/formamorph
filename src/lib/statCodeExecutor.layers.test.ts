@@ -244,4 +244,19 @@ describe('executeStatCode Layer members', () => {
     `);
     expect(res.error).toBeNull();
   });
+
+  it('works out the rules’ Layer picks only for a run whose code names `layers`', async () => {
+    const counted = () => {
+      const media = mediaWith();
+      const built: string[] = [];
+      const layerRules = Object.fromEntries(Object.entries(media.layerRules ?? {}).map(([key, build]) => [key, () => (built.push(key), build())]));
+      return { media: { ...media, layerRules }, built };
+    };
+    const plain = counted();
+    expect((await run(`if (entities.Wren.image !== 'Wren Rig') throw new Error('image');`, undefined, { media: plain.media })).error).toBeNull();
+    expect(plain.built).toEqual([]);
+    const reading = counted();
+    expect((await run(`if (entities.Wren.layers.Hat.variant !== 'Hood') throw new Error('hat');`, undefined, { media: reading.media })).error).toBeNull();
+    expect(reading.built).toContain('e:e-wren');
+  });
 });

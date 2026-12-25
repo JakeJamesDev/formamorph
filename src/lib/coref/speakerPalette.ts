@@ -1,19 +1,33 @@
 // Speaker quote colors. The tokens live in index.css (`--speaker-N`), one set per mode.
 import type { SpeakerColors } from '@/lib/quoteSegments';
 
+// `node scripts/solveQuotePalette.mjs` writes both lists and the tokens.
+
 /** The swatches an author can pin, by key; a swatch's place in this list is its `--speaker-N` token. The first
  *  `SPEAKER_PALETTE_SIZE` are the auto palette. */
 /* eslint-disable no-restricted-syntax -- swatch keys that define their union */
 export const QUOTE_SWATCHES = [
-  'amber', 'green', 'violet', 'rose', 'ocean', 'gold', 'lime', 'indigo',
-  'red', 'coral', 'brown', 'olive', 'emerald', 'teal', 'sky', 'blue', 'plum', 'magenta', 'pink', 'slate',
+  'grass', 'purple', 'coral', 'teal', 'blue', 'gold', 'raspberry', 'magenta',
+  'heather', 'brick', 'lavender', 'violet', 'lime', 'brown', 'orchid', 'olive',
+  'grape', 'amber', 'indigo', 'crimson', 'mulberry', 'green', 'rose', 'ocean',
+  'red', 'emerald', 'sky', 'plum', 'pink', 'slate', 'azure', 'iris',
 ] as const;
 /* eslint-enable no-restricted-syntax */
 
 export type QuoteSwatch = (typeof QUOTE_SWATCHES)[number];
 
+/** Every swatch by hue, the order a picker shows them in. */
+/* eslint-disable no-restricted-syntax -- swatch keys */
+export const QUOTE_SWATCH_HUE_ORDER: readonly QuoteSwatch[] = [
+  'brick', 'coral', 'amber', 'brown', 'gold', 'olive', 'lime', 'grass',
+  'green', 'emerald', 'teal', 'ocean', 'sky', 'slate', 'azure', 'blue',
+  'indigo', 'iris', 'lavender', 'heather', 'purple', 'violet', 'orchid', 'grape',
+  'plum', 'magenta', 'mulberry', 'pink', 'raspberry', 'rose', 'red', 'crimson',
+];
+/* eslint-enable no-restricted-syntax */
+
 /** How many swatches the auto palette cycles through. */
-export const SPEAKER_PALETTE_SIZE = 8;
+export const SPEAKER_PALETTE_SIZE = 21;
 
 /** The CSS color of an auto palette slot, following the active mode. */
 // eslint-disable-next-line i18next/no-literal-string -- a CSS color

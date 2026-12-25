@@ -18,6 +18,7 @@ import { buildTraitContext } from "@/lib/traitTree";
 import {
   parseArgs, grab, buildThinkingUser, callMessages, parsePlan, scorePlan, FREEZE_RE,
 } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const opts = parseArgs(process.argv, { runs: "3" });
 const RUNS = Math.max(1, opts.runs);
@@ -50,24 +51,23 @@ const DIGEST = [
 ];
 
 // ── System-prompt assembly (fill chips per format, then restyle headings) ──
-// grab() reads the raw source file (CRLF on Windows); the app sees the JS-evaluated template literal, which
-// normalizes to LF. Strip \r so restyle's line-anchored header regex matches exactly as it does in-app.
-const THINK = grab("defaultThinkingPrompt").replace(/\r/g, "");
-const SUM_SYS = grab("defaultSummaryPrompt").replace(/\r/g, "");
-const SUM_USER = grab("defaultSummaryUserPrompt").replace(/\r/g, "");
+const THINK = grab("defaultThinkingPrompt");
+const SUM_SYS = fillPrompt(grab("defaultSummaryPrompt"));
+const SUM_USER = grab("defaultSummaryUserPrompt");
 
 function thinkingSys(style) {
   const fmt = style === "xml" ? "xml" : "markdown";
-  const filled = THINK
-    .replaceAll("<WORLD DESCRIPTION>", CONT_WORLD)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt))
-    .replaceAll("<LOCATION|summary.markdown>", buildLocationContext(LOCATION, { preferSummary: true, format: fmt }))
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|summary.markdown>", renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: true, format: fmt }))
-    .replaceAll("<ENTITIES|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<NOTES>", "None");
+  const filled = fillPrompt(THINK, {
+    "<WORLD DESCRIPTION>": CONT_WORLD,
+    "<TRAITS DESCRIPTION|markdown>": buildTraitContext(TRAITS.map((t) => t.id), TRAITS, [], fmt),
+    "<LOCATION|summary.markdown>": buildLocationContext(LOCATION, { preferSummary: true, format: fmt }),
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|summary.markdown>": renderEntityRoster(ENTITIES.map((e) => e.id), ENTITIES, { preferSummary: true, format: fmt }),
+    "<ENTITIES|sublocations.summary.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<NOTES>": "N/A",
+  });
   return restyle(filled, style);
 }
 
@@ -93,7 +93,7 @@ async function digests(style) {
   const sys = restyle(SUM_SYS, style); // summary prompt has no chips — style only wraps its `## Rules`
   let dFreeze = 0, n = 0;
   for (const c of DIGEST) {
-    const user = SUM_USER.replaceAll("<PLAYER ACTION>", c.action).replaceAll("<NARRATION>", c.narration);
+    const user = fillPrompt(SUM_USER, { "<PLAYER ACTION>": c.action, "<NARRATION>": c.narration });
     for (let r = 0; r < RUNS; r++) {
       const dig = (await call({ ...opts, maxTokens: 160, temp: 0, seed: opts.seed + r },
         [{ role: "system", content: sys }, { role: "user", content: user }])).trim();

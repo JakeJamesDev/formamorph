@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-human
+**Status:** done
 
 Decisions this ticket encodes (from the prototype; the formula is the decision):
 

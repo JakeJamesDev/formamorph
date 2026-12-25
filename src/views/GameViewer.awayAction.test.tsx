@@ -2,12 +2,13 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePresence } from '@/lib/usePresence';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import type { Presence } from '@/lib/presence';
 import type { Connection, Entity, GameLocation, PlayerStat, ScheduleAction, World } from '@/types';
 import { oneRoutine } from '@/test/routines';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /**
  * An Away row in play: Pell begins at the Harbor where the player stands, and his all-day row is Away. He is in no
@@ -43,9 +44,9 @@ const world = (action: ScheduleAction): World => ({
   scripts: [{ id: 'who', timing: 'after', code: 'if (entities.Pell.name === "Pell") stats.ProbeA.value = 1;' }],
 } as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let presence: Presence | null = null;
-const Probe = () => { live = useGameplay(); presence = usePresence(); return null; };
+const Probe = () => { live = useTestGameplay(); presence = usePresence(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;

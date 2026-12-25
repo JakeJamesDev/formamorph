@@ -484,6 +484,8 @@ The **Starting Location** checkbox marks a place where a new game can start:
 
 A Starting Location that is [off](#enabled) or [locked](#unlocked) when the game starts is skipped. If every Starting Location is off or locked, the game starts at the first location that's on and unlocked, in list order.
 
+A location whose condition needs an item is open if the player starts with that item.
+
 A world persona starts at the first of its starts that is a starting location, or else at its first start. The start step also lists the locations of its starts. See [Starts](World-Editor-Entities#starts).
 
 ## Delete a location

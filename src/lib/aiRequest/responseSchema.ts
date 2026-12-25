@@ -5,7 +5,7 @@ import { parseJsonReply } from './jsonReply';
 export type ResponseSchemaNode =
   | { type: 'integer'; minimum?: number; maximum?: number }
   | { type: 'string'; enum?: string[] }
-  | { type: 'array'; items: ResponseSchemaNode }
+  | { type: 'array'; items: ResponseSchemaNode; maxItems?: number }
   | { type: 'object'; properties: Record<string, ResponseSchemaNode>; required: string[]; additionalProperties: false }
   | { type?: undefined; anyOf: ResponseSchemaNode[] };
 
@@ -35,7 +35,10 @@ function followsNode(value: unknown, node: ResponseSchemaNode, sparse: boolean):
       && (node.maximum === undefined || (value as number) <= node.maximum);
   }
   if (node.type === 'string') return typeof value === 'string' && (!node.enum || node.enum.includes(value));
-  if (node.type === 'array') return Array.isArray(value) && value.every((entry) => followsNode(entry, node.items, sparse));
+  if (node.type === 'array') {
+    return Array.isArray(value) && (node.maxItems === undefined || value.length <= node.maxItems)
+      && value.every((entry) => followsNode(entry, node.items, sparse));
+  }
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
   const keys = Object.keys(value);
   return (sparse || node.required.every((key) => keys.includes(key)))

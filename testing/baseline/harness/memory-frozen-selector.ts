@@ -2,6 +2,7 @@
 // drop rule. The probes compare against it after the app's own is removed, so nothing here follows the app.
 import { stripLinksAndImages } from '@/lib/stripLinksAndImages';
 import type { BandTurn } from '@/lib/turnBanding';
+import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
 
 export const FROZEN_SYSTEM = `You are the memory keeper of an interactive story. You are given the moments already in memory, then the new moments to judge. Keep a new moment only if someone in the story would bring it up again or act on it: a promise or debt still open, a threat or wound that persists, a thing gained and kept, a favor done or a slight given that changes how one character sees another, a secret learned, a role or pretense being played, or the player's own stated errand - who they say they are and where they are bound. Drop what no one would ever speak of again - passing movement and small talk. When unsure whether a new moment still matters, let it go.<PERSONA|name|pre=" The player is "|post=".">
 
@@ -60,6 +61,15 @@ export function frozenRequest(kept: string[], fresh: string[], personaName = '')
   const lists = `${remembered}${header}\n${numbered(now, old.length)}`;
   const user = lists.replace(/\n{3,}/g, '\n\n').trim() + milestoneReplyFormat(old.length > 0);
   return { system, user, maxTokens: FROZEN_MAX_TOKENS, temperature: FROZEN_TEMPERATURE };
+}
+
+/** The same request as the selector's turn pass sent it, after turn `turnId`. */
+export function frozenPassRequest(kept: string[], fresh: string[], turnId: string, personaName = ''): TurnPassRequest {
+  const { system, user, maxTokens } = frozenRequest(kept, fresh, personaName);
+  return {
+    type: 'milestoneSelect', systemPrompt: system, messages: [{ role: 'user', content: user }], maxTokens,
+    silent: true, attachTurnId: turnId, quiet: true,
+  };
 }
 
 interface IncrementalVerdict {

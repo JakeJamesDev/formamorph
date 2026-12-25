@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clockFloor,
+  elapsedAtDayTime,
+  elapsedAtMinute,
+  sameStoryMinute,
+  untilDaypart,
+  waitCeiling,
   parseClockReading,
   readingHours,
   splitTurnHours,
@@ -23,6 +29,7 @@ import {
   DEFAULT_START_HOUR,
   nextDaypartEdge,
   storyMinute,
+  clockReading,
 } from './gameClock';
 
 /** The hours an unanchored text reply costs: the parser and the resolver the turn commit runs. */
@@ -307,7 +314,21 @@ describe('hoursByPosition', () => {
     expect(at(5)).toBe(8.75);
   });
 
-  it('charges the flat hour for a turn with no measurement, staying monotonic', () => {
+  it('moves the turn that absorbed a clock edit and every later one by its offset', () => {
+    const at = hoursByPosition([{ index: 1, timeDelta: 0.5 }, { index: 3, timeDelta: 8, clockOffset: 4 }, { index: 5, timeDelta: 0.25 }]);
+    expect(at(1)).toBe(0.5);
+    expect(at(3)).toBe(12.5);
+    expect(at(5)).toBe(12.75);
+  });
+
+  it('puts a turn after a backward correction before the turn ahead of it', () => {
+    const at = hoursByPosition([{ index: 1, timeDelta: 10 }, { index: 3, timeDelta: 1, clockOffset: -6 }, { index: 5, timeDelta: 1 }]);
+    expect(at(3)).toBe(5);
+    expect(at(3)).toBeLessThan(at(1));
+    expect(at(5)).toBe(6);
+  });
+
+  it('charges the flat hour for a turn with no measurement', () => {
     const at = hoursByPosition([{ index: 1, timeDelta: 2 }, { index: 3 }, { index: 5, timeDelta: 1 }]);
     expect(at(3)).toBe(2 + FLAT_HOURS_PER_TURN);
     expect(at(5)).toBe(3 + FLAT_HOURS_PER_TURN);
@@ -374,5 +395,59 @@ describe('formatTimeLeft', () => {
     expect(formatTimeLeft(51)).toBe('2 d 3 h');
     expect(formatTimeLeft(24.5)).toBe('1 d');
     expect(formatTimeLeft(0.001)).toBe('1 min');
+  });
+});
+
+describe('clock edit targets', () => {
+  // The clock opens at 08:00 on day 1; 10 elapsed hours read 18:00.
+  it('finds the next start of each daypart strictly after the target', () => {
+    const at = (elapsed: number) => clockReading(elapsed);
+    expect(at(untilDaypart('night', 10))).toMatchObject({ day: 1, hour: 20, minute: 0 });
+    expect(at(untilDaypart('dawn', 10))).toMatchObject({ day: 2, hour: 6, minute: 0 });
+    expect(at(untilDaypart('morning', 10))).toMatchObject({ day: 2, hour: 8 });
+    expect(at(untilDaypart('midday', 10))).toMatchObject({ day: 2, hour: 11 });
+    expect(at(untilDaypart('afternoon', 10))).toMatchObject({ day: 2, hour: 13 });
+    // Until the current daypart is its next start, a day on.
+    expect(at(untilDaypart('evening', 10))).toMatchObject({ day: 2, hour: 17 });
+  });
+
+  it('steps a full day when the target already stands on the start, so "until" twice means two', () => {
+    const once = untilDaypart('morning', 10);
+    expect(clockReading(untilDaypart('morning', once))).toMatchObject({ day: 3, hour: 8 });
+    expect(untilDaypart('morning', once) - once).toBe(24);
+  });
+
+  it('reads the minute the clock shows, so a sub-minute remainder does not count as before the start', () => {
+    // 07:59:59.6 rounds to 08:00, which is morning already.
+    expect(clockReading(untilDaypart('morning', -1 / 9000 + 24))).toMatchObject({ day: 3, hour: 8 });
+  });
+
+  it('turns a story minute back into elapsed hours, never before the opening', () => {
+    expect(elapsedAtMinute(storyMinute(37.5))).toBe(37.5);
+    expect(elapsedAtMinute(0)).toBe(0);
+  });
+
+  it('compares clock readings by story minute', () => {
+    expect(sameStoryMinute(10, 10 + 1 / 200)).toBe(true);
+    expect(sameStoryMinute(10, 10 + 1 / 60)).toBe(false);
+  });
+
+  it('caps a wait one year past the start of the entry it merges into', () => {
+    expect(waitCeiling(10)).toBe(10 + MAX_TURN_HOURS);
+    expect(waitCeiling(30, 10)).toBe(10 + MAX_TURN_HOURS);
+  });
+
+  it('turns a day and time into elapsed hours and back, clamped at the opening', () => {
+    const elapsed = elapsedAtDayTime(3, 17, 25);
+    expect(clockReading(elapsed)).toMatchObject({ day: 3, hour: 17, minute: 25 });
+    // Day 1 opens at 08:00, so 05:00 that day is the opening.
+    expect(elapsedAtDayTime(1, 5, 0)).toBe(0);
+    expect(elapsedAtDayTime(1, 8, 0, { startHour: 6 })).toBe(2);
+  });
+
+  it('floors a correction at the opening and a year before the later of now and the merged entry', () => {
+    expect(clockFloor(10)).toBe(0);
+    expect(clockFloor(MAX_TURN_HOURS + 30)).toBe(30);
+    expect(clockFloor(MAX_TURN_HOURS + 30, MAX_TURN_HOURS + 50)).toBe(50);
   });
 });

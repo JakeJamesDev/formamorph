@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { openSseReply, sseFrame, sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import type { PlayerStat, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** `player.*` in play: the inline prompt line holds the turn, and a tell stays with its turn and out of requests. */
 
@@ -26,9 +27,9 @@ const bell: Script = {
 };
 const world = (): World => ({ ...harborWorld({ stats: [health()] }), scripts: [bell] });
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => play!;
@@ -275,8 +276,8 @@ describe('script images in play', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
     await screen.findByRole('group', { name: 'Ring it?' });
-    // The replay dropped the old images and showed its own Before image again.
-    expect(Object.values(live().scriptTells)).toEqual([[harbor]]);
+    // The replay's images wait in its draft: the panels keep the turn's until it lands (Q10).
+    expect(Object.values(live().scriptTells)).toEqual([[harbor, gull, caption]]);
     fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(live().isWaitingForAI).toBe(false));
     await waitFor(() => expect(Object.values(live().scriptTells)).toEqual([[harbor, gull, caption]]));

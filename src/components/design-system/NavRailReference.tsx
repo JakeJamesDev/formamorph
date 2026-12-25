@@ -19,6 +19,7 @@ const BODY: Record<(typeof WORLD_EDITOR_TABS)[number]['value'], string> = {
   locations: 'The location tree or the canvas.',
   traits: 'The trait tree beside the selected trait\'s details.',
   effects: 'The Effect list beside the selected Effect\'s details.',
+  skills: 'The Skill list beside the selected Skill\'s details.',
   options: 'The World Options list beside the selected Option\'s details.',
   dictionary: 'The dictionaries and their entries.',
   placeholders: 'Every placeholder in the world, by owner.',

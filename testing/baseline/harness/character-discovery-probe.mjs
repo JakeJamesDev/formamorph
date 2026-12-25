@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { grab, callMessages } from "./planner-probe-lib.mjs";
 import { build } from "esbuild";
 import os from "node:os";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HARNESS, "../../..");
@@ -111,23 +112,24 @@ const START = locations[0] ?? { name: "Unknown", description: "" };
 const here = entities.filter((e) => (START.entities ?? []).includes(e.id));
 const md = (xs, f) => (xs.length ? xs.map(f).join("\n") : "N/A");
 
-const SYS = grab("defaultSystemPrompt")
-  .replaceAll("<LENGTH GUIDANCE>", "Write at most 4 short paragraphs.")
-  .replaceAll("<MARKDOWN GUIDANCE>", "Write immersive, flowing prose.")
-  .replaceAll("<WORLD DESCRIPTION>", overview.description ?? overview.name ?? "")
-  .replaceAll("<DICTIONARY|before>", "N/A")
-  .replaceAll("<DICTIONARY>", "N/A")
-  .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", md(stats, (s) => `- **${s.name}:** ${s.description ?? ""}`))
-  .replaceAll("<TRAITS DESCRIPTION|markdown>", md(traits.slice(0, 3), (t) => `- **${t.name}:** ${t.description ?? ""}`))
-  .replaceAll("<NOTES>", "N/A")
-  .replaceAll("<LOCATION|markdown>", `- **name:** ${START.name}\n- **description:** ${START.description ?? ""}`)
-  .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-  .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-  .replaceAll("<ENTITIES|markdown>", md(here, (e) => `- **${e.name}**\n  - **description:** ${e.aiDescription ?? e.description ?? ""}`))
-  .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-  .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A");
+const CHIPS = {
+  "<WORLD DESCRIPTION>": overview.description ?? overview.name ?? "",
+  "<DICTIONARY|before>": "N/A",
+  "<DICTIONARY>": "N/A",
+  "<STATS DESCRIPTION|descriptions.markdown>": md(stats, (s) => `- **${s.name}:** ${s.description ?? ""}`),
+  "<TRAITS DESCRIPTION|markdown>": md(traits.slice(0, 3), (t) => `- **${t.name}:** ${t.description ?? ""}`),
+  "<NOTES>": "N/A",
+  "<LOCATION|markdown>": `- **name:** ${START.name}\n- **description:** ${START.description ?? ""}`,
+  "<LOCATION|sublocations.summary.markdown>": "N/A",
+  "<LOCATION|reachable.summary.markdown>": "N/A",
+  "<ENTITIES|markdown>": md(here, (e) => `- **${e.name}**\n  - **description:** ${e.aiDescription ?? e.description ?? ""}`),
+  "<ENTITIES|sublocations.markdown>": "N/A",
+  "<ENTITIES|reachable.summary.markdown>": "N/A",
+};
+const SYS = fillPrompt(grab("defaultSystemPrompt"), CHIPS);
 
-const CHOICES_SYS = grab("defaultChoicesPrompt");
+const CHOICES_SYS = fillPrompt(grab("defaultChoicesPrompt"), CHIPS);
+const CHOICES_USER = grab("defaultChoicesUserPrompt");
 const OPENING = "I take in my surroundings and get on with my day.";
 const NUDGE = "I go looking for someone I haven't met yet, and strike up a conversation.";
 
@@ -160,7 +162,7 @@ for (let t = 0; t < TURNS; t++) {
   try {
     const raw = await callMessages({ ...OPTS, maxTokens: 200 }, [
       { role: "system", content: CHOICES_SYS },
-      { role: "user", content: narration },
+      { role: "user", content: fillPrompt(CHOICES_USER, { "<NARRATION>": narration }) },
     ]);
     const picks = raw.split("\n").map((l) => l.replace(/^[-*\d.)\s]+/, "").trim()).filter((l) => l.length > 8);
     action = picks.length ? picks[t % picks.length] : "I carry on with what I was doing.";

@@ -58,8 +58,8 @@ describe('the lens opening starts', () => {
   it('applies a cast entity’s default global row to the global stats', () => {
     const boast: Trait = { id: 't-boast', name: 'Boast', isDefault: true, playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'gold', facet: 'value', amount: 7 }] };
     const w = (traits: Trait[]) => worldOf({ entities: [dragon({ stats: [], traits })] });
-    expect(lensStartingStats(w([boast]), [gold], []).find((s) => s.id === 'gold')?.value).toBe(17);
-    expect(lensStartingStats(w([{ ...boast, isDefault: false }]), [gold], []).find((s) => s.id === 'gold')?.value).toBe(10);
+    expect(lensStartingStats(w([boast]), [gold], { personaId: null }).find((s) => s.id === 'gold')?.value).toBe(17);
+    expect(lensStartingStats(w([{ ...boast, isDefault: false }]), [gold], { personaId: null }).find((s) => s.id === 'gold')?.value).toBe(10);
   });
 
   it('switches a global stat gated on a cast entity’s default trait', () => {

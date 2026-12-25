@@ -6,7 +6,7 @@ import { placeholderOwners } from '@/lib/placeholderHomes';
 import { entityStatRows } from '@/lib/statLinks';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { entityRootTraitTree } from '@/lib/traitTree';
-import { effectScriptEntries, itemScriptEntries, toolScriptEntries, worldScriptEntries, type ScriptEntry } from '@/lib/worldScripts';
+import { allScriptEntries, type ScriptEntry } from '@/lib/worldScripts';
 import { WORLD_EDITOR_TABS, type WorldEditorTabId } from '@/views/worldEditorTabs';
 import type { Entity } from '@/types';
 import type { WorldItemKind } from './helpWorldSource';
@@ -72,9 +72,10 @@ function scriptNames({ world, page }: TabSource): string[] {
   const tree = {
     scripts: world.scripts ?? [], stats: world.stats, statGroups: world.statGroups ?? [], traits: world.traits, traitGroups: world.traitGroups ?? [],
     entities: world.entities, placeholders: world.placeholders ?? [], items: world.items ?? [], itemGroups: world.itemGroups ?? [],
-    effects: world.effects ?? [], effectGroups: world.effectGroups ?? [], worldTools: world.tools ?? [],
+    effects: world.effects ?? [], effectGroups: world.effectGroups ?? [], skills: world.skills ?? [], skillGroups: world.skillGroups ?? [],
+    worldTools: world.tools ?? [],
   };
-  const entries: ScriptEntry[] = [...worldScriptEntries(tree), ...itemScriptEntries(tree), ...effectScriptEntries(tree), ...toolScriptEntries(tree)];
+  const entries: ScriptEntry[] = allScriptEntries(tree);
   return entries.map(({ home, label, ownerName }) => {
     // A world script and a Tool have no owner apart from their own name.
     const owner = home.kind === 'world' || home.kind === 'tool' ? undefined : ownerName;
@@ -92,6 +93,7 @@ const TAB_LISTS: Record<WorldEditorTabId, TabList | Skip> = {
   traits: { noun: 'traits', names: pagesAndLinks('trait', linkedTraitNames) },
   stats: { noun: 'stats', names: pagesAndLinks('stat', linkedStatNames) },
   effects: { noun: 'effects', names: pagesOf('effect') },
+  skills: { noun: 'skills', names: pagesOf('skill') },
   dictionary: { noun: 'books', names: bookNames },
   placeholders: { noun: 'placeholders', names: placeholderNames },
   scripts: { noun: 'scripts', names: scriptNames },

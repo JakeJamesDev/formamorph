@@ -268,6 +268,74 @@ describe('a write on a full disk', () => {
   });
 });
 
+describe('a guarded write', () => {
+  const fresh = { revisions: [], absent: { sourceId: 'L1' } };
+
+  it('stores one of two new records for a listing written at the same time', async () => {
+    const store = makeStore();
+
+    const written = await Promise.all(['a1', 'b2'].map((id) => store.storeIf(record({ id, sourceId: 'L1' }), fresh)));
+
+    expect(written.filter(Boolean)).toHaveLength(1);
+    expect(await store.count()).toBe(1);
+  });
+
+  it('stores a new record that follows no listing, once per id', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'other' }));
+
+    expect(await store.storeIf(record(), { revisions: [], absent: {} })).toBe(true);
+    expect(await store.storeIf(record(), { revisions: [], absent: {} })).toBe(false);
+  });
+
+  it('stores a new record beside one the browser cannot read', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'lost' }));
+    const restore = refuseReads({ things: ['lost'] });
+    try {
+      expect(await store.storeIf(record({ id: 'b2', sourceId: 'L1' }), fresh)).toBe(true);
+    } finally {
+      restore();
+    }
+    expect((await store.getMetadata()).map((meta) => meta.id).sort()).toEqual(['b2', 'lost']);
+  });
+
+  it('counts a visible copy of the listing, and no copy hidden for another account', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'theirs', sourceId: 'L1', supporterCopy: { accountId: 'acct-a' } as StoredRecord<Payload>['supporterCopy'] }));
+    bindCopyViewer(() => 'acct-b');
+    try {
+      expect(await store.storeIf(record({ id: 'mine', sourceId: 'L1' }), fresh)).toBe(true);
+      expect(await store.storeIf(record({ id: 'second', sourceId: 'L1' }), fresh)).toBe(false);
+    } finally {
+      bindCopyViewer(() => null);
+    }
+    expect(await store.count()).toBe(2);
+  });
+
+  it('keeps the name and payload a record leaves out', async () => {
+    const store = makeStore();
+    await store.store(record({ downloadedAt: 'T1' }));
+
+    expect(await store.storeIf({ id: 'a1', dirty: false }, { revisions: ['T1'] })).toBe(true);
+
+    expect(await rawRecord(store, 'a1')).toMatchObject({ name: 'Alpha', data: { entries: ['x'] }, dirty: false });
+  });
+
+  it('rejects a full disk and keeps the stored record', async () => {
+    const store = makeStore();
+    await store.store(record({ downloadedAt: 'T1' }));
+    const restore = failWritesOnQuota('things');
+    try {
+      await expect(store.storeIf(record({ data: { entries: ['after'] } }), { revisions: ['T1'] }))
+        .rejects.toMatchObject({ name: 'QuotaExceededError' });
+    } finally {
+      restore();
+    }
+    await expect(store.getData('a1')).resolves.toEqual({ entries: ['x'] });
+  });
+});
+
 describe('delete', () => {
   it('removes a record', async () => {
     const store = makeStore();

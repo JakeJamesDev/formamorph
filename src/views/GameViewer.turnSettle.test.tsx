@@ -2,8 +2,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import type { PlayerStat, Trait, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The per-turn settle on a mounted game: a stat-gated trait follows the stat across turns and a stats re-roll. */
 
@@ -34,7 +35,7 @@ const held = (traits: readonly Trait[], disabled: readonly string[], stats: read
   focus: stats.find((s) => s.id === 'focus')?.value ?? 0,
 });
 function Probe() {
-  const { globalTraits, disabledTraitIds, globalStats, logEntries, gameStates } = useGameplay();
+  const { globalTraits, disabledTraitIds, globalStats, logEntries, gameStates } = useTestGameplay();
   Object.assign(seen, held(globalTraits, disabledTraitIds, globalStats));
   const last = gameStates.at(-1);
   seen.saved = last ? held(last.globalTraits, last.disabledTraitIds ?? [], last.globalStats) : null;
@@ -98,8 +99,8 @@ describe('the per-turn settle in play', () => {
     await playTurn(endpoint);
     await waitFor(() => expect(seen).toEqual(turnHeld(['calm'], 45, 60)));
     // The re-roll applied new changes, so it logs its AI line and its trait line again, as any turn does.
-    expect(log.filter(({ text }) => text.startsWith('Trait switched') || text.startsWith('Narration:')).map(({ text }) => text)).toEqual([
-      'Trait switched on: Calm', 'Narration: Rage +5',
+    expect(log.filter(({ text }) => text.startsWith('Applied trait') || text.startsWith('Trait switched') || text.startsWith('Narration:')).map(({ text }) => text)).toEqual([
+      'Applied trait: Calm', 'Narration: Rage +5',
       'Narration: Rage +20', 'Trait switched off: Calm',
       'Narration: Rage +20', 'Trait switched off: Calm',
       'Narration: Rage -30', 'Trait switched on: Calm',

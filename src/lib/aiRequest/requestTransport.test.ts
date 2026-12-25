@@ -3,6 +3,9 @@ import type { Tool } from '@/types';
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
+import { budgetFit } from '@/lib/hostedAi/hostedFit';
+import { hostedPromptEstimate } from '@/lib/hostedAi/hostedPromptCount';
+import type { AiRequestBody } from './aiRequestSpec';
 import { AiStreamError } from './aiStream';
 import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
 import { INVENTORY_TEXT_FORMAT, parseInventoryReply } from '@/lib/inventory/pass';
@@ -110,6 +113,60 @@ afterEach(() => vi.restoreAllMocks());
 const quietErrors = () => vi.spyOn(console, 'error').mockImplementation(() => {});
 
 // --- Tests ------------------------------------------------------------------------------------------------
+
+describe('a request over the context of the player\'s own endpoint', () => {
+  const HISTORY = 'The tide climbs the old pier. '.repeat(100);
+  /** A request whose history is trimmable, beside an action and Tools that are not. */
+  const fitted = (over: Partial<TransportRequest> = {}) => {
+    const messagesOf = (history: string) => [
+      { role: 'user' as const, content: 'RECAP' }, { role: 'assistant' as const, content: history }, { role: 'user' as const, content: 'I walk to the dock.' },
+    ];
+    const trim = budgetFit((budget) => HISTORY.slice(0, budget), (text) => text.length, HISTORY, 1);
+    return request({
+      messages: messagesOf(HISTORY),
+      fit: (over) => { const history = trim(over); return history === null ? null : { systemPrompt: 'You narrate.', messages: messagesOf(history) }; },
+      ...over,
+    });
+  };
+  /** Sends on an endpoint of `contextWindow` tokens; answers the bodies sent and what the viewer captured last. */
+  const sendOn = async (contextWindow: number, over: Partial<TransportContext> = {}, req = fitted()) => {
+    const bodies: AiRequestBody[] = [];
+    const fetchImpl = scripted([(init) => { bodies.push(JSON.parse(String(init.body))); return sseResponse(sseTokens(['Done.'])); }]);
+    const own = target({ contextWindow });
+    const { events } = await send(req, context(fetchImpl, { settings: textSnapshot(own), resolveEndpoint: () => own, ...over }));
+    return { bodies, events };
+  };
+  const size = (body: AiRequestBody) => hostedPromptEstimate(body, 4);
+  // The output cap is 400.
+  const roomOf = (contextWindow: number) => contextWindow - 400;
+  const whole = async () => (await sendOn(100_000)).bodies[0];
+
+  it('is trimmed before it is sent, and the viewer shows what was sent', async () => {
+    const { bodies, events } = await sendOn(1100);
+    expect(size(await whole())).toBeGreaterThan(roomOf(1100));
+    expect(bodies).toHaveLength(1);
+    expect(size(bodies[0])).toBeLessThanOrEqual(roomOf(1100));
+    expect(bodies[0].messages.at(-1)?.content).toBe('I walk to the dock.');
+    const answered = events.find((e) => e.type === 'responseCaptured');
+    expect(answered?.type === 'responseCaptured' && answered.response.messages).toEqual(bodies[0].messages);
+  });
+
+  it('counts the Tools it offers', async () => {
+    const contextWindow = size(await whole()) + 400;
+    const tools = { tools: [LOOKUP], enabledTools: { [LOOKUP.id]: true }, toolsEnabled: true };
+    const executeTool = vi.fn();
+    expect((await sendOn(contextWindow)).bodies[0].messages[2].content).toBe(HISTORY);
+    const { bodies } = await sendOn(contextWindow, tools, fitted({ executeTool }));
+    expect(bodies[0].tools).toHaveLength(1);
+    expect(size(bodies[0])).toBeLessThanOrEqual(roomOf(contextWindow));
+  });
+
+  it('is still sent when nothing is left to trim', async () => {
+    const { bodies } = await sendOn(410);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].messages[2].content).toBe('');
+  });
+});
 
 describe('a plain reply', () => {
   it('answers the stripped final text and reports open, deltas and done in order', async () => {

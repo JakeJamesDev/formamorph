@@ -16,6 +16,8 @@ import { collectPins } from './placeholderPins';
 import { phValues } from '@/test/placeholderValues';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
+import { yieldAfterRun } from '@/test/chainPace';
+import { sliceRecorder } from './devScriptSlices';
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
@@ -169,6 +171,18 @@ describe('openOutputRun', () => {
     expect(run.result()).toBeNull();
     await play(run, ['The door creaks.']);
     expect(valueOf(run.result()!.stats, 'h')).toBe(11);
+  });
+
+  it('stops a sentence’s Script Chain at its next yield after a retract, so no later script runs', async () => {
+    sliceRecorder.reset();
+    let run: NonNullable<ReturnType<typeof openOutputRun>> | null = null;
+    const pace = yieldAfterRun(1, () => run!.listener({ type: 'retract', hadPartial: true }));
+    const bump = (id: string) => script('stats.Health.value += 1;', { id });
+    run = openOutputRun(turn({ stats: [health], worldScripts: [bump('a'), bump('b'), bump('c')], pace }))!;
+    expect(await run.rewrite('Let me check.', { index: 0, full: 'Let me check.', earlier: [] })).toBe('Let me check.');
+    expect(run.result()).toBeNull();
+    expect(sliceRecorder.chains().filter((chain) => chain.timing === 'output').map((chain) => chain.runs.length)).toEqual([1]);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   const reportSent = 'narration.sentence = narration.index === 3 ? JSON.stringify([narration.sent, narration.buffered]) : narration.sentence.toUpperCase();';

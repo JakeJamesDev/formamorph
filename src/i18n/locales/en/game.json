@@ -213,10 +213,9 @@
     "restoreMemory": "Restore This Memory",
     "revertToOriginal": "Revert to the Original",
     "editMemory": "Edit This Memory",
-    "cancelRewrite": "Cancel Rewrite",
-    "rewriteMemory": "Have the Story Write This Memory Again",
-    "forgetMemory": "Forget This Memory",
-    "pinMemory": "Pin This Memory",
+    "regenerateMemory": "Regenerate Memory",
+    "stopRegenerating": "Stop Regenerating",
+    "more": "More",
     "deleteMemory": "Delete This Memory",
     "yours": "Yours",
     "scene": "Scene",
@@ -249,8 +248,8 @@
     "restoreEntry": "Restore This Entry",
     "revertToOriginal": "Revert to the Original",
     "editEntry": "Edit This Entry",
-    "cancelRewrite": "Cancel Rewrite",
-    "rewriteEntry": "Have {{name}} Write This Entry Again",
+    "regenerateEntry": "Regenerate Entry",
+    "stopRegenerating": "Stop Regenerating",
     "deleteEntry": "Delete This Entry"
   },
   "regeneratePreview": {
@@ -931,8 +930,24 @@
     "descriptionPick": "Pick a model for your machine. Bigger models write better and run slower.",
     "descriptionIntro": "Formamorph runs its AI on your own machine. Download a model to start playing. You need no account and no endpoint.",
     "pause": "Pause",
-    "closeWhileDownloading": "You can close this window. The download continues, and a notification shows its progress.",
-    "closeWhileLoading": "You can close this window. A notification tells you when the model is ready.",
+    "resume": "Resume",
+    "retry": "Retry",
+    "titleDownloadPaused": "Download paused",
+    "titleDownloadStopped": "Download stopped",
+    "descriptionDownloadPaused": "The downloaded part stays on your computer. Select <strong>Resume</strong> to continue.",
+    "descriptionDownloadStopped": "The downloaded part stays on your computer. Select <strong>Retry</strong> to continue.",
+    "untilReady": "Until Your Model Is Ready",
+    "playOnDemoAi": "Play Now on the Demo AI",
+    "playOnDemoAiHint": "The Demo AI is a small free model online. Your story text goes to its server until your model is ready.",
+    "waitForModel": "Wait for My Model",
+    "waitForModelHint": "Your story text stays on your computer. You can play when your model is ready.",
+    "chooseAnotherModel": "Choose Another Model",
+    "switchedNamed": "The game now uses {{name}} instead of the Demo AI, starting with your next turn.",
+    "switchedUnnamed": "The game now uses your model instead of the Demo AI, starting with your next turn.",
+    "downloadFailedError": "Your model’s download stopped: {{error}}",
+    "loadFailedError": "Your model didn’t load: {{error}}",
+    "staysOnDemoAi": "The game stays on the Demo AI",
+    "closedWhileLoading": "The app closed while the model was loading.",
     "runsLocally": "Everything runs on your machine. You need no account and no internet to play.",
     "unknownModelHint": "Load a model on your server, and this window continues on its own. You don't need to reload.",
     "embedBlockedHint": "A new tab can connect after you allow your browser's prompt. The new tab has its own storage, so export the worlds and saves you want to keep, then import them there. For regular play, use the desktop app with a local model, or a cloud endpoint here.",
@@ -966,6 +981,7 @@
       "openings": "Collapse all openings",
       "placeholders": "Collapse all placeholders",
       "scripts": "Collapse all scripts",
+      "skills": "Collapse all Skills",
       "stats": "Collapse all stats",
       "traits": "Collapse all traits",
       "values": "Collapse all values"
@@ -982,6 +998,7 @@
       "openings": "Expand all openings",
       "placeholders": "Expand all placeholders",
       "scripts": "Expand all scripts",
+      "skills": "Expand all Skills",
       "stats": "Expand all stats",
       "traits": "Expand all traits",
       "values": "Expand all values"
@@ -996,6 +1013,7 @@
       "options": "No options match “{{search}}”.",
       "placeholders": "No placeholders match “{{search}}”.",
       "scripts": "No scripts match “{{search}}”.",
+      "skills": "No Skills match “{{search}}”.",
       "stats": "No stats match “{{search}}”.",
       "tools": "No tools match “{{search}}”.",
       "traits": "No traits match “{{search}}”."
@@ -1246,9 +1264,34 @@
     "exitWithoutSaving": "Exit Without Saving",
     "saveAndExit": "Save & Exit"
   },
+  "setup": {
+    "step": "Step {{step, number}} of {{steps, number}}",
+    "ai": {
+      "modelTitle": "Choose Your AI",
+      "modelLine": "The AI writes your story. It runs on your own computer, and you need no account.",
+      "modelList": "AI Model",
+      "yourModel": "Your model",
+      "waitTitle": "Play Now or Wait?",
+      "waitLine": "You can play on the Demo AI until your model is ready, or wait for it.",
+      "readyTitle": "Your Model Is Ready",
+      "readyLine": "It runs on your own computer, so your story text stays there.",
+      "loaded": "Loaded on your computer",
+      "amount": "{{received}} / {{total}} ({{percent, number}}%)",
+      "stateDetail": "{{state}} · {{detail}}",
+      "demoAi": "Demo AI",
+      "demoAiHint": "The Demo AI is a small free model online. Your story text goes to its server. You can download your own model later in <strong>Settings → Endpoints</strong>.",
+      "demoAiUntilReady": "You play on the Demo AI until your model is ready. Then the game switches to your model."
+    },
+    "semanticModel": {
+      "hint": "Helps the AI recall earlier events and lore when they matter. Downloads once and runs on this device.",
+      "failed": "The download failed. It tries again when you reconnect or play.",
+      "off": "Off, with no files on this device"
+    }
+  },
   "firstRun": {
-    "title": "Welcome to Formamorph",
-    "canPlay": "Emberwatch is a fantasy world that is ready to play. Start there, or look through the other worlds first.",
+    "title": "Emberwatch",
+    "canPlay": "A fantasy world that is ready to play. Start here, or look through the other worlds first.",
+    "browseOnlyTitle": "Welcome to Formamorph",
     "browseOnly": "Look through the worlds to find one to play.",
     "browse": "Browse Worlds",
     "play": "Play Emberwatch"
@@ -1510,6 +1553,7 @@
     "statMin": "Min {{stat}}",
     "changeTrait": "Trait: {{name}}",
     "changeBody": "Body: {{name}}",
+    "changeSkill": "Skill: {{name}}",
     "moreOwners_one": "+{{count, number}} more",
     "moreOwners_other": "+{{count, number}} more"
   },
@@ -1560,27 +1604,28 @@
       "storyboard": "Generating Storyboard…",
       "narration": "Generating Narration…",
       "choices": "Generating Choices…",
+      "statPick": "Generating Stat Pick…",
       "statUpdates": "Generating Stat Updates…",
       "locationChange": "Generating Player Move: Action…",
       "moveCheck": "Generating Player Move: Check…",
       "narratedMove": "Generating Player Move: Narration…",
       "entityLocation": "Generating Entity Move…",
       "summary": "Generating Summaries…",
-      "milestoneSelect": "Generating Milestone Select…",
       "diary": "Generating Diary…",
       "discoverEntity": "Generating Discover Entity…",
       "timePassed": "Generating Clock…",
       "openingTime": "Generating Opening…",
       "weather": "Generating Weather…",
       "sceneTags": "Generating Scene Tags…",
-      "inventory": "Generating Inventory…",
+      "itemPick": "Generating Item Pick…",
+      "inventory": "Generating Inventory Updates…",
+      "skillUses": "Generating Skill Updates…",
       "response": "Generating Response…"
     },
     "waitingForAnswer": "Waiting for your answer…"
   },
   "backgroundPass": {
     "digest": "Summarizing turn…",
-    "milestone": "Selecting memories…",
     "diary": "Writing diary…",
     "discover": "Describing character…",
     "describeItem": "Describing item…"
@@ -1610,14 +1655,16 @@
       "narration": "{{hint}}. Click to open the Narration prompt.",
       "thinking": "{{hint}}. Click to open the Planning prompt.",
       "choices": "{{hint}}. Click to open the Choices prompt.",
+      "statpick": "{{hint}}. Click to open the Stat Pick prompt.",
       "statupdates": "{{hint}}. Click to open the Stat Updates prompt.",
-      "inventory": "{{hint}}. Click to open the Inventory prompt.",
+      "itempick": "{{hint}}. Click to open the Item Pick prompt.",
+      "inventory": "{{hint}}. Click to open the Inventory Updates prompt.",
+      "skilluses": "{{hint}}. Click to open the Skill Updates prompt.",
       "location": "{{hint}}. Click to open the Player Move: Action prompt.",
       "movecheck": "{{hint}}. Click to open the Player Move: Check prompt.",
       "narratedmove": "{{hint}}. Click to open the Player Move: Narration prompt.",
       "entitylocation": "{{hint}}. Click to open the Entity Move prompt.",
       "summary": "{{hint}}. Click to open the Summaries prompt.",
-      "milestone": "{{hint}}. Click to open the Milestone Select prompt.",
       "timepassed": "{{hint}}. Click to open the Clock prompt.",
       "timeopening": "{{hint}}. Click to open the Opening prompt.",
       "weather": "{{hint}}. Click to open the Weather prompt.",
@@ -1843,6 +1890,12 @@
       "changes": "Modifiers",
       "scripts": "Scripts"
     },
+    "skill": {
+      "profile": "Profile",
+      "use": "Use",
+      "results": "Results",
+      "scripts": "Scripts"
+    },
     "item": {
       "profile": "Profile",
       "descriptions": "Descriptions",
@@ -1900,6 +1953,7 @@
       "profile": "Profile",
       "descriptions": "Descriptions",
       "items": "Items",
+      "skills": "Skills",
       "presence": "Presence",
       "traits": "Traits",
       "stats": "Stats",
@@ -1916,6 +1970,7 @@
       "traits": "Traits",
       "stats": "Stats",
       "effects": "Effects",
+      "skills": "Skills",
       "dictionary": "Dictionary",
       "placeholders": "Placeholders",
       "scripts": "Scripts",
@@ -2154,6 +2209,21 @@
     "body": "Download the CUDA engine (about {{size}}) to run your model faster. You can also get it later in Local Model settings.",
     "notNow": "Not Now",
     "download": "Download"
+  },
+  "backupReminder": {
+    "region": "Backup Reminder",
+    "title": "Back Up Your Data",
+    "bodyBrowser": "Your browser can clear your worlds and saves. Download a backup to keep a copy of them.",
+    "bodyApp": "Uninstalling the app deletes your worlds, your saves and their auto backups. Save a backup file to keep a copy.",
+    "remindLater": "Remind Me in 7 Days",
+    "backUp": "Back Up"
+  },
+  "semanticModelNotice": {
+    "title": "Semantic Model Is On",
+    "body": "Formamorph now uses a small model to help the AI recall earlier events and lore. It downloads once (about {{size}}) and runs on this device.",
+    "turnsOff": "<strong>Turn Off</strong> also turns off {{settings}}.",
+    "turnOff": "Turn Off",
+    "keep": "Keep It"
   },
   "translationNotice": {
     "region": "New Translation",
@@ -2404,10 +2474,21 @@
     "backup": "Backup",
     "restore": "Restore",
     "reading": "Reading the backup…",
+    "pickBackup": "Select an auto backup to choose what to restore, or choose a backup file",
+    "findingBackups": "Looking for auto backups…",
+    "noAutoBackups": "No auto backups found",
+    "listFailed": "The app can't read the backup folder. You can still choose a file.",
+    "chooseFile": "Choose a File",
+    "folderHint": "Auto backups are in {{folder}}. If one isn't in the list, select <strong>Choose a File</strong> and pick it from that folder.",
     "checking": "Checking your library…",
     "nothingToBackUp": "Nothing to back up yet",
+    "libraryFailed": "The app can't read your library. Restart the app and try again.",
     "selectBackup": "Select what to back up",
+    "unreadable_one": "The app can't read {{count, number}} item in your library. The backup leaves it out.",
+    "unreadable_other": "The app can't read {{count, number}} items in your library. The backup leaves them out.",
     "saved": "Backup saved. Keep the file somewhere safe.",
+    "savedWithout_one": "Backup saved without {{count, number}} item that the app couldn't read. Keep the file somewhere safe.",
+    "savedWithout_other": "Backup saved without {{count, number}} items that the app couldn't read. Keep the file somewhere safe.",
     "empty": "This backup is empty, so there's nothing to restore.",
     "selectRestore": "Select what to restore. An item tagged <tag>exists</tag> is already stored. Turn on <strong>Overwrite existing</strong> for its group to replace it.",
     "restored": "Backup restored. Reloading…",
@@ -2728,6 +2809,8 @@
     "hostedStopped": "Formamorph AI stopped the reply",
     "noBody": "Response has no body to stream",
     "unreachable": "Couldn't reach your AI server.",
+    "serverDown": "Your AI server isn't responding. Try again later.",
+    "tokenRefused": "Your AI server didn't accept your “API Token”.",
     "fixConnection": "Fix connection →",
     "failed": "Failed to process AI request",
     "extraParamsError": "This endpoint's Extra Parameters have an error. Requests go out without them.",
@@ -3014,6 +3097,7 @@
       "notes": "The player’s notes. It’s empty in the World Editor and with no world open.",
       "items": "Every item in the world by name, with its own placeholders and every Item Instance of it. Use items[\"Two Words\"] for a name with a space.",
       "effects": "Every Effect in the world by name. Use effects[\"Two Words\"] for a name with a space.",
+      "skills": "Every Skill in the world by name. Use skills[\"Two Words\"] for a name with a space.",
       "currencies": "Every Currency in the world by name. Call currencies.Gold.balance to read what an entity or the persona has. A Tool can’t pay. Use currencies[\"Two Words\"] for a name with a space.",
       "options": "Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number."
     },
@@ -3080,7 +3164,8 @@
     "notEntitled": "This account cannot install that Supporter content"
   },
   "updates": {
-    "noAndroidDownload": "This release has no Android download."
+    "noAndroidDownload": "This release has no Android download.",
+    "missingLauncher": "This copy is missing the main <strong>Formamorph.exe</strong>, so it can’t install updates. The full version downloads in your browser. Extract it to a new folder, close Formamorph, then open <strong>Formamorph.exe</strong> at the top of that folder. Your worlds and saves carry over."
   },
   "tts": {
     "voiceFailed": "Voice \"{{voice}}\" failed to load ({{status}}).",
@@ -3203,6 +3288,7 @@
   },
   "communityCounts": {
     "newMessage": "You have a new message",
+    "sessionExpired": "You were signed out because your sign-in expired. Sign in again to use your account.",
     "unreadMessages_one": "You have {{count, number}} unread messages",
     "unreadMessages_other": "You have {{count, number}} unread messages"
   },
@@ -3301,7 +3387,17 @@
     "persona": "Switched persona to {{persona}}",
     "personaNone": "Switched persona to None",
     "option": "{{option}} {{from}} → {{to}}",
-    "repeated": "{{line}} ×{{times, number}}"
+    "waited": "Waited {{span}}",
+    "setBack": "Set the clock back {{span}}",
+    "repeated": "{{line}} ×{{times, number}}",
+    "skill": {
+      "onTarget": "{{skill}} on {{target}}",
+      "yourself": "yourself",
+      "waiting": "Use {{skill}}",
+      "hit": "Used {{skill}}: hit",
+      "missed": "Used {{skill}}: missed",
+      "unused": "{{skill}}: not used"
+    }
   },
   "componentUpdateRun": {
     "goneFromLibrary": "\"{{name}}\" is no longer in your library.",
@@ -3346,6 +3442,9 @@
   },
   "effects": {
     "newEffect": "New Effect"
+  },
+  "skills": {
+    "newSkill": "New Skill"
   },
   "anatomyPreview": {
     "example": "This example is {{name}}.",
@@ -3482,14 +3581,32 @@
     "saveFile": "That's a save file, not a dictionary.",
     "notRecognized": "This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook."
   },
+  "restoreOffer": {
+    "title": "Restore Your Data?",
+    "description": "Your worlds, saves and library items aren't in the app. You have an auto backup from {{date}} ({{size}}), and you can choose what to restore from it.",
+    "later": "You can also restore it later in <strong>Settings</strong>, on the <strong>Data</strong> tab.",
+    "notNow": "Not Now",
+    "restore": "Restore Backup"
+  },
+  "autoBackup": {
+    "failed": "The auto backup of your data failed.",
+    "failedDiskFull": "The auto backup of your data failed because the disk is full.",
+    "failedNoAccess": "The auto backup of your data failed because the app can't save to the backup folder.",
+    "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe.",
+    "failedSkipped_one": "The auto backup couldn't read {{count, number}} item and left it out.",
+    "failedSkipped_other": "The auto backup couldn't read {{count, number}} items and left them out."
+  },
   "backup": {
     "notJson": "Not a valid JSON file.",
     "notBackup": "This file is not a Formamorph backup.",
+    "damaged": "This backup file is damaged or incomplete.",
+    "nothingRead": "The app can't read any of the items you selected.",
     "categories": {
       "worlds": "Worlds",
       "saves": "Saves",
       "entities": "Entities",
-      "dictionaries": "Dictionaries"
+      "dictionaries": "Dictionaries",
+      "avatars": "Avatars"
     }
   },
   "imageSource": {
@@ -4064,6 +4181,7 @@
       "instances": "A Generic entity’s copies, one per Start in order, each with its own image, sound and layers",
       "heldEffects": "The Effects it has as the script starts, soonest end first, each with its name, tags, hoursLeft and copies",
       "removeEffects": "Ends every Effect it has with this tag, in any letter case, when the script ends",
+      "heldSkills": "The Skills it has as the script starts, given ones included, each with its name, usable and hoursLeft",
       "itemArgs": "What the item event passed this script"
     },
     "locationEntry": {
@@ -4198,7 +4316,7 @@
         "info": "True for a memory listed under Custom: one the player wrote or a script pinned"
       },
       "kept": {
-        "info": "True when the story keeps the memory, though recall can still leave it out of a turn"
+        "info": "True unless the memory is forgotten, though it can still be left out of a turn"
       },
       "inContext": {
         "info": "True when the memory went to the AI on the last turn"
@@ -4210,10 +4328,10 @@
         "info": "True when the memory is pinned to go"
       },
       "pin": {
-        "info": "Pins the memory to stay when the turn ends, as Pin This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+        "info": "Pins the memory to stay when the turn ends, as Pin in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
       },
       "forget": {
-        "info": "Pins the memory to go when the turn ends, as Forget This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+        "info": "Pins the memory to go when the turn ends, as Forget in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
       },
       "edit": {
         "info": "Rewrites the memory when the turn ends, as an edit in the Memory Manager does. A summary keeps its original and stays pinned, and on a named memory the edit rewinds with its turn."
@@ -4280,6 +4398,9 @@
       "effects": {
         "info": "Every Effect in the world by name. Call effects.Poisoned.apply to give one to an entity or the persona, and effects.Poisoned.remove to end it. Use effects[\"Two Words\"] for a name with a space."
       },
+      "skills": {
+        "info": "Every Skill in the world by name. Use skills[\"Two Words\"] for a name with a space."
+      },
       "options": {
         "info": "Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number. Set one to change it. Use options[\"Two Words\"] for a name with a space."
       },
@@ -4309,6 +4430,9 @@
       },
       "eachTurnArgs": {
         "info": "What the turn passed this script"
+      },
+      "skillArgs": {
+        "info": "What the use of the Skill passed this script"
       },
       "instance": {
         "info": "The Item Instance the event happened to. Once it’s gone, it holds its fields from before the event."
@@ -4784,6 +4908,20 @@
         "info": "Ends every copy of the Effect that an entity or the persona has, by entry or by name"
       }
     },
+    "skill": {
+      "id": {
+        "info": "Unique id of the Skill"
+      },
+      "category": {
+        "info": "Always \"skill\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the Skill"
+      },
+      "description": {
+        "info": "Description of the Skill"
+      }
+    },
     "dictionaryEntry": {
       "id": {
         "info": "Unique id of the entry"
@@ -5085,6 +5223,17 @@
         "info": "Story minutes the turn took. A 3-hour rest reads 180."
       }
     },
+    "skillArgs": {
+      "by": {
+        "info": "What used the Skill: story in the narration, player from the Skills tab"
+      },
+      "targets": {
+        "info": "Whom the Skill was used on, as entities entries or the persona. A miss lists them too."
+      },
+      "hit": {
+        "info": "True on a hit, false on a miss"
+      }
+    },
     "selfTrait": {
       "enabled": {
         "info": "True when the trait is held and on"
@@ -5118,6 +5267,14 @@
       "owner": {
         "info": "The entity or persona that has the Effect, with the fields of an entities entry"
       }
+    },
+    "skillScript": {
+      "self": {
+        "info": "The Skill this script belongs to, as its skills entry"
+      },
+      "owner": {
+        "info": "The entity or persona that used the Skill, with the fields of an entities entry"
+      }
     }
   },
   "statCodeVariableTree": {
@@ -5146,6 +5303,7 @@
       "items": "Items",
       "currencies": "Currencies",
       "effects": "Effects",
+      "skills": "Skills",
       "worldOptions": "World Options",
       "locations": "Locations",
       "music": "Music",
@@ -5160,6 +5318,7 @@
       "itemsInWorld": "No items in this world",
       "currenciesInWorld": "No currencies in this world",
       "effectsInWorld": "No Effects in this world",
+      "skillsInWorld": "No Skills in this world",
       "worldOptionsInWorld": "No World Options in this world",
       "locationsInWorld": "No locations in this world"
     },
@@ -5383,8 +5542,6 @@
       "inFrame": "In Frame",
       "firstPassage": "First Passage",
       "laterMaterial": "Later Material",
-      "rememberedMoments": "Remembered Moments",
-      "newMoments": "New Moments",
       "moveOptions": "Move Options",
       "moveState": "Move State",
       "language": "Language"
@@ -5544,6 +5701,7 @@
         "unknownEntities": "Unknown entity names. Writes ignored: {{writes}}.",
         "unknownLore": "Unknown dictionary entries. Writes ignored: {{writes}}.",
         "unknownMemories": "Unknown memory names. Writes ignored: {{writes}}.",
+        "unknownOptions": "Unknown World Option names. Writes ignored: {{writes}}.",
         "readOnly": "Read-only fields. Writes ignored: {{writes}}."
       }
     },
@@ -5606,6 +5764,7 @@
         "world": "“{{name}}” isn’t available in a world script.",
         "item": "“{{name}}” isn’t available in an item script.",
         "effect": "“{{name}}” isn’t available in an Effect script.",
+        "skill": "“{{name}}” isn’t available in a Skill script.",
         "tool": "“{{name}}” isn’t available in a Tool script.",
         "worldTool": "“{{name}}” isn’t available in a World Tool script."
       },
@@ -5652,6 +5811,12 @@
         "plainLead": "<subject>The item's owner</subject> <verb>has</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't have</verb> <target/>"
       },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't have</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't have</verb> <target/>"
+      },
       "none": {
         "plain": "<target/> <verb>is</verb> active",
         "not": "<target/> <verb>is not</verb> active"
@@ -5685,6 +5850,12 @@
         "not": "<subject>the item's owner</subject> <verb>has no trait in</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>has a trait in</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>has no trait in</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has a trait in</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>has no trait in</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has a trait in</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>has no trait in</verb> <target/>"
       },
       "none": {
         "plain": "<verb>a trait in</verb> <target/> is active",
@@ -5721,6 +5892,12 @@
         "not": "<subject>the item's owner</subject> <verb>doesn't own</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>owns</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't own</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>owns</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't own</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>owns</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't own</verb> <target/>"
       }
     },
     "equipped": {
@@ -5751,6 +5928,12 @@
         "not": "<subject>the item's owner</subject> <verb>doesn't have equipped</verb> <target/>",
         "plainLead": "<subject>The item's owner</subject> <verb>has equipped</verb> <target/>",
         "notLead": "<subject>The item's owner</subject> <verb>doesn't have equipped</verb> <target/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject> <verb>has equipped</verb> <target/>",
+        "not": "<subject>the user</subject> <verb>doesn't have equipped</verb> <target/>",
+        "plainLead": "<subject>The user</subject> <verb>has equipped</verb> <target/>",
+        "notLead": "<subject>The user</subject> <verb>doesn't have equipped</verb> <target/>"
       }
     },
     "stat": {
@@ -5781,6 +5964,12 @@
         "not": "<subject>the item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
         "plainLead": "<subject>The item's owner</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
         "notLead": "<subject>The item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "skillUser": {
+        "plain": "<subject>the user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>the user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>The user</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>The user</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
       },
       "none": {
         "plain": "<target/> <verb>is</verb> <comparison/> <value/>",
@@ -5888,6 +6077,39 @@
     "currency_one": "This also clears the Currency on {{count, number}} item.",
     "currency_other": "This also clears the Currency on {{count, number}} items."
   },
+  "skillLog": {
+    "player": "Player",
+    "you": {
+      "self": "You used {{skill}}",
+      "target": "You used {{skill}} on {{target}}",
+      "everyone": "You used {{skill}} on all entities here"
+    },
+    "youMissed": {
+      "self": "You used {{skill}}, but it missed",
+      "target": "You used {{skill}} on {{target}}, but it missed",
+      "everyone": "You used {{skill}} on all entities here, but it missed"
+    },
+    "other": {
+      "self": "{{name}} used {{skill}}",
+      "you": "{{name}} used {{skill}} on you",
+      "target": "{{name}} used {{skill}} on {{target}}",
+      "everyone": "{{name}} used {{skill}} on all entities here"
+    },
+    "otherMissed": {
+      "self": "{{name}} used {{skill}}, but it missed",
+      "you": "{{name}} used {{skill}} on you, but it missed",
+      "target": "{{name}} used {{skill}} on {{target}}, but it missed",
+      "everyone": "{{name}} used {{skill}} on all entities here, but it missed"
+    },
+    "youRefused": "You couldn't use {{skill}}: {{reason}}",
+    "otherRefused": "{{name}} couldn't use {{skill}}: {{reason}}",
+    "reasons": {
+      "notReady": "Not ready",
+      "cannotPay": "Can't pay",
+      "notPossible": "Not possible now",
+      "gone": "You no longer have it"
+    }
+  },
   "modifierSettle": {
     "goneEffect": "An Effect",
     "hiddenItem": "An item",
@@ -5897,6 +6119,8 @@
     "itemSource": "Item {{name}}",
     "itemOwnerNoStat": "Item {{item}}: owner {{holder}} has no stat {{stat}}",
     "effectHolderNoStat": "Effect {{effect}}: holder {{holder}} has no stat {{stat}}",
+    "skillHolderNoStat": "Skill {{skill}}: {{holder}} has no stat {{stat}}",
+    "skillStatOff": "Skill {{skill}}: the stat {{stat}} of {{holder}} is off",
     "noEffect": "No Effect {{id}}",
     "started": "{{name}} started",
     "ended": "{{name}} ended",
@@ -5950,8 +6174,11 @@
       "narration": "Narration",
       "thinking": "Planning",
       "choices": "Choices",
+      "statpick": "Stat Pick",
       "statupdates": "Stat Updates",
-      "inventory": "Inventory",
+      "itempick": "Item Pick",
+      "inventory": "Inventory Updates",
+      "skilluses": "Skill Updates",
       "location": "Player Move: Action",
       "movecheck": "Player Move: Check",
       "narratedmove": "Player Move: Narration",
@@ -5972,14 +6199,16 @@
       "narration": "Writes the story itself, the prose you read each turn",
       "thinking": "Plans the turn before it's written: who's present, and what happens next",
       "choices": "Offers your options for the turn, written in your own voice",
+      "statpick": "Names the stats this turn changed. If none, Stat Updates isn't sent.",
       "statupdates": "Reads what happened and records which stats it changed",
+      "itempick": "Names the items and money this turn changed. If none, Inventory Updates isn't sent.",
       "inventory": "Reads what happened and records who gained, lost, moved, used or found an item",
+      "skilluses": "Finds the Skills the story used, so their costs and changes happen",
       "location": "Decides whether your action takes you somewhere new",
       "movecheck": "Decides whether the narration took you out of your location. If not, Player Move: Narration isn't sent.",
       "narratedmove": "Decides where the narration leaves you",
       "entitylocation": "Decides whether each entity here comes with you or stays",
       "summary": "Condenses an older turn into one line the AI can still read later",
-      "milestone": "Decides, between turns, which summarized turns stay in long-term memory",
       "diary": "Records each present character's private, first-person note on the turn",
       "timepassed": "Measures how much in-world time a turn took",
       "timeopening": "Reads the opening scene once to decide what time of day the story starts",
@@ -6048,10 +6277,10 @@
     },
     "ownerAndTiming": "{{owner}} · {{timing}}",
     "replaceCodeTitle": "Replace The Existing Code",
-    "replaceCodeDescription": "This box already has code. Inserting this template overwrites it."
+    "replaceCodeDescription": "This box already has code. Inserting this template overwrites it.",
+    "stopped": "The world's scripts stopped before they finished. Their changes didn't apply."
   },
   "placeholderBlueprints": {
-    "ownedName": "{{owner}}'s {{name}}",
     "overview": "Overview"
   },
   "publishLimits": {
@@ -6333,9 +6562,18 @@
     "fileSourceDeleted": "The library item this file follows was deleted.",
     "updatedFromFile": "“{{name}}” updated from the imported file.",
     "alreadyHasContent": "“{{name}}” already has this file's content.",
+    "replacesChanges": "Apply Updates also replaces the changes in your library.",
     "incomingLabel": "File",
     "fileDiffersDictionary": "The imported file differs from the library dictionary “{{name}}”. Select an action for each world.",
     "fileDiffersEntity": "The imported file differs from the library entity “{{name}}”. Select an action for each world."
+  },
+  "replaceLibraryItem": {
+    "entityTitle": "Replace your library entity?",
+    "dictionaryTitle": "Replace your library dictionary?",
+    "body": "Your library's “{{name}}” has changes. This file replaces it, and those changes are lost.",
+    "unchangedBody": "“{{name}}” is already in your library with different content. This file replaces it there.",
+    "linkedCopyLine": "The linked copy in this world changes too, and its unsaved edits are lost.",
+    "confirm": "Replace"
   },
   "usePersonaNotice": {
     "personaGone": "Your persona for this save no longer exists. You're playing with no persona."
@@ -6653,7 +6891,12 @@
     },
     "sentAsScene": "Sent to the AI as the full scene last turn",
     "sent": "Sent to the AI last turn",
-    "clearPin": "Clear the Pin and Let the Story Decide"
+    "pin": "Pin",
+    "default": "Default",
+    "forget": "Forget",
+    "pinned": "Pinned",
+    "forgotten": "Forgotten",
+    "pinChoice": "Pin or Forget"
   },
   "onMap": {
     "always": "Always",
@@ -6750,7 +6993,8 @@
     "blueprints": "Blueprints",
     "blueprint": "Blueprint",
     "persona": "Persona",
-    "itemOwner": "Item Owner"
+    "itemOwner": "Item Owner",
+    "skillUser": "Skill User"
   },
   "reasoningEffort": {
     "levels": {
@@ -6795,7 +7039,8 @@
       "replyFormat": "Reply Format",
       "placeholder": "Placeholder",
       "listedActions": "Since Last Turn",
-      "heldEffects": "Your Effects"
+      "heldEffects": "Your Effects",
+      "skills": "Skills"
     },
     "contextHints": {
       "condensed": "Older turns, condensed by Memory Summaries",
@@ -6814,7 +7059,8 @@
       "replyFormat": "The reply lines the answer is read from",
       "placeholder": "A world placeholder, as this playthrough reads it",
       "listedActions": "What you did outside the action box since your last turn",
-      "heldEffects": "The Effects on your persona right now"
+      "heldEffects": "The Effects on your persona right now",
+      "skills": "Your Skills and those of each entity here, with how each one turns out this turn"
     }
   },
   "publishPayload": {

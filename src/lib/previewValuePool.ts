@@ -3,7 +3,6 @@ import { type SectionStyle } from './promptPresets';
 import { markdownGuidance, activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { languageDirective, type LanguageSurface } from './languages';
 import { DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from './runtimeCharacters';
-import { milestoneMomentValues } from './milestoneMemory';
 import { chipValues } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { layerValues, type TokenValues, type ValueLookup } from './promptValues';
@@ -45,15 +44,6 @@ export const SAMPLE_TURN = {
   },
 };
 
-/** The digests the milestone selector judges between turns: one memory already keeps, two just aged in. */
-export const SAMPLE_MOMENTS = {
-  kept: ['In the tide pools the traveler found an oilcloth packet holding a map marked by Harrow.'],
-  fresh: [
-    "Wren recognized Harrow's hand on the map and said he had been gone from his stall a month.",
-    'Wren said Harrow crosses at the causeway and has not returned from this ebb.',
-  ],
-};
-
 /** What a rewrite of the singled-out character's note adds: a later turn she took part in. */
 const SAMPLE_LATER = 'Wren kept the lamp lit past midnight and asked nothing about the map.';
 
@@ -67,8 +57,6 @@ const TURN_VALUES: Record<string, string> = {
   // Headed the way the character-note pass heads them.
   '<FIRST PASSAGE>': `${DISCOVER_PASSAGE_LABEL}\n${SAMPLE_TURN.narration}`,
   '<LATER MATERIAL>': `${DISCOVER_LATER_LABEL}\n${SAMPLE_LATER}`,
-  // Headed and numbered the way the milestone selector sends them.
-  ...milestoneMomentValues(SAMPLE_MOMENTS.kept, SAMPLE_MOMENTS.fresh),
   '<SUBJECT>': 'a weathered lamp-keeper on a stone shore',
   // The entity location request renders both empty: each entity's state and replies ride after the message.
   '<MOVE STATE>': '',

@@ -1,6 +1,7 @@
 import { randomUUID } from '@/lib/uuid';
 import { getAllReadable, promisifyRequest, readOrNull, transactionDone, writeAfterRead } from '@/lib/idb';
 import { blobHash } from '@/lib/blobHash';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { readVrmMeta } from '@/lib/vrmMeta';
 import { optimizeImageDataUrl, IMAGE_CAPS } from '@/lib/imageOptim';
 import { renderVrmThumbnail } from '@/lib/vrmThumbnail';
@@ -8,6 +9,7 @@ import {
   BUNDLED_AVATARS, DEFAULT_AVATAR_ID, DEFAULT_MARKED_KEY, LEGACY_DEFAULT_AVATAR_ID, readUserDefaultAvatar,
   setUserDefaultAvatar, type BundledAvatar,
 } from '@/lib/defaultAvatar';
+import { libraryIsEmpty } from '@/lib/backupWrite';
 import { LibraryStore, type StoredRecord } from './LibraryStore';
 import type { AvatarThumbnailSource, LibrarySupporterCopyMarker, ModelMetadata, VrmData, VrmLicense } from '@/types';
 import { i18n } from '@/i18n/instance';
@@ -112,6 +114,12 @@ class ModelStorageService {
 
   /** Runs once per session; later calls await the same pass rather than rescanning. */
   private migration: Promise<void> | null = null;
+
+  /** The launch's one check for an emptied library; later seeding waits for it and never repeats it. */
+  private launchCheck: Promise<void> | null = null;
+
+  /** Bundled Avatars to seed again past their flag. The flag stays, so a failed seed is left to the next launch's check. */
+  private seedAgain = new Set<string>();
 
   /** Each bundled file's hash by url, read once per session; a failed read clears its entry. */
   private bundledHashes = new Map<string, Promise<string | null>>();
@@ -242,12 +250,29 @@ class ModelStorageService {
    *
    * Seeding is one-shot rather than a per-launch reconcile: once seeded, the copy is the player's, and
    * deleting it means it's gone. That's the whole point of it being an ordinary record — unlike the bundled
-   * worlds, which re-seed on content change and so need tombstones to respect a delete.
+   * worlds, which re-seed on content change and so need tombstones to respect a delete. The one exception is a
+   * launch on an empty library, which seeds them again: a storage wipe can spare the flags.
    */
   async seedBundledAvatars(avatars: readonly BundledAvatar[] = BUNDLED_AVATARS): Promise<void> {
     await this.ensureMigrated();
+    await (this.launchCheck ??= this.seedAgainIfEmpty(avatars));
     for (const avatar of avatars) await this.seedBundledAvatar(avatar);
+    this.seedAgain.clear();
     await this.markBundledDefault(avatars);
+  }
+
+  /** Mark an empty library's missing bundled Avatars to be seeded again. A library that can't be read marks none. */
+  private async seedAgainIfEmpty(avatars: readonly BundledAvatar[]): Promise<void> {
+    try {
+      const missing: BundledAvatar[] = [];
+      for (const avatar of avatars) {
+        if (localStorage.getItem(avatar.seededKey) && !await this.getRecord(avatar.id)) missing.push(avatar);
+      }
+      if (!missing.length || !await libraryIsEmpty()) return;
+      for (const { id } of missing) this.seedAgain.add(id);
+    } catch (error) {
+      console.error('Failed to check for an empty library:', error);
+    }
   }
 
   /**
@@ -271,7 +296,7 @@ class ModelStorageService {
 
   private async seedBundledAvatar({ id, url, seededKey, fallbackName }: BundledAvatar): Promise<void> {
     try {
-      if (localStorage.getItem(seededKey)) return;
+      if (localStorage.getItem(seededKey) && !this.seedAgain.has(id)) return;
       // Already present (flag lost, or a prior run seeded then the flag was cleared): mark it and stop, no
       // needless re-fetch. The flag is only ever set once the record is known to exist — see below.
       if (await this.getRecord(id)) {
@@ -292,7 +317,7 @@ class ModelStorageService {
           license,
           ...await fileThumbnailFields(thumbnail),
         },
-      });
+      }, { seeding: true });
       // Only mark seeded once the store has actually landed. A transient fetch/store failure leaves the flag
       // unset so the next launch retries, rather than locking the model out forever. The fetch is a bundled
       // same-origin file (browser-cached), so re-attempting on failure is cheap.
@@ -501,6 +526,7 @@ class ModelStorageService {
       transaction.objectStore(MODELS_STORE).delete(id);
       await transactionDone(transaction);
     });
+    raiseLibraryWrite();
   }
 }
 

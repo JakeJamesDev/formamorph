@@ -2,41 +2,50 @@
  * Reading a backup file for restore, one record at a time. DOM- and storage-free, so the JSON file
  * worker runs the index pass.
  */
-import type { Entity, World } from '@/types';
-import { BackupShapeError, BackupSyntaxError, scanBackupSpans, type Span } from './backupScan';
+import type { Entity, VrmData, World } from '@/types';
+import { gunzip, isGzip } from './gzip';
+import { blobFromBase64 } from './blobBase64';
+import { BackupShapeError, BackupSyntaxError, FILE_KEY, scanBackupSpans, type Span } from './backupScan';
 import { countWorldImages } from './mediaIndex';
 import { embeddedImageFiles } from './entityImages';
+import { fixedEnglish } from './fixedEnglish';
 import { coverData } from './mediaImages';
+import { holdsPlayerContent, type WorldMetaRecord } from './worldLibrary';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
 
 /** Why a file is not a readable backup. */
-export type BackupFileProblem = 'notJson' | 'notBackup';
+export type BackupFileProblem = 'notJson' | 'notBackup' | 'damaged';
 
 /** Error names that carry the problem across the worker, which passes only `name` and `message`. */
-// eslint-disable-next-line i18next/no-literal-string -- error class names
-const problemNames: Record<BackupFileProblem, string> = { notJson: 'BackupNotJsonError', notBackup: 'NotABackupError' };
+/* eslint-disable i18next/no-literal-string -- error class names */
+const problemNames: Record<BackupFileProblem, string> = {
+  notJson: 'BackupNotJsonError', notBackup: 'NotABackupError', damaged: 'BackupDamagedError',
+};
+/* eslint-enable i18next/no-literal-string */
+
+const problemMessages: Record<BackupFileProblem, string> = {
+  notJson: fixedEnglish('Not a valid JSON file.'),
+  notBackup: fixedEnglish('This file is not a Formamorph backup.'),
+  damaged: fixedEnglish('This backup file is damaged or incomplete.'),
+};
 
 /** A refusal the page words from its problem; the message is the worker's fixed English. */
-const backupFileError = (problem: BackupFileProblem): Error => Object.assign(
-  problem === 'notJson' ? new Error('Not a valid JSON file.') : new Error('This file is not a Formamorph backup.'),
-  { name: problemNames[problem] },
-);
+const backupFileError = (problem: BackupFileProblem): Error =>
+  Object.assign(new Error(problemMessages[problem]), { name: problemNames[problem] });
 
 /** The problem a backup read was refused for, or null for any other error. */
 export function backupFileProblem(err: unknown): BackupFileProblem | null {
   const name = err instanceof Error ? err.name : undefined;
-  if (name === problemNames.notJson) return 'notJson';
-  if (name === problemNames.notBackup) return 'notBackup';
-  return null;
+  return (Object.keys(problemNames) as BackupFileProblem[]).find((problem) => problemNames[problem] === name) ?? null;
 }
 
 /* eslint-disable no-restricted-syntax -- the category ids, which define their union */
 /** The category keys, in a stable display order. */
-export const BACKUP_CATEGORIES = ['worlds', 'saves', 'entities', 'dictionaries'] as const;
+export const BACKUP_CATEGORIES = ['worlds', 'saves', 'entities', 'dictionaries', 'avatars'] as const;
 /* eslint-enable no-restricted-syntax */
 export type BackupCategory = (typeof BACKUP_CATEGORIES)[number];
 
-/** Any stored record carrying a string `id` primary key (all four stores use `keyPath: 'id'`). */
+/** Any stored record carrying a string `id` primary key (every store uses `keyPath: 'id'`). */
 export interface IdRecord {
   id: string;
   [key: string]: unknown;
@@ -62,8 +71,12 @@ export interface BackupEntry {
   /** Byte range of the record in the file. */
   start: number;
   end: number;
+  /** Byte range of an Avatar's base64 file, inside the record. */
+  file?: Span;
   /** Images the record holds, for restore progress. */
   images: number;
+  /** Set on a world the player edited or downloaded, so a restore puts it over an unchanged default. */
+  playerContent?: true;
 }
 
 /** A backup file read for restore. Records stay in the file until `readBackupRecord` reads one. */
@@ -71,6 +84,7 @@ export interface BackupIndex {
   formamorphBackup: number;
   appVersion: string;
   exportedAt: string;
+  /** The backup's JSON, decompressed when the picked file was gzip. */
   file: Blob;
   data: Record<BackupCategory, BackupEntry[]>;
 }
@@ -105,7 +119,7 @@ export const RECORD_IMAGES: Partial<Record<BackupCategory, RecordImages>> = {
   },
 };
 
-/** The record's `data` when it is an object, the only shape that can hold images. */
+/** The record's `data` when it is an object, the only shape that can hold images or an Avatar's fields. */
 export const recordData = (record: IdRecord): object | null =>
   typeof record.data === 'object' && record.data !== null ? record.data : null;
 
@@ -115,19 +129,39 @@ const countImages = (category: BackupCategory, record: IdRecord): number => {
   return data ? (RECORD_IMAGES[category]?.count(data) ?? 0) : 0;
 };
 
-const parseSpan = async (file: Blob, span: Span): Promise<unknown> => {
+const parseSpans = async (file: Blob, ...spans: Span[]): Promise<unknown> => {
   try {
-    return JSON.parse(await file.slice(span.start, span.end).text());
+    const texts = await Promise.all(spans.map(({ start, end }) => file.slice(start, end).text()));
+    return JSON.parse(texts.join(''));
   } catch {
     throw backupFileError('notJson');
   }
 };
 
+/** A record with its file text, if any, cut out. That text can be longer than a string may be. */
+const parseRecord = (file: Blob, record: Span, cut: Span | undefined): Promise<unknown> => (cut
+  ? parseSpans(file, { start: record.start, end: cut.start }, { start: cut.end, end: record.end })
+  : parseSpans(file, record));
+
+/** The JSON of a backup file: a gzip one decompressed, a plain `.json` one as it is. */
+async function backupJson(file: Blob): Promise<Blob> {
+  if (!(await isGzip(file))) return file;
+  const bytes = file.stream();
+  try {
+    return await gunzip(bytes, 'application/json');
+  } catch (err) {
+    // Decompression fails with a TypeError; any other error comes from reading the file.
+    throw err instanceof TypeError ? backupFileError('damaged') : err;
+  }
+}
+
 /**
- * Index a backup file one record at a time, so no string holds the whole file. Missing categories become
- * `[]` and records without a string id are dropped. Throws on a file that is not a backup.
+ * Index a backup file, gzip or plain, one record at a time, so no string holds the whole file. Missing
+ * categories become `[]`; records without a string id and Avatars without a file are dropped. Throws on a
+ * file that is not a backup.
  */
-export async function indexBackup(file: Blob): Promise<BackupIndex> {
+export async function indexBackup(picked: Blob): Promise<BackupIndex> {
+  const file = await backupJson(picked);
   let spans;
   try {
     spans = await scanBackupSpans(file, BACKUP_CATEGORIES);
@@ -136,24 +170,28 @@ export async function indexBackup(file: Blob): Promise<BackupIndex> {
     if (err instanceof BackupSyntaxError) throw backupFileError('notJson');
     throw err;
   }
-  const header = async (key: string) => (spans.header[key] ? parseSpan(file, spans.header[key]) : undefined);
+  const header = async (key: string) => (spans.header[key] ? parseSpans(file, spans.header[key]) : undefined);
   const format = await header('formamorphBackup');
   if (typeof format !== 'number' || !spans.hasData) throw backupFileError('notBackup');
   const appVersion = await header('appVersion');
   const exportedAt = await header('exportedAt');
 
-  const data: Record<BackupCategory, BackupEntry[]> = { worlds: [], saves: [], entities: [], dictionaries: [] };
+  const data: Record<BackupCategory, BackupEntry[]> = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] };
   for (const span of spans.records) {
     const { category } = span;
-    const record = (await parseSpan(file, span)) as IdRecord | null;
+    const cut = category === 'avatars' ? span.file : undefined;
+    const record = (await parseRecord(file, span, cut)) as IdRecord | null;
     if (!record || typeof record.id !== 'string') continue;
+    if (category === 'avatars' && !(cut && recordData(record))) continue;
     data[category].push({
       id: record.id,
       label: itemLabel(record),
       breadcrumb: itemBreadcrumb(category, record),
       start: span.start,
       end: span.end,
+      ...(cut ? { file: cut } : {}),
       images: countImages(category, record),
+      ...(category === 'worlds' && holdsPlayerContent(record as Pick<WorldMetaRecord, 'dirty' | 'downloadedAt'>) ? { playerContent: true } : {}),
     });
   }
   return {
@@ -168,5 +206,14 @@ export async function indexBackup(file: Blob): Promise<BackupIndex> {
 
 /** Read one record from the file the index came from. */
 export async function readBackupRecord(index: BackupIndex, entry: BackupEntry): Promise<IdRecord> {
-  return (await parseSpan(index.file, entry)) as IdRecord;
+  const read = (await parseRecord(index.file, entry, entry.file)) as IdRecord;
+  if (!entry.file) return read;
+  const { [FILE_KEY]: _text, ...record } = read;
+  const data = record.data as Omit<VrmData, 'blob'>;
+  try {
+    const blob = await blobFromBase64(index.file.slice(entry.file.start, entry.file.end), data.type);
+    return { ...record, data: { ...data, blob } } as IdRecord;
+  } catch (err) {
+    throw (err as Error).name === 'InvalidCharacterError' ? backupFileError('damaged') : err;
+  }
 }

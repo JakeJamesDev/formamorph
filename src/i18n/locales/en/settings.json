@@ -160,7 +160,7 @@
     "limitMemories": {
       "label": "Limit Memories",
       "description": "Limits how many memories the AI reads each turn",
-      "info": "A lower limit makes each request shorter, but the AI reads less of what happened before.\n\n- Without a limit, the AI reads as many memories as fit in the context window\n- A scene that **Scene Recall** sends doesn't count toward the limit\n- **Memory Priority** sets which memories go in",
+      "info": "A lower limit makes each request shorter, but the AI reads less of what happened before.\n\n- Without a limit, the AI reads as many memories as fit in the context window\n- A scene that **Scene Recall** sends doesn't count toward the limit\n- **Memory Priority** sets which memories go in\n- Leaves out minor moments such as small talk, unless **Memory Priority** is all **Newest**",
       "needsMemorySummaries": "Needs “Memory Summaries”"
     },
     "memoryPriority": {
@@ -577,7 +577,20 @@
     "backupRestore": {
       "label": "Backup & Restore",
       "description": "Saves your data to a file, or restores it from one",
-      "info": "A backup holds your worlds, saves, library entities and library dictionaries. Make one before you update the app or move to a new device."
+      "info": "A backup holds your worlds, saves, library entities, library dictionaries and Avatars. Make one before you update the app or move to a new device."
+    },
+    "autoBackupsKept": {
+      "label": "Auto Backups Kept",
+      "description": "Keeps this many auto backups of your data, replacing the oldest",
+      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Runs after you play or change your library, at most once an hour\n- Leaves out the default worlds you haven't changed\n- **Off** stops new backups and keeps the files you have"
+    },
+    "autoBackupsKeptWithReminder": {
+      "info": "An auto backup is a file with the same data as **Back Up**. It lets you get your data back if it's ever lost.\n- Runs when you start the app, if your last auto backup is more than a day old\n- Runs after you play or change your library, at most once an hour\n- Leaves out the default worlds you haven't changed\n- Reminds you every 7 days to save a backup file\n- **Off** stops the reminder and new backups, and keeps the files you have"
+    },
+    "backupReminder": {
+      "label": "Backup Reminder",
+      "description": "Reminds you every 7 days to download a backup",
+      "info": "Your browser can clear your worlds and saves. The web version can't make auto backups, so download a backup to keep a copy of them."
     },
     "authoringTour": {
       "label": "Authoring Tour",
@@ -589,6 +602,20 @@
       "description": "Sends a daily count that helps decide where development time goes",
       "info": "Daily counts show how many players come back each day and month, and on which platforms and app versions. They show which platforms need the most support and whether an update keeps players or loses them.\n- Sends a random ID for this copy of the app, plus the app version and platform\n- Sends your device language\n- Sends your **AI Language** setting as a language from its list or \"other,\" never the text you type\n- The server stores a scrambled form of the ID and keeps only totals after each month\n- Sends no play data, worlds, or account details\n- Starts after you accept the adult-content warning"
     }
+  },
+  "autoBackup": {
+    "off": "Off",
+    "deletesOnClose_one": "Deletes your oldest auto backup when you close Settings",
+    "deletesOnClose_other": "Deletes your {{count, number}} oldest auto backups when you close Settings",
+    "folder": "Backup folder: {{folder}}",
+    "lastBackup": "Last auto backup: {{date}}",
+    "noBackups": "No auto backups yet",
+    "failed": "Auto backup failed on {{date}}: {{reason}}",
+    "failedDiskFull": "Auto backup failed on {{date}}: the disk is full",
+    "failedNoAccess": "Auto backup failed on {{date}}: the app can't save to this folder",
+    "failedDelete": "An old auto backup couldn't be deleted on {{date}}",
+    "failedSkipped_one": "Auto backup on {{date}} left out {{count, number}} item it couldn't read",
+    "failedSkipped_other": "Auto backup on {{date}} left out {{count, number}} items it couldn't read"
   },
   "buttons": {
     "resetSizeSpacing": "Reset Size & Spacing",

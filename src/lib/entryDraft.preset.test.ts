@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyPreset, emptyEntryDraft, entryDefaults, matchPreset, type EntryDraft, type EntryTraitWorld, type PresetPlaces } from './entryDraft';
+import { entryWorldOf } from '@/test/setupWorld';
 import type { Entity, GameLocation, PresetRow, PresetValue, PresetWorldOption, Trait, TraitGroup, TraitRequirementRow, WorldOption } from '@/types';
 
 const SIZE: WorldOption = {
@@ -20,7 +21,7 @@ const value = (id: string, rows: PresetRow[]): PresetValue => ({ id, name: id, d
 const opt = (optionId: string, v: string | boolean | number): PresetRow => ({ kind: 'option', optionId, value: v });
 const preset = (mode: PresetWorldOption['mode'], values: PresetValue[]): PresetWorldOption => ({ id: 'start', name: 'Start', type: 'preset', mode, values });
 
-const worldWith = (start: PresetWorldOption): EntryTraitWorld => ({
+const worldWith = (start: PresetWorldOption): EntryTraitWorld => entryWorldOf({
   traits, traitGroups: [], entities: [], library: [], options: [SIZE, LIT, HEAT, SECRET, start],
 });
 const startDraft = (world: EntryTraitWorld, optionValues = {}): EntryDraft =>
@@ -134,7 +135,7 @@ describe('applyPreset trait rows', () => {
   };
   const on = (traitId: string, ownerId?: string): PresetRow => ({ kind: 'trait', traitId, on: true, ...(ownerId ? { ownerId } : {}) });
   const off = (traitId: string): PresetRow => ({ kind: 'trait', traitId, on: false });
-  const worldOf = (start: PresetWorldOption): EntryTraitWorld => ({ traits: rootTraits, traitGroups: groups, entities: [wolf], library: [], options: [start] });
+  const worldOf = (start: PresetWorldOption): EntryTraitWorld => entryWorldOf({ traits: rootTraits, traitGroups: groups, entities: [wolf], library: [], options: [start] });
   const run = (mode: PresetWorldOption['mode'], rows: PresetRow[], picks: Partial<EntryDraft> = {}) => {
     const start = preset(mode, [value('v', rows)]);
     const world = worldOf(start);
@@ -210,9 +211,9 @@ describe('applyPreset trait rows', () => {
     const smite = t('smite', { groupId: 'bp' });
     const hound: Entity = { id: 'hound', name: 'Hound', traitLinks: [{ id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null }] };
     const start = preset('overlay', [value('v', [on('smite', 'hound')])]);
-    const world: EntryTraitWorld = {
+    const world: EntryTraitWorld = entryWorldOf({
       traits: [...rootTraits, smite], traitGroups: [...groups, group('bp', { system: 'blueprints' })], entities: [hound], library: [], options: [start],
-    };
+    });
     const { draft, notice } = applied(startDraft(world), world, start, 'v');
     expect(draft.ownedTraitIds.hound).toEqual(['smite']);
     expect(draft.traitIds).not.toContain('smite');
@@ -246,7 +247,7 @@ describe('matchPreset trait rows', () => {
   const rows: PresetRow[] = [{ kind: 'trait', traitId: 'orc', on: true }, { kind: 'trait', traitId: 'evil', on: true }];
   const setUp = (mode: PresetWorldOption['mode']) => {
     const start = preset(mode, [value('dark', rows)]);
-    const world: EntryTraitWorld = { traits: traitsOf, traitGroups: [race], entities: [], library: [], options: [start] };
+    const world: EntryTraitWorld = entryWorldOf({ traits: traitsOf, traitGroups: [race], entities: [], library: [], options: [start] });
     return { start, world, draft: applied(startDraft(world), world, start, 'dark').draft };
   };
 
@@ -293,7 +294,7 @@ describe('applyPreset persona and location rows', () => {
   const on = (traitId: string, ownerId?: string): PresetRow => ({ kind: 'trait', traitId, on: true, ...(ownerId ? { ownerId } : {}) });
   const setUp = (mode: PresetWorldOption['mode'], rows: PresetRow[], picks: Partial<EntryDraft> = {}) => {
     const start = preset(mode, [value('v', rows)]);
-    const world: EntryTraitWorld = { traits: rootTraits, traitGroups: [], entities: [knight, rogue, hermit, npc], library: [], options: [LIT, start] };
+    const world: EntryTraitWorld = entryWorldOf({ traits: rootTraits, traitGroups: [], entities: [knight, rogue, hermit, npc], library: [], options: [LIT, start] });
     const before: EntryDraft = { ...startDraft(world), ...picks };
     return { start, world, before, ...applyPreset(before, world, start, 'v', places)! };
   };
@@ -334,6 +335,12 @@ describe('applyPreset persona and location rows', () => {
     expect(setUp('overlay', closed)).toMatchObject({ draft: { locationId: null }, notice: { skipped: [closed[1]] } });
   });
 
+  it('reports Random when the Preset closes the picked start, and keeps the pick (Q10)', () => {
+    const { draft, notice } = setUp('overlay', [opt('lit', false)], { locationId: 'walls', locationChosen: true });
+    expect(notice.locationId).toBeNull();
+    expect(draft.locationId).toBe('walls');
+  });
+
   it('skips a persona or location row it cannot pick, and applies the rest (Q35, Q36)', () => {
     const stale = [persona('npc'), persona('gone'), at('cave'), at('nowhere')];
     const { draft, notice } = setUp('overlay', [...stale, on('pet')]);
@@ -343,7 +350,7 @@ describe('applyPreset persona and location rows', () => {
 
   it('skips persona and location rows without the world places to read', () => {
     const start = preset('overlay', [value('v', [persona('knight'), at('town')])]);
-    const world: EntryTraitWorld = { traits: rootTraits, traitGroups: [], entities: [knight], library: [], options: [start] };
+    const world: EntryTraitWorld = entryWorldOf({ traits: rootTraits, traitGroups: [], entities: [knight], library: [], options: [start] });
     expect(applyPreset(startDraft(world), world, start, 'v')!.notice.skipped).toHaveLength(2);
   });
 

@@ -12,6 +12,7 @@ import { readWorldTools } from '@/lib/tools/worldTools';
 import { toolSchema, type ToolFunctionSchema } from '@/lib/tools/toolSchema';
 import { DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P } from '@/contexts/settingsDefaults';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
+import { LOCAL_CHAT_ENDPOINT } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 function option(name: string, fallback?: string): string {
@@ -24,7 +25,7 @@ const capturePath = option('--capture');
 const capturedAction = option('--action');
 const enemy = option('--enemy');
 const runs = Number(option('--runs', '4'));
-const endpoint = option('--endpoint', 'http://127.0.0.1:1234/v1/chat/completions');
+const endpoint = option('--endpoint', LOCAL_CHAT_ENDPOINT);
 const model = option('--model', 'g4-meromero-v2-31b-i1');
 /** A candidate description for arm A in place of the shipped one. */
 const candidate = args.includes('--description') ? option('--description') : null;

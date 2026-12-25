@@ -11,7 +11,7 @@
 import { i18n } from '@/i18n/instance';
 import type {
   CodePins, Entity, GameLocation, Placeholder, PlaceholderGroup, PlaceholderPin, PlaceholderRolls, PlaceholderValue, Stat, StatDescriptor,
-  StatGroup, Trait, TraitGroup, TraitLink, WorldOption,
+  StatGroup, StatLink, Trait, TraitGroup, TraitLink, WorldOption,
 } from '@/types';
 import { BOOLEAN_OFF, BOOLEAN_ON, type OptionPins } from './worldOptions';
 import { encodePlaceholderToken, pinText, placeholderIsChoice, placeholderValueLine, sameMap, VALUE_JOIN } from './placeholders';
@@ -256,13 +256,17 @@ function differingKeys(a: Record<string, string>, b: Record<string, string>): st
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort();
 }
 
-/** The world as the priming pass reads pins from: every trait, location and stat it has. */
+/** The world as the priming pass reads pins from: every source it has that can pin. */
 export interface PinWorld {
   traits?: readonly Trait[];
   /** Entities whose owned traits and own stat bands pin too. */
   entities?: ReadonlyArray<Pick<Entity, 'traits' | 'stats'>>;
   locations?: ReadonlyArray<Pick<GameLocation, 'placeholderPins'>>;
   stats?: ReadonlyArray<Pick<BandedStat, 'descriptors'>>;
+  /** Every Option's pin lists, whichever value is picked. */
+  options?: readonly WorldOption[];
+  /** Pin lists already traced to an owner's copy. */
+  boundPins?: ReadonlyArray<readonly PlaceholderPin[] | undefined>;
   placeholders: readonly Placeholder[];
 }
 
@@ -286,6 +290,13 @@ export function allPinTexts(world: PinWorld): Record<string, string[]> {
   }
   for (const location of world.locations ?? []) add(location.placeholderPins);
   for (const stat of world.stats ?? []) for (const band of stat.descriptors ?? []) add(band.placeholderPins);
+  for (const option of world.options ?? []) {
+    if (option.type === 'boolean') {
+      add(option.onPins);
+      add(option.offPins);
+    } else if (option.type === 'choice') for (const value of option.values) add(value.placeholderPins);
+  }
+  for (const pins of world.boundPins ?? []) add(pins);
   for (const ph of world.placeholders) for (const value of ph.values ?? []) add(value.pins);
   return out;
 }
@@ -525,7 +536,7 @@ function editorOwners(world: PinEditorWorld): { owner: Owner; entity: Entity }[]
 const ownersCache = new WeakMap<PinEditorWorld, { owner: Owner; entity: Entity }[]>();
 
 /** A row's name under the entity that owns it: "Mira's Brave". */
-const ownedName = (owner: string, name: string): string => i18n.t(($) => $.game.placeholderPins.ownedName, { owner, name });
+export const ownedName = (owner: string, name: string): string => i18n.t(($) => $.game.placeholderPins.ownedName, { owner, name });
 
 /** One trait as a source row, named with its owner when an entity owns it. */
 function traitEntry(name: ReturnType<typeof labeler>, trait: Trait, entity: Entity | null): PinSourceEntry<'trait'> {
@@ -941,6 +952,25 @@ export function pinSourceOwnerId(source: PinSourceRef): string {
  */
 export function pinsTargeting(world: PinEditorWorld, placeholderId: string): PinRow[] {
   return [...(pinIndex(world).byTarget.get(placeholderId) ?? [])];
+}
+
+/** A Pin a Link still stores while the trait or stat it overrides is gone. */
+export interface StrandedPin {
+  entity: Entity;
+  link: TraitLink | StatLink;
+  pin: PlaceholderPin;
+}
+
+/** The Pins on Links that no row in `listed` holds: the stored work returns with the original. */
+export function strandedLinkPins(world: PinEditorWorld, listed: ReadonlySet<PlaceholderPin>): StrandedPin[] {
+  return (world.entities ?? []).flatMap((entity) => [
+    ...(entity.traitLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.placeholderPins?.value ?? []),
+    })),
+    ...(entity.statLinks ?? []).map((link) => ({
+      link, pins: Object.values(link.overrides ?? {}).flatMap((o) => o.descriptors?.value ?? []).flatMap((band) => band.placeholderPins ?? []),
+    })),
+  ].flatMap(({ link, pins }) => pins.filter((pin) => !listed.has(pin)).map((pin) => ({ entity, link, pin }))));
 }
 
 /** Every pin every source carries, strongest kind first and in authored order within a kind — what a pass

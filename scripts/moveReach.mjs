@@ -10,7 +10,7 @@ import ts from 'typescript';
 import { isSkippable } from './buildDecision.mjs';
 
 /** Files that are gate inputs on their own: the gates, their tooling, and the compiler and bundler configs. */
-export const TOOLING_PATTERNS = ['scripts/**', 'package.json', 'package-lock.json', 'tsconfig*.json', 'vite.config.*', 'eslint.config.*'];
+export const TOOLING_PATTERNS = ['scripts/**', 'package.json', 'package-lock.json', 'tsconfig*.json', 'vite.config.*', 'eslint.config.*', 'eslint/**'];
 
 // JSON counts as a module: the compiler resolves JSON imports, so a fixture nothing imports stays unreachable.
 const MODULE = /\.(?:[cm]?[jt]sx?|json)$/;

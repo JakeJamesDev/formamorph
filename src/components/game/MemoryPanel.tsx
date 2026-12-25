@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useGameplay } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Pin, PinOff, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
+import { MemoryPinMenu } from '@/components/game/MemoryPinMenu';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
+import { useCalendar } from '@/contexts/usePlayView';
 
 /**
- * The Memory side-panel tab: the story's long-term memory at a glance. Lists every memory with the AI
- * selector's verdict (kept vs let go) and lets the player pin one in or out; a pin overrides the
- * selection until cleared. Recent turns (the verbatim floor) are listed under the Recent divider — their
- * verdict is display-only until they age out, because they are sent verbatim regardless.
+ * The Memory side-panel tab: the story's long-term memory at a glance. Lists every memory as kept or let go
+ * and lets the player pin or forget one. Recent turns (the verbatim floor) are listed under the Recent
+ * divider; their pin is display-only until they age out, because they are sent verbatim regardless.
  *
  * Rewriting, deleting, regenerating and hand-writing memories live one click away in the Memory Manager
  * (`MemoryManagerModal`); both surfaces read the same ledger so they can't disagree.
@@ -54,14 +56,15 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   onMemoriesOpened?: () => void;
 }) => {
   const { t } = useTranslation('play');
-  const {
-    fullMessageHistory,
-    memoryPins, setMemoryPins,
-    milestoneSelection,
-    turnTextEdits, memoryNotes,
-    gameTime, calendar,
-    contextMemoryIds, rehydratedMemoryIds,
-  } = useGameplay();
+  const calendar = useCalendar();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const memoryPins = usePlaythroughSlice('memoryPins');
+  const turnTextEdits = usePlaythroughSlice('turnTextEdits');
+  const memoryNotes = usePlaythroughSlice('memoryNotes');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const contextMemoryIds = usePlaythroughSlice('contextMemoryIds');
+  const rehydratedMemoryIds = usePlaythroughSlice('rehydratedMemoryIds');
+  const { memoryPins: setMemoryPins } = usePlaythroughStore().setters;
   const { memoryDigests, narrationVerbatimTurns, aiClock } = useSettings();
   const [managerOpen, setManagerOpen] = useState(false);
   // A subset of the Manager's chips: the ones that answer "is this in the story right now", plus Custom.
@@ -88,13 +91,12 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
       history: fullMessageHistory,
       overrides: { textEdits: turnTextEdits, notes: memoryNotes },
       pins: memoryPins,
-      selection: milestoneSelection,
       verbatimFloor: narrationVerbatimTurns,
       // Ages are shown only while the clock measures each turn; the flat hour would date them arbitrarily.
       clock: aiClock ? { nowHours: gameTime, calendar } : undefined,
       context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
     }),
-    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, milestoneSelection, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
+    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
   );
 
   const setPin = (id: string, pin: 'keep' | 'drop' | null) => {
@@ -202,33 +204,10 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
                     </Tip>
                     {row.stamp && <p className="mt-0.5 text-[10px] text-muted-foreground">{row.stamp}</p>}
                   </div>
-                  <div className="flex flex-shrink-0 items-center gap-0.5">
-                    {row.pin && (
-                      <Tip tip={clearPinLabel()}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => setPin(row.id, null)}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                        </Button>
-                      </Tip>
-                    )}
-                    {/* Player-written memories are never judged, so there is nothing to pin against. */}
-                    {!row.isNote && (
-                      <Tip tip={row.kept ? t(($) => $.play.memoryPanel.forget) : t(($) => $.play.memoryPanel.pin)}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className={cn('h-6 w-6', row.pin && 'text-primary')}
-                          onClick={() => setPin(row.id, row.kept ? 'drop' : 'keep')}
-                        >
-                          {row.kept ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                        </Button>
-                      </Tip>
-                    )}
-                  </div>
+                  {/* Player-written memories are never trimmed, so there is nothing to pin against. */}
+                  {!row.isNote && (
+                    <MemoryPinMenu pin={row.pin} onPin={(pin) => setPin(row.id, pin)} />
+                  )}
                 </div>
               </div>
             ))}

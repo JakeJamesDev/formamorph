@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -59,6 +58,9 @@ const triggered = (file, target) =>
   Object.entries(PATH_TRIGGERS).some(
     ([glob, files]) => files.includes(file) && (glob === target || path.posix.matchesGlob(target, glob)),
   );
+const require = createRequire(import.meta.url);
+const picomatch = require(require.resolve('picomatch', { paths: [path.dirname(require.resolve('vitest/package.json'))] }));
+
 /** The tests that run the catalog tooling, which reads the catalogs by path. */
 const CATALOG_TOOLING_TESTS = TESTS.filter((file) => importsOf(file).includes('scripts/catalog/catalogTools.mjs') && file !== 'src/i18n/languageSummary.test.ts');
 const triggerTargets = new Set(Object.values(PATH_TRIGGERS).flat());
@@ -115,7 +117,9 @@ describe('the test selection lists', () => {
   it('point every path trigger at existing files', () => {
     const problems = [];
     for (const [glob, files] of Object.entries(PATH_TRIGGERS)) {
-      if (!FILES.some((file) => path.posix.matchesGlob(file, glob))) problems.push(`${glob} matches no file`);
+      // `matchesGlob` compiles its glob on every call, so a matcher compiled once picks the files it judges.
+      const candidate = picomatch(glob);
+      if (!FILES.some((file) => candidate(file) && path.posix.matchesGlob(file, glob))) problems.push(`${glob} matches no file`);
       for (const file of files) if (!existsSync(file)) problems.push(`${glob}: ${file} does not exist`);
     }
     expect(problems).toEqual([]);
@@ -137,8 +141,6 @@ describe('the test selection lists', () => {
   /** Whether a repo path runs the full suite: the matcher vitest itself applies to absolute forward-slash paths. */
   const fullSuiteMatcher = async () => {
     const { default: config } = await import('../vite.config.js');
-    const require = createRequire(import.meta.url);
-    const picomatch = require(require.resolve('picomatch', { paths: [path.dirname(require.resolve('vitest/package.json'))] }));
     const matches = picomatch(config.test.forceRerunTriggers);
     const root = process.cwd().replace(/\\/g, '/');
     return (file) => matches(`${root}/${file}`);

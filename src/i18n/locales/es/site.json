@@ -17,7 +17,8 @@
     "light": "Claro",
     "dark": "Oscuro",
     "system": "Sistema",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "language": "Idioma"
   },
   "translate": {
     "title": "Corregir el texto de Formamorph",

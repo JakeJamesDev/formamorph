@@ -12,12 +12,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "http://127.0.0.1:11434/v1/chat/completions");
+const endpoint = argVal("--endpoint", LOCAL_CHAT_ENDPOINT);
 const model = argVal("--model", "silver-siren-12b");
 const rounds = Number(argVal("--rounds", "8"));
 const token = argVal("--token", process.env.PROBE_TOKEN || "");

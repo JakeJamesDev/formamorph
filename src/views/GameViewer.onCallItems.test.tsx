@@ -4,11 +4,12 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { Currency, Entity, Item, PlayerStat, Script, Tool, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** An On Call Tool's item writes on a mounted game: the reply reads them, a stat re-roll keeps them, and Regenerate Choices reads what a real After the AI run read. */
 
@@ -37,8 +38,8 @@ const GEM = item('gem', 'Gem');
 
 const worldOf = (over: Partial<World>, entities: Entity[] = [ash]): World => ({ ...harborWorld({ stats: [stat('vigor', 'Vigor', 50)], entities }), ...over });
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -47,8 +48,9 @@ const vigor = () => gameplay().globalStats.find((s) => s.id === 'vigor')?.value;
 const held = (itemId: string) => gameplay().itemInstances
   .filter((instance) => instance.item.kind === 'item' && instance.item.itemId === itemId).reduce((sum, instance) => sum + instance.quantity, 0);
 
-/** The AI calls the Tool once in its narration request. `pass` is the Inventory pass's first answer. */
-function stubEndpoint(pass: object[] = []) {
+/** The AI calls the Tool once in its narration request. `pass` is the Inventory pass's first answer. With
+ *  `holdStats`, the stat pass answers only its abort. */
+function stubEndpoint(pass: object[] = [], { holdStats = false } = {}) {
   const calls = { stats: 0, choices: 0, passes: 0 };
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -69,6 +71,11 @@ function stubEndpoint(pass: object[] = []) {
     }
     if (system.includes('stat tracker')) {
       calls.stats += 1;
+      if (holdStats) {
+        return new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        });
+      }
       return sseResponse(sseReply('{"Global Stats": {"Vigor": 0, "Vigor max": 0}}'));
     }
     if (system.includes('player choice writer')) {
@@ -130,6 +137,25 @@ describe('an On Call Tool called during the reply', () => {
       scripts: [script('out', 'output', 'currencies.Credits.pay(persona, null, 5);')],
     }));
     await waitFor(() => expect(gameplay().entityStats.ash?.find((s) => s.id === 'funds')?.value).toBe(25));
+  });
+});
+
+describe('a turn stopped after an On Call Tool’s reply', () => {
+  it('keeps the call on the page snapshot, as on the live turn', async () => {
+    renderGameViewer(worldOf({ tools: [tool('stats.Vigor.value = 60;')] }), { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
+    const box = await screen.findByPlaceholderText(/Type your action/);
+    const calls = stubEndpoint([], { holdStats: true });
+    fireEvent.change(box, { target: { value: 'I ring the bell.' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(calls.stats).toBe(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop generating' })).toBeNull());
+
+    const callsOf = (history: readonly { role: string; content: string }[] | undefined) =>
+      parseTurnContent(history?.findLast((m) => m.role === 'assistant')?.content ?? '')?.toolCalls?.map((c) => c.toolId);
+    expect(callsOf(gameplay().fullMessageHistory)).toEqual(['fetch']);
+    expect(callsOf(gameplay().gameStates.at(-1)?.fullMessageHistory)).toEqual(['fetch']);
   });
 });
 

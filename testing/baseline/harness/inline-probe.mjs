@@ -6,18 +6,20 @@
 // Metrics per run: THINK (a complete <think>...</think> emitted), bullets (count inside it), NARR (prose after
 // the close tag), LEAK (a bullet/label bled into the narration the player would see). Aggregate = emit rate.
 //
-// Usage:  node inline-probe.mjs --endpoint http://localhost:11434/v1/chat/completions --model silver-siren --runs 2
+// Usage:  node inline-probe.mjs --endpoint http://192.168.1.102:8080/v1/chat/completions --model silver-siren --runs 2
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
 
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "http://localhost:11434/v1/chat/completions");
+const endpoint = argVal("--endpoint", LOCAL_CHAT_ENDPOINT);
 const model = argVal("--model", "default");
 const only = argVal("--only");
 const runs = Number(argVal("--runs", "2"));
@@ -32,20 +34,9 @@ const { world, playerTrait, location, cases } = JSON.parse(
 );
 
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
 const INLINE = grab("INLINE_THINKING_DIRECTIVE");
-
-const MARKDOWN_ON = `## Formatting
-- Write immersive, flowing prose - never a list, menu, or table.
-- Reach for Markdown emphasis where it genuinely lands: **bold** the single most important noun of the moment (a threat, a key object, a revealed name) and *italicize* a sharp inner thought, sound, or stressed word - because the moment earns it, not to fill a quota.`;
 
 const renderEntities = (entities) =>
   entities?.length
@@ -53,21 +44,20 @@ const renderEntities = (entities) =>
     : "N/A";
 
 const renderSys = (c) =>
-  SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", MARKDOWN_ON)
-    .replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady\n- **Coin:** light")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", `- **Identity:** ${playerTrait}`)
-    .replaceAll("<NOTES>", "None")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${location}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(c.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", renderEntities(c.reachableEntities))
-    .replaceAll("<DICTIONARY>", "N/A")
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady\n- **Coin:** light",
+    "<TRAITS DESCRIPTION|markdown>": `- **Identity:** ${playerTrait}`,
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${location}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(c.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": renderEntities(c.reachableEntities),
+    "<DICTIONARY>": "N/A",
+  })
   + (placement === "system" ? INLINE : "");
 
 async function call(sys, messages) {

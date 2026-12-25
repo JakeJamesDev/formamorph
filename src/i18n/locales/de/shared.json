@@ -99,6 +99,9 @@
   "toast": {
     "viewDetails": "Details anzeigen →"
   },
+  "storageDataLoss": {
+    "notice": "Die gespeicherten Daten von Formamorph waren beschädigt und mussten gelöscht werden. Wenn du eine Sicherung hast, nutze „Sichern & Wiederherstellen“, um deine Daten zurückzubekommen."
+  },
   "import": {
     "imported": {
       "save_one": "{{count, number}} Spielstand importiert.",
@@ -142,6 +145,7 @@
       "avatar": "Formamorph kann den Spieler-Avatar nicht speichern."
     },
     "invalidWorldFile": "Das ist keine gültige Weltdatei.",
+    "backupFile": "Das ist eine Sicherungsdatei. Stelle sie in den Einstellungen im Tab „Daten“ wieder her.",
     "invalidDictionaryFile": "Das ist keine gültige Wörterbuchdatei.",
     "cannotReadFile": "Formamorph kann diese Datei nicht lesen.",
     "couldNotImportLorebook": "Das Lorebook in {{fileName}} konnte nicht importiert werden.",
@@ -622,8 +626,8 @@
       "filterByAuthor": "Nach Autor filtern",
       "tags": "Tags",
       "matchTip": "Zwischen Treffern für einen beliebigen Tag und für alle Tags wechseln",
-      "matchAny": "Einer passt",
-      "matchAll": "Alle passen",
+      "matchAny": "Einer enthalten",
+      "matchAll": "Alle enthalten",
       "addTag": "Tag hinzufügen",
       "filterByTag": "Nach Tag filtern",
       "models": "Modelle",
@@ -1436,7 +1440,7 @@
     },
     "narrationLayout": {
       "pages": "Seiten",
-      "chat": "Chat"
+      "chat": "Chatverlauf"
     },
     "themeColor": {
       "graphite": "Graphit (Standard)",
@@ -1457,7 +1461,7 @@
     "downloaded": "Heruntergeladen",
     "undownloaded": "Nicht heruntergeladen",
     "update": "Mit Update",
-    "mine": "Meine"
+    "mine": "Eigene"
   },
   "feedbackPresentation": {
     "types": {
@@ -1498,7 +1502,7 @@
       "resolved": "Behoben",
       "wontfix": "Wird nicht behoben",
       "duplicate": "Duplikat",
-      "considering": "Wird erwogen",
+      "considering": "Wird geprüft",
       "planned": "Geplant",
       "done": "Hinzugefügt",
       "declined": "Abgelehnt",
@@ -1521,11 +1525,11 @@
         "all": "Alle Berichte"
       },
       "suggestion": {
-        "mine": "Meine",
+        "mine": "Eigene",
         "all": "Alle"
       },
       "question": {
-        "mine": "Meine",
+        "mine": "Eigene",
         "all": "Alle"
       }
     },

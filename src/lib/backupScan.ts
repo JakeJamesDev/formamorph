@@ -10,11 +10,21 @@ export interface Span {
   end: number;
 }
 
+/** The top-level member of a record that holds its file as base64, too long to parse with the rest. */
+// eslint-disable-next-line no-restricted-syntax -- a JSON key
+export const FILE_KEY = 'file';
+
+export interface RecordSpan<C extends string> extends Span {
+  category: C;
+  /** The text of the record's `FILE_KEY` string, inside its quotes. Absent when the record has none. */
+  file?: Span;
+}
+
 export interface BackupSpans<C extends string> {
   /** Top-level values other than `data`, by key. */
   header: Record<string, Span>;
   /** Each element of a `data.<category>` array. */
-  records: (Span & { category: C })[];
+  records: RecordSpan<C>[];
   /** Whether the top level has a `data` object. */
   hasData: boolean;
 }
@@ -24,7 +34,7 @@ export class BackupSyntaxError extends Error {}
 /** The file is JSON but its top level is not an object. */
 export class BackupShapeError extends Error {}
 
-type Role = 'root' | 'data' | 'category' | 'record' | 'header' | 'other';
+type Role = 'root' | 'data' | 'category' | 'record' | 'file' | 'header' | 'other';
 
 /** What the next significant byte may be. */
 type Expect = 'value' | 'key' | 'colon' | 'commaOrClose' | 'keyOrClose' | 'valueOrClose' | 'end';
@@ -39,6 +49,8 @@ interface Frame<C> {
   header?: string;
   /** A category or record frame's category. */
   category?: C;
+  /** A record frame's file text. */
+  file?: Span;
 }
 
 const Q = 0x22;
@@ -87,9 +99,9 @@ export async function scanBackupSpans<C extends string>(
   const decoder = new TextDecoder();
   const isCategory = (key: string | null): key is C => key !== null && (categories as readonly string[]).includes(key);
 
-  const emit = (role: Role, header: string | undefined, category: C | undefined, start: number, end: number) => {
+  const emit = (role: Role, header: string | undefined, category: C | undefined, start: number, end: number, file?: Span) => {
     if (role === 'header' && header !== undefined) spans.header[header] = { start, end };
-    else if (role === 'record' && category !== undefined) spans.records.push({ category, start, end });
+    else if (role === 'record' && category !== undefined) spans.records.push({ category, start, end, ...(file ? { file } : {}) });
   };
 
   /** A value just ended: the next byte closes its container, adds a sibling, or ends the file. */
@@ -119,6 +131,7 @@ export async function scanBackupSpans<C extends string>(
       return kind === 'arr' && isCategory(top.key) ? { role: 'category', category: top.key } : { role: 'other' };
     }
     if (top.role === 'category') return { role: 'record', category: top.category };
+    if (top.role === 'record' && top.key === FILE_KEY && kind === null) return { role: 'file' };
     return { role: 'other' };
   };
 
@@ -181,6 +194,7 @@ export async function scanBackupSpans<C extends string>(
           keyBytes = null;
           expect = 'colon';
         } else if (pending) {
+          if (pending.role === 'file') stack[stack.length - 1].file = { start: pending.start + 1, end: pos };
           emit(pending.role, pending.header, pending.category, pending.start, pos + 1);
           pending = null;
           valueDone();
@@ -229,7 +243,7 @@ export async function scanBackupSpans<C extends string>(
         const canClose = expect === 'commaOrClose' || expect === (kind === 'obj' ? 'keyOrClose' : 'valueOrClose');
         if (!top || top.kind !== kind || !canClose) throw new BackupSyntaxError('Unexpected bracket.');
         stack.pop();
-        emit(top.role, top.header, top.category, top.start, pos + 1);
+        emit(top.role, top.header, top.category, top.start, pos + 1, top.file);
         valueDone();
       } else if (expect === 'value' || expect === 'valueOrClose') {
         if (!startsValue(b)) throw new BackupSyntaxError('Unexpected character.');

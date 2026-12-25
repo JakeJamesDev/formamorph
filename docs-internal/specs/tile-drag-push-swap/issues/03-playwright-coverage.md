@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Grid runs on the reader.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Nothing moves before the rest: travel across a row and release before the delay leaves the others in place and lands the carried tile
 - [x] Row push after the rest: three smalls slide one cell toward the hole in one motion

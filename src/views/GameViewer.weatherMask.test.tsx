@@ -1,9 +1,10 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { ChatMessage, Daypart, GameLocation, MediaList, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Weather Background in play draws through the Weather Mask of the location image on screen. */
 
@@ -44,9 +45,9 @@ const world = (): World => {
   } as World;
 };
 
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   return null;
 }
 const live = () => {
@@ -54,7 +55,8 @@ const live = () => {
   return play;
 };
 const layer = () => screen.queryByTestId('weather-background');
-const backdropImage = () => screen.queryByTestId('location-backdrop-image')?.style.backgroundImage;
+// A fading change keeps the old image below; the newest layer is the one on screen.
+const backdropImage = () => screen.queryAllByTestId('location-backdrop-image').at(-1)?.style.backgroundImage;
 
 /** jsdom loads no images; this one reports a 16:9 picture once its source is set. */
 class LoadedImage {

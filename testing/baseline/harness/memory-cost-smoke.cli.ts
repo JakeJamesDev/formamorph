@@ -19,8 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_CONTEXT_WINDOW } from '@/contexts/settingsDefaults';
-import { planMilestone, type StoredMilestoneSelection } from '@/lib/backgroundPassQueue/backgroundPassQueue';
-import { applyIncrementalVerdict, parseIncrementalMilestoneReply } from '@/lib/milestoneMemory';
+import { applyIncrementalVerdict, frozenPlan, parseIncrementalMilestoneReply, type FrozenSelection } from './memory-frozen-selector';
 import { passBody, readRows, sendPaid, type Listed, type Row } from './memory-paid-run';
 import {
   ARMS, IN_CHARS, MARK_RATE, OUT_CHARS, arg, argv, buildTurn, loadWorld, markCached, mean, medianWorld, storyFor, sum,
@@ -55,7 +54,7 @@ const shape: Shape = {
 // ---- build ----
 
 /** Turn `n` of one arm, with each request's shared prefix against the turn before. */
-async function turnOf(world: World, arm: Arm, n: number, precall: boolean, rate = MARK_RATE, verdicts?: StoredMilestoneSelection[]): Promise<Turn> {
+async function turnOf(world: World, arm: Arm, n: number, precall: boolean, rate = MARK_RATE, verdicts?: FrozenSelection[]): Promise<Turn> {
   const config = { ...shape, rate, precall, arm, story: STORY };
   const before = await buildTurn(world, { ...config, selection: verdicts?.[n - 1] }, n - 1);
   const now = await buildTurn(world, { ...config, selection: verdicts?.[n] }, n);
@@ -67,7 +66,7 @@ type Tags = Record<Arm, string>;
 const newTags = () => Object.fromEntries(ARMS.map((arm) => [arm, randomBytes(4).toString('hex')])) as Tags;
 
 /** The requests of turns `from` to `to`, in order. `verdicts` sends today's arm under real verdicts. */
-async function listTurns(world: World, tags: Tags, from: number, to: number, verdicts?: StoredMilestoneSelection[]): Promise<{ requests: Listed[]; meta: Meta[] }> {
+async function listTurns(world: World, tags: Tags, from: number, to: number, verdicts?: FrozenSelection[]): Promise<{ requests: Listed[]; meta: Meta[] }> {
   const requests: Listed[] = [];
   const meta: Meta[] = [];
   const shared = !LIGHT && !verdicts;
@@ -134,7 +133,7 @@ async function live(): Promise<void> {
   const { turns } = storyFor({ ...shape, arm: 'today', story: STORY });
   // `verdicts[n]` is the selection turn `n` plays under. The opening is judged before turn 1.
   const opening = turns[0].turnId!;
-  const verdicts: StoredMilestoneSelection[] = [{ seen: [], selected: [] }, { seen: [opening], selected: [opening] }];
+  const verdicts: FrozenSelection[] = [{ seen: [], selected: [] }, { seen: [opening], selected: [opening] }];
   const meta: Meta[] = [];
   for (let n = 1; n <= TURNS; n++) {
     const list = await listTurns(world, tags, n, n, verdicts);
@@ -146,7 +145,7 @@ async function live(): Promise<void> {
     const select = list.meta.find((m) => m.type === 'milestoneSelect');
     const reply = rows.find((r) => r.id === select?.id && r.status === 'ok' && r.httpStatus === 200)?.reply;
     if (reply === undefined) throw new Error(`turn ${n}: the selector has no finished reply`);
-    const plan = planMilestone(turns.slice(0, n + 1), verdicts[n], {});
+    const plan = frozenPlan(turns.slice(0, n + 1), verdicts[n]);
     const verdict = parseIncrementalMilestoneReply(reply, plan.kept.length, plan.fresh.length);
     verdicts[n + 1] = applyIncrementalVerdict(plan.selection, plan.kept.map((t) => t.turnId!), plan.fresh.map((t) => t.turnId!), verdict);
     writeFileSync(file('verdicts.json'), JSON.stringify(verdicts));

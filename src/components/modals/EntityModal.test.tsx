@@ -13,6 +13,8 @@ vi.mock('../game/AudioPlayer', () => ({ default: () => null }));
 vi.mock('../game/EntityEquipped', () => ({ EntityEquipped: () => null }));
 vi.mock('../game/EntityBodySource', () => ({ EntityBodySource: () => null }));
 vi.mock('../game/EntityEffects', () => ({ EntityEffects: () => null }));
+// The Skills list reads game state too; GamePanels.skills.test covers it.
+vi.mock('../game/EntitySkills', () => ({ EntitySkills: () => null }));
 vi.mock('@/lib/usePlaceholderResolver', () => ({ useEntityTextResolver: () => (_entity: unknown, t: string) => t }));
 vi.mock('@/lib/useEntityVisualPreference', () => ({
   useEntityVisualPreference: () => ({ preference: 'image', onPreferenceChange: () => {} }),

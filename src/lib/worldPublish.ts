@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n/instance';
-import { isDefaultWorldId } from '@/lib/defaultWorlds';
+import { isUnchangedDefaultWorld } from '@/lib/defaultWorlds';
 import { worldPublishPayload, type PublishPayload } from '@/lib/publishPayload';
 import type { World } from '@/types';
 
@@ -15,19 +15,20 @@ export type WorldPublishAttempt =
 export interface WorldPublishTarget {
   id: string;
   dirty?: boolean;
+  downloadedAt?: string;
   data: Omit<World, 'id'>;
 }
 
 /**
  * Judge one library world and, when it passes, build the payload that publishes it.
  *
- * Only a bundled world with no local edits is refused: every player already has it. A copy under a new id
+ * Only a bundled world with its bundled content is refused: every player already has it. A copy under a new id
  * passes here, because only the server fingerprints content.
  *
  * @param target - The selected library world
  * @returns The verdict, with a ready payload when it passed
  */
 export function buildWorldPublish(target: WorldPublishTarget): WorldPublishAttempt {
-  if (isDefaultWorldId(target.id) && !target.dirty) return { allowed: false, message: bundledWorldRefusal() };
+  if (isUnchangedDefaultWorld(target)) return { allowed: false, message: bundledWorldRefusal() };
   return { allowed: true, payload: worldPublishPayload(target.data) };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyPreset, emptyEntryDraft, entryGateInput, withLibraryDefaults, withSettledTraits, type EntryDraft, type EntryTraitWorld } from './entryDraft';
-import { startLocationIdsOpen } from './inPlayWorld';
+import { entryWorldOf, openStartsOf } from '@/test/setupWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { scoped, type OwnerId } from './scope';
 import { optionRows, traitRows } from '@/test/traitRows';
@@ -22,7 +22,7 @@ const bodybuilder = T('bodybuilder', { modifiers: traitRows([gives(3)]) });
 const carry = gated('carry', 7);
 
 const worldOf = (traits: Trait[], over: Partial<EntryTraitWorld> = {}): EntryTraitWorld =>
-  ({ traits, traitGroups: [], entities: [], library: [], stats: [strength()], ...over });
+  entryWorldOf({ traits, traitGroups: [], entities: [], library: [], stats: [strength()], ...over });
 const draftOf = (traitIds: string[], over: Partial<EntryDraft> = {}): EntryDraft => ({ ...emptyEntryDraft(), traitIds, ...over });
 const unlocked = (world: EntryTraitWorld, draft: EntryDraft, id: string, owner: OwnerId = null) =>
   gateOf(gateStates(entryGateInput(world, draft)), owner, id)?.unlocked;
@@ -155,15 +155,15 @@ describe('Starting Location gates at setup', () => {
   it("count the picks' stat effects", () => {
     const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [needs(7)] }] };
     const world = { entities: [], locations: [vault], traits: [bodybuilder], stats: [strength()], worldOverview: undefined };
-    expect([...startLocationIdsOpen(world, null, undefined, scoped([]))]).toEqual([]);
-    expect([...startLocationIdsOpen(world, null, undefined, scoped(['bodybuilder']))]).toEqual(['vault']);
+    expect(openStartsOf(world, { source: 'none' }, scoped([]))).toEqual([]);
+    expect(openStartsOf(world, { source: 'none' }, scoped(['bodybuilder']))).toEqual(['vault']);
   });
 
   it("count a library persona's picks", () => {
     const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [needs(7)] }] };
     const world = { entities: [], locations: [vault], traits: [], stats: [strength()], worldOverview: undefined };
     const lib: Entity = { id: 'lib', name: 'Lib', traits: [bodybuilder] };
-    const open = (ids: string[]) => [...startLocationIdsOpen(world, 'lib', undefined, scoped([], { lib: ids }), [lib])];
+    const open = (ids: string[]) => openStartsOf({ ...world, library: [lib] }, { source: 'library', entityId: 'lib' }, scoped([], { lib: ids }));
     expect(open([])).toEqual([]);
     expect(open(['bodybuilder'])).toEqual(['vault']);
   });
@@ -179,7 +179,7 @@ describe('Starting Location gates at setup', () => {
         place('rainShelter', { unlockedWhen: under('rain') }), place('sunDeck', { unlockedWhen: under('clear') }),
       ],
     };
-    const openIn = (overview: Partial<WorldOverview>) => [...startLocationIdsOpen({ ...world, worldOverview: overview as WorldOverview }, null)];
+    const openIn = (overview: Partial<WorldOverview>) => openStartsOf({ ...world, worldOverview: overview as WorldOverview });
     expect(openIn({ defaultTime: 'night', weather: { allowed: ['rain', 'snow'], defaultWeather: 'rain' } })).toEqual(['nightClub', 'rainShelter']);
     expect(openIn({})).toEqual(['bakery', 'sunDeck']);
   });
@@ -188,7 +188,7 @@ describe('Starting Location gates at setup', () => {
     const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [{ kind: 'trait', id: 'owl' }] }] };
     const owl: Trait = { id: 'owl', name: 'Owl', modifiers: [], isDefault: true, requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
     const openAt = (defaultTime: Daypart) =>
-      [...startLocationIdsOpen({ entities: [], locations: [vault], traits: [owl], worldOverview: { defaultTime } as WorldOverview }, null)];
+      openStartsOf({ locations: [vault], traits: [owl], worldOverview: { defaultTime } as WorldOverview });
     expect(openAt('night')).toEqual(['vault']);
     expect(openAt('morning')).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { BackupBundle } from '@/lib/backup';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { SaveRecord } from '@/types';
 import { toastTexts, openLatestDetails } from '@/test/toastText';
@@ -63,6 +64,14 @@ describe('importing saves', () => {
     await renderDialog();
     fireEvent.change(document.getElementById('save-upload')!, { target: { files } });
   };
+
+  it('points a backup to Restore', async () => {
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
+    await importSave(new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toastTexts(toast.error)).toEqual(["Couldn't import formamorph-backup-2026-09-10.json.That's a backup file. Restore it in Settings, on the Data tab.View Details →"]);
+  });
 
   it('names a file that is not JSON, and keeps the parser text in View Details', async () => {
     await importSave(new File(['{"currentState":'], 'cut.json', { type: 'application/json' }));

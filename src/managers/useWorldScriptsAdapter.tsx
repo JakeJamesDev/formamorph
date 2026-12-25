@@ -13,7 +13,7 @@ import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
 import { i18n } from '@/i18n/instance';
 import { useCodeCardNavigation } from '@/lib/codeCardNavigation';
-import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
+import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, SkillIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
 import { WorldToolCodeArea } from '@/components/modals/ToolEditor';
 import { fieldFrame } from '@/lib/historyField';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
@@ -26,8 +26,8 @@ import {
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
   eachTurnMoveWrites, editScripts, effectScriptEntries, isTurnHome, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId,
-  reorderWrites, scriptEntryKey, scriptOwnerGroups, scriptsByTiming, timingsOfHome, toolScriptEntries, worldScriptEntries,
-  type ScriptEdit, type ScriptEntry, type ScriptHomeRef, type ScriptOwnerKind, type ScriptSlices,
+  reorderWrites, scriptEntryKey, scriptOwnerGroups, scriptsByTiming, skillScriptEntries, timingsOfHome, toolScriptEntries,
+  worldScriptEntries, type ScriptEdit, type ScriptEntry, type ScriptHomeRef, type ScriptOwnerKind, type ScriptSlices,
 } from '@/lib/worldScripts';
 import type { ItemScriptTiming, Placeholder, Script, ScriptTiming } from '@/types';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
@@ -95,6 +95,7 @@ function kindLabel(kind: ScriptOwnerKind): string {
     case 'blueprint': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.blueprint);
     case 'item': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.item);
     case 'effect': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.effect);
+    case 'skill': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.skill);
     case 'tool': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.tool);
   }
 }
@@ -106,6 +107,7 @@ const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   blueprint: <BlueprintIcon className="h-4 w-4 shrink-0" aria-hidden />,
   item: <ItemIcon className="h-4 w-4 shrink-0" aria-hidden />,
   effect: <EffectIcon className="h-4 w-4 shrink-0" aria-hidden />,
+  skill: <SkillIcon className="h-4 w-4 shrink-0" aria-hidden />,
   tool: <Wrench className="h-4 w-4 shrink-0" aria-hidden />,
 };
 /** The kinds whose scripts are listed directly under the kind's row: one owner, or one script per owner. */
@@ -148,9 +150,16 @@ interface Refusal {
 }
 
 /** The view that lists a row of its own: Items for an item's script or group, Each Turn for an Effect's script,
- *  Turn for the rest. */
+ *  Owners for a Skill's script, Turn for the rest. */
 const homeViewOf = (id: string, entry: ScriptEntry | undefined): ScriptsView | null => {
-  if (entry) return entry.home.kind === 'item' ? 'items' : entry.home.kind === 'effect' ? 'each' : 'turn';
+  if (entry) {
+    switch (entry.home.kind) {
+      case 'item': return 'items';
+      case 'effect': return 'each';
+      case 'skill': return 'owners';
+      default: return 'turn';
+    }
+  }
   if (id.startsWith(ITEM_GROUP_PREFIX)) return 'items';
   return groupTiming(id) ? 'turn' : null;
 };
@@ -159,14 +168,14 @@ const homeViewOf = (id: string, entry: ScriptEntry | undefined): ScriptsView | n
  *  write that spans homes lands in one commit. */
 export function useScriptWrites() {
   const world = useGameData();
-  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateWorldTool } = world;
+  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool } = world;
   const latest = useRef(world);
   latest.current = world;
   return useCallback((edits: readonly ScriptEdit[]) => {
     const now = latest.current;
     const before: ScriptSlices = {
       scripts: now.worldScripts, stats: now.stats, traits: now.traits, entities: now.entities,
-      items: now.items, effects: now.effects, tools: now.worldTools,
+      items: now.items, effects: now.effects, skills: now.skills, tools: now.worldTools,
     };
     const next = editScripts(before, edits);
     const changed = <T,>(was: readonly T[], is: readonly T[] | undefined) => (is ?? []).filter((record, i) => record !== was[i]);
@@ -179,12 +188,13 @@ export function useScriptWrites() {
     changed(before.traits, next.traits).forEach(updateTrait);
     changed(before.items, next.items).forEach(updateItem);
     changed(before.effects, next.effects).forEach(updateEffect);
+    changed(before.skills, next.skills).forEach(updateSkill);
     changed(before.tools, next.tools).forEach(updateWorldTool);
     // Apply the edits to the entity as it is when the updater runs, so a same-tick entity edit survives.
     changed(before.entities, next.entities).forEach(({ id }) => editEntity(id, (live) => (
       editScripts({ stats: [], traits: [], entities: [live] }, edits).entities?.[0] ?? live
     )));
-  }, [updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateWorldTool]);
+  }, [updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool]);
 }
 
 /** The item a script's box shows, for Formaquestion: the world script, or what holds any other. A linked row is its Blueprint. */
@@ -196,6 +206,7 @@ function scriptFocus({ home, script, ownerName: name }: ScriptEntry, placeholder
     case 'item': return focusOn('item', { id: home.itemId, name }, placeholders);
     case 'tool': return focusOn('tool', { id: home.toolId, name }, placeholders);
     case 'effect': return focusOn('effect', { id: home.effectId, name }, placeholders);
+    case 'skill': return focusOn('skill', { id: home.skillId, name }, placeholders);
   }
 }
 
@@ -210,7 +221,7 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
   const context = useScriptBoxContext(home);
   const { placeholders } = useGameData();
   useHelpFocus(scriptFocus(entry, placeholders));
-  // A stat's, trait's, item's or Effect's Find All Uses row opens its owner's tab, so only a world script's lands here.
+  // A stat's, trait's, item's, Effect's or Skill's Find All Uses row opens its owner's tab, so only a world script's lands here.
   const reveal = useCodeUseReveal(script.id, null, 'world');
   const patch = (change: ScriptPatch) => onWrite([{ home, edit: (scripts) => patchScript(scripts, script.id, change) }]);
   const remove = () => onWrite([{ home, edit: (scripts) => scripts.filter((s) => s.id !== script.id) }]);
@@ -262,8 +273,9 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
   const at = { timing: script.timing, scriptId: script.id, name: entry.ownerName, line: 1, noOwners: false, entityId: null };
   const own = home.kind === 'item' ? { ...at, rowId: home.itemId, item: true as const }
     : home.kind === 'effect' ? { ...at, rowId: home.effectId, effect: true as const }
-      : home.kind === 'tool' ? { ...at, rowId: home.toolId, tool: true as const }
-        : null;
+      : home.kind === 'skill' ? { ...at, rowId: home.skillId, skill: true as const }
+        : home.kind === 'tool' ? { ...at, rowId: home.toolId, tool: true as const }
+          : null;
   const rowId = ownerRowId(entry);
   const use = own ?? (box && rowId ? {
     ...at, entityId: entity?.id ?? null, rowId, ...('trait' in box && { trait: true as const }),
@@ -288,7 +300,7 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
  * menu alone moves a script between timings (Q4). Each Turn lists the Effects' scripts in run order, and a drag
  * there moves a script within its Effect or the Effect's scripts as one block (T04-2). Items lists the item
  * timings, then items, then their scripts: a drag reorders within one item at one timing. Owners groups the
- * scripts by kind, then owner, and never reorders.
+ * scripts by kind, then owner, and never reorders; it alone lists the Skills' scripts.
  * Add Script drills in by kind, owner and timing.
  */
 export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active = false }: {
@@ -301,22 +313,23 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
 }): ListEditorAdapter {
   const { t } = useTranslation('editor');
   const {
-    worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
+    worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools,
   } = useGameData();
   const write = useScriptWrites();
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
   const treeWorld = useMemo(() => ({
-    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
-  }), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools]);
+    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools,
+  }), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools]);
   const turnEntries = useMemo(() => worldScriptEntries(treeWorld), [treeWorld]);
   const itemEntries = useMemo(() => itemScriptEntries(treeWorld), [treeWorld]);
   const effectEntries = useMemo(() => effectScriptEntries(treeWorld), [treeWorld]);
+  const skillEntries = useMemo(() => skillScriptEntries(treeWorld), [treeWorld]);
   const toolEntries = useMemo(() => toolScriptEntries(treeWorld), [treeWorld]);
   const entries = useMemo(
-    () => [...turnEntries, ...itemEntries, ...effectEntries, ...toolEntries],
-    [turnEntries, itemEntries, effectEntries, toolEntries],
+    () => [...turnEntries, ...itemEntries, ...effectEntries, ...skillEntries, ...toolEntries],
+    [turnEntries, itemEntries, effectEntries, skillEntries, toolEntries],
   );
   const byTiming = useMemo(() => scriptsByTiming(turnEntries), [turnEntries]);
   const toolsByTiming = useMemo(() => scriptsByTiming(toolEntries), [toolEntries]);
@@ -345,7 +358,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
 
   const add = useCallback((home: ScriptHomeRef, timing: ScriptTiming, name: string, code = '') => {
     // A turn timing's rows take their places in the list, and the new script the last, so it reads everything above
-    // it. An item's or Effect's script goes last in its own list with no `order`.
+    // it. An item's, Effect's or Skill's script goes last in its own list with no `order`.
     const turn = isTurnHome(home);
     const rows = turn ? byTiming[timing] : [];
     const script: Script = { ...newScript(timing, code), ...(name && { name }), ...(turn && { order: rows.length }) };

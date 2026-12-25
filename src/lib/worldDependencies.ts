@@ -2,7 +2,7 @@ import { i18n } from '@/i18n/instance';
 import { kindOf as catalogKindOf } from '@/lib/catalogKinds';
 import type { ReviewState } from '@/lib/compatibleWorlds';
 import type { LinkedWorldContent } from '@/lib/publishLinks';
-import type { LibraryKind } from '@/lib/librarySources';
+import type { LibraryKind, ListingOrigin } from '@/lib/librarySources';
 import type { WorldRecord } from '@/components/WorldDetails';
 import type { ContentLink, Dictionary, Entity } from '@/types';
 
@@ -56,6 +56,16 @@ export function componentKind(listing: WorldRecord): LibraryKind | null {
 
 /** A listing's own id, whichever spelling the endpoint used. */
 export const listingId = (listing: WorldRecord): string => String(listing?._id || listing?.id || '');
+
+/** A listing as the origin of the content downloaded from it. */
+export const listingOrigin = (listing: WorldRecord): ListingOrigin => ({
+  kind: 'listing',
+  sourceId: listingId(listing),
+  name: listing.name,
+  sourceUpdatedAt: listing.updated_at,
+  authorId: listing.author?.id,
+  authorName: listing.author?.username,
+});
 
 /** The two fields a surface needs to address a listing and name it. */
 export interface ListingRef {

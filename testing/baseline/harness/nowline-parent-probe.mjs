@@ -32,6 +32,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { parseArgs, callMessages, grab } from "./planner-probe-lib.mjs";
+import { fillPrompt } from "./promptFill.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -97,21 +98,21 @@ function nowLineFor({ loc, parent, entities }, withParent) {
 }
 
 function messagesFor(r, c, withParent) {
-  const sys = SYS
-    .replaceAll("<LENGTH GUIDANCE>", "Aim for two to four tight paragraphs; land the moment and stop.")
-    .replaceAll("<MARKDOWN GUIDANCE>", "Write plain prose - no headings, lists, or tables.")
-    .replaceAll("<WORLD DESCRIPTION>", r.world.systemPrompt || r.world.description || "")
-    .replaceAll("<DICTIONARY|before>", "N/A")
-    .replaceAll("<STATS DESCRIPTION|descriptions.markdown>", "- **Resolve:** steady")
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "N/A")
-    .replaceAll("<NOTES>", "N/A")
-    .replaceAll("<LOCATION|markdown>", `- **name:** ${r.loc.name}\n- **description:** ${describe(r.loc)}`)
-    .replaceAll("<LOCATION|sublocations.summary.markdown>", "N/A")
-    .replaceAll("<LOCATION|reachable.summary.markdown>", "N/A")
-    .replaceAll("<ENTITIES|markdown>", renderEntities(r.entities))
-    .replaceAll("<ENTITIES|sublocations.markdown>", "N/A")
-    .replaceAll("<ENTITIES|reachable.summary.markdown>", "N/A")
-    .replaceAll("<DICTIONARY>", "N/A");
+  const sys = fillPrompt(SYS, {
+    "<MARKDOWN GUIDANCE>": "",
+    "<WORLD DESCRIPTION>": r.world.systemPrompt || r.world.description || "",
+    "<DICTIONARY|before>": "N/A",
+    "<STATS DESCRIPTION|descriptions.markdown>": "- **Resolve:** steady",
+    "<TRAITS DESCRIPTION|markdown>": "N/A",
+    "<NOTES>": "N/A",
+    "<LOCATION|markdown>": `- **name:** ${r.loc.name}\n- **description:** ${describe(r.loc)}`,
+    "<LOCATION|sublocations.summary.markdown>": "N/A",
+    "<LOCATION|reachable.summary.markdown>": "N/A",
+    "<ENTITIES|markdown>": renderEntities(r.entities),
+    "<ENTITIES|sublocations.markdown>": "N/A",
+    "<ENTITIES|reachable.summary.markdown>": "N/A",
+    "<DICTIONARY>": "N/A",
+  });
   // The band is a stand-in recap: enough for the now-line to have something to close.
   const recap = `You arrived here not long ago and have been getting your bearings.\n\n${nowLineFor(r, withParent)}`;
   return [

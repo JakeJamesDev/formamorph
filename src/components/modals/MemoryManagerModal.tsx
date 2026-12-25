@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { useGameplay } from '@/contexts/GameplayContext';
+import {usePlaythroughStore} from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, dialogTitleControl } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
@@ -15,7 +16,7 @@ import { Meta } from '@/components/ui/typography';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { RegeneratePreview } from './RegeneratePreview';
 import { HelpButton } from '@/components/HelpButton';
-import { Pin, PinOff, RotateCcw, Trash2, Undo2, Pencil, RefreshCw, Plus, Loader2, Check, X } from 'lucide-react';
+import { Undo2, Pencil, Plus, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { randomUUID } from '@/lib/uuid';
 import { playerEdit, restoreAll, restoreMemory } from '@/lib/namedMemories';
@@ -33,6 +34,9 @@ import { formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { NotebookPen, ScrollText } from 'lucide-react';
 import { MemoryDiaryView, Slot, type DiaryEntryActions } from './MemoryDiaryView';
+import { MemoryPinMenu } from '@/components/game/MemoryPinMenu';
+import { MemoryMoreMenu } from '@/components/modals/MemoryMoreMenu';
+import { useCalendar } from '@/contexts/usePlayView';
 
 /**
  * The Memory Manager: the full surface for the story's long-term memory. The side panel stays the
@@ -88,15 +92,15 @@ export const MemoryManagerModal = ({
   /** Re-run the diary pass for one turn and name, as `onRegenerate` does for a memory. */
   onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
 }) => {
-  const {
-    fullMessageHistory,
-    memoryPins, setMemoryPins,
-    milestoneSelection,
-    turnTextEdits, setTurnTextEdits,
-    memoryNotes, setMemoryNotes,
-    gameTime, calendar,
-    contextMemoryIds, rehydratedMemoryIds,
-  } = useGameplay();
+  const calendar = useCalendar();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const memoryPins = usePlaythroughSlice('memoryPins');
+  const turnTextEdits = usePlaythroughSlice('turnTextEdits');
+  const memoryNotes = usePlaythroughSlice('memoryNotes');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const contextMemoryIds = usePlaythroughSlice('contextMemoryIds');
+  const rehydratedMemoryIds = usePlaythroughSlice('rehydratedMemoryIds');
+  const { memoryPins: setMemoryPins, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes } = usePlaythroughStore().setters;
   const { memoryDigests, narrationVerbatimTurns, aiClock, characterDiaries } = useSettings();
   const isMobile = useIsMobile();
   const { t } = useTranslation(['game', 'shared']);
@@ -138,13 +142,12 @@ export const MemoryManagerModal = ({
       history: fullMessageHistory,
       overrides: { textEdits: turnTextEdits, notes: memoryNotes },
       pins: memoryPins,
-      selection: milestoneSelection,
       verbatimFloor: narrationVerbatimTurns,
       // Ages are shown only while the clock measures each turn; the flat hour would date them arbitrarily.
       clock: aiClock ? { nowHours: gameTime, calendar } : undefined,
       context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
     }),
-    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, milestoneSelection, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
+    [fullMessageHistory, turnTextEdits, memoryNotes, memoryPins, narrationVerbatimTurns, aiClock, gameTime, calendar, contextMemoryIds, rehydratedMemoryIds],
   );
 
   const oldestId = ledger.rows.find((r) => !r.deleted && !r.isNote)?.id;
@@ -224,8 +227,7 @@ export const MemoryManagerModal = ({
     if (row.isNote) {
       setMemoryNotes((prev) => playerEdit(prev, row.id, text));
     } else {
-      // A player rewrite is intent: force-keep it, so the selector never quietly lets go of text the
-      // player wrote. Clearing the pin later falls back to the stored verdict; the text stays edited.
+      // A player rewrite is intent: pin it, so trimming never drops text the player wrote.
       setTurnTextEdits((prev) => withMemoryText(prev, row.id, text, 'player'));
       setPin(row.id, 'keep');
     }
@@ -234,7 +236,7 @@ export const MemoryManagerModal = ({
 
   const revert = (row: MemoryRow) => {
     setTurnTextEdits((prev) => withoutMemoryText(prev, row.id));
-    // The auto-pin came with the edit, so it goes with it — back to the AI's own verdict.
+    // The auto-pin came with the edit, so it goes with it.
     if (row.edited === 'player') setPin(row.id, null);
   };
 
@@ -488,7 +490,6 @@ export const MemoryManagerModal = ({
             <ScrollArea className="flex-grow min-h-0 -mx-1 px-1">
               {diary ? (
                 <MemoryDiaryView
-                  name={diary.name}
                   entries={diaryEntries}
                   memoryByTurn={memoryByTurn}
                   emptyText={diaryEmptyText}
@@ -548,10 +549,8 @@ export const MemoryManagerModal = ({
                               <div className="flex flex-shrink-0 items-center gap-0.5">
                                 {row.deleted ? (
                                   <>
-                                    {/* Restore sits where Delete was; the slots hold the row's other controls' places. */}
+                                    {/* Restore sits where More was; the slots hold the pin and Edit places. */}
                                     <Slot /><Slot />
-                                    {!row.isNote && onRegenerate && <><Slot /><Slot /></>}
-                                    {!row.isNote && <><Slot /><Slot /></>}
                                     <Tip tip={t(($) => $.game.memoryManager.restoreMemory)}>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => restore(row)}>
                                         <Undo2 className="h-3.5 w-3.5" />
@@ -560,66 +559,24 @@ export const MemoryManagerModal = ({
                                   </>
                                 ) : (
                                   <>
-                                    {row.edited ? (
-                                      <Tip tip={t(($) => $.game.memoryManager.revertToOriginal)}>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => revert(row)}>
-                                          <Undo2 className="h-3.5 w-3.5" />
-                                        </Button>
-                                      </Tip>
-                                    ) : <Slot />}
+                                    {row.isNote ? <Slot /> : <MemoryPinMenu pin={row.pin} onPin={(pin) => setPin(row.id, pin)} />}
                                     <Tip tip={t(($) => $.game.memoryManager.editMemory)}>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => startEdit(row)}>
                                         <Pencil className="h-3.5 w-3.5" />
                                       </Button>
                                     </Tip>
-                                    {!row.isNote && onRegenerate && (regenerating === row.id ? (
-                                      <Tip tip={t(($) => $.game.memoryManager.cancelRewrite)}>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={cancelRegenerate}>
-                                          <X className="h-3.5 w-3.5" />
-                                        </Button>
-                                      </Tip>
-                                    ) : <Slot />)}
-                                    {!row.isNote && onRegenerate && (
+                                    <MemoryMoreMenu
                                       // A regeneration is an AI request: it waits behind the turn and the
-                                      // background passes, with a spinner and a cancel, rather than contending.
-                                      <Tip tip={t(($) => $.game.memoryManager.rewriteMemory)}>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="h-6 w-6"
-                                          disabled={regenerating !== null || preview !== null}
-                                          onClick={() => regenerate(row)}
-                                        >
-                                          {regenerating === row.id
-                                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                            : <RefreshCw className="h-3.5 w-3.5" />}
-                                        </Button>
-                                      </Tip>
-                                    )}
-                                    {!row.isNote && (row.pin ? (
-                                      <Tip tip={clearPinLabel()}>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPin(row.id, null)}>
-                                          <RotateCcw className="h-3.5 w-3.5" />
-                                        </Button>
-                                      </Tip>
-                                    ) : <Slot />)}
-                                    {!row.isNote && (
-                                      <Tip tip={row.kept ? t(($) => $.game.memoryManager.forgetMemory) : t(($) => $.game.memoryManager.pinMemory)}>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className={cn('h-6 w-6', row.pin && 'text-primary')}
-                                          onClick={() => setPin(row.id, row.kept ? 'drop' : 'keep')}
-                                        >
-                                          {row.kept ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                                        </Button>
-                                      </Tip>
-                                    )}
-                                    <Tip tip={t(($) => $.game.memoryManager.deleteMemory)}>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(row)}>
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                    </Tip>
+                                      // background passes, with a spinner and a stop, rather than contending.
+                                      regenerate={!row.isNote && onRegenerate ? {
+                                        running: regenerating === row.id,
+                                        disabled: regenerating !== null || preview !== null,
+                                        start: () => regenerate(row),
+                                        stop: cancelRegenerate,
+                                      } : undefined}
+                                      revert={row.edited ? () => revert(row) : undefined}
+                                      remove={() => remove(row)}
+                                    />
                                   </>
                                 )}
                               </div>

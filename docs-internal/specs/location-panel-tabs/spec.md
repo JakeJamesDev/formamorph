@@ -1,6 +1,6 @@
 # Location Panel Tabs
 
-Status: in-progress
+Status: done
 Base: b6a8056d
 Status note: Shape settled by prototype on branch `prototype/location-panel` (see Further Notes). Follows the entity-panel-tabs effort and reuses its tab conventions; the mobile form needs a look in context before the pattern is extended in the Design System guide.
 

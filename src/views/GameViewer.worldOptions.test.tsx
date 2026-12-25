@@ -1,13 +1,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { toldActions } from '@/lib/actionList';
 import { phValues } from '@/test/placeholderValues';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { PlayerStat, World, WorldOption } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The in-game World Options tab: a change applies at once, lists hidden, and undo restores it (ticket 05). */
 
@@ -33,10 +34,10 @@ const worldWith = (options: WorldOption[], stats: PlayerStat[] = []): World =>
   ({ ...harborWorld({ stats }), placeholders: [tone], options }) as unknown as World;
 
 const TOKEN = `Write ${encodePlaceholderToken({ id: 'tone', mode: 'world', placementId: 'p1' })} prose.`;
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 let resolved = '';
 const Probe = () => {
-  live = useGameplay();
+  live = useTestGameplay();
   resolved = usePlaceholderResolver()(TOKEN);
   return null;
 };

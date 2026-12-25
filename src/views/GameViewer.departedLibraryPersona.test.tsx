@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { playTurn, resetMoveTurnStorage, stubMoveEndpoint } from '@/test/moveTurns';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import EntityStorageService from '@/services/EntityStorageService';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import type { Entity, Item, Placement, Stat, Trait, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A library persona the player switched away from keeps its items, stats and picks through a save and a reload (Q9). */
 
@@ -30,13 +31,13 @@ const rope: Item = {
 const placements: Placement[] = [{ id: 'p-rope', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'rope' } }];
 const world: World = { ...harborWorld({ entities: [mira] }), items: [rope], placements };
 
-let live: ReturnType<typeof useGameplay> | null = null;
+let live: TestGameplay | null = null;
 const gameplay = () => {
   if (!live) throw new Error('gameplay not mounted');
   return live;
 };
 function Probe() {
-  live = useGameplay();
+  live = useTestGameplay();
   return null;
 }
 const ropeHolders = () => gameplay().itemInstances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'rope').map((c) => c.where);
@@ -77,7 +78,7 @@ describe('a departed library persona', () => {
     const departedStats = gameplay().entityStats[wren.id];
     expect(gameplay().ownedTraits[wren.id]?.chosen).toEqual(['oath']);
 
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'departed'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'departed' }); });
     cleanup();
     renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: 'departed' });
     await screen.findByPlaceholderText(/Type your action/);
@@ -108,7 +109,7 @@ describe('a departed library persona', () => {
       inGameplay: <Probe />, initialPersona: { ref: { source: 'library', entityId: wren.id }, libraryEntity: wren },
     });
     await screen.findByPlaceholderText(/Type your action/);
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'shipped'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'shipped' }); });
     const record = await getSaveRecord('shipped');
     if (!record) throw new Error('no save written');
     const { playedLibraryPersonaIds: _new, ...old } = record.currentState;
@@ -120,7 +121,7 @@ describe('a departed library persona', () => {
     await screen.findByTestId('persona-row');
     await changePersona('Mira');
     await waitFor(() => expect(ropeHolders()).toEqual([{ kind: 'entity', id: wren.id }]));
-    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'switched'); });
+    await act(async () => { await gameplay().saveGame('slot', { overwriteId: 'switched' }); });
     cleanup();
 
     renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: 'switched' });

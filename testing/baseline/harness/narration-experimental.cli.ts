@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { migrateWorld } from '@/lib/version';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, prepareNarrationToolCallCase, REQUIRED_LORE_RULE, ROLE_ONLY_INSTRUCTION, ENTITY_DEFINITION, SECTION_DEFINITIONS, ENTITY_SECTION_SCOPE,
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, prepareNarrationToolCallCase, REQUIRED_LORE_RULE, ROLE_ONLY_INSTRUCTION, ENTITY_DEFINITION, SECTION_DEFINITIONS, ENTITY_SECTION_SCOPE,
   runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const [baselinePath, ...flags] = process.argv.slice(2);
 const plain = flags.includes('--plain');
@@ -159,13 +160,10 @@ const save = () => writeFileSync(path, `${JSON.stringify({ baselinePath, sourceR
   seeds, cases: baseline.cases, plannedTrials: jobs.length, modelMetadata, durationMs: performance.now() - started,
   pairs: jobs.map(({ input, ...rest }) => ({ seed: input.seed, ...rest })), trials }, null, 2)}\n`);
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find((item) => item.loaded_instances.some(({ id }) => id === baseline.model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, baseline.model);
   if (!modelMetadata) throw new Error(`Model is not loaded: ${baseline.model}`);
   if (!isDeepStrictEqual(modelMetadata, baseline.modelMetadata)) throw new Error('Model metadata changed; cached comparison needs review.');
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   save();
   for (const job of jobs) {
     const trial = await runNarrationToolCallTrial({ ...job.input, promptMode: 'experimental', transport });

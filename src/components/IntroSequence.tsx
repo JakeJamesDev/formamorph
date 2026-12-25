@@ -2,19 +2,20 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useEffect, useRef, useState } from 'react';
 import { INTRO_FONT_BASE64, INTRO_FONT_FAMILY } from '@/lib/introFont';
+import { LOGO_STOPS, logoStops, type LogoStops } from '@/lib/logoGradient';
+import { readRootMode, readRootTheme } from '@/lib/useRootSnapshot';
 import { useBackStop } from '@/hooks/useBackStop';
 import IndeterminateProgress from '@/components/ui/indeterminate-progress';
 
-/** A frame under this counts as steady; it passes 60 Hz and anything faster. */
-const SETTLE_FRAME_MS = 20;
-/** Steady frames in a row that mean the menu has settled. */
-const SETTLE_FRAMES = 8;
-/** The longest the intro waits for `ready` and steady frames. */
-const SETTLE_MAX_MS = 4000;
+/** The longest the intro waits for `ready`. */
+const HOLD_MAX_MS = 4000;
 /** How long the hold lasts before the waiting bar shows, so a fast machine never sees it. */
 const WAIT_HINT_MS = 600;
 /** The overlay's opacity ceiling. Below 1, the menu underneath rasterizes while covered, not all at once when the fade starts. */
 const NEVER_OPAQUE = 0.999;
+const WORD = 'Formamorph';
+/** The logo splits after "Forma": plain letters, then "morph" in the gradient. */
+const FORMA_LENGTH = 5;
 
 /**
  * First-run welcome animation: a field of gooey blobs popcorns in, magnetizes into place, and merges into
@@ -22,7 +23,8 @@ const NEVER_OPAQUE = 0.999;
  *
  * Two SVG-filtered canvas layers — a themed background and a blob layer behind a metaball goo filter
  * (blur + alpha threshold) — plus the real letterforms drawn onto the goo layer so they read crisply while
- * still liquefying at the edges. Colors are pulled live from the app theme, so it adapts to the active skin.
+ * still liquefying at the edges. The backdrop and "Forma" follow the live app theme; "morph" wears the logo
+ * gradient turned to the theme's hue, and each blob takes the color of the letter it lands in.
  *
  * Cinematic on first run (with the "Welcome To…" kicker); snappy + kicker-less on easter-egg replay. Honors
  * reduced-motion (static final frame). Not skippable — both passes are short enough not to warrant it.
@@ -75,24 +77,31 @@ export function IntroSequence({
     const gooCtx = gooCanvas.getContext('2d');
     if (!ctx || !gooCtx) return;
 
-    const WORD = 'Formamorph';
     const welcome = i18n.t(($) => $.game.intro.welcomeTo);
     const PACE = pace;
     let cancelled = false;
 
     // ---------- theme colors (read live from CSS tokens; HSL triplets → hsl()) ----------
-    const COL = { stage0: '#0b0a09', stage1: '#141210', accent: '#e6b25a' };
+    const COL = { stage0: '#0b0a09', stage1: '#141210', forma: '#f5f5f5', stops: LOGO_STOPS.dark as LogoStops };
+    const triple = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const token = (name: string, fallback: string) => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const raw = triple(name);
       if (!raw) return fallback;
       const parts = raw.split(/\s+/);
       // eslint-disable-next-line i18next/no-literal-string -- a CSS color
       return parts.length === 3 ? `hsl(${parts[0]}, ${parts[1]}, ${parts[2]})` : raw;
     };
+    let stopsKey = '';
     const readColors = () => {
       COL.stage0 = token('--background', COL.stage0);
       COL.stage1 = token('--card', COL.stage1);
-      COL.accent = token('--primary', COL.accent);
+      COL.forma = token('--foreground', COL.forma);
+      const theme = readRootTheme(), mode = readRootMode();
+      const tokens = { dialogue: triple('--dialogue'), background: triple('--background'), card: triple('--card') };
+      const key = [theme, mode, tokens.dialogue, tokens.background, tokens.card].join();
+      if (key === stopsKey) return;
+      stopsKey = key;
+      COL.stops = logoStops(theme, mode, tokens);
     };
     readColors();
 
@@ -114,9 +123,9 @@ export function IntroSequence({
 
     // ---------- geometry ----------
     let W = 0, H = 0, DPR = 1;
-    type Blob = { x: number; y: number; px: number; py: number; r: number; seed: number; jig: number; rank: number };
+    type Blob = { x: number; y: number; px: number; py: number; r: number; seed: number; jig: number; rank: number; morph: boolean };
     let blobs: Blob[] = [];
-    let titleBox = { y: 0, font: '', glyphs: [] as { ch: string; x: number }[] };
+    let titleBox = { y: 0, font: '', morphFrom: 0, morphTo: 0, glyphs: [] as { ch: string; x: number }[] };
     const fontOf = (px: number) =>
       // eslint-disable-next-line i18next/no-literal-string -- a CSS font
       `700 ${px}px '${INTRO_FONT_FAMILY}','Cascadia Code',ui-monospace,Consolas,monospace`;
@@ -140,10 +149,11 @@ export function IntroSequence({
       }
       const font = fontOf(fs);
       const startX = (W - textW) / 2, midY = H * 0.55;
-      titleBox = { y: midY, font, glyphs: [] };
+      titleBox = { y: midY, font, morphFrom: startX, morphTo: startX + textW, glyphs: [] };
       o.fillStyle = '#fff';
       let adv = startX;
       chars.forEach((ch, i) => {
+        if (i === FORMA_LENGTH) titleBox.morphFrom = adv;
         o.fillText(ch, adv, midY);
         titleBox.glyphs.push({ ch, x: adv });
         adv += widths[i] + tracking;
@@ -176,6 +186,7 @@ export function IntroSequence({
           x: p.x, y: p.y,
           px: p.x + Math.cos(a) * dd, py: p.y + Math.sin(a) * dd,
           r: rr, seed: Math.random() * 100, jig: step * (0.14 + Math.random() * 0.18), rank: i / n,
+          morph: p.x >= titleBox.morphFrom,
         };
       });
       // First kernel grows from dead center; medium radius so it survives the goo threshold solo (won't vanish).
@@ -203,13 +214,20 @@ export function IntroSequence({
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     };
+    const morphFill = () => {
+      const g = gooCtx.createLinearGradient(titleBox.morphFrom, 0, titleBox.morphTo, 0);
+      g.addColorStop(0, COL.stops[0]);
+      g.addColorStop(0.55, COL.stops[1]);
+      g.addColorStop(1, COL.stops[2]);
+      return g;
+    };
     const drawGoo = (x: number, y: number, r: number) => {
       if (r < 0.5) return;
       gooCtx.beginPath(); gooCtx.arc(x, y, r, 0, Math.PI * 2); gooCtx.fill();
     };
     // Real letterforms on the goo layer — the filter liquefies their edges; alpha ramps through the
     // threshold so the word swells in from the blob core, reading as the goo setting rather than text fading.
-    const drawWord = (alpha: number, t: number) => {
+    const drawWord = (alpha: number, t: number, morph: CanvasGradient) => {
       if (alpha <= 0 || !titleBox.glyphs.length) return;
       gooCtx.save();
       gooCtx.globalAlpha = alpha;
@@ -217,6 +235,7 @@ export function IntroSequence({
       gooCtx.textBaseline = 'middle'; gooCtx.textAlign = 'left';
       const wx = Math.sin(t / 430) * 1.2, wy = Math.cos(t / 310) * 1.4;
       titleBox.glyphs.forEach((g, i) => {
+        gooCtx.fillStyle = i < FORMA_LENGTH ? COL.forma : morph;
         gooCtx.fillText(g.ch, g.x + wx + Math.sin(t / 350 + i) * 0.8, titleBox.y + wy + Math.cos(t / 280 + i * 1.7) * 1.0);
       });
       gooCtx.restore();
@@ -240,8 +259,8 @@ export function IntroSequence({
       const t = now - start, e = T();
       ctx.clearRect(0, 0, W, H);
       gooCtx.clearRect(0, 0, W, H);
-      gooCtx.fillStyle = COL.accent;
       background();
+      const morph = morphFill();
 
       if (PACE === 'cine') {
         kickerText.textContent = welcome.slice(0, Math.round(clamp01(t / 1000) * welcome.length));
@@ -287,12 +306,13 @@ export function IntroSequence({
           y += (oy / ol) * dp * H * 0.3;
           pr *= 1 - dp;
         }
+        gooCtx.fillStyle = b.morph ? morph : COL.forma;
         drawGoo(x, y, pr);
       }
 
       // Word materializes across the whole magnetize+hold (imperceptibly slow), then cuts instantly on hand-off.
       const solid = easeInOut(clamp01((t - e.popcorn) / (e.disperse - e.popcorn)));
-      if (t < e.disperse) drawWord(solid, t);
+      if (t < e.disperse) drawWord(solid, t, morph);
 
       if (t >= e.end) { finish(); return; }
       rafId = requestAnimationFrame(frame);
@@ -307,34 +327,35 @@ export function IntroSequence({
       kicker.style.opacity = '0.7';
       kickerText.textContent = welcome;
       caret.style.opacity = '0';
-      gooCtx.fillStyle = COL.accent;
-      for (const b of blobs) drawGoo(b.x, b.y, b.r * 0.8);
-      drawWord(1, 0);
+      const morph = morphFill();
+      for (const b of blobs) {
+        gooCtx.fillStyle = b.morph ? morph : COL.forma;
+        drawGoo(b.x, b.y, b.r * 0.8);
+      }
+      drawWord(1, 0, morph);
     };
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let staticTimer = 0;
 
-    // Hold on the backdrop until `ready` and the menu underneath stops costing frames, so boot work doesn't
-    // land inside the animation. Capped, so a slow machine still gets the intro.
-    let settleSince = 0, steady = 0, lastSettle = 0;
-    const settle = (now: number) => {
+    // Hold on the backdrop until `ready`, so boot work doesn't land inside the animation. Capped, so a slow
+    // machine still gets the intro. Frame pace never decides: a steady 30 fps screen would wait out the cap.
+    let heldSince = 0;
+    const hold = (now: number) => {
       if (cancelled) return;
-      if (!settleSince) {
-        settleSince = now;
+      if (!heldSince) {
+        heldSince = now;
         readColors();
         background();
       }
-      steady = readyRef.current && lastSettle && now - lastSettle < SETTLE_FRAME_MS ? steady + 1 : 0;
-      lastSettle = now;
-      if (now - settleSince >= WAIT_HINT_MS) wait.style.opacity = '1';
-      if (steady >= SETTLE_FRAMES || now - settleSince >= SETTLE_MAX_MS) {
+      if (now - heldSince >= WAIT_HINT_MS) wait.style.opacity = '1';
+      if (readyRef.current || now - heldSince >= HOLD_MAX_MS) {
         wait.style.opacity = '0';
         start = performance.now();
         rafId = requestAnimationFrame(frame);
         return;
       }
-      rafId = requestAnimationFrame(settle);
+      rafId = requestAnimationFrame(hold);
     };
 
     // Load the puffy face, then start (canvas sampling needs it ready or it silently falls back to mono).
@@ -348,7 +369,7 @@ export function IntroSequence({
         staticTimer = window.setTimeout(finish, PACE === 'cine' ? 1600 : 900);
         return;
       }
-      rafId = requestAnimationFrame(settle);
+      rafId = requestAnimationFrame(hold);
     };
     // eslint-disable-next-line i18next/no-literal-string -- a font data URL
     new FontFace(INTRO_FONT_FAMILY, `url(data:font/woff2;base64,${INTRO_FONT_BASE64})`, { weight: '700' })
@@ -391,8 +412,9 @@ export function IntroSequence({
         style={{ fontSize: 'clamp(15px, 2.6vw, 26px)', letterSpacing: '0.04em', willChange: 'transform, opacity' }}
       >
         <span ref={kickerTextRef} />
-        <span ref={caretRef} className="ml-0.5 inline-block animate-pulse text-primary">
-          ▌
+        {/* The pulse sits on an inner span because its animation overrides an inline opacity. */}
+        <span ref={caretRef}>
+          <span className="ml-0.5 inline-block animate-pulse text-primary">▌</span>
         </span>
       </div>
       <div

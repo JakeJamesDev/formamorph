@@ -7,7 +7,12 @@ import type { ProfileMergeView } from './profileMergeView';
 import { useProfileMerge } from './useProfileMerge';
 
 /** A launcher start offers to merge the AppData profile's data, on the menu. The dev route shows a canned step instead. */
-export function ProfileMergeHost({ onMerged, held }: { onMerged: () => void; held: boolean }) {
+export function ProfileMergeHost({ onMerged, onPendingChange, held }: {
+  onMerged: () => void;
+  /** Hears whether the merge may still show or is on screen. The restore offer waits for it. */
+  onPendingChange?: (pending: boolean) => void;
+  held: boolean;
+}) {
   const devRoute = useDevRoute();
   // eslint-disable-next-line i18next/no-literal-string -- a dev route's step id
   const devMergeStep = import.meta.env.DEV && devRoute?.modal === 'profileMerge' ? devRoute.tab ?? 'offer' : null;
@@ -16,6 +21,8 @@ export function ProfileMergeHost({ onMerged, held }: { onMerged: () => void; hel
     categoriesOf: mergeCategories,
     onMerged,
   });
+  const { pending } = profileMerge;
+  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
   const [devMergeView, setDevMergeView] = useState<ProfileMergeView | null>(null);
   const closeDevMerge = useCallback(() => setDevMergeView(null), []);
   useEffect(() => {

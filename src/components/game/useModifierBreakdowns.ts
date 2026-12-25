@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { bodyLabel } from '@/lib/bodies';
 import { effectTraitOwnerOf, grantKey } from '@/lib/inventory/grants';
@@ -16,12 +16,27 @@ import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import type { BodySourceView, EffectRowView, StatBreakdownView, TraitSourceView } from './modifiers/types';
 import type { PlayerStat } from '@/types';
+import { useViewModifiers, useViewed } from '@/contexts/usePlayView';
 
 const NO_SOURCES: readonly TraitSourceView[] = [];
 
+type TraitRef = { ownerId: OwnerId; traitId: string };
+
+/** An owner's trait, or a world trait for global scope. */
+const traitIn = (world: TraitWorld, { ownerId, traitId }: TraitRef) => (ownerId === null
+  ? world.traits.find((trait) => trait.id === traitId)
+  : world.owners?.find((owner) => owner.id === ownerId)?.traits.find((trait) => trait.id === traitId));
+
 /** The shown turn's breakdown view-model: stat breakdowns, trait sources, Body source lines and held Effects. */
 export function useModifierBreakdowns() {
-  const { viewModifiers, viewGameTime, viewBodies, personaRef, viewItemInstances, viewItemEffects, viewEntityStats, viewOwnedTraits } = useGameplay();
+  const viewModifiers = useViewModifiers();
+  const viewGameTime = useViewed('gameTime');
+  const viewBodies = useViewed('bodies');
+  const viewItemInstances = useViewed('itemInstances');
+  const viewItemEffects = useViewed('itemEffects');
+  const viewEntityStats = useViewed('entityStats');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const personaRef = usePlaythroughSlice('personaRef');
   const data = useGameDataOptional();
   const { traits, traitGroups, entities: cast, persona, traitEntities, traitLibrary, resolveTraitText, viewStats } = useResolvedWorld();
   const resolve = usePlaceholderResolver();
@@ -30,24 +45,24 @@ export function useModifierBreakdowns() {
     ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary, viewOwnedTraits),
   }), [traits, traitGroups, cast, persona, personaRef, traitEntities, traitLibrary, viewOwnedTraits]);
   const lookup = React.useMemo(() => lookupOf({ effects: data?.effects, items: data?.items }), [data?.effects, data?.items]);
-  /** An owner's trait, or a world trait for global scope. */
-  const traitOf = React.useCallback(({ ownerId, traitId }: { ownerId: OwnerId; traitId: string }) => (ownerId === null
-    ? world.traits.find((trait) => trait.id === traitId)
-    : world.owners?.find((owner) => owner.id === ownerId)?.traits.find((trait) => trait.id === traitId)), [world]);
-  const traitName = React.useCallback<TraitSourceOf>((ownerId, traitId) => {
+  const traitOf = React.useCallback((ref: TraitRef) => traitIn(world, ref), [world]);
+  /** Names a trait by today's owners. `pageWorld` covers an owner on at the shown turn and off today. */
+  const namedIn = React.useCallback((pageWorld?: TraitWorld): TraitSourceOf => (ownerId, traitId) => {
     const optionId = optionOfSource(traitId);
     if (optionId !== null) return { name: resolve(data?.options?.find((option) => option.id === optionId)?.name ?? '') || null };
-    const trait = traitOf({ ownerId, traitId });
-    const owner = ownerId === null ? null : traitEntities.find((entity) => entity.id === ownerId) ?? null;
+    const trait = traitOf({ ownerId, traitId }) ?? (pageWorld && traitIn(pageWorld, { ownerId, traitId }));
+    const owner = ownerId === null ? null
+      : traitEntities.find((entity) => entity.id === ownerId) ?? pageWorld?.entities?.find((entity) => entity.id === ownerId) ?? null;
     if (trait && isHidden(trait)) return { name: null, hidden: true };
     return { name: trait ? resolveTraitText(trait, trait.name, owner) || null : null };
   }, [traitOf, resolve, resolveTraitText, data?.options, traitEntities]);
+  const traitName = React.useMemo(() => namedIn(), [namedIn]);
 
   /** One holder's stat breakdowns, by stat id. `holderId` is its ledger key. */
   const statBreakdownsOf = React.useCallback(
-    (holderId: string, stats: readonly PlayerStat[], statTraits: readonly StatTraitSource[]): Record<string, StatBreakdownView> =>
-      statBreakdowns({ stats, copies: viewModifiers?.[holderId] ?? [], statTraits, now: viewGameTime }, lookup, traitName),
-    [viewModifiers, viewGameTime, lookup, traitName],
+    (holderId: string, stats: readonly PlayerStat[], statTraits: readonly StatTraitSource[], pageWorld?: TraitWorld): Record<string, StatBreakdownView> =>
+      statBreakdowns({ stats, copies: viewModifiers?.[holderId] ?? [], statTraits, now: viewGameTime }, lookup, namedIn(pageWorld)),
+    [viewModifiers, viewGameTime, lookup, namedIn],
   );
 
   /** The source that set an owner's Body, or null; the empty key is the played Persona. */
@@ -62,10 +77,10 @@ export function useModifierBreakdowns() {
   /** Each owner trait's granting sources, read against the shown turn's trait state and gate world. */
   const traitSourcesOf = React.useCallback((traits: TraitRuntimeState, gateWorld: TraitWorld) => {
     const sources = grantedTraitSources(
-      { traits, instances: viewItemInstances, ledger: viewModifiers, firstObtainTraits: viewItemEffects.firstObtainTraits, now: viewGameTime }, gateWorld, lookup, traitName,
+      { traits, instances: viewItemInstances, ledger: viewModifiers, firstObtainTraits: viewItemEffects.firstObtainTraits, now: viewGameTime }, gateWorld, lookup, namedIn(gateWorld),
     );
     return (traitId: string, ownerId: OwnerId): readonly TraitSourceView[] => (ownerId === null ? NO_SOURCES : sources.get(grantKey(ownerId, traitId)) ?? NO_SOURCES);
-  }, [viewItemInstances, viewModifiers, viewItemEffects, viewGameTime, lookup, traitName]);
+  }, [viewItemInstances, viewModifiers, viewItemEffects, viewGameTime, lookup, namedIn]);
 
   /** The held named Effects of `holderIds`, as the Effects tab lists them; `text` resolves their names and descriptions. */
   const effectRowsOf = React.useCallback((holderIds: readonly string[], text: (text: string) => string = resolve): EffectRowView[] => {
@@ -85,9 +100,13 @@ export function useModifierBreakdowns() {
         const body = data?.bodies?.find((one) => one.id === bodyId);
         return body && resolve(bodyLabel(body));
       },
+      skill: (skillId) => {
+        const skill = data?.skills?.find((one) => one.id === skillId);
+        return (skill && resolve(skill.name)) || undefined;
+      },
       text,
     });
-  }, [world, viewModifiers, lookup, viewGameTime, viewStats, viewEntityStats, resolve, traitName, data?.bodies]);
+  }, [world, viewModifiers, lookup, viewGameTime, viewStats, viewEntityStats, resolve, traitName, data?.bodies, data?.skills]);
 
   /** The ledger keys the player's copies sit under: no persona's, the global stats', and the played entities'. */
   const playerHolders = React.useMemo(

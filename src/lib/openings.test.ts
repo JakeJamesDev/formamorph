@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
-import type { Entity, GameLocation, Opening, WeatherKind, WorldOverview } from '@/types';
+import type { Connection, Daypart, Entity, EntityStart, GameLocation, Opening, ScheduleAction, WeatherKind, WorldOverview } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import {
   addOpening, DEFAULT_OPENING, drawOpening, drawPoolEntry, openingOwner, isOpeningFieldKey, moveOpening, openingChances, openingFieldKey, openingsEditorView,
@@ -481,7 +481,7 @@ describe('the editor view', () => {
   const ent = (id: string, locations: string[] | undefined, openings: Opening[], over: Partial<Entity> = {}): Entity =>
     ({ id, name: `Entity ${id}`, locations, openings, ...over });
   const view = (over: Partial<Parameters<typeof openingsEditorView>[0]> = {}) =>
-    openingsEditorView({ overview: overview(), entities: [], locations: [], ...over });
+    openingsEditorView({ overview: overview(), entities: [], locations: [], connections: [], ...over });
   const chances = (v: ReturnType<typeof view>) => v.groups.map((g) => [g.entity?.id ?? null, g.rows.map((r) => r.chance)]);
 
   it('lists location groups in the location tree’s order, a child under its parent', () => {
@@ -707,6 +707,95 @@ describe('the editor view', () => {
     expect(v.startId).toBe('dock');
     expect(chances(v)).toEqual([[null, [50]], [null, [null]], ['d', [50]], ['far', [null]]]);
     expect(v.groups.map((g) => g.atNoStart)).toEqual([false, true, false, true]);
+  });
+
+  describe('at each row’s start hour', () => {
+    const at = (id: string, place: string, over: Partial<EntityStart> = {}): EntityStart => ({ id, place, weight: 1, schedule: [], ...over });
+    const night = { start: 20 * 60, end: 4 * 60 };
+    const atNight = (does: ScheduleAction) => [{ id: 'r', time: night, action: does }];
+    const stay = (place: string): ScheduleAction => ({ kind: 'stay', place });
+    const wander = (...places: [string, number][]): ScheduleAction =>
+      ({ kind: 'wander', idle: 30, places: places.map(([place, weight]) => ({ place, weight })) });
+    const locations = [loc('harbor', true), loc('loft'), loc('attic')];
+    const link = (id: string, a: string, b: string): Connection => ({ id, a, b, aToB: {}, bToA: {} });
+    const connections = [link('c1', 'loft', 'harbor'), link('c2', 'loft', 'attic')];
+    const timed = (id: string, time?: Daypart): Opening => ({ ...action(id), ...(time && { time }) });
+    const patron = (openings: Opening[], routines = oneRoutine([at('s', 'loft', { schedule: atNight(stay('harbor')) })], []), over: Partial<Entity> = {}) =>
+      ent('patron', undefined, openings, { kind: 'unique', routines, ...over });
+    const run = (entity: Entity, defaultTime?: Daypart, places = locations) => view({
+      overview: overview({ openings: [action('w1')], defaultTime }), entities: [entity], locations: places, connections,
+    });
+    /** The entity group's badge and chances. */
+    const read = (v: ReturnType<typeof view>) => {
+      const group = v.groups.find((g) => g.entity)!;
+      return [group.atNoStart, group.rows.map((r) => r.chance)];
+    };
+
+    it('shows no badge for a patron with a Night Opening, and one with only a Morning Opening', () => {
+      expect(read(run(patron([timed('p', 'night')])))).toEqual([false, [50]]);
+      const morning = run(patron([timed('p', 'morning')]));
+      expect(read(morning)).toEqual([true, [null]]);
+      expect(morning.groups[0].rows.map((r) => r.chance)).toEqual([100]);
+    });
+
+    it('drops only the row that cannot pass', () => {
+      expect(read(run(patron([timed('p1', 'night'), timed('p2', 'morning')])))).toEqual([false, [50, null]]);
+    });
+
+    it('reads a row with no Time at the Default Time, else at 8 AM', () => {
+      expect(read(run(patron([timed('p')])))).toEqual([true, [null]]);
+      expect(read(run(patron([timed('p')]), 'night'))).toEqual([false, [50]]);
+    });
+
+    it('counts every Routine, whatever its gate', () => {
+      const routines = [
+        ...oneRoutine([at('s', 'loft')], []),
+        { id: 'routine-2', name: 'Late', requires: [{ all: [{ kind: 'trait' as const, id: 'never' }] }], starts: [at('t', 'harbor')] },
+      ];
+      expect(read(run(patron([timed('p')], routines)))).toEqual([false, [50]]);
+    });
+
+    it('skips a weight-0 Start beside a weighted one, and counts it when none has weight', () => {
+      const unrolled = oneRoutine([at('s', 'loft'), at('t', 'harbor', { weight: 0 })], []);
+      expect(read(run(patron([timed('p')], unrolled)))).toEqual([true, [null]]);
+      const unweighted = oneRoutine([at('s', 'loft', { weight: 0 }), at('t', 'harbor', { weight: 0 })], []);
+      expect(read(run(patron([timed('p')], unweighted)))).toEqual([false, [50]]);
+      expect(read(run(patron([timed('p')], unrolled, { kind: 'generic' })))).toEqual([false, [50]]);
+    });
+
+    it('counts a wanderer for its Start’s place alone when the list holds it, else for each place it can pick', () => {
+      const wandering = (start: string, ...places: [string, number][]) =>
+        run(patron([timed('p', 'night')], oneRoutine([at('s', start, { schedule: atNight(wander(...places)) })], [])));
+      expect(read(wandering('loft', ['loft', 1], ['harbor', 1]))).toEqual([true, [null]]);
+      expect(read(wandering('loft', ['attic', 5], ['harbor', 1]))).toEqual([false, [50]]);
+      expect(read(wandering('loft', ['attic', 1], ['harbor', 0]))).toEqual([true, [null]]);
+    });
+
+    it('counts a patrol for its first stop, and an Away row for no place', () => {
+      const patrol = (...stops: string[]) => run(patron([timed('p', 'night')], oneRoutine([at('s', 'loft', {
+        schedule: atNight({ kind: 'patrol', stops: stops.map((place) => ({ place, idle: 30 })) }),
+      })], [])));
+      expect(read(patrol('harbor', 'attic'))).toEqual([false, [50]]);
+      expect(read(patrol('attic', 'harbor'))).toEqual([true, [null]]);
+      const away = oneRoutine([at('s', 'harbor', { schedule: atNight({ kind: 'away' }) })], []);
+      expect(read(run(patron([timed('p', 'night')], away)))).toEqual([true, [null]]);
+    });
+
+    it('counts a follower at the start, whatever its schedule says', () => {
+      const follower = oneRoutine([at('s', PLAYER_START, { beginsFollowing: true, schedule: atNight({ kind: 'away' }) })], []);
+      expect(read(run(patron([timed('p', 'night')], follower)))).toEqual([false, [50]]);
+    });
+
+    it('judges every start when there are several, and names those left with the default opening', () => {
+      const starts = [loc('harbor', true), loc('attic', true), loc('loft')];
+      const entity = patron([timed('p', 'night')]);
+      const bare = (openings: Opening[]) => view({ entities: [patron(openings)], locations: starts, connections });
+      expect(read(run(entity, undefined, starts))).toEqual([false, [null]]);
+      // The patron reaches the harbor at night and never the attic.
+      expect(bare([timed('p', 'night')]).defaultStarts.map((l) => l.id)).toEqual(['attic']);
+      expect(bare([timed('p', 'morning')]).defaultStarts.map((l) => l.id)).toEqual(['harbor', 'attic']);
+      expect(bare([timed('p', 'morning')]).groups[1].atNoStart).toBe(true);
+    });
   });
 
   describe('an entity with a kind is at a start only where it can begin', () => {

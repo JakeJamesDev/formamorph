@@ -23,6 +23,7 @@ type OpenImport = (kind: 'dictionary' | 'entity') => void;
 
 function Harness({ onReady }: { onReady: (open: OpenImport) => void }) {
   const { dialogs, openImportFile } = useLibraryLinking({
+    items: [], worldOptions: [],
     worldId: 'w', worldName: 'Sedge', entities: [], dictionaries: [], placeholders: [], worldPlaceholders: [],
     placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
     updateEntity: noop, updateDictionary: noop, setEntities: noop, setDictionaries: noop,

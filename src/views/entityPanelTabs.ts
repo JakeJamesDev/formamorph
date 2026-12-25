@@ -15,6 +15,7 @@ export const ENTITY_PANEL_TABS = [
   { value: 'profile', label: fixedEnglish('Profile'), icon: ELEMENT_ICONS.entity },
   { value: 'descriptions', label: fixedEnglish('Descriptions'), icon: AlignLeft },
   { value: 'items', label: fixedEnglish('Items'), icon: ELEMENT_ICONS.item, worldOnly: true },
+  { value: 'skills', label: fixedEnglish('Skills'), icon: ELEMENT_ICONS.skill, worldOnly: true },
   { value: 'presence', label: fixedEnglish('Presence'), icon: ELEMENT_ICONS.location, worldOnly: true },
   { value: 'traits', label: fixedEnglish('Traits'), icon: ELEMENT_ICONS.trait, advancedOnly: true },
   { value: 'stats', label: fixedEnglish('Stats'), icon: ELEMENT_ICONS.stat, advancedOnly: true },
@@ -30,6 +31,7 @@ export function entityPanelTabLabel(tab: EntityPanelTab): string {
     case 'profile': return i18n.t(($) => $.game.editorTabs.entity.profile);
     case 'descriptions': return i18n.t(($) => $.game.editorTabs.entity.descriptions);
     case 'items': return i18n.t(($) => $.game.editorTabs.entity.items);
+    case 'skills': return i18n.t(($) => $.game.editorTabs.entity.skills);
     case 'presence': return i18n.t(($) => $.game.editorTabs.entity.presence);
     case 'traits': return i18n.t(($) => $.game.editorTabs.entity.traits);
     case 'stats': return i18n.t(($) => $.game.editorTabs.entity.stats);
@@ -48,7 +50,7 @@ type LibraryTopTab = 'traits' | 'stats' | 'placeholders';
 const isLibraryTopTab = (value: EntityPanelTab): value is LibraryTopTab =>
   value === 'traits' || value === 'stats' || value === 'placeholders';
 
-/** A tab only a world entity has: placements are world records. */
+/** A tab only a world entity has: placements and Skills are world records. */
 type WorldOnlyTab = Extract<(typeof ENTITY_PANEL_TABS)[number], { worldOnly: true }>['value'];
 
 /** The library entity editor's sub-tabs, inside its Entity tab. It sits outside Simple and Advanced mode, so it

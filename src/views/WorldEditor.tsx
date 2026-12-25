@@ -99,8 +99,10 @@ import { useWorldToolsAdapter } from '../managers/useWorldToolsAdapter';
 import { useWorldOptionsAdapter } from '../managers/useWorldOptionsAdapter';
 import { CURRENCIES_ID, EQUIPMENT_ID, useWorldItemsAdapter } from '../managers/useWorldItemsAdapter';
 import { useWorldEffectsAdapter } from '../managers/useWorldEffectsAdapter';
+import { useWorldSkillsAdapter } from '../managers/useWorldSkillsAdapter';
 import { ITEM_PANEL_TABS, itemPanelTabsFor, type ItemPanelTab } from './itemPanelTabs';
 import { EFFECT_PANEL_TABS, effectPanelTabsFor, type EffectPanelTab } from './effectPanelTabs';
+import { SKILL_PANEL_TABS, skillPanelTabsFor, type SkillPanelTab } from './skillPanelTabs';
 import { useWorldEntitiesAdapter } from '../managers/useWorldEntitiesAdapter';
 import { useWorldLocationsAdapter } from '../managers/useWorldLocationsAdapter';
 import { useEntityPick } from '../managers/useEntityPick';
@@ -130,6 +132,7 @@ import PlaceholderPaletteBar from '@/components/prompt/PlaceholderPaletteBar';
 import { ChipInsertTargetProvider } from '@/components/prompt/ChipInsertTarget';
 import { EditorPreviewRollsProvider } from '@/contexts/EditorPreviewRollsContext';
 import { exportedComponentLinks } from '@/lib/componentExportLinks';
+import { traitWorldOf } from '@/lib/portableTraits';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { toastSaveFailure } from '@/lib/saveFailureToast';
@@ -220,7 +223,8 @@ const WorldEditorInner = ({
     updateWorldOverview, addMedia, worldId, worldOverview,
     loadWorldData, getWorldData,
     stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, dictionaries, placeholders, placementLetters,
-    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
+    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, options: worldOptions, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
+    skills, skillGroups, updateSkill, updateSkillGroup,
     addStat, addLocation, addEntity, addTrait, addDictionary,
     addPlaceholder,
     updateStat, updateStatGroup, updateEntity, updateEntityGroup, updateLocation, updateTrait, updateTraitGroup,
@@ -324,6 +328,7 @@ const WorldEditorInner = ({
       entityTabs: entityPanelTabsFor(advanced),
       itemTabs: itemPanelTabsFor(advanced),
       effectTabs: effectPanelTabsFor(advanced),
+      skillTabs: skillPanelTabsFor(advanced),
       locationTabs: locationPanelTabsFor(advanced),
       statTabs: statPanelTabsFor(advanced),
       traitTabs: traitPanelTabsFor(advanced),
@@ -386,6 +391,10 @@ const WorldEditorInner = ({
   const [effectTab, setEffectTab] = useState<EffectPanelTab>('profile');
   const effectTabs = tabTables.effectTabs;
   const shownEffectTab: EffectPanelTab = effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
+  // The Skill panel's tab, held and derived the same way.
+  const [skillTab, setSkillTab] = useState<SkillPanelTab>('profile');
+  const skillTabs = tabTables.skillTabs;
+  const shownSkillTab: SkillPanelTab = skillTabs.some((t) => t.value === skillTab) ? skillTab : 'profile';
   // The location panel's own tabs, held here for the same reason and answered the same way.
   const [locationTab, setLocationTab] = useState<LocationPanelTab>('details');
   const locationTabs = tabTables.locationTabs;
@@ -440,6 +449,12 @@ const WorldEditorInner = ({
       setItemTab(devSubtab as ItemPanelTab);
     }
   }, [devSubtab]);
+  // And over the Skills tab, where it names one of the Skill panel's own tabs.
+  useEffect(() => {
+    if (import.meta.env.DEV && SKILL_PANEL_TABS.some((t) => t.value === devSubtab)) {
+      setSkillTab(devSubtab as SkillPanelTab);
+    }
+  }, [devSubtab, requestKey]);
   // And over the Effects tab, where it names one of the Effect panel's own tabs.
   useEffect(() => {
     if (import.meta.env.DEV && EFFECT_PANEL_TABS.some((t) => t.value === devSubtab)) {
@@ -592,12 +607,12 @@ const WorldEditorInner = ({
       worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
       placeholderGroups, items, itemGroups, scripts: worldScripts, tools: worldTools, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
       updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
-      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, advanced, writeScripts, updateTool: updateWorldTool,
+      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, advanced, writeScripts, updateTool: updateWorldTool,
     }).filter((t) => reachable.has(t.tab));
   }, [searching, visibleTabs, advanced, worldOverview, stats, statGroups, updateStatGroup, entities, entityGroups, locations, connections, traits,
       traitGroups, dictionaries, placeholders, placeholderGroups, items, itemGroups, worldScripts, worldTools, updateWorldOverview, updateStat,
       updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary,
-      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, writeScripts, updateWorldTool]);
+      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, writeScripts, updateWorldTool]);
   // A fresh object per navigation, not the bare key: a panel with its own tabs has to re-open the right one
   // even when two consecutive hits sit in the same field and the author flipped tabs between them.
   // `itemId` says which item the hit belongs to — null for Overview's own fields, which sit in no item.
@@ -738,15 +753,16 @@ const WorldEditorInner = ({
   }, [getWorldData, addEntity, navigateToBenchItem]);
   useHelpWorldSource(editorToolWorld, getWorldData, { lean: 'editor', world: getWorldData, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
   // A Find All Uses row: select the box's stat or trait; its panel opens the Scripts tab and the box takes the caret.
-  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, timing, scriptId, line }: CodeUse) => {
+  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, skill, timing, scriptId, line }: CodeUse) => {
     requestCodeUseReveal({
       entityId, rowId, ...(trait && { trait }), ...(world && { world }), ...(tool && { tool }), ...(item && { item }), ...(effect && { effect }),
-      timing, scriptId, line,
+      ...(skill && { skill }), timing, scriptId, line,
     });
     // A world script's one place is its row on the Scripts tab, and a World Tool's is its row on the Tools tab.
     if (world) return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, scriptId));
     if (tool) return navigateToBenchItem('tools', rowId);
     if (effect) return navigateToBenchItem('effects', rowId);
+    if (skill) return navigateToBenchItem('skills', rowId);
     if (item) return navigateToBenchItem('items', rowId);
     const tab: RevealTab = trait ? 'traits' : 'stats';
     if (!entityId) return navigateToBenchItem(tab, rowId);
@@ -796,7 +812,7 @@ const WorldEditorInner = ({
     try {
       // The card's own data keeps the chips; only the filename is flattened, since a placement id is not a name.
       const links = await exportedComponentLinks(entity.link);
-      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, { traits, traitGroups, entities, stats, statGroups }, worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.characterFileName)}.webp`);
+      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, traitWorldOf({ traits, traitGroups, entities, stats, statGroups, items, options: worldOptions, placeholders: worldPlaceholders, placeholderGroups }), worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.characterFileName)}.webp`);
     } catch (error) {
       toastError(error, t(($) => $.editor.worldEditor.exportEntityFailed));
     }
@@ -817,7 +833,7 @@ const WorldEditorInner = ({
   const linking = useLibraryLinking({
     worldId: worldId ?? '',
     worldName: worldOverview?.name || t(($) => $.editor.worldEditor.thisWorld),
-    entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups,
+    entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups, items, worldOptions,
     updateEntity, updateDictionary, setEntities, setDictionaries,
     addEntityToWorld, addBookToWorld, addPlaceholder, addLocation, setOwnedLibraryIds,
     vrmStore: worldOverview?.vrmStore, weather: worldOverview?.weather, defaultTime: worldOverview?.defaultTime,
@@ -952,6 +968,7 @@ const WorldEditorInner = ({
       case 'entities': setEntityTab(offered(entityTabs, 'profile')); break;
       case 'items': setItemTab(offered(itemTabs, 'profile')); break;
       case 'effects': setEffectTab(offered(effectTabs, 'profile')); break;
+      case 'skills': setSkillTab(offered(skillTabs, 'profile')); break;
       case 'locations': setLocationTab(offered(locationTabs, 'details')); break;
       case 'stats': setStatTab(offered(statTabs, 'details')); break;
       case 'traits': setTraitTab(offered(traitTabs, 'details')); break;
@@ -966,7 +983,7 @@ const WorldEditorInner = ({
         break;
       }
     }
-  }, [entityTabs, itemTabs, effectTabs, locationTabs, statTabs, traitTabs, placeholderTabs, entryTabs, bookTabs]);
+  }, [entityTabs, itemTabs, effectTabs, skillTabs, locationTabs, statTabs, traitTabs, placeholderTabs, entryTabs, bookTabs]);
   // A folded Connection row has no field to land on, so a reveal into one, or the tour's example, opens it.
   const [connectionOpen, setConnectionOpen] = useState<ConnectionOpen | null>(null);
   const clearConnectionOpen = useCallback(() => setConnectionOpen(null), []);
@@ -1100,6 +1117,7 @@ const WorldEditorInner = ({
   // The Traits tab runs on the List Editor; the host lays out its parts.
   const selectTrait = useCallback((id: string | null) => select('traits', id), [select]);
   const openEffectsTab = useCallback(() => showTab('effects'), [showTab]);
+  const openSkillsTab = useCallback(() => showTab('skills'), [showTab]);
   const { adapter: traitsAdapter, dialog: removeWorldTraitDialog } = useWorldTraitsAdapter({
     selectedId: selections.traits ?? null,
     onSelect: selectTrait,
@@ -1109,6 +1127,7 @@ const WorldEditorInner = ({
     onTabChange: setTraitTab,
     focusField: findField,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
   });
   const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search });
   // Placeholders tab: selection is a *row*, since one shared placeholder draws a row under every parent placeholder and
@@ -1155,14 +1174,22 @@ const WorldEditorInner = ({
     onPlaceholderIdChange: setItemPlaceholderId,
     onOpenWorldPlaceholder: openWorldPlaceholder,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
     focusField: findField,
   });
   const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search });
   const selectEffect = useCallback((id: string | null) => select('effects', id), [select]);
   const effectsAdapter = useWorldEffectsAdapter({
-    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
+    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab,
+    onOpenSkills: openSkillsTab, focusField: findField,
   });
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
+  const selectSkill = useCallback((id: string | null) => select('skills', id), [select]);
+  const skillsAdapter = useWorldSkillsAdapter({
+    selectedId: selections.skills ?? null, onSelect: selectSkill, collapse: collapseFor('skills'), tab: shownSkillTab, onTabChange: setSkillTab,
+    onOpenEffects: openEffectsTab, focusField: findField,
+  });
+  const skillsParts = useListEditor(skillsAdapter, { selectedId: selections.skills ?? null, onSelect: selectSkill, search });
   // The entity panel's tab and its trait and placeholder rows live here, so a new entity keeps them.
   const selectEntity = useCallback((id: string | null) => select('entities', id), [select]);
   const entitiesEditor = useWorldEntitiesAdapter({
@@ -1179,6 +1206,7 @@ const WorldEditorInner = ({
     onPlaceholderIdChange: setEntityPlaceholderId,
     onOpenWorldPlaceholder: openWorldPlaceholder,
     onOpenEffects: openEffectsTab,
+    onOpenSkills: openSkillsTab,
     focusField: findField,
     library: { onAddFromLibrary: () => setShowAddEntity(true), onImport: () => linking.openImportFile('entity') },
     pendingLinks: linking.pendingLinks,
@@ -1273,13 +1301,13 @@ const WorldEditorInner = ({
   const partsByTab: Partial<Record<string, ListEditorParts>> = {
     media: mediaParts, openings: openingsParts,
     traits: traitsParts, placeholders: placeholdersParts, stats: statsParts,
-    entities: entitiesParts, items: itemsParts, effects: effectsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
+    entities: entitiesParts, items: itemsParts, effects: effectsParts, skills: skillsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
     tools: toolsParts, options: optionsParts,
   };
   const listEditorParts = partsByTab[activeTab] ?? null;
   const adaptersByTab: Partial<Record<RevealTab, { holds: (id: string) => boolean }>> = {
     traits: traitsAdapter, placeholders: placeholdersEditor.adapter, stats: statsAdapter,
-    entities: entitiesEditor.adapter, items: itemsAdapter, effects: effectsAdapter, locations: locationsAdapter, dictionary: dictionaryEditor.adapter,
+    entities: entitiesEditor.adapter, items: itemsAdapter, effects: effectsAdapter, skills: skillsAdapter, locations: locationsAdapter, dictionary: dictionaryEditor.adapter,
     scripts: scriptsAdapter,
     tools: toolsAdapter, options: optionsAdapter, media: { holds: (id) => mediaHolds(getWorldData(), id) },
     openings: {
@@ -1297,6 +1325,7 @@ const WorldEditorInner = ({
     entities: shownEntityTab,
     items: shownItemTab,
     effects: shownEffectTab,
+    skills: shownSkillTab,
     locations: shownLocationTab,
     stats: shownStatTab,
     traits: shownTraitTab,

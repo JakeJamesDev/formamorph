@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { createSelectionWorld, RETRIEVAL_FIRST_DESCRIPTION, SELECTION_CASES } from './narration-selection-fixture';
 import { normalizedFirstResponse, scoreSelectionTrial, summarizeArm, type ArmSummary, type ScoredTrial } from './narration-selection-score';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeMessage, type ProbeRequest, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeMessage, type ProbeRequest, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const ARMS = ['control', 'kept'] as const;
 type Arm = typeof ARMS[number];
@@ -98,7 +99,7 @@ if (scorePath) {
         return variant === 'stripped' ? rest : { ...rest, reasoning: content };
       });
       const body: Record<string, unknown> = { ...continuation, messages, max_tokens: 1 };
-      const response = await fetch(LM_STUDIO_PROBE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
+      const response = await fetch(LOCAL_PROBE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
       const text = await response.text();
       let parsed: unknown = text;
       try { parsed = JSON.parse(text); } catch { /* keep the raw body */ }
@@ -111,12 +112,9 @@ if (scorePath) {
   };
 
   if (live) {
-    const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-    const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-    batch.modelMetadata = inventory.models.find((item) => item.loaded_instances.some(({ id }) => id === model));
+    batch.modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, model);
     if (!batch.modelMetadata) throw new Error(`Model is not loaded: ${model}`);
-    const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+    const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
     save();
     for (const [index, job] of jobs.entries()) {
       const trial = await runNarrationToolCallTrial({ ...job.input, transport });

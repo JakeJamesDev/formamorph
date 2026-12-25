@@ -1,12 +1,14 @@
 import { adoptBookPlaceholders, adoptEntityPlaceholders } from '@/lib/placeholderHomes';
 import { comparableOwnedStats } from '@/lib/portableStats';
-import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, traitWorldOf, type TraitWorld } from '@/lib/portableTraits';
+import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableRequirement, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
 import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
 import { followedLibraryId } from '@/lib/publishLinks';
-import { entityTexts } from '@/lib/entityTexts';
+import { withEntityRules } from '@/lib/entityRules';
+import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
 import { isMediaRef } from '@/lib/mediaList';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
+import { mapConditions } from '@/lib/requirementRows';
 import { randomUUID } from '@/lib/uuid';
 import { carriedMembership, carriedRoutine, returnedPlaces, withCarriedRoutine, type RoutineFields } from '@/lib/entityPresence';
 import { withMembership, withoutMembership } from '@/lib/entityPlaces';
@@ -40,10 +42,11 @@ export interface LibrarySource<T extends LinkableContent = LinkableContent> {
  *
  * Placeholders are here because the world resolved them when the copy arrived — a source's own ids mean
  * nothing in this world. Bringing a source's new references across is the Connect World References step.
+ * Skills are here because their ids name the world's own Skills.
  */
 /* eslint-disable no-restricted-syntax -- field names, not text */
 const WORLD_OWNED_FIELDS = [
-  'id', 'link', 'groupId', 'order', 'traitPlacement', 'statPlacement', 'locations', 'placeholders', 'sharedPlaceholders', 'blueprints',
+  'id', 'link', 'groupId', 'order', 'traitPlacement', 'statPlacement', 'locations', 'skills', 'placeholders', 'sharedPlaceholders', 'blueprints',
 ] as const;
 /* eslint-enable no-restricted-syntax */
 
@@ -133,7 +136,7 @@ export function dropLibraryLink<T extends LinkableContent>(item: T): T {
 }
 
 /** Sort an object's keys so two equal payloads serialize identically whatever order they were built in. */
-const stable = (value: unknown): unknown => {
+export const stable = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(stable);
   if (value === null || typeof value !== 'object') return value;
   const entries = Object.entries(value as Record<string, unknown>)
@@ -150,25 +153,23 @@ export function withoutWorldFields<T extends LinkableContent>(item: T): Partial<
   return shed as Partial<T>;
 }
 
-/**
- * Every authored string on one item that can hold a chip.
- *
- * The one list, so a placeholder sweep and an export cannot disagree about which fields a copy's chips
- * live in. Media, ids and the world-owned fields carry no text.
- */
-export function chipTexts(item: LinkableContent): string[] {
-  if ('entries' in item) {
-    return item.entries
-      .flatMap((entry) => [entry.name ?? '', ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value ?? '']);
-  }
-  return entityTexts(item).filter((text): text is string => !!text);
+/** How a comparison reads Conditions: `world` is the copy's, and `named` names both sides from it first. */
+interface RuleReading {
+  world?: TraitWorld;
+  named?: boolean;
+}
+
+/** The entity with its Conditions bound to the comparison's world, so both sides read the owners it drops (Q19). */
+function boundRules(entity: Entity, { world, named }: RuleReading): Entity {
+  if (!world) return entity;
+  const bound = bindOwnedRules(entity, world);
+  return named ? withNamedRules(bound, world) : bound;
 }
 
 /** The authored content of one item, ready to compare. Dictionary entry ids go too: every copy mints its
  *  own, so two identical books never share them. */
-function authoredContent(raw: LinkableContent, world?: TraitWorld, vrm?: VrmLookup, mapped = false, media?: MediaLookup): unknown {
-  // Both sides read the owners the copy's world drops, whichever side stored one (Q19).
-  const item = world && !('entries' in raw) ? bindOwnedRules(raw, world) : raw;
+function authoredContent(raw: LinkableContent, reading: RuleReading, vrm?: VrmLookup, mapped = false, media?: MediaLookup): unknown {
+  const item = 'entries' in raw ? raw : boundRules(raw, reading);
   const shed: Record<string, unknown> = withoutWorldFields(item);
   // `routineMatches` compares the routine; a mapped one has consumed the place references too.
   if (!('entries' in item) && item.kind) {
@@ -179,8 +180,8 @@ function authoredContent(raw: LinkableContent, world?: TraitWorld, vrm?: VrmLook
   if (!('entries' in item) && !item.kind) delete shed.locationRefs;
   // A world file read before migration still holds data strings; the library copy holds images.
   if (!('entries' in item) && item.images) shed.images = media ? galleryLinks(item) : galleryLinks(item).filter((link) => !isMediaRef(link));
-  if (!('entries' in item) && (item.traits || item.traitLinks || item.images || item.enabledWhen)) Object.assign(shed, comparableOwnedTraits(item));
-  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(item));
+  if (!('entries' in item) && (item.traits || item.traitLinks || item.images || item.enabledWhen || item.stats)) Object.assign(shed, comparableOwnedTraits(item));
+  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(withEntityRules(item, comparableRequirement(item))));
   // A world copy picks a store id and its library item a library id; the two match when they show the same file.
   if (!('entries' in item) && vrm) shed.vrmPick = pickToken(item.vrmPick, vrm);
   // A world copy links Media Entries and its library item embeds files; the two match when they show the same files.
@@ -215,26 +216,39 @@ export function offeredRoutine(copy: Entity, source: Entity, kind: EntityKind, p
 }
 
 /** Whether the copy's routine is what its source offers it. A side with no kind has no routine to compare here. */
-function routineMatches(copy: LinkableContent, source: LinkableContent, world?: TraitWorld, places?: RoutinePlaces): boolean {
+function routineMatches(copy: LinkableContent, source: LinkableContent, reading: RuleReading, places?: RoutinePlaces): boolean {
   if ('entries' in copy || 'entries' in source || !copy.kind || !source.kind) return true;
-  // Each side's Requires bound to the copy's world, as the Enabled gate compares.
-  const bound = (entity: Entity) => (world ? bindOwnedRules(entity, world) : entity);
-  const held = bound(copy);
-  return sameRoutine(held, offeredRoutine(held, bound(source), source.kind, places));
+  // Each side's Requires compares as the Enabled gate does.
+  const read = (entity: Entity): Entity => {
+    const bound = boundRules(entity, reading);
+    const comparable = comparableRequirement(bound);
+    return bound.routines
+      ? { ...bound, routines: bound.routines.map((r) => (r.requires?.length ? { ...r, requires: mapConditions(r.requires, comparable) } : r)) }
+      : bound;
+  };
+  const held = read(copy);
+  return sameRoutine(held, offeredRoutine(held, read(source), source.kind, places));
 }
 
 /** Whether the copy still holds exactly what the source holds. Names alone prove nothing, so this reads
  *  the whole authored payload. `world` is the copy's: it binds each side's trait requirements, so an owner the
- *  world drops cannot make the two differ. `vrm` matches an Avatar pick across the world and library forms.
+ *  world drops cannot make the two differ, and names it, since a world copy stores no names.
+ *  `vrm` matches an Avatar pick across the world and library forms.
  *  `places` names the copy's world, so a routine compares as a fresh carry of the source would hold it (Q30).
  *  `media` matches gallery pictures by hash token across the world and library forms. */
 export function contentMatchesSource(
   copy: LinkableContent, source: LinkableContent, world?: TraitWorld, vrm?: VrmLookup, places?: RoutinePlaces,
   media?: MediaLookup,
 ): boolean {
+  return sameContent(copy, source, { world, named: true }, vrm, places, media);
+}
+
+function sameContent(
+  copy: LinkableContent, source: LinkableContent, reading: RuleReading, vrm?: VrmLookup, places?: RoutinePlaces, media?: MediaLookup,
+): boolean {
   const mapped = !!places;
-  return JSON.stringify(authoredContent(copy, world, vrm, mapped, media)) === JSON.stringify(authoredContent(source, world, vrm, mapped, media))
-    && routineMatches(copy, source, world, places);
+  return JSON.stringify(authoredContent(copy, reading, vrm, mapped, media)) === JSON.stringify(authoredContent(source, reading, vrm, mapped, media))
+    && routineMatches(copy, source, reading, places);
 }
 
 /** The world-owned fields an update keeps from the copy. The placeholder lists and the carried blueprints are
@@ -258,7 +272,7 @@ function carriedConnections(copy: LinkableContent, sourceData: LinkableContent):
 
 /**
  * The copy rewritten to the source's current content. The world keeps its own id, folder, order and
- * location membership; everything the author writes comes from the source.
+ * location membership and Skills; everything the author writes comes from the source.
  *
  * The source's chips name the source's own placeholders, so the pass re-adopts them: the item's own
  * placeholders are minted fresh here, and every world-owned reference resolves through the connections the
@@ -284,8 +298,8 @@ export function applyLibraryUpdate<T extends LinkableContent>(
   for (const field of KEPT_ON_UPDATE) {
     if (field in held) kept[field] = held[field];
   }
-  // The source's location references are its own world's; the copy's membership here is what stands.
-  const { locationRefs: _theirs, ...content } = sourceData as T & { locationRefs?: unknown };
+  // The source's location references and Skills are its own world's; the copy's membership and Skills here stand.
+  const { locationRefs: _theirs, skills: _theirSkills, ...content } = sourceData as T & { locationRefs?: unknown; skills?: unknown };
   let incoming = { ...content, ...kept } as T;
   if (!('entries' in sourceData) && !('entries' in copy)) {
     const connections = places.connections ?? copy.link?.connections ?? {};
@@ -359,9 +373,12 @@ export function planWriteBack(
     const source = byId.get(libraryId);
     if (!source?.owned || !source.data) return [];
     // Compared in library form, which names what the copy's owned traits require, as the item stores them.
-    const content = shape(copy);
+    // A target this world lacks stays as the item stores it, since another world may still hold it.
+    const shaped = shape(copy);
+    const content = 'entries' in shaped || 'entries' in source.data ? shaped : keepLostTargets(shaped, source.data, media);
     const places = world.locations && { ...routinePlacesOf(world.locations), connections: copy.link?.connections };
-    if (contentMatchesSource(content, source.data, traitWorld, vrm, places, media)) return [];
+    // Names stay as stored, so a target renamed here reaches the item.
+    if (sameContent(content, source.data, { world: traitWorld }, vrm, places, media)) return [];
     if (!places || 'entries' in content || 'entries' in source.data) return [{ copy, source, content }];
     const back = returnedPlaces(content, source.data, places.connections ?? {}, places.known);
     return [{ copy, source, content: back.item, ...(Object.keys(back.connections).length && { connections: back.connections }) }];
@@ -421,13 +438,14 @@ function syncList<T extends LinkableContent>(
  * `placeholders` is the world's shared list, which the updated content resolves its references against;
  * `toAdd` is what the world gains for references no copy had a connection for. `unlinkedCopies` names each
  * let-go copy as this world holds it, entities first. The world's `traits` and `traitGroups`, when given, bind
- * an updated entity's owned trait requirements, and its `stats` and `statGroups` its stat Links; its
- * `placeholderGroups`, when given, bind its copies.
+ * an updated entity's owned trait requirements, and its `stats` and `statGroups` its stat Links. Its `items` and
+ * `options` bind the Conditions that name one; its `placeholderGroups`, when given, bind its copies.
  */
 export function syncWorldContent(
   world: WorldContent & {
     locations: readonly Pick<GameLocation, 'id'>[]; placeholders: Placeholder[]; placeholderGroups?: PlaceholderGroup[]; traits?: TraitWorld['traits']; traitGroups?: TraitWorld['traitGroups'];
     stats?: TraitWorld['stats']; statGroups?: TraitWorld['statGroups'];
+    items: TraitWorld['items']; options: TraitWorld['options'];
   },
   sources: LibrarySource[],
 ): WorldContent & { updated: number; unlinked: number; unlinkedCopies: UnlinkedCopy[]; toAdd: Placeholder[] } {

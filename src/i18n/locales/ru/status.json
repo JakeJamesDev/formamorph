@@ -114,7 +114,7 @@
     },
     "aiContextInstrument.turnTokensInfo": {
       "state": "draft",
-      "hash": "bb7021a4122faaf9"
+      "hash": "2b18df2ccbbefc9d"
     },
     "aiContextInstrument.via": {
       "state": "draft",
@@ -316,6 +316,10 @@
       "state": "draft",
       "hash": "e18fe3174462f792"
     },
+    "bench.aiContext.blocks.roster": {
+      "state": "draft",
+      "hash": "cba9ab2ef79c1d85"
+    },
     "bench.aiContext.blocks.stats": {
       "state": "draft",
       "hash": "b4a7365740ef880b"
@@ -339,6 +343,10 @@
     "bench.aiContext.dictionaryAllEntries": {
       "state": "draft",
       "hash": "1b9a8b259fd42ae0"
+    },
+    "bench.aiContext.rosterRepeats": {
+      "state": "draft",
+      "hash": "2fcea4f48f40a6ad"
     },
     "bench.aiContext.rosters.here": {
       "state": "draft",
@@ -459,6 +467,26 @@
     "bench.rules.aliasSelfDuplicate.summary": {
       "state": "draft",
       "hash": "18824515d50c63af"
+    },
+    "bench.rules.benchCheckFailed.failed": {
+      "state": "draft",
+      "hash": "a1de787b1558eb43"
+    },
+    "bench.rules.benchCheckFailed.failedUnnamed": {
+      "state": "draft",
+      "hash": "212ca1ac7bc8f77d"
+    },
+    "bench.rules.benchCheckFailed.summary": {
+      "state": "draft",
+      "hash": "3f4af9f1cae375b9"
+    },
+    "bench.rules.benchCheckFailed.timedOut": {
+      "state": "draft",
+      "hash": "641e1267065488d9"
+    },
+    "bench.rules.benchCheckFailed.timedOutUnnamed": {
+      "state": "draft",
+      "hash": "a6e774a566b72cb0"
     },
     "bench.rules.blueprintRefusedField.chip": {
       "state": "draft",
@@ -720,22 +748,6 @@
       "state": "draft",
       "hash": "b97dd05c8963cc72"
     },
-    "bench.rules.imageRuleMissingTarget.gone": {
-      "state": "draft",
-      "hash": "ec736b6022e82f36"
-    },
-    "bench.rules.imageRuleMissingTarget.goneRow": {
-      "state": "draft",
-      "hash": "d194d18013b92cf5"
-    },
-    "bench.rules.imageRuleMissingTarget.stat": {
-      "state": "draft",
-      "hash": "7e8d90aa607ed665"
-    },
-    "bench.rules.imageRuleMissingTarget.statRow": {
-      "state": "draft",
-      "hash": "0359d7dc38a219b8"
-    },
     "bench.rules.imageRuleMissingTarget.summary": {
       "state": "draft",
       "hash": "c6625f15a2cc9d4e"
@@ -994,15 +1006,15 @@
     },
     "bench.rules.placeholderPinnedUnused.message": {
       "state": "draft",
-      "hash": "647aba8408cbae2b"
+      "hash": "a99ac7edfc588826"
+    },
+    "bench.rules.placeholderPinnedUnused.sourceItem": {
+      "state": "draft",
+      "hash": "849979801265ee34"
     },
     "bench.rules.placeholderPinnedUnused.summary": {
       "state": "draft",
-      "hash": "0a852684342fd99d"
-    },
-    "bench.rules.placeholderPinnedUnused.traitItem": {
-      "state": "draft",
-      "hash": "849979801265ee34"
+      "hash": "2da6c427bb2bb402"
     },
     "bench.rules.placeholderReferenceCycle.loop": {
       "state": "draft",
@@ -1036,9 +1048,17 @@
       "state": "draft",
       "hash": "7758ae6853940207"
     },
+    "bench.rules.placeholderUnused.fixOff": {
+      "state": "draft",
+      "hash": "fdddbac1f8ec0b68"
+    },
     "bench.rules.placeholderUnused.message": {
       "state": "draft",
       "hash": "6b04765674196118"
+    },
+    "bench.rules.placeholderUnused.namesAndMore": {
+      "state": "draft",
+      "hash": "1c939579c8aaf754"
     },
     "bench.rules.placeholderUnused.summary": {
       "state": "draft",
@@ -1327,6 +1347,10 @@
     "bench.rules.traitGateReadsOwnStat.summary": {
       "state": "draft",
       "hash": "430d356c7e8070d1"
+    },
+    "bench.rules.traitGateReport.summary": {
+      "state": "draft",
+      "hash": "809a95265774f8af"
     },
     "bench.rules.traitGroup.groupOn": {
       "state": "draft",
@@ -3936,13 +3960,25 @@
       "state": "draft",
       "hash": "0286249762f7c943"
     },
+    "entityFields.quoteColorSample": {
+      "state": "draft",
+      "hash": "88cb62657df8a49d"
+    },
     "entityFields.quoteSwatches.amber": {
       "state": "draft",
       "hash": "a5cccbcead7dcd65"
     },
+    "entityFields.quoteSwatches.azure": {
+      "state": "draft",
+      "hash": "3140d22d8cb307e2"
+    },
     "entityFields.quoteSwatches.blue": {
       "state": "draft",
       "hash": "ec7d56a01607001e"
+    },
+    "entityFields.quoteSwatches.brick": {
+      "state": "draft",
+      "hash": "84e1f590dd73764d"
     },
     "entityFields.quoteSwatches.brown": {
       "state": "draft",
@@ -3952,6 +3988,10 @@
       "state": "draft",
       "hash": "56ac628a2f10b3b0"
     },
+    "entityFields.quoteSwatches.crimson": {
+      "state": "draft",
+      "hash": "133f94844291880f"
+    },
     "entityFields.quoteSwatches.emerald": {
       "state": "draft",
       "hash": "af1ccb31304d74a7"
@@ -3960,13 +4000,33 @@
       "state": "draft",
       "hash": "6249df4367d0a2e0"
     },
+    "entityFields.quoteSwatches.grape": {
+      "state": "draft",
+      "hash": "24adb72e01fdfe25"
+    },
+    "entityFields.quoteSwatches.grass": {
+      "state": "draft",
+      "hash": "84573c57ccfd9f91"
+    },
     "entityFields.quoteSwatches.green": {
       "state": "draft",
       "hash": "d486dfbd5fb57834"
     },
+    "entityFields.quoteSwatches.heather": {
+      "state": "draft",
+      "hash": "ed14016728b28383"
+    },
     "entityFields.quoteSwatches.indigo": {
       "state": "draft",
       "hash": "d81ab149e9771d94"
+    },
+    "entityFields.quoteSwatches.iris": {
+      "state": "draft",
+      "hash": "65003c7a186430e8"
+    },
+    "entityFields.quoteSwatches.lavender": {
+      "state": "draft",
+      "hash": "60707cfeb40e2a66"
     },
     "entityFields.quoteSwatches.lime": {
       "state": "draft",
@@ -3976,6 +4036,10 @@
       "state": "draft",
       "hash": "1bcd009977982bf2"
     },
+    "entityFields.quoteSwatches.mulberry": {
+      "state": "draft",
+      "hash": "21590d48f7427720"
+    },
     "entityFields.quoteSwatches.ocean": {
       "state": "draft",
       "hash": "fed12611d2d8c162"
@@ -3984,6 +4048,10 @@
       "state": "draft",
       "hash": "3038ab334a538ddc"
     },
+    "entityFields.quoteSwatches.orchid": {
+      "state": "draft",
+      "hash": "baf5d82057e714c2"
+    },
     "entityFields.quoteSwatches.pink": {
       "state": "draft",
       "hash": "bd38ed7732402b1a"
@@ -3991,6 +4059,14 @@
     "entityFields.quoteSwatches.plum": {
       "state": "draft",
       "hash": "c8b2fae9f5dc3c52"
+    },
+    "entityFields.quoteSwatches.purple": {
+      "state": "draft",
+      "hash": "7d465fb9b9314846"
+    },
+    "entityFields.quoteSwatches.raspberry": {
+      "state": "draft",
+      "hash": "6b9e1f86100c7a63"
     },
     "entityFields.quoteSwatches.red": {
       "state": "draft",
@@ -4611,6 +4687,10 @@
     "issuesInstrument.copiesOnAsk": {
       "state": "draft",
       "hash": "22ba60509bd7b982"
+    },
+    "issuesInstrument.copyDetails": {
+      "state": "draft",
+      "hash": "c6bb8a5950c5ad17"
     },
     "issuesInstrument.dismiss": {
       "state": "draft",
@@ -6236,6 +6316,10 @@
       "state": "draft",
       "hash": "12ce728be2de92d0"
     },
+    "mediaPicker.removeImage": {
+      "state": "draft",
+      "hash": "7525522fe46bb5cb"
+    },
     "mediaPicker.takesItOutOf": {
       "state": "draft",
       "hash": "146471d303198240"
@@ -6652,10 +6736,6 @@
       "state": "draft",
       "hash": "a5b0c1333a278060"
     },
-    "openingInstrument.oneOfStarts": {
-      "state": "draft",
-      "hash": "da704d02ddb94ff4"
-    },
     "openingInstrument.openingPool": {
       "state": "draft",
       "hash": "0a7717f62eeba744"
@@ -6671,6 +6751,10 @@
     "openingInstrument.pageOneNote": {
       "state": "draft",
       "hash": "8bea8578e71ee92e"
+    },
+    "openingInstrument.parentRequires": {
+      "state": "draft",
+      "hash": "694076b7ac38d7e6"
     },
     "openingInstrument.pin": {
       "state": "draft",
@@ -6695,6 +6779,10 @@
     "openingInstrument.self": {
       "state": "draft",
       "hash": "9c345f7137791a64"
+    },
+    "openingInstrument.startCount": {
+      "state": "draft",
+      "hash": "6374314b1fbae1b3"
     },
     "openingInstrument.startingLocation": {
       "state": "draft",
@@ -9096,6 +9184,14 @@
       "state": "draft",
       "hash": "3f74cea78a696188"
     },
+    "testBench.failedLabel": {
+      "state": "draft",
+      "hash": "25b32258ed71b8f8"
+    },
+    "testBench.failedTip": {
+      "state": "draft",
+      "hash": "c6cab3a75efc7773"
+    },
     "testBench.hiddenFromPlayer": {
       "state": "draft",
       "hash": "c5942a4d17934345"
@@ -9978,7 +10074,7 @@
     },
     "useWorldOpeningsEditor.noStartEntity": {
       "state": "draft",
-      "hash": "423c01abe534c500"
+      "hash": "9d448a2d3fa82155"
     },
     "useWorldOpeningsEditor.noStartLocation": {
       "state": "draft",
@@ -11556,9 +11652,17 @@
       "state": "draft",
       "hash": "1bcdc19300152b76"
     },
+    "actionList.deleted": {
+      "state": "draft",
+      "hash": "e41bf8a61155902d"
+    },
     "actionList.dropped": {
       "state": "draft",
       "hash": "f641993d9564b372"
+    },
+    "actionList.edited": {
+      "state": "draft",
+      "hash": "ce6adcd69eaf8b86"
     },
     "actionList.equipped": {
       "state": "draft",
@@ -11587,6 +11691,10 @@
     "actionList.repeated": {
       "state": "draft",
       "hash": "ac4bb33118c6d7fe"
+    },
+    "actionList.setBack": {
+      "state": "draft",
+      "hash": "f537a0b59aaeeada"
     },
     "actionList.stat": {
       "state": "draft",
@@ -11623,6 +11731,10 @@
     "actionList.used": {
       "state": "draft",
       "hash": "06b2043511904e37"
+    },
+    "actionList.waited": {
+      "state": "draft",
+      "hash": "832bf1a357b687e2"
     },
     "addDictionary.confirm": {
       "state": "draft",
@@ -11964,9 +12076,17 @@
       "state": "draft",
       "hash": "20650bc38374bebb"
     },
+    "aiRequest.serverDown": {
+      "state": "draft",
+      "hash": "98719bde54d3102b"
+    },
     "aiRequest.serverRejected": {
       "state": "draft",
       "hash": "b52a722ae34013cc"
+    },
+    "aiRequest.tokenRefused": {
+      "state": "draft",
+      "hash": "92cb225c4d652dcc"
     },
     "aiRequest.unreachable": {
       "state": "draft",
@@ -11988,13 +12108,13 @@
       "state": "draft",
       "hash": "ec963ffc911b8401"
     },
-    "aiSetupGate.closeWhileDownloading": {
+    "aiSetupGate.chooseAnotherModel": {
       "state": "draft",
-      "hash": "0eb6cfa69b06332a"
+      "hash": "aa2d2a1b40e2c033"
     },
-    "aiSetupGate.closeWhileLoading": {
+    "aiSetupGate.closedWhileLoading": {
       "state": "draft",
-      "hash": "ad9ed8cbd8c28694"
+      "hash": "ec858740898b3073"
     },
     "aiSetupGate.continue": {
       "state": "draft",
@@ -12003,6 +12123,14 @@
     "aiSetupGate.continueAnyway": {
       "state": "draft",
       "hash": "873567be309f124e"
+    },
+    "aiSetupGate.descriptionDownloadPaused": {
+      "state": "draft",
+      "hash": "9aa99087332ab0e3"
+    },
+    "aiSetupGate.descriptionDownloadStopped": {
+      "state": "draft",
+      "hash": "db6ef7f5675decb3"
     },
     "aiSetupGate.descriptionDownloading": {
       "state": "draft",
@@ -12064,6 +12192,10 @@
       "state": "draft",
       "hash": "5a75284552956de7"
     },
+    "aiSetupGate.downloadFailedError": {
+      "state": "draft",
+      "hash": "2704725be8793e90"
+    },
     "aiSetupGate.downloadingNamed": {
       "state": "draft",
       "hash": "cf69beea2a49e372"
@@ -12091,6 +12223,10 @@
     "aiSetupGate.leadTitle": {
       "state": "draft",
       "hash": "fc0d8c358d8d1bad"
+    },
+    "aiSetupGate.loadFailedError": {
+      "state": "draft",
+      "hash": "e13366b614d1d5fe"
     },
     "aiSetupGate.loadedAnsweringNamed": {
       "state": "draft",
@@ -12124,6 +12260,14 @@
       "state": "draft",
       "hash": "858e4ba7a29fd38b"
     },
+    "aiSetupGate.playOnDemoAi": {
+      "state": "draft",
+      "hash": "e19ad6c9e7b006d6"
+    },
+    "aiSetupGate.playOnDemoAiHint": {
+      "state": "draft",
+      "hash": "cd92beab0538590c"
+    },
     "aiSetupGate.reasoning": {
       "state": "draft",
       "hash": "d8211e24e83d1600"
@@ -12131,6 +12275,14 @@
     "aiSetupGate.recommended": {
       "state": "draft",
       "hash": "d70604e843046137"
+    },
+    "aiSetupGate.resume": {
+      "state": "draft",
+      "hash": "d640c7421da06661"
+    },
+    "aiSetupGate.retry": {
+      "state": "draft",
+      "hash": "942087cc2d41e013"
     },
     "aiSetupGate.runsLocally": {
       "state": "draft",
@@ -12155,6 +12307,26 @@
     "aiSetupGate.startPlaying": {
       "state": "draft",
       "hash": "1965738d8395ad31"
+    },
+    "aiSetupGate.staysOnDemoAi": {
+      "state": "draft",
+      "hash": "02798a7d547b7b8f"
+    },
+    "aiSetupGate.switchedNamed": {
+      "state": "draft",
+      "hash": "bd804859de652bac"
+    },
+    "aiSetupGate.switchedUnnamed": {
+      "state": "draft",
+      "hash": "c63696a674c6fc1c"
+    },
+    "aiSetupGate.titleDownloadPaused": {
+      "state": "draft",
+      "hash": "10c1282fcb7360df"
+    },
+    "aiSetupGate.titleDownloadStopped": {
+      "state": "draft",
+      "hash": "215cff405abad0b8"
     },
     "aiSetupGate.titleDownloadingNamed": {
       "state": "draft",
@@ -12212,9 +12384,21 @@
       "state": "draft",
       "hash": "5a4d1b6cb5354a36"
     },
+    "aiSetupGate.untilReady": {
+      "state": "draft",
+      "hash": "65220a1d3a389cd5"
+    },
     "aiSetupGate.vision": {
       "state": "draft",
       "hash": "c587c2601ccfc456"
+    },
+    "aiSetupGate.waitForModel": {
+      "state": "draft",
+      "hash": "86a5f537eb197ee5"
+    },
+    "aiSetupGate.waitForModelHint": {
+      "state": "draft",
+      "hash": "84c3a3e7aad08d64"
     },
     "allowanceRing.label": {
       "state": "draft",
@@ -12238,11 +12422,19 @@
     },
     "anatomyPreview.locationSuggest": {
       "state": "draft",
-      "hash": "742a0b9013a4034c"
+      "hash": "4984db63d19b9d4f"
+    },
+    "anatomyPreview.moveCheck": {
+      "state": "draft",
+      "hash": "1ca7d927cbe9fc7f"
+    },
+    "anatomyPreview.moveCheckSuggest": {
+      "state": "draft",
+      "hash": "795f122bbd55551d"
     },
     "anatomyPreview.narratedMove": {
       "state": "draft",
-      "hash": "b2a41199bd8632e3"
+      "hash": "9f0d678f7b47997c"
     },
     "attachImages.label": {
       "state": "draft",
@@ -12355,6 +12547,26 @@
     "authModals.userFallback": {
       "state": "draft",
       "hash": "b512d97e7cbf97c2"
+    },
+    "autoBackup.failed": {
+      "state": "draft",
+      "hash": "9142afae5876136c"
+    },
+    "autoBackup.failedDelete": {
+      "state": "draft",
+      "hash": "ba686a2983be744e"
+    },
+    "autoBackup.failedDiskFull": {
+      "state": "draft",
+      "hash": "94dd34e82e52a2e6"
+    },
+    "autoBackup.failedNoAccess": {
+      "state": "draft",
+      "hash": "5d67bdb88417927e"
+    },
+    "autoBackup.failedSkipped": {
+      "state": "draft",
+      "hash": "88da3af8e5fe9248"
     },
     "autosave.name": {
       "state": "draft",
@@ -12500,9 +12712,9 @@
       "state": "draft",
       "hash": "b8c70fe283c85bf2"
     },
-    "backgroundPass.milestone": {
+    "backup.categories.avatars": {
       "state": "draft",
-      "hash": "892964d1838ed7b8"
+      "hash": "fedfdc14d4f7bbb0"
     },
     "backup.categories.dictionaries": {
       "state": "draft",
@@ -12520,6 +12732,10 @@
       "state": "draft",
       "hash": "18f1b0bf915821d8"
     },
+    "backup.damaged": {
+      "state": "draft",
+      "hash": "63ce17feb89c859c"
+    },
     "backup.notBackup": {
       "state": "draft",
       "hash": "226fc55ce68bac8c"
@@ -12527,6 +12743,34 @@
     "backup.notJson": {
       "state": "draft",
       "hash": "db0e777358c0c367"
+    },
+    "backup.nothingRead": {
+      "state": "draft",
+      "hash": "11d841227fde012e"
+    },
+    "backupReminder.backUp": {
+      "state": "draft",
+      "hash": "f30a05a746dbd183"
+    },
+    "backupReminder.bodyApp": {
+      "state": "draft",
+      "hash": "87731bde0100dc26"
+    },
+    "backupReminder.bodyBrowser": {
+      "state": "draft",
+      "hash": "e7ab42d3269600fc"
+    },
+    "backupReminder.region": {
+      "state": "draft",
+      "hash": "e0e473f6ccb44eee"
+    },
+    "backupReminder.remindLater": {
+      "state": "draft",
+      "hash": "071bd5c9ab8b7823"
+    },
+    "backupReminder.title": {
+      "state": "draft",
+      "hash": "d13f1472f2daa769"
     },
     "backupRestore.backup": {
       "state": "draft",
@@ -12539,6 +12783,10 @@
     "backupRestore.checking": {
       "state": "draft",
       "hash": "809f413545803192"
+    },
+    "backupRestore.chooseFile": {
+      "state": "draft",
+      "hash": "ad1033fb67034155"
     },
     "backupRestore.done": {
       "state": "draft",
@@ -12560,9 +12808,25 @@
       "state": "draft",
       "hash": "ad5aabc97d88f6e5"
     },
+    "backupRestore.findingBackups": {
+      "state": "draft",
+      "hash": "a22b5013b21713fe"
+    },
+    "backupRestore.folderHint": {
+      "state": "draft",
+      "hash": "8b9e9410f6bf8287"
+    },
     "backupRestore.keepAsIs": {
       "state": "draft",
       "hash": "9fc40891e01f78ae"
+    },
+    "backupRestore.listFailed": {
+      "state": "draft",
+      "hash": "1b1844ef911d6b8f"
+    },
+    "backupRestore.noAutoBackups": {
+      "state": "draft",
+      "hash": "72f30f40189108e2"
     },
     "backupRestore.nothingToBackUp": {
       "state": "draft",
@@ -12575,6 +12839,10 @@
     "backupRestore.overwriteExisting": {
       "state": "draft",
       "hash": "51dddc5df8030540"
+    },
+    "backupRestore.pickBackup": {
+      "state": "draft",
+      "hash": "1e7913d3475b7796"
     },
     "backupRestore.readFailed": {
       "state": "draft",
@@ -12604,6 +12872,10 @@
       "state": "draft",
       "hash": "076a3fd66ced7fc7"
     },
+    "backupRestore.savedWithout": {
+      "state": "draft",
+      "hash": "e9191a405407d991"
+    },
     "backupRestore.selectBackup": {
       "state": "draft",
       "hash": "345dc9f1f800dccd"
@@ -12615,6 +12887,10 @@
     "backupRestore.title": {
       "state": "draft",
       "hash": "a8efaee30dab9afd"
+    },
+    "backupRestore.unreadable": {
+      "state": "draft",
+      "hash": "b6b9e7924d6756de"
     },
     "backupRestore.worldImages": {
       "state": "draft",
@@ -12900,6 +13176,10 @@
       "state": "draft",
       "hash": "8c3be6917e27b281"
     },
+    "characterMentions.modelStopped": {
+      "state": "draft",
+      "hash": "4bc28ef008657203"
+    },
     "characterMentions.needsNewer": {
       "state": "draft",
       "hash": "9cf5fd7cb4918f5f"
@@ -12923,6 +13203,10 @@
     "characterMentionsRows.retry": {
       "state": "draft",
       "hash": "942087cc2d41e013"
+    },
+    "characterMentionsRows.startFailed": {
+      "state": "draft",
+      "hash": "998b4fa11a9d2507"
     },
     "chip.remove": {
       "state": "draft",
@@ -15128,6 +15412,174 @@
       "state": "draft",
       "hash": "e9615ebde45f09c0"
     },
+    "downloads.cancelNamed": {
+      "state": "draft",
+      "hash": "b602cf536748b9a0"
+    },
+    "downloads.characterMentions.afterDelete": {
+      "state": "draft",
+      "hash": "dc6df1bfaa08f2da"
+    },
+    "downloads.circle.failed": {
+      "state": "draft",
+      "hash": "1557a0369f972e5e"
+    },
+    "downloads.circle.manage": {
+      "state": "draft",
+      "hash": "8be53e49bd0d7121"
+    },
+    "downloads.circle.preparing": {
+      "state": "draft",
+      "hash": "7293e1b86c5a376e"
+    },
+    "downloads.circle.preparingFailed": {
+      "state": "draft",
+      "hash": "3b17f0cdd87e3aa9"
+    },
+    "downloads.circle.progress": {
+      "state": "draft",
+      "hash": "939d758665e75720"
+    },
+    "downloads.circle.progressFailed": {
+      "state": "draft",
+      "hash": "922ec258ecc9e5f1"
+    },
+    "downloads.delete": {
+      "state": "draft",
+      "hash": "e2d0a54968ead24e"
+    },
+    "downloads.deleteDescription": {
+      "state": "draft",
+      "hash": "c1ad219b4224a536"
+    },
+    "downloads.deleteDescriptionWithWarning": {
+      "state": "draft",
+      "hash": "358a65503622f25d"
+    },
+    "downloads.deleteFailed": {
+      "state": "draft",
+      "hash": "cbdee19ac13340b8"
+    },
+    "downloads.deleteNamed": {
+      "state": "draft",
+      "hash": "b939ca9d78e65adc"
+    },
+    "downloads.deleteTitle": {
+      "state": "draft",
+      "hash": "69be14a40a602b89"
+    },
+    "downloads.done": {
+      "state": "draft",
+      "hash": "11a6767d5674c7e4"
+    },
+    "downloads.download": {
+      "state": "draft",
+      "hash": "d6eafe8235910042"
+    },
+    "downloads.downloadNamed": {
+      "state": "draft",
+      "hash": "043437f9a8abba21"
+    },
+    "downloads.failed": {
+      "state": "draft",
+      "hash": "df2db3fc12912ee4"
+    },
+    "downloads.frees": {
+      "state": "draft",
+      "hash": "6db01a8c3c7eea5e"
+    },
+    "downloads.linkedImages.afterDelete": {
+      "state": "draft",
+      "hash": "1dbb4e5193db18f4"
+    },
+    "downloads.linkedImages.description": {
+      "state": "draft",
+      "hash": "450782e3e8211af1"
+    },
+    "downloads.linkedImages.name": {
+      "state": "draft",
+      "hash": "a3e8dec4cabafe12"
+    },
+    "downloads.megabytes": {
+      "state": "draft",
+      "hash": "0a0847ef68b31842"
+    },
+    "downloads.nothingOnDevice": {
+      "state": "draft",
+      "hash": "e9c3d9159593cbb4"
+    },
+    "downloads.nvidiaEngine.afterDelete": {
+      "state": "draft",
+      "hash": "a5f5a37c1eb3bd8d"
+    },
+    "downloads.nvidiaEngine.description": {
+      "state": "draft",
+      "hash": "a1397093f2c41b5c"
+    },
+    "downloads.nvidiaEngine.name": {
+      "state": "draft",
+      "hash": "f34811646b899a32"
+    },
+    "downloads.progressLabel": {
+      "state": "draft",
+      "hash": "d294e28b3ad12bc7"
+    },
+    "downloads.retry": {
+      "state": "draft",
+      "hash": "942087cc2d41e013"
+    },
+    "downloads.retryNamed": {
+      "state": "draft",
+      "hash": "69a84c8eb3189e04"
+    },
+    "downloads.semanticModel.afterDelete": {
+      "state": "draft",
+      "hash": "dc6df1bfaa08f2da"
+    },
+    "downloads.semanticModel.description": {
+      "state": "draft",
+      "hash": "60880b6e9c2bf5df"
+    },
+    "downloads.semanticModel.name": {
+      "state": "draft",
+      "hash": "cd54b6b8e375465c"
+    },
+    "downloads.semanticModel.notStored": {
+      "state": "draft",
+      "hash": "5765f5c4becd4c8e"
+    },
+    "downloads.sizeOnDevice": {
+      "state": "draft",
+      "hash": "9de53c8a17a3582d"
+    },
+    "downloads.sizeToDownload": {
+      "state": "draft",
+      "hash": "cc4f5160d83159ed"
+    },
+    "downloads.textToSpeech.afterDelete": {
+      "state": "draft",
+      "hash": "9a1177184bbed454"
+    },
+    "downloads.textToSpeech.description": {
+      "state": "draft",
+      "hash": "3559312120d2ddfc"
+    },
+    "downloads.textToSpeech.name": {
+      "state": "draft",
+      "hash": "4adcade9f14646aa"
+    },
+    "downloads.title": {
+      "state": "draft",
+      "hash": "d5fdc1af021e2d36"
+    },
+    "downloads.turnsOffAndFrees": {
+      "state": "draft",
+      "hash": "1808965567cd8d3b"
+    },
+    "downloads.updating": {
+      "state": "draft",
+      "hash": "b7174d12cc243f90"
+    },
     "droppedWrites.line": {
       "state": "draft",
       "hash": "ed44283601a68c1a"
@@ -16196,9 +16648,13 @@
       "state": "draft",
       "hash": "d3190438965cea7e"
     },
+    "firstRun.browseOnlyTitle": {
+      "state": "draft",
+      "hash": "38d1fcb6ce58b79b"
+    },
     "firstRun.canPlay": {
       "state": "draft",
-      "hash": "6368c71613bb9744"
+      "hash": "cf76391db54c8067"
     },
     "firstRun.play": {
       "state": "draft",
@@ -16206,7 +16662,7 @@
     },
     "firstRun.title": {
       "state": "draft",
-      "hash": "38d1fcb6ce58b79b"
+      "hash": "86a51090c7839aa8"
     },
     "fontTune.boldWeight": {
       "state": "draft",
@@ -16840,17 +17296,37 @@
       "state": "draft",
       "hash": "5af225612395046f"
     },
+    "hostedCopy.cantFitEndpointRoom": {
+      "state": "draft",
+      "hash": "401bfd146c9f75f7"
+    },
+    "hostedCopy.cantFitEngineRoom": {
+      "state": "draft",
+      "hash": "740d35616a1c00c3"
+    },
     "hostedCopy.cantFitLocation": {
       "state": "draft",
       "hash": "048bdba60c94d9b6"
+    },
+    "hostedCopy.cantFitLocationExact": {
+      "state": "draft",
+      "hash": "ebf6cb7e1f65b549"
     },
     "hostedCopy.cantFitOpening": {
       "state": "draft",
       "hash": "438a3f7dac5600a9"
     },
+    "hostedCopy.cantFitOpeningExact": {
+      "state": "draft",
+      "hash": "29a840c5dd5af995"
+    },
     "hostedCopy.cantFitPrompt": {
       "state": "draft",
       "hash": "6c4dda4bcef1985d"
+    },
+    "hostedCopy.cantFitPromptExact": {
+      "state": "draft",
+      "hash": "716c4c21184b784f"
     },
     "hostedCopy.checkAgain": {
       "state": "draft",
@@ -16859,6 +17335,10 @@
     "hostedCopy.confirmAge": {
       "state": "draft",
       "hash": "1cab2fc3d52b50bb"
+    },
+    "hostedCopy.openEngineSettings": {
+      "state": "draft",
+      "hash": "13d5fba44bb463a3"
     },
     "hostedCopy.openInWorldEditor": {
       "state": "draft",
@@ -17588,6 +18068,10 @@
       "state": "draft",
       "hash": "98dc3198cebdda4d"
     },
+    "inventoryLog.pass.priceNotTold": {
+      "state": "draft",
+      "hash": "20ee79f4e0aa562d"
+    },
     "inventoryLog.pass.refusal.amountNotWhole": {
       "state": "draft",
       "hash": "b2772ecca0347c03"
@@ -17696,6 +18180,10 @@
       "state": "draft",
       "hash": "70e8881082e24f35"
     },
+    "inventoryLog.pass.sumNotTold": {
+      "state": "draft",
+      "hash": "58f58d8a1c840f1e"
+    },
     "inventoryLog.pass.targetNone": {
       "state": "draft",
       "hash": "36f0757a4f5f6302"
@@ -17743,6 +18231,30 @@
     "itemIconPicker.searchIcons": {
       "state": "draft",
       "hash": "41c2be5b60c43bb6"
+    },
+    "itemModal.description": {
+      "state": "draft",
+      "hash": "526e0087cc3f254d"
+    },
+    "itemModal.edit": {
+      "state": "draft",
+      "hash": "464c4ffd019e1e96"
+    },
+    "itemModal.noSlot": {
+      "state": "draft",
+      "hash": "dc937b59892604f5"
+    },
+    "itemModal.redo": {
+      "state": "draft",
+      "hash": "74273989b0966e23"
+    },
+    "itemModal.save": {
+      "state": "draft",
+      "hash": "1509f561f2416598"
+    },
+    "itemModal.slot": {
+      "state": "draft",
+      "hash": "79689782061dec13"
     },
     "itemScriptTemplates.giftRaisesStat.description": {
       "state": "draft",
@@ -19716,10 +20228,6 @@
       "state": "draft",
       "hash": "78ae647dc5544d22"
     },
-    "memoryDiary.cancelRewrite": {
-      "state": "draft",
-      "hash": "6246f7be187fc5dd"
-    },
     "memoryDiary.deleteEntry": {
       "state": "draft",
       "hash": "22247fbeb5b5c711"
@@ -19744,6 +20252,10 @@
       "state": "draft",
       "hash": "717859d89568bfef"
     },
+    "memoryDiary.regenerateEntry": {
+      "state": "draft",
+      "hash": "96a8c6c513a7a85d"
+    },
     "memoryDiary.restoreEntry": {
       "state": "draft",
       "hash": "30e20fefcdba46e0"
@@ -19752,10 +20264,6 @@
       "state": "draft",
       "hash": "0e6cbe00dc684896"
     },
-    "memoryDiary.rewriteEntry": {
-      "state": "draft",
-      "hash": "e535dacbf6b1f9ab"
-    },
     "memoryDiary.rewritten": {
       "state": "draft",
       "hash": "82ca798c1f1352b7"
@@ -19763,6 +20271,10 @@
     "memoryDiary.script": {
       "state": "draft",
       "hash": "102acc10e67a297d"
+    },
+    "memoryDiary.stopRegenerating": {
+      "state": "draft",
+      "hash": "74e396237ba3a139"
     },
     "memoryDiary.turnNumber": {
       "state": "draft",
@@ -19775,10 +20287,6 @@
     "memoryManager.addMemory": {
       "state": "draft",
       "hash": "f6dc521de82a8d9c"
-    },
-    "memoryManager.cancelRewrite": {
-      "state": "draft",
-      "hash": "6246f7be187fc5dd"
     },
     "memoryManager.characterCountLong": {
       "state": "draft",
@@ -19872,10 +20380,6 @@
       "state": "draft",
       "hash": "e0e0b7fe37f3a542"
     },
-    "memoryManager.forgetMemory": {
-      "state": "draft",
-      "hash": "3095ac241ea3a3e1"
-    },
     "memoryManager.memoryNumber": {
       "state": "draft",
       "hash": "29d97ea15b1874e7"
@@ -19883,6 +20387,10 @@
     "memoryManager.memoryRewriteFailed": {
       "state": "draft",
       "hash": "2cb5c52ba3268613"
+    },
+    "memoryManager.more": {
+      "state": "draft",
+      "hash": "d47d7cb0e4f8fd2b"
     },
     "memoryManager.newMemoryPlaceholder": {
       "state": "draft",
@@ -19908,10 +20416,6 @@
       "state": "draft",
       "hash": "717859d89568bfef"
     },
-    "memoryManager.pinMemory": {
-      "state": "draft",
-      "hash": "38d251eff9bca259"
-    },
     "memoryManager.recent": {
       "state": "draft",
       "hash": "690dbe9dc0993c42"
@@ -19919,6 +20423,10 @@
     "memoryManager.recentMemories": {
       "state": "draft",
       "hash": "eb989ab7cc080418"
+    },
+    "memoryManager.regenerateMemory": {
+      "state": "draft",
+      "hash": "9d19fbe3ce6747c4"
     },
     "memoryManager.resetAll": {
       "state": "draft",
@@ -19948,10 +20456,6 @@
       "state": "draft",
       "hash": "0e6cbe00dc684896"
     },
-    "memoryManager.rewriteMemory": {
-      "state": "draft",
-      "hash": "d3c0c436bdb303bd"
-    },
     "memoryManager.rewritten": {
       "state": "draft",
       "hash": "82ca798c1f1352b7"
@@ -19980,6 +20484,10 @@
       "state": "draft",
       "hash": "2ef87e8876ac4456"
     },
+    "memoryManager.stopRegenerating": {
+      "state": "draft",
+      "hash": "74e396237ba3a139"
+    },
     "memoryManager.story": {
       "state": "draft",
       "hash": "e9e509dcd358f8eb"
@@ -19999,10 +20507,6 @@
     "memoryManager.yoursCount": {
       "state": "draft",
       "hash": "e9d08c1c53bd1056"
-    },
-    "memoryView.clearPin": {
-      "state": "draft",
-      "hash": "2469cd542af19180"
     },
     "memoryView.countLabels.all": {
       "state": "draft",
@@ -20036,6 +20540,10 @@
       "state": "draft",
       "hash": "287d4a56f500183a"
     },
+    "memoryView.default": {
+      "state": "draft",
+      "hash": "21b111cbfe6e8fca"
+    },
     "memoryView.filters.all": {
       "state": "draft",
       "hash": "a52ace420f2175d0"
@@ -20067,6 +20575,26 @@
     "memoryView.filters.verbatim": {
       "state": "draft",
       "hash": "993f4c7a9b9b11cc"
+    },
+    "memoryView.forget": {
+      "state": "draft",
+      "hash": "a6bd489d95504499"
+    },
+    "memoryView.forgotten": {
+      "state": "draft",
+      "hash": "491ba694b78ccdf2"
+    },
+    "memoryView.pin": {
+      "state": "draft",
+      "hash": "ff1cee74414621d8"
+    },
+    "memoryView.pinChoice": {
+      "state": "draft",
+      "hash": "be0a801f43d8cb5b"
+    },
+    "memoryView.pinned": {
+      "state": "draft",
+      "hash": "f20c879465551f0d"
     },
     "memoryView.sent": {
       "state": "draft",
@@ -20107,6 +20635,10 @@
     "menuModal.moreActions": {
       "state": "draft",
       "hash": "98eea4c1c21f3336"
+    },
+    "menuModal.moreActionsDownloads": {
+      "state": "draft",
+      "hash": "3063a21e9e3d4d80"
     },
     "menuModal.overwrite": {
       "state": "draft",
@@ -20727,10 +21259,6 @@
     "placeholderBlueprints.overview": {
       "state": "draft",
       "hash": "d4b1ea5708dd5329"
-    },
-    "placeholderBlueprints.ownedName": {
-      "state": "draft",
-      "hash": "dc64f600b5f6b642"
     },
     "placeholderInsert.hint": {
       "state": "draft",
@@ -21648,17 +22176,21 @@
       "state": "draft",
       "hash": "c1c28059562ad84b"
     },
+    "promptGroups.descriptions.itempick": {
+      "state": "draft",
+      "hash": "ab88c829261e3c5f"
+    },
     "promptGroups.descriptions.location": {
       "state": "draft",
       "hash": "cd076a83b2c7ee3c"
     },
-    "promptGroups.descriptions.milestone": {
+    "promptGroups.descriptions.movecheck": {
       "state": "draft",
-      "hash": "4366952054d7119a"
+      "hash": "74c6ca3a81894363"
     },
     "promptGroups.descriptions.narratedmove": {
       "state": "draft",
-      "hash": "81552cd9bd65568d"
+      "hash": "d5518cc7a80ee60f"
     },
     "promptGroups.descriptions.narration": {
       "state": "draft",
@@ -21667,6 +22199,10 @@
     "promptGroups.descriptions.scenetags": {
       "state": "draft",
       "hash": "b00a9f884f4dbfda"
+    },
+    "promptGroups.descriptions.statpick": {
+      "state": "draft",
+      "hash": "eca4ab8ced5f7655"
     },
     "promptGroups.descriptions.statupdates": {
       "state": "draft",
@@ -21704,6 +22240,10 @@
       "state": "draft",
       "hash": "c3963aedaac6c83c"
     },
+    "promptGroups.groups.movement": {
+      "state": "draft",
+      "hash": "49ba63e89af69e4d"
+    },
     "promptGroups.groups.story": {
       "state": "draft",
       "hash": "e9e509dcd358f8eb"
@@ -21738,23 +22278,31 @@
     },
     "promptGroups.labels.entitylocation": {
       "state": "draft",
-      "hash": "7e4369b2aefba1ae"
+      "hash": "4b299c28565270e0"
     },
     "promptGroups.labels.inventory": {
       "state": "draft",
-      "hash": "758f487fe8e9fcc5"
+      "hash": "8e63e7224efd3eb5"
+    },
+    "promptGroups.labels.itempick": {
+      "state": "draft",
+      "hash": "088c9cf94ffefd5c"
     },
     "promptGroups.labels.location": {
       "state": "draft",
-      "hash": "fb2514b441d0683b"
+      "hash": "9acfa016775c45c9"
     },
     "promptGroups.labels.milestone": {
       "state": "draft",
       "hash": "23bd88c681ecc8ab"
     },
+    "promptGroups.labels.movecheck": {
+      "state": "draft",
+      "hash": "008000c4d769812f"
+    },
     "promptGroups.labels.narratedmove": {
       "state": "draft",
-      "hash": "d74045453f2867f5"
+      "hash": "ef2a330b737b3659"
     },
     "promptGroups.labels.narration": {
       "state": "draft",
@@ -21763,6 +22311,10 @@
     "promptGroups.labels.scenetags": {
       "state": "draft",
       "hash": "8c6d67fa71bdda74"
+    },
+    "promptGroups.labels.statpick": {
+      "state": "draft",
+      "hash": "ffbfc9adabcdfb52"
     },
     "promptGroups.labels.statupdates": {
       "state": "draft",
@@ -21936,10 +22488,6 @@
       "state": "draft",
       "hash": "d90a31d7b5657632"
     },
-    "promptVariables.chips.newMoments": {
-      "state": "draft",
-      "hash": "2bc07f403ed458f3"
-    },
     "promptVariables.chips.notes": {
       "state": "draft",
       "hash": "8a7525b1492fb848"
@@ -21951,10 +22499,6 @@
     "promptVariables.chips.playerAction": {
       "state": "draft",
       "hash": "cc530f2a0c65bd2b"
-    },
-    "promptVariables.chips.rememberedMoments": {
-      "state": "draft",
-      "hash": "30dfd6fcf1e2bdd8"
     },
     "promptVariables.chips.stats": {
       "state": "draft",
@@ -22016,6 +22560,22 @@
       "state": "draft",
       "hash": "52038d1e90bc8da7"
     },
+    "promptVariables.dictionary.selected": {
+      "state": "draft",
+      "hash": "57fd7a0cf33f2666"
+    },
+    "promptVariables.dictionary.selectedHelp": {
+      "state": "draft",
+      "hash": "36a7825824f1e822"
+    },
+    "promptVariables.dictionary.triggered": {
+      "state": "draft",
+      "hash": "aeffb9182e3d7f3d"
+    },
+    "promptVariables.dictionary.triggeredHelp": {
+      "state": "draft",
+      "hash": "5084c71459a17b74"
+    },
     "promptVariables.entityScope.here": {
       "state": "draft",
       "hash": "aa3b17600d88d316"
@@ -22040,6 +22600,14 @@
       "state": "draft",
       "hash": "6d8cdb43a25b9f97"
     },
+    "promptVariables.entityScope.involved": {
+      "state": "draft",
+      "hash": "9d593c2bdd465384"
+    },
+    "promptVariables.entityScope.involvedHelp": {
+      "state": "draft",
+      "hash": "6ee82edad69505d6"
+    },
     "promptVariables.entityScope.known": {
       "state": "draft",
       "hash": "19984a437f318d8a"
@@ -22055,6 +22623,22 @@
     "promptVariables.entityScope.reachableHelp": {
       "state": "draft",
       "hash": "f7e5f709f27d400f"
+    },
+    "promptVariables.entityScope.roster": {
+      "state": "draft",
+      "hash": "cd4795809e3284ea"
+    },
+    "promptVariables.entityScope.rosterHelp": {
+      "state": "draft",
+      "hash": "b0b377da3a49838e"
+    },
+    "promptVariables.entityScope.selected": {
+      "state": "draft",
+      "hash": "57fd7a0cf33f2666"
+    },
+    "promptVariables.entityScope.selectedHelp": {
+      "state": "draft",
+      "hash": "27e314a2c1b439a0"
     },
     "promptVariables.format.label": {
       "state": "draft",
@@ -22108,6 +22692,14 @@
       "state": "draft",
       "hash": "e4381d7ad7f685bd"
     },
+    "promptVariables.include.presence": {
+      "state": "draft",
+      "hash": "d6b3e8c828d37420"
+    },
+    "promptVariables.include.presenceHelp": {
+      "state": "draft",
+      "hash": "514511dae31defca"
+    },
     "promptVariables.include.rowHelp": {
       "state": "draft",
       "hash": "0cec23a11ce9fee5"
@@ -22159,6 +22751,14 @@
     "promptVariables.locationScope.reachableHelp": {
       "state": "draft",
       "hash": "fa9365b79236b69a"
+    },
+    "promptVariables.locationScope.selected": {
+      "state": "draft",
+      "hash": "57fd7a0cf33f2666"
+    },
+    "promptVariables.locationScope.selectedHelp": {
+      "state": "draft",
+      "hash": "be7f4992fd75fd3f"
     },
     "promptVariables.locationScope.sub": {
       "state": "draft",
@@ -22874,23 +23474,27 @@
     },
     "requestAnatomy.contextJump.entitylocation": {
       "state": "draft",
-      "hash": "85298d1e40d38d4c"
+      "hash": "f5571691ba48c0ef"
     },
     "requestAnatomy.contextJump.inventory": {
       "state": "draft",
-      "hash": "efa0a5d5021c0847"
+      "hash": "d65de8c9eeab0578"
+    },
+    "requestAnatomy.contextJump.itempick": {
+      "state": "draft",
+      "hash": "d70e66bcd716b4ba"
     },
     "requestAnatomy.contextJump.location": {
       "state": "draft",
-      "hash": "154203a56a59aec7"
+      "hash": "40b2996e6f79769e"
     },
-    "requestAnatomy.contextJump.milestone": {
+    "requestAnatomy.contextJump.movecheck": {
       "state": "draft",
-      "hash": "3473a310769477a7"
+      "hash": "9ec147fde32b3fa9"
     },
     "requestAnatomy.contextJump.narratedmove": {
       "state": "draft",
-      "hash": "ad9a03d23eafc16a"
+      "hash": "6d62a4b30191783e"
     },
     "requestAnatomy.contextJump.narration": {
       "state": "draft",
@@ -22899,6 +23503,10 @@
     "requestAnatomy.contextJump.scenetags": {
       "state": "draft",
       "hash": "af31748901e9593d"
+    },
+    "requestAnatomy.contextJump.statpick": {
+      "state": "draft",
+      "hash": "0f3b50f16406f7ed"
     },
     "requestAnatomy.contextJump.statupdates": {
       "state": "draft",
@@ -23202,23 +23810,27 @@
     },
     "requestStatus.generating.entityLocation": {
       "state": "draft",
-      "hash": "0b02bd4dfb369485"
+      "hash": "bc417dddebe8d3b9"
     },
     "requestStatus.generating.inventory": {
       "state": "draft",
-      "hash": "9945f8b42ffe5e3b"
+      "hash": "bc01806357e04dec"
+    },
+    "requestStatus.generating.itemPick": {
+      "state": "draft",
+      "hash": "4fd075ef5b59823e"
     },
     "requestStatus.generating.locationChange": {
       "state": "draft",
-      "hash": "6c75e35c56776a04"
+      "hash": "db7820b769ce6ec4"
     },
-    "requestStatus.generating.milestoneSelect": {
+    "requestStatus.generating.moveCheck": {
       "state": "draft",
-      "hash": "1a544f2191d0b0df"
+      "hash": "1985235088f5519e"
     },
     "requestStatus.generating.narratedMove": {
       "state": "draft",
-      "hash": "c613f6230ecba54d"
+      "hash": "a0bce806b5069475"
     },
     "requestStatus.generating.narration": {
       "state": "draft",
@@ -23235,6 +23847,10 @@
     "requestStatus.generating.sceneTags": {
       "state": "draft",
       "hash": "590b26178fccc229"
+    },
+    "requestStatus.generating.statPick": {
+      "state": "draft",
+      "hash": "64be1f75d394d2a1"
     },
     "requestStatus.generating.statUpdates": {
       "state": "draft",
@@ -23291,6 +23907,26 @@
     "responseBody.webPageNotData": {
       "state": "draft",
       "hash": "a5903fdd9a6f73d6"
+    },
+    "restoreOffer.description": {
+      "state": "draft",
+      "hash": "140e1190344443e4"
+    },
+    "restoreOffer.later": {
+      "state": "draft",
+      "hash": "d6b29a3ec04c4a98"
+    },
+    "restoreOffer.notNow": {
+      "state": "draft",
+      "hash": "ccb4c324f516c633"
+    },
+    "restoreOffer.restore": {
+      "state": "draft",
+      "hash": "3f593999a67cf407"
+    },
+    "restoreOffer.title": {
+      "state": "draft",
+      "hash": "dadacd6edc5c80f2"
     },
     "revealAnimation.answer.noEffects": {
       "state": "draft",
@@ -23832,6 +24468,10 @@
       "state": "draft",
       "hash": "686acbc316558359"
     },
+    "scripts.stopped": {
+      "state": "draft",
+      "hash": "92f3e0818cd2cab6"
+    },
     "scripts.timing.after": {
       "state": "draft",
       "hash": "a46a95acc82fb9d3"
@@ -23920,13 +24560,33 @@
       "state": "draft",
       "hash": "ae7d8dfac9ff5e0f"
     },
+    "semanticModelNotice.body": {
+      "state": "draft",
+      "hash": "0f6c44f55caa8fae"
+    },
+    "semanticModelNotice.keep": {
+      "state": "draft",
+      "hash": "5ac929e6f1f2349e"
+    },
+    "semanticModelNotice.title": {
+      "state": "draft",
+      "hash": "11403b58658520e7"
+    },
+    "semanticModelNotice.turnOff": {
+      "state": "draft",
+      "hash": "09b1798b222179df"
+    },
+    "semanticModelNotice.turnsOff": {
+      "state": "draft",
+      "hash": "b70d06a9f06bd2fc"
+    },
     "settingsCopy.copy.characterMentions.description": {
       "state": "draft",
       "hash": "1b5dbc82844d6b14"
     },
     "settingsCopy.copy.characterMentions.info": {
       "state": "draft",
-      "hash": "cbdd0b9846cb54f8"
+      "hash": "bcb71355c247f2f3"
     },
     "settingsCopy.copy.characterMentions.label": {
       "state": "draft",
@@ -23952,6 +24612,10 @@
       "state": "draft",
       "hash": "5d2af609bf4d036b"
     },
+    "settingsCopy.copy.diaryPriority.label": {
+      "state": "draft",
+      "hash": "45c9f1e72c675ce2"
+    },
     "settingsCopy.copy.localCuda.description": {
       "state": "draft",
       "hash": "f9b869fa0156a333"
@@ -23959,6 +24623,10 @@
     "settingsCopy.copy.localCuda.label": {
       "state": "draft",
       "hash": "ab78d989ee72589c"
+    },
+    "settingsCopy.copy.memoryPriority.label": {
+      "state": "draft",
+      "hash": "a27edd4909369ad8"
     },
     "settingsCopy.copy.sceneRecall.label": {
       "state": "draft",
@@ -24035,6 +24703,78 @@
     "settingsRows.recommended": {
       "state": "draft",
       "hash": "d70604e843046137"
+    },
+    "setup.ai.amount": {
+      "state": "draft",
+      "hash": "e9ad18c649690fa8"
+    },
+    "setup.ai.demoAi": {
+      "state": "draft",
+      "hash": "d44a4f2ba9b6107c"
+    },
+    "setup.ai.demoAiHint": {
+      "state": "draft",
+      "hash": "6f751527324cf964"
+    },
+    "setup.ai.demoAiUntilReady": {
+      "state": "draft",
+      "hash": "96e31066b88a38b0"
+    },
+    "setup.ai.loaded": {
+      "state": "draft",
+      "hash": "09b8e6a434e60ee3"
+    },
+    "setup.ai.modelLine": {
+      "state": "draft",
+      "hash": "3f897ffa008a83b1"
+    },
+    "setup.ai.modelList": {
+      "state": "draft",
+      "hash": "160ed06f32d542a6"
+    },
+    "setup.ai.modelTitle": {
+      "state": "draft",
+      "hash": "95ec81c508ac84a7"
+    },
+    "setup.ai.readyLine": {
+      "state": "draft",
+      "hash": "7da70ef0aac9daec"
+    },
+    "setup.ai.readyTitle": {
+      "state": "draft",
+      "hash": "2b7f69dd838ccd5c"
+    },
+    "setup.ai.stateDetail": {
+      "state": "draft",
+      "hash": "cd66563b5553952f"
+    },
+    "setup.ai.waitLine": {
+      "state": "draft",
+      "hash": "ee2d2a8f09c7b67f"
+    },
+    "setup.ai.waitTitle": {
+      "state": "draft",
+      "hash": "c678b2fa39095d96"
+    },
+    "setup.ai.yourModel": {
+      "state": "draft",
+      "hash": "941e131019dd8e8a"
+    },
+    "setup.semanticModel.failed": {
+      "state": "draft",
+      "hash": "49b42df5f6cecce5"
+    },
+    "setup.semanticModel.hint": {
+      "state": "draft",
+      "hash": "00cd44426193df9b"
+    },
+    "setup.semanticModel.off": {
+      "state": "draft",
+      "hash": "1a689e086ef140a6"
+    },
+    "setup.step": {
+      "state": "draft",
+      "hash": "23ab3565cdefd4e0"
     },
     "setupOptions.hint": {
       "state": "draft",
@@ -25334,7 +26074,7 @@
     },
     "statCodeSurface.memoryEntry.forget.info": {
       "state": "draft",
-      "hash": "782887bc75e9632a"
+      "hash": "25b44af6c1746713"
     },
     "statCodeSurface.memoryEntry.forgotten.info": {
       "state": "draft",
@@ -25350,7 +26090,7 @@
     },
     "statCodeSurface.memoryEntry.kept.info": {
       "state": "draft",
-      "hash": "7cd160353e7c5267"
+      "hash": "494b636911575d13"
     },
     "statCodeSurface.memoryEntry.name.info": {
       "state": "draft",
@@ -25358,7 +26098,7 @@
     },
     "statCodeSurface.memoryEntry.pin.info": {
       "state": "draft",
-      "hash": "8f2907a65bfe69c5"
+      "hash": "9b94c03597847467"
     },
     "statCodeSurface.memoryEntry.pinned.info": {
       "state": "draft",
@@ -27776,6 +28516,10 @@
       "state": "draft",
       "hash": "844d14423ffdfb69"
     },
+    "tts.fileIncomplete": {
+      "state": "draft",
+      "hash": "10303d19a6e8c988"
+    },
     "tts.noWebGpu": {
       "state": "draft",
       "hash": "77566edf07f9d7ca"
@@ -29510,6 +30254,18 @@
       "state": "draft",
       "hash": "a077757c30b28e9c"
     },
+    "entity.problem.noAiDescription": {
+      "state": "draft",
+      "hash": "c817106648c2a9c7"
+    },
+    "entity.problem.noName": {
+      "state": "draft",
+      "hash": "e3659618ba55352b"
+    },
+    "entity.problem.twoNames": {
+      "state": "draft",
+      "hash": "97efab8f85c82a9f"
+    },
     "guide.articleLabel": {
       "state": "draft",
       "hash": "d9703d6441ddb878"
@@ -29660,7 +30416,7 @@
     },
     "inGame.reads.locationChange": {
       "state": "draft",
-      "hash": "8b8205a6ea83ba99"
+      "hash": "a324911dda30bb4e"
     },
     "inGame.reads.narration": {
       "state": "draft",
@@ -29822,37 +30578,13 @@
       "state": "draft",
       "hash": "19e578a1dd7d717c"
     },
-    "semantic.dismiss": {
-      "state": "draft",
-      "hash": "48845bff334a50a5"
-    },
     "semantic.downloadFailed": {
       "state": "draft",
       "hash": "1778a06fb03d5d0f"
     },
-    "semantic.noThanks": {
-      "state": "draft",
-      "hash": "c6394418fded5a1d"
-    },
-    "semantic.offerLabel": {
-      "state": "draft",
-      "hash": "8785d8b9e40c9bff"
-    },
-    "semantic.recommended": {
-      "state": "draft",
-      "hash": "d70604e843046137"
-    },
     "semantic.retry": {
       "state": "draft",
       "hash": "942087cc2d41e013"
-    },
-    "semantic.title": {
-      "state": "draft",
-      "hash": "3dd5e0592f44354e"
-    },
-    "semantic.turnOn": {
-      "state": "draft",
-      "hash": "1154e7fb1cd0f75a"
     },
     "settings.aiContext.bare": {
       "state": "draft",
@@ -30140,7 +30872,7 @@
     },
     "settings.general.openScreen.hint": {
       "state": "draft",
-      "hash": "542f7a56acff57de"
+      "hash": "b42245f7430518a6"
     },
     "settings.general.openScreen.label": {
       "state": "draft",
@@ -30148,7 +30880,7 @@
     },
     "settings.general.readWorld.hint": {
       "state": "draft",
-      "hash": "1f00452d21960438"
+      "hash": "fdddd0938a978129"
     },
     "settings.general.readWorld.label": {
       "state": "draft",
@@ -31338,13 +32070,29 @@
       "state": "draft",
       "hash": "58e0ef952ff31f5b"
     },
+    "worldKinds.book": {
+      "state": "draft",
+      "hash": "f12e2c9be9b1c548"
+    },
+    "worldKinds.details": {
+      "state": "draft",
+      "hash": "78ae647dc5544d22"
+    },
     "worldKinds.dictionary": {
       "state": "draft",
       "hash": "5396dc933b9533a7"
     },
+    "worldKinds.effect": {
+      "state": "draft",
+      "hash": "2252d5cf93767a43"
+    },
     "worldKinds.entity": {
       "state": "draft",
       "hash": "2ed3bb60c9af0477"
+    },
+    "worldKinds.equipment": {
+      "state": "draft",
+      "hash": "fb8e7a1a3cb7b25d"
     },
     "worldKinds.item": {
       "state": "draft",
@@ -31357,6 +32105,10 @@
     "worldKinds.option": {
       "state": "draft",
       "hash": "f54e95d8341eb6c5"
+    },
+    "worldKinds.placeholder": {
+      "state": "draft",
+      "hash": "f4b24fed0274a316"
     },
     "worldKinds.prompt": {
       "state": "draft",
@@ -31770,6 +32522,74 @@
       "state": "draft",
       "hash": "ac169cea45b55e00"
     },
+    "clockWait.add": {
+      "state": "draft",
+      "hash": "097038a4015cfd36"
+    },
+    "clockWait.addLabel": {
+      "state": "draft",
+      "hash": "74835b0b19160f05"
+    },
+    "clockWait.cancel": {
+      "state": "draft",
+      "hash": "19766ed6ccb2f4a3"
+    },
+    "clockWait.confirm": {
+      "state": "draft",
+      "hash": "26b83994dca8b4b4"
+    },
+    "clockWait.day": {
+      "state": "draft",
+      "hash": "1bf84bb8a9893c3b"
+    },
+    "clockWait.nextDay": {
+      "state": "draft",
+      "hash": "a7665744d8f20b48"
+    },
+    "clockWait.noChange": {
+      "state": "draft",
+      "hash": "41f9d57c3c4a18e5"
+    },
+    "clockWait.preview": {
+      "state": "draft",
+      "hash": "e7b94c03944b0021"
+    },
+    "clockWait.previousDay": {
+      "state": "draft",
+      "hash": "8f404e2806e48ccd"
+    },
+    "clockWait.reset": {
+      "state": "draft",
+      "hash": "daee7606b339f3c3"
+    },
+    "clockWait.setConfirm": {
+      "state": "draft",
+      "hash": "76247ebdcb86b9d2"
+    },
+    "clockWait.setTab": {
+      "state": "draft",
+      "hash": "76247ebdcb86b9d2"
+    },
+    "clockWait.subtract": {
+      "state": "draft",
+      "hash": "95f00e24cd71ee4b"
+    },
+    "clockWait.trigger": {
+      "state": "draft",
+      "hash": "6124e7d2092f85c7"
+    },
+    "clockWait.until": {
+      "state": "draft",
+      "hash": "7caf856e8015823f"
+    },
+    "clockWait.untilLabel": {
+      "state": "draft",
+      "hash": "a15f21bba105bb65"
+    },
+    "clockWait.waitTab": {
+      "state": "draft",
+      "hash": "26b83994dca8b4b4"
+    },
     "contribute.body": {
       "state": "draft",
       "hash": "d4c122fab76b721a"
@@ -31886,9 +32706,17 @@
       "state": "draft",
       "hash": "4bc7b861027600a2"
     },
+    "entityList.hide": {
+      "state": "draft",
+      "hash": "3751aca7183bf459"
+    },
     "entityList.remove": {
       "state": "draft",
       "hash": "43e1269ac88aba53"
+    },
+    "entityList.show": {
+      "state": "draft",
+      "hash": "f6b7c37093ee6c6f"
     },
     "entityVisual.avatarDescription": {
       "state": "draft",
@@ -32322,6 +33150,10 @@
       "state": "draft",
       "hash": "cc7694380141a283"
     },
+    "gameView.header.musicVolume": {
+      "state": "draft",
+      "hash": "b3f848c2a09aa9ed"
+    },
     "gameView.header.railExit": {
       "state": "draft",
       "hash": "d17d84a604994b72"
@@ -32357,6 +33189,10 @@
     "gameView.log.movedTo": {
       "state": "draft",
       "hash": "3d574d847371f7cf"
+    },
+    "gameView.log.notLandedAgain": {
+      "state": "draft",
+      "hash": "e7d59fd7d3d80275"
     },
     "gameView.log.rewoundToTurn": {
       "state": "draft",
@@ -32498,6 +33334,14 @@
       "state": "draft",
       "hash": "3b11b4441e9d7824"
     },
+    "inventory.delete": {
+      "state": "draft",
+      "hash": "e2d0a54968ead24e"
+    },
+    "inventory.deleteItem": {
+      "state": "draft",
+      "hash": "b939ca9d78e65adc"
+    },
     "inventory.drop": {
       "state": "draft",
       "hash": "c8af9ae37a48273f"
@@ -32594,6 +33438,18 @@
       "state": "draft",
       "hash": "61dcee98d2fb5f46"
     },
+    "itemEdit.slotLocked": {
+      "state": "draft",
+      "hash": "9cae494a62d1dff5"
+    },
+    "itemEdit.slotLockedBy": {
+      "state": "draft",
+      "hash": "45b85d48dd8d02d3"
+    },
+    "itemEdit.you": {
+      "state": "draft",
+      "hash": "bb0347a468d97e98"
+    },
     "like.capLogIn": {
       "state": "draft",
       "hash": "14556e89710df57c"
@@ -32642,6 +33498,10 @@
       "state": "draft",
       "hash": "9f987a75131e142f"
     },
+    "locationTab.recenter": {
+      "state": "draft",
+      "hash": "97373acb46ce865d"
+    },
     "locationTab.unknown": {
       "state": "draft",
       "hash": "b764cdc0eab71374"
@@ -32686,10 +33546,6 @@
       "state": "draft",
       "hash": "995b80855bbc1d04"
     },
-    "memoryPanel.forget": {
-      "state": "draft",
-      "hash": "3095ac241ea3a3e1"
-    },
     "memoryPanel.manage": {
       "state": "draft",
       "hash": "1f71b8bf12b0abd4"
@@ -32701,10 +33557,6 @@
     "memoryPanel.off": {
       "state": "draft",
       "hash": "c316820f04588728"
-    },
-    "memoryPanel.pin": {
-      "state": "draft",
-      "hash": "38d251eff9bca259"
     },
     "memoryPanel.recent": {
       "state": "draft",
@@ -33232,6 +34084,46 @@
     }
   },
   "settings": {
+    "autoBackup.deletesOnClose": {
+      "state": "draft",
+      "hash": "ceb879fbec3ff5cf"
+    },
+    "autoBackup.failed": {
+      "state": "draft",
+      "hash": "314a1b7d080521f6"
+    },
+    "autoBackup.failedDelete": {
+      "state": "draft",
+      "hash": "693cb918015fa5cf"
+    },
+    "autoBackup.failedDiskFull": {
+      "state": "draft",
+      "hash": "d02183f1d91cdd62"
+    },
+    "autoBackup.failedNoAccess": {
+      "state": "draft",
+      "hash": "553bf00e507023da"
+    },
+    "autoBackup.failedSkipped": {
+      "state": "draft",
+      "hash": "280c17fb5f251dbc"
+    },
+    "autoBackup.folder": {
+      "state": "draft",
+      "hash": "98898356aaa905f0"
+    },
+    "autoBackup.lastBackup": {
+      "state": "draft",
+      "hash": "0d5d026d80bd76ea"
+    },
+    "autoBackup.noBackups": {
+      "state": "draft",
+      "hash": "310187fed53926ae"
+    },
+    "autoBackup.off": {
+      "state": "draft",
+      "hash": "ca7981b46ecf2c17"
+    },
     "buttons.backUp": {
       "state": "draft",
       "hash": "f30a05a746dbd183"
@@ -33464,6 +34356,22 @@
       "state": "draft",
       "hash": "d4d96db6a974c536"
     },
+    "copy.autoBackupsKept.description": {
+      "state": "draft",
+      "hash": "53a1a92ca4f50c9a"
+    },
+    "copy.autoBackupsKept.info": {
+      "state": "draft",
+      "hash": "0d85384a304475cf"
+    },
+    "copy.autoBackupsKept.label": {
+      "state": "draft",
+      "hash": "83ec84d5372a5724"
+    },
+    "copy.autoBackupsKeptWithReminder.info": {
+      "state": "draft",
+      "hash": "9aa3f387386c1924"
+    },
     "copy.autosave.description": {
       "state": "draft",
       "hash": "470928f297206e0c"
@@ -33500,13 +34408,25 @@
       "state": "draft",
       "hash": "17daf857fbcec78e"
     },
+    "copy.backupReminder.description": {
+      "state": "draft",
+      "hash": "8dfce5d842e91543"
+    },
+    "copy.backupReminder.info": {
+      "state": "draft",
+      "hash": "e478abfc96ecf817"
+    },
+    "copy.backupReminder.label": {
+      "state": "draft",
+      "hash": "e0e473f6ccb44eee"
+    },
     "copy.backupRestore.description": {
       "state": "draft",
       "hash": "11589b3b497f157a"
     },
     "copy.backupRestore.info": {
       "state": "draft",
-      "hash": "e290eb67c90f29ad"
+      "hash": "ee2e4ff822f35d16"
     },
     "copy.backupRestore.label": {
       "state": "draft",
@@ -33607,6 +34527,26 @@
     "copy.describeNewCharacters.label": {
       "state": "draft",
       "hash": "0ea82afc70e9a93e"
+    },
+    "copy.diaryPriority.description": {
+      "state": "draft",
+      "hash": "8b9651d6c5e3001c"
+    },
+    "copy.diaryPriority.info": {
+      "state": "draft",
+      "hash": "537af708d8866fdf"
+    },
+    "copy.diaryPriority.limitTooLow": {
+      "state": "draft",
+      "hash": "1ec6fb40b36560ed"
+    },
+    "copy.diaryPriority.needsCharacterDiaries": {
+      "state": "draft",
+      "hash": "07d92cdb67df896b"
+    },
+    "copy.diaryPriority.needsLimit": {
+      "state": "draft",
+      "hash": "b5c70dfd9f8a907d"
     },
     "copy.directionMessage.description": {
       "state": "draft",
@@ -33896,6 +34836,38 @@
       "state": "draft",
       "hash": "deefaf500e0ac75b"
     },
+    "copy.limitDiaryEntries.description": {
+      "state": "draft",
+      "hash": "0021be4a8ea3f8a4"
+    },
+    "copy.limitDiaryEntries.info": {
+      "state": "draft",
+      "hash": "7b4abd29c65342fd"
+    },
+    "copy.limitDiaryEntries.label": {
+      "state": "draft",
+      "hash": "c664284c593ea599"
+    },
+    "copy.limitDiaryEntries.needsCharacterDiaries": {
+      "state": "draft",
+      "hash": "07d92cdb67df896b"
+    },
+    "copy.limitMemories.description": {
+      "state": "draft",
+      "hash": "99a5403d003ac923"
+    },
+    "copy.limitMemories.info": {
+      "state": "draft",
+      "hash": "bd2d4258b13a6108"
+    },
+    "copy.limitMemories.label": {
+      "state": "draft",
+      "hash": "22265489d0023190"
+    },
+    "copy.limitMemories.needsMemorySummaries": {
+      "state": "draft",
+      "hash": "8d99e2fefc8e9823"
+    },
     "copy.lineSpacing.description": {
       "state": "draft",
       "hash": "9ecc84d379675243"
@@ -34184,6 +35156,22 @@
       "state": "draft",
       "hash": "7e7c5932e92d564f"
     },
+    "copy.memoryPriority.description": {
+      "state": "draft",
+      "hash": "1896dbd0282704e5"
+    },
+    "copy.memoryPriority.info": {
+      "state": "draft",
+      "hash": "d36e59403fbbfab5"
+    },
+    "copy.memoryPriority.limitTooLow": {
+      "state": "draft",
+      "hash": "af281a83ba7f1f64"
+    },
+    "copy.memoryPriority.needsMemorySummaries": {
+      "state": "draft",
+      "hash": "8d99e2fefc8e9823"
+    },
     "copy.memorySummaries.description": {
       "state": "draft",
       "hash": "20f256127dfaef76"
@@ -34215,6 +35203,14 @@
     "copy.moveAutomatically.label": {
       "state": "draft",
       "hash": "6251b2b1e0064504"
+    },
+    "copy.musicVolume.description": {
+      "state": "draft",
+      "hash": "3bbdbaabd0beae47"
+    },
+    "copy.musicVolume.label": {
+      "state": "draft",
+      "hash": "b3f848c2a09aa9ed"
     },
     "copy.narrationFont.description": {
       "state": "draft",
@@ -34495,6 +35491,10 @@
     "copy.sceneRecall.info": {
       "state": "draft",
       "hash": "10fee09c1803778a"
+    },
+    "copy.sceneRecall.needsMemorySummaries": {
+      "state": "draft",
+      "hash": "8d99e2fefc8e9823"
     },
     "copy.seasonalScenes.description": {
       "state": "draft",
@@ -35344,6 +36344,10 @@
       "state": "draft",
       "hash": "6dc6f67e4e92fc7f"
     },
+    "outputSettingsSection.descriptionWithSize": {
+      "state": "draft",
+      "hash": "81ff6951551bd152"
+    },
     "outputSettingsSection.downloadFailed": {
       "state": "draft",
       "hash": "1778a06fb03d5d0f"
@@ -35519,6 +36523,34 @@
     "presetShareDialogs.warning": {
       "state": "draft",
       "hash": "ade3c4961d894535"
+    },
+    "prioritySlider.newest": {
+      "state": "draft",
+      "hash": "d15efa178cf65ae1"
+    },
+    "prioritySlider.newestCount": {
+      "state": "draft",
+      "hash": "0c8c929932a1b6f2"
+    },
+    "prioritySlider.newestPercent": {
+      "state": "draft",
+      "hash": "69812dca29ed9e32"
+    },
+    "prioritySlider.relevant": {
+      "state": "draft",
+      "hash": "4d2809d804708a53"
+    },
+    "prioritySlider.relevantCount": {
+      "state": "draft",
+      "hash": "e1f6980be7c18df9"
+    },
+    "prioritySlider.relevantPercent": {
+      "state": "draft",
+      "hash": "64b787d7452db002"
+    },
+    "prioritySlider.spoken": {
+      "state": "draft",
+      "hash": "db5be41c06079458"
     },
     "reasoningEffortHelp.auto": {
       "state": "draft",
@@ -35775,6 +36807,10 @@
     "settingsModal.resetPromptPresetConfirm": {
       "state": "draft",
       "hash": "8cb30346107cddc8"
+    },
+    "settingsModal.resetTitle": {
+      "state": "draft",
+      "hash": "daee7606b339f3c3"
     },
     "settingsModal.restoreDefaultWorldsFailed": {
       "state": "draft",
@@ -39670,6 +40706,10 @@
       "state": "draft",
       "hash": "667617784523cf57"
     },
+    "import.backupFile": {
+      "state": "draft",
+      "hash": "cbaffbcbf5b16259"
+    },
     "import.cannotReadFile": {
       "state": "draft",
       "hash": "3db45d4ad2af7a70"
@@ -40873,6 +41913,10 @@
     "similarQuestions.votes": {
       "state": "draft",
       "hash": "2dc9192e9d753a28"
+    },
+    "storageDataLoss.notice": {
+      "state": "draft",
+      "hash": "86ff9209f2a10b57"
     },
     "supporterCopy.addElsewhere": {
       "state": "draft",
@@ -42181,6 +43225,10 @@
     "header.feedback": {
       "state": "draft",
       "hash": "aac77df347205252"
+    },
+    "header.language": {
+      "state": "draft",
+      "hash": "a4fe65264ef7dbb3"
     },
     "header.light": {
       "state": "draft",

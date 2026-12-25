@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { landTurn } from './turnLanding';
-import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakePort, type FakePortOptions } from './turnLandingFakePort';
-import { turnEffectsAt, type EffectTickCopy, type TurnEffects, type TurnEffectStep } from './turnEffects';
-import { effectLog } from '@/lib/modifierSettle';
+import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, STORED_TURN, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
+import { turnEffectsAt, type EffectTickCopy } from './turnEffects';
 import { scoped } from '@/lib/scope';
 import { seedStatBases } from '@/lib/traitRuntime';
-import type { Effect, ModifierLedger, PlayerStat } from '@/types';
+import type { AITurnResult, Effect, ModifierLedger, PlayerStat } from '@/types';
+import type { TurnCommit } from './computeTurnCommit';
 
 /** The Effect step of a landing: the copies read at its start, the step worked out once at the turn's final end. */
 
@@ -25,13 +25,10 @@ const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stac
 const copy = (copyId: string, effectId: string, startedAt: number, endsAt?: number) =>
   ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
 
-/** Strength stands at 7 with a Blessed copy's +2. */
-const effectsOf = (ledger: ModifierLedger, authored: Effect[] = [blessed, poison, bleed]): TurnEffects => ({
-  authored,
-  ledger,
-  entityStats: { hero: seedStatBases([{ id: 'strength', name: 'Strength', value: 7, min: 0, max: 10 } as PlayerStat]) },
-  traitsOf: () => [],
-});
+/** A world whose hero holds `ledger`, with Strength at 7 from a Blessed copy's +2. */
+interface EffectWorld { ledger?: ModifierLedger; authored: Effect[] }
+const effectsOf = (ledger: ModifierLedger | undefined, authored: Effect[] = [blessed, poison, bleed]): EffectWorld => ({ ledger, authored });
+const HERO_STATS = { hero: seedStatBases([{ id: 'strength', name: 'Strength', value: 7, min: 0, max: 10 } as PlayerStat]) };
 const blessedUntil = (endsAt: number): ModifierLedger => ({ hero: [{ ...copy('c1', 'blessed', endsAt - 2, endsAt), values: { strength: 2 } }] });
 
 const MODES = ['live', 'statReroll'] as const;
@@ -39,42 +36,67 @@ type Mode = (typeof MODES)[number];
 
 /** A turn from hour 10, whose passes measured `hours` and whose After the AI code made it `codeHours`. */
 async function land(
-  mode: Mode, { ledger, ...effects }: TurnEffects, { hours = 8, codeHours, ...options }: FakePortOptions & { hours?: number; codeHours?: number } = {},
+  mode: Mode, { ledger, authored }: EffectWorld, { hours = 8, codeHours, commit = {}, turn = {}, ...options }: FakePortOptions & {
+    hours?: number; codeHours?: number; commit?: Partial<TurnCommit>; turn?: Partial<AITurnResult>;
+  } = {},
 ): Promise<FakePort> {
   const fake = fakeTurnLandingPort({
-    copies: ledger, effects, statRun: codeHours === undefined ? null : { gateStats: scoped({}), world: { minutes: codeHours * 60 } }, ...options,
+    copies: ledger, effects: authored, state: { entityStats: HERO_STATS },
+    statRun: codeHours === undefined ? null : { gateStats: scoped({}), world: { minutes: codeHours * 60 } }, ...options,
   });
-  const facts = landingInput(landingCommit({ turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
+  const facts = landingInput(landingCommit({ ...commit, turn: { ...STORED_TURN, ...turn }, turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
   const final = codeHours ?? hours;
-  if (mode === 'live') await landTurn(facts, fake.port, fake.scripts);
-  else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.port, fake.scripts);
+  if (mode === 'live') await landTurn(facts, fake.landing, fake.scripts);
+  else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.landing, fake.scripts);
   return fake;
 }
 
-const expiryOf = (fake: FakePort) => fake.argsOf('landEffectExpiry')?.[0] as TurnEffectStep['expiry'];
-const endedIn = (fake: FakePort) => expiryOf(fake)?.ended.map((ended) => ended.copyId);
+const idsOf = (ledger: ModifierLedger | undefined) => Object.values(ledger ?? {}).flat().map((each) => each.copyId);
+/** The copies the store held during the landing that its end no longer holds. */
+const endedIn = (fake: FakePort, ...held: (ModifierLedger | undefined)[]) => {
+  const kept = new Set(idsOf(fake.state().modifiers));
+  return [...new Set(held.flatMap(idsOf))].filter((id) => !kept.has(id));
+};
 const ticksOf = (fake: FakePort) => fake.argsOf('runEffectTicks')?.[0] as EffectTickCopy[];
 const tickedIds = (fake: FakePort) => ticksOf(fake).map((each) => each.copyId);
+/** The story time the Effect step was worked out at. */
+const stepTimes = () => vi.mocked(turnEffectsAt).mock.calls.map(([, now]) => now);
 
 describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
   it('ends a held copy the turn outlasts, and gives its stat change back', async () => {
     const fake = await land(mode, effectsOf(blessedUntil(11)));
-    const expiry = expiryOf(fake);
-    expect(expiry?.ended).toEqual([{ holderId: 'hero', copyId: 'c1', effectId: 'blessed' }]);
-    expect(expiry?.ledger).toEqual({});
-    expect(expiry?.entityStats.hero[0].value).toBe(5);
-    expect(effectLog(expiry!)).toEqual(['Blessed ended', 'Blessed: Strength -2']);
-    expect(fake.argsOf('landEffectExpiry')?.[1]).toBe(18);
+    expect(endedIn(fake, blessedUntil(11))).toEqual(['c1']);
+    expect(fake.state().modifiers).toEqual({});
+    expect(fake.state().entityStats.hero[0].value).toBe(5);
+    expect(fake.log).toEqual(['Blessed ended', 'Blessed: Strength -2']);
+    expect(stepTimes()).toEqual([18]);
+  });
+
+  it('ends the Skill cooldowns the turn\'s final end reaches', async () => {
+    // The passes measured an end at 18, and the After the AI code moved it to 16.
+    const skillCooldowns = { hero: { mend: 16, strike: 17 } };
+    const fake = await land(mode, effectsOf(undefined), { codeHours: 6, state: { entityStats: HERO_STATS, skillCooldowns } });
+    expect(fake.state().skillCooldowns).toEqual({ hero: { strike: 17 } });
+  });
+
+  it('starts a landed use\'s cooldown at the turn\'s final end, a script\'s change to it included', async () => {
+    const skillUses = { kept: [], cooldowns: [{ holderId: 'hero', skillId: 'mend', hours: 5 }, { holderId: 'hero', skillId: 'nap', hours: 0.5 }], landed: null };
+    const commitUses = { found: [{ user: { kind: 'you' as const }, skill: {} as never, targets: [], outcome: { kind: 'rolled' as const, hit: true } }], scene: { present: [] } };
+    const stored = { user: { kind: 'you' as const }, skillId: 'mend', targets: [], hit: true };
+    const fake = await land(mode, effectsOf(undefined), { codeHours: 6, skillUses, commit: mode === 'live' ? { skillUses: commitUses } : {}, turn: mode === 'live' ? {} : { skillUses: [stored] } });
+    // The passes measured an end at 18, and the After the AI code moved it to 16.
+    expect(fake.state().skillCooldowns).toEqual({ hero: { mend: 21, nap: 16.5 } });
   });
 
   it('keeps a copy whose end the turn does not reach', async () => {
-    expect(endedIn(await land(mode, effectsOf(blessedUntil(20))))).toEqual([]);
+    expect(endedIn(await land(mode, effectsOf(blessedUntil(20))), blessedUntil(20))).toEqual([]);
   });
 
   it('lands no expiry and no tick when the turn holds none', async () => {
     for (const ledger of [undefined, {}]) {
-      const fake = await land(mode, { ...effectsOf({}), ledger });
-      expect(expiryOf(fake)).toBeNull();
+      const fake = await land(mode, effectsOf(ledger));
+      expect(fake.log).toEqual([]);
+      expect(fake.state().entityStats).toEqual(HERO_STATS);
       expect(ticksOf(fake)).toEqual([]);
     }
   });
@@ -89,11 +111,10 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     ['later than the passes did', 1, 4, ['c1']],
     ['earlier than the passes did', 8, 0.5, []],
   ] as const)('works the step out once, at the final end, when After the AI code ends the turn %s', async (_name, hours, codeHours, ended) => {
-    const fake = await land(mode, effectsOf({ hero: [copy('p', 'poison', 0), ...blessedUntil(12).hero] }), { hours, codeHours });
-    expect(vi.mocked(turnEffectsAt).mock.calls.map(([, now]) => now)).toEqual([10 + codeHours]);
-    expect(fake.steps().filter((step) => step === 'landEffectExpiry')).toHaveLength(1);
-    expect(fake.argsOf('landEffectExpiry')?.[1]).toBe(10 + codeHours);
-    expect(endedIn(fake)).toEqual(ended);
+    const held = { hero: [copy('p', 'poison', 0), ...blessedUntil(12).hero] };
+    const fake = await land(mode, effectsOf(held), { hours, codeHours });
+    expect(stepTimes()).toEqual([10 + codeHours]);
+    expect(endedIn(fake, held)).toEqual(ended);
     expect(tickedIds(fake)).toEqual(['p']);
   });
 
@@ -103,9 +124,10 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     ['After the AI batch', 'copiesDuringStatCode'],
   ] as const)('neither ticks nor ends a copy the %s applies', async (_name, step) => {
     const held = copy('p', 'poison', 0);
-    const fake = await land(mode, effectsOf({ hero: [held] }), { [step]: { hero: [held, copy('new', 'poison', 18), copy('short', 'bleed', 18, 18)] } });
+    const applied = { hero: [held, copy('new', 'poison', 18), copy('short', 'bleed', 18, 18)] };
+    const fake = await land(mode, effectsOf({ hero: [held] }), { [step]: applied });
     expect(tickedIds(fake)).toEqual(['p']);
-    expect(endedIn(fake)).toEqual([]);
+    expect(endedIn(fake, applied)).toEqual([]);
   });
 
   describe('Each Turn', () => {
@@ -117,7 +139,7 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
 
     it('runs expiry first: a copy that ended does not tick, and each scripted copy left ticks once, in ledger order', async () => {
       const fake = await land(mode, effectsOf(HELD));
-      expect(endedIn(fake)).toEqual(['b1', 'c1']);
+      expect(endedIn(fake, HELD)).toEqual(['b1', 'c1']);
       expect(ticksOf(fake)).toEqual([
         { holderId: 'hero', copyId: 'p', effectId: 'poison' },
         { holderId: 'hero', copyId: 'b2', effectId: 'bleed' },
@@ -127,8 +149,9 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     });
 
     it('never ticks a Before the AI copy shorter than the turn: it ends at expiry', async () => {
-      const fake = await land(mode, effectsOf({ hero: [copy('short', 'poison', 10, 11)] }));
-      expect(endedIn(fake)).toEqual(['short']);
+      const short = { hero: [copy('short', 'poison', 10, 11)] };
+      const fake = await land(mode, effectsOf(short));
+      expect(endedIn(fake, short)).toEqual(['short']);
       expect(ticksOf(fake)).toEqual([]);
     });
 

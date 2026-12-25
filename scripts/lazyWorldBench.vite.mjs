@@ -15,7 +15,7 @@ export default {
     resolveId: (id, importer) => (id === './scriptSandbox' && importer?.endsWith('statCodeExecutor.ts') ? SPY : null),
     load: (id) => (id !== SPY ? null : [
       `import * as real from ${JSON.stringify(path.join(root, 'src/lib/scriptSandbox.ts').replaceAll('\\', '/'))};`,
-      'export const runInSandbox = (program, ...rest) => { globalThis.__lazyWorldBenchProgram = program.length; return real.runInSandbox(program, ...rest); };',
+      'export const runInSandbox = (run) => { globalThis.__lazyWorldBenchProgram = run.program.length; return real.runInSandbox(run); };',
     ].join('\n')),
   }, ...(resolved.plugins ?? [])],
 };

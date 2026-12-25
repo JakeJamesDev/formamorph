@@ -4,449 +4,102 @@ Spec gaps that a close review found and deferred. None of them is player-facing 
 
 Review this list before each release. Fix a line by opening a ticket or a spec for it, then delete the line.
 
-One line per gap, newest last:
+The list is sorted by what to fix first. A close adds its lines under **Not sorted yet**.
+
+One line per gap:
 
 `- <YYYY-MM-DD> · <spec slug> · <spec line or ruling> · <the gap, one sentence>`
 
 ## Gaps
 
-- 2026-12-01 · app-screens · src/lib/surface/surfaceRegistry.ts:65,71 · BooleanLiteral and ConditionalExpression mutants survive the screen-flag reads (true in place of the check).
-- 2026-12-01 · app-screens · src/lib/surface/surfaceRoute.ts:55-57 · StringLiteral and ObjectLiteral mutants survive the screen route rows ("" and {} in place of each row).
-- 2026-12-01 · app-screens · src/lib/tutorials.ts:269-276 · StringLiteral, BlockStatement, ConditionalExpression, EqualityOperator and ArrayDeclaration mutants survive the reset-on-input-change guard; only the App-shell tour test covers it.
-- 2026-12-01 · app-screens · src/lib/useReadmeVisibility.ts:7,16,26,42-46 · StringLiteral, BlockStatement, CallExpression, ArrowFunction, ConditionalExpression and ArrayDeclaration mutants survive.
-- 2026-12-01 · linked-world-content · spec line 209 · The additional dropdown actions the spec left to design were never designed or ticketed.
-- 2026-12-01 · linked-world-content · spec line 147 · The exact matching rules and validation gates the spec left open were never settled.
-- 2026-12-01 · listing-details-speed · Open for the next iteration · The disabled Changelog switch has no tooltip saying why it is off.
-- 2026-12-01 · listing-details-speed · Open for the next iteration · The window-visible timing has no target number to hold it to.
-- 2026-12-02 · turn-landing · src/lib/memoryUndo.ts:43-79,117-118,133-134 · ConditionalExpression, StringLiteral, MethodExpression, ObjectLiteral and ArrowFunction mutants survive the module's own tests.
-- 2026-12-02 · turn-landing · src/lib/scriptMemory.ts:44-127,157-172,222-226 · 79 mutants survive the module's own tests, the player-wins guards among them; only the mounted and landing tests cover those lines.
-- 2026-12-02 · turn-landing · src/lib/scriptPins.ts:21-28 · MethodExpression, ArithmeticOperator, ConditionalExpression, EqualityOperator, UnaryOperator and ArrowFunction mutants survive the pin place and pin index reads.
-- 2026-12-02 · turn-landing · src/lib/outputRun.ts:113 · an ArrowFunction mutant survives.
-- 2026-12-02 · turn-landing · src/lib/sandboxSnapshot.ts:78 · ConditionalExpression and StringLiteral mutants survive.
-- 2026-12-02 · turn-landing · src/lib/scriptPrompts.ts:194 · an ArrowFunction mutant survives.
-- 2026-12-02 · one-modifier-row-shape · src/lib/effects.ts:25 · a ConditionalExpression mutant survives the statId type check (true in place of it).
-- 2026-12-02 · one-modifier-row-shape · src/lib/modifierBreakdown.ts:141-142 · OptionalChaining, LogicalOperator and ConditionalExpression mutants survive the Body row's checks.
-- 2026-12-02 · one-modifier-row-shape · src/lib/modifierSettle.ts:224,235,498,503,535 · ConditionalExpression and BooleanLiteral mutants survive the Effect row reads (true or false in place of each flag or check).
-- 2026-12-02 · one-modifier-row-shape · src/lib/optionRowMigration.ts:11,15,19,25,35 · ConditionalExpression and LogicalOperator mutants survive the malformed-input guards.
-- 2026-12-02 · one-modifier-row-shape · src/lib/traitRowMigration.ts:31,35 · ConditionalExpression and StringLiteral mutants survive the key rename and the `target` read.
-- 2026-12-02 · one-modifier-row-shape · src/lib/worldFormat.ts:191-192 · ConditionalExpression, LogicalOperator, MethodExpression and StringLiteral mutants survive the Option Modifier Rows signal.
-- 2026-12-03 · editor-field-help · src/lib/historyField.ts:8 · a StringLiteral mutant survives: "".
-- 2026-12-03 · editor-field-help · src/lib/onMap.ts:4-7 · ArrayDeclaration, ObjectLiteral and StringLiteral mutants survive the On Map choice names and lines ([], {}, "").
-- 2026-12-03 · app-screens · ticket 14, Found, not fixed · A menu dialog that a screen covered records the closing screen's control as its return target, so closing that dialog drops focus on the page body.
-- 2026-12-03 · prepare-speed · spec, Findings for triage · A first test gate run does not select the two worker bundle tests when worker code changes; only a narrowed rerun always runs them.
-- 2026-12-03 · prepare-speed · ticket 03, Seen, not fixed · The hooks mutation list `verify_landing.py` stops at its entry `inert needs main ahead of the marker`, whose text is no longer in `ticket_landing.py`, so the later entries do not run.
-- 2026-12-04 · view-test-cost · ticket 04, Recommendation · The per-element computed style cache for the test setup is not built; its estimate is about 10 s per median green test gate, and a build measures it again when the gate run log has medians.
-- 2026-12-04 · view-test-cost · ticket 02, For you · For a player with every reveal effect off, the turn snapshot can store a cut-off live narration, because the turn end does not wait for the character crawl; the TTS default text and the Test Bench fallback read it.
-- 2026-12-04 · view-test-cost · ticket 01, Seen, not fixed · The hooks mutation list `verify_target_branch.py` stops at its entry `claiming session recorded`, which names no line, so the later entries do not run.
-- 2026-12-04 · view-test-cost · ticket 02, "Never weaken a test" · `isCapabilityCheck` in `src/test/aiTextFixtures.ts` is true for any request body with no `messages`, so a stray request of that shape no longer fails a request count in the five stubs that use it.
-- 2026-12-04 · view-test-cost · ticket 04, "Each saving has two pairs" · The no-wrapper option on `GameViewer` and the no-hidden-check option on `WorldEditor` have one kept pair each; neither is the recommendation.
-- 2026-12-04 · translation-setup · "Every date, number and list call that a person reads uses that module" · `src/lib/traitGateLine.ts:12` joins its clauses with a hand-written ", or " and not with the format module's list join.
-- 2026-12-04 · translation-setup · src/services/responseError.ts:26-45,99,117 · ArrowFunction, ArrayDeclaration, StringLiteral, ConditionalExpression and LogicalOperator mutants survive the known-code table and its value checks (20 survivors); the English sentence equals the server's, so an English test cannot tell a translation from the fallback.
-- 2026-12-04 · translation-setup · src/lib/supporterEndDate.ts:18 · an ObjectLiteral and an ArrowFunction mutant survive the date format options ({} and () => undefined).
-- 2026-12-04 · translation-setup · src/lib/inventory/settle.ts:317, src/lib/libraryOrganization/operations.ts:49, src/lib/openingCondition.ts:20, src/lib/saveOrdering.ts:9, src/lib/traitGateLine.ts:5, src/lib/usageReport.ts:16, src/lib/weather.ts:28 · an ArrowFunction mutant survives each format or catalog call (() => undefined), one per line.
-- 2026-12-05 · translation-corrections · story 49, "see who accepted each correction and when" · After a correction ships, no route and no screen gives its decider; the export report drops `decidedBy`, so tracing a shipped change needs the database.
-- 2026-12-05 · translation-corrections · Testing Decisions, "Mounted client components with the network stubbed" · `src/test/correctionsServer.ts` accepts what the server refuses (a second pending, a duplicate, unchanged text, placeholders, an own vote, confirm on English, the agreement's version and hash, paging, `FLAG_SELF`), so a changed server code or its params turns no client test red.
-- 2026-12-05 · translation-corrections · "The plural forms of one key are one string" · Three rules group plural forms: the tooling takes any form suffix, ordinal included; the pick needs a sibling `_other`; the server refuses ordinal form names. They agree on today's catalog only. A lone `_other` key would make the pick send an unknown key, and a first ordinal key would fail the snapshot upload.
-- 2026-12-05 · translation-corrections · Q23, the term list · A plural term arrives as `forms`, the client types it as a string, and `StringDetail.tsx:127` and `CorrectionPickDialog.tsx:116` would print `[object Object]`. The term list is empty today.
-- 2026-12-05 · translation-corrections · `src/i18n/README.md`, "Pass a value" and the list join rule · The corrections screens put a label key beside a value outside the sentence, and join the terms by hand with ", " and " → ": `StringDetail.tsx:92,127`, `CorrectionPickDialog.tsx:116,120`, `MyCorrections.tsx:54`, `OtherCorrectionsList.tsx:35`, `ReviewDetail.tsx:87,236`, `CorrectionEntryText.tsx:14,26`. A translator cannot move the value.
-- 2026-12-05 · translation-corrections · P4, "A handled row stays in its place" · `ReviewQueue.tsx:117` marks a decision by row index, so a decision that lands after a language change marks a row of the new language. Not reachable while English is the only language.
-- 2026-12-05 · translation-corrections · project rule on casts · `StringsList.test.tsx:186,237,250,270` use `as never`, and `CorrectionPickHost.test.tsx:27` and `scripts/catalog/draftStep.test.ts:184` cast with no comment.
-- 2026-12-05 · translation-corrections · ticket 10, the tooling's copy of the server's text check · `placeholderProblem` lacks the server's 2,000-character cap, so the export can write a text that the server would refuse on a send.
-- 2026-12-05 · translation-corrections · Design System, "a selection never moves its choices" · `MyCorrections.tsx:156` inserts the failure row above the list, a blocked-only card in `FlaggedPeople.tsx:99` vanishes on Unblock with no confirm, and the outcome line of `StringDetail.tsx:136` grows when a refusal wraps.
-- 2026-12-05 · translation-corrections · src/lib/correctionPick/catalogIndex.ts:23-27,46,52-54,68,79,108-121,134,152-159 · 45 mutants survive the module's own test: Regex mutants on the plural suffix, the placeholder, the tag and the count patterns, and ConditionalExpression, LogicalOperator, StringLiteral and ArrowFunction mutants on the walk, the plural grouping, the size count and the language read. The mounted pick tests cover some of these lines; the module's test does not.
-- 2026-12-05 · translation-corrections · src/services/responseError.ts:33-84 · ArrayDeclaration, StringLiteral, ArrowFunction and ObjectLiteral mutants survive on every row of the known-code table (about 170): an emptied `params` list or key path still gives the English sentence, which equals the server's, so no test can tell the catalog sentence from the fallback.
-- 2026-12-05 · translation-corrections · src/lib/surface/surfaceLabels.ts:102-103,155-157,164 and src/lib/surface/surfaceRoute.ts:58,60,169-170 · ArrayDeclaration, StringLiteral and ObjectLiteral mutants survive the label and route rows that this effort added for the corrections surfaces ([], "" and {} in place of each row).
-- 2026-12-05 · script-landing · Q14, Q15 · On a stat re-roll, item events fired by a replayed run's landed inventory write read the landed weather and the full cast; in the live turn they read the turn's start values. Read from source, not run.
-- 2026-12-05 · script-landing · Q26 · The mode record says a replay reads the stop inputs, but the re-roll's replayed output landing checks only the re-roll signal, not the mounted check or the play signal.
-- 2026-12-05 · script-landing · Q4 · Six of the eight mode-step flags and the landing's `mode` option drive no branch, so the record can drift from the code.
-- 2026-12-05 · script-landing · Q31 · The replay still passes seven values through the view's refs, because the Tool-script source reads them; a read of its own for that source would let the refs go.
-- 2026-12-05 · script-landing · Q11 · No test compares a play-built read with the turn-one read at turn one, so the copied render functions can drift.
-- 2026-12-05 · script-landing · Q11 · A picked Opening reaches the `opening` global on the Test Bench but not the gates (weather, daypart, Opening Conditions).
-- 2026-12-05 · script-landing · Q34 · A World Option that the before box writes still lags in a later live run's text, because the pins read the Options from the render.
-- 2026-12-05 · script-landing · Q34 · In one live run with a base, resolved text and a placeholder's value can disagree for a pin banded on a stat, a trait or an entity stat. Untested.
-- 2026-12-05 · script-landing · Q34 · Two runs between turns that land before one commit read a base and a text that lag together.
-- 2026-12-05 · script-landing · Q38 · `movedVerbs` in src/lib/scriptMemory.ts drops a replayed row verb aimed at a pin the player changed; removing the drop turns no test red.
-- 2026-12-05 · script-landing · Q38 · 16 mounted cases are the only cover of a module path; the sort file lists them, and each could move to an interface test.
-- 2026-12-05 · script-landing · Q7 · src/lib/turnPipeline/scriptLanding.replay.test.ts:53 asserts on the mode record's own literal and calls no code.
-- 2026-12-05 · script-landing · src/lib/turnPipeline/scriptLandingBetweenTurns.ts:100-172,194-269,291-330 · 91 mutants survive the module's own tests, mostly ConditionalExpression and LogicalOperator: the switch runs a commit fires, the stop checks and the land helpers; the mounted tests cover those lines.
-- 2026-12-05 · script-landing · src/lib/turnPipeline/scriptLandingTurn.ts:121-125,150-154,172-201 · 26 mutants survive the module's own tests: the stat response's lay-down and the output run's finish.
-- 2026-12-05 · script-landing · src/lib/turnPipeline/turnLanding.ts:491 · an ArrayDeclaration mutant survives.
-- 2026-12-05 · script-landing · src/lib/turnPipeline/scriptLanding.ts, src/lib/statCodeTestRun.ts, src/lib/openingState.ts, src/lib/statCodeTurn.ts · the close ran no mutants on these: two passed the 5-minute cap and two fell outside the 20 minutes.
-- 2026-12-06 · library-migration · Q16 "returns the same object when nothing changes" · The stat-list guard rebuilds a save copy that holds an empty stats, stat group or stat link list, so its snapshot is rebuilt on each load until the save is written again; not verified that play writes an empty list.
-- 2026-12-06 · library-migration · src/lib/entityFile.ts:347,368,395-419,469,481,500 · 29 mutants survive in the character card's row, link-override and trait field readers (ConditionalExpression, LogicalOperator, ArrayDeclaration, StringLiteral, ArrowFunction, ObjectLiteral, BooleanLiteral, Regex).
-- 2026-12-06 · library-migration · src/lib/entityImages.ts:112 · a MethodExpression mutant survives the gallery step's reference-kept check.
-- 2026-12-06 · seasonal-menu · Q5 "The still scene shows 100% at once" · A cap paints one frame at the old thickness when the scene turns on or the menu returns (SeasonCap.tsx settled state).
-- 2026-12-06 · seasonal-menu · ticket 06 "The scrollbar track does not move" · The scroll thumb is slightly longer while the cap room is open; only the track was measured.
-- 2026-12-06 · seasonal-menu · ticket 06 "on its top edge" · On the bordered event banner the cap sits 1 px lower and 2 px narrower than its surface.
-- 2026-12-06 · seasonal-menu · ticket 06 cap room · The list root and viewport take no pointer events while the room is open, so a click on empty list area falls through; not checked live.
-- 2026-12-06 · seasonal-menu · ticket 06 cap room · The scroll-linked clip has no automated test; one Playwright sample at landing is the only proof.
-- 2026-12-06 · seasonal-menu · ticket 05 lifecycle · The presents' frame loop and visibility listener have no unmount test.
-- 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:22 · a Regex mutant survives the dev date parse (the start anchor removed).
-- 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:26 · LogicalOperator and ConditionalExpression mutants survive the date round-trip check.
-- 2026-12-07 · catalog-move · spec.md "Code does not change the case of catalog text" · `EditorFindBar.tsx:346` and `VariableMenu.tsx:147` lowercase a catalog label in code; the staff sentences in `RemoteWorldCard.tsx:177` and `CommunityCreationsBrowser.tsx` lowercase a catalog kind noun.
-- 2026-12-07 · catalog-move · Q4 "no inline player-facing text" · Item icon names (`itemIcons.ts:90`, shown by `ItemIconPicker.tsx`) stay English with no ruling and no exemption.
-- 2026-12-07 · catalog-move · ticket 25 "the call's own arguments only" · The guard's callee exemption also passes a string in the receiver of an exempt call (`eslint.literal-guard.js:380-394`, and the selector form at 294); no hit today.
-- 2026-12-07 · catalog-move · src/lib/conditionClauseWords.ts:62-625 · 285 of 657 mutants survive the module's own test (StringLiteral and ObjectLiteral in the fixed and UI shape tables, Regex in the tag parse); only the callers' tests pin the tables.
-- 2026-12-07 · new-year-menu · Testing Decisions "Main menu render check" · The main menu seam does not check that reduced motion requests no show frame and writes no record; only the overlay suite does.
-- 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:33 · a Regex mutant survives the dev date parse (the start anchor removed).
-- 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:37 · LogicalOperator, EqualityOperator and ConditionalExpression mutants survive the time-of-day range check.
-- 2026-12-07 · ticket-flow-speed · Q20 · The repeat audit after 50 or more tickets is not run; it also measures Q16 (batched reads) and Q26 (the queue).
-- 2026-12-07 · ticket-flow-speed · Q48 · Prepare gives back a carried edit to another ticket's file that was claimed after the entry, and the take then skips it, so that ticket's landing can refuse with "has changes besides the claim" (from reading the code, not reproduced).
-- 2026-12-07 · ticket-flow-speed · Q36 · The flaky rule compares with the latest earlier line that has a tree, so it skips a dirty-tree run in between and can list a test too often.
-- 2026-12-07 · hosted-window-fit · Testing Decisions › Surfaces · The World Editor's can't-fit toast (AiGenerateButton) has no test; it was checked by reading only.
-- 2026-12-07 · hosted-window-fit · ticket 03 · The game's narration refit wiring in GameViewer has no test; the tests drive the same builders through the narration pass.
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:22 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:24 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:24 · a EqualityOperator mutant survives: size(next) > used
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:5 · a StringLiteral mutant survives: ""
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:41 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:47 · a ObjectLiteral mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a ObjectLiteral mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a ObjectLiteral mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a BooleanLiteral mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a ObjectLiteral mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a BooleanLiteral mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a BooleanLiteral mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a ObjectLiteral mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a BooleanLiteral mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedCopy.ts:24 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedCopy.ts:23 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-07 · hosted-window-fit · src/lib/turnPipeline/plannerBand.ts:53 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/turnPipeline/plannerBand.ts:53 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:313 · a ArithmeticOperator mutant survives: contextWindow + promptTokens
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:342 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:483 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:480 · a ArrayDeclaration mutant survives: ["Stryker was here"]
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a EqualityOperator mutant survives: budgetCap !== undefined
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a EqualityOperator mutant survives: floorTokens + cost >= floorBudget
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a ArithmeticOperator mutant survives: floorTokens - cost
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: floorTokens + rehydratedTokens - Math.max(0, bandTokens - notesTokens)
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: floorTokens - rehydratedTokens
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a MethodExpression mutant survives: Math.min(0, bandTokens - notesTokens)
-- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: bandTokens + notesTokens
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:169 · a BlockStatement mutant survives: {}
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a LogicalOperator mutant survives: !spec.fit && refusal?.code !== 'window_exceeded'
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a BooleanLiteral mutant survives: spec.fit
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:431 · a BooleanLiteral mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:433 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a LogicalOperator mutant survives: signal?.aborted && (error as Error).name === 'AbortError'
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a StringLiteral mutant survives: ""
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:477 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:65 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:175 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:177 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:181 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a MethodExpression mutant survives: wire.some((message, i) => message === pending[i])
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:223 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:224 · a BooleanLiteral mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:285 · a CallExpression mutant survives: ;
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:285 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a LogicalOperator mutant survives: captured || toolRounds.length && isCantFit(error) || sent.fitted
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a LogicalOperator mutant survives: toolRounds.length || isCantFit(error)
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:288 · a StringLiteral mutant survives: "Stryker was here!"
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a LogicalOperator mutant survives: fit || ((over: OverWindow) => { const rebuilt = fit(over); if (!rebuilt) return 
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: true
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: false
-- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a LogicalOperator mutant survives: roundFit || { fit: roundFit }
-- 2026-12-08 · engine-window-fit · Ticket 04 ruling "The kept set follows the engine's Context Overflow policy" · the client's kept part works on the unshaped body, while the proxy merges system messages and makes the last turn a user turn first, so a mid-history system message or a trailing assistant turn skews the estimate.
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/hostedAi/hostedCopy.ts:26 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a LogicalOperator mutant survives: hosted?.message && `HTTP ${response.status}`
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a StringLiteral mutant survives: ``
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:138 · a MethodExpression mutant survives: [response.status, response.statusText]
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a OptionalChaining mutant survives: spec.target.hosted
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:138 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a OptionalChaining mutant survives: spec.target.localEngine
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:141 · a ArrayDeclaration mutant survives: []
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a LogicalOperator mutant survives: typeof value === 'number' || Number.isFinite(value)
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a LogicalOperator mutant survives: status !== 400 && error?.type !== 'exceed_context_size_error'
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a OptionalChaining mutant survives: error.type
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a LogicalOperator mutant survives: total === null && context === null
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a LogicalOperator mutant survives: (!policy || policy === 'stopAtLimit') && refusal.over.estimate >= refusal.total
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a LogicalOperator mutant survives: !policy && policy === 'stopAtLimit'
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a EqualityOperator mutant survives: refusal.over.estimate > refusal.total
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:214 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a EqualityOperator mutant survives: messages[0]?.role !== 'system'
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a OptionalChaining mutant survives: messages[0].role
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a LogicalOperator mutant survives: i >= sys && i < lastUser || m.role === 'user'
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a LogicalOperator mutant survives: i >= sys || i < lastUser
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a EqualityOperator mutant survives: i <= lastUser
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:219 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:219 · a EqualityOperator mutant survives: firstUser > 0
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:221 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:221 · a EqualityOperator mutant survives: lastUser < from
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:230 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:230 · a EqualityOperator mutant survives: refusal.total < 0
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:238 · a EqualityOperator mutant survives: estimate >= window
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:239 · a BooleanLiteral mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:241 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:241 · a EqualityOperator mutant survives: countedChars(next) > countedChars(body)
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:245 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a ConditionalExpression mutant survives: true
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a ConditionalExpression mutant survives: false
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a EqualityOperator mutant survives: over.source !== 'engine'
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a ArrayDeclaration mutant survives: []
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a ArrayDeclaration mutant survives: []
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a StringLiteral mutant survives: ``
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a StringLiteral mutant survives: ``
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a StringLiteral mutant survives: ``
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a StringLiteral mutant survives: ``
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:253 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:253 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:255 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:255 · a ArrayDeclaration mutant survives: []
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:66 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:226 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:66 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:66 · a StringLiteral mutant survives: ""
-- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:128 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:129 · a ObjectLiteral mutant survives: {}
-- 2026-12-08 · russian-translation · ticket 06 rulings · Two language reports sent close together can reach the server out of order, and the older one wins; no test covers it.
-- 2026-12-08 · russian-translation · ticket 06 and 08 rulings · The account site's language report and Accept-Language wiring have no test; only the app's wiring is tested.
-- 2026-12-08 · russian-translation · ticket 05 rulings, "a merge keeps the surviving account's value" · No test covers the Account Language through an account merge.
-- 2026-12-08 · russian-translation · ticket 13 · The server's qaa results test lost its three-way tie because qaa has no list rules; only the Russian test covers the tie join.
-- 2026-12-08 · russian-translation · ticket 07, "English output stays byte-equal" · The unnamed content report notice reads "Thank you for reporting a content."; the fix changes English output.
-- 2026-12-08 · russian-translation · ticket 11 rulings · The content-clamp mark on the AI Context question line and the feedback byline also covers the app text around the player's text, so the Overflow Check cannot flag a cut there.
-- 2026-12-08 · russian-translation · Q3 · No frame or test covers the Font setting reaching the page in Cyrillic, nor the unicode-range claim that English players download no Cyrillic subset.
-- 2026-12-08 · russian-translation · src/lib/clientIdentity.ts:14 · a StringLiteral mutant survives: ""
-- 2026-12-08 · russian-translation · src/lib/tutorials.ts:186-191 · BlockStatement, AssignmentOperator and ArrowFunction mutants survive on the tutorial wait counter (tutorialWaits += / -= swapped, bodies emptied).
-- 2026-12-08 · russian-translation · src/lib/tutorials.ts:335-338 · 26 mutants survive on the due-note check (ConditionalExpression, LogicalOperator, EqualityOperator, BooleanLiteral, OptionalChaining, ArrowFunction, ArrayDeclaration); the module's own test never drives it.
-- 2026-12-08 · russian-translation · src/services/AuthService.ts:301 · a StringLiteral mutant survives: ""
-- 2026-12-08 · russian-translation · src/services/AuthService.ts:102 · a CallExpression mutant survives: the UI-language event subscription removed
-- 2026-12-08 · type-edit-fanout · scripts/testSelection.mjs · an empty type snapshot manifest reads as unreadable and selects its test, but no selector test covers the empty case.
-- 2026-12-08 · type-edit-fanout · eslint.type-only-module.js · inline `import { type X }` passes and stays emit-free only while tsconfig lacks verbatimModuleSyntax; turning that on would let a JS-emitting import through.
-- 2026-12-08 · spanish-translation · Ticket 01 rulings (sentence case, feature names included) · some Spanish drafts keep feature names capitalized inside labels (for example «Abrir Banco de pruebas»); about 40 strings need a sentence-case pass.
-- 2026-12-08 · spanish-translation · Ticket 03 rulings (engine screen stub) · the Overflow Check reaches the engine landing by reading the call stack for `builtinTextPresets`; a rename or bundling makes the screen fall back to its web state with no failure.
+### Fix next: lost progress, wrong results or privacy
+
+- 2026-12-23 · skills · spec, Turn Pipeline (stat re-roll) · After a persona switch, a stat re-roll replays the turn's story uses on the new persona, which pays the cost and takes the cooldown. After Use item effects resolve the player the same way (`src/lib/inventory/settle.ts`), so fix both together.
+- 2026-12-16 · running-turn · R10 · A thrown derivation failure ends the Running Turn as dropped, not discarded, so stats the before box moved stay; the same as before the record.
+- 2026-12-22 · opening-setup · an item from a location goes back there on a page-one regenerate · When an in-between persona picks up an item that the start also gives another persona, a page-one regenerate can move one unit to the wrong persona. The count stays right, and the state cannot tell the units apart.
+- 2026-12-22 · opening-setup · the cue judges a loaded save · Between a page-one regenerate and its send, the kept state describes the old row, so a save made then could show the wrong Regenerate cue (inferred from the code, not reproduced).
+- 2026-12-15 · clock-edit · Q16 and the choice re-roll's page rule · A choice re-roll arms the page from before the first live clock entry, so a manual stat edit after that entry drops out of the stored page; the live state and Undo are right.
 - 2026-12-09 · played-persona-ownership · Q4 detail (ticket 02) · a First Obtain row still waits on the old holder having a stats record and keeps its first-obtained flag per old holder.
 - 2026-12-09 · played-persona-ownership · Q4 detail (ticket 02) · an Effect's own stat rows still resolve the player through the first-entity rule; covering them needs a ruling.
 - 2026-12-09 · played-persona-ownership · Q8(a) · starting items seeded on a switch are equipped against the seeded set only, so two equipped sets can meet in one slot when a library persona and a first-played Custom Persona entity join together; untested.
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a EqualityOperator mutant survives: where.kind !== 'you'
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a StringLiteral mutant survives: ""
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a BlockStatement mutant survives: {}
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a MethodExpression mutant survives: entityStats[id]?.every(s => s.id === statId)
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a OptionalChaining mutant survives: entityStats[id].some
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a EqualityOperator mutant survives: s.id !== statId
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:49 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:49 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:65 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:65 · a StringLiteral mutant survives: "Stryker was here!"
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:66 · a StringLiteral mutant survives: ``
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:70 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:72 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:72 · a ArrayDeclaration mutant survives: ["Stryker was here"]
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a LogicalOperator mutant survives: holderId === null && !item
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:196 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:197 · a ArrayDeclaration mutant survives: ["Stryker was here"]
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitsInPlay.ts:81 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:15 · a ArrayDeclaration mutant survives: ["Stryker was here"]
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:25 · a OptionalChaining mutant survives: tree.traits
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:40 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:64 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:68 · a OptionalChaining mutant survives: state.modifiers
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:69 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:69 · a LogicalOperator mutant survives: !state && !records
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:71 · a BooleanLiteral mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:74 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:78 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:15 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:35 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:59 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:63 · a MethodExpression mutant survives: after
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a LogicalOperator mutant survives: where.kind === 'entity' || joining.includes(where.id)
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:82 · a MethodExpression mutant survives: fresh
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:84 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:86 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:87 · a MethodExpression mutant survives: [...(world.placements ?? []), ...optionPlacements(world.options, world.optionVal
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a LogicalOperator mutant survives: p.where.kind === 'entity' || seedIds.has(p.where.id)
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:94 · a MethodExpression mutant survives: fresh
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:95 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:102 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:46 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:399 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:402 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: true
-- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: false
-- 2026-12-09 · played-persona-ownership · src/lib/useEntityStatMorphs.ts:67 · a OptionalChaining mutant survives: entity.id
-- 2026-12-10 · list-editor-auto-fold · story 18 · No test adds a row while a tree is still fitted and checks the new row shows selected.
-- 2026-12-10 · list-editor-auto-fold · stories 15, 16 · The Entity and Dictionary Editor modals' Placeholders trees have no fit test of their own.
-- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:14 · a ArrowFunction mutant survives: () => undefined
-- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:33 · a UnaryOperator mutant survives: +1
-- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:56 · a EqualityOperator mutant survives: (rows[i + 1]?.depth ?? -1) >= row.depth
-- 2026-12-10 · save-codec · Implementation Decisions, Read: "The module names each step a form skips" · the skipped steps of the nested and raw forms are named only in TSDoc, not in code the way the Turn Landing names a mode's skips.
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:184 · a mutant survives (ArrowFunction), e.g. () => undefined
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:201 · a mutant survives (LogicalOperator), e.g. p.placeholderRolls.world && p.placeholderRolls.unique
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:240 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:252 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:336 · a mutant survives (ArrowFunction), e.g. () => undefined
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:344 · a mutant survives (ArrowFunction), e.g. () => undefined
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:345 · 9 mutants survive (ObjectLiteral, ConditionalExpression, LogicalOperator), e.g. {}
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:346 · 2 mutants survive (ObjectLiteral, ArrowFunction), e.g. {}
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:350 · 5 mutants survive (LogicalOperator, ConditionalExpression, BooleanLiteral), e.g. (!items || !worldEntities) && !entityIds
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:352 · a mutant survives (ArrowFunction), e.g. () => undefined
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:353 · 2 mutants survive (ArrayDeclaration, ArrowFunction), e.g. ["Stryker was here"]
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:357 · 3 mutants survive (BooleanLiteral, ConditionalExpression), e.g. ownerStatTraits
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:360 · a mutant survives (LogicalOperator), e.g. state.gameTime && 0
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:361 · 5 mutants survive (ObjectLiteral, ConditionalExpression, LogicalOperator), e.g. {}
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:375 · a mutant survives (ConditionalExpression), e.g. true
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:377 · 2 mutants survive (LogicalOperator, ArrayDeclaration), e.g. state.playerStartLocationId && pageOneLocationId(state.fullM
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:379 · a mutant survives (MethodExpression), e.g. discovered
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:387 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:394 · a mutant survives (ConditionalExpression), e.g. true
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:397 · 2 mutants survive (ConditionalExpression), e.g. true
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:415 · a mutant survives (MethodExpression), e.g. worldEntities
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:420 · a mutant survives (ArrowFunction), e.g. () => undefined
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:454 · a mutant survives (ConditionalExpression), e.g. true
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:478 · a mutant survives (LogicalOperator), e.g. legacy.supporterCopy && null
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:510 · a mutant survives (ConditionalExpression), e.g. true
-- 2026-12-10 · save-codec · src/lib/saveCodec.ts:512 · a mutant survives (ConditionalExpression), e.g. false
-- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:62 · ObjectLiteral and BooleanLiteral mutants survive ({} and false in place of the options).
-- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:65 · an ArrowFunction mutant survives (() => undefined).
-- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:77 · an ArrayDeclaration mutant survives (["Stryker was here"]).
-- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:82 · a StringLiteral mutant survives ("").
-- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:97 · a Regex mutant survives (/\n}/).
-- 2026-12-10 · discord-help-bot · src/lib/docs/changelogSlice.ts:8 · 10 Regex mutants survive the released-version pattern (\d+ to \d, \s+ to \s, \s to \S).
+- 2026-12-05 · script-landing · Q14, Q15 · On a stat re-roll, item events fired by a replayed run's landed inventory write read the landed weather and the full cast; in the live turn they read the turn's start values. Read from source, not run.
 - 2026-12-10 · discord-help-bot · Q46 · unchecked messages (user-held conversations, paused or over-ceiling time, missed history, edits after a clean check) reach the note writer, and the note later reaches Sonnet; Q45 says explicit text reaches Sonnet by no path.
-- 2026-12-10 · discord-help-bot · Q46 · a bot pair whose question was edited during the answer call stays unchecked, so it is never searchable.
-- 2026-12-10 · discord-help-bot · Q46 · reconcile compares the server clock of logged bot posts with Discord's clock, so a post made during the read-back can be removed if the server clock runs behind.
-- 2026-12-10 · test-bench-containment · src/lib/entityMatch.ts:190,193 · 13 Regex mutants survive the rewritten quoted-speech and spoken-to-you patterns.
-- 2026-12-10 · test-bench-containment · src/lib/entityMatch.ts:390,403-404 · ArrowFunction and EqualityOperator mutants survive the possessive scan's bounds.
-- 2026-12-10 · test-bench-containment · src/lib/testBench/benchPass.ts:106 · a StringLiteral mutant survives ("" in place of the string).
-- 2026-12-10 · test-bench-containment · src/lib/testBench/benchWorker.ts:18-28 · 11 mutants survive the phase progress posts and the skip set read; only the language test covers the worker.
-- 2026-12-10 · test-bench-containment · src/lib/testBench/useBenchPass.ts:30-222 · 28 mutants survive the single-flight, stuck-rerun and retry guards (ConditionalExpression, LogicalOperator, OptionalChaining, StringLiteral, ArrayDeclaration, BooleanLiteral).
-- 2026-12-10 · trait-gate-report-scaling · Ticket 03 ruling (reuse a settle whose active input matches) · the settle-reuse key compares active contents and treats an empty list like a missing owner; no test pins that it stays equal to what settle reads.
-- 2026-12-10 · creation-cards · Q12 with Q16 · an empty `Name:` line followed by `Name: Ash` reads as one Name, not two; the rulings do not settle which is right, and no test pins it.
-- 2026-12-10 · creation-cards · src/lib/formaquestion/entityBlock.ts:26-31 · 16 mutants survive the module-level `ENTITY_BLOCK_SCHEMA` (ObjectLiteral, ArrayDeclaration, StringLiteral, BooleanLiteral); check whether the run reloads module-level constants before writing tests.
-- 2026-12-10 · creation-cards · src/lib/formaquestion/scriptInsert.ts:59 · an ArrowFunction mutant survives `isScriptFence` in its colocated test; only CodeInsert.test covers the rule.
-- 2026-12-10 · probe-viewer · Q13 · the retrieval header records only `reasoning_effort` and the context window as samplers, and the page never shows the request's own temperature and penalties.
-- 2026-12-10 · probe-viewer · Q13 · the retrieval header hashes the default narration and summary prompts, not the prompt text the app actually sent, so a world with its own prompt records the wrong hash.
-- 2026-12-10 · probe-viewer · "Every data point has a hover tooltip" · the home table's Probe, Model and Arms cells and the arm column headings have no tooltip, and the input box has only a generic one.
-- 2026-12-10 · probe-viewer · "token counts per section and per request" · the request total sums the per-section counts, so it leaves out each message's template overhead (the tooltip says so).
+
+### Small, but a player or author can see it
+
+- 2026-12-04 · view-test-cost · ticket 02, For you · For a player with every reveal effect off, the turn snapshot can store a cut-off live narration, because the turn end does not wait for the character crawl; the TTS default text and the Test Bench fallback read it.
+- 2026-12-05 · script-landing · Q34 · A World Option that the before box writes still lags in a later live run's text, because the pins read the Options from the render.
+- 2026-12-05 · script-landing · Q34 · In one live run with a base, resolved text and a placeholder's value can disagree for a pin banded on a stat, a trait or an entity stat. Untested.
+- 2026-12-05 · script-landing · Q34 · Two runs between turns that land before one commit read a base and a text that lag together.
+- 2026-12-05 · script-landing · Q11 · A picked Opening reaches the `opening` global on the Test Bench but not the gates (weather, daypart, Opening Conditions).
+- 2026-12-05 · script-landing · Q26 · The mode record says a replay reads the stop inputs, but the re-roll's replayed output landing checks only the re-roll signal, not the mounted check or the play signal.
+- 2026-12-01 · listing-details-speed · Open for the next iteration · The disabled Changelog switch has no tooltip saying why it is off.
+- 2026-12-08 · engine-window-fit · Ticket 04 ruling "The kept set follows the engine's Context Overflow policy" · the client's kept part works on the unshaped body, while the proxy merges system messages and makes the last turn a user turn first, so a mid-history system message or a trailing assistant turn skews the estimate.
+- 2026-12-08 · russian-translation · ticket 06 rulings · Two language reports sent close together can reach the server out of order, and the older one wins; no test covers it.
+- 2026-12-05 · translation-corrections · P4, "A handled row stays in its place" · `ReviewQueue.tsx:117` marks a decision by row index, so a decision that lands after a language change marks a row of the new language. Reachable now that Spanish, Russian and German ship.
+- 2026-12-05 · translation-corrections · Design System, "a selection never moves its choices" · `MyCorrections.tsx:156` inserts the failure row above the list, a blocked-only card in `FlaggedPeople.tsx:99` vanishes on Unblock with no confirm, and the outcome line of `StringDetail.tsx:136` grows when a refusal wraps.
+- 2026-12-05 · translation-corrections · `src/i18n/README.md`, "Pass a value" and the list join rule · The corrections screens put a label key beside a value outside the sentence, and join the terms by hand with ", " and " → ": `StringDetail.tsx:92,127`, `CorrectionPickDialog.tsx:116,120`, `MyCorrections.tsx:54`, `OtherCorrectionsList.tsx:35`, `ReviewDetail.tsx:87,236`, `CorrectionEntryText.tsx:14,26`. A translator cannot move the value.
+- 2026-12-07 · catalog-move · spec.md "Code does not change the case of catalog text" · `EditorFindBar.tsx:346` and `VariableMenu.tsx:147` lowercase a catalog label in code; the staff sentences in `RemoteWorldCard.tsx:177` and `CommunityCreationsBrowser.tsx` lowercase a catalog kind noun.
+- 2026-12-07 · catalog-move · Q4 "no inline player-facing text" · Item icon names (`itemIcons.ts:90`, shown by `ItemIconPicker.tsx`) stay English with no ruling and no exemption.
+- 2026-12-08 · spanish-translation · Ticket 01 rulings (sentence case, feature names included) · some Spanish drafts keep feature names capitalized inside labels (for example «Abrir Banco de pruebas»); about 40 strings need a sentence-case pass.
 - 2026-12-12 · runtime-item-slots · "A switch clears Redo. Undo of a switch from the tray keeps it." · switching back to the first persona through the picker takes the undo path, so an item edit's Redo stays.
-- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:49 · a MethodExpression mutant survives: `item.description` (no trim).
-- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:52 · an ArrayDeclaration mutant survives: `["Stryker was here"]` for `target.slotIds ?? []`.
-- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:53 · an ArrayDeclaration mutant survives: `["Stryker was here"]` for `item.slotRule?.slotIds ?? []`.
-- 2026-12-12 · runtime-item-slots · src/lib/items.ts:223 · a MethodExpression mutant survives: `listOf<unknown>(raw)` (no `hasId` filter).
-- 2026-12-12 · runtime-item-slots · src/lib/items.ts:225 · two ConditionalExpression mutants survive: `true`.
-- 2026-12-12 · runtime-item-slots · src/lib/items.ts:225 · a LogicalOperator mutant survives: `isRecord(slotRule) || slotRule.mode === 'either'`.
-- 2026-12-12 · runtime-item-slots · src/lib/bodies.ts:90 · an OptionalChaining mutant survives: `world.bodies.length`.
-- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:23,35, src/lib/items.ts:150, src/lib/bodies.ts:90 · an ArrowFunction mutant survives on each: `() => undefined`. Stryker marks all four static; check whether the run reloads module-level constants before writing tests.
 - 2026-12-13 · embedder-upgrade · "Part B: download and cleanup" · Turning off Semantic Search in the help window lets a running model download finish, also when nobody else waits for it; only Settings stops one.
-- 2026-12-13 · embedder-upgrade · src/lib/embedder.ts:14 · an ObjectLiteral and two StringLiteral mutants survive on the role prefixes: `{}`, `""` for the query prefix, `"Stryker was here!"` for the document one. Stryker may mark them static; the real-model check in the help vector build covers the prefix.
-- 2026-12-13 · embedder-upgrade · src/lib/embedder.ts:69,70 · a BlockStatement (`{}`) and a ConditionalExpression (`true`) mutant survive on the browser's own weights download.
-- 2026-12-13 · embedder-upgrade · src/lib/embeddingWorkerClient.ts:110,121,129,140 · ConditionalExpression mutants survive the stopped-load and ready checks (`false`, `false`, `true`, `false`).
-- 2026-12-13 · embedder-upgrade · src/lib/embeddingWorkerClient.ts:101,112,206,207,210 · ArrowFunction, StringLiteral, ObjectLiteral, OptionalChaining and CallExpression mutants survive the terminated error, the first progress step and the dispose cleanup.
-- 2026-12-13 · embedder-upgrade · src/lib/formaquestion/helpPack.ts:69, src/lib/formaquestion/helpSemantic.ts:28 · an ArrowFunction mutant survives on each (`() => undefined`), and a StringLiteral one (`""`) on the help window's user name.
-- 2026-12-13 · embedder-upgrade · src/lib/formaquestion/sectionVectors.ts:47, src/lib/semanticDiary.ts:60 · an EqualityOperator mutant survives on each: `<=` in the batch loop, `>` at the near-duplicate limit.
-- 2026-12-13 · embedder-upgrade · src/lib/settingsAdvancedData.ts:95 · a BooleanLiteral mutant survives: `limitNewestDiaryEntries: false`.
-- 2026-12-13 · embedder-upgrade · src/lib/testBench/useTriggerSemantics.ts:97,109 · ConditionalExpression (`true`), BooleanLiteral (`true`) and CallExpression (removed) mutants survive the ready check and the unmount cleanup.
-- 2026-12-13 · memory-settings-rework · src/lib/embeddingIndex.ts:16,18,43,46,51,59,60 · EqualityOperator (`<=` in the batch loop), StringLiteral, ObjectLiteral, BooleanLiteral and CallExpression mutants survive the embed roles and the abort cleanup.
-- 2026-12-13 · memory-settings-rework · src/lib/embeddingWorkerClient.ts:72,119,161,189,202,232,236 · ConditionalExpression, ArrayDeclaration, ObjectLiteral and StringLiteral mutants survive the ready checks, the published rows, the aborted cache wait and the dispose call.
-- 2026-12-13 · memory-settings-rework · src/lib/entrySplit.ts:9-11,21,30 · ObjectLiteral (`{}`) and ArrowFunction (`() => undefined`) mutants survive the protected counts and the two rounding helpers.
-- 2026-12-13 · memory-settings-rework · src/lib/turnBanding.ts:415,484,525,528,531,543,545,546 · ArrowFunction, StringLiteral, ArrayDeclaration, BooleanLiteral, EqualityOperator, OptionalChaining and ConditionalExpression mutants survive the scene budget checks and the memories held word for word.
-- 2026-12-13 · memory-settings-rework · src/lib/turnBanding.ts:552,553,565,567,574 · MethodExpression, ConditionalExpression, LogicalOperator and EqualityOperator mutants survive the memory ids, the importance map and the keep order when the band is trimmed.
-- 2026-12-13 · memory-settings-rework · src/lib/tools/useRecallModel.ts:11,14,17-19 · StringLiteral, BlockStatement, ConditionalExpression and ArrayDeclaration mutants survive the effect that holds a model someone else loaded.
-- 2026-12-13 · memory-settings-rework · src/lib/tools/toolOffer.ts:25,26, src/lib/discoveredRegen.ts:82, src/lib/settingsAdvancedData.ts:90,93,99 · ConditionalExpression, MethodExpression and BooleanLiteral mutants survive the recall Tool lookup, two `trim()` calls and three fixture switches.
 - 2026-12-14 · on-device-downloads · "the features run from memory for the session" · when the browser can't store the files, Download in the list ends the Semantic Model that runs from memory. If that download fails, the features have no model until Retry.
-- 2026-12-14 · on-device-downloads · e2e/settings-downloads.spec.ts · "Download, Cancel and the end of a download" failed in 2 of 8 runs on a busy machine and passed 8 of 8 alone. Its sample needs 5 s of a 15 s limit while the default worlds import blocks the page.
-- 2026-12-14 · on-device-downloads · e2e/downloads-circle.spec.ts · "a download shows from the list, from its setting and from the start of a session" failed in 4 of 20 runs on a busy machine, also without the change under test. It needs 17 to 31 s of a 30 s limit.
-- 2026-12-14 · on-device-downloads · src/lib/coref/characterMentions.ts:71,113,114,117,151,153,221,228,239,240,242,244,245,247,251,255,265,266,271,275,276,285,288,290,294,301,306,331,335,336,371,378,388 · 63 mutants survive: ConditionalExpression, StringLiteral, BooleanLiteral, CallExpression, LogicalOperator, ObjectLiteral, EqualityOperator, ArrayDeclaration, BlockStatement, MethodExpression, OptionalChaining, ArrowFunction. The lines are those at 537129585. The run on the present file went over the 5-minute limit.
-- 2026-12-14 · on-device-downloads · src/lib/downloads/downloads.ts:122,137,159,164,165,193,197,205,209,210,211,214,215 · 20 mutants survive: ConditionalExpression, OptionalChaining, BooleanLiteral, ObjectLiteral, StringLiteral, CallExpression, ArrayDeclaration, ArrowFunction, LogicalOperator.
-- 2026-12-14 · on-device-downloads · src/lib/embedder.ts:43,44 · 4 mutants survive: ArithmeticOperator, OptionalChaining, ConditionalExpression.
-- 2026-12-14 · on-device-downloads · src/lib/embeddingModelNeeds.ts:55,56,57,58,59 · 15 mutants survive: ObjectLiteral, ArrowFunction, BooleanLiteral.
-- 2026-12-14 · on-device-downloads · src/lib/embeddingWorkerClient.ts:114,147,172,174,198,202,205,235,237,239,271,288,289 · 20 mutants survive: ConditionalExpression, CallExpression, EqualityOperator, ArrowFunction, StringLiteral, ObjectLiteral, BlockStatement.
-- 2026-12-14 · on-device-downloads · src/lib/tts/kokoroClient.ts:11,13,127 · 4 mutants survive: ConditionalExpression, BooleanLiteral, ObjectLiteral, ArrowFunction.
-- 2026-12-14 · on-device-downloads · src/lib/tts/kokoroModelCache.ts:18,19,26,45 · 6 mutants survive: ConditionalExpression, EqualityOperator.
-- 2026-12-14 · on-device-downloads · src/lib/downloads/nvidiaEngineDownload.ts:17,38,41,47,53,68,78,79,89 · 13 mutants survive: ConditionalExpression, OptionalChaining, StringLiteral, EqualityOperator, ObjectLiteral, BooleanLiteral.
-- 2026-12-14 · on-device-downloads · src/lib/downloads/semanticModelDownload.ts:33,50,54,68,69,71,74,75,77,94,96,97,113,124,135,143 · 25 mutants survive: ConditionalExpression, UpdateOperator, BooleanLiteral, EqualityOperator, LogicalOperator, CallExpression, ArrayDeclaration, StringLiteral, ArithmeticOperator.
-- 2026-12-14 · on-device-downloads · src/lib/tools/useRecallModel.ts:7 · 1 mutants survive: StringLiteral.
-- 2026-12-14 · on-device-downloads · src/lib/tts/voiceModel.ts:105,110,148,149,151,159,173,175,184,189,193,196,200,203,209,212,213,224,226,232,234,245,296,325,333,339,342,343,344,351,359,366,377,383 · 52 mutants survive: ConditionalExpression, ArrowFunction, StringLiteral, EqualityOperator, BlockStatement, BooleanLiteral, LogicalOperator, ObjectLiteral, UpdateOperator, CallExpression, AssignmentOperator, UnaryOperator.
 - 2026-12-14 · on-device-downloads · "the new files go" · with Mentions Model on Big or Small, a newer version that arrives but does not start leaves its files on the device, and each session loads it again before the earlier version returns. The spec settles only Auto.
 - 2026-12-14 · on-device-downloads · Q20 · a graphics card error that comes back as an ordinary failed read does not load the Character Mentions model again.
 - 2026-12-14 · on-device-downloads · Q20 · a load of the Character Mentions model that never ends has no time limit, so nothing reports it.
 - 2026-12-14 · on-device-downloads · Q19 · a model that loads again after a crash and then crashes on the same passage shows "Couldn't start the model", although it did start.
-- 2026-12-14 · hide-entities · src/lib/entityHides.ts:55 · a ConditionalExpression mutant survives: false
-- 2026-12-14 · hide-entities · src/lib/entityHides.ts:57 · an ArrayDeclaration mutant survives: ["Stryker was here"]
-- 2026-12-14 · hide-entities · src/lib/entityHides.ts:13 · 2 mutants survive: ObjectLiteral ({}), BooleanLiteral (true)
-- 2026-12-14 · hide-entities · src/lib/entityHides.ts:46 · a ConditionalExpression mutant survives: false
-- 2026-12-14 · hide-entities · src/lib/positionPlay.ts:159 · a MethodExpression mutant survives: Object.entries(stored.hides)
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:122 · a LogicalOperator mutant survives: !routine && !st
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:300 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:316 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:355 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:357 · an ArrayDeclaration mutant survives: []
-- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:299 · an ArrowFunction mutant survives: () => undefined
-- 2026-12-14 · hide-entities · src/lib/turnPipeline/scriptBook.ts:35 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/turnPipeline/scriptBook.ts:50 · an ArrowFunction mutant survives: () => undefined
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:385 · a ConditionalExpression mutant survives: false
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:409 · a BooleanLiteral mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:411 · 3 mutants survive: ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (hidden || body.pos !== scene.playerAt)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:412 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:433 · a ConditionalExpression mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:434 · a ConditionalExpression mutant survives: false
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:437 · a BooleanLiteral mutant survives: true
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:436 · a MethodExpression mutant survives: Math.max(body.st.lastRun, now)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:453 · 8 mutants survive: ArrowFunction (() => undefined), MethodExpression (copies.every(copy => !copy.left && copy.state.position === scene.playerAt)), ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (!copy.left || copy.state.position === scene.playerAt), BooleanLiteral (copy.left), ConditionalExpression (true), EqualityOperator (copy.state.position !== scene.playerAt)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:482 · 3 mutants survive: ConditionalExpression (false), ConditionalExpression (true), EqualityOperator (scene.playerAt === undefined)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:488 · 3 mutants survive: ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (hiddenHere || !stillHidden)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:492 · 2 mutants survive: ConditionalExpression (true), ConditionalExpression (false)
-- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:95 · an ObjectLiteral mutant survives: {}
-- 2026-12-14 · hide-entities · src/lib/coref/mentionMemory.ts:66 · 3 mutants survive: ArrowFunction (() => undefined), ArrayDeclaration ([]), MethodExpression (found)
-- 2026-12-14 · hide-entities · src/lib/coref/mentionMemory.ts:56 · 3 mutants survive: BooleanLiteral (discovery), ConditionalExpression (true), ConditionalExpression (false)
-- 2026-12-14 · hide-entities · src/lib/presence.ts:237 · 3 mutants survive: ConditionalExpression (false), BooleanLiteral (!locationId), BooleanLiteral (locationId)
-- 2026-12-14 · hide-entities · src/lib/openingPlacement.ts:9 · an ArrowFunction mutant survives: () => undefined
-- 2026-12-14 · hide-entities · D9 · a choices reroll that reruns scripts has no test that it reads a named entity as here; Regenerate Stats has one.
+- 2026-12-15 · formaquestion-editor-gaps · ticket 17 and 22 · `option-cabin` (World Options) scored 9/15 in ticket 22's batch after 5/5 in both of ticket 17's; the cause is not known, and a head-to-head A/B ruled out ticket 22's change.
+- 2026-12-15 · clock-edit · "A same-minute result stays on the list and lands nothing" · Such an entry tells the narrator "0 minutes passed" and the list shows "Waited" with an empty span.
+- 2026-12-20 · local-map · Q14–Q18, pan feel · a pan pushed past its limit does not move on the way back until the pointer makes up the overshoot; the clamp works on the offset from the grab point.
+- 2026-12-06 · seasonal-menu · ticket 06 cap room · The list root and viewport take no pointer events while the room is open, so a click on empty list area falls through; not checked live.
+- 2026-12-20 · auto-backup · ticket 11 · World details show "Downloaded" with no date for a default world that a downloaded copy replaced.
+- 2026-12-10 · discord-help-bot · Q46 · a bot pair whose question was edited during the answer call stays unchecked, so it is never searchable.
+- 2026-12-10 · discord-help-bot · Q46 · reconcile compares the server clock of logged bot posts with Discord's clock, so a post made during the read-back can be removed if the server clock runs behind.
+- 2026-12-23 · skills · close review, player · With **Thinking** on, the narrator is not told that a Skill failed at Send.
+- 2026-12-23 · skills · close review, player · A requirement on your own Skill can name an entity you have not met yet.
+- 2026-12-23 · skills · close review, player · Two entities you have not met can share one label, so "No target here" does not say which one it means.
+- 2026-12-23 · skills · close review, player · After a stopped turn the Skill comes back, but its log line stays.
+- 2026-12-23 · skills · close review, author · Deleting an Effect or a Body leaves the rows that a Link overrides.
+- 2026-12-23 · skills · close review, author · Giving a Skill to a copy of another author's library entity marks the copy as a local replacement.
+- 2026-12-23 · skills · close review, author · Test Code does not list the items that a script gives or takes.
+- 2026-12-23 · skills · close review, author · The Test Bench says "Miss" in one place and "Missed" in another.
+
+### Tools and tests
+
+- 2026-12-03 · prepare-speed · ticket 03, Seen, not fixed · The hooks mutation list `verify_landing.py` stops at its entry `inert needs main ahead of the marker`, whose text is no longer in `ticket_landing.py`, so the later entries do not run.
+- 2026-12-04 · view-test-cost · ticket 01, Seen, not fixed · The hooks mutation list `verify_target_branch.py` stops at its entry `claiming session recorded`, which names no line, so the later entries do not run.
+- 2026-12-20 · local-map · e2e/local-map-pan.spec.ts, pan-limit test · failed once in a full 42-test run (7.0 min, machine under load) and passed alone (34.7 s); likely a timing wait.
+- 2026-12-14 · on-device-downloads · e2e/settings-downloads.spec.ts · "Download, Cancel and the end of a download" failed in 2 of 8 runs on a busy machine and passed 8 of 8 alone. Its sample needs 5 s of a 15 s limit while the default worlds import blocks the page.
+- 2026-12-14 · on-device-downloads · e2e/downloads-circle.spec.ts · "a download shows from the list, from its setting and from the start of a session" failed in 4 of 20 runs on a busy machine, also without the change under test. It needs 17 to 31 s of a 30 s limit.
+- 2026-12-16 · turn-replay · Q15 · No test fails when the stat re-roll's put-back restores turn notes before memory rows.
+- 2026-12-16 · turn-replay · Q16 · No test makes a land-replay On Call run throw, so the re-roll's failure put-back on that path rests on reading the code.
+- 2026-12-20 · save-actions · Ticket 04, cases keep their assertions · The reshaped supporter-copy case "stamps a save written before the world's marker read answers" is not proven to still catch its bug, and the game view suite's three call-identity checks left with the calls.
+- 2026-12-22 · opening-setup · a persona's stats as the switch left them · No case covers On First Obtain stat changes, or traits that an item grants, on a switched-away persona when a page-one regenerate moves the item.
+- 2026-12-05 · script-landing · Q38 · `movedVerbs` in src/lib/scriptMemory.ts drops a replayed row verb aimed at a pin the player changed; removing the drop turns no test red.
+- 2026-12-05 · translation-corrections · story 49, "see who accepted each correction and when" · After a correction ships, no route and no screen gives its decider; the export report drops `decidedBy`, so tracing a shipped change needs the database.
+- 2026-12-05 · translation-corrections · Testing Decisions, "Mounted client components with the network stubbed" · `src/test/correctionsServer.ts` accepts what the server refuses (a second pending, a duplicate, unchanged text, placeholders, an own vote, confirm on English, the agreement's version and hash, paging, `FLAG_SELF`), so a changed server code or its params turns no client test red.
+- 2026-12-05 · translation-corrections · "The plural forms of one key are one string" · Three rules group plural forms: the tooling takes any form suffix, ordinal included; the pick needs a sibling `_other`; the server refuses ordinal form names. They agree on today's catalog only. A lone `_other` key would make the pick send an unknown key, and a first ordinal key would fail the snapshot upload.
+- 2026-12-05 · translation-corrections · Q23, the term list · A plural term arrives as `forms`, the client types it as a string, and `StringDetail.tsx:127` and `CorrectionPickDialog.tsx:116` would print `[object Object]`. The term list is empty today.
+- 2026-12-05 · translation-corrections · ticket 10, the tooling's copy of the server's text check · `placeholderProblem` lacks the server's 2,000-character cap, so the export can write a text that the server would refuse on a send.
+- 2026-12-07 · catalog-move · ticket 25 "the call's own arguments only" · The guard's callee exemption also passes a string in the receiver of an exempt call (`eslint.literal-guard.js:380-394`, and the selector form at 294); no hit today.
+- 2026-12-07 · ticket-flow-speed · Q20 · The repeat audit after 50 or more tickets is not run; it also measures Q16 (batched reads) and Q26 (the queue).
+- 2026-12-07 · ticket-flow-speed · Q48 · Prepare gives back a carried edit to another ticket's file that was claimed after the entry, and the take then skips it, so that ticket's landing can refuse with "has changes besides the claim" (from reading the code, not reproduced).
+- 2026-12-07 · ticket-flow-speed · Q36 · The flaky rule compares with the latest earlier line that has a tree, so it skips a dirty-tree run in between and can list a test too often.
+- 2026-12-08 · type-edit-fanout · eslint.type-only-module.js · inline `import { type X }` passes and stays emit-free only while tsconfig lacks verbatimModuleSyntax; turning that on would let a JS-emitting import through.
+- 2026-12-08 · spanish-translation · Ticket 03 rulings (engine screen stub) · the Overflow Check reaches the engine landing by reading the call stack for `builtinTextPresets`; a rename or bundling makes the screen fall back to its web state with no failure.
+- 2026-12-10 · probe-viewer · Q13 · the retrieval header records only `reasoning_effort` and the context window as samplers, and the page never shows the request's own temperature and penalties.
+- 2026-12-10 · probe-viewer · Q13 · the retrieval header hashes the default narration and summary prompts, not the prompt text the app actually sent, so a world with its own prompt records the wrong hash.
+- 2026-12-10 · probe-viewer · "Every data point has a hover tooltip" · the home table's Probe, Model and Arms cells and the arm column headings have no tooltip, and the input box has only a generic one.
+- 2026-12-15 · gate-server-lane · Q19 tile probe · fmctl's tile probe takes the claim lock briefly, so a self-run that claims at that moment can read the lane as busy.
+- 2026-12-15 · gate-server-lane · Q14 · untracked `.env*` files never reach the server, so a gate that reads one passes locally and fails or differs on the server.
+- 2026-12-15 · gate-server-lane · ticket 05 · the runner sends nothing while it builds the bundle, so a build over 30 s drops a healthy claim and re-queues the run locally (measured build: 9 s).
+- 2026-12-23 · skills · close review, tests · No test covers Skills on a library persona or an added entity, or a trait script that ends after a Stop.
+- 2026-12-23 · skills · close review, code · `ownerOf`, `holderOf` and the `grants` fields are each written out in two to four files, and two types share the name `SkillScene`.
+
+### Not sorted yet
+
+- 2026-12-24 · chip-fields · D6, D12 · A world update that keeps a player's copy of a character can add a Blueprint its Pins name as an ordinary Placeholder, when the new world version has no Blueprints folder (`keepInstalledCopies` in `src/lib/worldUpdateReview.ts`). Read from the source, not run.
+- 2026-12-24 · setup-and-offers · D48 · When setup or the notice started the Semantic Model download, turning off the last setting that uses the model does not stop it, and Formaquestion's Semantic Search can then turn on by itself. Read from the source, not run.
+- 2026-12-23 · setup-gates · Q9, D11 · A player who selects Start Game before a picked library persona has loaded starts without that persona's default traits, and the start can be one that the persona closes. Read from the source, not run.
+- 2026-12-23 · setup-gates · Implementation, Enter World · Enter World still lists the start facts for its placeholder pins by hand (`draftPins` in `src/views/EnterWorldFlow.tsx`); `setupTraitWorld` could supply them. Nothing is wrong today.

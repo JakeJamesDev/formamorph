@@ -93,7 +93,7 @@ async function sendDirect(messages, seed) {
     const res = await fetch(`${endpoint}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_tokens: TURN_PASS_CAPS.choices, seed }),
+      body: JSON.stringify({ model, messages, max_tokens: TURN_PASS_CAPS.choices, reasoning_effort: 'none', seed }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok) return { failure: `status_${res.status}` };

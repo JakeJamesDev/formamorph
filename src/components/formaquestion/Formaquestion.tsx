@@ -59,7 +59,6 @@ import { useHelpAi } from './useHelpAi';
 import { setMascotPlacement, setMascotScale, useMascotPlacement, useMascotScale } from './useMascotDevice';
 import { useHelpChat, type HelpExchange } from './useHelpChat';
 import { useHelpSettings } from './useHelpSettings';
-import { SemanticOfferCard } from './SemanticOfferCard';
 import { WikiConfirmDialog } from './WikiConfirmDialog';
 import { useSemanticSearch } from './useSemanticSearch';
 import { usePointerDrag, type PointerDrag } from './usePointerDrag';
@@ -706,7 +705,6 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
       failed={failed}
       onRetry={load}
       chat={chat}
-      semantic={semantic}
       settings={settings}
       onSettingsChange={changeSettings}
       draft={view.draft}
@@ -818,7 +816,6 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
             failed={failed}
             onRetry={load}
             chat={chat}
-            semantic={semantic}
             settings={settings}
             onSettingsChange={changeSettings}
             draft={view.draft}
@@ -887,7 +884,6 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
           })}
         >
           <div className="flex h-full min-h-0 flex-col">
-            <SemanticOfferCard semantic={semantic} variant="framed" />
             <div className="min-h-0 flex-1">
               <ReaderScrollContext.Provider value={readerScroll}>
                 <GuideBody guide={guide} failed={failed} onRetry={load} view={view} onViewChange={changeViewInWindow} wide={wide} chat={chat} settings={settings} onSettingsChange={changeSettings} onGo={go} />

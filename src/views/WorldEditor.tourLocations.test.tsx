@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
@@ -335,6 +335,9 @@ describe('Authoring Tour — completion', () => {
 
 describe('In Game — Locations', () => {
   it('Background Image: opens the Media tab, and the picture sits behind the Location tab', async () => {
+    // A browser takes time to decode a picture, and the backdrop shows it only after that.
+    HTMLImageElement.prototype.decode = () => new Promise((resolve) => setTimeout(resolve, 200));
+    onTestFinished(() => { delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode; });
     const { ctx } = await resumeAt('location-image');
     // The location panel's own Media tab, apart from the editor's tab of the same name.
     expect(within(screen.getByRole('tablist', { name: 'Location Fields' })).getByRole('tab', { name: 'Media' })).toHaveAttribute('aria-selected', 'true');
@@ -346,7 +349,7 @@ describe('In Game — Locations', () => {
     expect(entityImages(ctx().locations.at(-1), ctx().worldOverview.mediaList)[0])
       .toEqual({ data: 'data:image/webp;base64,tidewell', name: 'The Tidewell 1' });
     expect(ctx().locations.at(-1)?.images?.[0]).toHaveProperty('mediaId');
-    expect(within(playerSees()).getByTestId('location-backdrop-image'))
+    expect(await within(playerSees()).findByTestId('location-backdrop-image'))
       .toHaveStyle({ backgroundImage: 'url(data:image/webp;base64,tidewell)' });
     // The location block stays, with nothing of the picture in it.
     expect(reader('Narration Prompt')!.textContent).toContain('- **name:** The Tidewell');

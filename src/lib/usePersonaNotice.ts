@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { i18n } from '@/i18n/instance';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useResolvedWorld } from './useResolvedWorld';
 import type { PersonaRef } from '@/types';
 
@@ -10,7 +10,7 @@ const noticed = new WeakSet<PersonaRef>();
 
 /** Warn one time per load when the save's persona no longer exists. Mount where the game stays mounted. */
 export function usePersonaNotice(): void {
-  const { personaRef } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   const { personaUnresolved } = useResolvedWorld();
   useEffect(() => {
     if (!personaUnresolved || !personaRef || noticed.has(personaRef)) return;

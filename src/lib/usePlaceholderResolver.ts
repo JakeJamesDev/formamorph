@@ -1,13 +1,16 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveEntityText, resolvePlaceholders, type ResolveOptions } from '@/lib/placeholders';
-import { activeOwnedTraitIds, addedCharacters, ownerPins, inPlayLibrary, pinBlueprintsOf, type PinSet } from '@/lib/ownedTraitsInPlay';
+import { addedCharacters, inPlayLibrary, type PinSet } from '@/lib/ownedTraitsInPlay';
+import { heldPinSet, pinBlueprintsFrom } from '@/lib/playPins';
 import { inAuthoredOrder, traitOrderIndex } from '@/lib/traitEffects';
 import { usePersonaName } from '@/lib/useResolvedWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
 import type { ResolveEntityText } from '@/lib/resolveWorldNames';
+import { useViewLocationId, useViewed } from '@/contexts/usePlayView';
+import { useLibraryPersona } from '@/contexts/GameplayContext';
 
 /**
  * A gameplay-bound placeholder resolver: replaces `{{ph…}}` chips in authored text with their frozen
@@ -34,41 +37,48 @@ export function useEntityTextResolver(): ResolveEntityText {
 }
 
 function useViewPins(): { opts: ResolveOptions; pinSet: PinSet } {
-  const { traits, traitGroups, locations, entities, worldPlaceholders, stats, statGroups, placeholderGroups, options } = useGameData();
+  const { traits, traitGroups, locations, entities, worldPlaceholders, stats, statGroups, placeholderGroups, items, options } = useGameData();
   const { placeholders } = usePlaceholderSession();
   // View-aliased (equal to live on the latest page): a past page resolves with the pins that were in
   // force on that turn, not whatever the player has toggled or walked into since.
-  const {
-    placeholderRolls, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewLocationId, viewCodePins,
-    personaRef, libraryPersona, discoveredEntities, viewEntityStats, viewWorldOptionValues,
-  } = useGameplay();
+  const { libraryPersona } = useLibraryPersona();
+  const placeholderRolls = usePlaceholderSession().rolls;
+  const viewTraits = useViewed('globalTraits');
+  const viewDisabledTraitIds = useViewed('disabledTraitIds');
+  const viewOwnedTraits = useViewed('ownedTraits');
+  const viewStats = useViewed('globalStats');
+  const viewLocationId = useViewLocationId();
+  const viewCodePins = useViewed('codePins');
+  const viewEntityStats = useViewed('entityStats');
+  const viewWorldOptionValues = useViewed('worldOptionValues');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const blueprints = useMemo(
-    () => pinBlueprintsOf({ stats, statGroups, placeholders: worldPlaceholders, placeholderGroups }),
+    () => pinBlueprintsFrom({ stats, statGroups, worldPlaceholders, placeholderGroups }),
     [stats, statGroups, worldPlaceholders, placeholderGroups],
   );
   const inPlay = useInPlayWorld();
-  const pinSet = useMemo(() => ownerPins({
-    world: { traits, traitGroups, entities: inPlay.runningEntities },
-    persona: personaRef,
-    library: inPlay.entitiesOn(inPlayLibrary({ traits, traitGroups, entities }, libraryPersona, addedCharacters(discoveredEntities))),
-    globalTraits: inAuthoredOrder(viewTraits, traitOrderIndex(traits, traitGroups)),
-    disabledTraitIds: viewDisabledTraitIds,
-    owned: activeOwnedTraitIds(viewOwnedTraits),
-    sharedPlaceholders: worldPlaceholders,
-    entityStats: viewEntityStats,
+  const pinSet = useMemo(() => heldPinSet(
+    { traits, traitGroups, locations, stats, statGroups, worldPlaceholders, placeholderGroups, options },
+    inPlay,
+    inPlay.entitiesOn(inPlayLibrary({ traits, traitGroups, entities, items, options }, libraryPersona, addedCharacters(discoveredEntities))),
+    {
+      persona: personaRef,
+      globalTraits: inAuthoredOrder(viewTraits, traitOrderIndex(traits, traitGroups)),
+      disabledTraitIds: viewDisabledTraitIds,
+      ownedTraits: viewOwnedTraits,
+      entityStats: viewEntityStats,
+      optionValues: viewWorldOptionValues,
+      locationId: viewLocationId,
+      stats: viewStats,
+      codePins: viewCodePins,
+    },
+    { placeholders, rolls: placeholderRolls },
     blueprints,
-    optionStats: { options, optionValues: viewWorldOptionValues },
-    statGatesOff: inPlay.offStats,
-  }, {
-    location: locations.find((l) => l.id === viewLocationId),
-    stats: viewStats,
-    placeholders,
-    rolls: placeholderRolls,
-    codePins: viewCodePins,
-  }), [
+  ), [
     viewTraits, viewDisabledTraitIds, viewOwnedTraits, traits, traitGroups, entities, inPlay, worldPlaceholders, personaRef,
-    libraryPersona, discoveredEntities, locations, viewLocationId, viewStats, placeholders, placeholderRolls, viewCodePins,
-    viewEntityStats, blueprints, options, viewWorldOptionValues,
+    libraryPersona, discoveredEntities, locations, viewLocationId, viewStats, placeholders, placeholderRolls, viewCodePins, items,
+    viewEntityStats, blueprints, options, viewWorldOptionValues, stats, statGroups, placeholderGroups,
   ]);
   const pins = pinSet.world;
   const name = usePersonaName(placeholderRolls, pins);

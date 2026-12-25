@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords, getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { resolveDrawnOpening } from '@/lib/drawnOpening';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import type { ChatMessage, Entity, GameLocation, Opening, PlayerStat, SaveRecord, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Drawn Opening the save records: written at New Game, rewritten by a page-one re-roll, read back on load. */
 
@@ -35,9 +36,9 @@ const locationWorld = (): World => {
 };
 
 let history: ChatMessage[] = [];
-let play: ReturnType<typeof useGameplay> | null = null;
+let play: TestGameplay | null = null;
 function Probe() {
-  play = useGameplay();
+  play = useTestGameplay();
   history = play.fullMessageHistory;
   return null;
 }
@@ -81,12 +82,12 @@ async function send() {
 }
 
 async function saved(id: string): Promise<SaveRecord> {
-  await act(async () => { await live().saveGame('slot', 'Sedge Landing', 'w1', id); });
+  await act(async () => { await live().saveGame('slot', { overwriteId: id }); });
   return await getSaveRecord(id) as SaveRecord;
 }
 
-async function reload(id: string, world: World) {
-  await act(async () => { await live().loadGame(id, world.locations, world.stats); });
+async function reload(id: string) {
+  await act(async () => { await live().loadGame(id); });
   await turnDone();
 }
 
@@ -106,7 +107,7 @@ describe('the save records the Drawn Opening', () => {
     expect((await saved('entity')).drawnOpening).toEqual({ ownerId: 'pell', openingId: 'o1' });
 
     await act(async () => { live().setDrawnOpening(null); });
-    await reload('entity', world);
+    await reload('entity');
     expect(resolveDrawnOpening(live().drawnOpening, sourcesOf(world))).toMatchObject({ opening: { id: 'o1' }, owner: { category: 'entity' } });
     const deleted = entityWorld([]);
     expect(resolveDrawnOpening(live().drawnOpening, sourcesOf(deleted))).toBeNull();
@@ -133,7 +134,7 @@ describe('the save records the Drawn Opening', () => {
     await send();
     const { drawnOpening: _dropped, ...older } = await saved('older');
     await putSaveRecord(older as SaveRecord);
-    await reload('older', world);
+    await reload('older');
     expect(live().drawnOpening).toBeNull();
   });
 });

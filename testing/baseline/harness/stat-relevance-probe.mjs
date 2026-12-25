@@ -9,6 +9,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillPrompt, readPrompt } from "./promptFill.mjs";
+import { statReply } from "./statReply.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -37,14 +39,7 @@ const { world, stats, cases } = JSON.parse(await readFile(path.resolve(HARNESS_D
 
 // Pull the live prompts from source (no regex-backtick headaches — slice between the template backticks).
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
-const grab = (name) => {
-  const at = source.indexOf(name + " = `");
-  if (at === -1) throw new Error("missing " + name);
-  const from = source.indexOf("`", at) + 1;
-  // Probes run English-only, where the language chip renders to nothing, and the arms that do test the
-  // directive append their own wording — so the chip is stripped rather than left as a literal token.
-  return source.slice(from, source.indexOf("`;", from)).replaceAll("<LANGUAGE>", "").trimEnd();
-};
+const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultStatUpdatesPrompt");
 const USER = grab("defaultStatUpdatesUserPrompt");
 
@@ -55,32 +50,18 @@ const statsBlock = stats
   .map((s) => `- **${s.name}:** ${s.value}/${s.max}${s.description ? ` - ${s.description}` : ""}`)
   .join("\n");
 const renderSys = () =>
-  SYS.replaceAll("<WORLD DESCRIPTION>", world)
-    .replaceAll("<STATS DESCRIPTION|numbers.meaning.markdown>", statsBlock)
-    .replaceAll("<TRAITS DESCRIPTION|markdown>", "None")
-    .replaceAll("<NOTES>", "None");
-const renderUser = (narration) => USER.replaceAll("<NARRATION>", narration);
+  fillPrompt(SYS, {
+    "<WORLD DESCRIPTION>": world,
+    "<STATS DESCRIPTION|numbers.meaning.markdown>": statsBlock,
+    "<TRAITS DESCRIPTION|markdown>": "N/A",
+    "<NOTES>": "N/A",
+    "<ENTITIES>": "N/A",
+  });
+const renderUser = (narration) => fillPrompt(USER, { "<NARRATION>": narration });
 
 const NAMES = new Map(stats.map((s) => [s.name.toLowerCase(), s.name]));
 
-// Faithful mirror of parseStatUpdates (name-match, first number after colon, skip value/max echoes).
-function parse(text) {
-  const out = {};
-  (text || "").split("\n").forEach((line) => {
-    const sep = line.indexOf(":");
-    if (sep === -1) return;
-    const key = line.slice(0, sep).replace(/^[\s*_-]+/, "").replace(/[\s*_]+$/, "").toLowerCase();
-    if (!key) return;
-    const rest = line.slice(sep + 1);
-    const m = rest.match(/[+-]?\d+(?:\.\d+)?/);
-    if (!m) return;
-    if (/^\s*\//.test(rest.slice((m.index ?? 0) + m[0].length))) return;
-    const v = Math.round(parseFloat(m[0]));
-    if (Number.isNaN(v)) return;
-    out[key] = (out[key] || 0) + v;
-  });
-  return out;
-}
+const REPLY = statReply(stats);
 
 async function call(narration) {
   const headers = { "Content-Type": "application/json" };
@@ -91,12 +72,14 @@ async function call(narration) {
     body: JSON.stringify({
       model: model.modelName,
       messages: [{ role: "system", content: renderSys() }, { role: "user", content: renderUser(narration) }],
-      max_tokens: 200,
+      max_tokens: REPLY.maxTokens,
+      response_format: REPLY.responseFormat,
       temperature: temp,
       ...extras,
-      stream: false,
+      reasoning_effort: "none", stream: false,
     }),
   });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
   const j = await res.json();
   return (j.choices?.[0]?.message?.content ?? "").trim();
 }
@@ -109,7 +92,7 @@ const agg = { hit: 0, miss: 0, spurious: 0, pass: 0, total: 0 };
 for (const c of cases) {
   for (let r = 0; r < runs; r++) {
     const raw = await call(c.narration);
-    const parsed = parse(raw);
+    const { changes: parsed, unknown, unreadable } = REPLY.read(raw);
     const expect = c.expect || {};
     const allow = new Set((c.allow || []).map((x) => x.toLowerCase()));
     const expKeys = new Set(Object.keys(expect).map((x) => x.toLowerCase()));
@@ -122,6 +105,8 @@ for (const c of cases) {
     for (const [k, v] of Object.entries(parsed)) {
       if (v !== 0 && !expKeys.has(k) && !allow.has(k)) spur.push(`${NAMES.get(k) || "?" + k} ${dir(v)}`);
     }
+    if (unreadable) misses.push("unreadable reply");
+    spur.push(...unknown.map((name) => `?${name}`));
     const pass = misses.length === 0 && spur.length === 0;
     agg.hit += hits.length; agg.miss += misses.length; agg.spurious += spur.length;
     agg.total++; if (pass) agg.pass++;

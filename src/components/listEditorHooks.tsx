@@ -20,7 +20,7 @@ import { TreeFit } from '@/components/TreeFit';
 /** What a List Editor lists. */
 export type ListNoun =
   | 'dictionaries' | 'effects' | 'entities' | 'entries' | 'items' | 'locations'
-  | 'options' | 'placeholders' | 'scripts' | 'stats' | 'tools' | 'traits';
+  | 'options' | 'placeholders' | 'scripts' | 'skills' | 'stats' | 'tools' | 'traits';
 
 /** The note a search with no match shows. */
 function noMatchText(t: TFunction<'game'>, noun: ListNoun, search: string): string {
@@ -34,6 +34,7 @@ function noMatchText(t: TFunction<'game'>, noun: ListNoun, search: string): stri
     case 'options': return t(($) => $.game.listEditor.noMatch.options, { search });
     case 'placeholders': return t(($) => $.game.listEditor.noMatch.placeholders, { search });
     case 'scripts': return t(($) => $.game.listEditor.noMatch.scripts, { search });
+    case 'skills': return t(($) => $.game.listEditor.noMatch.skills, { search });
     case 'stats': return t(($) => $.game.listEditor.noMatch.stats, { search });
     case 'tools': return t(($) => $.game.listEditor.noMatch.tools, { search });
     case 'traits': return t(($) => $.game.listEditor.noMatch.traits, { search });

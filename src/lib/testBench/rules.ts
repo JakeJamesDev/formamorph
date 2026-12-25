@@ -17,9 +17,9 @@ import {
   type PlaceholderFinding, type PlaceholderPick, type PlaceholderToken,
 } from '@/lib/placeholders';
 import { labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
-import { connectionLegs, travelEnds } from '@/lib/locationGraph';
+import { travelEnds } from '@/lib/locationGraph';
 import {
-  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, pinConflict, pinSourceOwnerId, pinsTargeting,
+  allPinRows, entityPinTies, collectPins, hasDeadValueId, indexPlaceholders, isBlueprintSideSource, ownedName, pinConflict, pinSourceOwnerId, pinsTargeting, strandedLinkPins,
   valuePinners, type PinEditorWorld, type PinFinding, type PinRow, type PinSourceKind,
 } from '@/lib/placeholderPins';
 import { copyOf, effectiveCopy } from '@/lib/blueprints';
@@ -39,27 +39,29 @@ import {
 } from '@/lib/statDescriptorGeometry';
 import { statCodeName } from '@/lib/statCodeNames';
 import { filledCodeBoxes, noBoxes, TIMING_LABEL } from '@/lib/statCodeTiming';
-import { filledScripts, scriptLabel } from '@/lib/scripts';
+import { filledScripts, hasCode, scriptLabel } from '@/lib/scripts';
+import { scriptPlaceholderUses } from '@/lib/placeholderScriptUses';
 import { scanStatLookups, scanStatWrites } from '@/lib/statCodeWriteScan';
 import {
   routeTargets, statCodeOwners, traitCodeBoxes, type CodeOwner, type CodeOwners, type TraitRun,
 } from '@/lib/statCodeTargets';
-import { rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptTreeWorld } from '@/lib/worldScripts';
+import {
+  allScriptEntries, rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptEntry, type ScriptTreeWorld,
+} from '@/lib/worldScripts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { entityImages, galleryLinks } from '@/lib/entityImages';
-import { locationLinks, mapEmbeddedGallery, mapMediaImages } from '@/lib/mediaGallery';
+import { galleryView, locationLinks, mapEmbeddedGallery, mapMediaImages } from '@/lib/mediaGallery';
 import {
   dataUrlBytes, dataUrlMime, dataUrlRealMime, imageFormatLabel, isConvertibleImage,
   relabelDataUrl, sniffDataUrlMime,
 } from '@/lib/imageBytes';
 import { formatBytes, type ImageCap } from '@/lib/imageOptim';
-import { worldImageItems, type MediaItem } from '@/lib/mediaIndex';
+import { MAP_PARENT, mediaItemId, worldImageItems, type MediaItem } from '@/lib/mediaIndex';
 import { clamp } from '@/lib/utils';
 import { withoutRoutinePlace } from '@/lib/entityKind';
 import { namedPlacesOf, presenceIn, unreachedRowPlaces, withMembership, type PlacesWorld } from '@/lib/entityPlaces';
-import { entityTexts } from '@/lib/entityTexts';
-import { itemTexts } from '@/lib/itemTexts';
-import { overviewTexts } from '@/lib/overviewTexts';
+import { placeholderValueTexts } from '@/lib/chipFields';
+import { worldChipRecords, type WorldChipRecord } from '@/lib/chipWorld';
 import {
   broughtIds, canBePlayer, editorGateInput, linksInTreeOrder, originalOf, resolveOwners, type GlobalTree, type Owner,
   type OwnerWorld,
@@ -67,19 +69,21 @@ import {
 import { partOf, playedEntityIds, scopedEntries, scopeKey, type OwnerId } from '@/lib/scope';
 import {
   NO_ACTIVE, activeOf, alwaysOnOverMax, gateIndexCache, gateTrees, gateTreeOf, complementary, deadRows, gateOf, gateStates, globalItems, groupPickState, neverUnlockable, sameRequirement, settleDefaults,
-  unstableCycles, ruleStates, type RowState, type GateScopeTree, type GateInput, type GateOwner, type GateState, type GateStat, type GateStatSet, type GateStates, type GateStats, type GateTraitRef,
+  unstableCycles, ruleStates, holdGateInput, clauseText, conditionClauses, type ClauseHost, type RowState, type GateScopeTree, type GateInput, type GateOwner, type GateState, type GateStat, type GateStatSet, type GateStates, type GateStats, type GateTraitRef,
 } from '@/lib/traitGates';
-import { startingGateStats } from '@/lib/gateStats';
+import { blueprintGateStats, startingGateStats } from '@/lib/gateStats';
 import { locationRuleStates } from '@/lib/imageVisibility';
 import { mediaEntry } from '@/lib/mediaList';
 import { allowedWeatherKinds, weatherChanges, WEATHER_LABELS } from '@/lib/weather';
-import { setupStatsOf } from '@/lib/setupGateStats';
+import { setupGates, setupWorldOf } from '@/lib/setupGates';
 import { ruleText, rowText } from '@/lib/traitGateLine';
 import { conditionsOf } from '@/lib/requirementRows';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import { blueprintItemIds, offeredWorldTraits, statRows, statRowSide, type StatRow } from '@/lib/traitTree';
-import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
+import { globalStatsOf, resolvedEntityStats, resolvedEntityStatTree } from '@/lib/statLinks';
+import { openingKeyId, openingLabelMap } from '@/lib/openingCondition';
 import { traitStatRows } from '@/lib/traitRows';
+import { openingPickGroups, type OpeningPickGroup } from './openingPick';
 import { checkFailureDetails, type CheckFailureKind } from './checkFailure';
 import type {
   DictionaryEntry, Entity, GalleryImage, GalleryLink, GameLocation, PersonaRef, Placeholder, PlaceholderPin, PlaceholderValue, Script, Stat, StatDescriptor,
@@ -106,7 +110,7 @@ export const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info'] as c
 
 /** The editor tab that owns a finding's items — where Open navigates to. */
 export type FindingSection =
-  | 'overview' | 'stats' | 'entities' | 'items' | 'effects' | 'locations' | 'traits' | 'dictionary' | 'placeholders' | 'scripts' | 'tools' | 'media' | 'options';
+  | 'overview' | 'stats' | 'entities' | 'items' | 'effects' | 'skills' | 'locations' | 'traits' | 'dictionary' | 'placeholders' | 'scripts' | 'tools' | 'media' | 'options';
 
 /** One item a finding names, labeled as the editor's own lists label it. */
 export interface FindingItem {
@@ -124,6 +128,8 @@ export interface Finding {
   /** The problem in one line, naming this instance's items. */
   message: string;
   items: FindingItem[];
+  /** Why this world's findings carry no Fix, where their rule has one. */
+  fixOff?: string;
   /** On a {@link BENCH_CHECK_FAILED} finding: the rule that gave no findings. */
   failedRuleId?: string;
   failureKind?: CheckFailureKind;
@@ -233,12 +239,13 @@ const withSlice = <K extends keyof RuleWorld>(world: RuleWorld, key: K, value: R
   value === world[key] || (world[key] === undefined && Array.isArray(value) && value.length === 0)
     ? world : { ...world, [key]: value };
 
-/** `world` carrying the three placeholder-bearing slices, each through `withSlice`. */
+/** `world` carrying the four placeholder-bearing slices, each through `withSlice`. */
 const withPlaceholderSlices = (world: RuleWorld, next: PlaceholderSlices): RuleWorld =>
-  withSlice(withSlice(withSlice(world, 'placeholders', next.placeholders), 'entities', next.entities), 'dictionaries', next.dictionaries);
+  withSlice(withSlice(withSlice(withSlice(world, 'placeholders', next.placeholders), 'entities', next.entities),
+    'items', next.items), 'dictionaries', next.dictionaries);
 
 /** The world with `fn` applied to every placeholder, whichever list holds it — the world's own, an
- *  entity's or a book's — so a fix repairs exactly what its check reported. */
+ *  entity's, an item's or a book's — so a fix repairs exactly what its check reported. */
 const withMappedPlaceholders = (world: RuleWorld, fn: (ph: Placeholder) => Placeholder): RuleWorld =>
   withPlaceholderSlices(world, mapAllPlaceholders(world, fn));
 
@@ -248,6 +255,65 @@ const withoutDeadPlaceholders = (world: RuleWorld, ids: ReadonlySet<string>): Ru
 
 /** "a, b, and c" — how a finding names the handful of items it covers. */
 const listNames = (names: string[]): string => formatList(names, 'conjunction');
+
+/** What the scripts of one world read from the placeholder maps. */
+interface ScriptUses {
+  names: ReadonlySet<string>;
+  /** The scripts that can read any placeholder, in editor order. */
+  open: CountedScript[];
+}
+
+type CountedScript = Pick<ScriptEntry, 'script' | 'ownerName' | 'entity'> & { home?: ScriptEntry['home'] };
+
+/** Scripts stored on a Link that no listed entry carries, because the Link's original is gone. They cannot
+ *  run, so only the delete Fix reads them: the stored work returns with the original. */
+const strandedLinkScripts = (world: RuleWorld, listed: ReadonlySet<Script>): CountedScript[] =>
+  (world.entities ?? []).flatMap((entity) => [...entity.statLinks ?? [], ...entity.traitLinks ?? []]
+    .flatMap((link) => Object.values<{ scripts?: { value: Script[] } }>(link.overrides ?? {}))
+    .flatMap((override) => override.scripts?.value ?? [])
+    .filter((script) => !listed.has(script))
+    .map((script) => ({ script, ownerName: entity.name, entity: null })));
+
+const scriptUsesByWorld = new WeakMap<RuleWorld, ScriptUses>();
+
+/** Every script box in the world, whatever gates or switches off what holds it. */
+const scriptUsesOf = (world: RuleWorld): ScriptUses => {
+  const hit = scriptUsesByWorld.get(world);
+  if (hit) return hit;
+  const tree: ScriptTreeWorld = {
+    ...scriptTreeWorldOf(world), items: world.items, itemGroups: world.itemGroups, effects: world.effects,
+    effectGroups: world.effectGroups, skills: world.skills, skillGroups: world.skillGroups, worldTools: world.tools,
+  };
+  const names = new Set<string>();
+  const listed = allScriptEntries(tree);
+  const stranded = strandedLinkScripts(world, new Set(listed.map(({ script }) => script)));
+  const open = [...listed, ...stranded].filter(({ script }) => {
+    if (!hasCode(script)) return false;
+    const uses = scriptPlaceholderUses(script.code);
+    for (const name of uses.names) names.add(name);
+    return uses.open;
+  });
+  const uses = { names, open };
+  scriptUsesByWorld.set(world, uses);
+  return uses;
+};
+
+/** The line that says which scripts turn the delete Fix off, or undefined while it is on. */
+const scriptFixOff = (world: RuleWorld): string | undefined => {
+  const refs = scriptUsesOf(world).open.map(({ home, script, ownerName, entity }) => {
+    if (home?.kind === 'world') return scriptRef(script, null);
+    // A Tool's script carries the Tool's name, which the home already says.
+    const named = home?.kind === 'tool' ? { timing: script.timing } : script;
+    return scriptRef(named, labelOf(ownerName, world), entity ? labelOf(entity.name, world) : undefined);
+  });
+  if (!refs.length) return undefined;
+  const shown = refs.slice(0, 3);
+  const rest = refs.length - shown.length;
+  const scripts = rest > 0
+    ? i18n.t(($) => $.editor.bench.rules.placeholderUnused.namesAndMore, { names: formatList(shown, 'unit'), count: rest })
+    : listNames(shown);
+  return i18n.t(($) => $.editor.bench.rules.placeholderUnused.fixOff, { scripts });
+};
 
 /** The world's placement letters, walked once per world object: a pass names dozens of items, and every
  *  one reads its chips through this. */
@@ -419,11 +485,6 @@ const everyTrait = (world: RuleWorld): Trait[] => [
   ...(world.traits ?? []), ...(world.entities ?? []).flatMap((e) => e.traits ?? []),
 ];
 
-/** The world's trait groups, then every group an entity owns. */
-const everyTraitGroup = (world: RuleWorld): TraitGroup[] => [
-  ...(world.traitGroups ?? []), ...(world.entities ?? []).flatMap((e) => e.traitGroups ?? []),
-];
-
 /** The traits whose stat effects can reach the player: the world's, and the ones persona entities own. */
 const statTraits = (world: RuleWorld): Trait[] => [
   ...(world.traits ?? []), ...(world.entities ?? []).filter(canBePlayer).flatMap((e) => e.traits ?? []),
@@ -562,13 +623,19 @@ const pinEditorWorld = (world: RuleWorld): PinEditorWorld => {
   return editor;
 };
 
-/** Every pin in the world, walked once per world object — four rules read the same list. A fresh Add
- *  Placeholder Pin row names no placeholder yet, so it is an edit in progress rather than a pin to check. */
+/** Every pin in the world, walked once per world object — four rules read the same list. */
+const allPinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
+const allPinRowsOf = (world: RuleWorld): PinRow[] => {
+  let rows = allPinRowsByWorld.get(world);
+  if (!rows) allPinRowsByWorld.set(world, (rows = allPinRows(pinEditorWorld(world))));
+  return rows;
+};
+/** Those rows without a fresh Add Placeholder Pin row: it names no placeholder yet, so there is no pin to check. */
 const pinRowsByWorld = new WeakMap<RuleWorld, PinRow[]>();
 const pinRowsOf = (world: RuleWorld): PinRow[] => {
   let rows = pinRowsByWorld.get(world);
   if (!rows) {
-    rows = allPinRows(pinEditorWorld(world)).filter((row) => row.pin.placeholderId);
+    rows = allPinRowsOf(world).filter((row) => row.pin.placeholderId);
     pinRowsByWorld.set(world, rows);
   }
   return rows;
@@ -897,78 +964,79 @@ const placeholderPinSelf: Rule = {
   }),
 };
 
-/** One owner of chip-bearing text: the finding item it maps to, and every field of it chips resolve in.
- *  The field list mirrors the gameplay priming pass (PlaceholderSessionContext) — the ground truth for
- *  where a chip actually works. The item is built on demand: `chipBearingTexts` runs outside the editor gate
- *  and reads only the texts, so it must not read the item names' catalog text. */
+/** One row a finding can name: the Chip Field texts of one record, or of one entity with its own stats. The item
+ *  is built on demand: `chipBearingTexts` runs outside the editor gate and reads only the texts, so it must not
+ *  read the item names' catalog text. */
 interface ChipOwner {
   section: FindingSection;
   item: () => FindingItem;
-  texts: Array<string | undefined>;
+  texts: string[];
+  /** The entity whose own trait or trait group this is. */
+  traitOwner?: Entity;
 }
 
 /** A location by id, as its tree row names it. */
 const locationLabel = (id: string, world: RuleWorld): string =>
   labelOf(world.locations?.find((l) => l.id === id)?.name, world);
 
-const chipOwners = (world: RuleWorld): ChipOwner[] => [
-  {
-    section: 'overview',
-    item: () => ({ id: 'overview', name: world.worldOverview?.name || i18n.t(($) => $.editor.bench.rules.overview), section: 'overview' }),
-    texts: overviewTexts(world.worldOverview),
-  },
-  ...(world.entities ?? []).map((e): ChipOwner => ({
-    section: 'entities',
-    item: () => ({ ...asItem(e, world), section: 'entities' }),
-    texts: entityTexts(e),
-  })),
-  ...(world.items ?? []).map((i): ChipOwner => ({
-    section: 'items',
-    item: () => namedItem(i.id, i.name, world, 'items'),
-    texts: itemTexts(i),
-  })),
-  ...(world.locations ?? []).map((l): ChipOwner => ({
-    section: 'locations',
-    item: () => namedItem(l.id, l.name, world, 'locations'),
-    texts: [l.name, l.playerDescription, l.aiDescription, l.aiSummary, l.description, l.imageTags],
-  })),
-  // Each leg is filed under the location it leaves, whose panel shows that box first.
-  ...(world.connections ?? []).flatMap((c) => connectionLegs(c).map(({ from, to, leg }): ChipOwner => ({
-    section: 'locations',
-    item: () => ({
-      id: from,
-      name: i18n.t(($) => $.editor.bench.rules.travelHintItem, { from: locationLabel(from, world), to: locationLabel(to, world) }),
-      section: 'locations',
-    }),
-    texts: [leg.hint],
-  }))),
-  ...allEntries(world).map((entry): ChipOwner => ({
-    section: 'dictionary',
-    item: () => ({ ...entryItem(entry, world), section: 'dictionary' }),
-    texts: [entry.name, ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value],
-  })),
-  ...(world.stats ?? []).map((s): ChipOwner => ({
-    section: 'stats',
-    item: () => namedItem(s.id, s.name, world, 'stats'),
-    texts: [s.name, s.description, ...(s.descriptors ?? []).map((d) => d.description)],
-  })),
-  // Play primes an entity's own traits and groups too. A linked trait's text lives on its world original.
-  ...everyTrait(world).map((t): ChipOwner => ({
-    section: 'traits',
-    item: () => namedItem(t.id, t.name, world, 'traits'),
-    texts: [t.name, t.playerDescription, t.aiDescription],
-  })),
-  ...everyTraitGroup(world).map((g): ChipOwner => ({
-    section: 'traits',
-    item: () => namedItem(g.id, g.name, world, 'traits'),
-    texts: [g.name, g.playerDescription, g.aiDescription],
-  })),
-];
+const chipOwner = (row: WorldChipRecord, world: RuleWorld): ChipOwner => {
+  const { texts } = row;
+  const named = (section: FindingSection, id: string, name: string | undefined): ChipOwner =>
+    ({ section, texts, item: () => namedItem(id, name, world, section) });
+  switch (row.kind) {
+    case 'overview':
+      return { section: 'overview', texts, item: () => ({ id: 'overview', name: row.record.name || i18n.t(($) => $.editor.bench.rules.overview), section: 'overview' }) };
+    case 'entity':
+      return { section: 'entities', texts, item: () => ({ ...asItem(row.record, world), section: 'entities' }) };
+    case 'item':
+      return named('items', row.record.id, row.record.name);
+    case 'location':
+      return named('locations', row.record.id, row.record.name);
+    // Each leg is filed under the location it leaves, whose panel shows that box first.
+    case 'connection':
+      return {
+        section: 'locations',
+        texts,
+        item: () => ({
+          id: row.from,
+          name: i18n.t(($) => $.editor.bench.rules.travelHintItem, { from: locationLabel(row.from, world), to: locationLabel(row.to, world) }),
+          section: 'locations',
+        }),
+      };
+    case 'entry':
+      return { section: 'dictionary', texts, item: () => ({ ...entryItem(row.record, world), section: 'dictionary' }) };
+    case 'trait':
+    case 'traitGroup':
+      return { ...named('traits', row.record.id, row.record.name), traitOwner: row.owner };
+    case 'stat':
+    case 'statGroup':
+      return named('stats', row.record.id, row.record.name);
+    default:
+      throw new Error(`No finding row for a ${row.kind}`);
+  }
+};
 
-/** Every chip-bearing authored field, flat — the same field list the gameplay priming pass rolls across,
- *  exported so the Bench's opening rolls prime exactly the placements a fresh game would. */
+/** Every row with Chip Field text, placeholder values and reworded values left out. An entity's own stats, stat
+ *  groups and stat links read on the entity's row; its own traits and trait groups keep their rows. */
+const chipOwners = (world: RuleWorld): ChipOwner[] => {
+  const out: ChipOwner[] = [];
+  const entityRows = new Map<Entity, ChipOwner>();
+  for (const row of worldChipRecords(world, { values: false })) {
+    const host = row.owner && row.kind !== 'trait' && row.kind !== 'traitGroup' ? entityRows.get(row.owner) : undefined;
+    if (host) {
+      host.texts.push(...row.texts);
+      continue;
+    }
+    const owner = chipOwner(row, world);
+    if (row.kind === 'entity') entityRows.set(row.record, owner);
+    out.push(owner);
+  }
+  return out;
+};
+
+/** Every Chip Field text outside placeholder values and reworded values, flat. A drop in the Placeholders tree reads them. */
 export const chipBearingTexts = (world: RuleWorld): string[] =>
-  chipOwners(world).flatMap((owner) => owner.texts).filter((text): text is string => !!text);
+  chipOwners(world).flatMap((owner) => owner.texts);
 
 /** Every placeholder id the chips in `texts` reference, whatever their mode. */
 const chipIds = (texts: Array<string | undefined>): Set<string> => {
@@ -995,33 +1063,66 @@ const chipUnknownPlaceholder: Rule = {
   },
 };
 
-/** Every text in the world a chip token can sit in — deliberately wider than `chipOwners`, which lists only
- *  the fields the resolver scans. "Never used" has to mean unmentioned *anywhere*, or a chip parked somewhere
- *  that doesn't resolve would read as no mention at all and the placeholder under it would look disposable. */
+/** A pin as this count reads it: the pin, and the item that opens its source. */
+interface PinUse {
+  pin: PlaceholderPin;
+  source: FindingItem;
+}
+
+/** A listed pin's source, named as the Values tab names it. A link's override opens on the link's row. */
+const pinUseSource = (row: PinRow, world: RuleWorld): FindingItem =>
+  row.source.kind === 'trait' && row.source.link
+    ? { id: row.source.link.linkId, name: row.label, section: 'traits' }
+    : { ...pinSourceItem(row, world), name: row.label };
+
+const pinUsesByWorld = new WeakMap<RuleWorld, PinUse[]>();
+const pinUsesOf = (world: RuleWorld): PinUse[] => {
+  let uses = pinUsesByWorld.get(world);
+  if (!uses) {
+    const rows = allPinRowsOf(world);
+    uses = [
+      ...rows.map((row) => ({ pin: row.pin, source: pinUseSource(row, world) })),
+      ...strandedLinkPins(pinEditorWorld(world), new Set(rows.map((row) => row.pin))).map(({ entity, link, pin }): PinUse => ({
+        pin,
+        source: { id: entity.id, name: ownedName(labelOf(entity.name, world), labelOf(link.originalName, world)), section: 'entities' },
+      })),
+    ];
+    pinUsesByWorld.set(world, uses);
+  }
+  return uses;
+};
+
+/** Every text in the world a chip token can sit in. "Never used" has to mean unmentioned *anywhere*, so this is
+ *  wider than the Chip Fields: a chip parked in a box that takes none still keeps its placeholder. */
 const allChipTexts = (world: RuleWorld): Array<string | undefined> => [
-  ...chipOwners(world).flatMap((owner) => owner.texts),
-  // Values are chip-capable, so a structural child is placed by the parent that names it and by nothing
-  // else. Reading it as unused would put a delete-it Fix on the parts a whole character is built from.
-  ...allPlaceholders(world).flatMap((ph) => (ph.values ?? []).map((v) => v.text)),
+  ...worldChipRecords(world).flatMap((row) => row.texts),
   world.worldOverview?.description,
   ...(world.statUpdates ?? []).map((u) => u.prompt),
+  ...pinUsesOf(world).map((use) => use.pin.value),
 ];
 
-/** The placeholders no chip anywhere references, each with the traits still pinning it. A pin is authored
- *  intent, not a placement — any pin entry counts, empty value included — so the two rules over this list
- *  exactly partition "unplaced", and the delete-fix can never orphan a pin. A blueprint is placed wherever
- *  a copy of it is, and a copy is never listed: it exists because a trait needs it (see lib/blueprintCopies). */
-const unplacedPlaceholders = (world: RuleWorld): Array<{ placeholder: Placeholder; pinnedBy: Trait[] }> => {
+/** The placeholders no chip anywhere references, each with the sources that pin it. A pin is authored
+ *  intent, not a placement: any row naming a placeholder counts, empty value included. So the two rules over
+ *  this list exactly partition "unplaced", and the delete-fix can never orphan a pin. A blueprint is placed or
+ *  pinned wherever a copy of it is, and a copy is never listed: it exists because a trait needs it (see
+ *  lib/blueprintCopies). */
+const unplacedPlaceholders = (world: RuleWorld): Array<{ placeholder: Placeholder; pinnedBy: FindingItem[] }> => {
   const placed = chipIds(allChipTexts(world));
   const all = allPlaceholders(world);
+  const { names } = scriptUsesOf(world);
+  for (const p of all) if (names.has(p.name)) placed.add(p.id);
   for (const p of all) if (p.blueprintId && placed.has(p.id)) placed.add(p.blueprintId);
+  const blueprintOf = new Map(all.flatMap((p) => (p.blueprintId ? [[p.id, p.blueprintId] as const] : [])));
+  const pinned = new Map<string, FindingItem[]>();
+  for (const { pin, source } of pinUsesOf(world)) {
+    const id = blueprintOf.get(pin.placeholderId) ?? pin.placeholderId;
+    const sources = pinned.get(id);
+    if (sources) sources.push(source);
+    else pinned.set(id, [source]);
+  }
   return all
     .filter((p) => !p.blueprintId && !placed.has(p.id))
-    .map((placeholder) => ({
-      placeholder,
-      pinnedBy: everyTrait(world).filter((t) =>
-        (t.placeholderPins ?? []).some((pin) => pin.placeholderId === placeholder.id)),
-    }));
+    .map((placeholder) => ({ placeholder, pinnedBy: pinned.get(placeholder.id) ?? [] }));
 };
 
 const placeholderUnused: Rule = {
@@ -1030,13 +1131,18 @@ const placeholderUnused: Rule = {
   section: 'placeholders',
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderUnused.summary, { count }),
-  check: (world) => unplacedPlaceholders(world)
-    .filter(({ pinnedBy }) => pinnedBy.length === 0)
-    .map(({ placeholder }) => {
-      const item = placeholderItem(placeholder.id, world);
-      return finding(placeholderUnused, i18n.t(($) => $.editor.bench.rules.placeholderUnused.message, { name: item.name }), [item]);
-    }),
+  check: (world) => {
+    const fixOff = scriptFixOff(world);
+    return unplacedPlaceholders(world)
+      .filter(({ pinnedBy }) => pinnedBy.length === 0)
+      .map(({ placeholder }) => {
+        const item = placeholderItem(placeholder.id, world);
+        const found = finding(placeholderUnused, i18n.t(($) => $.editor.bench.rules.placeholderUnused.message, { name: item.name }), [item]);
+        return fixOff ? { ...found, fixOff } : found;
+      });
+  },
   fix: (world) => {
+    if (scriptUsesOf(world).open.length) return world;
     const dead = new Set(unplacedPlaceholders(world)
       .filter(({ pinnedBy }) => pinnedBy.length === 0)
       .map(({ placeholder }) => placeholder.id));
@@ -1045,7 +1151,7 @@ const placeholderUnused: Rule = {
   },
 };
 
-/** The forgot-to-place case: a trait wires a value in, but no text carries the chip, so the pinned value
+/** The forgot-to-place case: a pin sets a value, but no text carries the chip, so the pinned value
  *  is never seen. No fix — only the author knows where the chip belongs. */
 const placeholderPinnedUnused: Rule = {
   id: 'placeholder-pinned-unused',
@@ -1054,26 +1160,36 @@ const placeholderPinnedUnused: Rule = {
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.summary, { count }),
   check: (world) => {
-    const flagged = unplacedPlaceholders(world).filter(({ pinnedBy }) => pinnedBy.length > 0);
-    // A trait's chip carries every flagged placeholder it pins. The grouped row dedups items by id, so a
-    // trait pinning two of them goes beside only the first — the label, not adjacency, says which is whose.
-    const flaggedNames = new Map(flagged.map(({ placeholder }) =>
-      [placeholder.id, placeholderItem(placeholder.id, world).name]));
-    const traitItem = (t: Trait): FindingItem => {
-      const pinned = (t.placeholderPins ?? [])
-        .map((pin) => flaggedNames.get(pin.placeholderId))
-        .filter((name): name is string => name !== undefined);
-      const base = namedItem(t.id, t.name, world, 'traits');
-      return { ...base, name: i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.traitItem, { name: base.name, pinned: listNames(pinned.map(quote)) }) };
-    };
-    return flagged.map(({ placeholder, pinnedBy }) => {
-      const item = placeholderItem(placeholder.id, world);
+    const flagged = unplacedPlaceholders(world)
+      .filter(({ pinnedBy }) => pinnedBy.length > 0)
+      .map(({ placeholder, pinnedBy }) => ({ item: placeholderItem(placeholder.id, world), pinnedBy }));
+    // The grouped row dedups items by id, so each record gets one entry that names every source on it and
+    // every flagged placeholder those sources pin.
+    const bySource = new Map<string, { source: FindingItem; labels: Set<string>; pinned: Set<string> }>();
+    for (const { item, pinnedBy } of flagged) {
+      for (const source of pinnedBy) {
+        const record = bySource.get(source.id) ?? { source, labels: new Set<string>(), pinned: new Set<string>() };
+        record.labels.add(source.name);
+        record.pinned.add(quote(item.name));
+        bySource.set(source.id, record);
+      }
+    }
+    const merged = new Map([...bySource].map(([id, { source, labels, pinned }]) => [id, {
+      ...source,
+      name: i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.sourceItem, {
+        name: listNames([...labels]), pinned: listNames([...pinned]),
+      }),
+    }]));
+    return flagged.map(({ item, pinnedBy }) => {
+      // A flagged placeholder that also pins one is a source record too, and its entry has to say so.
+      const items = new Map([[item.id, merged.get(item.id) ?? item]]);
+      for (const { id } of pinnedBy) items.set(id, merged.get(id)!);
       return finding(
         placeholderPinnedUnused,
         i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.message, {
-          name: item.name, traits: listNames(pinnedBy.map((t) => namedItem(t.id, t.name, world).name)),
+          name: item.name, sources: listNames([...new Set(pinnedBy.map((source) => source.name))]),
         }),
-        [item, ...pinnedBy.map(traitItem)],
+        [...items.values()],
       );
     });
   },
@@ -2265,11 +2381,11 @@ export type OwnerSource = Partial<Pick<RuleWorld, 'traits' | 'traitGroups' | 'en
 };
 
 // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
-const pairKey = (a: OwnerId, b: string) => `${scopeKey(a)}\u0000${b}`;
+export const pairKey = (a: OwnerId, b: string) => `${scopeKey(a)}\u0000${b}`;
 
 /** The gates a report opens: world and owned traits by id, and link requirement overrides by
  *  `pairKey(link id, trait id)`. */
-interface OpenGates {
+export interface OpenGates {
   traits: ReadonlySet<string>;
   links: ReadonlySet<string>;
 }
@@ -2320,6 +2436,37 @@ const statSetOf = (stats: GateStats, ownerId: OwnerId): GateStatSet | undefined 
 const statsReadBy = (world: RuleWorld, stats: GateStats, ownerId: OwnerId, req: StatRequirement): GateStat[] =>
   statReadOwners(world, stats, ownerId, req).flatMap((id) => statSetOf(stats, id)?.[req.id] ?? []);
 
+const openingsByWorld = new WeakMap<RuleWorld, OpeningPickGroup[]>();
+/** Every Opening the world holds, so a gate input knows a deleted one from one it can name. */
+const openingsOf = (world: RuleWorld): OpeningPickGroup[] => {
+  const held = openingsByWorld.get(world) ?? openingPickGroups(world);
+  openingsByWorld.set(world, held);
+  return held;
+};
+
+/** What a broken Condition lacks: a stat its owner should hold, a target the world should, or a pick. `part` is a
+ *  target that leaves the Condition able to hold, `notGone` the target of a Not Condition, which never holds without it. */
+type Lost = 'stat' | 'part' | 'gone' | 'notGone' | 'unpicked';
+
+function lostOf(req: TraitRequirement, world: RuleWorld): Lost {
+  switch (req.kind) {
+    case 'stat': return 'stat';
+    case 'time': return 'unpicked';
+    case 'weather': return 'unpicked';
+    case 'opening': {
+      if (!req.openings.length) return 'unpicked';
+      // The Openings it has left still count, and under Not it holds without the lost one.
+      const held = openingLabelMap(openingsOf(world));
+      return req.not || req.openings.some((key) => held.has(openingKeyId(key))) ? 'part' : 'gone';
+    }
+    default: return req.not ? 'notGone' : 'gone';
+  }
+}
+
+/** The quoted row a broken Condition stops from ever holding; null when it stands alone or the row can still hold. */
+const lostRow = (lost: Lost, texts: string[]): string | null =>
+  (texts.length > 1 && lost !== 'part' && lost !== 'unpicked' ? quote(rowText(texts)) : null);
+
 /** An owner as a finding names it: the entity, or null for global scope. */
 const entityNameOf = (owner: Owner | undefined): string | null => (owner?.entity ? owner.name : null);
 
@@ -2352,13 +2499,11 @@ interface HeldGate {
 /** A Condition whose target this world no longer has. */
 interface DeadCondition {
   gate: HeldGate;
-  not: boolean;
   /** Quoted. */
   condition: string;
   /** The row it sits in, quoted, when the row holds other Conditions too. */
   row: string | null;
-  /** A stat Condition: the stat is missing from its owner, not deleted from the world. */
-  stat: boolean;
+  lost: Lost;
 }
 
 /** A trait whose gate reads a stat whose regen the trait changes. */
@@ -2441,7 +2586,8 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const statsRead = (gate: HeldGate, req: StatRequirement): GateStat[] => statsReadBy(world, stats, gate.owner.id, req);
 
   const plain = ownerWorldOf(world);
-  const editor = { ...editorGateInput(plain), stats };
+  const openings = openingsOf(world);
+  const editor = { ...editorGateInput(plain), stats, openings };
   // One gate index per distinct input, reused across this report.
   const indexCache = gateIndexCache();
   const editorStates = gateStates(editor, 'ui', indexCache);
@@ -2469,8 +2615,9 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     gateOf(editorStates, gate.owner.id, gate.trait.id)?.rows.forEach((row, i) => row.conditions.forEach((c, j) => {
       if (!c.unresolved) return;
       const req = rows[i].all[j];
-      // A switched-off stat is not missing: a trait can toggle it on, and the stats rules judge it.
-      if (req.kind === 'stat' && statsRead(gate, req).some((s) => s.inert)) return;
+      // A stat some owner holds is not missing: a switched-off one is the stats rules' to judge, and You names no
+      // owner in the editor.
+      if (req.kind === 'stat' && statsRead(gate, req).length) return;
       if (gate.link) {
         if (gate.link.overrides?.[gate.trait.id]?.requires) openLinks.add(pairKey(gate.link.id, gate.trait.id));
         if (perLink(gate.trait.id, req)) openTraits.add(gate.trait.id);
@@ -2480,10 +2627,8 @@ const gateReportOf = (world: RuleWorld): GateReport => {
       } else {
         openTraits.add(gate.trait.id);
       }
-      unresolved.push({
-        gate, not: !!req.not, condition: quote(gate.rows[i][j]), row: row.conditions.length > 1 ? quote(rowText(gate.rows[i])) : null,
-        stat: req.kind === 'stat',
-      });
+      const lost = lostOf(req, world);
+      unresolved.push({ gate, condition: quote(gate.rows[i][j]), row: lostRow(lost, gate.rows[i]), lost });
     }));
   }
 
@@ -2528,7 +2673,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const passOver = (source: OwnerWorld, persona: PersonaRef) => {
     const resolved = resolveOwners(source, persona);
     const { owners } = resolved;
-    const gate = { ...resolved.gate, stats };
+    const gate = { ...resolved.gate, stats, openings };
     const byId = new Map(owners.map((b) => [b.id, b]));
     let states: GateStates | undefined;
     const named = (r: GateTraitRef): GateTrait => {
@@ -2577,7 +2722,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     && (other.keys.length > loop.keys.length || (other.keys.length === loop.keys.length && j < i))
     && loop.keys.every((k) => other.keys.includes(k)))).map((loop) => loop.traits);
 
-  const input = { ...editorGateInput(openable), stats };
+  const input = { ...editorGateInput(openable), stats, openings };
   // A link that overrides a trait's rows holds a gate of its own, judged apart from the original's.
   const overrideKey = (link: TraitLink | undefined, traitId: string): string | null =>
     (link?.overrides?.[traitId]?.requires ? pairKey(link.id, traitId) : null);
@@ -2590,11 +2735,9 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const everOff = new Set<string>();
   const everOn = new Set<string>();
   const overridden = new Map<string, GateTraitRef>();
-  // Defaults settle on the stats a new game starts with: the picks' rows count, each Option at its default.
-  const setupGate = (gate: Omit<GateInput, 'active'>, persona: PersonaRef): Omit<GateInput, 'active'> => {
-    const statsOf = setupStatsOf({ ...world, entities: world.entities ?? [] }, persona);
-    return { ...gate, statsOf, stats: statsOf(NO_ACTIVE) };
-  };
+  // Defaults settle as a new game settles them: Setup Gates, each Option at its default, no Drawn Opening.
+  const setupGate = (gate: Omit<GateInput, 'active'>, persona: PersonaRef) =>
+    setupGates(setupWorldOf(world), { persona, optionValues: undefined, library: [], opening: null }).over(gate);
   const settleInto = (gate: Omit<GateInput, 'active'>, linkOf: (ownerId: OwnerId, traitId: string) => TraitLink | undefined) => {
     const settled = settleDefaults(gate);
     const keyOf = (ownerId: OwnerId, traitId: string) => {
@@ -2611,7 +2754,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   };
   const settledByPass = passes.map((pass) => settleInto(setupGate(pass.gate, pass.persona), (ownerId, traitId) =>
     (ownerId === null ? undefined : pass.owners.get(ownerId)?.linkOf.get(traitId))).active);
-  for (const persona of personaChoices(world)) settleInto(setupGate({ ...input, persona }, persona), (ownerId, traitId) => linksOf.get(ownerId)?.get(traitId));
+  for (const persona of personaChoices(world)) settleInto(setupGate(input, persona), (ownerId, traitId) => linksOf.get(ownerId)?.get(traitId));
   const isOff = (key: string) => !stuckIds.has(key) && everOff.has(key) && !everOn.has(key);
   const offDefaults: OffDefault[] = [
     ...traits.filter((t) => isOff(t.id)).map((t) => ({ traitId: t.id, requirements: requirementTexts.get(t.id) ?? '' })),
@@ -2748,13 +2891,17 @@ const subjectOf = (gate: HeldGate, item: FindingItem, world: RuleWorld): string 
   onOwner(quote(item.name), gate.link ? quote(labelOf(gate.owner.name, world)) : null);
 
 /** A requirement Condition the world lost, said by what it lost, with the row it breaks when it shares one. */
-function unresolvedText(lost: 'stat' | 'not' | 'gone', values: { subject: string; condition: string }, row: string | null): string {
+function unresolvedText(lost: Lost, values: { subject: string; condition: string }, row: string | null): string {
   switch (lost) {
+    case 'unpicked':
+      return i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.unpicked, values);
     case 'stat':
       return row
         ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.statRow, { ...values, row })
         : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.stat, values);
-    case 'not':
+    // The world lost a Not Condition's target, not the "not" the chip reads.
+    case 'part':
+    case 'notGone':
       return row
         ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.notRow, { ...values, row })
         : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.not, values);
@@ -2771,15 +2918,10 @@ const traitRequirementUnresolved: Rule = {
   section: 'traits',
   reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.summary, { count }),
-  check: (world) => gateReportOf(world).unresolved.map(({ gate, not, condition, row, stat }) => {
+  check: (world) => gateReportOf(world).unresolved.map(({ gate, condition, row, lost }) => {
     const item = heldItem(gate, world);
     const subject = subjectOf(gate, item, world);
-    // The world lost a Not Condition's target, not the "not" the chip reads.
-    return finding(
-      traitRequirementUnresolved,
-      unresolvedText(stat ? 'stat' : not ? 'not' : 'gone', { subject, condition }, row),
-      [item],
-    );
+    return finding(traitRequirementUnresolved, unresolvedText(lost, { subject, condition }, row), [item]);
   }),
 };
 
@@ -2869,19 +3011,6 @@ const traitDefaultGated: Rule = {
 
 // ── Image Visibility rules ────────────────────────────────────────────────────────────────────────────────
 
-/** A Condition on one gallery image that names something its owner no longer has. */
-interface DeadImageCondition {
-  entity: Entity;
-  /** 1-based, in the entity's gallery order. */
-  position: number;
-  /** Quoted. */
-  condition: string;
-  /** The row it sits in, quoted, when the row holds other Conditions too. */
-  row: string | null;
-  /** A stat Condition: the stat is missing from its owner, not deleted from the world. */
-  stat: boolean;
-}
-
 /** A percent Condition in an image rule on a stat whose min equals its max. */
 interface ZeroSpanImageCondition {
   entity: Entity;
@@ -2894,7 +3023,6 @@ interface ZeroSpanImageCondition {
 }
 
 interface ImageRuleReport {
-  missing: DeadImageCondition[];
   /** Entities whose every image carries a rule, with no complementary pair and no full set of required picks. */
   hideable: Entity[];
   zeroSpans: ZeroSpanImageCondition[];
@@ -2947,7 +3075,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const imageId = (entity: Entity, i: number) => `image\u0000${entity.id}\u0000${i}`;
   const asTrait = (entity: Entity, i: number, requires: TraitRequirementRow[]): Trait =>
     ({ id: imageId(entity, i), name: '', modifiers: [], requires });
-  const input = editorGateInput(ownerWorldOf(world));
+  const input = { ...editorGateInput(ownerWorldOf(world)), openings: openingsOf(world) };
   const ownerOf = (entity: Entity, images: readonly GalleryImage[]): GateOwner => {
     const existing = input.owners.find((o) => o.id === entity.id);
     const imageTraits = images.flatMap((img, i) => (img.requires?.length ? [asTrait(entity, i, img.requires)] : []));
@@ -2959,7 +3087,6 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const readFrom = (entity: Entity, req: StatRequirement): OwnerId[] => statReadOwners(world, stats, entity.id, req);
   const picksCovered = (ownerId: string, images: readonly GalleryImage[]): boolean => picksCoveredBy(input, owners, ownerId, images);
 
-  const missing: DeadImageCondition[] = [];
   const hideable: Entity[] = [];
   const zeroSpans: ZeroSpanImageCondition[] = [];
   for (const { entity, images } of ruled) {
@@ -2972,13 +3099,6 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
           zeroSpans.push({ entity, position: i + 1, condition: quote(labelOf(state!.clause, world)), stat: labelOf(read[0].name, world) });
         }
       }
-      if (!state?.unresolved) return;
-      // A switched-off stat is not missing: the stats rules judge it.
-      if (req.kind === 'stat' && readFrom(entity, req).some((id) => statSetOf(stats, id)?.[req.id]?.inert)) return;
-      const texts = stateOf(i)!.rows[r].conditions.map((cond) => labelOf(cond.clause, world));
-      missing.push({
-        entity, position: i + 1, condition: quote(texts[c]), row: row.all.length > 1 ? quote(rowText(texts)) : null, stat: req.kind === 'stat',
-      });
     })));
     // An empty row always holds, so its image never hides.
     if (!images.every((img) => img.requires?.length && img.requires.every((row) => row.all.length))) continue;
@@ -2991,28 +3111,172 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
     const covered = single.some((a, i) => single.some((b, j) => j > i && complementary(a, b))) || picksCovered(entity.id, images);
     if (!covered) hideable.push(entity);
   }
-  report = { missing, hideable, zeroSpans };
+  report = { hideable, zeroSpans };
   imageReportsByWorld.set(world, report);
   return report;
 };
+
+/** Requirement Rows outside traits, with the subject their finding opens on. `host` is what a Condition
+ *  with no owner reads. */
+interface LooseGate {
+  item: FindingItem;
+  subject: string;
+  host: ClauseHost;
+  rows: TraitRequirementRow[] | undefined;
+  /** A linked stat's rows as its Blueprint holds them. The Blueprint reports what the world lost, so the entity
+   *  reports only a stat of its own that it lacks. */
+  inherited?: boolean;
+}
+
+const enabledSubject = (name: string): string => i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.enabled, { name });
+
+/** One finding per Condition in `gates` whose target or owner is gone. */
+function lostTargetFindings(rule: Rule, world: RuleWorld, gates: readonly LooseGate[]): Finding[] {
+  const written = gates.filter((gate) => gate.rows?.length);
+  if (!written.length) return [];
+  const entities = world.entities ?? [];
+  const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
+  const stats = startingGateStats({ ...statWorld, entities });
+  const blueprintStats = blueprintGateStats(statWorld);
+  const input = holdGateInput({ ...editorGateInput(ownerWorldOf(world), stats, blueprintStats), openings: openingsOf(world) });
+  const clausesOf = conditionClauses(input, 'ui');
+  const everyone: OwnerId[] = [null, ...entities.map((e) => e.id)];
+  /** Whether an owner the Condition can read holds its stat. Any entity may use a Skill or link a Blueprint stat. */
+  const statHeld = (host: ClauseHost, req: StatRequirement): boolean => {
+    if (host.kind === 'blueprint' && !req.owner && blueprintStats[req.id]) return true;
+    const from = host.kind === 'entity' ? [host.id ?? null] : host.kind === 'persona' ? [null] : everyone;
+    const read: StatRequirement = host.kind === 'persona' && !req.owner ? { ...req, owner: { kind: 'you' } } : req;
+    return from.some((id) => statsReadBy(world, stats, id, read).length > 0);
+  };
+  return written.flatMap(({ item, subject, host, rows = [], inherited }) => {
+    const states = ruleStates(input, host.kind === 'entity' ? host.id ?? null : null, rows);
+    return rows.flatMap((row, r) => {
+      const texts = row.all.map((req) => labelOf(clauseText(clausesOf(req, { host })), world));
+      return row.all.flatMap((req, c) => {
+        if (req.kind === 'stat' ? statHeld(host, req) : !states[r].conditions[c].unresolved) return [];
+        if (inherited && (req.kind !== 'stat' || req.owner || !statHeld({ kind: 'blueprint' }, req))) return [];
+        const lost = lostOf(req, world);
+        const message = unresolvedText(lost, { subject, condition: quote(texts[c]) }, lostRow(lost, texts));
+        return [{ ...finding(rule, message, [item]), section: item.section ?? rule.section }];
+      });
+    });
+  });
+}
+
+/** Each gate an entity holds outside its traits and images. */
+function entityGatesOf(entity: Entity, world: RuleWorld): LooseGate[] {
+  const item = asItem(entity, world);
+  const { name } = item;
+  const host: ClauseHost = { kind: 'entity', id: entity.id, name: entity.name };
+  const statSubject = (stat: string | undefined) =>
+    i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.stat, { name, stat: labelOf(stat, world) });
+  const originals = new Map((world.stats ?? []).map((s) => [s.id, s]));
+  const { linkOf } = resolvedEntityStatTree({ stats: world.stats ?? [], statGroups: world.statGroups ?? [] }, entity);
+  return [
+    { item, host, subject: enabledSubject(name), rows: entity.enabledWhen },
+    ...(entity.routines ?? []).map((routine) => ({
+      item, host,
+      subject: i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.routine, { name, routine: routine.name }),
+      rows: routine.requires,
+    })),
+    ...(entity.stats ?? []).map((stat) => ({ item, host, subject: statSubject(stat.name), rows: stat.enabledWhen })),
+    // Only the stats a link still brings: it keeps its overrides of one that left the linked group.
+    ...[...linkOf].flatMap(([id, link]) => {
+      const original = originals.get(id);
+      const own = link.overrides?.[id]?.enabledWhen;
+      return original ? [{ item, host, subject: statSubject(original.name), rows: own ? own.value : original.enabledWhen, inherited: !own }] : [];
+    }),
+  ];
+}
+
+const entityGateMissingTarget: Rule = {
+  id: 'entity-gate-missing-target',
+  severity: 'error',
+  section: 'entities',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(entityGateMissingTarget, world, (world.entities ?? []).flatMap((e) => entityGatesOf(e, world))),
+};
+
+const statGateMissingTarget: Rule = {
+  id: 'stat-gate-missing-target',
+  severity: 'error',
+  section: 'stats',
+  advanced: true,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statGateMissingTarget.summary, { count }),
+  check: (world) => {
+    const all = world.stats ?? [];
+    const player = new Set(globalStatsOf(all, world.statGroups ?? []));
+    return lostTargetFindings(statGateMissingTarget, world, all.map((stat) => {
+      const item = namedItem(stat.id, stat.name, world);
+      return { item, subject: enabledSubject(item.name), host: { kind: player.has(stat) ? 'persona' : 'blueprint' }, rows: stat.enabledWhen };
+    }));
+  },
+};
+
+const locationGateMissingTarget: Rule = {
+  id: 'location-gate-missing-target',
+  severity: 'error',
+  section: 'locations',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.locationGateMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(locationGateMissingTarget, world, (world.locations ?? []).flatMap((location): LooseGate[] => {
+    const item = namedItem(location.id, location.name, world);
+    return [
+      { item, subject: enabledSubject(item.name), host: { kind: 'persona' }, rows: location.enabledWhen },
+      {
+        item, subject: i18n.t(($) => $.editor.bench.rules.locationGateMissingTarget.unlocked, { name: item.name }),
+        host: { kind: 'persona' }, rows: location.unlockedWhen,
+      },
+    ];
+  })),
+};
+
+const skillRequirementMissingTarget: Rule = {
+  id: 'skill-requirement-missing-target',
+  severity: 'error',
+  section: 'skills',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.skillRequirementMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(skillRequirementMissingTarget, world, (world.skills ?? []).map((skill) => {
+    const item = namedItem(skill.id, skill.name, world);
+    return { item, subject: quote(item.name), host: { kind: 'skill' }, rows: skill.requires };
+  })),
+};
+
+const equipRequirementMissingTarget: Rule = {
+  id: 'equip-requirement-missing-target',
+  severity: 'error',
+  section: 'items',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.equipRequirementMissingTarget.summary, { count }),
+  check: (world) => lostTargetFindings(equipRequirementMissingTarget, world, (world.items ?? []).map((entry) => {
+    const item = namedItem(entry.id, entry.name, world);
+    return { item, subject: i18n.t(($) => $.editor.bench.rules.equipRequirementMissingTarget.equip, { name: item.name }), host: { kind: 'item' }, rows: entry.equipRequires };
+  })),
+};
+
+/** Each Visibility rule of a gallery, numbered by the slots its editor shows. */
+const galleryGatesOf = (links: readonly GalleryLink[], item: FindingItem, host: ClauseHost, world: RuleWorld): LooseGate[] =>
+  galleryView(links, world.worldOverview?.mediaList).images.map(({ requires }, i) => ({
+    item, host, rows: requires,
+    subject: i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.image, { name: item.name, position: i + 1 }),
+  }));
+
+/** The Map Background's rules read as a location's do. Each opens its own image in the Media tab. */
+const mapGatesOf = (world: RuleWorld): LooseGate[] =>
+  galleryGatesOf(galleryLinks({ images: world.worldOverview?.mapBackground?.images }), { id: MAP_PARENT.id, name: MAP_PARENT.name, section: 'media' }, { kind: 'persona' }, world)
+    // eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
+    .map((gate, i) => ({ ...gate, item: { ...gate.item, id: mediaItemId(MAP_PARENT, `image:${i}`) } }));
 
 const imageRuleMissingTarget: Rule = {
   id: 'image-rule-missing-target',
   severity: 'error',
   section: 'entities',
   summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.summary, { count }),
-  check: (world) => imageReportOf(world).missing.map(({ entity, position, condition, row, stat }) => {
-    const item = asItem(entity, world);
-    const values = { name: item.name, position, condition };
-    const message = stat
-      ? (row
-        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.statRow, { ...values, row })
-        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.stat, values))
-      : (row
-        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.goneRow, { ...values, row })
-        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.gone, values));
-    return finding(imageRuleMissingTarget, message, [item]);
-  }),
+  check: (world) => lostTargetFindings(imageRuleMissingTarget, world, [
+    ...(world.entities ?? []).flatMap((e) =>
+      galleryGatesOf(galleryLinks(e), { ...asItem(e, world), section: 'entities' }, { kind: 'entity', id: e.id, name: e.name }, world)),
+    ...(world.locations ?? []).flatMap((l) => galleryGatesOf(locationLinks(l), namedItem(l.id, l.name, world, 'locations'), { kind: 'persona' }, world)),
+    ...(world.items ?? []).flatMap((i) => galleryGatesOf(galleryLinks(i), namedItem(i.id, i.name, world, 'items'), { kind: 'item' }, world)),
+    ...mapGatesOf(world),
+  ]),
 };
 
 const entityImagesAllHideable: Rule = {
@@ -3051,7 +3315,7 @@ const imageRulePercentZeroSpan: Rule = {
 interface RigSubject { owner: OwnerId; kind: 'entity' | 'location' | 'anywhere'; name?: string }
 
 /** `whose` is who lacks the target: the subject's name, or null for the world. */
-interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string | null; stat: boolean }
+interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string | null; lost: Lost }
 interface RigReport {
   missing: RigMissing[];
   /** Rigs whose bottom Layer can resolve empty, with the reason after "the bottom Layer". */
@@ -3068,7 +3332,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   const rigs = Object.values(media ?? {}).filter((e): e is LayeredMediaEntry => e.kind === 'layered');
   if (rigs.length === 0) { rigReportsByWorld.set(world, report); return report; }
   const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities ?? [] });
-  const input = editorGateInput(ownerWorldOf(world), stats);
+  const input = { ...editorGateInput(ownerWorldOf(world), stats), openings: openingsOf(world) };
   const entityIds = (world.entities ?? []).map((e) => e.id);
   const subjectsOf = (rig: LayeredMediaEntry): RigSubject[] => {
     const links = (list: GalleryLink[]) => list.some((l) => 'mediaId' in l && l.mediaId === rig.id);
@@ -3095,9 +3359,11 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   const readers = (subject: RigSubject): OwnerId[] => (subject.kind === 'location'
     ? personaChoices(world).map((persona) => playedEntityIds(persona, world.entities)[0] ?? null)
     : [subject.owner]);
-  const inertFor = (subject: RigSubject, req: StatRequirement): boolean =>
-    (subject.kind === 'entity' ? statReadOwners(world, stats, subject.owner, req) : [null, ...entityIds])
-      .some((id) => statSetOf(stats, id)?.[req.id]?.inert);
+  /** Whether an owner the Condition can read holds its stat. With no one subject, only a switched-off stat counts:
+   *  the tries judge the rest. */
+  const statHeldFor = (subject: RigSubject, req: StatRequirement): boolean => (subject.kind === 'entity' || req.owner?.kind === 'you'
+    ? statsReadBy(world, stats, subject.owner, req).length > 0
+    : [null, ...entityIds].some((id) => statSetOf(stats, id)?.[req.id]?.inert));
 
   for (const rig of rigs) {
     const subjects = subjectsOf(rig);
@@ -3110,15 +3376,16 @@ const rigReportOf = (world: RuleWorld): RigReport => {
         const states = statesFor(subject, variant.requires!);
         variant.requires!.forEach((row, r) => row.all.forEach((req, c) => {
           const state = states[r]?.conditions[c];
+          const lost = lostOf(req, world);
           // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
-          const key = `${layer.id}\n${v}\n${r}\n${c}\n${subject.kind === 'entity' ? subject.owner : ''}`;
+          const key = `${layer.id}\n${v}\n${r}\n${c}\n${subject.kind === 'entity' && lost !== 'unpicked' ? subject.owner : ''}`;
           if (!state?.unresolved || seen.has(key)) return;
-          if (req.kind === 'stat' && inertFor(subject, req)) return;
+          if (req.kind === 'stat' && statHeldFor(subject, req)) return;
           seen.add(key);
           const texts = states[r].conditions.map((cond) => labelOf(cond.clause, world));
           report!.missing.push({
-            rig, layer, variant, condition: quote(texts[c]), row: row.all.length > 1 ? quote(rowText(texts)) : null,
-            whose: subject.name || null, stat: req.kind === 'stat',
+            rig, layer, variant, condition: quote(texts[c]), row: lostRow(lost, texts),
+            whose: subject.name || null, lost,
           });
         }));
       }
@@ -3159,8 +3426,10 @@ export const layerRef = (rig: Pick<LayeredMediaEntry, 'name'>, layer: Pick<Media
 
 /** A Layered Image Condition that names what its subject lacks, said by what is missing and whose it is. */
 function rigMissingText(
-  stat: boolean, whose: string | null, values: { layer: string; variant: string; condition: string }, row: string | null,
+  lost: Lost, whose: string | null, values: { layer: string; variant: string; condition: string }, row: string | null,
 ): string {
+  if (lost === 'unpicked') return i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.unpicked, values);
+  const stat = lost === 'stat';
   if (whose === null) {
     if (stat) {
       return row
@@ -3186,9 +3455,9 @@ const layeredRuleMissingTarget: Rule = {
   severity: 'error',
   section: 'media',
   summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.summary, { count }),
-  check: (world) => rigReportOf(world).missing.map(({ rig, layer, variant, condition, row, whose, stat }) => finding(
+  check: (world) => rigReportOf(world).missing.map(({ rig, layer, variant, condition, row, whose, lost }) => finding(
     layeredRuleMissingTarget,
-    rigMissingText(stat, whose, {
+    rigMissingText(lost, whose, {
       layer: layerRef(rig, layer),
       variant: world.worldOverview?.mediaList?.[variant.mediaId]?.name || i18n.t(($) => $.editor.bench.unnamed),
       condition,
@@ -3447,20 +3716,25 @@ interface FieldTexts {
 /** Every chip-bearing field outside the world's own traits, which always take a blueprint chip. */
 const blueprintChipFields = (world: RuleWorld): FieldTexts[] => {
   const text = { kind: 'text' } as const;
+  const owners = chipOwners(world);
   return [
-    ...chipOwners(world).filter((o) => o.section !== 'traits').map((o) => ({ item: o.item, texts: o.texts, field: text })),
+    ...owners.filter((o) => o.section !== 'traits').map(({ item, texts }) => ({ item, texts, field: text })),
+    ...owners.flatMap(({ item, texts, traitOwner }): FieldTexts[] => {
+      if (!traitOwner) return [];
+      return [{
+        item: () => {
+          const at = item();
+          return { ...at, name: i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.ownedTrait, { owner: asItem(traitOwner, world).name, trait: at.name }) };
+        },
+        texts,
+        field: { kind: 'trait', owned: true },
+      }];
+    }),
     { item: () => worldItem(world), texts: [world.worldOverview?.description], field: text },
     ...(world.statUpdates ?? []).map((u) => ({ item: () => namedItem(u.id, u.name, world, 'stats'), texts: [u.prompt], field: text })),
-    ...(world.entities ?? []).flatMap((e) => [...(e.traits ?? []), ...(e.traitGroups ?? [])].map((t) => ({
-      item: (): FindingItem => ({
-        id: t.id, name: i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.ownedTrait, { owner: asItem(e, world).name, trait: labelOf(t.name, world) }), section: 'traits',
-      }),
-      texts: [t.name, t.playerDescription, t.aiDescription],
-      field: { kind: 'trait', owned: true } as const,
-    }))),
     ...allPlaceholders(world).map((p) => ({
       item: () => placeholderItem(p.id, world),
-      texts: [...(p.values ?? []).map((v) => v.text), ...Object.values(p.valueOverrides ?? {}).map((o) => o.text?.value)],
+      texts: placeholderValueTexts(p),
       field: { kind: 'values', placeholderId: p.id } as const,
     })),
   ];
@@ -3711,8 +3985,8 @@ const placeholderDanglingReference: Rule = {
       (token.path ?? []).some((segment) => segment.kind === 'val' && gone(segment.ref));
     const inValues = allPlaceholders(world).flatMap((ph) => {
       const item = placeholderItem(ph.id, world);
-      return (ph.values ?? [])
-        .flatMap((v) => chipTokens(v.text))
+      return placeholderValueTexts(ph)
+        .flatMap(chipTokens)
         .filter((token) => gone(token.id) || drilledIntoNothing(token))
         .map(() => finding(
           placeholderDanglingReference,
@@ -4290,7 +4564,7 @@ export const RULES: readonly Rule[] = [
   traitGroupDefaultsOverMax, traitGroupAlwaysOnOverMax, traitGroupTooSmall, traitGroupMinAboveMax, traitGroupMinUnreachable,
   traitGroupDefaultsBelowMin, traitRequirementNeverUnlockable, traitRequirementUnstable, traitRequirementUnresolved,
   traitRequirementRowNeverHolds, traitRequirementGlobalSameOwner, traitGateReadsOwnStat, requirementPercentZeroSpan, traitDefaultGated,
-  imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
+  entityGateMissingTarget, statGateMissingTarget, locationGateMissingTarget, skillRequirementMissingTarget, equipRequirementMissingTarget, imageRuleMissingTarget, entityImagesAllHideable, imageRulePercentZeroSpan, traitLinkRedundant, traitStatNoTarget,
   copyPinRemovedValue, blueprintRefusedField, copyEditedUnused, copyMissing,
   placeholderWeightUnknownValue, wildcardSingleValue,
   placeholderPinUnknownValue, placeholderPinConflict, placeholderPinEntityTie, placeholderPinCycle, placeholderPinSelf,
@@ -4555,6 +4829,8 @@ export interface FindingGroup {
   headline: string;
   /** Whether the rule behind the row carries a repair — what puts the Fix button on it, pure or async. */
   fixable: boolean;
+  /** Why this world's row has no Fix, shown under the headline. */
+  fixOff?: string;
   /** How many of the row's findings the author has not been shown yet. Zero when newness isn't being tracked. */
   newCount: number;
   /** Every item the group's findings name, each once, in first-seen order. */
@@ -4592,7 +4868,8 @@ export function groupFindings<F extends Finding>(findings: F[], isNew?: (finding
       headline: ruleFindings.length === 1 || !rule
         ? ruleFindings[0].message
         : rule.summary(ruleFindings.length),
-      fixable: isRuleFixable(ruleId),
+      fixable: isRuleFixable(ruleId) && !ruleFindings[0].fixOff,
+      fixOff: ruleFindings[0].fixOff,
       newCount: isNew ? ruleFindings.filter(isNew).length : 0,
       items,
       findings: ruleFindings,

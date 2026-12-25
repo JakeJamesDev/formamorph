@@ -4,18 +4,27 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, landScriptRun, runScriptRun, type ScriptRunInput } from './scriptLanding';
-import { authoredData, livePlaythrough, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
-import { fakeScriptLandingPort } from './scriptLandingFakePort';
+import { authoredData, bold, livePlaythrough, mira, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { fakeScriptLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
 import { openOutputRun } from '@/lib/outputRun';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
 import { phValues } from '@/test/placeholderValues';
-import type { Dictionary, Effect, MediaList, Placeholder, Script, ScriptTiming } from '@/types';
+import { partOf } from '@/lib/scope';
+import type { Dictionary, Effect, MediaList, Placeholder, Script, ScriptTiming, Trait } from '@/types';
 
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
 const lore: Dictionary = { id: 'lore', name: 'Lore', entries: [{ id: 'sealed', name: 'Sealed', key: ['vault'], value: 'Hidden.', enabled: false }] };
 const poisoned: Effect = { id: 'fx-poison', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [] };
 const mediaList: MediaList = { 'm-wounded': { id: 'm-wounded', name: 'Wounded', kind: 'image', data: '' } };
 const health = (value: number) => stat({ id: 'health', name: 'Health', value });
+
+/** Bold held only at Strength 5 or more. */
+const gatedBold: Trait = { ...bold, requires: [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 5, unit: 'raw' }] }] };
+/** A landing over the fixture world with the run's Effect, from Strength 6 and Health 10 with the sword worn. */
+const landingOf = (over: FakeLandingOptions = {}) => fakeScriptLanding({
+  stats: [strength(6), health(10)], instances: [worn], effects: [poisoned], ...over,
+});
+const statValues = (fake: ReturnType<typeof fakeScriptLanding>) => fake.state().globalStats.map((s) => [s.id, s.value]);
 
 const script = (timing: ScriptTiming, code: string, i = 0): Script => ({ id: `${timing}${i}`, timing, code });
 
@@ -49,136 +58,187 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('the live landing', () => {
-  it('lands an After the AI run’s writes in one order', async () => {
+  it('lands an After the AI run’s writes through one land step', async () => {
     const run = assembleScriptRun(world(script('after', EVERY_WRITE)), livePlaythrough([strength(6)], [worn]), inputOf('after'));
-    const fake = fakeScriptLandingPort({ stats: [strength(6), health(10)] });
-    const landed = await runScriptRun(fake.port, run, { mode: 'live' });
+    const fake = landingOf();
+    const landed = await runScriptRun(fake.landing, run, { mode: 'live' });
     expect(landed).not.toBeNull();
-    expect(fake.steps()).toEqual([
-      'log', 'callouts', 'landInventory', 'landEffects', 'settleBodies',
-      'loreToggles', 'mediaOverrides', 'optionValues', 'entityStats', 'codePins', 'traits', 'log', 'stats', 'barDeltas',
-    ]);
-    expect(fake.state.codePins).toEqual({ mood: 'angry' });
-    expect(fake.state.loreToggles).toEqual({ lore: { entries: { sealed: { enabled: true } } } });
-    expect(fake.state.optionValues).toEqual({ lit: true });
-    expect(fake.state.mediaOverrides).toEqual({ entities: { rook: { image: 'm-wounded' } } });
-    expect(fake.state.stats.find((s) => s.id === 'strength')?.value).toBe(9);
-    expect(fake.calls.find((c) => c.name === 'barDeltas')?.args).toEqual([{ strength: 3 }]);
+    expect(fake.lands()).toBe(1);
+    const state = fake.state();
+    expect(state.codePins).toEqual({ mood: 'angry' });
+    expect(state.loreToggles).toEqual({ lore: { entries: { sealed: { enabled: true } } } });
+    expect(state.worldOptionValues).toEqual({ lit: true });
+    expect(state.mediaOverrides).toEqual({ entities: { rook: { image: 'm-wounded' } } });
+    expect(statValues(fake)).toEqual([['strength', 9], ['health', 10]]);
+    expect(state.globalTraits.map((t) => t.id)).toEqual(['bold']);
+    expect(state.itemInstances.map((c) => c.item.kind === 'item' && c.item.itemId)).toEqual(['sword', 'gem']);
+    expect(Object.values(state.modifiers).flat().map((copy) => copy.origin)).toEqual([{ kind: 'effect', effectId: 'fx-poison' }]);
+    expect(state.bodies.base?.[rook.id]).toEqual({ kind: 'body', id: 'humanoid' });
+    expect(partOf(state.statDeltas.recent, null)).toEqual({ strength: 3 });
     // An After the AI run is no share of the runs before the AI.
-    expect(fake.state.beforeBoxShare).toEqual({});
-    // The landed world writes leave out what the land helpers took.
+    expect(fake.beforeBoxShare()).toEqual({});
+    // The landed world writes leave out what the land step took.
     expect(landed?.world?.inventory).toBeUndefined();
     expect(landed?.world?.effects).toBeUndefined();
-    expect(fake.calls.find((c) => c.name === 'settleBodies')?.args[1]).toEqual({ [rook.id]: { kind: 'body', id: 'humanoid' } });
     expect(landed?.world?.bodies).toBeUndefined();
   });
 
-  it('settles the Body write after the inventory writes the chain checked under it', async () => {
-    const run = assembleScriptRun(world(script('after', 'entities.Rook.body = "Humanoid"; items.Gem.give(persona);')), livePlaythrough([strength(6)], [worn]), inputOf('after'));
-    const fake = fakeScriptLandingPort();
-    await runScriptRun(fake.port, run, { mode: 'live' });
-    const steps = fake.steps();
-    expect(steps).toContain('landInventory');
-    expect(steps.indexOf('settleBodies')).toBeGreaterThan(steps.indexOf('landInventory'));
-  });
-
-  it('hands back what a land helper’s settle moved, over the run’s own pins', async () => {
-    const run = assembleScriptRun(world(script('after', 'entities.Rook.body = "Humanoid"; traits.Bold.enabled = true;')), livePlaythrough([strength(6)], [worn]), inputOf('after'));
-    const unequipped = { stats: [strength(5)], traits: [], disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {} };
-    const fake = fakeScriptLandingPort({ settles: { settleBodies: unequipped } });
-    const landed = await runScriptRun(fake.port, run, { mode: 'live' });
-    expect(landed?.settled).toMatchObject({ globalStats: [strength(5)], codePins: { mood: 'calm' }, globalTraits: [] });
-    expect(landed?.written?.globalTraits?.map((t) => t.id)).toEqual(['bold']);
-    expect((fake.calls.find((c) => c.name === 'traits')?.args[0] as { acquired: { id: string }[] }).acquired.map((t) => t.id)).toEqual(['bold']);
+  it('hands back the trait state a settle in the land step moved, over the run’s own pins', async () => {
+    // The gift settles over the run's stats: at Strength 2 the sword comes off and Bold switches off.
+    const code = 'stats.Strength.value = 2; items.Gem.give(persona);';
+    const run = assembleScriptRun({ ...world(script('after', code)), traits: [gatedBold] }, livePlaythrough([strength(6)], [worn]), inputOf('after'));
+    const fake = landingOf({ traits: [gatedBold], state: { globalTraits: [gatedBold] } });
+    const landed = await runScriptRun(fake.landing, run, { mode: 'live' });
+    expect(fake.state().itemInstances[0].equipped).toBeUndefined();
+    expect(landed?.settled).toMatchObject({ globalStats: [strength(2), health(10)], codePins: { mood: 'calm' }, disabledTraitIds: ['bold'] });
+    expect(fake.state().disabledTraitIds).toEqual(['bold']);
+    expect(fake.log).toContain('Trait switched off: Bold');
+    // The settle carries the run's own pin write.
+    const pinned = landingOf({ traits: [gatedBold], state: { globalTraits: [gatedBold] } });
+    const both = assembleScriptRun({ ...world(script('after', `placeholders.Mood.value = "angry"; ${code}`)), traits: [gatedBold] }, livePlaythrough([strength(6)], [worn]), inputOf('after'));
+    expect((await runScriptRun(pinned.landing, both, { mode: 'live' }))?.settled).toMatchObject({ codePins: { mood: 'angry' }, disabledTraitIds: ['bold'] });
     // No settle moved the trait state: nothing settled.
-    const still = fakeScriptLandingPort();
-    expect((await runScriptRun(still.port, run, { mode: 'live' }))?.settled).toBeUndefined();
+    const still = landingOf();
+    const plain = assembleScriptRun(world(script('after', 'traits.Bold.enabled = true;')), livePlaythrough([strength(6)], [worn]), inputOf('after'));
+    expect((await runScriptRun(still.landing, plain, { mode: 'live' }))?.settled).toBeUndefined();
   });
 
   it('lands nothing from a run whose stop signal fires while it executes', async () => {
     const run = assembleScriptRun(world(script('after', EVERY_WRITE)), livePlaythrough([strength(6)], [worn]), inputOf('after'));
     const stop = new AbortController();
-    const fake = fakeScriptLandingPort({ play: stop.signal });
-    const landing = runScriptRun(fake.port, run, { mode: 'live' });
+    const fake = landingOf({ play: stop.signal });
+    const before = fake.state();
+    const landing = runScriptRun(fake.landing, run, { mode: 'live' });
     stop.abort();
     expect(await landing).toBeNull();
-    expect(fake.steps()).toEqual([]);
+    expect(fake.lands()).toBe(0);
+    expect(fake.state()).toBe(before);
   });
 
   it('lands nothing once the view unmounted, or the re-roll’s own signal fired', async () => {
     const run = assembleScriptRun(world(script('after', EVERY_WRITE)), livePlaythrough([strength(6)], [worn]), inputOf('after'));
-    const unmounted = fakeScriptLandingPort({ mounted: () => false });
-    expect(await runScriptRun(unmounted.port, run, { mode: 'live' })).toBeNull();
-    expect(unmounted.steps()).toEqual([]);
+    const unmounted = landingOf({ mounted: () => false });
+    expect(await runScriptRun(unmounted.landing, run, { mode: 'live' })).toBeNull();
+    expect(unmounted.lands()).toBe(0);
     const reroll = new AbortController();
-    const fake = fakeScriptLandingPort();
-    const landing = runScriptRun(fake.port, run, { mode: 'live', signal: reroll.signal });
+    const fake = landingOf();
+    const landing = runScriptRun(fake.landing, run, { mode: 'live', signal: reroll.signal });
     reroll.abort();
     expect(await landing).toBeNull();
-    expect(fake.steps()).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 
-  it('settles an Effect over a change that landed while it waited for the render, and commits each stat once', async () => {
-    const run = assembleScriptRun(world(script('after', 'stats.Strength.value = 9; traits.Bold.enabled = true; effects.Poisoned.apply(persona);')), livePlaythrough([strength(6)], []), inputOf('after'));
-    const settled = { stats: [strength(11), health(4)], traits: [], disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {} };
-    const fake = fakeScriptLandingPort({ stats: [strength(6), health(10)], settles: { landEffects: settled } });
-    let waits = 0;
-    await runScriptRun({
-      ...fake.port,
-      awaitLandedWrites: async () => { waits += 1; if (waits === 1) fake.state.traitState = { ...fake.state.traitState, stats: [strength(6), health(4)] }; },
-    }, run, { mode: 'live' });
-    const base = JSON.stringify(fake.calls.find((c) => c.name === 'landEffects')?.args);
-    expect(base).toContain(JSON.stringify(health(4)));
-    expect(base).toContain(JSON.stringify(strength(9)));
-    expect(base).toContain('"id":"bold"');
-    // The settle committed the script's 9 with the Effect's 2 on top, so a second write of 9 would undo the Effect.
-    expect(fake.steps().filter((step) => ['stats', 'entityStats', 'traits'].includes(step))).toEqual([]);
-    expect(waits).toBe(2);
-  });
-
-  it.each(['the play signal fires', 'the re-roll’s signal fires', 'the view unmounts'])('lands nothing when %s while it waits for the render', async (how) => {
-    const run = assembleScriptRun(world(script('after', EVERY_WRITE)), livePlaythrough([strength(6)], [worn]), inputOf('after'));
-    const play = new AbortController();
-    const reroll = new AbortController();
-    let mounted = true;
-    const fake = fakeScriptLandingPort({ play: play.signal, mounted: () => mounted });
-    const awaitLandedWrites = async () => {
-      if (how.includes('play')) play.abort(); else if (how.includes('re-roll')) reroll.abort(); else mounted = false;
-    };
-    expect(await runScriptRun({ ...fake.port, awaitLandedWrites }, run, { mode: 'live', signal: reroll.signal })).toBeNull();
-    expect(fake.steps()).toEqual([]);
+  it('settles an Effect write over a change that landed while the run executed', async () => {
+    const run = assembleScriptRun(world(script('after', 'stats.Strength.value = 9; effects.Poisoned.apply(persona);')), livePlaythrough([strength(6)], []), inputOf('after'));
+    const fake = landingOf({ instances: [] });
+    const landing = runScriptRun(fake.landing, run, { mode: 'live' });
+    // The regen tick lands while the run executes.
+    fake.store.set('globalStats', [strength(6), health(4)]);
+    await landing;
+    expect(statValues(fake)).toEqual([['strength', 9], ['health', 4]]);
+    expect(Object.values(fake.state().modifiers).flat()).toHaveLength(1);
+    expect(fake.lands()).toBe(1);
   });
 
   it('lands the stats onto the latest values, so a change made while the run executes survives', async () => {
     const run = assembleScriptRun(world(script('after', 'stats.Strength.value = 9;')), livePlaythrough([strength(6)], []), inputOf('after'));
-    const fake = fakeScriptLandingPort({ stats: [strength(6), health(10)] });
-    const landing = runScriptRun(fake.port, run, { mode: 'live' });
-    fake.state.stats = [strength(6), health(4)];
+    const fake = landingOf({ instances: [] });
+    const landing = runScriptRun(fake.landing, run, { mode: 'live' });
+    fake.store.set('globalStats', [strength(6), health(4)]);
     await landing;
-    expect(fake.state.stats.map((s) => [s.id, s.value])).toEqual([['strength', 9], ['health', 4]]);
+    expect(statValues(fake)).toEqual([['strength', 9], ['health', 4]]);
+  });
+});
+
+describe('the media rules in a landing', () => {
+  // Rook's rig shows Hurt below Strength 5 and Calm otherwise; his plain image shows Weak below Strength 5.
+  const weak = { all: [{ kind: 'stat' as const, id: 'strength', operator: '<' as const, value: 5, unit: 'raw' as const }] };
+  const rigged: MediaList = {
+    ...mediaList,
+    'm-hurt': { id: 'm-hurt', name: 'Hurt', kind: 'image', data: 'hurt' },
+    'm-calm': { id: 'm-calm', name: 'Calm', kind: 'image', data: 'calm' },
+    rig: {
+      id: 'rig', name: 'Rook Rig', kind: 'layered',
+      layers: [{ id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [weak] }, { mediaId: 'm-calm' }] }],
+    },
+  };
+  const readFace = script('after', 'stats.Health.value = entities.Rook.layers.Face.variant === "Hurt" ? 1 : 2;', 1);
+  const rookWith = (list: MediaList, first: Script) => authoredData([first, readFace], {
+    stats: [strength(0), health(0)], mediaList: list, entities: { world: [{ ...rook, images: [{ mediaId: 'rig' }] }, mira], library: [] },
+  });
+  const landed = async (data: ReturnType<typeof authoredData>) => {
+    const fake = landingOf();
+    expect(await runScriptRun(fake.landing, assembleScriptRun(data, livePlaythrough([strength(6), health(10)], [worn]), inputOf('after')), { mode: 'live' })).not.toBeNull();
+    return statValues(fake);
+  };
+
+  it('reads an earlier script’s stat write in a later script’s Layer rules', async () => {
+    expect(await landed(rookWith(rigged, script('after', 'stats.Strength.value = 2;', 0)))).toEqual([['strength', 2], ['health', 1]]);
+  });
+
+  it('reads an earlier script’s trait switch in a later script’s Layer rules', async () => {
+    const boldHurt: MediaList = {
+      ...rigged,
+      rig: { id: 'rig', name: 'Rook Rig', kind: 'layered', layers: [{
+        id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [{ all: [{ kind: 'trait', id: 'bold' }] }] }, { mediaId: 'm-calm' }],
+      }] },
+    };
+    expect(await landed(rookWith(boldHurt, script('after', 'traits.Bold.enabled = true;', 0)))).toEqual([['strength', 6], ['health', 1]]);
+  });
+
+  it('reads an earlier script’s World Option write in a later script’s Layer rules', async () => {
+    const litHurt: MediaList = {
+      ...rigged,
+      rig: { id: 'rig', name: 'Rook Rig', kind: 'layered', layers: [{
+        id: 'l-face', name: 'Face', variants: [{ mediaId: 'm-hurt', requires: [{ all: [{ kind: 'option', id: 'lit' }] }] }, { mediaId: 'm-calm' }],
+      }] },
+    };
+    expect(await landed(rookWith(litHurt, script('after', 'options["Lanterns Lit"] = true;', 0)))).toEqual([['strength', 6], ['health', 1]]);
+  });
+});
+
+describe('the pins in a landing', () => {
+  it('reads an earlier script’s World Option write in a later script’s pins', async () => {
+    const read = livePlaythrough([strength(6), health(10)], [worn]);
+    const baseFor = read.pinsFor;
+    // Mood pins to angry while the lanterns are lit.
+    read.pinsFor = (codePins, over) => {
+      const set = baseFor(codePins, over);
+      return over?.optionValues?.lit ? { ...set, world: { ...set.world, mood: 'angry' } } : set;
+    };
+    const data = world(
+      script('after', 'options["Lanterns Lit"] = true;', 0),
+      script('after', 'stats.Health.value = placeholders.Mood.value === "angry" ? 1 : 2;', 1),
+    );
+    const fake = landingOf();
+    expect(await runScriptRun(fake.landing, assembleScriptRun(data, read, inputOf('after')), { mode: 'live' })).not.toBeNull();
+    expect(statValues(fake)).toEqual([['strength', 6], ['health', 1]]);
   });
 });
 
 describe('the before-box share of the bar deltas', () => {
   it('adds up across the start, before and output runs', async () => {
     const plus = (timing: ScriptTiming) => script(timing, 'stats.Strength.value += 1;');
-    const fake = fakeScriptLandingPort();
+    const fake = landingOf({ instances: [] });
     const start = assembleScriptRun(world(plus('start')), livePlaythrough([strength(6)], []), inputOf('start'));
-    await runScriptRun(fake.port, start, { mode: 'live' });
+    await runScriptRun(fake.landing, start, { mode: 'live' });
     const box = assembleScriptRun(world(plus('before')), livePlaythrough([strength(7)], []), { ...inputOf('before'), before: [strength(7)], afterAsks: [strength(7)] });
-    await runScriptRun(fake.port, box, { mode: 'live' });
+    await runScriptRun(fake.landing, box, { mode: 'live' });
     // During AI Output executes apart from its landing.
     const output = assembleScriptRun(world(plus('output')), livePlaythrough([strength(8)], []), { ...inputOf('output'), before: [strength(8)], afterAsks: [strength(8)] });
     const sentences = openOutputRun(output.turn);
     await sentences?.rewrite('The door opens.', { index: 0, full: 'The door opens.', earlier: [] });
     const ran = await sentences?.landing();
     expect(ran).toBeTruthy();
-    landScriptRun(fake.port, output, ran!, { mode: 'live' });
-    expect(fake.state.beforeBoxShare).toEqual({ strength: 3 });
+    landScriptRun(fake.landing, output, ran!, { mode: 'live' });
+    expect(fake.beforeBoxShare()).toEqual({ strength: 3 });
     // The After the AI batch adds to the bars, not to the share.
     const after = assembleScriptRun(world(plus('after')), livePlaythrough([strength(9)], []), { ...inputOf('after'), before: [strength(9)], afterAsks: [strength(9)] });
-    landScriptRun(fake.port, after, await runStatCodeTurn(after.turn), { mode: 'live' });
-    expect(fake.state.beforeBoxShare).toEqual({ strength: 3 });
-    expect(fake.calls.filter((c) => c.name === 'barDeltas').map((c) => c.args[0])).toEqual([{ strength: 1 }, { strength: 1 }, { strength: 1 }, { strength: 1 }]);
+    landScriptRun(fake.landing, after, await runStatCodeTurn(after.turn), { mode: 'live' });
+    expect(fake.beforeBoxShare()).toEqual({ strength: 3 });
+    // Each of the four runs adds its change to the chips and the bands.
+    expect(partOf(fake.state().statDeltas.recent, null)).toEqual({ strength: 4 });
+    expect(partOf(fake.state().statDeltas.held, null)).toEqual({ strength: 4 });
+    expect(fake.lands()).toBe(4);
   });
 });

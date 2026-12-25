@@ -1,6 +1,7 @@
 # 11: Pin And Forget Controls In Both Memory Views
 
-Status: ready-for-agent
+Status: wontfix
+Status note: superseded by [Remove the Milestone Selector](../../remove-milestone-selector/spec.md) (2026-12-18).
 Blocked by: 10
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium

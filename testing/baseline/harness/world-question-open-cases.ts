@@ -7,13 +7,15 @@ import { bundledDocsIndex } from '@/lib/docs/bundledDocsIndex';
 import { sectionWithId } from '@/lib/docs/docsReader';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 import type { HelpFocus, HelpFocusKind } from '@/lib/formaquestion/helpFocus';
+import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { itemStackable } from '@/lib/items';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { regenPer } from '@/lib/regenUnits';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { escapeRegExp } from '@/lib/utils';
 import type { ChoiceWorldOption, ModifierRow, Placeholder, PresetWorldOption, World } from '@/types';
-import { bundledWorld, type WorldId } from './world-question-cases';
+import { WORLD_QUESTION_CONTROL_SHA, worldAt } from '@/test/bundledRevisions';
+import type { WorldId } from './world-question-cases';
 import { FIXTURE_IDS as ID, FIXTURE_WORLD } from './world-question-fixture';
 import type { Check, NotListed } from './world-question-score';
 
@@ -66,14 +68,28 @@ export interface OpenCase {
   notListed?: NotListed & { truthText: (world: World) => string };
 }
 
-export const openCaseWorld = (id: OpenCase['world']): World => (id === 'fixture' ? FIXTURE_WORLD : bundledWorld(id));
+const controlWorlds = new Map<WorldId, World>();
+/** A case's world. A bundled one is the control's own, so both arms and the answer keys read the same content. */
+export function openCaseWorld(id: OpenCase['world']): World {
+  if (id === 'fixture') return FIXTURE_WORLD;
+  let world = controlWorlds.get(id);
+  if (!world) {
+    world = worldAt(WORLD_QUESTION_CONTROL_SHA, id) as unknown as World; // the file's JSON is the world
+    controlWorlds.set(id, world);
+  }
+  return world;
+}
 
 export const surfaceOf = (c: OpenCase): Surface => ({ screen: 'mainMenu', dialog: c.editor, tabs: c.tabs });
 
-/** The focus the app registers for the case's open item. */
+/** The World Editor tabs whose panel pins World Details while no item is selected. */
+const DETAILS_TABS: readonly SurfaceId[] = ['worldEditor.overview', 'worldEditor.openings'];
+
+/** The focus the app registers for the case: its open item, else the shared page its tab pins. */
 export function focusOf(c: OpenCase): HelpFocus | undefined {
-  const kind = c.open && FOCUS_KIND_OF[c.open.kind];
-  return c.open && kind ? { kind, id: c.open.id, name: c.open.name } : undefined;
+  if (!c.open) return c.editor === 'worldEditor' && DETAILS_TABS.includes(c.tabs[0]) ? DETAILS_FOCUS : undefined;
+  const kind = FOCUS_KIND_OF[c.open.kind];
+  return { kind, id: c.open.id, name: c.open.name };
 }
 
 /** Every item of one kind a world holds, an owner's own included. */
@@ -109,14 +125,29 @@ const names = (texts: readonly string[], truth: KeyedFact['truth']): KeyedFact[]
 const LESS = '(?:reduc|lower|decreas|drop|minus|subtract|los[es]|cost|remov)\\w*';
 const SIGN = '[-−–] ?';
 /** Words between an amount and the stat it belongs to, as in "10 points to your maximum". */
-const TO_STAT = '(?:[ *]+(?:points?|max(?:imum)?|value|regen|to|of|from|in|off|the|your|their|its|more|less))*[ *]+';
-/** `stat` goes up by `amount`, in either order, with no minus sign and no word for a loss beside it. */
-const raises = (stat: string, amount: string) => new RegExp(
-  `(?<!${LESS}[^.;,\\n\\d]{0,30})${stat}(?:(?!${LESS})[^.;\\n\\d]){0,60}(?<!${SIGN})\\b(?:${amount})\\b`
-  + `|(?<!${SIGN}|${LESS}[^.;,\\n\\d]{0,20})\\b(?:${amount})${TO_STAT}${stat}`, 'i');
-/** `stat` goes down by `amount`, in either order, with a minus sign or a word for a loss. */
+const STAT_WORDS = 'points?|max(?:imum)?|value|regen|to|of|from|in|off|the|your|their|its|more|less';
+const TO_STAT = `(?:[ *]+(?:${STAT_WORDS}))*[ *]+`;
+const NOT = '(?:not|no|never|unchanged|without|\\w+n[\'’]t)\\b';
+/** Text with no capital letter, so it names no other stat or item. */
+const LOWERCASE = '(?-i:[^A-Z.;\\n\\d])';
+/**
+ * The stat ends its sentence, and the next one goes on about it, as in "affects **Health**. Specifically, it adds
+ * **+10**": it opens on "it", "this" or "that" and names nothing else.
+ */
+const bridge = (unless = NOT) => `(?:(?!${unless})[^.;\\n\\d]){0,12}\\.\\s+(?:\\w+, )?(?:it|this|that|which)\\b(?:(?!${unless})${LOWERCASE}){0,40}`;
+/** After a bridged amount: no name that the amount goes to, as in "adds 10 to Stamina". */
+const GOES_ELSEWHERE = `(?!${TO_STAT}(?-i:[A-Z]))`;
+const NO_LOSS_BEFORE = `(?<!${LESS}[^.;,\\n\\d]{0,30})`;
+/** `stat` goes up by `amount`, in either order or across one sentence break, with no minus sign and no word for a loss beside it. */
+const raises = (stat: string, amount: string) => new RegExp([
+  `${NO_LOSS_BEFORE}${stat}(?:(?!${LESS})[^.;\\n\\d]){0,60}(?<!${SIGN})\\b(?:${amount})\\b`,
+  `${NO_LOSS_BEFORE}${stat}${bridge(`${NOT}|${LESS}`)}(?<!${SIGN})\\b(?:${amount})\\b${GOES_ELSEWHERE}`,
+  `(?<!${SIGN}|${LESS}[^.;,\\n\\d]{0,20})\\b(?:${amount})${TO_STAT}${stat}`,
+].join('|'), 'i');
+/** `stat` goes down by `amount`, in either order or across one sentence break, with a minus sign or a word for a loss. */
 const lowers = (stat: string, amount: string) => new RegExp([
   `${stat}[^.;\\n\\d]{0,60}${SIGN}(?:${amount})\\b`, `${stat}[^.;\\n\\d]{0,60}${LESS}[^.;\\n\\d]{0,30}\\b(?:${amount})\\b`,
+  `${stat}${bridge()}(?:${SIGN}|${LESS}${LOWERCASE}{0,30}\\b)(?:${amount})\\b${GOES_ELSEWHERE}`,
   `${LESS}[^.;\\n\\d]{0,40}${stat}[^.;\\n\\d]{0,40}\\b(?:${amount})\\b`, `${LESS}[^.;\\n\\d]{0,20}\\b(?:${amount})${TO_STAT}${stat}`, `${SIGN}(?:${amount})${TO_STAT}${stat}`,
 ].join('|'), 'i');
 /** A count beside one of the words that say what it counts, in either order. */

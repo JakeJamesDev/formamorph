@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
-import { TURN_PASSES, milestoneSelectPass } from './turnPasses';
+import { TURN_PASSES } from './turnPasses';
 import type { TurnMaterial, TurnPassId, TurnPassRecord } from './turnPlan';
 import type { ChatMessage } from '@/types';
 import { planDirective } from '@/components/game/GamePrompts';
 import { personaContextValues } from '@/lib/personaContext';
 import {
-  fixture, PARITY_PROMPTS as PROMPTS, PASS_ID_BY_TYPE, DRAINER_TYPES,
+  fixture, PARITY_PROMPTS as PROMPTS, PASS_ID_BY_TYPE,
   recordedPasses, inputFor, narrationOf, expectedCap, expectedMessages, recordedTemplate, PARITY_DESTINATIONS,
 } from './parityTestInputs';
 
@@ -27,7 +27,6 @@ import {
  * - **System prompts** — asserted to be renders of the same template (its literal text, in order). The
  *   context values a template renders against are not in the fixture, so byte parity of a system prompt
  *   arrives with the runner, which is handed the real context.
- * - Drainer requests (milestone selection) are not turn passes and are excluded; see the fixture README.
  */
 
 const record = (id: TurnPassId): TurnPassRecord => {
@@ -110,11 +109,11 @@ const recordedTurnPlan = (messages: ChatMessage[]): string => {
 };
 
 describe('turn plan parity with the recorded run', () => {
-  it('leaves out only the between-turn drainers', () => {
-    const excluded = new Set(
+  it('plans a pass for every recorded request type', () => {
+    const unplanned = new Set(
       fixture.turns.flatMap((t) => t.requests.map((r) => r.type)).filter((t) => !PASS_ID_BY_TYPE[t]),
     );
-    expect([...excluded]).toEqual(DRAINER_TYPES);
+    expect([...unplanned]).toEqual([]);
   });
 
   it.each(fixture.turns.map((t) => [t.index, t.action.slice(0, 40)]))(
@@ -125,8 +124,10 @@ describe('turn plan parity with the recorded run', () => {
       // Collapse repeats of a fan-out pass: how many characters the director named is the model's answer.
       const collapsed = recorded.filter((id, i) => id !== recorded[i - 1] || !record(id).fanOut);
       // A due pass that asks about the turn's subjects sends nothing without one, so it may be absent from the
-      // recording: the fan-outs, and the one entity location request.
-      const asksSubjects = (p: TurnPassRecord) => p.fanOut || p.id === 'entityLocationAuto' || p.id === 'entityLocationSuggest';
+      // recording: the fan-outs, and the one entity location request. The Stat Pick reads a stat request snapshot,
+      // which the recording predates.
+      const asksSubjects = (p: TurnPassRecord) =>
+        p.fanOut || p.id === 'entityLocationAuto' || p.id === 'entityLocationSuggest' || p.id === 'statPick';
       const expected = plan.passes
         .filter((p) => !asksSubjects(p) || collapsed.includes(p.id))
         .map((p) => p.id);
@@ -181,34 +182,6 @@ describe('turn plan parity with the recorded run', () => {
       expect(built.messages[built.messages.length - 1].content).toBe(
         narration.messages[narration.messages.length - 1].content,
       );
-    }
-  });
-});
-
-describe('milestone selector parity', () => {
-  /** The two lists a recorded selector message numbered, read back from its numbered lines. */
-  const listsOf = (content: string) => {
-    const lines = (block: string) => [...block.matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1]);
-    const [kept, fresh] = content.split(/\n\nNew moments to judge/);
-    return fresh === undefined
-      ? { kept: [], fresh: lines(kept.split('\n\nReply with')[0]) }
-      : { kept: lines(kept), fresh: lines(fresh.split('\n\nReply with')[0]) };
-  };
-
-  it('builds every recorded selector request exactly as the run sent it', () => {
-    const recorded = fixture.turns.flatMap((t) => t.requests.map((r) => ({ index: t.index, r })))
-      .filter(({ r }) => r.type === 'milestoneSelect');
-    expect(recorded.length).toBeGreaterThan(1);
-    expect(recorded.some(({ r }) => listsOf(r.messages[0].content).kept.length === 0)).toBe(true);
-    for (const { index, r } of recorded) {
-      const built = milestoneSelectPass.buildRequest(
-        inputFor(index),
-        materialFor(index, { milestone: listsOf(r.messages[0].content), turnId: r.attachTurnId ?? '' }),
-      );
-      expect(built.systemPrompt).toBe(r.systemPrompt);
-      expect(built.messages).toEqual(r.messages);
-      expect(built.maxTokens).toBe(r.maxTokens);
-      expect(built.silent).toBe(r.silent);
     }
   });
 });

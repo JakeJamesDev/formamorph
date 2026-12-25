@@ -40,8 +40,8 @@ export const touchedSince = (base) => (base.startsWith('@') ? listedFiles(base) 
  * at a time for a form to forbid belongs in ESLint; what stays here reads docs, CSS or worlds, needs many files at once, or pins what a file must say.
  */
 export const ALWAYS_RUN = {
-  'eslint.literal-guard.test.ts': 'scans every source file so no file belongs to two guard lines, and lints its typed fixture by path',
-  'eslint.regexp.test.ts': 'checks that each Test Bench regex helper the lint config names still exists',
+  'eslint/eslint.literal-guard.test.ts': 'scans every source file so no file belongs to two guard lines, and lints its typed fixture by path',
+  'eslint/eslint.regexp.test.ts': 'checks that each Test Bench regex helper the lint config names still exists',
   'scripts/buildDecision.test.mjs': 'scans every tracked source file and glob import to keep the build skip set honest',
   'scripts/changelogFormat.test.mjs': 'reads docs/Changelog.md and runs scripts/extractReleaseNotes.mjs as a child process',
   'scripts/noPersonalPaths.test.mjs': 'scans every tracked text file for personal details',
@@ -58,10 +58,11 @@ export const ALWAYS_RUN = {
   'src/lib/coref/speakerPalette.test.ts': 'reads src/index.css',
   'src/lib/formaquestion/helpPackBoundary.test.ts': 'scans the app sources for an import of the help pack',
   'src/lib/helpTopics.test.ts': 'checks that each help topic page exists in docs/',
-  'src/lib/personaReaders.test.ts': 'pins the lists GameViewer.tsx, GamePanels.tsx and liveScene.ts hand each reader',
+  'src/lib/logoGradient.test.ts': 'reads src/index.css',
+  'src/lib/personaReaders.test.ts': 'pins the lists GameViewer.tsx, newGameActions.ts, GamePanels.tsx and liveScene.ts hand each reader',
   'src/lib/supporterTokens.test.ts': 'reads src/index.css',
   'src/lib/surface/surfaceReportChecks.test.ts': 'scans every src file for surface reports',
-  'src/lib/useResolvedWorld.playerName.test.tsx': 'pins how src/views/GameViewer.tsx calls resolveOpening',
+  'src/lib/useResolvedWorld.playerName.test.tsx': 'pins how src/views/GameViewer.tsx and src/lib/gameActions/newGameActions.ts call resolveOpening',
   'src/lib/viewportSizing.test.ts': 'reads view sources and src/index.css',
   'src/lib/worldSearchLabels.test.ts': 'scans src/managers sources',
   'src/managers/editorHelpCap.test.ts': 'scans the World Editor sources for help lines',
@@ -80,6 +81,7 @@ export const NEVER_SKIP = {
 export const GRAPH_COVERED = {
   'scripts/catalog/catalogTools.mjs': 'reads the catalogs, whose path triggers name its tests; a change to it runs the full suite',
   'scripts/catalog/languageSummaryPlugin.mjs': 'reads the catalogs, whose path trigger names its test; a change to it runs the full suite',
+  'scripts/lib/demoGame.mjs': 'reads package.json, which reruns everything, and worlds and scenes, whose path triggers name its test',
   'scripts/catalog/keyTests.mjs': 'tests call only keySelections, which reads nothing',
   'electron/modelDownload.test.mjs': 'reads only its own temp folder',
   'src/lib/surface/surfaceLabels.test.ts': 'reads only surfaceLabels.ts, which it also imports',
@@ -90,10 +92,13 @@ export const GRAPH_COVERED = {
   'electron/profileMergeModels.test.mjs': 'reads only its own temp folder',
   'electron/samePath.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestReporter.test.mjs': 'reads only its own temp folder',
+  'scripts/slowTestHistory.test.mjs': 'reads only its own temp folder',
+  'scripts/slowTestHistory.mjs': 'reads the timing cache in node_modules/.cache, which no source change alters',
   'scripts/slowTestReporter.mjs': 'reads its timing cache in node_modules/.cache and git history, which no source change alters',
   'scripts/versionSiteImages.test.mjs': 'reads only its own temp folder',
   'electron/shellLanguage.cjs': 'reads the shell catalogs, which a path trigger covers, and the saved copy in the folder its caller passes',
   'electron/portableProfile.cjs': 'reads only the paths its caller passes',
+  'electron/winUpdate.cjs': 'reads only the profile folder its Electron app names',
   'electron/shellLanguage.test.mjs': 'reads its own temp folder and electron/main.cjs, which a path trigger covers',
   'electron/shellLanguage.bridge.test.mjs': 'reads its own temp folder and electron/preload.cjs, which a path trigger covers',
   'electron/leavePrompt.test.mjs': 'reads only its own temp folder',
@@ -116,6 +121,7 @@ export const GRAPH_COVERED = {
   'testing/coref/seed-editor-server.mjs': 'reads its own page files and the data files under the root its caller passes',
   'src/test/bundledRevisions.ts': 'reads the worlds from fixed commits, which no change alters',
   'src/test/saveFixtures/stored.ts': 'writes its fixtures only under CAPTURE_SAVE_FIXTURES=1, and reads them through an import glob',
+  'src/test/newGameStart/recording.ts': 'writes its recordings only under CAPTURE_NEW_GAME=1, and reads them through an import glob',
   'src/test/typeClosure.test.ts': 'reads only its own temp folder',
   'electron/modelDownload.cjs': 'reads only the paths its caller passes',
   'electron/modelMove.cjs': 'reads only the paths its caller passes',
@@ -127,6 +133,7 @@ export const GRAPH_COVERED = {
   'electron/llamaServer.test.mjs': 'reads only its own temp folder',
   'electron/nvidiaFacts.cjs': 'runs nvidia-smi only in its default runner, which tests replace',
   'electron/cudaInstall.cjs': 'reads only the engines folder its caller passes; runs tar only in its default extractor, which tests replace',
+  'electron/backupFiles.test.mjs': 'reads only its own temp folder',
   'electron/cudaInstall.test.mjs': 'reads only its own temp folder',
   'scripts/versionSiteImages.mjs': 'reads only the folder its caller passes',
   'scripts/copySweep.mjs': 'reads files only in its command-line sweep, which no test calls',
@@ -157,6 +164,10 @@ export const GRAPH_COVERED = {
   'scripts/remoteOrtRuntime.mjs': 'reads only the onnxruntime-web package.json; a change to it runs the full suite',
   'scripts/stashSourceMaps.mjs': 'moves only the maps under the folders its caller names; a change to it runs the full suite',
   'scripts/stashSourceMaps.test.mjs': 'reads only its own temp folder',
+  'scripts/keptProtectionSandboxes.mjs': 'reads only the sandbox and cache folders its caller names',
+  'scripts/keptProtectionSandboxes.test.mjs': 'reads only its own temp folders',
+  'scripts/pruneViteCaches.mjs': 'reads only the cache folder its caller names; a change to it runs the full suite',
+  'scripts/pruneViteCaches.test.mjs': 'reads only its own temp folders',
   'scripts/buildWiki.mjs': 'reads only the folders its caller names',
   'scripts/buildWiki.test.mjs': 'reads its own temp folder and docs/, which a path trigger covers',
   'scripts/mapStack.mjs': 'reads only the maps folder and stack file its caller names',
@@ -184,6 +195,10 @@ export const PATH_TRIGGERS = {
   'index.html': ['src/components/themeBootstrap.test.ts'],
   // The counter's contract test reads the fixture shared with FormamorphServer as raw bytes, to check its hash.
   'src/test/fixtures/hostedWindowFit.json': ['src/lib/hostedAi/hostedPromptCount.test.ts'],
+  // The new-game recordings are read through an import glob in the recorder.
+  'src/test/newGameStart/expected/*.json': ['src/test/newGameStart/recording.ts'],
+  // The turn save parity test reads its record by path, since a re-record writes it.
+  'src/views/GameViewer.turnSaveParity.record.json': ['src/views/GameViewer.turnSaveParity.test.tsx'],
   // The generator reads its template and each language's landing and site catalogs by path, and the page's tests its scripts.
   'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
   'src/i18n/locales/*/{landing,site}.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
@@ -199,6 +214,7 @@ export const PATH_TRIGGERS = {
   'src/{i18n/app,i18n/siteStart,test/i18nSetup}.ts': ['src/i18n/nonUiCatalogFiles.test.ts'],
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],
   'electron/preload.cjs': ['electron/shellLanguage.bridge.test.mjs'],
+  'electron/{updater,winUpdate,launcherHandoff}.cjs': ['electron/updater.test.mjs'],
   'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
   'hosting/site/shots/hero/layout.js': ['landing/pageScripts.test.ts'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
@@ -206,14 +222,15 @@ export const PATH_TRIGGERS = {
   'testing/g2p/pins.json': ['src/lib/tts/arpabet.test.ts'],
   'testing/g2p/sets/*.json': ['testing/g2p/score.mjs', 'testing/g2p/score.test.ts'],
   'testing/g2p/espeak-reference.json': ['testing/g2p/score.test.ts'],
-  'src/defaultworlds/*.json': ['src/lib/bundledWorldText.ts', 'src/test/bundledWorldFiles.ts', 'src/lib/bundledPlayerStats.test.ts', 'src/lib/bundledOnMap.test.ts', 'src/lib/bundledWorlds.test.ts', 'src/views/GameViewer.bundledSaves.test.tsx', 'src/contexts/GameplayContext.bundledSaves.test.tsx', 'src/lib/ownerTreeParity.test.ts', 'src/lib/statToggleMigration.test.ts', 'src/lib/seedRule.bundled.test.ts', 'src/lib/shippedWorld.test.ts', 'scripts/shipBundledWorlds.test.ts', 'scripts/bundledWorldHashes.test.ts', 'scripts/bundledRevisions.test.ts', 'testing/baseline/harness/world-question-cases.ts', 'testing/baseline/harness/world-question-cases.test.ts', 'testing/baseline/harness/world-question-open-cases.test.ts'],
+  'src/defaultworlds/*.json': ['src/lib/bundledWorldText.ts', 'src/test/bundledWorldFiles.ts', 'src/lib/bundledPlayerStats.test.ts', 'src/lib/bundledOnMap.test.ts', 'src/lib/gateMemo.bundled.test.ts', 'src/lib/bundledWorlds.test.ts', 'src/views/GameViewer.bundledSaves.test.tsx', 'src/lib/gameActions/saveActions.bundledSaves.test.tsx', 'src/lib/ownerTreeParity.test.ts', 'src/lib/statToggleMigration.test.ts', 'src/lib/seedRule.bundled.test.ts', 'src/lib/shippedWorld.test.ts', 'scripts/shipBundledWorlds.test.ts', 'scripts/bundledWorldHashes.test.ts', 'scripts/bundledRevisions.test.ts', 'testing/baseline/harness/world-question-cases.ts', 'testing/baseline/harness/world-question-cases.test.ts', 'testing/baseline/harness/world-question-open-cases.test.ts'],
   'testing/baseline/world-question-control.json': ['testing/baseline/harness/world-question-control.ts', 'testing/baseline/harness/world-question-control.test.ts'],
   'src/lib/__parity__/*.json': ['src/lib/ownerTreeParity.test.ts'],
   'src/lib/formaquestion/__bodies__/*.json': ['src/lib/formaquestion/helpSession.parity.test.ts'],
-  'src/defaultworlds/drone.json': ['src/lib/droneWorld.test.ts', 'testing/art-harness/artHarness.test.ts'],
-  'src/defaultworlds/emberwatch.json': ['src/lib/emberwatchWorld.test.ts', 'src/lib/emberwatchWorld.scripts.test.ts', 'src/views/GameViewer.emberwatchItems.test.tsx', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/lib/testBench/rules.traitGateGrowth.test.ts', 'testing/baseline/harness/presenceCases.ts', 'testing/baseline/harness/presenceCases.test.ts'],
+  'src/defaultworlds/drone.json': ['scripts/captureScenes.test.ts', 'src/lib/droneSkills.test.ts', 'src/lib/droneWorld.test.ts', 'testing/art-harness/artHarness.test.ts'],
+  'src/components/setup/emberwatchCover.webp': ['src/components/setup/emberwatchCover.test.ts'],
+  'src/defaultworlds/emberwatch.json': ['src/components/setup/emberwatchCover.test.ts', 'scripts/captureScenes.test.ts', 'src/lib/emberwatchWorld.test.ts', 'src/lib/emberwatchWorld.scripts.test.ts', 'src/views/GameViewer.emberwatchItems.test.tsx', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/lib/testBench/rules.traitGateGrowth.test.ts', 'testing/baseline/harness/presenceCases.ts', 'testing/baseline/harness/presenceCases.test.ts'],
   'src/defaultworlds/slime.json': ['src/lib/slimeWorld.test.ts'],
-  'src/defaultworlds/rampage.json': ['src/lib/rampageWorld.test.ts', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/contexts/GameplayContext.entityPlaces.test.tsx'],
+  'src/defaultworlds/rampage.json': ['src/lib/rampageWorld.test.ts', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/lib/gameActions/saveActions.entityPlaces.test.tsx'],
   'src/defaultworlds/open-chat.json': ['src/lib/openChatWorld.test.ts', 'src/components/game/GamePrompts.globalBlocks.test.ts'],
   'src/defaultworlds/sugarscape.json': ['src/lib/sugarscapeWorld.test.ts'],
   'src/defaultworlds/valentines.json': ['src/lib/valentinesWorld.test.ts', 'src/services/WorldStorageService.strippedSeed.test.ts'],
@@ -224,6 +241,9 @@ export const PATH_TRIGGERS = {
   'testing/baseline/help-baseline-cases.json': ['testing/baseline/harness/help-baseline-cases.ts'],
   'testing/baseline/help-recall-blind-cases.json': ['testing/baseline/harness/help-recall-cases.ts'],
   'testing/baseline/harness/memory-story-*.json': ['testing/baseline/harness/memory-story.ts'],
+  'testing/baseline/harness/memory-long-*.json': ['testing/baseline/harness/memory-long.ts', 'testing/baseline/harness/memory-long.test.ts'],
+  // The probes' prompt fill bundles these with esbuild.
+  'src/lib/{promptTemplate,promptVariables,promptHeader,promptFallbacks,builtinPlaceholders,outputLength}.ts': ['testing/baseline/harness/promptFill.test.ts'],
   'testing/baseline/help-intent-cases.json': ['testing/baseline/harness/help-intent-score.ts'],
   'src/lib/coref/__fixtures__/*': ['src/lib/coref/corefHost.test.ts', 'src/lib/coref/wordTokenizer.test.ts'],
   // The seed editor server serves this page, and its test fetches it.
@@ -233,6 +253,7 @@ export const PATH_TRIGGERS = {
   // The fake llama-server replays the run recorded at the pinned tag; the stream parser test reads the same files.
   'electron/fixtures/llama-server/*.json': ['electron/fakeLlamaServer.mjs', 'src/lib/aiRequest/aiStream.llamaServer.test.ts'],
   'scripts/llamaServerPin.json': ['electron/fakeLlamaServer.mjs', 'scripts/fetchLlamaServer.mjs', 'electron/enginePin.cjs', 'electron/enginePin.test.mjs'],
+  'scripts/fixtures/{site-game,trailer-chat}.json': ['scripts/captureScenes.test.ts'],
   'scripts/fixtures/llamaServerAssets.*.json': ['scripts/fetchLlamaServer.test.mjs'],
   // The pin load test runs the generator as a child process.
   'testing/editor-speed/genLargeWorld.mjs': ['src/test/pinWorld.ts'],
@@ -255,7 +276,7 @@ export const PATH_TRIGGERS = {
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
   // The rerun test starts the gate, its listing and its runner as child processes.
-  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
+  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestHistory,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
   // The --also test starts the gate as a child process, and it imports these too.
   'scripts/{narrowedRerun,testSelection}.mjs': ['scripts/affectedTests.test.mjs'],
   // The gate note test starts the lint gate as a child process.

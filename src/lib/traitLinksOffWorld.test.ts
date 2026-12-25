@@ -14,6 +14,7 @@ const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name
 
 /** The world the entity leaves: Blueprints holding a Class group of two classes and a Smite, and Albus. */
 const home: TraitWorld = {
+  items: [], options: [],
   traits: [trait('w-paladin', 'Paladin', 'w-class'), trait('w-wizard', 'Wizard', 'w-class'), trait('w-smite', 'Smite', 'w-blueprints')],
   traitGroups: [
     { id: 'w-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },
@@ -44,6 +45,7 @@ const mira: Entity = {
 
 /** Another world: the same names under new ids in Blueprints, and its own Albus. */
 const elsewhere: TraitWorld = {
+  items: [], options: [],
   traits: [trait('n-paladin', 'Paladin', 'n-class'), trait('n-smite', 'Smite', 'n-blueprints')],
   traitGroups: [
     { id: 'n-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },
@@ -98,7 +100,7 @@ describe.each(carriers)('links through %s', (_name, carry) => {
 
   it('bind at enter-world for a library persona, and resolve as the player', async () => {
     const persona = { ...await carry(mira), id: 'lib-mira' };
-    const library = inPlayLibrary(elsewhere, persona);
+    const library = inPlayLibrary({ ...elsewhere, items: [], options: [] }, persona);
     const { owners, playedIds } = resolveOwners(elsewhere, { source: 'library', entityId: 'lib-mira' }, library);
     const owner = owners.find((b) => b.id === 'lib-mira')!;
     expect(playedIds).toContain('lib-mira');

@@ -1,11 +1,12 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { locationTabForField } from '@/views/locationPanelTabs';
-import { encodePlaceholderToken } from '@/lib/placeholders';
+import { directChipTargets, encodePlaceholderToken } from '@/lib/placeholders';
 import { placementLetters } from '@/lib/placementLetters';
+import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { isOpeningFieldKey, openingFieldKey } from '@/lib/openings';
 import { collectSearchTargets, findMatches, refusesBlueprintInsert, replaceAll, spliceText } from '@/lib/worldSearch';
 import type { SearchSources, SearchTarget } from '@/lib/worldSearch';
-import type { Connection, Dictionary, Entity, GameLocation, Item, Placeholder, Stat, Tool, Trait, WorldOverview } from '@/types';
+import type { Connection, Dictionary, Entity, GameLocation, Item, Placeholder, Skill, Stat, Tool, Trait, WorldOverview } from '@/types';
 import { itemTabForField } from '@/views/itemPanelTabs';
 import { entityTabForField } from '@/views/entityPanelTabs';
 import { blankItem } from '@/lib/items';
@@ -164,15 +165,17 @@ describe('collectSearchTargets', () => {
     expect(targetFor(targets, 'name')).toMatchObject({ value: 'Warp Sigil', inChipList: false });
   });
 
-  it('marks a regex dictionary entry as unable to hold a chip', () => {
+  it('takes a chip in a regex entry’s name and value, and none in its keywords', () => {
     const book = (useRegex: boolean): Dictionary => ({
       id: 'd1', name: 'Lore',
       entries: [{ id: 'x1', name: 'Fen', key: ['fen'], value: 'A marsh.', useRegex }],
     });
-    const chipOf = (regex: boolean) =>
-      targetFor(collectSearchTargets(sources({ dictionaries: [book(regex)] }).src), 'value').chipCapable;
-    expect(chipOf(false)).toBe(true);
-    expect(chipOf(true)).toBe(false);
+    const chipsOf = (regex: boolean) => {
+      const targets = collectSearchTargets(sources({ dictionaries: [book(regex)] }).src);
+      return ['name', 'value', 'key[0]'].map((key) => targetFor(targets.filter((t) => t.itemLabel === 'Fen'), key).chipCapable);
+    };
+    expect(chipsOf(false)).toEqual([true, true, true]);
+    expect(chipsOf(true)).toEqual([true, true, false]);
   });
 
   it('labels the overview descriptions by who reads them, as the editor captions them', () => {
@@ -547,7 +550,7 @@ describe('Items, Scripts and Tools', () => {
       .map((t) => [t.fieldKey, t.fieldLabel, t.chipCapable, itemTabForField(t.fieldKey)]);
     expect(fields).toEqual([
       ['name', 'Name', true, 'profile'],
-      ['imageTags', 'Image Tags', false, 'profile'],
+      ['imageTags', 'Image Tags', true, 'profile'],
       ['playerDescription', 'Player-Facing Description', true, 'descriptions'],
       ['aiDescription', 'AI-Facing Description', true, 'descriptions'],
       ['aiSummary', 'AI-Facing Summary', true, 'descriptions'],
@@ -622,6 +625,23 @@ describe('Items, Scripts and Tools', () => {
     expect(matches.map((m) => [m.target.tab, m.target.itemId, m.target.fieldLabel])).toEqual([['effects', 'g1', 'Group Name']]);
     replaceAll(matches, () => 'Hexes');
     expect(written).toEqual([{ ...group, name: 'Bell Hexes' }]);
+  });
+
+  it('reaches a Skill’s texts and its group’s name, and writes a replace to each in one write', () => {
+    const { src } = logicSources();
+    const written: unknown[] = [];
+    const skill: Skill = { id: 'k1', name: 'Bell Toll', description: 'Rings a Bell.', aiDescription: 'A Bell strikes.', target: 'one', rows: [] };
+    const group = { id: 'g1', name: 'Bell Magic', parentId: null };
+    const matches = findMatches(collectSearchTargets({
+      ...src, skills: [skill], updateSkill: (next) => written.push(next), skillGroups: [group], updateSkillGroup: (next) => written.push(next),
+    }), 'Bell', LOOSE).filter((m) => m.target.tab === 'skills');
+    expect(matches.map((m) => [m.target.itemId, m.target.fieldLabel])).toEqual([
+      ['k1', 'Name'], ['k1', 'Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
+    ]);
+    replaceAll(matches, () => 'Gong');
+    expect(written).toEqual([
+      { ...skill, name: 'Gong Toll', description: 'Rings a Gong.', aiDescription: 'A Gong strikes.' }, { ...group, name: 'Gong Magic' },
+    ]);
   });
 
   it('merges a replace across a stat’s name and two of its scripts into one write of that stat', () => {
@@ -841,7 +861,8 @@ describe('replaceAll — blueprint chips', () => {
   it('takes a blueprint chip in a blueprint’s values and refuses it in a world placeholder’s', () => {
     const { src, writes } = sources({
       placeholders: [
-        { id: 'garb', name: 'Garb', groupId: 'bp', values: [{ id: 'v1', text: 'fen cloak' }] },
+        { id: 'garb', name: 'Garb', groupId: 'bp', values: [] },
+        { id: 'cloak', name: 'Cloak', groupId: 'bp', values: [{ id: 'v1', text: 'fen cloak' }] },
         { id: 'town', name: 'Town', values: [{ id: 'v2', text: 'fen town' }] },
       ],
       placeholderGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
@@ -854,5 +875,64 @@ describe('replaceAll — blueprint chips', () => {
   it('puts any other chip everywhere a chip goes', () => {
     const { src } = world();
     expect(replaceAll(findMatches(collectSearchTargets(src), 'fen', LOOSE), insert(townChip))).toMatchObject({ replaced: 3, skipped: 0 });
+  });
+});
+
+describe('the Chip Fields Find can place a chip in', () => {
+  const { world } = chipFieldWorld();
+  const ignore = () => {};
+  // The shared world is typed as the rules read it, which is wider than what a scan takes.
+  const { src } = sources({
+    ...world, updateItem: ignore, updateConnection: ignore, updateStatGroup: ignore,
+  } as unknown as Partial<SearchSources>);
+  const targets = collectSearchTargets(src);
+  /** The field holding the chip of the Placeholder named for `field`. */
+  const chipped = (field: string) => targets.find((t) => directChipTargets([t.value]).has(`ph ${field}`));
+  const valued = (text: string) => targets.find((t) => t.value === text);
+
+  it.each(['entity.imageTags', 'item.imageTags', 'location.imageTags', 'placeholder.value', 'entry.key'])(
+    'takes a chip in %s', (field) => { expect(chipped(field)?.chipCapable).toBe(true); },
+  );
+
+  it.each(['Regex', 'Lore.'])('takes a chip in the regex entry field holding “%s”', (text) => {
+    expect(valued(text)?.chipCapable).toBe(true);
+  });
+
+  it('takes none in a regex entry’s keywords', () => {
+    expect(chipped('regex entry.key')?.chipCapable).toBe(false);
+  });
+});
+
+describe('replaceAll — a placeholder that would contain itself', () => {
+  const token = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: `in-${id}` });
+  const ph = (id: string, name: string, text: string): Placeholder => ({ id, name, values: [{ id: `v-${id}`, text }] });
+  const run = (placeholders: Placeholder[], insertFor: (itemId: string | null) => string) => {
+    const { src, writes } = sources({ placeholders });
+    const matches = findMatches(collectSearchTargets(src), 'fen', LOOSE);
+    return { matches, writes, summary: replaceAll(matches, (t) => insertFor(t.itemId)) };
+  };
+
+  it('refuses its own chip, and says why', () => {
+    const { matches, writes, summary } = run([ph('a', 'Hair', 'fen red')], () => token('a'));
+    expect(summary).toMatchObject({ replaced: 0, refused: 1 });
+    expect(writes).toEqual([]);
+    expect(matches[0].target.refuses?.(`${token('a')} red`)).toBe('Skipped: Hair can’t contain itself');
+  });
+
+  it('refuses a chip whose placeholder already leads back, and takes one that does not', () => {
+    const list = [ph('a', 'Hair', 'fen red'), ph('b', 'Tone', token('c')), ph('c', 'Shade', token('a')), ph('d', 'Town', 'x')];
+    expect(run(list, () => token('b')).summary).toMatchObject({ replaced: 0, refused: 1 });
+    expect(run(list, () => token('d')).summary).toMatchObject({ replaced: 1, refused: 0 });
+  });
+
+  it('counts the values the same pass already wrote', () => {
+    const { writes, summary } = run([ph('a', 'Hair', 'fen'), ph('b', 'Tone', 'fen')], (id) => token(id === 'a' ? 'b' : 'a'));
+    expect(summary).toMatchObject({ replaced: 1, refused: 1 });
+    expect(writes).toHaveLength(1);
+  });
+
+  it('leaves a value that already holds the chip open to other edits', () => {
+    const { summary } = run([ph('a', 'Hair', `fen ${token('a')}`)], () => 'marsh');
+    expect(summary).toMatchObject({ replaced: 1, refused: 0 });
   });
 });

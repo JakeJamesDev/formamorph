@@ -2,6 +2,7 @@ import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@/types';
 import { WrittenImportError } from './writtenImportError';
+import { backupFileMessage, isBackupFile } from './backupFileKind';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryDictionary } from './version';
 import { importLorebook } from './lorebookImport';
@@ -9,7 +10,6 @@ import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
 import { emptyImportReport, type ImportReport } from './importReport';
 import type { WorldAssociation } from './compatibleWorlds';
 import type { ComponentFileLinks, ComponentFileSource } from './componentFileLinks';
-import { chipTexts } from './linkedContent';
 import { carriedPlaceholders, sharedPlaceholdersUsed } from './placeholderHomes';
 import { portablePlaceholders } from './placeholderGroups';
 
@@ -54,7 +54,7 @@ export function buildDictionaryFile(
 ): DictionaryFile {
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(book.placeholders ?? []);
-  const shared = portablePlaceholders(sharedPlaceholdersUsed(chipTexts(book), owned, available));
+  const shared = portablePlaceholders(sharedPlaceholdersUsed(book, owned, available));
   const body = {
     name: book.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -139,6 +139,7 @@ export function parseDictionaryImport(raw: unknown, fallbackName?: string): { bo
     if (kind === DICTIONARY_FILE_KIND) return { book: parseDictionaryFile(raw), report: emptyImportReport() };
     if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.worldFile));
     if (kind === SAVE_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.saveFile));
+    if (isBackupFile(raw)) throw new WrittenImportError(backupFileMessage());
   }
   const lorebook = importLorebook(raw, { fallbackName });
   if (lorebook) return lorebook;

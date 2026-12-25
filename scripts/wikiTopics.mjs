@@ -19,7 +19,7 @@ export const TOPIC_PAGES = new Map([
       ['Start Here', ['Basic Syntax', 'Order of Effects', 'Code Beats the AI', 'Examples']],
       ['Stat Scripts', ['Self', 'Stats', 'Accessing Other Stats', 'Stat Properties', 'Writing to self', 'Writing to Other Stats', 'Hiding and Showing a Stat', 'Reading This Turn']],
       ['Persona and Entities', ['Persona', 'Entities', 'Owner', 'Traits', 'Bodies', 'Diary']],
-      ['Places and Things', ['Location', 'Discover', 'Items', 'Currencies', 'Effects', 'Weather', 'Media', 'Layers']],
+      ['Places and Things', ['Location', 'Discover', 'Items', 'Currencies', 'Effects', 'Skills', 'Weather', 'Media', 'Layers']],
       ['World Data', ['Placeholders', 'Dictionaries', 'World Options']],
       ['Story and Time', ['The Story Clock', 'Turn', 'Opening', 'Narration', 'Memory', 'Notes']],
       ['Player and Run', ['Player', 'Trait', 'Args']],

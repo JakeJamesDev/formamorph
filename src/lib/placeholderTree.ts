@@ -8,6 +8,7 @@
 // release rule are testable directly.
 
 import { ancestors } from '@/lib/ancestors';
+import { placeholderValueTexts } from '@/lib/chipFields';
 import { randomUUID } from '@/lib/uuid';
 import { anyRowCanParent, planTreeDrop, projectDrop, removeCollapsedRows, type ProjectedRow } from '@/lib/treeProjection';
 import {
@@ -315,9 +316,9 @@ export interface PlaceholderDropContext {
 function composedTargets(placeholders: readonly Placeholder[]): Set<string> {
   const out = new Set<string>();
   for (const parent of placeholders) {
-    for (const value of parent.values ?? []) {
-      if (chipTargetId(value.text)) continue;
-      for (const segment of parsePlaceholderText(value.text)) {
+    for (const text of placeholderValueTexts(parent)) {
+      if (chipTargetId(text)) continue;
+      for (const segment of parsePlaceholderText(text)) {
         const id = segment.type === 'variable' ? decodePlaceholderToken(segment.token)?.id : undefined;
         if (id) out.add(id);
       }
@@ -336,7 +337,7 @@ export function dropTakesOwnership(
 ): boolean {
   if (placedIds?.has(id)) return false;
   if (composedTargets(placeholders).has(id)) return false;
-  return !placeholders.some((p) => p.id !== parentId && p.id !== id && holdsAsChip(p, id));
+  return !placeholders.some((p) => p.id !== parentId && p.id !== id && placeholderValueTexts(p).some((text) => chipTargetId(text) === id));
 }
 
 /**

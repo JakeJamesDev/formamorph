@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import type { Placeholder, PlayerStat, World } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** A stat's `descriptor` reads its band with chips resolved; `previous.descriptor` resolves with the turn-start pins (Q9, Q43). */
 
@@ -52,7 +53,7 @@ const world = (): World => ({ ...harborWorld({ stats: [mood, check] }), placehol
 let stats: PlayerStat[] = [];
 let statCalls = 0;
 function Probe() {
-  stats = useGameplay().globalStats;
+  stats = useTestGameplay().globalStats;
   return null;
 }
 const valueOf = (id: string) => stats.find((s) => s.id === id)?.value;

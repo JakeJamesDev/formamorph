@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { createSelectionWorld, SELECTION_CASES, SELECTION_DESCRIPTIONS, INCLUSION_DESCRIPTION, RETRIEVAL_FIRST_DESCRIPTION, APPEARANCE_DESCRIPTION } from './narration-selection-fixture';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 if (new Set(args).size !== args.length || args.some((arg) => !['--run', '--include', '--retrieve-first', '--appearance'].includes(arg)) || args.filter((arg) => arg !== '--run').length > 1) throw new Error('Use [--include | --retrieve-first | --appearance] [--run].');
@@ -52,13 +53,10 @@ const save = () => writeFileSync(path, JSON.stringify({ sourceRevision, model, m
   descriptions, cachedBaselinePath, cachedArm, cases: SELECTION_CASES, seeds, prepared, plannedTrials: jobs.length, plannedLiveTrials: cached ? jobs.length / 2 : jobs.length,
   durationMs: performance.now() - started, trials }, null, 2) + '\n');
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find((item) => item.loaded_instances.some(({ id }) => id === model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, model);
   if (!modelMetadata || !isDeepStrictEqual(modelMetadata, previous.modelMetadata)) throw new Error('Loaded model metadata differs from the previous experiment.');
   if (cached && !isDeepStrictEqual(modelMetadata, cached.modelMetadata)) throw new Error('Cached model metadata differs.');
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   save();
   for (const [index, job] of jobs.entries()) {
     const cachedTrial = cached && job.arm === 'A' ? cached.trials.find((item) => item.arm === cachedArm && item.scenario === job.scenario && item.seed === job.seed)?.trial : undefined;

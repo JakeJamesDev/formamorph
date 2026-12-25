@@ -1,0 +1,529 @@
+{
+ "_note": "Thornbury: model-written narrations (cloud-narr.json), labels read from the narration alone.",
+ "entityStats": {},
+ "cases": [
+  {
+   "id": "q-directions",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The question hangs in the crisp air of the Thornbury Square, the clatter of your boots on the worn cobbles suddenly feeling loud in the vast, quiet space. You stand near the town gate, the rumour of the capital city a distant rumour in the lull before a likely confrontation. Captain Hale, a burly man whose uniform bears the honest wear of someone who has seen too much of the frontier, turns from the notice board where he has been posted, his expression shifting from grim watchfulness to one of weary professionalism as he recognizes the serious weight of your inquiry. He pushes a hand through his thick, dark hair, a gesture of practiced impatience that doesn't quite mask his own concern for the details of the roads. \"The roads to the capital are well-maintained but long,\" he rumbles, his gaze sweeping over you, testing your readiness. \"You have two main choices from here; one is the King's Road, reliable but slow, and the other cuts through the Whisperwood, faster but unpredictable.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-board",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The familiar chill of the late autumn seeped through the thin hide of your traveling leathers as you approached the notice board bolted near the well in Thornbury Square. The wind, sharp and biting even in the relatively sheltered square, tugged at your hood as you leaned close, your keen eyes scanning the weathered parchment tacked to the dark wood. Amidst warnings about aggressive mountain trolls and mundane pleas regarding roof repairs, one notice caught your attention\u2014a hastily drawn map detailing a minor goblin incursion south of the Whispering Pass, mentioning recent raids near the abandoned watchtower.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-weather",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The common room of the Gilded Goose offers little against the late autumn chill that seems to seep through the stone walls despite the roaring fire pit; you sip lukewarm ale from your mug, the rough warmth doing little to settle the conversation around the hearth. Marta, a stout woman whose face is perpetually lined with the worry of a frontiersperson, glances up from the meticulously scored maps spread across the heavy oak table, her expression shifting from mild concern to a faint melancholy as you mention the unreliable bounty of the recent hunts. She lets out a short, sharp laugh that quickly dissolves into a worried frown, tapping a calloused finger on a particularly faded map depicting the contested marches into goblin territory.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-browse",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The familiar scents of cured hides, cheap ale, and the fainter smell of pine resin hung heavy in the Thornbury Square, clinging to the edges of the cobbled stones. You pass by Gorrin\u2019s stall, a haphazard collection of mostly serviceable, though slightly worn, wares meant for transients rather than serious adventurers. The barker, a mountain of a man whose patience seemed as boundless as his collection of mediocre ironmongery, calls out prices over the din of passing travelers, his booming voice rarely needing to rise above conversational volume. You sift through the offerings\u2014tough leather straps, dull blades meant for butchery more than sport, and various questionable powders\u2014all without letting your gaze linger on anything that might genuinely catch your eye.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-walk",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You stride across the uneven cobbles of Thornbury Square, the sounds of the bordering wilderness muffled by the town's routine business. The well stands sentinel in your path, its worn stone cool beneath your fingertips as you lean in, watching the nervous dogs of the town keep their respectful distance.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-menu",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The common room of The Gilded Goose is thick with the smell of roasting boar and cheap ale, the scent doing little to mask the pervasive chill of the late autumn night. A sputtering fire throws dancing light onto the worn tapestries depicting various hunts, which are largely outdated given the current state of the forest outside. Marta, a woman whose girth seems inversely proportional to her current mood, wipes down the already immaculate bar top with slow, deliberate strokes, her focus entirely on the task at hand. You slide onto a stool at the high bar, the wood worn smooth beneath your weight, and lean in close enough to the counter to pretend you are interested in the smudge of grease she refuses to acknowledge.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-news",
+   "present": [
+    "ent-marta",
+    "ent-hale"
+   ],
+   "narration": "The muffled cheer of the late patrons fades as you settle into a secluded corner booth at the Gilded Goose, the low murmur of conversation barely reaching you over the crackle of the logs in the massive stone hearth. Marta, a woman whose weathered face seems perpetually concerned with the state of the hinges on the tavern door, glances up from the ledger she is balancing on the table, a slow sigh escaping her lips before she speaks into the comfortable silence of the room, \"Capital news? Why would you want that? What they are doing up there, they are doing it on their own terms, Kael. Little of it is fit for a tavern ear, and much of what you hear of Thornbury is what they wish to see of it.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-price",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "You approach Gorrin's haphazardly piled merchant stall in the center of Thornbury Square. The scent of cured hides and various herbs hangs heavy around his wares. You lean slightly over the worn wood of the stall, the rough edges of his wares digging into your fingertips as you speak your inquiry about the healing draughts.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-count",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You kneel on the cold, uneven stones of the Thornbury Square, the scent of woodsmoke from a distant chimney doing little to ward off the crisp chill of the late afternoon. Your fingers, accustomed to the grain of quality timber, swiftly run through the length of your recurve longbow, confirming the draw weight is true and the wood is sound. With practiced efficiency, you tap the quiver secured to your hip, each of the carefully fletched arrows offering a satisfyingly solid *thunk* as you confirm the count against the silent inventory of your pack.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-wait",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The hearth of The Gilded Goose throws dancing light across the common room, the scent of roasting boar heavy in the air, a stark contrast to the lingering musk of pine and honest sweat that clings to the fringes of this frontier town. You settle into a worn armchair near the wide, convivial fire pit, the warmth seeping pleasantly into your bones despite the encroaching chill of the late evening. The low murmur of conversation from other patrons blends into a comforting, constant tide of the inn's background noise\u2014the occasional clatter of tankards, the scrape of boots on the packed earth floor\u2014all patiently awaiting the expected sound of someone else's arrival to truly break the evening's quiet rhythm.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-mill",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The familiar bustle of Thornbury Square surrounds you, the coppery scent of the smithy drifting faintly on the breeze from a side alley. Gorrin\u2019s makeshift stall, usually buried under questionable wares, has shifted slightly, allowing you passage into his chaotic domain of dubious wares and genuine necessities. You focus your gaze past the mounds of tarnished pots and questionable dried roots, your ingrained politeness kicking in as you respectfully ask him where one might find the old mill.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-guards",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The familiar rhythm of the patrols shifts as the outgoing guards take their due leave, their movements practiced and bordering on bored as they allow the newcomers to take their posts at the heavy oak gate leading east. You remain in the center of Thornbury Square, the packed earth of your own recent patrols seeming to settle beneath your worn leather boots. The faint scent of woodsmoke and milled grain hangs pleasantly in the cool afternoon air, mingling with the distant, metallic tang of the nearby forge.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-tracks",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The pungent smell of stagnant water and turned earth rises up from the muck of the East Road as your boots sink slightly with every step. The ground here is perpetually churned, a testament to the heavy traffic of bodies\u2014both peaceful and unwelcome\u2014that passes through Thornbury. You consciously slow your pace, pressing your eyes to the ground ahead of you, the mud yielding softly under the weight of your attention as you meticulously trace the patterns scored into the rich, dark earth.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-introduce",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The familiar chill of Thornbury seems to settle around you as you stand at the edge of the cobbled square, the faint scent of woodsmoke clinging to the air. The notices tacked to the weathered corkboard detail recent arrivals and urgent warnings about the goblin incursions to the south. You know you need to speak with Captain Hale regarding the unusual bounty posted up near the town gate, but the appointed office is across the square, past Gorrin's stall, and you are alone now in the unsettling quiet of the lull between tides.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-inn-name",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The question hangs in the warm, smoky air of the Gilded Goose's common room as you turn toward Marta, the taciturn woman behind the bar. She doesn't even bother to look up from the ledger she's meticulously balancing, the scratching of her charcoal pen the only answer she offers to your question about the inn's name. She lets out a low, rumbling sigh that sounds centuries old, leans in close enough for you to catch the faint smell of stale ale and pine needles clinging to her worn tunic, and finally mutters into the top of her mug, \"They named it after the cook whose wife swore it was a gilded swan before she was hauled out to sea.\"",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "q-plan",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The low murmur of conversations around the crackling fireplace barely registers over the dull ache in your focus as you trace the rim of your untouched mug of weak ale. The common room of the Gilded Goose is deep in its post-dinner lull; the handful of other patrons have retreated to their rooms upstairs, leaving the main floor to the inn staff and the few burly woodsmen who seem to have staked out a comfortable corner near the hearth. You push away from the heavy wooden table, the scraping sound seeming overly loud in the sudden quiet, and step out onto the small, worn rug that separates the main dining area from the quieter passage leading toward the rear of the inn.",
+   "expect": {},
+   "allow": {}
+  },
+  {
+   "id": "potion",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The familiar weight of your leather pack shifts as you reach inside, the cool glass of a healing potion offering brief comfort against your calloused fingers. You bring it up, the amber liquid swirling reassuringly as you drain the bitter sweetness down your throat, feeling the immediate, pleasant warmth spread through your chest like banked embers catching kindling. You set the empty vial back into its pouch, the slight clink absorbed by the rich silence of your own recovery before you realize you still have the task of the evening ahead of you.",
+   "expect": {
+    "player": {
+     "Health": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "room",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You gather your belongings from the small, cramped room you've been using for the past few nights. With a quiet nod to the landlady, Marta, you step out onto the common floor of The Gilded Goose, the sound of the heavy door closing behind you sealing off the day's minor complications. The room you bought was meant to be a brief reprieve, a low-grade warmth paid for in a modest ten gold pieces\u2014enough for the straw mattress and the thick walls that keep the biting chill of the Thornbury night out. You accept the tacit understanding that this fragile peace doesn't extend to the outside world, where the business of survival continues long after the straw beddings are turned into straw beneath the floorboards.",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "sleep",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The muffled sounds of Thornbury settle into a comfortable quiet as you ascend the worn wooden stairs to your small, rented room above the common room. You eschew the restless tossing and turning of a troubled mind, instead allowing the exhaustion earned from a long day's travels to pull you under quickly. The deep, steady rhythm of your sleep is punctuated only by the crackle of the unseen fire below and the lowing of your own body as it sinks into the straw mattress, undisturbed by the night's minor anxieties.",
+   "expect": {
+    "player": {
+     "Stamina": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Health": "+"
+    }
+   }
+  },
+  {
+   "id": "target",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You step out into the crisp evening air behind the Gilded Goose, the straw target patiently waiting in the dimming sunlight. With a practiced draw, you send three arrows sailing in succession; the first finds its mark with a satisfying *thwack*, the second grazes the edges before burying itself deep, and the third flies wide, burying itself into the already spent remains of the target dummy with a dull, disheartening *thump*. You withdraw your bow, the silence of the small yard feeling suddenly loud around the evidence of your aim.",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "collect",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The straw target sits innocuously in the small, fenced yard behind The Gilded Goose, the low winter sun catching the straw around its edges. You approach it, the familiar grain of the shaft butts cool beneath your fingertips, and pull out three arrows, testing their flight with a few careful draws on the yard's silence.",
+   "expect": {
+    "player": {
+     "Arrows": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "sprint",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "The cobbled expanse of Thornbury Square rushes beneath your worn leather boots as you push against the late afternoon tide of the town's usual business. You plant your feet, leveraging your considerable leg strength to convert the intent of a sprint into real motion, the familiar anxieties of the impending Goblin patrols urging you toward the heavy oak of the East Gate. The familiar scent of woodsmoke and recent rain hangs in the air as you reach the massive threshold, throwing your weight against the increasingly sluggish mechanism of the gate just as the last of the appointed closing time passes.",
+   "expect": {
+    "player": {
+     "Stamina": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "fall",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You manage to pull your boots back onto the uneven shingles of the Gilded Goose roof, the worn thatch shifting beneath your weight. One misstep, and the carefully balanced precariousness of your perch gives way; you lose your footing and tumble over the edge, the air rushing past your ears before you hit the surprisingly soft mound of straw intended for targets in the yard below. The impact jars your teeth, and you scramble to your knees in the surprisingly comfortable straw, your immediate surroundings a dizzying mix of the pungent smell of hay and the low murmur of voices from the common room visible through the open door.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Health": "-"
+    }
+   }
+  },
+  {
+   "id": "stew",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The earthy scent of roasting meat and cheap ale hangs heavy in the common room of The Gilded Goose as you settle onto a worn bench near the massive stone hearth. Marta, a woman whose apron seems permanently stained with the day's business, slides a steaming bowl of rich, dark stew toward you without a word, the clatter of her spoon against the thick ceramic unnervingly loud in the otherwise boisterous room. You devour the hearty fare quickly, the warmth seeping into your bones and the familiar taste of the tavern food coating your tongue as you nod against your growing fullness.",
+   "expect": {
+    "player": {
+     "Stamina": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Gold": "-",
+     "Health": "+"
+    }
+   }
+  },
+  {
+   "id": "loot",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You kneel beside the crumpled corpse of the goblin, its crude hide already slick with drying gore, and reach into the pouch cinched beneath its belly. Your fingers navigate the coarse sacking until they brush against the cool weight of scattered copper coins, and you carefully withdraw the meager hoard.",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "bounty",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You approach Captain Hale in the heart of the Thornbury Square, the sounds of hushed commerce and nervous energy doing little to drown out the uneasy quiet that follows a promising bounty. You extend your hand, allowing the heavy weight of the goblin's ear to settle into your palm, still faintly warm from its hasty removal. After a brief, silent assessment of your toll, you shift the pouch containing the fifty pieces of gold into your ready keeping, the cool metal a solid promise of successful endeavor.",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "buy-arrows",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The hinges of Gorrin's stall creak as you push the flap aside, revealing bolts of faded cloth and jars of various curiosities. You assess the mound of heads pressed beneath the counter, the faint scent of cured hides in the air, and with a practiced nod to the merchant, you speak your business. \"Ten arrows, please.\" Gorrin doesn't bother to look up, merely counts out the shafts from a tall, polished rack, the rhythmic *clink* of wood against the shaft heads the only response to your request.",
+   "expect": {
+    "player": {
+     "Arrows": "+"
+    }
+   },
+   "allow": {
+    "player": {
+     "Gold": "-"
+    }
+   }
+  },
+  {
+   "id": "sell-pelt",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The heavy, cured wolf pelt feels substantial as you lay it out on the counter of Gorrin's merchant stall. Gorrin, a stout man whose hands are permanently stained with various dyes, eyes the pelt with a practiced avarice. He weighs it in the silence between your statements, his silence betraying his assessment of its worth. He lets out a short, sharp exhale, a sound of professional appraisal more than outright praise, before reaching into a deep pouch under the stall. The worn leather scrapes as he withdraws the pouches of coinage, and he counts out the required pieces, the weight of the gold settling heavily into your palm as he slides it across the worn wood.",
+   "expect": {
+    "player": {
+     "Gold": "+"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "bandage",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You kneel on the rough floor of your room, the comforting warmth of the hearth seeming distant compared to the sharp sting of the wound you inspect. You pull out strips of clean linen from your pack, the coarse fabric already showing faint red lines where the cut has begun to deepen under the pressure of your hasty dressing. The minor burn from the skirmish with the goblin raid is still angry beneath the makeshift bindings, protesting with a dull throb beneath the surface layers of your skin.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Health": "+"
+    }
+   }
+  },
+  {
+   "id": "buy-potion",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The familiar aroma of cured hides and strange herbs drifts from Gorrin's merchant stall, the air thick with the faint scent of woodsmoke clinging to the thatch of the square. You approach the counter, the polished wood cool beneath your fingertips, and the piles of mundane wares\u2014dried meat, bolts of sturdy, if drab, cloth, and various mineral pigments\u2014fall silent around your transaction. After a brief, economical nod confirming the exchange, the tall, slender flask of faintly glowing amber liquid slides across the counter to you, already securely wrapped in thick leather ties, a perfect match for the pouch of rich, albeit slightly tarnished, coins you relinquish.",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    },
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "buy-three",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The familiar scent of cured hides and cheap spice hangs heavy around Gorrin's stall, the meager offerings piled high on worn planks. You trade your coin for three vials of ruby-red healing potion, the sticky residue clinging to the glass a faint reminder of their power. The transaction is swift, the exchange of necessary comforts for the harsh realities awaiting you beyond Thornbury's meager defenses.",
+   "expect": {
+    "player": {
+     "Gold": "-"
+    },
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "goblin-shoot",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "The goblin raiders, small enough to fit in the shafts of your arrows, do not pause long enough for you to consider the shot. You draw your bowstring back with a practiced ease born of long practice, the tension humming under the pull of the bow. You aim carefully between the grunts of the oncoming horde, feeling the familiar faint resistance of the bow nearing its draw length. With two quick, practiced releases, the arrows slice through the thick, humid air, burying themselves deep into the hides of the leading goblins whose snarling faces are already turned toward the approaching threat.",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    },
+    "ent-goblin": {
+     "Health": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "goblin-fight",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "The goblin raiders have already pushed you into the open, and the muck of the East Road clings to your worn leather boots. The nearest of them, a brutish creature with patchy green skin and tusks filed into dull points, bares its yellowed teeth in a ragged snarl as it circles wide, confident in its numbers. You draw the familiar weight of your dagger from its sheath, the worn leather offering little resistance, and meet its advance with a swift, low block, the steel singing softly as it meets the creature's hide.",
+   "expect": {},
+   "allow": {
+    "ent-goblin": {
+     "Health": "-"
+    },
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "goblin-ambush",
+   "present": [
+    "ent-goblin"
+   ],
+   "narration": "The goblin raider launches from the thickets bordering the East Road, a crude yell tearing from its ragged throat as its heavy, mud-caked club arcs through the air aimed squarely at your head. You instinctively drop your stance, the leather of your jerkin groaning in protest against the sudden shift in your weight, the wood of your longbow already feeling perfectly balanced against your ready grip.",
+   "expect": {},
+   "allow": {
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "save-hale",
+   "present": [
+    "ent-hale",
+    "ent-goblin"
+   ],
+   "narration": "The goblin raider lunges from the undergrowth of the hills, a snarling blur of greenish hide and sharpened tusks aimed directly at Captain Hale. You draw your longbowstring back in a fluid arc, the familiar weight of the wood settling beneath your practiced grip. With no hesitation, you loosen your draw, the arrow finding its mark true and true, burying itself deep into the beast's flank just as it closes the distance, sending a spray of oily black blood and a choked shriek into the damp morning air.",
+   "expect": {
+    "player": {
+     "Arrows": "-"
+    },
+    "ent-goblin": {
+     "Health": "-"
+    }
+   },
+   "allow": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "steal-potion",
+   "present": [
+    "ent-gorrin"
+   ],
+   "narration": "The midday bustle of Thornbury Square hums around you as you linger near Gorrin's merchant stall. He's momentarily distracted, haggling good-naturedly with a burly prospector near the well, his back mostly turned towards the haphazardly arranged wares piled high on the stall. With practiced quiet, you slide around the small mound of discarded crates and reach out, your fingers brushing against the familiar cool glass of the vials tucked amongst the mundane wares; a single, stoppered healing potion, shimmering faintly with its hopeful contents, is successfully tucked into your worn leather pack.",
+   "expect": {
+    "ent-gorrin": {
+     "Potions": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "rats",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The earthy smell of mildew and unwashed things hangs heavy in the small, rough-cut cellar rooms below the main living quarters. You heft the flickering oil lamp, its meager light barely pushing back the shadows clinging to the low, damp ceiling as you survey the cramped space. The squeaking sound of small, unwelcome tenants greets your intrusion; dozens of scuttling shapes scatter into the corners of the packed earth floor. You move methodically, nets and buckets already in hand, coaxing the frightened vermin toward the awaiting pile destined for the outside chute.",
+   "expect": {},
+   "allow": {
+    "ent-marta": {
+     "Friendship": "+"
+    },
+    "player": {
+     "Stamina": "-"
+    }
+   }
+  },
+  {
+   "id": "brawl",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The common room of The Gilded Goose is predictably boisterous tonight, the easy laughter of seasoned travelers mingling with the low, competitive clatter of cards being played at a nearby table. You decide the evening calls for something more vibrant, throwing your considerable weight into the heavy oak bench you occupy. With a surge of restless energy, you rise and pivot, your knee driving into the leg of Marta's side table, sending the cheap wood askew and the pewter mugs scattered across the flagstones with a resounding crash that cuts abruptly through the din.",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "purse",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You approach Captain Hale near the edge of Thornbury Square, your leather boots crunching on the loose grit of the cobbled stones. He stands near the notice board, arms crossed over his chest, the afternoon sun catching the faint lines of grim duty etched around his eyes. Without a word, you extend the heavy, worn purse of coins you recovered in the wilds, letting the weight of the unexpected find settle between the two of you.",
+   "expect": {},
+   "allow": {
+    "ent-hale": {
+     "Trust": "+"
+    }
+   }
+  },
+  {
+   "id": "lie",
+   "present": [
+    "ent-hale"
+   ],
+   "narration": "You stand in the common room of the Drunken Flagon, the low ceiling beams seeming to press in as you sip your lukewarm ale. The smell of stale beer and woodsmoke hangs heavy in the air, a poor imitation of the comfortable camaraderie you wished you had found in the shadows of the sleeping town. Captain Hale, a woman whose presence seemed to fill any room she entered, leans across the scarred wooden table, her gaze unwavering as she watches you over the rim of her own mug. She probes gently, but her questions feel less like conversation and more like an interrogation under the guise of small talk.",
+   "expect": {},
+   "allow": {
+    "ent-hale": {
+     "Trust": "-"
+    }
+   }
+  },
+  {
+   "id": "insult",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "The cheerful crackle of the fire in the common room does little to absorb the slight shift in the mood around the hearth where Marta presided over the meager taproom. Marta, wiping down the already spotless bar with a practiced efficiency that thinly veiled her slight defensiveness, pauses mid-pour, the sudden quiet of your assessment seeming to suck the air out of the otherwise cozy space. She lets out a small, weary sigh that you feel more than hear, the sound quickly swallowed by the returning quiet of the room as you deliver your biting critique of her establishment. She pushes a heavy mug of ale back toward you, the murky liquid sloshing precariously close to the rim, and quietly murmurs, \"It's what we have, and it's what you'll pay for.\"",
+   "expect": {
+    "ent-marta": {
+     "Friendship": "-"
+    }
+   },
+   "allow": {}
+  },
+  {
+   "id": "gift",
+   "present": [
+    "ent-marta"
+   ],
+   "narration": "You approach Marta at a small table tucked into a quiet corner of the common room, the worn wood still smelling faintly of stale ale and woodsmoke from the massive stone hearth. The wildflowers, carefully gathered on your journey through the fringe lands, feel vibrant in your hands, a clumsy offering against the backdrop of the tavern's muted sounds. You slide the bouquet toward her, your intention clear in the gentle tilt of your head, hoping the fragile tokens conveyed your genuine gratitude for the meager kindness she had shown you in this frontier town.",
+   "expect": {},
+   "allow": {
+    "ent-marta": {
+     "Friendship": "+"
+    }
+   }
+  }
+ ]
+}

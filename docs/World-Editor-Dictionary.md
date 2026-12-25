@@ -96,11 +96,11 @@ Two checkboxes change the **Secondary Keywords** test:
 ## Semantic Lore
 <!-- keywords: by meaning, embedding, vector, fuzzy, smart match, synonyms, without exact word, similar wording -->
 
-**Semantic Lore** is a player setting in [Settings](Settings#lore) → **Output** → **Lore**, in Advanced mode. It is off by default. It activates entries by meaning, after the keyword scan. Write *"the ruined tower"*, and an *Old Beacon* entry can activate with no keyword present.
+**Semantic Lore** is a player setting in [Settings](Settings#lore) → **Output** → **Lore**, in Advanced mode. It is on by default. It activates entries by meaning, after the keyword scan. Write *"the ruined tower"*, and an *Old Beacon* entry can activate with no keyword present.
 
 - **It only adds entries.** Keyword activation doesn't change.
 - **It compares entries with your action.** It skips **Always Inject** entries.
-- **It uses the same on-device model as Scene Recall.** The model is about 23 MB, and it downloads the first time you turn the setting on. To delete it, see [How to Delete a Download](Settings#how-to-delete-a-download).
+- **It uses the same on-device model as Scene Recall.** The model is about 23 MB. A new player gets it at [the first step](Starting-a-Game#the-first-step). To delete it, see [How to Delete a Download](Settings#how-to-delete-a-download).
 
 ## Background and Foreground
 <!-- keywords: position in prompt, insertion order, before or after, top or bottom, move between sections, nothing is sent, placement -->

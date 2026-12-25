@@ -10,7 +10,7 @@
     "addModifier": "Agregar un modificador…"
   },
   "aiContextInstrument": {
-    "turnTokensInfo": "Suma todos los bloques que un prompt puede usar en este lugar. Cada prompt usa solo algunos.",
+    "turnTokensInfo": "Suma todos los bloques que un prompt puede usar en este lugar, excepto Lista de entidades. Cada prompt usa solo algunos.",
     "destinationsInfo": "Muestra los lugares a los que el jugador puede llegar desde aquí en un turno. La IA decide si una acción cuenta como viaje.",
     "delivery": {
       "full": "Completo",
@@ -93,11 +93,15 @@
       "blueprint": "Plantilla",
       "copy": "Copia",
       "entity": "Entidad",
+      "item": "Objeto",
       "location": "Lugar",
+      "connection": "Conexión",
       "stat": "Estadística",
+      "statGroup": "Grupo de estadísticas",
       "statUpdate": "Actualización de estadística",
       "entry": "Entrada",
       "overview": "Resumen general",
+      "option": "Opción del mundo",
       "placeholder": "Marcador"
     },
     "useOf": "{{kind}}: <name/>",
@@ -454,6 +458,7 @@
     "skippedChipHit": "Se omitió un chip. Cambia un chip en sus “Opciones del chip”.",
     "skippedFieldChip": "Omitido: {{field}} no admite chips",
     "skippedFieldBlueprintChip": "Omitido: {{field}} no admite chips de plantilla",
+    "skippedContainsItself": "Omitido: {{item}} no puede contenerse a sí mismo",
     "skippedRefused": "Omitido: {{item}} no admite ese {{field}}. {{reason}}.",
     "replaced": "Se reemplazaron {{matches}} en {{fields}}.",
     "replacedSkippedChip_one": "Se omitió {{count, number}} en {{fields}} que no admiten chips.",
@@ -560,6 +565,7 @@
     "typePlaceholder": "Escribe el tipo de entidad",
     "quoteColor": "Color de las citas",
     "quoteColorAuto": "Automático",
+    "quoteColorSample": "“Así se ve {{color}}.”",
     "quoteSwatches": {
       "amber": "Ámbar",
       "green": "Verde",
@@ -580,7 +586,19 @@
       "plum": "Ciruela",
       "magenta": "Magenta",
       "pink": "Rosado",
-      "slate": "Pizarra"
+      "slate": "Pizarra",
+      "grass": "Césped",
+      "purple": "Morado",
+      "raspberry": "Frambuesa",
+      "lavender": "Lavanda",
+      "mulberry": "Mora",
+      "brick": "Ladrillo",
+      "heather": "Brezo",
+      "azure": "Azur",
+      "orchid": "Orquídea",
+      "grape": "Uva",
+      "crimson": "Carmesí",
+      "iris": "Iris"
     },
     "strangerDescription": "Descripción como desconocido",
     "roles": {
@@ -778,6 +796,7 @@
     "fixing": "Corrigiendo…",
     "fixAll": "Corregir todo",
     "fix": "Corregir",
+    "copyDetails": "Copiar detalles",
     "dismiss": "Descartar",
     "dismissNamed": "Descartar: {{headline}}",
     "repairFor": "Reparación para {{name}}",
@@ -1270,6 +1289,7 @@
     "emptySlot": "Ranura vacía",
     "removeFromSlot": "Quitar de la ranura",
     "deleteFromWorld": "Eliminar del mundo",
+    "removeImage": "Quitar imagen",
     "fileKinds": {
       "image": {
         "search": "Buscar imágenes",
@@ -1467,9 +1487,10 @@
     "turnOneNoPersonaNarrated": "Turno uno sin persona, con un comienzo en una página uno escrita",
     "turnOneNoPersonaTokens": "Turno uno sin persona ≈ ~{{tokens, number}} tokens",
     "startingLocation": "Lugar de inicio",
-    "oneOfStarts_one": "Uno de {{count, number}} lugar de inicio, elegido al azar en una nueva partida",
-    "oneOfStarts_many": "Uno de {{count, number}} lugares de inicio, elegido al azar en una nueva partida",
-    "oneOfStarts_other": "Uno de {{count, number}} lugares de inicio, elegido al azar en una nueva partida",
+    "startCount_one": "Una nueva partida puede empezar en {{count, number}} lugar",
+    "startCount_many": "Una nueva partida puede empezar en {{count, number}} lugares",
+    "startCount_other": "Una nueva partida puede empezar en {{count, number}} lugares",
+    "parentRequires": "El lugar superior {{location}} requiere: {{rule}}.",
     "startsAt": "Empieza en {{location}}",
     "openingPool": "Reserva de comienzos",
     "poolNote": "de dónde sortea una nueva partida en {{location}}",
@@ -2206,7 +2227,9 @@
     "buttonNew_other": "Banco de pruebas, {{count, number}} hallazgos nuevos",
     "buttonCount_one": "Banco de pruebas, {{count, number}} hallazgo",
     "buttonCount_many": "Banco de pruebas, {{count, number}} hallazgos",
-    "buttonCount_other": "Banco de pruebas, {{count, number}} hallazgos"
+    "buttonCount_other": "Banco de pruebas, {{count, number}} hallazgos",
+    "failedLabel": "No se pudo revisar si este mundo tiene problemas",
+    "failedTip": "No se pudo revisar si este mundo tiene problemas. Abre el Banco de pruebas para volver a revisarlo."
   },
   "timeConditionControls": {
     "label": "Hora del día"
@@ -2501,7 +2524,7 @@
   },
   "useWorldOpeningsEditor": {
     "noStartLocation": "No es un lugar de inicio, así que sus comienzos nunca aparecen",
-    "noStartEntity": "No está en ningún lugar de inicio, así que sus comienzos nunca aparecen",
+    "noStartEntity": "No está en ningún lugar de inicio cuando empiezan sus comienzos, así que nunca aparecen",
     "thisWorld": "Este mundo",
     "unnamedLocation": "Lugar sin nombre",
     "unnamedEntity": "Entidad sin nombre",
@@ -2906,6 +2929,7 @@
         "parent": "Lugar superior",
         "reachable": "Lugares accesibles",
         "destinations": "Destinos",
+        "roster": "Lista de entidades",
         "entities": "Entidades aquí",
         "subEntities": "Entidades en sublugares",
         "reachableEntities": "Entidades accesibles",
@@ -2918,6 +2942,7 @@
         "reachable": "En lugares accesibles",
         "known": "Conocidas aquí"
       },
+      "rosterRepeats": "Repite las entidades de los cuatro bloques de abajo, así que no se cuenta en el total del turno",
       "dictionaryAllEntries": "Lista todas las entradas activadas ({{entries, number}}), porque aquí no hay texto de escena para coincidir con palabras clave"
     },
     "layeredSizes": {
@@ -3131,6 +3156,18 @@
       "worldTooLarge": {
         "summary": "El mundo supera el límite de publicación"
       },
+      "traitGateReport": {
+        "summary": "Requisitos de rasgos y números de elecciones"
+      },
+      "benchCheckFailed": {
+        "summary_one": "{{count, number}} revisión no terminó. Sus problemas no aparecen en la lista.",
+        "summary_many": "{{count, number}} revisiones no terminaron. Sus problemas no aparecen en la lista.",
+        "summary_other": "{{count, number}} revisiones no terminaron. Sus problemas no aparecen en la lista.",
+        "failed": "Una revisión se detuvo con un error. Sus problemas no aparecen en la lista: “{{check}}”",
+        "failedUnnamed": "Una revisión se detuvo con un error. Sus problemas no aparecen en la lista.",
+        "timedOut": "Una revisión tardó demasiado y se omitió. Sus problemas no aparecen en la lista: “{{check}}”",
+        "timedOutUnnamed": "Una revisión tardó demasiado y se omitió. Sus problemas no aparecen en la lista."
+      },
       "sourceNotFound": {
         "summary_one": "{{count, number}} copia vinculada sigue un origen que su autor quitó",
         "summary_many": "{{count, number}} copias vinculadas siguen un origen que su autor quitó",
@@ -3189,14 +3226,18 @@
         "summary_one": "{{count, number}} marcador está definido pero nunca se usa",
         "summary_many": "{{count, number}} marcadores están definidos pero nunca se usan",
         "summary_other": "{{count, number}} marcadores están definidos pero nunca se usan",
-        "message": "“{{name}}” está definido pero nunca se usa"
+        "message": "“{{name}}” está definido pero nunca se usa",
+        "fixOff": "“Corregir” está desactivado porque cualquier marcador puede leerse desde: {{scripts}}",
+        "namesAndMore_one": "{{names}} y {{count, number}} más",
+        "namesAndMore_many": "{{names}} y {{count, number}} más",
+        "namesAndMore_other": "{{names}} y {{count, number}} más"
       },
       "placeholderPinnedUnused": {
-        "summary_one": "{{count, number}} marcador está fijado por rasgos pero no se coloca en ningún texto",
-        "summary_many": "{{count, number}} marcadores están fijados por rasgos pero no se colocan en ningún texto",
-        "summary_other": "{{count, number}} marcadores están fijados por rasgos pero no se colocan en ningún texto",
-        "traitItem": "{{name}} (fija {{pinned}})",
-        "message": "“{{name}}” está fijado por {{traits}} pero no se coloca en ningún texto, así que el valor fijado nunca se muestra"
+        "summary_one": "{{count, number}} marcador está fijado pero no se coloca en ningún texto",
+        "summary_many": "{{count, number}} marcadores están fijados pero no se colocan en ningún texto",
+        "summary_other": "{{count, number}} marcadores están fijados pero no se colocan en ningún texto",
+        "sourceItem": "{{name}} (fija {{pinned}})",
+        "message": "“{{name}}” está fijado por {{sources}} pero no se coloca en ningún texto, así que el valor fijado nunca se muestra"
       },
       "thenSeparator": ", luego ",
       "statLookup": {
@@ -3542,11 +3583,7 @@
       "imageRuleMissingTarget": {
         "summary_one": "{{count, number}} regla de imagen nombra algo que su dueño no tiene",
         "summary_many": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene",
-        "summary_other": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene",
-        "stat": "“{{name}}”, imagen {{position}} requiere {{condition}}, que nombra una estadística que su dueño no tiene",
-        "statRow": "“{{name}}”, imagen {{position}} requiere {{condition}}, que nombra una estadística que su dueño no tiene, así que {{row}} nunca se cumple",
-        "gone": "“{{name}}”, imagen {{position}} requiere {{condition}}, que este mundo ya no tiene",
-        "goneRow": "“{{name}}”, imagen {{position}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple"
+        "summary_other": "{{count, number}} reglas de imagen nombran algo que su dueño no tiene"
       },
       "entityImagesAllHideable": {
         "summary_one": "{{count, number}} entidad puede quedarse sin imagen",

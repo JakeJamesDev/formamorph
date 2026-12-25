@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, dialogFullHeight } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import type { AvatarEditTarget } from '@/lib/useAvatarEdit';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { defaultCharacterData } from '@/lib/legacyVrm';
@@ -21,7 +22,8 @@ export function AvatarEditDialog({ target, open, onOpenChange }: {
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation(['play', 'shared']);
-  const { characterData, setCharacterData } = useGameplay();
+  const characterData = usePlaythroughSlice('characterData');
+  const { characterData: setCharacterData } = usePlaythroughStore().setters;
   const isMobile = useIsMobile();
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);

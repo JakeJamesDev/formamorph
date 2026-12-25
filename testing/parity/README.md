@@ -46,7 +46,7 @@ Each turn carries `index`, `action`, `turnId`, and `requests[]`. Each request:
 | `systemPrompt` | The rendered system prompt, verbatim |
 | `messages` | The message array as handed to the request seam |
 | `maxTokens` | The cap the caller asked for; `null` = the type's own default applies downstream |
-| `silent` | A between-turn drainer (digest, diary, milestone selection) rather than a foreground pass |
+| `silent` | A between-turn drainer (digest, diary) rather than a foreground pass |
 | `attachTurnId` | Which turn a silent request summarizes |
 | `response` | The raw text the model answered with — replay input, not a comparison target |
 
@@ -61,7 +61,7 @@ fake adapter so turn N+1's prompts are built from the same material the original
 **Not compared:**
 
 - **Model output quality.** Responses are inputs to the replay, not expectations.
-- **Which turn a silent drainer landed in.** Digests, diaries and milestone selection drain between
+- **Which turn a silent drainer landed in.** Digests and diaries drain between
   turns, so their turn membership tracks wall-clock pacing, not turn logic — this recording has two
   diaries on some turns and one on others, and a re-record shuffles that. Compare a drainer by its
   `attachTurnId` and its payload, never by which turn's `requests[]` it happens to sit in.
@@ -76,7 +76,7 @@ fake adapter so turn N+1's prompts are built from the same material the original
 ## Coverage
 
 Present: `director`, `character`, `storyboard`, `narration`, `choices`, `statUpdates`,
-`locationChange`, `summary`, `milestoneSelect`, `diary`, `timePassed`, `openingTime`.
+`locationChange`, `summary`, `diary`, `timePassed`, `openingTime`.
 
 Absent, deliberately:
 

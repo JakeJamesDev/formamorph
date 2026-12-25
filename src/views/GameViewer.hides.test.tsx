@@ -5,10 +5,11 @@ import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseRespons
 import { parseTurnContent } from '@/lib/turnDigest';
 import { resetMoveTurnStorage } from '@/test/moveTurns';
 import { oneRoutine } from '@/test/routines';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { closedTurns } from '@/lib/memoryView';
 import { stubChatLayout } from '@/test/gamePanels';
 import type { Entity, Item, PlayerStat, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A hide in the live game: what the next request holds, and what a failed turn, a re-roll, a rewind and an undo leave. */
 
@@ -39,8 +40,8 @@ const world = {
   items: [tonic], placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 3, source: { kind: 'item', itemId: 'tonic' } }],
 } as unknown as World;
 
-let play: ReturnType<typeof useGameplay>;
-const Probe = () => { play = useGameplay(); return null; };
+let play: TestGameplay;
+const Probe = () => { play = useTestGameplay(); return null; };
 
 let narrationFails = false;
 let narrationHangs = false;
@@ -294,7 +295,7 @@ describe('an entity the player hides in a game', () => {
     expect(play.entityHides).toEqual({});
   });
 
-  it('is hidden again when a Chat regenerate of the turn that named it is canceled', async () => {
+  it('is hidden again when a reopened Chat turn that named it is sent again and canceled', async () => {
     localStorage.setItem('FORMAMORPH_narrationLayout', 'chat');
     const scrollTo = HTMLElement.prototype.scrollTo;
     HTMLElement.prototype.scrollTo = () => {};
@@ -303,10 +304,14 @@ describe('an entity the player hides in a game', () => {
     await start();
     await hideWithAListedAction();
     await playTurn('I call to Hesk.');
+    // The regenerate reopens the turn at its start, before the name showed him.
+    regenerate();
+    await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));
     narrationHangs = true;
     const requests = narrated.length;
-    regenerate();
+    send('I call to Hesk.');
     await waitFor(() => expect(narrated.length).toBeGreaterThan(requests));
+    expect(play.entityHides).toEqual({});
     expect(narrated.at(-1)).toContain('Hesk');
     fireEvent.click(await screen.findByRole('button', { name: /Stop/ }));
     await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));

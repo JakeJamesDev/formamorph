@@ -2,6 +2,7 @@
 // holds no fact of the key and does not name the open item.
 import { describe, expect, it } from 'vitest';
 import { SURFACE_IDS } from '@/lib/docs/surfaceMap';
+import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import {
   EXTRA_GROUPS, FACT_GROUPS, FOCUS_KIND_OF, focusOf, OPEN_CASES, openCaseWorld, openItemsOf, REPORT_GROUPS, type OpenCase,
@@ -46,6 +47,15 @@ describe('the open-item cases', () => {
     expect(withItem.length).toBeGreaterThan(0);
     for (const c of withItem) expect(focusOf(c)?.kind, c.id).toBe(FOCUS_KIND_OF[c.open!.kind]);
     expect(withItem.filter((c) => !focusOf(c)).map((c) => c.id)).toEqual([]);
+  });
+
+  it('pin World details with no item on Overview and Openings, as their panels do, and nothing on other tabs', () => {
+    const pinOf = (c: OpenCase) => (focusOf(c) === DETAILS_FOCUS ? 'details' : focusOf(c) ?? null);
+    const pins = Object.fromEntries(OPEN_CASES.filter((c) => c.open === null).map((c) => [c.id, pinOf(c)]));
+    expect(pins).toEqual({
+      'opening-rarest': 'details', 'world-tags': 'details', 'world-intro': 'details', 'world-weather': 'details',
+      'list-effects': null, 'list-stats': null, 'list-items': null, 'unlisted-author': 'details',
+    });
   });
 
   it.each(facts)('$id: the world holds "$label", and the question does not', ({ c, fact }) => {

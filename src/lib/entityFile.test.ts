@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { BackupBundle } from './backup';
 import { buildEntityCardData, parseEntityCardData, importCharacterFile, ENTITY_FILE_KIND } from './entityFile';
 import { readLibraryDetails } from './contentAuthor';
 import { embedEntityCard, readEntityCard } from './entityCard';
@@ -20,6 +21,14 @@ const entity: Entity = {
   model: { data: 'data:model', type: 'model/gltf-binary' },
   sound: { data: 'data:sound', type: 'audio/mpeg' },
 };
+
+describe('importing a JSON entity file', () => {
+  it('points a backup to Restore', async () => {
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
+    const file = new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' });
+    await expect(importCharacterFile(file)).rejects.toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
+  });
+});
 
 describe('entity author credits', () => {
   it('keeps a pen name through the card container in library metadata only', async () => {
@@ -412,6 +421,17 @@ describe('a character card’s openings', () => {
     expect(parsed.openings?.map((o) => [o.text, o.kind])).toEqual([['Kept.', 'action']]);
     expect(parsed).not.toHaveProperty('openingWeights');
   });
+
+  it('keep a known time and weather, and drop an unknown one', () => {
+    const openings = [
+      { id: 'a', text: 'Kept.', kind: 'narration', time: 'night', weather: 'rain' },
+      { id: 'b', text: 'Plain.', kind: 'narration', time: 'teatime', weather: 7 },
+    ];
+    const parsed = parseEntityCardData({ formamorphKind: 'entity', name: 'X', openings }).openings!;
+    expect(parsed[0]).toMatchObject({ time: 'night', weather: 'rain' });
+    expect(parsed[1]).not.toHaveProperty('time');
+    expect(parsed[1]).not.toHaveProperty('weather');
+  });
 });
 
 /** Owned stats on a character card: stats, stat groups and stat links travel; a link names its Blueprint. */
@@ -428,15 +448,15 @@ describe('a character card’s owned stats', () => {
   const roundTrip = (card: unknown) => parseEntityCardData(JSON.parse(JSON.stringify(card)));
 
   it('carries the owned stats, groups and links through the card, naming each link’s Blueprint', () => {
-    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { traits: [], traitGroups: [], entities: [ash], ...origin }));
+    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [ash], ...origin }));
     expect(parsed.stats).toEqual(ash.stats);
     expect(parsed.statGroups).toEqual(ash.statGroups);
     expect(parsed.statLinks).toEqual([{ ...ash.statLinks![0], originalName: 'Trust' }]);
   });
 
   it('adds to a world whose Blueprint has other ids by binding the link to the one carrying its name', () => {
-    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { traits: [], traitGroups: [], entities: [ash], ...origin }));
-    const world = { traits: [], traitGroups: [], entities: [], stats: [{ ...trust, id: 'n-trust' }], statGroups: origin.statGroups };
+    const parsed = roundTrip(buildEntityCardData(ash, undefined, {}, undefined, { items: [], options: [], traits: [], traitGroups: [], entities: [ash], ...origin }));
+    const world = { items: [], options: [], traits: [], traitGroups: [], entities: [], stats: [{ ...trust, id: 'n-trust' }], statGroups: origin.statGroups };
     const added = adoptOwnedTraits(parsed, world);
     expect(added.statLinks![0]).toMatchObject({ originalId: 'n-trust', overrides: { 'n-trust': ash.statLinks![0].overrides!.trust } });
     expect(added.stats).toEqual(ash.stats);
@@ -478,7 +498,7 @@ describe('a character card’s owned traits', () => {
       },
     ],
   };
-  const origin = { traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [tamer] };
+  const origin = { items: [], options: [], traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [tamer] };
   const roundTrip = (card: unknown) => parseEntityCardData(JSON.parse(JSON.stringify(card)));
 
   it('keeps inward ids and outward names through the card', () => {
@@ -500,7 +520,7 @@ describe('a character card’s owned traits', () => {
 
   it('binds on import to the one trait in the new world carrying the name', () => {
     const parsed = roundTrip(buildEntityCardData(tamer, undefined, {}, undefined, origin));
-    const world = { traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
+    const world = { items: [], options: [], traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
     const adopted = adoptOwnedTraits(parsed, world);
     expect(adopted.traits![1].requires).toEqual([
       { all: [{ kind: 'trait', id: 't-tamed' }, { kind: 'trait', id: 'n-paladin', name: 'Paladin' }] },
@@ -553,6 +573,23 @@ describe('a character card’s owned traits', () => {
     expect(parsed.traits![0].modifiers).toEqual([row('r0', 'regen', 'minutes'), row('r1', 'regen'), row('r2', 'max')]);
   });
 
+  it('carries a Grant Skill row with its raw Skill id, on an own trait and on both sides of a Link override', () => {
+    const grant = (skillId: string) => ({ id: skillId, kind: 'skill' as const, skillId });
+    const granting: Entity = {
+      id: 'wren', name: 'Wren', traits: [{ id: 'mage', name: 'Mage', modifiers: [grant('fireball')] }],
+      traitLinks: [{
+        id: 'l', originalId: 'w', kind: 'trait', originalName: 'W', groupId: null,
+        overrides: { w: { modifiers: { value: [grant('smite')], blueprint: [grant('hex')] } } },
+      }],
+    };
+    const card = JSON.parse(JSON.stringify(buildEntityCardData(granting, undefined, {}, undefined, { items: [], options: [], traits: [{ id: 'w', name: 'W', modifiers: [] }], traitGroups: [], entities: [granting] })));
+    const parsed = parseEntityCardData(card);
+    expect(parsed.traits![0].modifiers).toEqual([grant('fireball')]);
+    expect(parsed.traitLinks![0].overrides!.w.modifiers).toEqual({ value: [grant('smite')], blueprint: [grant('hex')] });
+    const junk = { formamorphKind: 'entity', name: 'X', traits: [{ id: 'a', name: 'A', modifiers: [{ id: 'g', kind: 'skill', skillId: 3 }] }] };
+    expect(parseEntityCardData(junk).traits![0].modifiers).toEqual([]);
+  });
+
   it('reads trait and Apply Effect rows and drops their junk', () => {
     const parsed = parseEntityCardData({
       formamorphKind: 'entity', name: 'X',
@@ -567,6 +604,14 @@ describe('a character card’s owned traits', () => {
     expect(parsed.traits![0].modifiers).toEqual([
       { id: 'r0', kind: 'trait', traitId: 'b' }, { id: 'r2', kind: 'effect', effectId: 'e', power: 2 }, { id: 'r3', kind: 'effect', effectId: 'e' },
     ]);
+  });
+
+  it('carries the entity’s Skill ids as they are, known to the receiving world or not', () => {
+    const card = JSON.parse(JSON.stringify(buildEntityCardData({ ...entity, skills: ['drain', 'gone'] })));
+    expect(card.skills).toEqual(['drain', 'gone']);
+    expect(parseEntityCardData(card).skills).toEqual(['drain', 'gone']);
+    expect(buildEntityCardData(entity)).not.toHaveProperty('skills');
+    expect(parseEntityCardData({ formamorphKind: 'entity', name: 'X', skills: 'drain' })).not.toHaveProperty('skills');
   });
 
   it('are absent, with no error, on a card written before owned traits', () => {
@@ -592,7 +637,7 @@ describe('a character card’s trait mode, scripts and avatar pins', () => {
       overrides: { 'w-smite': { scripts: { value: [...smiteScripts], blueprint: [] } } },
     }],
   };
-  const origin = { traits: [{ id: 'w-smite', name: 'Smite', modifiers: [] }], traitGroups: [], entities: [shaper] };
+  const origin = { items: [], options: [], traits: [{ id: 'w-smite', name: 'Smite', modifiers: [] }], traitGroups: [], entities: [shaper] };
   const card = (traits: unknown[], traitLinks: unknown[] = []) => parseEntityCardData({ formamorphKind: 'entity', name: 'X', traits, traitLinks });
 
   it('keeps each field through an export and an import', () => {

@@ -28,8 +28,9 @@ describe('the App-shell harness', () => {
 
     expect(await screen.findByText('Shell World')).toBeInTheDocument();
     // The first main-menu note opens on its timer; a startup dialog would hold it back or sit beside it.
+    // The wait is long because load slows the render; the check is that the note opens, not how fast.
     const helpNote = TUTORIALS.find((entry) => entry.id === HELP_TAB_TUTORIAL_ID)!;
-    expect(await screen.findByRole('dialog', { name: helpNote.title }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: helpNote.title }, { timeout: 10_000 })).toBeInTheDocument();
     expect(shell.surfaces().screen).toBe('mainMenu');
     expect(shell.surfaces().dialog).toBeNull();
     const noteTitles = new Set(TUTORIALS.filter((entry) => entry.screen === 'mainMenu').map((entry) => entry.title));

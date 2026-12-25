@@ -95,7 +95,7 @@ export function coverageEntry(final, module) {
 /** Runs one test file alone with coverage on its module. A hang is killed and stored as an error. */
 function coverageOne(file, evidence, module, dir) {
   const reports = mkdtempSync(path.join(os.tmpdir(), 'test-ledger-coverage-'));
-  const project = file.endsWith('.test.ts') ? 'node' : 'dom';
+  const project = file.endsWith('.test.tsx') ? 'dom' : 'node';
   const args = [vitest, 'run', file, '--project', project, '--reporter=dot', '--coverage.enabled', '--coverage.provider=v8',
     `--coverage.include=${module}`, '--coverage.reporter=json', `--coverage.reportsDirectory=${reports}`, '--coverage.reportOnFailure'];
   return new Promise((resolve) => {

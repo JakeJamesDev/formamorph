@@ -2,28 +2,32 @@
  * The Semantic Model row: the embedding model that the semantic settings and the help window's Semantic Search
  * share. The features start their own downloads, and the row shows those too.
  */
+import { DEFAULT_MEMORY_PRIORITY, DEFAULT_SEMANTIC_LORE } from '@/contexts/settingsDefaults';
 import { i18n } from '@/i18n/instance';
 import { EMBEDDING_MODEL_BYTES, EMBEDDING_MODEL_URLS, isEmbeddingModelCached, storedFiles } from '@/lib/embeddingModelFiles';
-import { activeEmbeddingModelUses, type EmbeddingModelOff, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
+import { activeEmbeddingModelUses, type EmbeddingModelSettings, type EmbeddingModelUseValues } from '@/lib/embeddingModelNeeds';
 import { embeddingModelState, subscribeEmbeddingModelState } from '@/lib/embeddingModelState';
 import {
   deleteEmbeddingModelFiles, isEmbeddingModelLoadingFor, loadEmbeddingModel, releaseEmbeddingModel, reloadEmbeddingModel,
-  waitsForEmbeddingModel, type EmbeddingModelUser,
+  type EmbeddingModelUser,
 } from '@/lib/embeddingWorkerClient';
 import { RETIRED_MODEL_URLS } from '@/lib/retiredEmbeddingModel';
 import type { DownloadAdapter, DownloadPhase, DownloadUse } from './downloads';
 
-/** The settings the item reads, and turns off. */
+/** The settings the item reads, turns off and turns on again. */
 export interface SemanticModelSettings {
   get: () => EmbeddingModelSettings;
-  turnOff: (off: EmbeddingModelOff) => void;
+  change: (values: EmbeddingModelUseValues) => void;
   subscribe: (listener: () => void) => void;
 }
 
 /** The help window's Semantic Search. */
 export interface SemanticSearchSetting {
   isOn: () => boolean;
+  /** Also answers the help window's own question, so a later download does not turn it on. */
   turnOff: () => void;
+  /** Takes the switch and the answer as they are now, and returns what puts them back. */
+  remember: () => () => void;
   subscribe: (listener: () => void) => void;
 }
 
@@ -78,7 +82,7 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
 
   /** What each user of the model turns off. The ones with nothing open a model that is there, or hold it for a moment. */
   const usesOf: Record<EmbeddingModelUser, () => DownloadUse[]> = {
-    game: () => activeEmbeddingModelUses(settings.get()).map(({ name, off }) => ({ name: name(), turnOff: () => settings.turnOff(off) })),
+    game: () => activeEmbeddingModelUses(settings.get()).map(({ name, off }) => ({ name: name(), turnOff: () => settings.change(off) })),
     // A first Turn On waits for its download before the setting goes on.
     help: () => (search.isOn() || isEmbeddingModelLoadingFor('help')
       ? [{ name: i18n.t(($) => $.game.formaquestion.semanticSearch), turnOff: () => search.turnOff() }]
@@ -88,7 +92,7 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
     testBench: () => [],
     downloads: () => [],
   };
-  const users = Object.keys(usesOf) as EmbeddingModelUser[];
+  const uses = () => (Object.keys(usesOf) as EmbeddingModelUser[]).flatMap((user) => usesOf[user]());
 
   const download = async () => {
     const own = ++request;
@@ -128,21 +132,36 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
     },
     subscribe: (listener) => { listeners.add(listener); },
     refresh: async () => { await readDevice(); },
-    uses: () => users.flatMap((user) => usesOf[user]()),
-    // A download that failed while the row still showed it leaves the settings on.
-    waiting: () => (embeddingModelState().downloading ? users.filter(waitsForEmbeddingModel).flatMap((user) => usesOf[user]()) : []),
+    uses,
+    // Whoever started it: a use that stays on would download the model again. A download that failed while the row
+    // still showed it leaves the settings on.
+    waiting: () => (embeddingModelState().downloading ? uses() : []),
     start() {
       notStored = false;
       void download();
     },
     stop() {
       // A download that ended while the row still showed it keeps its files.
-      if (embeddingModelState().downloading) void deleteEmbeddingModelFiles(EMBEDDING_MODEL_URLS).catch(() => {});
+      if (!embeddingModelState().downloading) return;
+      search.turnOff(); // also when it was off: that answers the help window's question
+      void deleteEmbeddingModelFiles(EMBEDDING_MODEL_URLS).catch(() => {});
     },
     async remove() {
       request++;
       notStored = false;
+      search.turnOff(); // also when it was off: that answers the help window's question
       await deleteEmbeddingModelFiles(ITEM_URLS);
+    },
+    remember() {
+      const now = settings.get();
+      const values: EmbeddingModelUseValues = Object.fromEntries(activeEmbeddingModelUses(now)
+        .flatMap(({ off }) => Object.keys(off) as (keyof EmbeddingModelUseValues)[]).map((key) => [key, now[key]]));
+      const none = uses().length === 0;
+      const restoreSearch = search.remember();
+      return () => {
+        settings.change(none ? { memoryPriority: DEFAULT_MEMORY_PRIORITY, semanticLore: DEFAULT_SEMANTIC_LORE } : values);
+        restoreSearch();
+      };
     },
   };
 }

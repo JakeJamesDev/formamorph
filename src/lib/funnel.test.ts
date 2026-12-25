@@ -73,6 +73,8 @@ describe('sendFunnelStep', () => {
       'notice_see_levels', 'notice_patreon_click', 'notice_checklist_finished',
       'locked_see_levels', 'locked_patreon_click', 'locked_checklist_finished',
     ]);
+    // @ts-expect-error One-step setup has no AI steps.
+    sendFunnelStep('web_setup_download');
     // @ts-expect-error The notice shows on every visit, so it has no shown step.
     sendFunnelStep('notice_offer_shown');
     // @ts-expect-error The locked-preset panel has no shown step either.

@@ -2,12 +2,13 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { NO_DELTAS } from '@/lib/useStatDeltas';
 import type { Dictionary, Effect, Entity, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A Stop during a stat re-roll puts the whole turn back, and the stopped re-roll lands nothing more. */
 
@@ -94,8 +95,8 @@ const worldOf = (scripts: readonly Script[] = [], { ticks = false } = {}): World
   scripts: [script('after', 'after', AFTER), ...scripts],
 } as unknown as World);
 
-let live: ReturnType<typeof useGameplay> | null = null;
-const Probe = () => { live = useGameplay(); return null; };
+let live: TestGameplay | null = null;
+const Probe = () => { live = useTestGameplay(); return null; };
 const gameplay = () => {
   if (!live) throw new Error('no gameplay yet');
   return live;
@@ -218,8 +219,8 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     holdStats = true;
     fireEvent.click(rerollButton());
     await waitFor(() => expect(calls.stats).toBe(3));
-    // The replay moved the turn, so the restore has something to put back.
-    expect(turnState().entityStats).not.toEqual(turn.entityStats);
+    // The panels hold the turn until the re-roll lands (Q10).
+    expect(turnState()).toEqual(turn);
     stop();
     await idle();
     await runOut();
@@ -230,6 +231,21 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     const turn = await start(scripts);
     await rerollHeldAt('after');
     expect(calls.stats).toBe(3);
+    stop();
+    await idle();
+    expect(turnState()).toEqual(turn);
+    await letGo();
+    expect(turnState()).toEqual(turn);
+  });
+
+  it('puts back a live clock that moved after the turn, which the re-roll had set to the turn\'s end', async () => {
+    await start(scripts);
+    const end = gameplay().gameTime;
+    act(() => gameplay().setGameTime(end + 5));
+    const turn = turnState();
+    await rerollHeldAt('after');
+    // The re-roll sets the clock to the turn's end in its draft; the panels keep the live clock (Q10).
+    expect(gameplay().gameTime).toBe(end + 5);
     stop();
     await idle();
     expect(turnState()).toEqual(turn);
@@ -253,7 +269,7 @@ describe('a stopped stat re-roll', () => {
     const turn = await start();
     expect(turn.bands.global).toMatchObject({ vigor: expect.any(Number) });
     await rerollHeldAt('after');
-    expect(turnState().bands).not.toEqual(turn.bands);
+    expect(turnState().bands).toEqual(turn.bands);
     stop();
     await idle();
     expect(turnState().bands).toEqual(turn.bands);
@@ -387,10 +403,10 @@ describe('a stopped stat re-roll', () => {
 
   it('lands nothing and restores nothing over a save loaded while the re-roll ran', async () => {
     await start();
-    await act(async () => { await gameplay().saveGame('slot', 'Sedge Landing'); });
+    await act(async () => { await gameplay().saveGame('slot'); });
     const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
     await rerollHeldAt('after');
-    await act(async () => { await gameplay().loadGame(id, [{ id: 'harbor', name: 'Harbor' }]); });
+    await act(async () => { await gameplay().loadGame(id); });
     await runOut();
     const loaded = turnState();
     await letGo();

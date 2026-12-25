@@ -1,7 +1,7 @@
 # 💾 Saves and Backup
 <!-- keywords: cloud sync, stored locally, uploaded to server, data safety, persistence, keep my stuff -->
 
-A save keeps one game's progress. A backup keeps your worlds, saves, library entities and library dictionaries in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
+A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries and Avatars in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
 
 > To start a new game instead, see [Starting a Game](Starting-a-Game).
 
@@ -54,20 +54,58 @@ Each save joins the folder of its world. The dialog opens that folder, and a mes
 
 1. On the main menu, open **Settings**, select the **Data** tab, then select **Back Up** in the **Backup & Restore** row.
 2. Clear the checkbox of each item you do not want. All items start selected.
-3. Select **Save backup**. You get a file named `formamorph-backup-` and the date.
+3. Select **Save backup**. You get a file named `formamorph-backup-<date>.json.gz`.
 4. Keep the file in a safe place, away from the app's own folder.
 
 Make a backup before you update the app or move to a new device. See [What a Backup Holds](#what-a-backup-holds).
+
+## Auto Backups
+<!-- keywords: automatic, daily, scheduled, documents folder, where are my backups, lost everything, data loss, recover, crash, reinstall, disk full, background, how many, on its own, forgot to back up -->
+<!-- route: settings.data -->
+
+The desktop app and the Android app back up your data on their own, at these times:
+
+- When you start the app, if your last auto backup is more than a day old.
+- After you play, or change your worlds or library. The app waits until 10 minutes pass with no change, or until a change is an hour old. It makes at most one auto backup an hour.
+
+About the files:
+
+- On desktop, the files go to `Documents\Formamorph\Backups`. On Android 11 and newer, they go to `Documents/Formamorph/Backups` on your device, and they stay if you uninstall the app. On Android 10 and older, they go to the app's own storage, and an uninstall or **Clear data** deletes them.
+- Each name starts with `formamorph-auto-`, then has the date and time.
+- An auto backup holds the same data as a backup you make, without the default worlds you haven't changed.
+- The app keeps your last 2 auto backups. To keep more, or to turn them off, change [**Auto Backups Kept**](Settings#backup).
+- If an auto backup fails, the app tells you once and keeps the files you have. **Settings** > **Data** shows the reason.
+
+To get your data back, select **Restore** in the **Data** tab of **Settings**, then select an auto backup. See [How to Restore a Backup](#how-to-restore-a-backup). No auto backup starts while a restore runs.
+
+If your library is empty when the app starts, it offers your newest auto backup. See [The Restore Your Data Dialog](#the-restore-your-data-dialog).
+
+## Backup Reminder
+<!-- keywords: remind, weekly, every week, nag, popup, card, dismiss, snooze, stop asking, turn off reminder, web version, browser, itch, download a copy -->
+<!-- route: backupReminder -->
+
+The web version can't make auto backups, so a card on the main menu reminds you to download a backup. On Android 10 and older, it reminds you too, because an uninstall deletes your auto backups.
+
+- The card shows 7 days after your last backup. If you haven't made one, it shows 7 days after you first start the app.
+- **Back Up** opens [the Backup & Restore dialog](#the-backup--restore-dialog). The card goes away once you save a backup.
+- **Remind Me in 7 Days** hides the card for 7 days.
+- The card doesn't show during a game, or while you have nothing to back up.
+- To stop the reminder in the web version, turn off [**Backup Reminder**](Settings#backup) in **Settings** > **Data**.
+- To stop it on Android 10 and older, set [**Auto Backups Kept**](Settings#backup) to **Off**. That also stops auto backups.
 
 ## How to Restore a Backup
 <!-- keywords: recover, bring back, get back, import, reinstall, new device, lost data, migrate, load archive, everything gone, wiped, merge, duplicates, disappeared, old computer, put back -->
 <!-- route: settings.data#start-restore -->
 
 1. On the main menu, open **Settings**, select the **Data** tab, then select **Restore** in the **Backup & Restore** row.
-2. Select a backup `.json` file.
+2. Choose the backup:
+   - In the desktop app and the Android app, select an auto backup from the list. For any other backup, select **Choose a File**.
+   - In the web version, select a backup file.
 3. Clear the checkbox of each item you do not want.
 4. Items you already have show an **exists** tag. To replace them, select **Overwrite existing** in their group.
 5. Select **Restore**. The app reloads when it is done.
+
+The name of a backup file ends in `.json.gz`, or in `.json` if an older version made it.
 
 Restore adds to what you have. It never erases an item that is not in the backup.
 
@@ -79,6 +117,14 @@ Restore adds to what you have. It never erases an item that is not in the backup
 2. Select the version number. **What's New** opens.
 3. Select **Download**. A progress bar shows under the version number.
 4. Select **Update & Restart**.
+
+On Windows, **What's New** may say that your copy is missing the main `Formamorph.exe`. This happens when you download the `app-…-win.zip` update file instead of the full `Formamorph-…-win.zip`, or move the app out of its folder. **Download** then opens the full version in your browser:
+
+1. Extract the file to a new folder.
+2. Close Formamorph.
+3. Open `Formamorph.exe` at the top of the new folder, not the one inside `app`.
+
+Your worlds and saves carry over on the first start. If [Merge Your Other Data](#the-merge-your-other-data-dialog) opens, select **Merge**.
 
 On a Mac, **Download** opens the new `.dmg` file in your browser. Once the browser opens it, the progress bar goes away and the version number shows **Update Available** again. **What's New** says the download opened in your browser. Open the file and copy the new app over the old one. For Android, see [How to Update the App](Install-on-Android#how-to-update-the-app).
 
@@ -97,7 +143,7 @@ On a Mac, **Download** opens the new `.dmg` file in your browser. Once the brows
 | A save in the list | Puts its name in the name box. **Save** then asks whether to overwrite it. |
 | Scene images checkbox | Shows when the game has scene images. Select it to keep them in the save. The checkbox shows how much the images add. |
 
-A save holds the full story and a copy of each turn, so **Rewind to Here** still works after you load it. It also holds your notes, memories, persona, the game's dictionaries and the images you attached to actions.
+A save holds the full story and a copy of each turn, so **Rewind to Here** still works after you load it. It also holds your notes, memories, persona, the picks you started the game with, the game's dictionaries and the images you attached to actions.
 
 Autosaves are not in this list. You cannot save over them.
 
@@ -180,30 +226,38 @@ A stored world can get damaged on disk. Formamorph hides it, and your other worl
 
 The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open it on the main menu. It opens over **Settings**. **Cancel** closes it.
 
-**Back Up** lists what you have in up to four groups: **Worlds**, **Saves**, **Entities** and **Dictionaries**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
+**Back Up** lists what you have in up to five groups: **Worlds**, **Saves**, **Entities**, **Dictionaries** and **Avatars**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
 
-**Restore** asks for a backup file first, then shows the groups that the file holds.
+If the app can't read some of your items, for example because a file on your device is damaged, a red line counts them above the list. They aren't in the list, and the backup leaves them out. The app still saves everything else.
+
+The last step counts every item that the app couldn't read. That number can be higher than the first one, because the app opens each item you selected only when it saves the backup. If it can read none of them, it shows an error and saves no file. An older backup can still have those items. See [How to Restore a Backup](#how-to-restore-a-backup).
+
+**Restore** asks for a backup first, then shows the groups that it holds. In the web version, you select a file. In the desktop app and the Android app, you select from a list of your auto backups, newest first, with the date and size of each. **Choose a File** opens a backup from anywhere else.
+
+Below the list, you see the backup folder. After you reinstall the Android app, the list can miss the files from before. Select **Choose a File** and pick one from that folder. Android 10 and older show no folder, because you can't open it there.
 
 | Control | What it does |
 |---|---|
-| **exists** tag | Marks an item that is already on this device |
+| **exists** tag | Marks an item that is already on this device. A default world you haven't changed gets no tag when the backup holds a copy you changed or downloaded, and the restore replaces it. |
 | **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. |
 | **World images**, **Entity images** | Choose **Keep as-is**, **Optimize** or **Downscale** for the images the restore writes |
 | **Restore** | Writes the selected items, then reloads the app |
 
-A file that is not a Formamorph backup shows *This file is not a Formamorph backup.*
+A file that is not a Formamorph backup shows *This file is not a Formamorph backup.* A `.json.gz` file that did not copy or download in full shows *This backup file is damaged or incomplete.* Copy or download it again.
 
 ### What a Backup Holds
+
+A backup is one `.json.gz` file: JSON text, compressed with gzip. Formamorph reads it as it is, so you don't need to unpack it.
 
 | In the backup | Not in the backup |
 |---|---|
 | Worlds, with their images | Settings, prompt presets and Tools |
-| Saves | Avatars |
+| Saves | Avatars that come with the app |
 | Library entities | Downloaded AI models |
 | Library dictionaries | Copies of linked images, and other caches |
-| | The order of the **Load Game** list |
+| Avatars you added, with their files | The order of the **Load Game** list |
 
-To move an avatar, open it on the library's **Avatars** tab and select the **Export** button.
+A backup is larger with Avatars in it, because each one adds its whole file. To move one Avatar alone, see [How to Export an Avatar](Avatars#how-to-export-an-avatar).
 
 ## Where Your Data Lives
 <!-- keywords: file location, save folder, appdata, indexeddb, cleared cookies, incognito, uninstall, path, directory, portable -->
@@ -221,6 +275,17 @@ Formamorph stores your data in the app's browser storage on your device. Nothing
 The web version asks the browser to keep its storage. A browser can still clear it, and a hosted copy of the app on a new address starts empty. Make a backup if your data matters to you.
 
 On Windows and Linux, copy the whole folder to move your data to a new place.
+
+## The Restore Your Data Dialog
+<!-- keywords: everything gone, empty library, lost everything, wiped, reinstalled, newest auto backup, offer, startup, deleted avatars came back -->
+<!-- route: restoreOffer -->
+
+In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves and library items are gone and there is an auto backup in the folder. It shows the date and size of the newest one.
+
+- **Restore Backup** opens that backup in [the Backup & Restore dialog](#the-backup--restore-dialog), so you can choose what to restore. If the file is damaged, you get the list of your auto backups instead.
+- **Not Now** closes it. It opens again the next time you start the app, until you have something in your library.
+
+The Avatars that come with Formamorph also return when your library is empty, even if you deleted them.
 
 ## The Merge Your Other Data Dialog
 <!-- keywords: merge, appdata, missing worlds, missing saves, taskbar pin, shortcut, data disappeared, two copies, don't merge -->
@@ -267,6 +332,7 @@ The desktop and Android apps check for updates on start, then every few hours. I
 | **Release Channel** | **Stable** gets finished releases. **Pre-release** also gets beta builds. |
 | Update line | Shows under the title when an update is available, downloads, or a step fails. |
 | **Download** | Downloads the update. It is in the update line when an update is available. |
+| Missing file note | On Windows, says your copy can't install updates and how to replace it. See [How to Update the Desktop App](#how-to-update-the-desktop-app). |
 | Browser note | On a Mac, says the download opened in your browser. Shows after you select **Download**. |
 | **Check for Updates** | Checks again. Shows when no update is available or the last check failed. |
 | **Close** | Closes the dialog. Shows when an update is available, while it downloads, and after. |

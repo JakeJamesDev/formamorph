@@ -366,7 +366,7 @@ describe('built-in templates', () => {
   ];
   const self = world[0];
   const placeholders = phMap([
-    { name: 'Mood', value: 'calm', values: ['calm', 'wary', 'angry', 'furious'], roll: () => 'calm' },
+    { name: 'Mood', value: 'calm', values: ['calm', 'wary', 'angry', 'furious'], rolls: ['calm'] },
   ]);
   const traits: SandboxTrait[] = [
     { name: 'Cursed', enabled: true, acquired: true },
@@ -473,7 +473,7 @@ describe('built-in templates', () => {
     // The template hands over one of the placeholder's own values. On an Object that is one text, which
     // pins a one-item list, so the same template runs on either kind.
     it('pins an Object to a one-item list from the same template', async () => {
-      const [hair] = phMap([{ name: 'Hair', value: ['grey', 'long'], roll: () => 'grey' }]);
+      const [hair] = phMap([{ name: 'Hair', value: ['grey', 'long'], rolls: ['grey'] }]);
       const template = BUILT_IN_TEMPLATES.find(t => t.id === 'builtin-placeholder-follows-stat')!;
       const result = await executeStatCode(
         fillTemplate(template.code, { placeholder: 'Hair' }), world, self, { placeholders: [...placeholders, hair], traits },

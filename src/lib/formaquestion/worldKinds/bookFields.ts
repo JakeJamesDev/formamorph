@@ -2,7 +2,7 @@
 import { DICTIONARY_BOOK_PANEL_TABS, type DictionaryBookPanelTab } from '@/views/dictionaryBookPanelTabs';
 import type { Dictionary } from '@/types';
 import { more, ownedPlaceholderLines } from '../ownedPlaceholders';
-import { flag, rows, text, type FieldTable } from './fieldTable';
+import { rows, text, word, type FieldTable } from './fieldTable';
 import { bullets, entryName } from './pageText';
 import { skip } from './skips';
 
@@ -22,7 +22,7 @@ export const BOOK_FIELDS: FieldTable<Dictionary, DictionaryBookPanelTab> = {
   fields: {
     id: skip('An id'),
     name: 'title',
-    enabled: flag('details', 'Off', (book) => book.enabled === false),
+    enabled: word('details', (book, page) => (page.shows('bookEnabled') && book.enabled === false ? 'Off' : undefined)),
     description: text('details', 'Description', (book) => book.description),
     entries: rows('details', entryNames),
     placeholders: rows('placeholders', (book, page) => ownedPlaceholderLines(book.placeholders, page)),

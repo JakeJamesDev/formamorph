@@ -18,14 +18,20 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
     { hash: 'b1ac7e83a096b0c3', decision: 'baseline', note: 'The prompt preset at format 2.' },
     { hash: 'ba1f04857a9891df', decision: 'additive', note: 'values.effectsPrompt, the Effects Message. 3.9.0 drops the unknown key with an "ignored" warning.' },
     { hash: '33c8f735cdfe20ad', decision: 'additive', note: 'values.moveCheckPrompt and moveCheckUserPrompt, the Player Move: Check prompt, and its `moveCheck` request type. 3.11.1 drops the unknown keys with the same warning.' },
+    { hash: '2782e88bfe92a554', decision: 'additive', note: 'values.statPickPrompt and statPickUserPrompt, the Stat Pick prompt, and its `statPick` keys in the per-prompt maps. Tool targets take the `ToolTargetType` alias, with the same values. 3.11.1 drops the unknown keys with the same warning.' },
+    { hash: '6d74f58c85c679cf', decision: 'additive', note: 'values.itemPickPrompt and itemPickUserPrompt, the Item Pick prompt, and its `itemPick` keys in the per-prompt maps. An older reader drops the unknown keys with the same warning.' },
+    { hash: 'b3c0d040f0523818', decision: 'additive', note: 'values drops milestoneSelectPrompt and milestoneSelectUserPrompt with the Milestone prompt. A prior release fills a missing key from its default.' },
+    { hash: 'c6658c7546d7fc6e', decision: 'additive', note: 'values.skillUsesPrompt and skillUsesUserPrompt, the Skill Updates prompt, and its `skillUses` keys in the per-prompt maps. An older reader drops the unknown keys with the same warning.' },
   ],
   toolPack: [
     { hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' },
     { hash: '1ad043dd9a578ffe', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
+    { hash: '08320fe5e488d0a3', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
   ],
   helpPreset: [
     { hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' },
     { hash: 'da36f4898b2bdd78', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
+    { hash: '8e48e6526e754eae', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
   ],
   statTemplatePack: [{ hash: '23fd0678951a006b', decision: 'baseline', note: 'The stat template pack at format 2.' }],
 };

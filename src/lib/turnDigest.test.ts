@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { AITurnResult, ChatMessage } from '@/types';
 import { dueDigests } from './backgroundPassQueue/backgroundPassQueue';
-import { parseTurnContent, serializeTurnContent, applyDigest, clearTurnDerived, applyDiary, collectCharacterDiary, recentParticipants, recentSceneTurns, applyImportance } from './turnDigest';
+import { parseTurnContent, serializeTurnContent, applyDigest, clearTurnDerived, applyDiary, collectCharacterDiary, recentParticipants, recentSceneTurns } from './turnDigest';
 
 const user = (content: string): ChatMessage => ({ role: 'user', content });
 
@@ -188,24 +188,6 @@ describe('recentSceneTurns', () => {
     expect(recentSceneTurns(history, 3)).toEqual([
       { participants: ['Older'], locationId: 'a' }, { participants: [], locationId: 'b' }, { participants: ['Newer'] },
     ]);
-  });
-});
-
-describe('applyImportance', () => {
-  it('writes ratings onto matching turns and leaves the rest untouched', () => {
-    const history = [
-      user('a'), assistant({ turnId: 't1', narration: 'n1' }),
-      user('b'), assistant({ turnId: 't2', narration: 'n2' }),
-    ];
-    const next = applyImportance(history, new Map([['t1', 3]]));
-    expect(parseTurnContent(next[1].content)?.importance).toBe(3);
-    expect(parseTurnContent(next[3].content)?.importance).toBeUndefined();
-  });
-
-  it('returns the original array when nothing matched, so callers can skip a state update', () => {
-    const history = [user('a'), assistant({ turnId: 't1', narration: 'n1' })];
-    expect(applyImportance(history, new Map([['gone', 2]]))).toBe(history);
-    expect(applyImportance(history, new Map())).toBe(history);
   });
 });
 

@@ -1,4 +1,3 @@
-// @vitest-environment node
 // A real range server and a real temp data folder: the install is about what lands on disk.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';

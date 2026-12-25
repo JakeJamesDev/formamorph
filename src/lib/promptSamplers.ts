@@ -11,16 +11,21 @@ export type PromptSampler = 'temperature' | 'repetitionPenalty';
 // whole scene - and a repetition penalty of 1 (a penalty > 1 suppresses the near-identical cast bullets,
 // dropping characters and driving invented ones). A sampler absent for a kind follows the global fallback.
 export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<PromptSampler, number>>>> = {
+  // A pick from a closed list of stat names: a penalty would reword the names it echoes.
+  statPick: { temperature: 0.2, repetitionPenalty: 1 },
   statUpdates: { temperature: 0.2 },
+  // A yes-or-no in effect: the reader only checks for an empty list.
+  itemPick: { temperature: 0.2, repetitionPenalty: 1 },
   // An extraction: it lists what the narration did to items, and a penalty would reword the item names it echoes.
   inventory: { temperature: 0.1, repetitionPenalty: 1 },
+  // An extraction too: it names Skills from a closed list and echoes the names of whom they reached.
+  skillUses: { temperature: 0.1, repetitionPenalty: 1 },
   locationChange: { temperature: 0.15 },
   moveCheck: { temperature: 0.15 },
   narratedMove: { temperature: 0.15 },
   // A pick from a closed list: a penalty would reword the line it echoes.
   entityLocation: { temperature: 0.15, repetitionPenalty: 1 },
   summary: { temperature: 0 },
-  milestoneSelect: { temperature: 0 },
   timePassed: { temperature: 0 },
   openingTime: { temperature: 0 },
   weather: { temperature: 0 },

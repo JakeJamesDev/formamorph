@@ -1,4 +1,4 @@
-import type { AIRequestType } from '@/types';
+import type { AIRequestType, RetiredRequestType } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 
@@ -19,8 +19,8 @@ export interface PromptGroup {
 export const PROMPT_GROUPS: PromptGroup[] = [
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.story); }, tabs: ['narration', 'thinking', 'director', 'character', 'discover', 'storyboard', 'choices'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.movement); }, tabs: ['location', 'movecheck', 'narratedmove', 'entitylocation'] },
-  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statupdates', 'inventory', 'timepassed', 'timeopening', 'weather'] },
-  { get label() { return i18n.t(($) => $.game.promptGroups.groups.memory); }, tabs: ['summary', 'milestone', 'diary'] },
+  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statpick', 'statupdates', 'itempick', 'inventory', 'skilluses', 'timepassed', 'timeopening', 'weather'] },
+  { get label() { return i18n.t(($) => $.game.promptGroups.groups.memory); }, tabs: ['summary', 'diary'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.images); }, tabs: ['scenetags'] },
 ];
 /* eslint-enable no-restricted-syntax */
@@ -30,8 +30,8 @@ export const PROMPT_GROUPS: PromptGroup[] = [
 export type PromptTab =
   | 'narration' | 'thinking' | 'director' | 'character' | 'discover' | 'storyboard' | 'choices'
   | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation'
-  | 'statupdates' | 'inventory' | 'timepassed' | 'timeopening' | 'weather'
-  | 'summary' | 'milestone' | 'diary'
+  | 'statpick' | 'statupdates' | 'itempick' | 'inventory' | 'skilluses' | 'timepassed' | 'timeopening' | 'weather'
+  | 'summary' | 'diary'
   | 'scenetags';
 
 /** Which request each tab tunes: its samplers, endpoint pin and reasoning rows read and write this type. */
@@ -44,8 +44,11 @@ export const PROMPT_TAB_REQUESTS: Record<PromptTab, AIRequestType> = {
   discover: 'discoverEntity',
   storyboard: 'storyboard',
   choices: 'choices',
+  statpick: 'statPick',
   statupdates: 'statUpdates',
+  itempick: 'itemPick',
   inventory: 'inventory',
+  skilluses: 'skillUses',
   location: 'locationChange',
   movecheck: 'moveCheck',
   narratedmove: 'narratedMove',
@@ -54,7 +57,6 @@ export const PROMPT_TAB_REQUESTS: Record<PromptTab, AIRequestType> = {
   timeopening: 'openingTime',
   weather: 'weather',
   summary: 'summary',
-  milestone: 'milestoneSelect',
   diary: 'diary',
   scenetags: 'sceneTags',
 };
@@ -69,14 +71,16 @@ export const PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   get narration() { return i18n.t(($) => $.game.promptGroups.labels.narration); },
   get thinking() { return i18n.t(($) => $.game.promptGroups.labels.thinking); },
   get choices() { return i18n.t(($) => $.game.promptGroups.labels.choices); },
+  get statpick() { return i18n.t(($) => $.game.promptGroups.labels.statpick); },
   get statupdates() { return i18n.t(($) => $.game.promptGroups.labels.statupdates); },
+  get itempick() { return i18n.t(($) => $.game.promptGroups.labels.itempick); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.labels.inventory); },
+  get skilluses() { return i18n.t(($) => $.game.promptGroups.labels.skilluses); },
   get location() { return i18n.t(($) => $.game.promptGroups.labels.location); },
   get movecheck() { return i18n.t(($) => $.game.promptGroups.labels.movecheck); },
   get narratedmove() { return i18n.t(($) => $.game.promptGroups.labels.narratedmove); },
   get entitylocation() { return i18n.t(($) => $.game.promptGroups.labels.entitylocation); },
   get summary() { return i18n.t(($) => $.game.promptGroups.labels.summary); },
-  get milestone() { return i18n.t(($) => $.game.promptGroups.labels.milestone); },
   get timepassed() { return i18n.t(($) => $.game.promptGroups.labels.timepassed); },
   get timeopening() { return i18n.t(($) => $.game.promptGroups.labels.timeopening); },
   get weather() { return i18n.t(($) => $.game.promptGroups.labels.weather); },
@@ -93,14 +97,16 @@ export const FIXED_PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   narration: fixedEnglish('Narration'),
   thinking: fixedEnglish('Planning'),
   choices: fixedEnglish('Choices'),
+  statpick: fixedEnglish('Stat Pick'),
   statupdates: fixedEnglish('Stat Updates'),
-  inventory: fixedEnglish('Inventory'),
+  itempick: fixedEnglish('Item Pick'),
+  inventory: fixedEnglish('Inventory Updates'),
+  skilluses: fixedEnglish('Skill Updates'),
   location: fixedEnglish('Player Move: Action'),
   movecheck: fixedEnglish('Player Move: Check'),
   narratedmove: fixedEnglish('Player Move: Narration'),
   entitylocation: fixedEnglish('Entity Move'),
   summary: fixedEnglish('Summaries'),
-  milestone: fixedEnglish('Milestone Select'),
   timepassed: fixedEnglish('Clock'),
   timeopening: fixedEnglish('Opening'),
   weather: fixedEnglish('Weather'),
@@ -117,11 +123,15 @@ export const FIXED_REQUEST_LABELS = Object.fromEntries(
   (Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][]).map(([tab, kind]) => [kind, FIXED_PROMPT_LABELS[tab]]),
 ) as Readonly<Record<AIRequestType, string>>;
 
-/** Each request under the name of the prompt that sends it, on screen. */
+/** Each request under the name of the prompt that sends it, on screen. A retired request keeps the name it was
+ *  sent under, for past usage. */
 export const REQUEST_LABELS = Object.defineProperties(
   {},
-  Object.fromEntries((Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][])
-    .map(([tab, kind]) => [kind, { get: () => PROMPT_LABELS[tab], enumerable: true }])),
+  {
+    ...Object.fromEntries((Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][])
+      .map(([tab, kind]) => [kind, { get: () => PROMPT_LABELS[tab], enumerable: true }])),
+    milestoneSelect: { get: () => i18n.t(($) => $.game.promptGroups.labels.milestone), enumerable: true },
+  } satisfies Record<RetiredRequestType, PropertyDescriptor> & PropertyDescriptorMap,
 ) as Readonly<Record<AIRequestType, string>>;
 
 /**
@@ -136,14 +146,16 @@ export const PROMPT_DESCRIPTIONS: Readonly<Record<string, string>> = {
   get narration() { return i18n.t(($) => $.game.promptGroups.descriptions.narration); },
   get thinking() { return i18n.t(($) => $.game.promptGroups.descriptions.thinking); },
   get choices() { return i18n.t(($) => $.game.promptGroups.descriptions.choices); },
+  get statpick() { return i18n.t(($) => $.game.promptGroups.descriptions.statpick); },
   get statupdates() { return i18n.t(($) => $.game.promptGroups.descriptions.statupdates); },
+  get itempick() { return i18n.t(($) => $.game.promptGroups.descriptions.itempick); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.descriptions.inventory); },
+  get skilluses() { return i18n.t(($) => $.game.promptGroups.descriptions.skilluses); },
   get location() { return i18n.t(($) => $.game.promptGroups.descriptions.location); },
   get movecheck() { return i18n.t(($) => $.game.promptGroups.descriptions.movecheck); },
   get narratedmove() { return i18n.t(($) => $.game.promptGroups.descriptions.narratedmove); },
   get entitylocation() { return i18n.t(($) => $.game.promptGroups.descriptions.entitylocation); },
   get summary() { return i18n.t(($) => $.game.promptGroups.descriptions.summary); },
-  get milestone() { return i18n.t(($) => $.game.promptGroups.descriptions.milestone); },
   get diary() { return i18n.t(($) => $.game.promptGroups.descriptions.diary); },
   get timepassed() { return i18n.t(($) => $.game.promptGroups.descriptions.timepassed); },
   get timeopening() { return i18n.t(($) => $.game.promptGroups.descriptions.timeopening); },

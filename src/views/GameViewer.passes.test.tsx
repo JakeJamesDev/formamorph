@@ -1,11 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { useGameplay } from '@/contexts/GameplayContext';
+
 import { serializeTurnContent } from '@/lib/turnDigest';
+import { beginModelReturn, endModelReturn } from '@/lib/aiSetup/modelReturn';
+import { LOCAL_MODELS } from '@/lib/localModels';
+import { turnActivity, turnWork } from '@/lib/turnActivity';
 import type { ChatMessage, Entity } from '@/types';
+import { useTestGameplay } from '@/test/testGameplay';
 
 /** The silent passes on a mounted game: what the status row shows, what a diary request carries, what a regenerate writes. */
 
@@ -66,7 +70,7 @@ function stubEndpoint(held: ReadonlySet<Kind>) {
 let seedHistory: (history: ChatMessage[]) => void;
 let textEditsNow: () => Record<string, unknown>;
 function Seed() {
-  const { setFullMessageHistory, turnTextEdits } = useGameplay();
+  const { setFullMessageHistory, turnTextEdits } = useTestGameplay();
   seedHistory = setFullMessageHistory;
   textEditsNow = () => turnTextEdits;
   return null;
@@ -85,6 +89,8 @@ beforeEach(() => {
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
 });
+
+afterEach(() => endModelReturn());
 
 describe('the Background Pass Status row', () => {
   /** Plays one turn with Concurrent Requests off, so the turn's digest is left to the queue, and holds it. */
@@ -112,6 +118,37 @@ describe('the Background Pass Status row', () => {
     const endpoint = await playUntilDigestHeld(false);
     // The queue publishes the pass as it starts it, and the store's re-render is synchronous.
     expect(screen.queryByText('Summarizing turn…')).toBeNull();
+    endpoint.release();
+  });
+
+  it('holds the switch to another AI until the pass ends', async () => {
+    const endpoint = await playUntilDigestHeld(false);
+    expect(turnActivity.get()).toBe(false);
+    expect(turnWork.get()).toBe(true);
+    const heard = vi.fn();
+    const stop = turnWork.subscribe(heard);
+    endpoint.release();
+    await waitFor(() => expect(turnWork.get()).toBe(false));
+    expect(heard).toHaveBeenCalled();
+    stop();
+  });
+});
+
+describe('a backlog of undigested turns', () => {
+  it('goes after the newest turn while the player waits for their own model', async () => {
+    localStorage.setItem('FORMAMORPH_concurrentTurnRequests', 'false');
+    renderGameViewer(harborWorld(), { inGameplay: <Seed /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    // After the render: this harness plays on a preset of its own, and that preset ends a stored wait.
+    act(() => beginModelReturn(LOCAL_MODELS[0], 'fetch'));
+    const endpoint = stubEndpoint(new Set(['digest']));
+    act(() => seedHistory([
+      ...storedTurn({ turnId: 't1', narration: 'The first tide comes in.' }),
+      ...storedTurn({ turnId: 't2', narration: 'The second tide goes out.' }),
+      ...storedTurn({ turnId: 't3', narration: 'The third tide turns.' }),
+    ]));
+    await waitFor(() => expect(endpoint.calls.digest).toHaveLength(1));
+    expect(endpoint.calls.digest[0]).toContain('The third tide turns.');
     endpoint.release();
   });
 });
@@ -147,7 +184,7 @@ describe('regenerating a diary entry', () => {
     await user.click(await screen.findByRole('tab', { name: 'Memory' }));
     await user.click(await screen.findByRole('button', { name: 'Manage Memories' }));
     await user.click(await screen.findByRole('tab', { name: "Aldric's Diary" }));
-    await user.click(screen.getByRole('button', { name: 'Have Aldric Write This Entry Again' }));
+    await user.click(screen.getByRole('button', { name: 'Regenerate Entry' }));
     await waitFor(() => expect(endpoint.calls.diary).toHaveLength(1));
     expect(userMessageOf(endpoint.calls.diary[0])).toContain('Aldric nods at the bell.');
     await user.click(await screen.findByRole('button', { name: 'Keep' }));
@@ -165,7 +202,8 @@ describe('regenerating a memory', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('tab', { name: 'Memory' }));
     await user.click(await screen.findByRole('button', { name: 'Manage Memories' }));
-    await user.click(await screen.findByRole('button', { name: 'Have the Story Write This Memory Again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Regenerate Memory' }));
     await waitFor(() => expect(endpoint.calls.digest).toHaveLength(1));
 
     await view.unmountView();

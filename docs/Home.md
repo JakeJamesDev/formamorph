@@ -33,7 +33,7 @@ Pick a world that comes with Formamorph, import one, or build your own in the Wo
 | ❓ **[Formaquestion](Formaquestion)** | The help window in the app: the **Help** tab and F1, asking a question, asking about your world or your story, searching this guide, reading a page, the chat styles and moving the window |
 | ⚙️ **[Formaquestion Settings](Formaquestion-Settings)** | The AI behind help: its endpoint, its prompts and their presets, Tools, Sort Questions, Semantic Search and reasoning |
 | 🧸 **[Formaquestion Mascot](Formaquestion-Mascot)** | The mascot beside the help window: presets, layers, looks, the head view, the transition, mascot cards and publishing |
-| 💾 **[Saves and Backup](Saves-and-Backup)** | Save, load, Autosave, save files, Backup & Restore of your worlds, saves, library entities and library dictionaries, where your data lives, and app updates |
+| 💾 **[Saves and Backup](Saves-and-Backup)** | Save, load, Autosave, save files, Backup & Restore of your worlds, saves, library entities, library dictionaries and Avatars, where your data lives, and app updates |
 | 🧠 **[Story Memory](Memory)** | How a long story is remembered, and how to pin, edit or write its memories yourself |
 | 🎭 **[Entities in Game](Entities)** | Who the story tracks as present, including the entities it invents mid-scene, and how to remove one it got wrong |
 | 🪪 **[Personas](Personas)** | Who you are in the story: making a persona, picking one at Enter World, changing it in game, and the SillyTavern import |
@@ -63,6 +63,7 @@ Pick a world that comes with Formamorph, import one, or build your own in the Wo
 | 🗺️ **[World Editor: Locations](World-Editor-Locations)** | The places, nesting, Connections and Travel Hints, and starting locations |
 | 🧬 **[World Editor: Traits](World-Editor-Traits)** | Trait modes, Pick Counts, requirements, entity traits and the Custom Persona |
 | ⏳ **[World Editor: Effects](World-Editor-Effects)** | Named conditions that change stats or give traits for a while, and how long they last |
+| 🪄 **[World Editor: Skills](World-Editor-Skills)** | Named actions an entity can take: their cost, target, success chance and results |
 | 🔘 **[World Editor: Options](World-Editor-Options)** | World Options the player picks at new game, and the text they pin |
 | 🔗 **[World Editor: Blueprints](World-Editor-Blueprints)** | Share one trait across entities: Blueprints, links, overrides and Detach |
 | 📖 **[World Editor: Dictionary](World-Editor-Dictionary)** | Lore entries, what gets scanned, keyword matching, and books |
