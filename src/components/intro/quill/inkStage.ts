@@ -1,21 +1,18 @@
-import type { Rgb } from './color';
-import { distanceField } from './distanceField';
+import type { InkColors, Rgb } from '../color';
+import { distanceField } from '../distanceField';
+import { compile, fitCanvas, makeTexture, openGl, squareMaker, type Program } from '../gl';
 import { MAX_DROPS, PAGE_FRAGMENT, PAGE_VERTEX, PEN_FRAGMENT, PEN_VERTEX } from './inkShaders';
 import type { Lettering } from './lettering';
 
 /** The page's width in glyph units at the size the word is fitted for. */
 const FIT_WIDTH = 1448;
 const FIT_HEIGHT = 380;
-/** The most pixels a frame shades, so a 4K screen does not slow a weak graphics card. */
-const MAX_PIXELS = 4_500_000;
 /** The distance field's longer side. */
 const FIELD_CELLS = 640;
 /** Page units the field covers past the screen. */
 const FIELD_MARGIN = 100;
 /** Numbers per piece of a stroke: both ends, both radii, both times, and whether it is colored. */
 const PIECE = 9;
-
-export interface InkColors { edge: Rgb; center: Rgb; forma: Rgb; stops: [Rgb, Rgb, Rgb]; dark: boolean }
 
 /** One moment of the page, in glyph units around the word's middle. */
 export interface PageMoment {
@@ -34,26 +31,6 @@ export interface PageMoment {
   drops: [x: number, y: number, radius: number][];
 }
 
-/** A linked program with its uniforms looked up once. */
-function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) throw new Error('No shader');
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`Shader link failed: ${gl.getProgramInfoLog(program) ?? ''}`);
-  const places = new Map<string, WebGLUniformLocation | null>();
-  const uniform = (name: string) => {
-    if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
-    return places.get(name) ?? null;
-  };
-  return { program, uniform };
-}
-
 /** The page under the quill: the word as the pen writes it, and the ink that floods it. */
 export class InkStage {
   /** Half the page the screen shows, in glyph units. */
@@ -64,8 +41,8 @@ export class InkStage {
   ratio = 1;
 
   private readonly gl: WebGL2RenderingContext;
-  private readonly pen: ReturnType<typeof compile>;
-  private readonly page: ReturnType<typeof compile>;
+  private readonly pen: Program;
+  private readonly page: Program;
   private readonly quad: WebGLVertexArrayObject;
   private readonly pieces: WebGLVertexArrayObject;
   private readonly pieceCount: number;
@@ -77,24 +54,12 @@ export class InkStage {
   private drawnInk = -1;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly word: Lettering) {
-    // A software renderer cannot keep up with a full-screen shader, so such a machine gets the blobs.
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, failIfMajorPerformanceCaveat: true });
-    if (!gl) throw new Error('No WebGL2');
+    const gl = openGl(canvas);
     this.gl = gl;
     this.pen = compile(gl, PEN_VERTEX, PEN_FRAGMENT);
     this.page = compile(gl, PAGE_VERTEX, PAGE_FRAGMENT);
 
-    const corners = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const withCorners = () => {
-      const array = gl.createVertexArray();
-      gl.bindVertexArray(array);
-      gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      return array;
-    };
+    const withCorners = squareMaker(gl);
     this.quad = withCorners();
     this.pieces = withCorners();
     const pieces = word.strokes.flatMap(({ samples, colored }) => samples.slice(1).flatMap((b, i) => {
@@ -110,24 +75,14 @@ export class InkStage {
       gl.vertexAttribDivisor(place, 1);
     }
 
-    this.ink = this.makeTexture();
-    this.field = this.makeTexture();
+    this.ink = makeTexture(gl);
+    this.field = makeTexture(gl);
     this.inkBuffer = gl.createFramebuffer();
-  }
-
-  private makeTexture() {
-    const { gl } = this, texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, name, gl.LINEAR);
-    for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
-    return texture;
   }
 
   resize(width: number, height: number) {
     const { gl, canvas } = this;
-    this.ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * height)));
-    canvas.width = Math.max(1, Math.round(width * this.ratio));
-    canvas.height = Math.max(1, Math.round(height * this.ratio));
+    this.ratio = fitCanvas(canvas, width, height);
     this.scale = Math.min(Math.min(width * 0.9, 1200) / FIT_WIDTH, (height * 0.5) / FIT_HEIGHT);
     this.half = [width / 2 / this.scale, height / 2 / this.scale];
 

@@ -1,21 +1,29 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroSequence } from './IntroSequence';
-import { INTRO_KINDS, type IntroKind } from './intro/introPick';
+import { INTRO_KINDS, type AnyIntro, type IntroKind } from './intro/introPick';
+import type { IntroScene } from './intro/introScene';
 import type { createQuillScene } from './intro/quill/quillScene';
+import type { createShapeshifterScene } from './intro/shapeshifter/shapeshifterScene';
 
-type MakeQuill = typeof createQuillScene;
-/** Stands in for the quill's drawing, which needs WebGL2. Null runs the real one. */
-let makeQuill: MakeQuill | null = null;
-/** Set by a test that holds the quill's code back. */
-let quillLoad: Promise<void> = Promise.resolve();
-/** Set when the overlay asks for the quill's scene. */
-let quillAsked = false;
-const mockQuill = () => vi.doMock('./intro/quill/quillScene', async (importActual) => {
-  await quillLoad;
-  const make = makeQuill ?? (await importActual<{ createQuillScene: MakeQuill }>()).createQuillScene;
-  return { createQuillScene: (...args: Parameters<MakeQuill>) => { quillAsked = true; return make(...args); } };
-});
+type MakeScene = (...args: Parameters<typeof createQuillScene>) => IntroScene | Promise<IntroScene>;
+/** Stands in for a scene's drawing, which needs WebGL2. Null runs the real one. */
+let makeScene: MakeScene | null = null;
+/** Set by a test that holds the scene's code back. */
+let sceneLoad: Promise<void> = Promise.resolve();
+/** Set when the overlay asks for a scene. */
+let sceneAsked = false;
+const standIn = (real: MakeScene): MakeScene => (...args) => { sceneAsked = true; return (makeScene ?? real)(...args); };
+const mockScenes = () => {
+  vi.doMock('./intro/quill/quillScene', async (importActual) => {
+    await sceneLoad;
+    return { createQuillScene: standIn((await importActual<{ createQuillScene: typeof createQuillScene }>()).createQuillScene) };
+  });
+  vi.doMock('./intro/shapeshifter/shapeshifterScene', async (importActual) => {
+    await sceneLoad;
+    return { createShapeshifterScene: standIn((await importActual<{ createShapeshifterScene: typeof createShapeshifterScene }>()).createShapeshifterScene) };
+  });
+};
 
 let clock = 0;
 let nextFrame = 1;
@@ -53,7 +61,7 @@ const settle = () => act(async () => { await new Promise((done) => { setTimeout(
 const barOpacity = () => screen.getByText('Getting Ready…').parentElement?.style.opacity;
 
 /** Renders the intro and lets its font load settle, so the hold is waiting for its first frame. */
-async function open(ready: boolean, kind: IntroKind = 'blobs', onComplete = () => {}) {
+async function open(ready: boolean, kind: AnyIntro = 'blobs', onComplete = () => {}) {
   const view = render(<IntroSequence pace="snap" ready={ready} kind={kind} onComplete={onComplete} />);
   await settle();
   return view;
@@ -65,8 +73,8 @@ beforeEach(() => {
   started = false;
   frames.clear();
   localStorage.clear();
-  makeQuill = null;
-  quillLoad = Promise.resolve();
+  makeScene = null;
+  sceneLoad = Promise.resolve();
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     ((type: string) => (type === 'webgl2' ? null : fakeContext())) as unknown as HTMLCanvasElement['getContext'],
@@ -113,13 +121,13 @@ describe('the hold before the welcome intro', () => {
   });
 });
 
-describe('the quill intro', () => {
+describe.each(INTRO_KINDS)('the %s intro', (kind) => {
   const LENGTH = 6000;
   let drawn = 0, stills = 0, disposed = 0;
   let lose = () => {};
 
-  /** The quill as the overlay sees it: a clock, a length, and a way to lose the graphics card. */
-  const fakeQuill: MakeQuill = (_layers, _pace, onLost) => {
+  /** The scene as the overlay sees it: a clock, a length, and a way to lose the graphics card. */
+  const fakeScene: MakeScene = (_layers, _pace, onLost) => {
     lose = onLost;
     return {
       length: LENGTH, paintsPage: true, resize: () => {}, dispose: () => { disposed++; },
@@ -129,17 +137,20 @@ describe('the quill intro', () => {
 
   beforeEach(() => {
     drawn = stills = disposed = 0;
-    makeQuill = fakeQuill;
-    quillAsked = false;
+    makeScene = fakeScene;
+    sceneAsked = false;
     vi.resetModules();
-    mockQuill();
+    mockScenes();
   });
-  afterEach(() => vi.doUnmock('./intro/quill/quillScene'));
+  afterEach(() => {
+    vi.doUnmock('./intro/quill/quillScene');
+    vi.doUnmock('./intro/shapeshifter/shapeshifterScene');
+  });
 
-  /** Opens the quill intro and waits until its code has loaded. */
-  const openQuill = async (onComplete = () => {}) => {
-    const view = await open(true, 'quill', onComplete);
-    await vi.waitFor(() => expect(quillAsked).toBe(true));
+  /** Opens the intro and waits until its code has loaded. */
+  const openScene = async (onComplete = () => {}) => {
+    const view = await open(true, kind, onComplete);
+    await vi.waitFor(() => expect(sceneAsked).toBe(true));
     await settle();
     return view;
   };
@@ -148,33 +159,33 @@ describe('the quill intro', () => {
 
   it('plays to its end, ends once, and is remembered as the last one', async () => {
     const onComplete = vi.fn();
-    await openQuill(onComplete);
+    await openScene(onComplete);
     play(16, 500);
     expect(drawn).toBeGreaterThan(0);
-    expect(lastPlayed()).toBe(INTRO_KINDS[1]);
+    expect(lastPlayed()).toBe<IntroKind>(kind);
     expect(onComplete).not.toHaveBeenCalled();
     playOut();
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  it('plays the blobs on a device without WebGL2, and leaves no quill canvas behind', async () => {
-    makeQuill = null;
-    const view = await openQuill();
+  it('plays the blobs on a device without WebGL2, and leaves no other canvas behind', async () => {
+    makeScene = null;
+    const view = await openScene();
     play(16, 500);
     expect(started).toBe(true);
-    expect(lastPlayed()).toBe(INTRO_KINDS[0]);
+    expect(lastPlayed()).toBe<AnyIntro>('blobs');
     // The backdrop and the blobs' own canvas.
     expect(view.container.querySelectorAll('canvas')).toHaveLength(2);
   });
 
-  it('plays the blobs when the quill has not loaded after four seconds, and drops it when it arrives', async () => {
+  it('plays the blobs when it has not loaded after four seconds, and drops it when it arrives', async () => {
     let arrive = () => {};
-    quillLoad = new Promise((done) => { arrive = done; });
-    await open(true, 'quill');
+    sceneLoad = new Promise((done) => { arrive = done; });
+    await open(true, kind);
     expect(play(16, 4100)).toBeGreaterThanOrEqual(4000);
     await settle();
     play(16, 200);
-    expect(lastPlayed()).toBe(INTRO_KINDS[0]);
+    expect(lastPlayed()).toBe<AnyIntro>('blobs');
 
     arrive();
     await act(() => vi.dynamicImportSettled());
@@ -184,11 +195,11 @@ describe('the quill intro', () => {
 
   it('plays the blobs when the graphics card drops out before the start', async () => {
     const onComplete = vi.fn();
-    await openQuill(onComplete);
+    await openScene(onComplete);
     lose();
     await settle();
     play(16, 500);
-    expect(lastPlayed()).toBe(INTRO_KINDS[0]);
+    expect(lastPlayed()).toBe<AnyIntro>('blobs');
     expect(drawn).toBe(0);
     expect(disposed).toBe(1);
     expect(onComplete).not.toHaveBeenCalled();
@@ -196,7 +207,7 @@ describe('the quill intro', () => {
 
   it('opens the menu at once when the graphics card drops out during play', async () => {
     const onComplete = vi.fn();
-    await openQuill(onComplete);
+    await openScene(onComplete);
     play(16, 500);
     lose();
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -205,23 +216,34 @@ describe('the quill intro', () => {
 
   it('shows only the finished word with reduced motion', async () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.includes('reduce'), addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
-    await openQuill();
+    await openScene();
     play(16, 500);
     expect(stills).toBe(1);
     expect(drawn).toBe(0);
     expect(frames.size).toBe(0);
   });
 
-  it('stops cleanly when it closes while the quill still loads', async () => {
+  it('stops cleanly when it closes while its code still loads', async () => {
     let arrive = () => {};
-    quillLoad = new Promise((done) => { arrive = done; });
+    sceneLoad = new Promise((done) => { arrive = done; });
     const onComplete = vi.fn();
-    const view = await open(true, 'quill', onComplete);
+    const view = await open(true, kind, onComplete);
     view.unmount();
     arrive();
     await act(() => vi.dynamicImportSettled());
     expect(frames.size).toBe(0);
     expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('drops a scene that is ready only after the intro closed', async () => {
+    let ready = () => {};
+    makeScene = (...args) => new Promise((done) => { ready = () => done(fakeScene(...args)); });
+    const view = await openScene();
+    view.unmount();
+    ready();
+    await settle();
+    expect(disposed).toBe(1);
+    expect(frames.size).toBe(0);
   });
 });
 

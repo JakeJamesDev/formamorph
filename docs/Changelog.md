@@ -45,7 +45,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The desktop app's first launch now helps you choose an AI model, then play now or wait for it.** Setup shows the model that fits your GPU and its download. Choose **Later** to start on the Demo AI instead.
     - **A card on the main menu tells existing players once that the Semantic Model downloads, with a Turn Off button.** The model helps the AI recall earlier events and lore. Turn Off also turns off the settings that use it. The card doesn't show if you already have the model.
     - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
-  - **A second welcome intro now writes Formamorph with a quill, then knocks the ink bottle over it.** Your first launch shows one of the two at random. After that, each replay shows the one you didn't see last.
+  - **The welcome intro is now one of two new animations that spell out Formamorph.** A drop of color turns into a castle, a fox and a hero, then bursts into the name, or a quill writes it. Your first launch picks one at random, then each replay shows the other.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
@@ -93,7 +93,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
     - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
   - **Welcome Intro:**
-    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
+    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
     - **The welcome intro now starts as soon as your worlds load, even on a screen below 50 fps.** Remote Desktop is one example. Before, the Getting Ready bar stayed up for four seconds there, on a replay too.
   - **Personas:**

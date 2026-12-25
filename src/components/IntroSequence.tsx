@@ -5,10 +5,17 @@ import { useBackStop } from '@/hooks/useBackStop';
 import IndeterminateProgress from '@/components/ui/indeterminate-progress';
 import { createBlobScene } from './intro/blobScene';
 import { createColorReader } from './intro/introColors';
-import { pickIntro, recordIntro, type IntroKind } from './intro/introPick';
+import { pickIntro, recordIntro, type AnyIntro, type IntroKind } from './intro/introPick';
 import { NEVER_OPAQUE, type IntroColors, type IntroLayers, type IntroPace, type IntroScene } from './intro/introScene';
 
-/** The longest the intro waits for `ready`, and for the quill to load. */
+type MakeScene = (layers: IntroLayers, pace: IntroPace, onLost: () => void) => IntroScene | Promise<IntroScene>;
+/** The intros that take turns. Each loads on demand. */
+const SCENES: Record<IntroKind, () => Promise<MakeScene>> = {
+  shapeshifter: async () => (await import('./intro/shapeshifter/shapeshifterScene')).createShapeshifterScene,
+  quill: async () => (await import('./intro/quill/quillScene')).createQuillScene,
+};
+
+/** The longest the intro waits for `ready`, and for its scene to load. */
 const HOLD_MAX_MS = 4000;
 /** How long the hold lasts before the waiting bar shows, so a fast machine never sees it. */
 const WAIT_HINT_MS = 600;
@@ -16,11 +23,12 @@ const WAIT_HINT_MS = 600;
 const STILL_MS: Record<IntroPace, number> = { cine: 1600, snap: 900 };
 
 /**
- * First-run welcome animation, over the menu it hands off to. Two scenes take turns (`pickIntro`): gooey blobs that
- * pour into the logo, and a quill that writes it and spills its ink. Both follow the live app theme.
+ * First-run welcome animation, over the menu it hands off to. Two scenes take turns (`pickIntro`): a drop
+ * that changes shape and bursts into the logo, and a quill that writes it and spills its ink. Both follow the live app
+ * theme.
  *
  * This overlay owns what they share: the hold until the worlds load, the "Welcome To…" line, the backdrop, the colors
- * and the end. The quill loads on demand. When it can't load or draw, the blobs play.
+ * and the end. When the scene can't load or draw, gooey blobs pour into the logo instead.
  *
  * Cinematic on first run (with the "Welcome To…" kicker); snappy + kicker-less on easter-egg replay. Honors
  * reduced-motion (static final frame). Not skippable — both passes are short enough not to warrant it.
@@ -36,7 +44,7 @@ export function IntroSequence({
   /** False while boot work the intro should not overlap is still running. */
   ready?: boolean;
   /** Plays this intro in place of the next one due. */
-  kind?: IntroKind;
+  kind?: AnyIntro;
   onComplete: () => void;
 }) {
   const { t } = useTranslation('game');
@@ -86,7 +94,7 @@ export function IntroSequence({
     let start = 0, rafId = 0, stillTimer = 0;
     let W = 0, H = 0;
     let scene: IntroScene | null = null;
-    let playingKind: IntroKind = kind ?? pickIntro();
+    let playingKind: AnyIntro = kind ?? pickIntro();
 
     const finish = () => {
       if (finished || cancelled) return;
@@ -134,16 +142,23 @@ export function IntroSequence({
       playingKind = 'blobs';
       createBlobScene(layers, pace).then(adopt).catch(finish);
     };
-    const loadQuill = async () => {
-      const { createQuillScene } = await import('./intro/quill/quillScene');
-      if (cancelled || playingKind !== 'quill') return;
-      adopt(createQuillScene(layers, pace, () => {
-        if (playing) finish();
-        else if (!cancelled) loadBlobs();
-      }));
+    const loadScene = async (wanted: IntroKind) => {
+      const gaveUp = () => cancelled || playingKind !== wanted;
+      try {
+        const make = await SCENES[wanted]();
+        if (gaveUp()) return;
+        const made = await make(layers, pace, () => {
+          if (playing) finish();
+          else if (!gaveUp()) loadBlobs();
+        });
+        if (gaveUp()) made.dispose();
+        else adopt(made);
+      } catch {
+        if (!gaveUp()) loadBlobs();
+      }
     };
-    if (playingKind === 'quill') loadQuill().catch(() => { if (!cancelled && playingKind === 'quill') loadBlobs(); });
-    else loadBlobs();
+    if (playingKind === 'blobs') loadBlobs();
+    else void loadScene(playingKind);
 
     // ---------- play ----------
     const draw = (now: number) => {
@@ -180,7 +195,7 @@ export function IntroSequence({
       const held = now - heldSince;
       if (held >= WAIT_HINT_MS) wait.style.opacity = '1';
       if (scene && (reduce || readyRef.current || held >= HOLD_MAX_MS)) { play(scene); return; }
-      if (!scene && held >= HOLD_MAX_MS && playingKind === 'quill') loadBlobs();
+      if (!scene && held >= HOLD_MAX_MS && playingKind !== 'blobs') loadBlobs();
       rafId = requestAnimationFrame(hold);
     };
     measure();

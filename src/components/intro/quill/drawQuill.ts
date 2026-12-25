@@ -1,6 +1,5 @@
 import { lerp } from '../easing';
-import { css, mix, NIGHT, WHITE, type Rgb } from './color';
-import type { InkColors } from './inkStage';
+import { css, mix, NIGHT, WHITE, type InkColors, type Rgb } from '../color';
 
 type Point = [number, number];
 

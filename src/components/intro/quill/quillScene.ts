@@ -1,9 +1,9 @@
 import { along, clamp01, easeIn, easeOut, lerp, smooth, span } from '../easing';
-import { addCanvas, type IntroColors, type IntroLayers, type IntroPace, type IntroScene } from '../introScene';
-import { rgbOf } from './color';
+import { createInkColors, type InkColors } from '../color';
+import { addCanvas, type IntroLayers, type IntroPace, type IntroScene } from '../introScene';
 import { BOTTLE_MIDDLE, BOTTLE_RADIUS, bottleMouth, drawBottle, type BottlePose } from './drawBottle';
 import { drawQuill, type QuillPose } from './drawQuill';
-import { InkStage, type InkColors, type PageMoment } from './inkStage';
+import { InkStage, type PageMoment } from './inkStage';
 import { letterFormamorph } from './lettering';
 
 // The story's own seconds. Each pace plays them at its own speed.
@@ -122,10 +122,6 @@ function pageAt(t: number, [hx, hy]: [number, number], foot: Point): PageMoment 
   };
 }
 
-const inkColorsOf = ({ background, card, foreground, stops, dark }: IntroColors): InkColors => ({
-  edge: rgbOf(background), center: rgbOf(card), forma: rgbOf(foreground), stops: [rgbOf(stops[0]), rgbOf(stops[1]), rgbOf(stops[2])], dark,
-});
-
 /**
  * A quill writes "Formamorph" and underlines it, then clips the ink bottle on its way out. The spill floods the
  * page around the word, "morph" drinks it, the bottle rolls off, and the page opens on the menu.
@@ -153,11 +149,8 @@ export function createQuillScene(layers: IntroLayers, pace: IntroPace, onLost: (
   }
   inkCanvas.addEventListener('webglcontextlost', () => { if (!disposed) onLost(); });
 
-  let seen: IntroColors | null = null, ink: InkColors;
-  const inkColors = (colors: IntroColors) => {
-    if (colors !== seen) { seen = colors; ink = inkColorsOf(colors); }
-    return ink;
-  };
+  const inkColors = createInkColors();
+  let warm = false;
   const showKicker = (opacity: number) => {
     kickerText.textContent = welcome;
     caret.style.opacity = '0';
@@ -188,7 +181,8 @@ export function createQuillScene(layers: IntroLayers, pace: IntroPace, onLost: (
       stage.resize(width, height);
       propsCanvas.width = inkCanvas.width;
       propsCanvas.height = inkCanvas.height;
-      if (!seen) stage.warmUp(pageAt(0, stage.half, footOf(stage.half[1])));
+      if (!warm) stage.warmUp(pageAt(0, stage.half, footOf(stage.half[1])));
+      warm = true;
     },
 
     draw(ms, colors) {

@@ -1,6 +1,5 @@
 import { clamp01, lerp } from '../easing';
-import { css, mix, WHITE, type Rgb } from './color';
-import type { InkColors } from './inkStage';
+import { css, mix, WHITE, type InkColors, type Rgb } from '../color';
 
 export interface BottlePose {
   /** The middle of the foot on the page. */
