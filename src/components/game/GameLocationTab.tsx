@@ -9,6 +9,7 @@ import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { usePresence } from '@/lib/usePresence';
 import { useMapBackdrop } from '@/lib/useLocationBackdrop';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
+import type { ViewedPlaces } from '@/lib/useViewedPlaces';
 import type { ActOutcome } from '@/lib/actionListRunner';
 import type { GameLocation } from '@/types';
 
@@ -19,8 +20,9 @@ import type { GameLocation } from '@/types';
  * moves the camera and holds the list. The hold lasts until the turn lands or the
  * player recenters. A pan enables Recenter and clears on the same events that re-anchor the camera. A past turn frames that turn's place, dimmed, with no roster and no travel.
  */
-export function GameLocationTab({ location, past, page, disabled, onLocationClick, onTravel }: {
-  location: GameLocation | null | undefined;
+export function GameLocationTab({ places, past, page, disabled, onLocationClick, onTravel }: {
+  /** The places of the turn on screen. */
+  places: ViewedPlaces;
   past?: boolean;
   /** The page being viewed: paging between earlier turns re-anchors the camera, even at one place. */
   page?: number;
@@ -30,7 +32,8 @@ export function GameLocationTab({ location, past, page, disabled, onLocationClic
   /** The game view's `travel`; a refused move starts no hold. */
   onTravel: (to: GameLocation) => ActOutcome | void;
 }) {
-  const { locations, connections, resolvePH, inPlay } = useResolvedWorld();
+  const { place: location, locations, connections, inPlay } = places;
+  const { resolvePH } = useResolvedWorld();
   const { worldOverview } = useGameData();
   const { byId: presenceById } = usePresence();
   const placeId = location?.id ?? null;

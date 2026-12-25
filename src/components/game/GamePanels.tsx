@@ -119,6 +119,7 @@ import { absoluteLabel, clockLabel } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
 import { useViewedGates } from '@/lib/useViewedGates';
+import { useViewedPlaces } from '@/lib/useViewedPlaces';
 import { listedGatesOf } from '@/lib/viewedGates';
 import { logKind } from '@/lib/playLog';
 import { cn } from "@/lib/utils";
@@ -154,7 +155,7 @@ import { TurnNarration } from './InlineNarration';
 import { ScriptImagesAbove, ScriptPromptLine, ScriptTellLines } from './ScriptPromptLine';
 import { shownTells } from './ScriptImage';
 import { useMediaList } from '@/lib/useMediaList';
-import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewEntityFollowers, useViewEntityStatChanges, useViewLocationId, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
+import { useCalendar, useCorrectedReadings, usePageWrites, usePlayPage, useViewEntityFollowers, useViewEntityStatChanges, useViewStatChanges, useViewTurn, useViewed } from '@/contexts/usePlayView';
 import { useStatDeltaBars } from '@/contexts/GameplayContext';
 
 /** The Entity View slide, on the nav rail's curve. */
@@ -1417,7 +1418,6 @@ export const RightPanelBody = ({
   const { isViewingPast, currentPage, totalPages } = usePlayPage();
   const weather = useViewed('weather');
   const calendar = useCalendar();
-  const viewLocationId = useViewLocationId();
   const viewDisabledTraitIds = useViewed('disabledTraitIds');
   const viewOwnedTraits = useViewed('ownedTraits');
   const viewEntityStatChanges = useViewEntityStatChanges();
@@ -1432,10 +1432,11 @@ export const RightPanelBody = ({
   const heldEntityStats = usePlaythroughSlice('entityStats');
   const personaRef = usePlaythroughSlice('personaRef');
   const worldItems = useGameDataOptional()?.items;
+  const resolved = useResolvedWorld();
   const {
-    locations, traits, traitGroups, viewStats: globalStats, currentLocation, resolveTraitText, resolveEntityText,
+    traits, traitGroups, viewStats: globalStats, resolveTraitText, resolveEntityText,
     entities: cast, persona, traitEntities, traitLibrary, codeEntities, playNames,
-  } = useResolvedWorld();
+  } = resolved;
   // In Chat a scroll moves the viewed turn, so the stat rows snap to it.
   const snapStats = useStatsSnap({ page: currentPage, totalPages }, useNarrationLayout() === 'chat');
   const resolvePH = usePlaceholderResolver();
@@ -1451,6 +1452,7 @@ export const RightPanelBody = ({
   const disabledTraits = React.useMemo(() => new Set(viewDisabledTraitIds), [viewDisabledTraitIds]);
   // Who is on, which stats are off and the trait state, as the viewed turn's gates read them.
   const viewed = useViewedGates(playNames);
+  const viewedPlaces = useViewedPlaces(resolved, viewed.inPlay);
   // Its chosen traits are re-read from the world, so a trait made switchable after turn 1 gets its control.
   const { traits: globalTraits } = viewed.traitState;
   const heldTraitIds = React.useMemo(() => new Set(globalTraits.map((t) => t.id)), [globalTraits]);
@@ -1668,10 +1670,6 @@ export const RightPanelBody = ({
     />
     );
   };
-  // On a past page show the viewed turn's location (Location tab); live otherwise.
-  const displayLocation = isViewingPast
-    ? (locations.find((l) => l.id === viewLocationId) ?? currentLocation)
-    : currentLocation;
   const showsWeather = hasWeather(gameData?.worldOverview.weather);
 
   // The open panel or drawer reports the tab it shows, so the rail's dot watch leaves that tab's changes alone.
@@ -1712,7 +1710,7 @@ export const RightPanelBody = ({
           mergedFrom={mergedClockFrom}
           disabled={isViewingPast || actionsBlocked || !isGameStarted}
           onSetClock={onSetClock}
-          tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)}
+          tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!viewedPlaces.place?.sheltered)}` : clockLabel(gameTime, calendar)}
           label={<>
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}
             {absoluteLabel(gameTime, calendar)}
@@ -1898,7 +1896,7 @@ export const RightPanelBody = ({
         <TabsContent value="location" className="flex-grow overflow-hidden">
           <ScrollArea className="h-[calc(100%-1rem)]">
             <GameLocationTab
-              location={displayLocation}
+              places={viewedPlaces}
               past={isViewingPast}
               page={currentPage}
               disabled={actionsBlocked}

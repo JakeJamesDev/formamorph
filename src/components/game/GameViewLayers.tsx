@@ -8,10 +8,12 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaythroughStore } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameView } from '@/contexts/useGameViewSlice';
-import { useCalendar, usePlayPage, useViewed, useViewLocationId } from '@/contexts/usePlayView';
+import { useCalendar, useViewed, useViewLocationId, viewedLocationOf } from '@/contexts/usePlayView';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useAllEntities } from '@/lib/useAllEntities';
 import { useLocationBackdrop, useMapBackdrop } from '@/lib/useLocationBackdrop';
+import { useViewedGates } from '@/lib/useViewedGates';
+import { useViewedPlaces } from '@/lib/useViewedPlaces';
 import { usePresence } from '@/lib/usePresence';
 import { usePersonaNotice } from '@/lib/usePersonaNotice';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
@@ -40,10 +42,9 @@ import type { Entity, GameLocation, WeatherKind } from '@/types';
 
 /** The location art for the turn on screen: the paged turn's place when browsing history, else the live one. */
 function useGameBackdrop() {
-  const { locations, currentLocation } = useResolvedWorld();
-  const { isViewingPast } = usePlayPage();
-  const viewLocationId = useViewLocationId();
-  const viewLocation = isViewingPast ? (locations.find((l) => l.id === viewLocationId) ?? currentLocation) : currentLocation;
+  const resolved = useResolvedWorld();
+  const { place: viewLocation } = useViewedPlaces(resolved, useViewedGates().inPlay);
+  const { currentLocation } = resolved;
   return { viewLocation, currentLocation, ...useLocationBackdrop(viewLocation) };
 }
 
@@ -292,18 +293,24 @@ export function PersonaNotice() {
 
 /** The world's music and the shown location's ambience, with what scripts set in place of the authored media. */
 export function GameSoundtrack({ bgmEnabled, musicVolume }: { bgmEnabled: boolean; musicVolume: number }) {
-  const { worldOverview } = useGameData();
+  const { worldOverview, locations } = useGameData();
   const mediaOverrides = usePlaythroughSlice('mediaOverrides');
   const genericStates = usePlaythroughSlice('genericStates');
   const currentLocation = usePlaythroughSlice('currentLocation');
   const personaRef = usePlaythroughSlice('personaRef');
   const ambientSound = useGameView('ambientSound');
-  const live = useMemo(() => mediaOverrideReader(mediaOverrides, worldOverview?.mediaList, {
+  // The ambience is the shown turn's place under that turn's overrides; the music stays live.
+  const viewOverrides = useViewed('mediaOverrides');
+  const placeId = viewedLocationOf(useViewLocationId(), locations, currentLocation)?.id;
+  const liveMedia = useMemo(() => mediaOverrideReader(mediaOverrides, worldOverview?.mediaList, {
     genericStates, locationId: currentLocation?.id, personaId: personaEntityId(personaRef),
   }), [mediaOverrides, worldOverview?.mediaList, genericStates, currentLocation?.id, personaRef]);
-  useLoopingAudio(bgmEnabled ? resolveSound(soundWithOverride(worldOverview?.bgm, live.music()), worldOverview?.mediaList)?.data : null, musicVolume);
+  useLoopingAudio(bgmEnabled ? resolveSound(soundWithOverride(worldOverview?.bgm, liveMedia.music()), worldOverview?.mediaList)?.data : null, musicVolume);
+  const viewedMedia = useMemo(
+    () => mediaOverrideReader(viewOverrides, worldOverview?.mediaList, {}), [viewOverrides, worldOverview?.mediaList],
+  );
   useLoopingAudio(resolveSound(
-    soundWithOverride(ambientSound, currentLocation ? live.location(currentLocation.id, 'ambience') : undefined), worldOverview?.mediaList,
+    soundWithOverride(ambientSound, placeId ? viewedMedia.location(placeId, 'ambience') : undefined), worldOverview?.mediaList,
   )?.data);
   return null;
 }

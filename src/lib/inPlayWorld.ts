@@ -10,15 +10,15 @@ import type { StatGatesOff } from '@/lib/traitEffects';
 import type { GateInput } from '@/lib/traitGates';
 import type { Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef } from '@/types';
 
-/** What the player reads on a locked location: the author's Locked text, still to resolve, or the lock line. */
+/** What the player reads on a locked location: the author's Locked text or the lock line, either still to resolve. */
 export type LockLine = { text: string } | { line: string };
 
 /** The line of a lock with nothing left to show, in the UI Language. */
 export const lockedLine = (): LockLine => ({ line: i18n.t(($) => $.game.inPlayWorld.locked) });
 
-/** A lock line as plain text. */
+/** A lock line as plain text, its chips resolved: a gate line names things as authored. */
 export const lockLinePlain = (line: LockLine, resolveText: (text: string) => string): string =>
-  ('text' in line ? resolveText(line.text) : line.line);
+  resolveText('text' in line ? line.text : line.line);
 
 /**
  * The world as play sees it: the authored world with its gates applied. Every in-play reader of entities and

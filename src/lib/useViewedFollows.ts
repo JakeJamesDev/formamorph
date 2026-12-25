@@ -35,7 +35,7 @@ function useViewedNow(locations: readonly GameLocation[]) {
   return () => {
     const state = playStore.snapshot();
     const snapshot = viewedSnapshotOf(state.fullMessageHistory.length, state.gameStates, view.get('userPage'));
-    return { state, snapshot, viewed: viewedStateOf(state, snapshot, locations) };
+    return { state, viewed: viewedStateOf(state, snapshot, locations) };
   };
 }
 
@@ -73,15 +73,15 @@ export function useViewedLookFollow(readsOf: (state: PlayState) => PlayReads, wo
   }, [readsOf, world]);
 }
 
-/** Keeps the ambient sound of the Game View Store on the in-play location on screen. */
+/** Keeps the ambient sound of the Game View Store on the location on screen, as that turn had it. */
 export function useAmbientSoundFollow(readsOf: (state: PlayState) => PlayReads, world: PlayWorld): void {
   const view = useGameViewStore();
   const viewedNow = useViewedNow(world.locations);
   useFollow(() => {
-    const { state, snapshot } = viewedNow();
-    const id = snapshot?.locationId ?? state.currentLocation?.id;
-    const locations: readonly GameLocation[] = readsOf(state).inPlay().locations;
-    const sound: SoundValue = locations.find((location) => location.id === id)?.ambientSound ?? null;
+    const { viewed } = viewedNow();
+    // The page's own In-Play World, so a place that is off now still sounds on its pages.
+    const locations: readonly GameLocation[] = readsOf(viewed).inPlay().locations;
+    const sound: SoundValue = locations.find((location) => location.id === viewed.currentLocation?.id)?.ambientSound ?? null;
     view.set('ambientSound', sound);
   }, [readsOf, world]);
 }

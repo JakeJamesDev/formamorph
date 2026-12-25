@@ -171,7 +171,7 @@ describe('the Map', () => {
       const locked = screen.getByRole('button', { name: 'Locked Spoke 40' });
       expect(locked).toHaveAttribute('aria-disabled', 'true');
       expect(locked).toHaveAttribute('aria-description', 'BARRED');
-      expect(screen.getByRole('button', { name: 'Locked Spoke 41' })).toHaveAttribute('aria-description', 'Requires: you have Ash.');
+      expect(screen.getByRole('button', { name: 'Locked Spoke 41' })).toHaveAttribute('aria-description', 'REQUIRES: YOU HAVE ASH.');
       expect(box('Spoke 42')).not.toHaveAttribute('aria-disabled');
     });
 

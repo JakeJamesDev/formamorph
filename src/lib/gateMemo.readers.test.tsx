@@ -13,7 +13,7 @@ import { emptyPlaythrough } from './playthroughState';
 import { useInPlayWorld } from './useInPlayWorld';
 import { useViewedGates } from './useViewedGates';
 import { useGameViewStore } from '@/contexts/GameViewStoreContext';
-import { useViewedLookFollow } from './useViewedFollows';
+import { useAmbientSoundFollow, useViewedLookFollow } from './useViewedFollows';
 import { RightPanel } from '@/components/game/GamePanels';
 import type { Entity, GameLocation } from '@/types';
 
@@ -81,7 +81,7 @@ describe('the gate memo on a past page', () => {
     { narration: 'The docks dry.', turnId: 't2', locationId: 'docks' },
   ];
 
-  it('evaluates a past page once for the picture readers, the Traits tab, the Skills list and the Avatar look, and keeps the live entry', () => {
+  it('evaluates a past page once for the picture readers, the Traits tab, the Skills list, the Avatar look and the ambience, and keeps the live entry', () => {
     const viewed: boolean[] = [];
     const lookWeather: string[] = [];
     let turnTo: (page: number) => void = () => {};
@@ -105,6 +105,7 @@ describe('the gate memo on a past page', () => {
         });
       }, [world, libraryPersona, play]);
       useViewedLookFollow(readsOf, world);
+      useAmbientSoundFollow(readsOf, world);
       useLayoutEffect(() => { turnTo = (page) => view.set('userPage', page); });
       return null;
     };
