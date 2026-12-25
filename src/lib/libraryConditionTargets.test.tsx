@@ -181,7 +181,7 @@ describe('the item and Option a library entity\'s Conditions name', () => {
 
 describe('a world save, for a linked entity with item and Option Conditions', () => {
   const save = async (copy: Entity, lists = HOME) => (await planOwnedWriteBack({
-    ...lists, worldId: 'w-home', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [], supporterCopy: null,
+    ...lists, worldId: 'w-home', entities: [copy], dictionaries: [], placeholders: [], placeholderGroups: [], locations: [], traits: [], traitGroups: [], supporterCopy: null,
   }))();
   const linked = (source: LibrarySource, all: TraitRequirement[]) => gated(all, { link: linkToSource(source) });
 

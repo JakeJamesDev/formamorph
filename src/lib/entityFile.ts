@@ -86,7 +86,7 @@ export interface EntityCardData {
   placeholders?: Placeholder[];
   /** The shared placeholders the entity's chips and its own reach, so they resolve after import. */
   sharedPlaceholders?: Placeholder[];
-  /** The blueprints the entity's copies read, so a receiving world can bind each copy (see lib/blueprintTravel). */
+  /** The blueprints the entity's copies and pins use, so a receiving world can bind each copy (see lib/blueprintTravel). */
   blueprints?: Placeholder[];
   /** The entity's own openings and their weights (see lib/openings). Import mints fresh ids for both. */
   openings?: Opening[];
@@ -131,7 +131,7 @@ export function buildEntityCardData(
 ): EntityCardData {
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(entity.placeholders ?? []);
-  const blueprints = portablePlaceholders(carriedBlueprints(entity, available));
+  const blueprints = portablePlaceholders(carriedBlueprints(entity, available, world?.blueprints));
   // The blueprints' values reach shared placeholders too.
   const shared = portablePlaceholders(sharedPlaceholdersUsed(entity, [...owned, ...blueprints], available));
   const [primary, ...extras] = portableImages(entity, world, media);

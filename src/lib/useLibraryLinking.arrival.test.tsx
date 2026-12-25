@@ -17,7 +17,8 @@ import EntityStorageService from '@/services/EntityStorageService';
 import ModelStorageService from '@/services/ModelStorageService';
 import type { ComponentFileSource } from './componentFileLinks';
 import * as libraryMedia from './libraryMedia';
-import type { Dictionary, Entity, MediaList, Placeholder } from '@/types';
+import { albus, BLUEPRINT_GROUP, garb, pinsOf, trustStats } from '@/test/pinnedBlueprintFixture';
+import type { Dictionary, Entity, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup } from '@/types';
 
 const webp = vi.hoisted(() => (payload: string): string => {
   const body = new TextEncoder().encode(payload);
@@ -48,7 +49,7 @@ vi.mock('@/lib/jsonFileWorkerUtils', async (importOriginal) => ({
 const noop = vi.fn();
 const EMPTY_MEDIA: MediaList = {};
 type OpenImport = (kind: LibraryKind) => void;
-interface World { entities: Entity[]; dictionaries: Dictionary[]; placeholders: Placeholder[]; mediaList?: boolean }
+interface World { entities: Entity[]; dictionaries: Dictionary[]; placeholders: Placeholder[]; mediaList?: boolean; placeholderGroups?: PlaceholderGroup[]; stats?: Stat[]; statGroups?: StatGroup[] }
 
 let world: World;
 let open: OpenImport;
@@ -61,7 +62,7 @@ function Harness({ initial }: { initial: World }) {
     items: [], worldOptions: [],
     worldId: 'w', worldName: 'Sedge', entities, dictionaries,
     placeholders: initial.placeholders, worldPlaceholders: initial.placeholders,
-    placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
+    placeholderGroups: initial.placeholderGroups ?? [], locations: [], traits: [], traitGroups: [], stats: initial.stats ?? [], statGroups: initial.statGroups ?? [],
     updateEntity: noop, updateDictionary: noop, setEntities, setDictionaries,
     addEntityToWorld: (entity) => setEntities((held) => [...held, entity]),
     addBookToWorld: (book) => setDictionaries((held) => [...held, book]),
@@ -377,5 +378,19 @@ describe('The connection step of an import', () => {
 
     await waitFor(() => expect(world.entities).toHaveLength(1));
     expect(await ModelStorageService.getModelMetadata()).toHaveLength(1);
+  });
+});
+
+describe('a card whose band pins a Blueprint, imported into the open world', () => {
+  it('moves the Pin to the world’s Blueprint and adds no placeholder', async () => {
+    const otherGarb: Placeholder = { ...garb, id: 'n-garb', values: [{ id: 'n-plate', text: 'plate' }] };
+    const origin = { items: [], options: [], traits: [], traitGroups: [], entities: [], blueprints: [garb] };
+    const blob = await exportEntityCard(albus, [garb], {}, undefined, origin);
+    start({ placeholders: [otherGarb], placeholderGroups: [BLUEPRINT_GROUP], ...trustStats });
+
+    await importFile(new File([blob], 'Albus.webp', { type: 'image/webp' }), { link: false });
+
+    await waitFor(() => expect(world.entities).toHaveLength(1));
+    expect(pinsOf(world.entities[0])).toEqual([{ placeholderId: 'n-garb', value: 'plate', valueId: 'n-plate' }]);
   });
 });

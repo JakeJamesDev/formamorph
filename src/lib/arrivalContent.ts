@@ -179,7 +179,7 @@ function withKeptFieldPlaceholders(merged: Entity, held: Entity, kept: Record<st
   const owned = new Set((held.placeholders ?? []).map((p) => p.id));
   const mine = missing.filter((p) => owned.has(p.id));
   const shared = missing.filter((p) => !owned.has(p.id));
-  const blueprints = carriedBlueprints({ placeholders: mine, blueprints: held.blueprints }, [])
+  const blueprints = carriedBlueprints({ id: held.id, name: '', placeholders: mine, blueprints: held.blueprints }, [])
     .filter((b) => !merged.blueprints?.some((other) => other.id === b.id));
   return {
     ...merged,

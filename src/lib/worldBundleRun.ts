@@ -6,6 +6,7 @@
  */
 
 import { allPlaceholders } from '@/lib/placeholderHomes';
+import { traitWorldOf } from '@/lib/portableTraits';
 import {
   libraryItemData, libraryItems, saveCopyToLibrary, type LibraryKind,
 } from '@/lib/librarySources';
@@ -15,13 +16,14 @@ import {
   type LocalLibraryItem,
 } from '@/lib/worldBundle';
 import { loadMediaLookup, type MediaLookup } from '@/lib/libraryMedia';
-import type { Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
+import type { Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
 
 /** The slices of a world this pass reads and rewrites. A stored record's `data` satisfies it. */
 export interface BundleWorld {
   entities?: Entity[];
   dictionaries?: Dictionary[];
   placeholders?: Placeholder[];
+  placeholderGroups?: PlaceholderGroup[];
   locations?: GameLocation[];
   traits?: Trait[];
   traitGroups?: TraitGroup[];
@@ -116,11 +118,8 @@ export async function linkBundledContent<T extends BundleWorld>(
     }
     const content = groupContent(world, group.kind, group.itemIds);
     if (!content) continue;
-    placed.set(group.bundledFrom, await saveCopyToLibrary(content, available, world.locations ?? [], undefined, {
-      traits: world.traits ?? [], traitGroups: world.traitGroups ?? [], entities: world.entities ?? [],
-      items: world.items ?? [], options: world.options ?? [],
-      ...(world.stats ? { stats: world.stats, statGroups: world.statGroups ?? [] } : {}),
-    }, undefined, undefined, world.worldOverview?.mediaList));
+    placed.set(group.bundledFrom, await saveCopyToLibrary(content, available, world.locations ?? [], undefined,
+      traitWorldOf({ ...world, traits: world.traits ?? [], items: world.items, options: world.options }), undefined, undefined, world.worldOverview?.mediaList));
     created += 1;
   }
 

@@ -8,6 +8,7 @@
  * Pure: every function takes the world's lists and returns what to write, never writing anything itself.
  */
 import { adoptBookPlaceholders, adoptEntityPlaceholders } from '@/lib/placeholderHomes';
+import { withoutUncopiedBlueprintShared } from '@/lib/blueprintTravel';
 import { randomUUID } from '@/lib/uuid';
 import type { LinkableContent } from '@/lib/linkedContent';
 import type { Dictionary, GameLocation, Placeholder } from '@/types';
@@ -103,11 +104,12 @@ const locationCandidates = (world: ReferenceWorld): ReferenceCandidate[] =>
 function unsettledPlaceholders(
   item: LinkableContent, world: ReferenceWorld, stored: Record<string, string>,
 ): Placeholder[] {
-  const shared = item.sharedPlaceholders ?? [];
+  const arriving = isBook(item) ? item : withoutUncopiedBlueprintShared(item);
+  const shared = arriving.sharedPlaceholders ?? [];
   if (!shared.length) return [];
-  const dry = isBook(item)
-    ? adoptBookPlaceholders(item, world.placeholders, stored)
-    : adoptEntityPlaceholders(item, world.placeholders, stored);
+  const dry = isBook(arriving)
+    ? adoptBookPlaceholders(arriving, world.placeholders, stored)
+    : adoptEntityPlaceholders(arriving, world.placeholders, stored);
   const known = new Set(world.placeholders.map((p) => p.id));
   const open = new Set(dry.unmatched);
   return shared.filter((p) => open.has(p.id) || (stored[p.id] && !known.has(stored[p.id])));

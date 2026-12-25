@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import EntityStorageService from '@/services/EntityStorageService';
 import { planOwnedWriteBack } from './libraryWriteBack';
 import { saveCopyToLibrary } from './librarySources';
+import { albus, BLUEPRINT_GROUP, garb } from '@/test/pinnedBlueprintFixture';
 import type { Entity, LibrarySupporterCopyMarker, SupporterCopyMarker } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -23,7 +24,7 @@ async function editAndSave(libraryMarker: LibrarySupporterCopyMarker | undefined
   } as Entity;
   const write = await planOwnedWriteBack({
     items: [], options: [],
-    worldId, entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [], supporterCopy: worldMarker,
+    worldId, entities: [copy], dictionaries: [], placeholders: [], placeholderGroups: [], locations: [], traits: [], traitGroups: [], supporterCopy: worldMarker,
   });
   const written = await write();
   return { written, library: (await EntityStorageService.getEntityData(source.id)).aiDescription };
@@ -67,5 +68,20 @@ describe('the write-back of a world save to the library items its copies follow'
 
     expect(written).toHaveLength(0);
     expect(library).toBe('Original.');
+  });
+});
+
+describe('the write-back of a character whose band pins a Blueprint', () => {
+  it('writes the item with it as a Blueprint', async () => {
+    const source = await saveCopyToLibrary(albus, [], [], undefined, undefined);
+    const copy = { ...albus, id: 'copy', aiDescription: 'Edited in the world.', link: { libraryId: source.id, sourceRevision: source.revision } } as Entity;
+    const write = await planOwnedWriteBack({
+      items: [], options: [], worldId: 'w', entities: [copy], dictionaries: [], locations: [], traits: [], traitGroups: [],
+      placeholders: [garb], placeholderGroups: [BLUEPRINT_GROUP], supporterCopy: null,
+    });
+    await write();
+    const written = await EntityStorageService.getEntityData(source.id) as Entity;
+    expect(written.blueprints!.map((b) => b.id)).toEqual(['garb']);
+    expect(written).not.toHaveProperty('sharedPlaceholders');
   });
 });

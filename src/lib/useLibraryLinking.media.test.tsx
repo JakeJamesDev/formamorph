@@ -122,7 +122,7 @@ describe('library sync into a world with a Media List', () => {
 describe('owned write-back from a world with a Media List', () => {
   const writeBack = async (copy: Entity, list: MediaList) => (await planOwnedWriteBack({
     items: [], options: [],
-    worldId: 'w', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [],
+    worldId: 'w', entities: [copy], dictionaries: [], placeholders: [], placeholderGroups: [], locations: [], traits: [], traitGroups: [],
     mediaList: list, supporterCopy: null,
   }))();
 

@@ -40,7 +40,7 @@ describe('the write-back of a Supporter Copy world that gives its entity a new A
     } as Entity;
     const write = await planOwnedWriteBack({
       items: [], options: [],
-      worldId: 'w-source', entities: [copy], dictionaries: [], placeholders: [], locations: [], traits: [], traitGroups: [],
+      worldId: 'w-source', entities: [copy], dictionaries: [], placeholders: [], placeholderGroups: [], locations: [], traits: [], traitGroups: [],
       vrmStore: { w1: { name: 'Crane', file: { data: await blobToDataUrl(file), type: 'model/vrm', name: file.name, size: file.size } } },
       supporterCopy: WORLD_MARKER,
     });

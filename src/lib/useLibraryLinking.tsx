@@ -43,7 +43,7 @@ import {
   planConnections, suggestedChoices, unresolvedReferences,
   type ConnectionPlan, type ReferenceChoices, type ReferenceRow,
 } from '@/lib/worldReferences';
-import { adoptOwnedTraits } from '@/lib/portableTraits';
+import { adoptOwnedTraits, traitWorldOf } from '@/lib/portableTraits';
 import { blueprintChipsRemovedNotice, dropBookBlueprintChips, dropEntityBlueprintChips } from '@/lib/blueprintChips';
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel';
@@ -398,12 +398,14 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
 
   const saveToLibrary = useCallback(async (item: LinkableContent) => {
     try {
-      const { traits, traitGroups, entities, stats, statGroups, items, worldOptions, supporterCopy, worldId } = latest.current;
+      const { traits, traitGroups, entities, stats, statGroups, items, worldOptions, worldPlaceholders, placeholderGroups, supporterCopy, worldId } = latest.current;
       // An unread marker can't be told from a plain world, so nothing is written until it is read.
       const unread = openWorldBlock(supporterCopy, 'saveToLibrary');
       if (unread) { toast.info(unread); return; }
       const source = await saveCopyToLibrary(
-        item, placeholders, locations, undefined, { traits, traitGroups, entities, stats, statGroups, items, options: worldOptions }, liveStore.current,
+        item, placeholders, locations, undefined,
+        traitWorldOf({ traits, traitGroups, entities, stats, statGroups, items, options: worldOptions, placeholders: worldPlaceholders, placeholderGroups }),
+        liveStore.current,
         supporterCopy ? { ...supporterCopy, sourceWorldId: worldId } : undefined, liveMedia.current,
       );
       applyLink(item, source, false);

@@ -875,7 +875,7 @@ function useProvideGameData() {
       const markerAtSave = await ownRead;
       const writeBack = await planOwnedWriteBack({
         worldId: worldId ?? '',
-        entities: data.entities, dictionaries: data.dictionaries, placeholders, locations,
+        entities: data.entities, dictionaries: data.dictionaries, placeholders, placeholderGroups: data.placeholderGroups, locations,
         traits: data.traits, traitGroups: data.traitGroups ?? [], stats: data.stats, statGroups: data.statGroups ?? [],
         items: data.items ?? [], options: data.options ?? [],
         vrmStore: worldOverview.vrmStore,

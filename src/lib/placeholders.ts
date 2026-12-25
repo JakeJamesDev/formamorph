@@ -309,7 +309,7 @@ export function primeRolls(
 
 /** Every placeholder id one text's chips name: each chip's root, plus the target of any explicit-pick segment
  *  in its drill path. A malformed token names nothing. */
-function chipIdsIn(text: string): string[] {
+export function chipIdsIn(text: string): string[] {
   const ids: string[] = [];
   if (!text || !hasPlaceholders(text)) return ids;
   TOKEN_RE.lastIndex = 0;
