@@ -1,6 +1,6 @@
 # 09: Suite Times That Hold Still
 
-Status: ready-for-human
+Status: done
 Blocked by: 07
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high

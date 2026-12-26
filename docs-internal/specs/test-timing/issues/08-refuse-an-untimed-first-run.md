@@ -1,6 +1,6 @@
 # 08: Refuse an Untimed First Run
 
-Status: ready-for-human
+Status: done
 Blocked by: 07
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
