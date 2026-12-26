@@ -28,6 +28,7 @@ const readerOf = (out: OwnedStatDrop | null) => {
 /** The shared world with `condition` in one Gate, plus `relic` (first in the tree) and two entities to move it
  *  between. The Skill has a user and the Media List rig an item, so both are read by name. */
 function sharedWorld(gate: string, condition: Condition, { holderOwns = false } = {}): Fixture {
+  // A `RuleWorld` types its lists more loosely than the drops take; the shared world fills them all.
   const world = everyGateWorld(reads(condition), [], gate) as unknown as Fixture;
   return {
     ...world,
@@ -193,5 +194,24 @@ describe('moves that go through', () => {
   it("lets the moved stat's own Gate not stop the move", () => {
     const world = small({ stats: [statOf('relic', { enabledWhen: reads(has('relic')) })] });
     expect(moveToHolder(world)?.kind).toBe('moved');
+  });
+});
+
+describe('an Override for a stat that its Link no longer brings', () => {
+  const dormant = { enabledWhen: { value: reads(has('relic')), blueprint: [] } };
+  const world = small({
+    stats: [statOf('relic'), statOf('kept', { groupId: 'vows' }), statOf('spare', { groupId: 'vows' }), statOf('root', { groupId: 'sbp' })],
+    statGroups: [blueprints, { ...group('vows'), parentId: 'sbp' }],
+    entities: [owner('holder', [statOf('anchor')]), entity('linker', { statLinks: [link('l1', 'vows', { kind: 'group', overrides: { kept: dormant } })] })],
+  });
+
+  it('stops no move once the stat leaves the linked group, and stays stored', () => {
+    expect(readerOf(moveToHolder(world))).toBe("linker's kept");
+    const left = drop(world, 'kept', 'root', 0);
+    if (left?.kind !== 'moved' || !left.world) throw new Error('expected the first move');
+    const after = { ...world, stats: left.world.stats, statGroups: left.world.groups };
+    expect(after.stats.find((s) => s.id === 'kept')?.groupId).toBe('sbp');
+    expect(moveToHolder(after)?.kind).toBe('moved');
+    expect(after.entities[1].statLinks![0].overrides).toEqual({ kept: dormant });
   });
 });

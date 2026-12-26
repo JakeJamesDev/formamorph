@@ -210,6 +210,7 @@ describe('Conditions in the world store after Blueprints goes', () => {
   const gatesOfWorld = (data: GateWorld) => worldGates(data).filter((g) => g.requirements.length).map((g) => g.requirements[0].all);
 
   it('aims every Gate that names the linker at its copy, and undo restores them with the Link', async () => {
+    // A `RuleWorld` with an id is all the store reads here.
     const gatehouse = { ...everyGateWorld(owned('blueprint-trait')), id: 'gatehouse' } as unknown as World;
     const { result } = renderHook(() => ({ data: useGameData(), history: useWorldHistory() }), { wrapper });
     act(() => { result.current.data.loadWorldData(gatehouse); });
@@ -229,6 +230,7 @@ describe('Conditions in the world store after Blueprints goes', () => {
   });
 
   const x = { kind: 'trait', id: 'x' } as const;
+  // Only the fields that Detach and the Gates read.
   const related = {
     ...world('related', {}),
     traits: [{ id: 'x', name: 'x', modifiers: [], groupId: 'bp' }, { id: 'y', name: 'y', modifiers: [], groupId: 'bp', requires: [{ all: [x] }] }],

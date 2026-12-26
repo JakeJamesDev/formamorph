@@ -124,3 +124,103 @@ describe('a lost target in each Gate', () => {
     expect(keepLostTargets(worn(lostItem), worn(item()), media)).toEqual(worn(item()));
   });
 });
+
+describe('a lost target in a gallery Layered Image the world edited', () => {
+  const gate = (condition: Condition) => [{ all: [condition] }];
+  const lamp = item();
+  const rope = item({ id: 'rope', name: 'Rope' });
+  const lantern = item({ id: 'lantern', name: 'Lantern' });
+  type Variant = [data: string, condition?: Condition];
+  type Layer = [id: string, name: string, variants: Variant[]];
+  const rig = (name: string, own: Condition, layers: Layer[]) => ({
+    requires: gate(own),
+    layered: {
+      name,
+      layers: layers.map(([id, layerName, variants]) => ({
+        id, name: layerName,
+        variants: variants.map(([data, condition]) => ({ data, ...(condition && { requires: gate(condition) }) })),
+      })),
+    },
+  });
+  type Rig = ReturnType<typeof rig>;
+  const out = (content: Rig[], stored: Rig[]) => keepLostTargets(wren({ images: content }), wren({ images: stored })).images;
+
+  const skin = (condition: Condition): Layer => ['skin', 'Skin', [['a', condition], ['b']]];
+  const hair = (condition: Condition): Layer => ['hair', 'Hair', [['c', condition]]];
+  const stored = [rig('Worn', lamp, [skin(rope), hair(lantern)])];
+
+  it.each<[string, (own: Condition, a: Condition, c: Condition) => Rig]>([
+    ['a Layer renamed', (own, a, c) => rig('Worn', own, [['skin', 'Body', [['a', a], ['b']]], hair(c)])],
+    ['a Variant added', (own, a, c) => rig('Worn', own, [['skin', 'Skin', [['new'], ['a', a], ['b']]], hair(c)])],
+    ['a Variant removed', (own, a, c) => rig('Worn', own, [['skin', 'Skin', [['a', a]]], hair(c)])],
+    ['Layers reordered', (own, a, c) => rig('Worn', own, [hair(c), skin(a)])],
+  ])('keeps the targets after %s', (_edit, edited) => {
+    expect(out([edited(lostItem, lostItem, lostItem)], stored)).toEqual([edited(lamp, rope, lantern)]);
+  });
+
+  it('pairs a Layer by name when its id changed, but never with a Layer another one holds by id', () => {
+    const fresh: Layer = ['new-id', 'Skin', [['a', lostItem], ['b']]];
+    expect(out([rig('Worn', lamp, [fresh])], stored)).toEqual([rig('Worn', lamp, [['new-id', 'Skin', [['a', rope], ['b']]]])]);
+    const beside = rig('Worn', lamp, [['skin', 'Old', [['a', rope], ['b']]], fresh]);
+    expect(out([beside], stored)).toEqual([beside]);
+  });
+
+  it('keeps every target of an unedited gallery that holds the same files twice', () => {
+    const twice = (a: Condition, b: Condition) => [rig('Worn', a, [skin(a)]), rig('Worn', b, [skin(b)])];
+    expect(out(twice(lostItem, lostItem), twice(lamp, rope))).toEqual(twice(lamp, rope));
+  });
+
+  it('lets the name decide between two with the same files, in either order', () => {
+    const red = (c: Condition) => rig('Red', c, [skin(c)]);
+    const blue = (c: Condition) => rig('Blue', c, [skin(c)]);
+    expect(out([blue(lostItem), red(lostItem)], [red(lamp), blue(rope)])).toEqual([blue(rope), red(lamp)]);
+  });
+
+  it('takes none when two with the same files and name moved', () => {
+    const extra = rig('Other', lantern, [hair(lantern)]);
+    const content = [extra, rig('Worn', lostItem, [skin(lostItem)])];
+    expect(out(content, [rig('Worn', lamp, [skin(lamp)]), rig('Worn', rope, [skin(rope)])])).toEqual(content);
+  });
+
+  it('does not take by name the picture another entry holds by its files', () => {
+    const renamed = rig('Worn', lostItem, [['skin', 'Skin', [['a', lostItem], ['z']]]]);
+    const holder = rig('Other', lostItem, [skin(lostItem)]);
+    expect(out([holder, renamed], [rig('Worn', lamp, [skin(rope)])])).toEqual([rig('Other', lamp, [skin(rope)]), renamed]);
+  });
+
+  it('keeps two Variants that share a picture apart only while the Layer is unchanged', () => {
+    const pair = (a: Condition, b: Condition, more: Variant[] = []) => rig('Worn', lamp, [['skin', 'Skin', [['a', a], ['a', b], ...more]]]);
+    expect(out([pair(lostItem, lostItem)], [pair(rope, lantern)])).toEqual([pair(rope, lantern)]);
+    const grown = pair(lostItem, lostItem, [['new']]);
+    expect(out([grown], [pair(rope, lantern)])).toEqual([grown]);
+  });
+  const named = (name: string, c: Condition) => rig(name, c, [skin(c)]);
+
+  it('leaves a new picture with the same files lost, beside the one that holds them by name', () => {
+    const content = [named('Red', lostItem), named('Blue', lostItem)];
+    expect(out(content, [named('Red', lamp)])).toEqual([named('Red', lamp), content[1]]);
+  });
+
+  it('gives neither of two edited copies the one picture with their name', () => {
+    const edited = (file: string) => rig('Worn', lostItem, [['skin', 'Skin', [[file, lostItem]]]]);
+    const content = [edited('x'), edited('y')];
+    expect(out(content, [named('Worn', lamp)])).toEqual(content);
+  });
+
+  it('counts the same files before any is taken, so the last one left is not used', () => {
+    const content = [named('Green', lostItem), named('Red', lostItem)];
+    expect(out(content, [named('Red', lamp), named('Blue', rope)])).toEqual([content[0], named('Red', lamp)]);
+  });
+
+  it('gives neither of two Variants the one stored Variant with their picture', () => {
+    const worn = (variants: Variant[]) => rig('Worn', lamp, [['skin', 'Skin', variants]]);
+    const content = worn([['a', lostItem], ['a', lostItem]]);
+    expect(out([content], [worn([['a', rope]])])).toEqual([content]);
+  });
+
+  it('gives neither of two Layers the one stored Layer with their name', () => {
+    const layer = (id: string): Layer => [id, 'Skin', [['a', lostItem]]];
+    const content = rig('Worn', lamp, [layer('one'), layer('two')]);
+    expect(out([content], [rig('Worn', lamp, [['skin', 'Skin', [['a', rope]]]])])).toEqual([content]);
+  });
+});

@@ -37,6 +37,7 @@ const readerOf = (out: OwnedTraitDrop | null) => {
  * two entities to move it between. The Skill has a user and the Media List rig an item, so both are read by name.
  */
 function sharedWorld(gate: string, condition: Condition, extra: { holderOwns?: boolean } = {}): Fixture {
+  // A `RuleWorld` types its lists more loosely than the drops take; the shared world fills them all.
   const world = everyGateWorld(reads(condition), [], gate) as unknown as Fixture;
   const relic = trait('relic');
   const holder = extra.holderOwns
@@ -284,6 +285,7 @@ describe('moves that go through', () => {
 
 describe('a Layered Image', () => {
   const rig = (used: 'nothing' | 'item'): Fixture => small({
+    // The drop reads only the Media List of the overview.
     worldOverview: {
       mediaList: { rig: { id: 'rig', name: 'Armor', kind: 'layered', layers: [{ id: 'a', name: 'A', variants: [{ data: 'x', requires: reads(has('relic')) }] }] } },
     } as unknown as World['worldOverview'],
@@ -307,5 +309,25 @@ describe('stat code', () => {
 
   it('does not stop a move between owners', () => {
     expect(moveToHolder(small({ stats }))?.kind).toBe('moved');
+  });
+});
+
+describe('an Override for a trait that its Link no longer brings', () => {
+  const dormant = { requires: { value: reads(has('relic')), blueprint: [] } };
+  const linker = entity('linker', { traitLinks: [{ ...link('l1', 'kit'), kind: 'group', overrides: { kept: dormant } }] });
+  const world = small({
+    traits: [trait('relic'), trait('kept', 'kit'), trait('spare', 'kit'), trait('loose', 'bp')],
+    traitGroups: [blueprints, group('kit', 'bp')],
+    entities: [entity('holder', { traits: [trait('anchor')] }), linker],
+  });
+
+  it('stops no move once the trait leaves the linked group, and stays stored', () => {
+    expect(readerOf(moveToHolder(world))).toBe("linker's kept");
+    const left = drop(world, 'kept', 'loose', 0);
+    if (left?.kind !== 'moved' || !left.world) throw new Error('expected the first move');
+    const after = { ...world, traits: left.world.traits, traitGroups: left.world.groups };
+    expect(after.traits.find((t) => t.id === 'kept')?.groupId).toBe('bp');
+    expect(moveToHolder(after)?.kind).toBe('moved');
+    expect(after.entities[1].traitLinks![0].overrides).toEqual({ kept: dormant });
   });
 });

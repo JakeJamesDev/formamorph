@@ -3,7 +3,8 @@
 import { mapConditions } from '@/lib/requirements';
 import { galleryLinks } from '@/lib/entityImages';
 import { locationLinks } from '@/lib/mediaGallery';
-import { statBlueprintIds } from '@/lib/statLinks';
+import { statBlueprintIds, statBroughtIds } from '@/lib/statLinks';
+import { broughtIds } from '@/lib/owners';
 import { blueprintItemIds } from '@/lib/traitTree';
 import { skip, isSkip, type Skip } from '@/lib/formaquestion/worldKinds/skips';
 import type { ClauseHost } from '@/lib/traitGates';
@@ -359,6 +360,19 @@ function entityGate(gate: RecordGate<'entity'>, entity: Entity): WorldGate {
   }
 }
 
+/** False for an Override Gate whose item left the Link: it is stored, but nobody reads it. */
+export function linkBrings(world: GateWorld, at: GateAt): boolean {
+  if (at.kind === 'linkedTrait') {
+    const link = world.entities?.find((e) => e.id === at.entity.id)?.traitLinks?.find((l) => l.id === at.link.id);
+    return !!link && broughtIds({ traits: world.traits ?? [], traitGroups: world.traitGroups ?? [] }, link.originalId).includes(at.traitId);
+  }
+  if (at.kind === 'linkedStat') {
+    const link = world.entities?.find((e) => e.id === at.entity.id)?.statLinks?.find((l) => l.id === at.link.id);
+    return !!link && statBroughtIds({ stats: world.stats ?? [], statGroups: world.statGroups ?? [] }, link.originalId).includes(at.statId);
+  }
+  return true;
+}
+
 /** Every Gate in the world. */
 export function worldGates(world: GateWorld): WorldGate[] {
   const traitBlueprints = blueprintItemIds({ traits: world.traits ?? [], traitGroups: world.traitGroups ?? [] });
@@ -370,7 +384,10 @@ export function worldGates(world: GateWorld): WorldGate[] {
     for (const { requirements } of gatesOf('trait', trait)) gates.push({ at: { kind: 'trait', trait }, requirements, hosts });
   }
   for (const entity of world.entities ?? []) {
-    for (const gate of gatesOf('entity', entity)) gates.push(entityGate(gate, entity));
+    for (const gate of gatesOf('entity', entity)) {
+      const found = entityGate(gate, entity);
+      if (linkBrings(world, found.at)) gates.push(found);
+    }
   }
   for (const location of world.locations ?? []) {
     for (const gate of gatesOf('location', location)) {

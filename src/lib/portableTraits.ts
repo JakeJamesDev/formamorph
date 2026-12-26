@@ -112,7 +112,7 @@ const withOwner = (r: Condition, map: (b: EntityOwner) => ConditionOwner): Condi
   (r.kind !== 'playingAs' && r.kind !== 'time' && r.kind !== 'weather' && r.kind !== 'opening' && r.kind !== 'option' && r.owner?.kind === 'entity' ? { ...r, owner: map(r.owner) } : r);
 
 /** The entity with `map` over its own traits' Conditions; the same entity when none changes. */
-function withTraitRules<T extends Pick<Entity, 'traits'>>(entity: T, map: (condition: Condition) => Condition): T {
+function withTraitConditions<T extends Pick<Entity, 'traits'>>(entity: T, map: (condition: Condition) => Condition): T {
   const traits = entity.traits && mapAllGates('trait', entity.traits, map);
   return traits === entity.traits ? entity : { ...entity, traits };
 }
@@ -212,7 +212,7 @@ export function portableEntityRules<T extends Entity>(entity: T, world?: TraitWo
 /** The entity with every Condition named from `world`, so two copies bound to that world compare by target even
  *  when only one of them stores names. */
 export function withNamedRules(entity: Entity, world: TraitWorld): Entity {
-  return portableEntityRules(withTraitRules(entity, portableCondition(entity, world)), world);
+  return portableEntityRules(withTraitConditions(entity, portableCondition(entity, world)), world);
 }
 
 /**
@@ -222,7 +222,7 @@ export function withNamedRules(entity: Entity, world: TraitWorld): Entity {
  */
 export function portableOwnedTraits(entity: Entity, world?: TraitWorld): Portable {
   if (!entity.traits?.length && !entity.traitGroups?.length && !entity.traitLinks?.length) return {};
-  const { traits } = withTraitRules(entity, portableCondition(entity, world));
+  const { traits } = withTraitConditions(entity, portableCondition(entity, world));
   return {
     ...(traits?.length ? { traits } : {}),
     ...(entity.traitGroups?.length ? { traitGroups: entity.traitGroups } : {}),

@@ -1,32 +1,32 @@
 // Which Condition a change of the world takes its target away from (Gate List Q5, Q11, D3, D9, D9a).
 
 import { isReadable, worldReach, type Reach, type ReachWorld, type ReadableCondition, type ReadHost } from '@/lib/canRead';
-import { worldGates, type GateAt, type GateWorld, type WorldGate } from '@/lib/gates';
+import { linkBrings, worldGates, type GateAt, type GateWorld, type WorldGate } from '@/lib/gates';
 import { resolveOwners, type Owner } from '@/lib/owners';
 import { conditionsOf } from '@/lib/requirements';
 import type { OwnerId } from '@/lib/scope';
 import { resolvedEntityStats } from '@/lib/statLinks';
 import type { Condition, Requirement } from '@/types';
-import type { ClauseHost } from '@/lib/traitGates';
+import { sameCondition, type ClauseHost } from '@/lib/traitGates';
 
 export type LossWorld = GateWorld & ReachWorld;
 
 interface Side {
+  world: LossWorld;
   reach: Reach;
   /** The entities that link the Blueprint of `gate` and read `condition` through it. */
   linkers: (gate: WorldGate, condition: Condition) => string[];
 }
 
-const holds = (requirements: readonly Requirement[] | undefined, condition: Condition): boolean => {
-  const wanted = JSON.stringify(condition);
-  return conditionsOf(requirements).some((c) => JSON.stringify(c) === wanted);
-};
+const holds = (requirements: readonly Requirement[] | undefined, condition: Condition): boolean =>
+  conditionsOf(requirements).some((c) => sameCondition(c, condition));
 
 function sideOf(world: LossWorld): Side {
   const entities = (world.entities ?? []).map((e) => ({ ...e, name: e.name ?? '' }));
   const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
   let owners: Owner[] | undefined;
   return {
+    world,
     reach: worldReach(world),
     linkers: ({ at }, condition) => {
       if (at.kind === 'stat') {
@@ -44,7 +44,7 @@ function sideOf(world: LossWorld): Side {
 /** `host` as one side reads it; null when nothing reads the Gate there. */
 function readHost(side: Side, gate: WorldGate, host: ClauseHost, condition: Condition): ReadHost | null {
   switch (host.kind) {
-    case 'entity': return { kind: 'entity', id: host.id ?? '' };
+    case 'entity': return linkBrings(side.world, gate.at) ? { kind: 'entity', id: host.id ?? '' } : null;
     case 'skill': return gate.at.kind === 'skill' ? { kind: 'skill', skillId: gate.at.skill.id } : null;
     case 'blueprint': return { kind: 'blueprint', linkers: side.linkers(gate, condition) };
     default: return { kind: host.kind };

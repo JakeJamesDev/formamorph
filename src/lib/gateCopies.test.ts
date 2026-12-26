@@ -159,13 +159,17 @@ describe('Detach with a related Link left', () => {
   });
 
   it('stores it on a stat Link', () => {
-    const out = detach(mira(), 'x');
+    const stats = [statOf('s', { groupId: 'sbp', enabledWhen: gate(x) })];
+    const out = detachLink({ ...lists, stats }, mira(), 'l-x')!.entity;
     expect(out.statLinks![0].overrides).toEqual({
-      s: { enabledWhen: {
-        value: gate(traitCondition(own(out, 'x').id, entityOwner('mira'))),
-        blueprint: gate(traitCondition('x', entityOwner('mira'))),
-      } },
+      s: { enabledWhen: { value: gate(traitCondition(own(out, 'x').id)), blueprint: gate(x) } },
     });
+  });
+
+  it('stores none on a stat Link whose Blueprint names the entity, which follows instead', () => {
+    const out = detachLink(lists, mira(), 'l-x')!;
+    expect(out.entity.statLinks![0].overrides).toBeUndefined();
+    expect(mapAllGates('stat', lists.stats, out.follow)[0].enabledWhen).toEqual(gate(traitCondition(out.newId, entityOwner('mira'))));
   });
 
   it('stores none where only "You" or another entity is named', () => {
@@ -182,17 +186,44 @@ describe('Detach with a related Link left', () => {
     );
   });
 
+  const paladin = traitCondition('x', entityOwner('mira'));
+  const asking = (requires: Requirement[]) => ({ ...lists, traits: lists.traits.map((t) => (t.id === 'y' ? { ...t, requires } : t)) });
+
+  it('stores no Override when the rewritten Blueprint gives the same Gate', () => {
+    const world = asking(gate(paladin));
+    const out = detachLink(world, mira(), 'l-x')!;
+    expect(linkOn(out.entity, 'y').overrides).toBeUndefined();
+    expect(mapAllGates('trait', world.traits, out.follow).find((t) => t.id === 'y')!.requires)
+      .toEqual(gate(traitCondition(out.newId, entityOwner('mira'))));
+  });
+
+  it('keeps an Override on a Blueprint Gate that also has a Condition with no owner, beside the rewritten Blueprint', () => {
+    const out = detachLink(asking(gate(x, paladin)), mira(), 'l-x')!;
+    const copy = traitCondition(out.newId, entityOwner('mira'));
+    expect(linkOn(out.entity, 'y').overrides!.y.requires).toEqual(
+      { value: gate(traitCondition(out.newId), copy), blueprint: gate(x, copy) },
+    );
+  });
+
+  it('keeps an Override that the Link already held, although it now equals the Blueprint', () => {
+    const before = mira();
+    linkOn(before, 'y').overrides = { y: { requires: { value: gate(paladin), blueprint: gate(paladin) } } };
+    const out = detachLink(asking(gate(paladin)), before, 'l-x')!;
+    expect(linkOn(out.entity, 'y').overrides!.y.requires!.value).toEqual(gate(traitCondition(out.newId, entityOwner('mira'))));
+  });
+
   it.each([['x', 'y'], ['y', 'x']])('keeps the copies related when %s is detached before %s', (first, second) => {
     const out = detach(detach(mira(), first), second);
     expect(own(out, 'y').requires).toEqual(gate({ ...notX, id: own(out, 'x').id } as Condition));
   });
 
   it.each([[['x', 'y', 'w']], [['y', 'w', 'x']]])('keeps the copies related when Blueprints goes, Links in order %j', (order) => {
-    const out = removeBlueprints(lists, [mira(order)])!.entities[0];
+    const removed = removeBlueprints(lists, [mira(order)])!;
+    const out = removed.entities[0];
     const copy = own(out, 'x').id;
     expect(own(out, 'y').requires).toEqual(gate({ ...notX, id: copy } as Condition));
     expect(own(out, 'z').requires).toEqual(gate(traitCondition(copy)));
-    expect(out.statLinks![0].overrides!.s.enabledWhen!.value).toEqual(gate(traitCondition(copy, entityOwner('mira'))));
+    expect(mapAllGates('stat', lists.stats, removed.follow)[0].enabledWhen).toEqual(gate(traitCondition(copy, entityOwner('mira'))));
   });
 
   it('follows a Condition that names a library entity as itself', () => {

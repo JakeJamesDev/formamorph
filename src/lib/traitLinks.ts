@@ -5,7 +5,7 @@ import type { BlueprintOverrides, Condition, ConditionOwner, Entity, Requirement
 import { randomUUID } from './uuid';
 import { broughtIds, makeLink, originalOf, type OwnerWorld } from './owners';
 import {
-  effectiveLinkTrait, resetLinkOverride, resetLinkOverrides, resetLinkTraitOverrides, setLinkEdits, setLinkOverride, linkFieldsOf, withOverride,
+  effectiveLinkTrait, resetLinkOverride, resetLinkOverrides, resetLinkTraitOverrides, setLinkEdits, setLinkOverride, linkFieldsOf, sameValue, withOverride,
 } from './blueprints';
 import { blueprintItemIds, blueprintsGroup, buildTraitTree, flattenTraitTree, groupsBelow, isBlueprintItem, isDescendantGroup } from './traitTree';
 import { rootCount, withOwnedTraits } from './ownedTraits';
@@ -118,11 +118,10 @@ const followCopies = (
     return id && reads(conditionOwnerOf(condition)) ? { ...condition, id } : condition;
   };
 
-/** `overrides` with the Gate `field` of each Blueprint record rewritten by `map`, the same map when no Gate
- *  changes. A new Override keeps the Blueprint's present value as its snapshot, and a stored snapshot stays. */
+/** `overrides` with each `field` Gate rewritten by `map`; `follow` is what the Blueprint becomes. A stored snapshot stays. */
 function followedGates<T extends object>(
   overrides: Record<string, BlueprintOverrides<T>> | undefined, field: keyof T,
-  blueprints: ReadonlyMap<string, Requirement[]>, map: ConditionMap,
+  blueprints: ReadonlyMap<string, Requirement[]>, map: ConditionMap, follow: ConditionMap,
 ): Record<string, BlueprintOverrides<T>> | undefined {
   let next = overrides;
   // A stored Override is rewritten even where this world does not hold its Blueprint record.
@@ -133,25 +132,26 @@ function followedGates<T extends object>(
     if (!current) continue;
     const value = mapRequirements(current, map);
     if (value === current) continue;
-    const snapshot = (stored ? stored.blueprint : blueprint) as T[keyof T];
+    const snapshot = (stored ? stored.blueprint : mapRequirements(blueprint!, follow)) as T[keyof T];
+    if (!stored && sameValue(value, snapshot)) continue;
     next = { ...next, [id]: withOverride(next?.[id], field, value as T[keyof T], snapshot) };
   }
   return next;
 }
 
 /** The entity with `map` over each Gate its Links read, stored as Overrides on the Link. */
-function followLinkGates(world: WorldTraitLists, entity: Entity, map: ConditionMap): Entity {
+function followLinkGates(world: WorldTraitLists, entity: Entity, map: ConditionMap, follow: ConditionMap): Entity {
   const stats = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
   const traitLinks = entity.traitLinks?.map((link) => {
     const ids = new Set(broughtIds(world, link.originalId));
     const gates = new Map(world.traits.filter((t) => ids.has(t.id)).map((t) => [t.id, linkFieldsOf(t).requires]));
-    const overrides = followedGates<TraitLinkFields>(link.overrides, 'requires', gates, map);
+    const overrides = followedGates<TraitLinkFields>(link.overrides, 'requires', gates, map, follow);
     return overrides === link.overrides ? link : { ...link, overrides };
   });
   const statLinks = entity.statLinks?.map((link) => {
     const ids = new Set(statBroughtIds(stats, link.originalId));
     const gates = new Map(stats.stats.filter((s) => ids.has(s.id)).map((s) => [s.id, statLinkFieldsOf(s).enabledWhen]));
-    const overrides = followedGates<StatLinkFields>(link.overrides, 'enabledWhen', gates, map);
+    const overrides = followedGates<StatLinkFields>(link.overrides, 'enabledWhen', gates, map, follow);
     return overrides === link.overrides ? link : { ...link, overrides };
   });
   return { ...entity, ...(traitLinks && { traitLinks }), ...(statLinks && { statLinks }) };
@@ -192,10 +192,11 @@ export function detachLink(
   const idByName = (c: TraitTarget) => (c.id && !held.has(c.id)
     ? uniqueNamed<Named>(c.kind === 'trait' ? world.traits : world.traitGroups, c.name)?.id : undefined);
   const own = followCopies((c) => ids.get(c.id) ?? ids.get(idByName(c) ?? ''), (owner) => !owner || isEntity(owner));
+  const follow = followCopies((c) => ids.get(c.id), (owner) => owner?.kind === 'entity' && owner.id === entity.id);
   return {
-    entity: mapGates('entity', followLinkGates(world, removeLink(owned, linkId), own), own, { links: false }),
+    entity: mapGates('entity', followLinkGates(world, removeLink(owned, linkId), own, follow), own, { links: false }),
     newId: ids.get(link.originalId)!,
-    follow: followCopies((c) => ids.get(c.id), (owner) => owner?.kind === 'entity' && owner.id === entity.id),
+    follow,
   };
 }
 

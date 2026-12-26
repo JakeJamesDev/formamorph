@@ -1,12 +1,15 @@
 // A world copy writes itself to its library item. A Condition whose target the copy's world lacks takes the
 // target the item stores for it, so the write never clears what other worlds still bind.
 
-import type { BlueprintOverride, Entity, Condition, GalleryLink, Requirement } from '@/types';
+import type {
+  BlueprintOverride, Entity, Condition, EmbeddedLayeredImage, GalleryLink, PortableLayered, PortableLayerVariant, Requirement,
+} from '@/types';
 import { uniqueNamed, type Named } from './carriedBinding';
 import { galleryLinks } from './entityImages';
 import { mapGateLists, type GateStep } from './gates';
 import { comparableGallery, type MediaLookup } from './libraryMedia';
-import { isEmbeddedLayered, mapVariants, sorted } from './portableLayered';
+import { mediaToken } from './mediaList';
+import { isEmbeddedLayered, variantImages } from './portableLayered';
 import type { PortableLink } from './portableLinks';
 
 type Requirements = Requirement[];
@@ -77,34 +80,77 @@ function heldOverride<K extends string>(
   return key === undefined ? undefined : from.overrides[key]?.[field];
 }
 
-/** What tells one picture from another. A Layered Image is read without its Variants' rules, since a lost target
- *  in one must not keep the two apart. */
-function pictureTokens(links: readonly GalleryLink[], media: MediaLookup | undefined): (string | undefined)[] {
-  const bare = links.map((link) => (isEmbeddedLayered(link)
-    ? { ...link, layered: mapVariants(link.layered, ({ requires: _rule, ...variant }) => variant) }
-    : link));
-  if (media) return comparableGallery(bare, media).map((picture) => picture.media);
-  return bare.map((link) => {
-    if (isEmbeddedLayered(link)) return JSON.stringify(sorted(link.layered.layers));
-    return 'data' in link ? link.data : undefined;
-  });
+const imageToken = (data: string, media: MediaLookup | undefined): string =>
+  (media ? mediaToken(data, undefined, media.hashes) ?? data : data);
+
+/** What tells one gallery picture from another by its files: a Layered Image's set of Variant pictures. */
+function pictureToken(link: GalleryLink, media: MediaLookup | undefined): string | undefined {
+  if (isEmbeddedLayered(link)) {
+    const files = new Set(variantImages(link.layered).map((data) => imageToken(data, media)));
+    // A JSON array never matches a plain picture's data or hash.
+    return JSON.stringify([...files].sort());
+  }
+  if (media) return comparableGallery([link], media)[0].media;
+  return 'data' in link ? link.data : undefined;
 }
 
-/** Each entry of the content's gallery paired with the stored picture of the same file, the one in its own place first.
- *  A blank entry keeps its index, as a Gate's keys count it. */
+const sameList = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Each entry of the content's gallery paired with its stored picture (D11). A blank entry keeps its index, as a Gate's keys count it. */
 function pairedPictures(content: Entity, stored: Entity, media: MediaLookup | undefined): (GalleryLink | undefined)[] {
   const from = galleryLinks(stored);
-  const theirs = pictureTokens(from, media);
+  const theirs = from.map((link) => pictureToken(link, media));
   const entries = (content.images ?? []).map((image) => galleryLinks({ images: [image] })[0]);
   const links = entries.flatMap((link) => link ?? []);
-  const ours = pictureTokens(links, media);
+  const ours = links.map((link) => pictureToken(link, media));
+  const unchanged = sameList(ours, theirs);
+  const rigs = from.flatMap((link, i) => (isEmbeddedLayered(link) ? [{ link, token: theirs[i] }] : []));
+
+  // The stored Layered Images each entry could take, and whether by both files and name.
+  const claims = links.map((link, i) => {
+    if (!isEmbeddedLayered(link)) return undefined;
+    const named = (rig: (typeof rigs)[number]) => rig.link.layered.name === link.layered.name;
+    const sameFiles = rigs.filter((rig) => rig.token === ours[i]);
+    const exact = sameFiles.filter(named);
+    // A picture that another entry holds by its files is not this one's by name.
+    const found = exact.length ? exact : sameFiles.length ? sameFiles : rigs.filter((rig) => named(rig) && !ours.includes(rig.token));
+    return { exact: exact.length > 0, links: found.map((rig): GalleryLink => rig.link) };
+  });
+  // A stored image goes to one entry only, and an exact claim goes before the others.
+  const taken = claims.map((claim, i) => {
+    const link = claim && only(claim.links);
+    const contested = link && claims.some((other, j) => j !== i && (other?.exact || !claim.exact) && other?.links.includes(link));
+    return contested ? undefined : link;
+  });
+  const inPlace = (i: number): GalleryLink | undefined =>
+    (unchanged && claims[i]?.links.includes(from[i]) && !taken.includes(from[i]) ? from[i] : undefined);
+
   return entries.map((link) => {
     if (!link) return undefined;
     const i = links.indexOf(link);
+    if (isEmbeddedLayered(link)) return taken[i] ?? inPlace(i);
     const own = ours[i];
     if (own === undefined) return undefined;
     return from[theirs[i] === own ? i : theirs.indexOf(own)];
   });
+}
+
+/** The stored Variant for `content`'s Variant at `l`, `v`: its Layer by id, then name, and the Variant by picture, then place. */
+function pairedVariant(
+  content: PortableLayered, stored: PortableLayered, l: number, v: number, media: MediaLookup | undefined,
+): PortableLayerVariant | undefined {
+  const layer = content.layers[l];
+  const held = new Set(stored.layers.map((other) => other.id));
+  const taken = new Set(content.layers.map((other) => other.id));
+  const rivals = content.layers.filter((other) => other.name === layer.name && !held.has(other.id));
+  const from = stored.layers.find((other) => other.id === layer.id)
+    ?? (rivals.length === 1 ? only(stored.layers.filter((other) => other.name === layer.name && !taken.has(other.id))) : undefined);
+  if (!from) return undefined;
+  const ours = layer.variants.map((variant) => imageToken(variant.data, media));
+  const theirs = from.variants.map((variant) => imageToken(variant.data, media));
+  const same = from.variants.filter((_, i) => theirs[i] === ours[v]);
+  if (same.length === 1 && ours.indexOf(ours[v]) === ours.lastIndexOf(ours[v])) return same[0];
+  return sameList(ours, theirs) ? from.variants[v] : undefined;
 }
 
 /** `content`, a world copy in library form, with each target its world lost taken from `stored`, the library
@@ -126,7 +172,9 @@ export function keepLostTargets(content: Entity, stored: Entity, media?: MediaLo
       case 'images.requires': return pictures[Number(keys[1])]?.requires;
       case 'images.layered.layers.variants.requires': {
         const picture = pictures[Number(keys[1])];
-        return picture && isEmbeddedLayered(picture) ? picture.layered.layers[Number(keys[4])]?.variants[Number(keys[6])]?.requires : undefined;
+        if (!picture || !isEmbeddedLayered(picture)) return undefined;
+        const { layered } = nodes[2] as EmbeddedLayeredImage;
+        return pairedVariant(layered, picture.layered, Number(keys[4]), Number(keys[6]), media)?.requires;
       }
     }
   };

@@ -137,3 +137,33 @@ describe('a percent in a Blueprint Gate', () => {
     expect(percent(w).sort()).toEqual([['l-smite'], ['smite']]);
   });
 });
+
+describe('an Override for an item that its Link no longer brings', () => {
+  const override = { value: weather('snow'), blueprint: [] };
+  /** `kept` sits in the linked group `kit`, or beside it in Blueprints. */
+  const linking = (inside: boolean): RuleWorld => {
+    const world = everyGateWorld([]);
+    const at = inside ? 'kit' : 'bp';
+    const statAt = inside ? 'skit' : 'sbp';
+    return {
+      ...world,
+      traits: [...world.traits, { id: 'kept', name: 'kept', modifiers: [], groupId: at }],
+      traitGroups: [...world.traitGroups!, { id: 'kit', name: 'kit', parentId: 'bp' }],
+      stats: [...world.stats, statOf('kept-stat', { groupId: statAt })],
+      statGroups: [...world.statGroups!, { id: 'skit', name: 'kit', parentId: 'sbp' }],
+      entities: [...world.entities, {
+        id: 'holder', name: 'holder',
+        traitLinks: [{ id: 'l1', originalId: 'kit', kind: 'group', originalName: 'kit', groupId: null, overrides: { kept: { requires: override } } }],
+        statLinks: [{ id: 'l2', originalId: 'skit', kind: 'group', originalName: 'kit', groupId: null, overrides: { 'kept-stat': { enabledWhen: override } } }],
+      } as Entity],
+    };
+  };
+
+  it('gives no finding', () => {
+    expect(found(linking(false), WEATHER)).toEqual([]);
+  });
+
+  it('counts again when the item is back in the group', () => {
+    expect(found(linking(true), WEATHER)).toHaveLength(2);
+  });
+});
