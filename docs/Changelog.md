@@ -48,7 +48,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch picks one at random, then each replay shows the next.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
-  - **The World Editor now refuses a stat drag that would break any requirement on that stat.** This covers moves into Blueprints and between owners.
+  - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
@@ -138,7 +138,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The story clock probe saves run records and has 70 new scenes for sleep, spoken times and longer turns.** `time-delta-probe.cli.ts` takes `--arms` to pick the requests and `--parallel` to run several at once.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
-  - **The World Editor now refuses a trait drag that would break any requirement on that trait.** This covers moves into Blueprints and between owners, and requirements on stats, entities, locations, items, Skills and images.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.
