@@ -25,11 +25,8 @@ const FAILED_CAP = 20;
 export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...lines.slice(0, cap), `  … and ${lines.length - cap} more`] : lines);
 
 /**
- * Runs vitest, reruns timeout-only files alone once, and records the rerun; a rerun it cannot record is red. The `also`
- * files the run did not report run in one more call. `results` and `rerunGreen`, the tests a rerun turned green, cover
- * both calls; `selectionResults` the first only. `warnings` holds the slow-test reporter's rows; a rerun's verdict on a
- * test replaces the first run's. `newFiles` are the files that hold new tests,
- * from what changed since `base`.
+ * Runs vitest, then reruns timeout-only files alone once; a rerun it cannot record is red. `also` files that the run did
+ * not report get one more call. `results`, `rerunGreen` and `warnings` cover every call, `selectionResults` the first only.
  */
 export function runTests(args, { cwd = process.cwd(), env = process.env, also = [], base = '' } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
