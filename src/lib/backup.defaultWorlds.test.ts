@@ -10,6 +10,10 @@ vi.mock('@/lib/jsonFileWorkerUtils', async (importOriginal) => ({
 }));
 import { analyzeBackup, readBackupIndex, restoreBackup } from '@/lib/backup';
 import { writeAutoBackup } from '@/lib/backupWrite';
+import { readDeletedDefaultWorlds } from '@/lib/defaultWorlds';
+import { applyMerge, planMerge, snapshotsOf } from '@/lib/profileMerge/engine';
+import { settingsCategory } from '@/lib/profileMerge/settings';
+import type { ProfileMergeBridge } from '@/lib/profileMerge/bridge';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
@@ -21,6 +25,9 @@ const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
 /** The bundle after an app update changed this world. */
 const updatedBundle = { ...bundledWorlds, hashOf: async () => 'NEXT-VERSION' };
+
+// The first hash read imports its module: a one-time load, so it belongs to startup.
+await bundledWorlds.hashOf('rampage');
 
 const launch = (bundle = bundledWorlds) => WorldStorageService.loadDefaultWorlds(SEED, bundle);
 const stored = async (): Promise<StoredWorldRecord> => {
@@ -145,4 +152,50 @@ describe('restoring a default world after a wipe seeded it again', () => {
       expect((await stored()).name).toBe('Backed Up');
     },
   );
+});
+
+describe('a deleted default world that comes back', () => {
+  const stale = async () => put({ ...(await stored()), name: 'Older Rampage', sourceHash: 'OLDER' });
+
+  it('updates again after a restore of an old version', async () => {
+    await stale();
+    const file = await manualBackup();
+    await WorldStorageService.deleteWorld('rampage');
+    expect(await restore(file)).toEqual({ added: 1, overwritten: 0, skipped: 0 });
+
+    expect((await launch()).updated).toHaveLength(1);
+
+    expect((await stored()).name).not.toBe('Older Rampage');
+    expect(readDeletedDefaultWorlds().has('rampage')).toBe(false);
+  });
+
+  it('updates again after the merge copies the AppData mark over a world the folder keeps', async () => {
+    await WorldStorageService.deleteWorld('rampage');
+    const appData = { ...localStorage };
+    localStorage.clear();
+    await launch();
+    await stale();
+    // Settings merge reads only `settings`.
+    const category = settingsCategory({ settings: async () => appData } as unknown as ProfileMergeBridge);
+    const { source, target } = await snapshotsOf([category]);
+    await applyMerge(planMerge([category], source, target), [category]);
+    expect(readDeletedDefaultWorlds().has('rampage')).toBe(true);
+
+    expect((await launch()).updated).toHaveLength(1);
+
+    expect((await stored()).name).not.toBe('Older Rampage');
+    expect(readDeletedDefaultWorlds().has('rampage')).toBe(false);
+  });
+
+  it('keeps the edits of a restored edited copy across launches', async () => {
+    await edit('My Rampage');
+    const file = await manualBackup();
+    await WorldStorageService.deleteWorld('rampage');
+    await restore(file);
+
+    for (let start = 1; start <= 2; start++) expect((await launch(updatedBundle)).updated).toEqual([]);
+
+    expect((await stored()).name).toBe('My Rampage');
+    expect(readDeletedDefaultWorlds().has('rampage')).toBe(false);
+  });
 });
