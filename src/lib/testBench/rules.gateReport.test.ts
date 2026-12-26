@@ -29,8 +29,8 @@ describe('the trait gate report as its own check', () => {
   const baseline = runRules(world());
   const nonGate = baseline.filter((f) => !gateIds.has(f.ruleId));
 
-  it('the fixture raises gate and non-gate findings, and ten rules read the report', () => {
-    expect(gateRules).toHaveLength(10);
+  it('the fixture raises gate and non-gate findings, and nine rules read the report', () => {
+    expect(gateRules).toHaveLength(9);
     expect(baseline.some((f) => gateIds.has(f.ruleId))).toBe(true);
     expect(nonGate.length).toBeGreaterThan(0);
   });
@@ -60,7 +60,7 @@ describe('the trait gate report as its own check', () => {
     expect(findings.filter((f) => f.ruleId !== BENCH_CHECK_FAILED.id)).toEqual(nonGate);
   });
 
-  it('gives exactly one timed-out row for the ten gate rules when the report is skipped', () => {
+  it('gives exactly one timed-out row for the nine gate rules when the report is skipped', () => {
     const build = vi.spyOn(TRAIT_GATE_REPORT, 'build');
     const checks = spyGateChecks();
 

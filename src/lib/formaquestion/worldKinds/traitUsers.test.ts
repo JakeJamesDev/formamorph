@@ -1,22 +1,14 @@
 // What uses a trait, held to the world's types: a new place that can name a trait fails typecheck here until it has a case.
 import { describe, expect, it } from 'vitest';
 import type { Requirement, World } from '@/types';
+import type { PlacePaths } from '@/lib/gates';
 import { pageContextOf } from './pageContext';
 import { isSkip, skip, type Skip } from './skips';
 import { traitUsers } from './traitUsers';
 import type { WorldIndexInput } from './worldLists';
 
-type Join<Path extends string, Key extends string> = string extends Key ? `${Path}.*` : Path extends '' ? Key : `${Path}.${Key}`;
-/** Each path under `T` that holds Requirements, or names a trait by id: a row or a link. */
-type Walk<T, Path extends string, Depth extends unknown[]> =
-  Depth['length'] extends 10 ? `too deep: ${Path}` :
-  T extends readonly (infer Element)[] ? Walk<Element, Path, Depth> :
-  T extends object ? { [Key in keyof T & string]-?: Place<NonNullable<T[Key]>, Key, Join<Path, Key>, Depth> }[keyof T & string] : never;
-type Place<Value, Key extends string, Path extends string, Depth extends unknown[]> =
-  Key extends 'traitId' | 'traitIds' | 'originalId' ? Path :
-  [Value] extends [readonly Requirement[]] ? Path : Walk<Value, Path, [...Depth, 0]>;
-
-type TraitPlace = Walk<World, '', []>;
+/** Each place that holds Requirements, or names a trait by id: a row or a link. */
+type TraitPlace = PlacePaths<World, 'traitId' | 'traitIds' | 'originalId'>;
 
 const OATH: Requirement[] = [{ all: [{ kind: 'trait', id: 'oath' }] }];
 const GIVES = { id: 'm1', kind: 'trait' as const, traitId: 'oath', when: 'used' as const };

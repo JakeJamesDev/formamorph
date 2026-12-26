@@ -180,6 +180,8 @@ const DEVELOPER_CALLEES = [
   't', 'i18n(ext)?\\.\\w+', 'useTranslation', 'getFixedT', 'fixedEnglish',
   // Why a panel reports no open item to Formaquestion, for developers (src/lib/formaquestion/worldKinds/skips.ts).
   'temporarySkip',
+  // Why a list of fields leaves one out, for developers (src/lib/formaquestion/worldKinds/skips.ts).
+  'skip',
   // A failed Script landing's console label; the player sees the toast's catalog sentence (src/lib/chainFailure.ts).
   'reportChainFailure', 'landsNothing',
   // Logging and thrown developer errors.

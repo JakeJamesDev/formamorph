@@ -282,6 +282,7 @@ src/lib/gameActions/outsideActions.ts
 src/lib/gameClock.ts
 src/lib/gateMemo.ts
 src/lib/gateStats.ts
+src/lib/gates.ts
 src/lib/globalSaveFields.ts
 src/lib/grantRows.ts
 src/lib/groupTree.ts

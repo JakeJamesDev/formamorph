@@ -78,6 +78,7 @@ import { allowedWeatherKinds, weatherChanges, WEATHER_LABELS } from '@/lib/weath
 import { setupGates, setupWorldOf } from '@/lib/setupGates';
 import { ruleText, requirementText } from '@/lib/traitGateLine';
 import { conditionsOf } from '@/lib/requirements';
+import { rigSubjects, worldGates, type GateAt, type RigSubject, type WorldGate } from '@/lib/gates';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import { blueprintItemIds, offeredWorldTraits, statRows, statRowSide, type StatRow } from '@/lib/traitTree';
 import { globalStatsOf, resolvedEntityStats, resolvedEntityStatTree } from '@/lib/statLinks';
@@ -87,7 +88,7 @@ import { openingPickGroups, type OpeningPickGroup } from './openingPick';
 import { checkFailureDetails, type CheckFailureKind } from './checkFailure';
 import type {
   DictionaryEntry, Entity, GalleryImage, GalleryLink, GameLocation, PersonaRef, Placeholder, PlaceholderPin, PlaceholderValue, Script, Stat, StatDescriptor,
-  StatCondition, Trait, TraitGroup, TraitLink, Condition, Requirement, World, Opening, WeatherKind, WeatherCondition,
+  StatCondition, Trait, TraitGroup, TraitLink, Condition, Requirement, World, Opening, WeatherKind, Item,
   LayeredMediaEntry, LayerVariant, MediaLayer,
 } from '@/types';
 
@@ -2513,15 +2514,6 @@ interface OwnStatRead {
   stat: string;
 }
 
-/** A percent Condition on a stat with no span. */
-interface ZeroSpanCondition {
-  gate: HeldGate;
-  /** Quoted. */
-  condition: string;
-  /** The stat's name, unquoted. */
-  stat: string;
-}
-
 /** A default that starts unselected on every owner that holds its gate. */
 interface OffDefault {
   traitId: string;
@@ -2546,8 +2538,6 @@ interface GateReport {
   picks: PickShortfall[];
   /** One per trait and stat: the gate reads a stat whose regen the trait changes. */
   ownStatReads: OwnStatRead[];
-  /** Percent Conditions on a stat whose minimum equals its maximum. */
-  zeroSpans: ZeroSpanCondition[];
   /** Same Owner Conditions on a global trait whose target only entities hold (Q6, Q14). */
   crossings: Array<{ gate: HeldGate; condition: string }>;
 }
@@ -2634,13 +2624,12 @@ const gateReportOf = (world: RuleWorld): GateReport => {
 
   // A link reports only a Condition its own override adds; the original's gate reports the rest.
   const ownStatReads: OwnStatRead[] = [];
-  const zeroSpans: ZeroSpanCondition[] = [];
   for (const gate of held) {
     const overridden = !!gate.link?.overrides?.[gate.trait.id]?.requires;
     // A gate leaves its trait's own rows out (Q32), but regen keeps moving the value turn by turn (Q34).
     const effects = traitStatRows({ modifiers: gate.trait.modifiers ?? [] }).filter((row) => row.facet === 'regen');
     const reported = new Set<string>();
-    (gate.trait.requires ?? []).forEach((requirement, i) => requirement.all.forEach((condition, j) => {
+    (gate.trait.requires ?? []).forEach((requirement) => requirement.all.forEach((condition) => {
       if (condition.kind !== 'stat' || (gate.link && (!overridden || inOriginal(gate, condition)))) return;
       const read = statsRead(gate, condition);
       const stat = labelOf(read[0]?.name ?? condition.name ?? '', world);
@@ -2650,9 +2639,6 @@ const gateReportOf = (world: RuleWorld): GateReport => {
       if (changes && !reported.has(condition.id)) {
         reported.add(condition.id);
         ownStatReads.push({ gate, stat });
-      }
-      if (condition.unit === 'percent' && read.length > 0 && read.every((s) => s.min === s.max)) {
-        zeroSpans.push({ gate, condition: quote(gate.requirements[i][j]), stat });
       }
     }));
   }
@@ -2808,7 +2794,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
       return !isGlobal && entityHolds(condition) ? [{ gate, condition: quote(gate.requirements[i][j]) }] : [];
     })));
 
-  report = { unresolved, deadRequirements: dead, stuck, unstable, offDefaults, picks, ownStatReads, zeroSpans, crossings };
+  report = { unresolved, deadRequirements: dead, stuck, unstable, offDefaults, picks, ownStatReads, crossings };
   gateReportsByWorld.set(world, report);
   return report;
 };
@@ -2973,23 +2959,6 @@ const traitGateReadsOwnStat: Rule = {
   }),
 };
 
-const requirementPercentZeroSpan: Rule = {
-  id: 'requirement-percent-zero-span',
-  severity: 'warning',
-  section: 'traits',
-  reads: TRAIT_GATE_REPORT,
-  summary: (count) => i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.summary, { count }),
-  check: (world) => gateReportOf(world).zeroSpans.map(({ gate, condition, stat }) => {
-    const item = heldItem(gate, world);
-    const subject = subjectOf(gate, item, world);
-    return finding(
-      requirementPercentZeroSpan,
-      i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.message, { subject, condition, stat }),
-      [item],
-    );
-  }),
-};
-
 const traitDefaultGated: Rule = {
   id: 'trait-default-gated',
   severity: 'warning',
@@ -3011,21 +2980,9 @@ const traitDefaultGated: Rule = {
 
 // ── Image Visibility rules ────────────────────────────────────────────────────────────────────────────────
 
-/** A percent Condition in an image rule on a stat whose min equals its max. */
-interface ZeroSpanImageCondition {
-  entity: Entity;
-  /** 1-based slot in the gallery. */
-  position: number;
-  /** Quoted. */
-  condition: string;
-  /** The stat's name, unquoted. */
-  stat: string;
-}
-
 interface ImageRuleReport {
   /** Entities whose every image carries a rule, with no complementary pair and no full set of required picks. */
   hideable: Entity[];
-  zeroSpans: ZeroSpanImageCondition[];
 }
 
 /** The image-rule findings, once per world object. A ruled image reads as a stand-in trait on its entity's owner,
@@ -3084,22 +3041,11 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const swapped = new Map(ruled.map(({ entity, images }) => [entity.id, ownerOf(entity, images)]));
   const owners = [...input.owners.map((o) => swapped.get(o.id) ?? o), ...[...swapped.values()].filter((o) => !input.owners.some((x) => x.id === o.id))];
   const states = gateStates({ ...input, owners, stats }, 'ui');
-  const readFrom = (entity: Entity, condition: StatCondition): OwnerId[] => statReadOwners(world, stats, entity.id, condition);
   const picksCovered = (ownerId: string, images: readonly GalleryImage[]): boolean => picksCoveredBy(input, owners, ownerId, images);
 
   const hideable: Entity[] = [];
-  const zeroSpans: ZeroSpanImageCondition[] = [];
   for (const { entity, images } of ruled) {
     const stateOf = (i: number) => gateOf(states, entity.id, imageId(entity, i));
-    images.forEach((img, i) => (img.requires ?? []).forEach((requirement, r) => requirement.all.forEach((condition, c) => {
-      const state = stateOf(i)?.requirements[r]?.conditions[c];
-      if (condition.kind === 'stat' && condition.unit === 'percent' && !state?.unresolved) {
-        const read = readFrom(entity, condition).flatMap((id) => statSetOf(stats, id)?.[condition.id] ?? []);
-        if (read.length > 0 && read.every((s) => s.min === s.max)) {
-          zeroSpans.push({ entity, position: i + 1, condition: quote(labelOf(state!.clause, world)), stat: labelOf(read[0].name, world) });
-        }
-      }
-    })));
     // An empty row always holds, so its image never hides.
     if (!images.every((img) => img.requires?.length && img.requires.every((requirement) => requirement.all.length))) continue;
     // Two complementary Conditions (X and not X, or `> n` and `<= n` on one reading), each alone in the only
@@ -3111,7 +3057,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
     const covered = single.some((a, i) => single.some((b, j) => j > i && complementary(a, b))) || picksCovered(entity.id, images);
     if (!covered) hideable.push(entity);
   }
-  report = { hideable, zeroSpans };
+  report = { hideable };
   imageReportsByWorld.set(world, report);
   return report;
 };
@@ -3294,25 +3240,7 @@ const entityImagesAllHideable: Rule = {
   }),
 };
 
-const imageRulePercentZeroSpan: Rule = {
-  id: 'image-rule-percent-zero-span',
-  severity: 'warning',
-  section: 'entities',
-  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.summary, { count }),
-  check: (world) => imageReportOf(world).zeroSpans.map(({ entity, position, condition, stat }) => {
-    const item = asItem(entity, world);
-    return finding(
-      imageRulePercentZeroSpan,
-      i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.message, { name: item.name, position, condition, stat }),
-      [item],
-    );
-  }),
-};
-
 // ── Layered Image rules ───────────────────────────────────────────────────────────────────────────────────
-
-/** What a rig's Variant rules read: an entity, a location (the persona), or any subject (an item, or a rig no slot links). */
-interface RigSubject { owner: OwnerId; kind: 'entity' | 'location' | 'anywhere'; name?: string }
 
 /** `whose` is who lacks the target: the subject's name, or null for the world. */
 interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; requirement: string | null; whose: string | null; lost: Lost }
@@ -3334,15 +3262,6 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities ?? [] });
   const input = { ...editorGateInput(ownerWorldOf(world), stats), openings: openingsOf(world) };
   const entityIds = (world.entities ?? []).map((e) => e.id);
-  const subjectsOf = (rig: LayeredMediaEntry): RigSubject[] => {
-    const links = (list: GalleryLink[]) => list.some((l) => 'mediaId' in l && l.mediaId === rig.id);
-    const found: RigSubject[] = [
-      ...(world.entities ?? []).filter((e) => links(galleryLinks(e))).map((e): RigSubject => ({ owner: e.id, kind: 'entity', name: e.name })),
-      ...((world.locations ?? []).some((l) => links(locationLinks(l))) ? [{ owner: null, kind: 'location' } as RigSubject] : []),
-      ...((world.items ?? []).some((i) => links(galleryLinks(i))) ? [{ owner: null, kind: 'anywhere' } as RigSubject] : []),
-    ];
-    return found.length ? found : [{ owner: null, kind: 'anywhere' }];
-  };
   /** Each Condition's state for the subject. A subject with no one owner holds a Condition unresolved only when no owner resolves it. */
   const statesFor = (subject: RigSubject, requirements: Requirement[]): RequirementState[] => {
     if (subject.kind === 'entity') return ruleStates(input, subject.owner, requirements, undefined, 'ui');
@@ -3366,7 +3285,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
     : [null, ...entityIds].some((id) => statSetOf(stats, id)?.[condition.id]?.inert));
 
   for (const rig of rigs) {
-    const subjects = subjectsOf(rig);
+    const subjects = rigSubjects(world, rig);
     if (rig.layers.length === 0) { report.noLayers.push(rig); continue; }
     const seen = new Set<string>();
     rig.layers.forEach((layer) => layer.variants.forEach((variant, v) => {
@@ -3449,6 +3368,201 @@ function rigMissingText(
     ? i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.somethingRow, { ...values, whose, row: requirement })
     : i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.something, { ...values, whose });
 }
+
+// ── A Condition in any Gate ───────────────────────────────────────────────────────────────────────────────
+
+/** The place of a stored gallery image among the ones its editor shows; null for one that shows nothing. */
+function shownPosition(images: readonly GalleryLink[] | undefined, index: number, world: RuleWorld): number | null {
+  const media = world.worldOverview?.mediaList;
+  const shown = (from: number) => galleryView(galleryLinks({ images: (images ?? []).slice(from, index + 1) }), media).images.length;
+  return shown(index) ? shown(0) : null;
+}
+
+const gatePosition = (at: GateAt, world: RuleWorld): number | null => {
+  switch (at.kind) {
+    case 'entityImage': return shownPosition(at.entity.images, at.index, world);
+    case 'locationImage': return shownPosition(at.location.images, at.index, world);
+    case 'itemImage': return shownPosition(at.item.images, at.index, world);
+    case 'mapImage': return shownPosition(world.worldOverview?.mapBackground?.images, at.index, world);
+    default: return null;
+  }
+};
+
+/** The record that holds a Gate, as a finding opens it. */
+function gateRecordItem(at: GateAt, world: RuleWorld): FindingItem {
+  const entityItem = (entity: Entity): FindingItem => ({ ...asItem(entity, world), section: 'entities' });
+  const locationItem = (location: GameLocation) => namedItem(location.id, location.name, world, 'locations');
+  const itemItem = (item: { id: string; name: string }) => namedItem(item.id, item.name, world, 'items');
+  const traitName = (id: string) => (world.traits ?? []).find((t) => t.id === id)?.name;
+  /** The Map Background's own slot in the Media tab; its first one for an image that shows nothing. */
+  const mapSlot = (): FindingItem =>
+    ({ id: mediaItemId(MAP_PARENT, `image:${(gatePosition(at, world) ?? 1) - 1}`), name: MAP_PARENT.name, section: 'media' });
+  switch (at.kind) {
+    case 'trait': return namedItem(at.trait.id, at.trait.name, world, 'traits');
+    case 'linkedTrait': return linkItem(at.link, traitName(at.traitId), world);
+    case 'stat': return at.entity ? entityItem(at.entity) : namedItem(at.stat.id, at.stat.name, world, 'stats');
+    case 'linkedStat':
+    case 'entityEnabled':
+    case 'routine': return entityItem(at.entity);
+    case 'locationEnabled':
+    case 'locationUnlocked': return locationItem(at.location);
+    case 'itemEquip': return itemItem(at.item);
+    case 'skill': return namedItem(at.skill.id, at.skill.name, world, 'skills');
+    case 'entityImage': return entityItem(at.entity);
+    case 'locationImage': return locationItem(at.location);
+    case 'itemImage': return itemItem(at.item);
+    case 'mapImage': return mapSlot();
+    case 'layer': return rigItem(at.rig);
+    case 'embeddedLayer': {
+      const record = at.record;
+      if (!record) return mapSlot();
+      if ((world.entities ?? []).includes(record as Entity)) return entityItem(record as Entity);
+      return (world.locations ?? []).includes(record as GameLocation) ? locationItem(record as GameLocation) : itemItem(record as Item);
+    }
+  }
+}
+
+/** A Gate's holder as the percent warning's sentence names it. */
+function gateSubject(at: Exclude<GateAt, { kind: 'entityImage' | 'locationImage' | 'itemImage' | 'mapImage' }>, item: FindingItem, world: RuleWorld): string {
+  const statSubject = (statName: string | undefined) =>
+    i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.stat, { name: item.name, stat: labelOf(statName, world) });
+  switch (at.kind) {
+    case 'trait':
+    case 'skill': return quote(item.name);
+    case 'linkedTrait': return onOwner(quote(item.name), quote(labelOf(at.entity.name, world)));
+    case 'stat': return at.entity ? statSubject(at.stat.name) : enabledSubject(item.name);
+    case 'linkedStat': return statSubject((world.stats ?? []).find((s) => s.id === at.statId)?.name);
+    case 'entityEnabled':
+    case 'locationEnabled': return enabledSubject(item.name);
+    case 'locationUnlocked': return i18n.t(($) => $.editor.bench.rules.locationGateMissingTarget.unlocked, { name: item.name });
+    case 'routine': return i18n.t(($) => $.editor.bench.rules.entityGateMissingTarget.routine, { name: item.name, routine: at.routine.name });
+    case 'itemEquip': return i18n.t(($) => $.editor.bench.rules.equipRequirementMissingTarget.equip, { name: item.name });
+    case 'layer': return layerRef(at.rig, at.layer);
+    case 'embeddedLayer': return layerRef({ name: at.name }, at.layer);
+  }
+}
+
+const isImageGate = (at: GateAt): at is Extract<GateAt, { kind: 'entityImage' | 'locationImage' | 'itemImage' | 'mapImage' }> =>
+  at.kind === 'entityImage' || at.kind === 'locationImage' || at.kind === 'itemImage' || at.kind === 'mapImage';
+
+/** A percent Condition on a stat with no range, in any Gate. */
+interface ZeroSpan {
+  at: GateAt;
+  item: FindingItem;
+  /** Quoted. */
+  condition: string;
+  /** The stat's name, unquoted. */
+  stat: string;
+}
+
+const zeroSpansByWorld = new WeakMap<RuleWorld, ZeroSpan[]>();
+/** Each percent Condition whose every readable stat has a min equal to its max. A Blueprint's is judged once,
+ *  over the entities that link it; a link reports only a Condition its Override adds. */
+const zeroSpansOf = (world: RuleWorld): ZeroSpan[] => {
+  let found = zeroSpansByWorld.get(world);
+  if (found) return found;
+  const entities = world.entities ?? [];
+  const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
+  const stats = startingGateStats({ ...statWorld, entities });
+  const blueprintStats = blueprintGateStats(statWorld);
+  const input = holdGateInput({ ...editorGateInput(ownerWorldOf(world), stats, blueprintStats), openings: openingsOf(world) });
+  const clausesOf = conditionClauses(input, 'ui');
+  const traitOwners = resolveOwners(ownerWorldOf(world), undefined).owners;
+  const statTrees = entities.map((entity) => ({ entity, linkOf: resolvedEntityStatTree(statWorld, entity).linkOf }));
+  const everyone: OwnerId[] = [null, ...entities.map((e) => e.id)];
+  const holds = (requirements: readonly Requirement[] | undefined, condition: Condition) =>
+    conditionsOf(requirements).some((c) => sameCondition(c, condition));
+
+  const hostReads = (host: ClauseHost, condition: StatCondition): GateStat[] => {
+    if (host.kind === 'entity') return statsReadBy(world, stats, host.id ?? null, condition);
+    if (host.kind === 'world') return statsReadBy(world, stats, null, condition);
+    if (host.kind === 'persona') return statsReadBy(world, stats, null, condition.owner ? condition : { ...condition, owner: { kind: 'you' } });
+    return everyone.flatMap((id) => statsReadBy(world, stats, id, condition));
+  };
+  /** A Blueprint's Gate reads for each entity that links it; unlinked, it reads the Blueprint stats, then the world's. */
+  const blueprintReads = (linkers: Array<{ id: string; requirements: readonly Requirement[] | undefined }>, condition: StatCondition): GateStat[] => {
+    if (linkers.length) return linkers.filter((l) => holds(l.requirements, condition)).flatMap((l) => statsReadBy(world, stats, l.id, condition));
+    if (condition.owner) return statsReadBy(world, stats, null, condition);
+    const stat = blueprintStats[condition.id] ?? stats.global[condition.id];
+    return stat ? [stat] : [];
+  };
+
+  /** The stats the Condition reads from its Gate; none for a Condition that another Gate reports. */
+  const reads = ({ at, hosts, requirements }: WorldGate, condition: StatCondition): GateStat[] => {
+    if (at.kind === 'linkedTrait') {
+      const applied = traitOwners.find((o) => o.id === at.entity.id)?.linkOf.get(at.traitId)?.id === at.link.id;
+      if (!applied || holds((world.traits ?? []).find((t) => t.id === at.traitId)?.requires, condition)) return [];
+    }
+    if (at.kind === 'linkedStat') {
+      const applied = statTrees.find((t) => t.entity === at.entity)?.linkOf.get(at.statId)?.id === at.link.id;
+      if (!applied || holds((world.stats ?? []).find((s) => s.id === at.statId)?.enabledWhen, condition)) return [];
+    }
+    if (hosts[0].kind === 'blueprint' && at.kind === 'trait') {
+      return blueprintReads(traitOwners.flatMap((o) => {
+        const link = o.linkOf.get(at.trait.id);
+        return link && o.id !== null ? [{ id: o.id, requirements: link.overrides?.[at.trait.id]?.requires?.value ?? requirements }] : [];
+      }), condition);
+    }
+    if (hosts[0].kind === 'blueprint' && at.kind === 'stat') {
+      return blueprintReads(statTrees.flatMap(({ entity, linkOf }) => {
+        const link = linkOf.get(at.stat.id);
+        return link ? [{ id: entity.id, requirements: link.overrides?.[at.stat.id]?.enabledWhen?.value ?? requirements }] : [];
+      }), condition);
+    }
+    return hosts.flatMap((host) => hostReads(host, condition));
+  };
+
+  found = worldGates(world).flatMap((gate) => {
+    const { at, hosts, requirements } = gate;
+    return conditionsOf(requirements).flatMap((condition) => {
+      if (condition.kind !== 'stat' || condition.unit !== 'percent') return [];
+      const read = reads(gate, condition);
+      if (!read.length || !read.every((s) => s.min === s.max)) return [];
+      // The percent sentence numbers an image, so one that shows nothing has none.
+      if (isImageGate(at) && gatePosition(at, world) === null) return [];
+      const item = gateRecordItem(at, world);
+      // A Layered Image nothing but an item links is worded as the world reads it.
+      const host = at.kind === 'layer' && hosts[0].kind === 'item' ? { kind: 'world' as const } : hosts[0];
+      return [{
+        at, item,
+        condition: quote(labelOf(clauseText(clausesOf(condition, { host })), world)),
+        stat: labelOf(read[0].name ?? condition.name ?? '', world),
+      }];
+    });
+  });
+  zeroSpansByWorld.set(world, found);
+  return found;
+};
+
+const requirementPercentZeroSpan: Rule = {
+  id: 'requirement-percent-zero-span',
+  severity: 'warning',
+  section: 'traits',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.summary, { count }),
+  check: (world) => zeroSpansOf(world).flatMap(({ at, item, condition, stat }) => {
+    if (isImageGate(at)) return [];
+    const subject = gateSubject(at, item, world);
+    return [{
+      ...finding(requirementPercentZeroSpan, i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.message, { subject, condition, stat }), [item]),
+      section: item.section ?? requirementPercentZeroSpan.section,
+    }];
+  }),
+};
+
+const imageRulePercentZeroSpan: Rule = {
+  id: 'image-rule-percent-zero-span',
+  severity: 'warning',
+  section: 'entities',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.summary, { count }),
+  check: (world) => zeroSpansOf(world).flatMap(({ at, item, condition, stat }) => {
+    if (!isImageGate(at)) return [];
+    const position = gatePosition(at, world)!;
+    return [{
+      ...finding(imageRulePercentZeroSpan, i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.message, { name: item.name, position, condition, stat }), [item]),
+      section: item.section ?? imageRulePercentZeroSpan.section,
+    }];
+  }),
+};
 
 const layeredRuleMissingTarget: Rule = {
   id: 'layered-rule-missing-target',
@@ -4411,18 +4525,6 @@ const weatherNotAllowed: Rule = {
   },
 };
 
-/** Every weather Condition under `node`, wherever a rule sits in it: a trait's gate, a link's override, an image's rule. */
-const weatherConditionsIn = (node: unknown, out: WeatherCondition[] = []): WeatherCondition[] => {
-  if (Array.isArray(node)) node.forEach((child) => weatherConditionsIn(child, out));
-  else if (node && typeof node === 'object') {
-    const record = node as Record<string, unknown>;
-    // The shape is checked above; no typed walk reaches every host's rules (traits, links, images).
-    if (record.kind === 'weather' && Array.isArray(record.kinds)) out.push(record as unknown as WeatherCondition);
-    else Object.values(record).forEach((child) => weatherConditionsIn(child, out));
-  }
-  return out;
-};
-
 const weatherConditionNotAllowed: Rule = {
   id: 'weather-condition-not-allowed',
   severity: 'warning',
@@ -4431,16 +4533,12 @@ const weatherConditionNotAllowed: Rule = {
   // A kind taken off the allowed list leaves its Condition holding for no weather; the other kinds in it still work.
   check: (world) => {
     const allowed = allowedWeatherKinds(world.worldOverview?.weather);
-    const hosts: Array<{ item: FindingItem; node: unknown }> = [
-      { item: worldItem(world), node: world.worldOverview },
-      ...(world.traits ?? []).map((t) => ({ item: traitItem(t.id, world), node: t })),
-      ...(world.entities ?? []).map((e) => ({ item: asItem(e, world), node: e })),
-      ...(world.locations ?? []).map((l) => ({ item: namedItem(l.id, l.name, world, 'locations' as const), node: l })),
-      ...(world.items ?? []).map((i) => ({ item: namedItem(i.id, i.name, world, 'items' as const), node: i })),
-    ];
-    return hosts.flatMap(({ item, node }) => weatherConditionsIn(node).flatMap((condition) => {
+    return worldGates(world).flatMap(({ at, requirements }) => conditionsOf(requirements).flatMap((condition) => {
+      if (condition.kind !== 'weather') return [];
       const outside = condition.kinds.filter((kind) => !allowed.includes(kind));
-      return outside.length ? [finding(
+      if (!outside.length) return [];
+      const item = gateRecordItem(at, world);
+      return [finding(
         weatherConditionNotAllowed,
         outside.length > 1
           ? i18n.t(($) => $.editor.bench.rules.weatherConditionNotAllowed.many, {
@@ -4448,7 +4546,7 @@ const weatherConditionNotAllowed: Rule = {
           })
           : i18n.t(($) => $.editor.bench.rules.weatherConditionNotAllowed.one, { name: item.name, weather: WEATHER_LABELS[outside[0]] }),
         [item],
-      )] : [];
+      )];
     }));
   },
 };
