@@ -1,6 +1,6 @@
 # 07: Import, Export and Library Updates Read the Gate List
 
-Status: ready-for-human
+Status: done
 Blocked by: 06
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

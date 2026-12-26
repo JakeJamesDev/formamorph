@@ -1,6 +1,6 @@
 # 06: Duplicate and Detach Keep Conditions Working
 
-Status: ready-for-human
+Status: done
 Blocked by: 05
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

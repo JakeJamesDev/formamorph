@@ -1,6 +1,6 @@
 # 08: Close Gaps in Move Checks, Detach and Library Updates
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-26: an Override for an item that its Link no longer brings still refuses a move
 Source: close review 2026-12-26: Detach stores an Override that equals its Blueprint
 Source: close review 2026-12-26: a library update clears a lost target when the Layers of a gallery Layered Image changed

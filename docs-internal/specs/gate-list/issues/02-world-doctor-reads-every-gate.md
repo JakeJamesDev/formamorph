@@ -1,6 +1,6 @@
 # 02: World Doctor Reads Every Gate
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

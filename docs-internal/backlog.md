@@ -99,6 +99,7 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-26 · gate-list · D9 · A move check treats a Media List Layered Image that only the Map Background uses as unused, so a move that breaks its rule goes through (`rigSubjects` in `src/lib/gates.ts`). It needs imported or hand-edited data.
 - 2026-12-25 · viewed-gates · D11 · A location's lock line resolves its chips with the world's pins, so it can differ from the Traits tab when a character's own Pin sets the name (`src/lib/inPlayWorld.ts`). Read from the source, not run.
 - 2026-12-25 · viewed-gates · Q6 · Four cases of the panel render guard take 5.4 to 6.2 s each, over the 5.0 s view budget (`src/views/GameViewer.panelRenders.test.tsx`).
 - 2026-12-24 · chip-fields · D6, D12 · A world update that keeps a player's copy of a character can add a Blueprint its Pins name as an ordinary Placeholder, when the new world version has no Blueprints folder (`keepInstalledCopies` in `src/lib/worldUpdateReview.ts`). Read from the source, not run.

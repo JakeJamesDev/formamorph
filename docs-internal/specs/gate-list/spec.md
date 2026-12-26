@@ -1,6 +1,7 @@
 # Spec: Gate List
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-26. Tickets 01–08 landed; the last landing is a726fa76b. The first review found three gaps, and ticket 08 fixed them. 1 gap deferred to the backlog. Closed red: `scripts/selectionReplay.test.mjs`, which passes when it runs alone.
 Spec session: gate-list — spec
 
 One list names every Gate: every place in a world that holds Requirements. World Doctor, the move checks, and the code that duplicates, imports and exports a character all read it, so none of them misses a Gate.
