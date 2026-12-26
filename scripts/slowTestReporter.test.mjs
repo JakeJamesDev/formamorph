@@ -174,7 +174,7 @@ describe('the new-test budget warning', () => {
     for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
   });
 
-  /** A temp git repo with a vitest config, and git run in it without the user's hooks. */
+  /** A temp git repo with a vitest config, and git run in it without the user's hooks. The module cache is off: temp folders share one in the user folder, and a run that clears it breaks the rest. */
   function repo(settings = '') {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'slow-new-test-'));
     folders.push(cwd);
@@ -183,7 +183,7 @@ describe('the new-test budget warning', () => {
     const git = (...args) => spawnSync('git', ['-c', `core.hooksPath=${hooks}`, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8' });
     git('init', '-q', '-b', 'main');
     writeFileSync(path.join(cwd, '.gitignore'), '.no-hooks\nnode_modules\n');
-    writeFileSync(path.join(cwd, 'vitest.config.mjs'), `export default { test: { globals: true, environment: 'node', include: ['*.case.mjs'], ${settings} } };\n`);
+    writeFileSync(path.join(cwd, 'vitest.config.mjs'), `export default { test: { globals: true, environment: 'node', fsModuleCache: false, include: ['*.case.mjs'], ${settings} } };\n`);
     return { cwd, git };
   }
 
@@ -346,7 +346,7 @@ describe('the new-test budget warning', () => {
   it('runs green with no git, no history and no home folder to read', () => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'slow-no-git-'));
     folders.push(cwd);
-    writeFileSync(path.join(cwd, 'vitest.config.mjs'), "export default { test: { globals: true, environment: 'node', include: ['*.case.mjs'] } };\n");
+    writeFileSync(path.join(cwd, 'vitest.config.mjs'), "export default { test: { globals: true, environment: 'node', fsModuleCache: false, include: ['*.case.mjs'] } };\n");
     writeFileSync(path.join(cwd, 'a.case.mjs'), "it('is green', () => {});\n");
     const run = spawnSync(process.execPath, [vitest, 'run', '--reporter=default', `--reporter=${reporter}`],
       { cwd, encoding: 'utf8', env: { ...OWN_ENV, HOME: path.join(cwd, 'none'), USERPROFILE: path.join(cwd, 'none') } });

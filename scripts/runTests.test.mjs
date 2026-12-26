@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runTests } from './runTests.mjs';
 
 // Each case runs real vitest in a temp folder, so the report, the timeout and the unhandled error are vitest's own.
-const config = (extra = '') => `export default { test: { globals: true, environment: 'node', testTimeout: 500, include: ['*.case.mjs']${extra} } };\n`;
+// The module cache is off: temp folders share one in the user folder, and a run that clears it breaks the rest.
+const config = (extra = '') => `export default { test: { globals: true, environment: 'node', testTimeout: 500, fsModuleCache: false, include: ['*.case.mjs']${extra} } };\n`;
 const NOTE_RUN = "appendFileSync('runs.log', 'x');";
 const IMPORTS = "import { appendFileSync, existsSync, writeFileSync } from 'node:fs';\n";
 const STARVED_ONCE = `${IMPORTS}describe('group', () => { it('starved', async () => {
