@@ -2385,6 +2385,19 @@
       "blueprintLinked_one": "<name/> stays in Blueprints, because <owners/> links to it or to something in it. Remove those links first.",
       "blueprintLinked_other": "<name/> stays in Blueprints, because <owners/> link to it or to something in it. Remove those links first.",
       "requiredBy": "<name/> stays out of Blueprints, because <trait/> requires it. Remove that requirement first.",
+      "requires": {
+        "worldTrait": "<name/> stays a world trait, because <trait/> requires it. Remove that requirement first.",
+        "worldGroup": "<name/> stays a world group, because <trait/> requires it. Remove that requirement first.",
+        "ownTrait": "<name/> stays <owner/>'s trait, because <trait/> requires it. Remove that requirement first.",
+        "ownGroup": "<name/> stays <owner/>'s group, because <trait/> requires it. Remove that requirement first."
+      },
+      "requiresFrom": {
+        "blueprints": "<name/> stays out of Blueprints, because <trait/> requires a trait from <group/>. Remove that requirement first.",
+        "worldTrait": "<name/> stays a world trait, because <trait/> requires a trait from <group/>. Remove that requirement first.",
+        "worldGroup": "<name/> stays a world group, because <trait/> requires a trait from <group/>. Remove that requirement first.",
+        "ownTrait": "<name/> stays <owner/>'s trait, because <trait/> requires a trait from <group/>. Remove that requirement first.",
+        "ownGroup": "<name/> stays <owner/>'s group, because <trait/> requires a trait from <group/>. Remove that requirement first."
+      },
       "readByCode": "<name/> stays out of Blueprints, because the code of <stat/> reads it.",
       "customPersonaTopLevel": "<name/> stays at the top level, because the Custom Persona can't go in a group."
     },

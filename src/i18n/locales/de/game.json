@@ -6299,7 +6299,9 @@
     "noEffect": "{{label}}: kein Effekt {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{trait}} von {{entity}}"
+    "entityTrait": "{{trait}} von {{entity}}",
+    "image": "Bild {{number}} von {{owner}}",
+    "mapImage": "{{map}}, Bild {{number}}"
   },
   "traitRuntime": {
     "switchLog": {

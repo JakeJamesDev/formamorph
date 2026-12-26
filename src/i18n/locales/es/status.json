@@ -9508,6 +9508,42 @@
       "state": "draft",
       "hash": "aa16a6094aaec27b"
     },
+    "traitTree.refusal.requires.ownGroup": {
+      "state": "draft",
+      "hash": "07c40f6a1c0e3cda"
+    },
+    "traitTree.refusal.requires.ownTrait": {
+      "state": "draft",
+      "hash": "f795ae8a192f6540"
+    },
+    "traitTree.refusal.requires.worldGroup": {
+      "state": "draft",
+      "hash": "566993761fadb463"
+    },
+    "traitTree.refusal.requires.worldTrait": {
+      "state": "draft",
+      "hash": "3080a1f634608daf"
+    },
+    "traitTree.refusal.requiresFrom.blueprints": {
+      "state": "draft",
+      "hash": "5730a34da26da3af"
+    },
+    "traitTree.refusal.requiresFrom.ownGroup": {
+      "state": "draft",
+      "hash": "5216b0aaba5799d6"
+    },
+    "traitTree.refusal.requiresFrom.ownTrait": {
+      "state": "draft",
+      "hash": "ae2ae4a18eda413c"
+    },
+    "traitTree.refusal.requiresFrom.worldGroup": {
+      "state": "draft",
+      "hash": "580b833cded91654"
+    },
+    "traitTree.refusal.requiresFrom.worldTrait": {
+      "state": "draft",
+      "hash": "db70eb1985c0f9c5"
+    },
     "traitTree.remove": {
       "state": "draft",
       "hash": "c3812fc4acb861d5"
@@ -28435,6 +28471,14 @@
     "traitMoveReaders.entityTrait": {
       "state": "draft",
       "hash": "7772923422fb87f1"
+    },
+    "traitMoveReaders.image": {
+      "state": "draft",
+      "hash": "40c671a8f0de00a2"
+    },
+    "traitMoveReaders.mapImage": {
+      "state": "draft",
+      "hash": "2e22565d47048b33"
     },
     "traitRuntime.ownedTrait": {
       "state": "draft",

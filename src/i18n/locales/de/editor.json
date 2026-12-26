@@ -2257,6 +2257,19 @@
       "blueprintLinked_one": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft ist. Entferne zuerst diese Verknüpfungen.",
       "blueprintLinked_other": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft sind. Entferne zuerst diese Verknüpfungen.",
       "requiredBy": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> es voraussetzt. Entferne zuerst diese Voraussetzung.",
+      "requires": {
+        "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownTrait": "<name/> bleibt eine Eigenschaft von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownGroup": "<name/> bleibt eine Gruppe von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung."
+      },
+      "requiresFrom": {
+        "blueprints": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownTrait": "<name/> bleibt eine Eigenschaft von <owner/>, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownGroup": "<name/> bleibt eine Gruppe von <owner/>, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung."
+      },
       "readByCode": "<name/> bleibt außerhalb der Vorlagen, weil der Code von <stat/> darauf zugreift.",
       "customPersonaTopLevel": "<name/> bleibt auf der obersten Ebene, weil die eigene Persona in keiner Gruppe stehen kann."
     },

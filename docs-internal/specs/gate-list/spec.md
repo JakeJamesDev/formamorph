@@ -176,6 +176,9 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 
 - Traits get a check between owners, which they do not have today. Stats keep Entity Stats Q80 and gain the Conditions.
 - Each check compares what a Condition can read before and after the move, with the test in D7. Links are resolved on both sides, because a move into a linked Blueprint group can keep the item in reach.
+- The checks run on a move into Blueprints and on a move between owners. A move between groups of one owner is not refused, even when it empties a group that a Condition reads. World Doctor reports that.
+- The checks judge an owner only when it reads the Gate before and after the move. When a move also takes away the owner's Skill, or its Link to the Gate, the owner has nothing to lose. When nobody can get the Skill after the move, D9a decides: the move is refused when nobody can read the item.
+- A Layered Image that nothing uses is read like a Skill that nobody can get (D9a). One that an item uses is read as everyone's.
 - A Link that moves takes its traits or stats with it, as the stat check counts today.
 - The present checks on stat changes and scripts stay as they are.
 - The refusal gains the kinds it cannot name yet: a stat, a character, a Routine, a location, an item, a Skill, an image, the Map Background and a Layered Image. The names are in all UI languages.
@@ -183,7 +186,10 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
   - Paladin stays out of Blueprints, because Smite requires it. Remove that requirement first.
   - Paladin stays a world trait, because Smite requires it. Remove that requirement first.
   - Paladin stays Mira's trait, because Smite requires it. Remove that requirement first.
-- A reader inside another record is named with it: "Mira's Smite" for a trait or stat, "Mira's Patrol" for a Routine, "Mira's image 2" for an image. A location, an item, a Skill and an entity are named alone.
+- A Condition on a group needs its own notes. The spec session wrote them from the approved ones:
+  - When the group moves, the note names the group: "Class stays out of Blueprints", "Class stays a world group" or "Class stays Mira's group", then ", because Smite requires it. Remove that requirement first."
+  - When the group's last trait moves out, the note names the trait: "Paladin stays a world trait, because Smite requires a trait from Class. Remove that requirement first." The other two starts work the same way.
+- A reader inside another record is named with it: "Mira's Smite" for a trait or stat, "Mira's Patrol" for a Routine, "Mira's image 2" for an image. A location, an item, a Skill and an entity are named alone. So are a Blueprint and a Layered Image in the Media List. A Link's Override is named as the entity's: "Mira's Smite". A Layered Image in a gallery is named with its record: "Mira's Armor". The map's are "Map Background image 2" and "Map Background's Armor".
 
 ## Testing Decisions
 

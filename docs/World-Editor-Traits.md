@@ -590,6 +590,8 @@ An entity's active traits describe it to the AI, the same way the player's do. W
 
 To give a global trait or group to one entity, drag it onto the entity's node. It moves to that entity. A [Blueprints](World-Editor-Blueprints#blueprints) item links instead, in Advanced mode.
 
+> ⚠️ **A move to a new owner is refused when a requirement would stop working.** This covers a drag between the global traits and an entity, or between two entities. A note names the first requirement. Remove it, then drag again. Check your scripts yourself: they don't stop this drag.
+
 > 🔗 To give one trait to several entities, write it once as a blueprint and link it to each one. See [World Editor: Blueprints](World-Editor-Blueprints).
 
 ### Entity Traits and Stats

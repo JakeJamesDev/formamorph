@@ -2,7 +2,8 @@
  * How the Mascot moves on a face change, as one pure timing function: elapsed time and the rig's transition
  * in, a scale per axis and the new look's opacity out. The window, the tab preview and the tests share it.
  */
-import { isRecord } from '@/lib/tools/toolValidation';
+// Local, so this module imports nothing: its defaults are read while other modules load.
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 // eslint-disable-next-line no-restricted-syntax -- transition mode ids
 export const MASCOT_TRANSITION_MODES = ['none', 'dissolve', 'jelly'] as const;

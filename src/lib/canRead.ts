@@ -27,6 +27,8 @@ export interface Reach {
   canRead: (condition: ReadableCondition, reader: OwnerId) => boolean;
   /** Each owner that can use the Skill: null stands for the player, who reads global scope. */
   skillUsers: (skillId: string) => OwnerId[];
+  /** Whether an owner can get the Skill. False while `skillUsers` answers with every owner for lack of one. */
+  skillObtainable: (skillId: string) => boolean;
   /** The owners that read `condition` from a Gate on `host`. */
   readersOf: (condition: ReadableCondition, host: ReadHost) => OwnerId[];
   /** Whether no reader can read it. False for a Gate nothing reads. */
@@ -51,6 +53,7 @@ export function worldReach(world: ReachWorld): Reach {
   const you: OwnerId[] = players.length ? players : [null];
 
   const users = new Map<string, OwnerId[]>();
+  const unobtainable = new Set<string>();
   const findUsers = (skillId: string): OwnerId[] => {
     const grants = (rows: readonly ModifierRow[] | undefined) => !!rows?.some(grantsSkill(skillId));
     if ((world.items ?? []).some((i) => grants(i.modifiers)) || (world.effects ?? []).some((e) => grants(e.modifiers))) return everyone;
@@ -59,12 +62,19 @@ export function worldReach(world: ReachWorld): Reach {
     const blueprintFree = globalItems(input).traits;
     if ((world.traits ?? []).some((t) => blueprintFree.has(t.id) && grants(t.modifiers))) [null, ...players].forEach((id) => found.add(id));
     // No owner can get the Skill yet, so every owner counts as a reader.
-    return found.size ? [...found] : everyone;
+    if (found.size) return [...found];
+    unobtainable.add(skillId);
+    return everyone;
   };
   const skillUsers = (skillId: string): OwnerId[] => {
     let list = users.get(skillId);
     if (!list) users.set(skillId, (list = findUsers(skillId)));
     return list;
+  };
+
+  const skillObtainable = (skillId: string): boolean => {
+    skillUsers(skillId);
+    return !unobtainable.has(skillId);
   };
 
   const readersOf = (condition: ReadableCondition, host: ReadHost): OwnerId[] => {
@@ -83,5 +93,5 @@ export function worldReach(world: ReachWorld): Reach {
     const readers = host.kind === 'blueprint' && !host.linkers.length ? [] : readersOf(condition, host);
     return readers.length > 0 && !readers.some((reader) => canRead(condition, reader));
   };
-  return { canRead, skillUsers, readersOf, outOfReach };
+  return { canRead, skillUsers, skillObtainable, readersOf, outOfReach };
 }

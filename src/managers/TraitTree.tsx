@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { joinedList } from '@/components/editor/joinedList';
+import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { originalsOf, useTraitStore } from '@/contexts/TraitStoreContext';
 import { Link2, Lock, Unlink } from 'lucide-react';
 import { BlueprintIcon, GroupIcon } from '@/lib/elementIcons';
@@ -56,8 +57,8 @@ const ownerList = (names: readonly string[], placeholders: Placeholder[]) => {
 };
 
 /** The line after a refused drop: the entity already has the trait, the Custom Persona entity left the top
- *  level, something reads an item joining Blueprints, or a linked Blueprint would leave Blueprints or become
- *  owned. The dragged item stays put. */
+ *  level, something reads an item joining Blueprints or changing owner, or a linked Blueprint would leave
+ *  Blueprints or become owned. The dragged item stays put. */
 export function TraitDropRefusalNotice({ refusal, placeholders, onDismiss }: {
   refusal: TraitDropRefusal;
   placeholders: Placeholder[];
@@ -81,20 +82,38 @@ export function TraitDropRefusalNotice({ refusal, placeholders, onDismiss }: {
           count={refusal.owners.length}
           components={{ name, owners: <>{ownerList(refusal.owners, placeholders)}</> }}
         />
-      ) : refusal.reason === 'into-blueprints' ? (
-        refusal.reader.kind === 'requires' ? (
-          <Trans
-            t={t}
-            i18nKey={($) => $.editor.traitTree.refusal.requiredBy}
-            components={{ name, trait: bold(refusal.reader.trait) }}
-          />
-        ) : (
-          <Trans
-            t={t}
-            i18nKey={($) => $.editor.traitTree.refusal.readByCode}
-            components={{ name, stat: bold(refusal.reader.stat) }}
-          />
-        )
+      ) : refusal.reason === 'into-blueprints' && refusal.reader.kind === 'readBy' ? (
+        <Trans
+          t={t}
+          i18nKey={($) => $.editor.traitTree.refusal.readByCode}
+          components={{ name, stat: bold(refusal.reader.stat) }}
+        />
+      ) : (refusal.reason === 'into-blueprints' || refusal.reason === 'owner-move') && refusal.reader.kind === 'requires' ? (
+        <Trans
+          t={t}
+          // Where the item stays picks the note, and so does a Condition that reads its group.
+          i18nKey={($) => {
+            const fromGroup = refusal.reader.kind === 'requires' && refusal.reader.group !== undefined;
+            // Each key sits after its own arrow: the catalog check reads that form, and only the chosen one is read.
+            if (refusal.reason === 'into-blueprints') {
+              return (fromGroup ? () => $.editor.traitTree.refusal.requiresFrom.blueprints : () => $.editor.traitTree.refusal.requiredBy)();
+            }
+            const notes = {
+              worldTrait: [() => $.editor.traitTree.refusal.requires.worldTrait, () => $.editor.traitTree.refusal.requiresFrom.worldTrait],
+              worldGroup: [() => $.editor.traitTree.refusal.requires.worldGroup, () => $.editor.traitTree.refusal.requiresFrom.worldGroup],
+              ownTrait: [() => $.editor.traitTree.refusal.requires.ownTrait, () => $.editor.traitTree.refusal.requiresFrom.ownTrait],
+              ownGroup: [() => $.editor.traitTree.refusal.requires.ownGroup, () => $.editor.traitTree.refusal.requiresFrom.ownGroup],
+            };
+            const [direct, emptied] = notes[`${refusal.owner === null ? 'world' : 'own'}${refusal.item === 'trait' ? 'Trait' : 'Group'}`];
+            return (fromGroup ? emptied : direct)();
+          }}
+          components={{
+            name,
+            trait: bold(refusal.reader.trait),
+            group: bold(refusal.reader.group ?? ''),
+            owner: <PlaceholderText text={(refusal.reason === 'owner-move' && refusal.owner) || ''} placeholders={placeholders} />,
+          }}
+        />
       ) : (
         <Trans t={t} i18nKey={($) => $.editor.traitTree.refusal.customPersonaTopLevel} components={{ name }} />
       )}
@@ -118,6 +137,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
     traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, placeholders, gateInput, entityRoot, stats, statGroups,
   } = useTraitStore();
   const { t, i18n } = useTranslation(['editor', 'shared']);
+  const worldData = useGameDataOptional();
   const originals = useMemo(() => originalsOf({ traits, traitGroups, entityRoot }), [traits, traitGroups, entityRoot]);
   const { advanced } = useEditorMode();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
@@ -276,7 +296,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       // Creating a link is Advanced only; existing links still drag in Simple.
       const next = applyOwnedTraitDrop(
         lists, entities, collapsed, activeId, overId, offsetLeft, TREE_INDENT,
-        { createLinks: advanced, emptySystemNodes: advanced, codeWorld: { stats, statGroups, placeholders } },
+        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: { ...worldData?.getWorldData(), stats, statGroups, placeholders } },
       );
       if (!next) return;
       if (next.kind === 'refused') {

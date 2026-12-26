@@ -6393,7 +6393,9 @@
     "noEffect": "{{label}}: no existe el efecto {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{trait}} de {{entity}}"
+    "entityTrait": "{{trait}} de {{entity}}",
+    "image": "imagen {{number}} de {{owner}}",
+    "mapImage": "{{map}}, imagen {{number}}"
   },
   "traitRuntime": {
     "switchLog": {

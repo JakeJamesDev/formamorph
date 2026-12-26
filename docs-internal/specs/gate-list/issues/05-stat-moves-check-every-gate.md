@@ -17,6 +17,7 @@ Model rationale: No named risk. It copies the trait move check of ticket 04.
 - [ ] The present checks on stat changes and scripts give the same notes as before.
 - [ ] The notes are the approved ones in the spec, in every UI language, with the reader names of ticket 04.
 - [ ] Traits and stats share one check of the Gates. No second list of Gates exists.
+- [ ] The percent warning on a Skill reads the users of the Skill (D9a), not every owner. One row: only a non-user's stat has a range, and the warning comes.
 - [ ] Docs: the pages that describe moving a stat and stat Blueprints. One changelog fragment, or the entry of ticket 04 grows to cover stats.
 
 For you: make a location's **Enabled** require a world stat, then drag the stat into **Blueprints**. Read the note.

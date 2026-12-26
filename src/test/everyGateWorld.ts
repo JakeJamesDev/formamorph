@@ -49,61 +49,64 @@ const entityOf = (id: string, extra: Partial<Entity> = {}): Entity => withMember
   id, name: id, playerDescription: 'A keeper.', aiDescription: 'Keeps the lamps.', ...extra,
 }, ['start']);
 
-/** `requires` in every Gate. `snapshot` is the Blueprint value stored beside each Override. */
-export function everyGateWorld(requires: Requirement[], snapshot: Requirement[] = []): RuleWorld {
+/** `requires` in every Gate, or in the `only` one with the others empty. `snapshot` is the Blueprint value stored
+ *  beside each Override. */
+export function everyGateWorld(requires: Requirement[], snapshot: Requirement[] = [], only?: string): RuleWorld {
+  const at = (gate: string) => (only === undefined || only === gate ? requires : []);
   const place = (id: string, extra: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...extra });
-  const picture = { data: 'data:image/webp;base64,AA', requires };
-  const embedded = { layered: { name: 'Worn', layers: [{ id: 'skin', name: 'Skin', variants: [{ data: picture.data, requires }] }] } };
+  const data = 'data:image/webp;base64,AA';
+  const picture = (gate: string) => ({ data, requires: at(gate) });
+  const embedded = (gate: string) => ({ layered: { name: 'Worn', layers: [{ id: 'skin', name: 'Skin', variants: [{ data, requires: at(gate) }] }] } });
   return {
     worldOverview: {
       name: 'Gatehouse', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: 'Narrate.', readme: 'Primer.', tags: [],
       weather: { allowed: ['clear', 'rain'] },
       mediaList: {
-        pic: { id: 'pic', name: 'Pic', kind: 'image', data: picture.data },
-        rig: { id: 'rig', name: 'Portrait', kind: 'layered', layers: [{ id: 'face', name: 'Face', variants: [{ mediaId: 'pic', requires }] }] },
+        pic: { id: 'pic', name: 'Pic', kind: 'image', data },
+        rig: { id: 'rig', name: 'Portrait', kind: 'layered', layers: [{ id: 'face', name: 'Face', variants: [{ mediaId: 'pic', requires: at('a Layer') }] }] },
       },
-      mapBackground: { images: [picture, embedded], frame: { x: 0, y: 0, width: 1, height: 1 }, opacity: 1 },
+      mapBackground: { images: [picture('the Map Background'), embedded('a Map Background embedded Layer')], frame: { x: 0, y: 0, width: 1, height: 1 }, opacity: 1 },
     },
     traits: [
-      { id: 'world-trait', name: 'world-trait', modifiers: [], requires },
+      { id: 'world-trait', name: 'world-trait', modifiers: [], requires: at('a world trait') },
       { id: 'blueprint-trait', name: 'blueprint-trait', modifiers: [], groupId: 'bp' },
     ],
     traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
-    stats: [FLAT, statOf('wide'), statOf('world-stat', { enabledWhen: requires }), statOf('blueprint-stat', { groupId: 'sbp' })],
+    stats: [FLAT, statOf('wide'), statOf('world-stat', { enabledWhen: at('a world stat') }), statOf('blueprint-stat', { groupId: 'sbp' })],
     statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [
-      entityOf('own-owner', { traits: [{ id: 'own-trait', name: 'own-trait', modifiers: [], requires }] }),
+      entityOf('own-owner', { traits: [{ id: 'own-trait', name: 'own-trait', modifiers: [], requires: at('an own trait') }] }),
       entityOf('linker', {
         traitLinks: [{
           id: 'bp-link', originalId: 'blueprint-trait', kind: 'trait', originalName: 'blueprint-trait', groupId: null,
-          overrides: { 'blueprint-trait': { requires: { value: requires, blueprint: snapshot } } },
+          overrides: { 'blueprint-trait': { requires: { value: at('a trait Link override'), blueprint: snapshot } } },
         }],
       }),
-      entityOf('stat-holder', { stats: [statOf('own-stat', { enabledWhen: requires })] }),
+      entityOf('stat-holder', { stats: [statOf('own-stat', { enabledWhen: at('an own stat') })] }),
       entityOf('stat-linker', {
         statLinks: [{
           id: 'stat-link', originalId: 'blueprint-stat', kind: 'stat', originalName: 'blueprint-stat', groupId: null,
-          overrides: { 'blueprint-stat': { enabledWhen: { value: requires, blueprint: snapshot } } },
+          overrides: { 'blueprint-stat': { enabledWhen: { value: at('a stat Link override'), blueprint: snapshot } } },
         }],
       }),
-      entityOf('enabled-entity', { enabledWhen: requires }),
-      entityOf('routine-entity', { routines: [{ id: 'r', name: 'Watch', requires, starts: [] }] }),
-      entityOf('image-entity', { images: [picture] }),
-      entityOf('layered-entity', { images: [embedded] }),
+      entityOf('enabled-entity', { enabledWhen: at('an entity Enabled') }),
+      entityOf('routine-entity', { routines: [{ id: 'r', name: 'Watch', requires: at('a Routine'), starts: [] }] }),
+      entityOf('image-entity', { images: [picture('an entity image')] }),
+      entityOf('layered-entity', { images: [embedded('an entity embedded Layer')] }),
     ],
     locations: [
       place('start', { isStarting: true }),
-      place('enabled-location', { enabledWhen: requires }),
-      place('unlocked-location', { unlockedWhen: requires }),
-      place('image-location', { images: [picture] }),
-      place('layered-location', { images: [embedded] }),
+      place('enabled-location', { enabledWhen: at('a location Enabled') }),
+      place('unlocked-location', { unlockedWhen: at('a location Unlocked') }),
+      place('image-location', { images: [picture('a location image')] }),
+      place('layered-location', { images: [embedded('a location embedded Layer')] }),
     ],
     items: [
-      { id: 'equip-item', name: 'equip-item', modifiers: [], equipRequires: requires },
-      { id: 'image-item', name: 'image-item', modifiers: [], equipRequires: [], images: [picture] },
-      { id: 'layered-item', name: 'layered-item', modifiers: [], equipRequires: [], images: [embedded] },
+      { id: 'equip-item', name: 'equip-item', modifiers: [], equipRequires: at('an item Equip Requirements') },
+      { id: 'image-item', name: 'image-item', modifiers: [], equipRequires: [], images: [picture('an item image')] },
+      { id: 'layered-item', name: 'layered-item', modifiers: [], equipRequires: [], images: [embedded('an item embedded Layer')] },
     ],
-    skills: [{ id: 'skill', name: 'skill', description: '', target: 'one', rows: [], requires }],
+    skills: [{ id: 'skill', name: 'skill', description: '', target: 'one', rows: [], requires: at('a Skill') }],
     dictionaries: [], statUpdates: [], placeholders: [],
   };
 }

@@ -6487,7 +6487,9 @@
     "noEffect": "{{label}}: нет эффекта {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{trait}} ({{entity}})"
+    "entityTrait": "{{trait}} ({{entity}})",
+    "image": "изображение {{number}} ({{owner}})",
+    "mapImage": "{{map}}, изображение {{number}}"
   },
   "traitRuntime": {
     "switchLog": {

@@ -32,6 +32,25 @@ describe('TraitDropRefusalNotice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Brave stays out of Blueprints, because the code of Mood reads it.');
   });
 
+  const bp = { reason: 'into-blueprints', name: 'Paladin' } as const;
+  const move = (owner: string | null, item: 'trait' | 'group') => ({ reason: 'owner-move', name: 'Class', item, owner }) as const;
+  const direct = { kind: 'requires', trait: 'Smite' } as const;
+  const emptied = { kind: 'requires', trait: 'Smite', group: 'Vows' } as const;
+  it.each([
+    [{ ...bp, reader: emptied }, 'Paladin stays out of Blueprints, because Smite requires a trait from Vows.'],
+    [{ ...move(null, 'trait'), reader: direct }, 'Class stays a world trait, because Smite requires it.'],
+    [{ ...move(null, 'group'), reader: direct }, 'Class stays a world group, because Smite requires it.'],
+    [{ ...move('Mira', 'trait'), reader: direct }, "Class stays Mira's trait, because Smite requires it."],
+    [{ ...move('Mira', 'group'), reader: direct }, "Class stays Mira's group, because Smite requires it."],
+    [{ ...move(null, 'trait'), reader: emptied }, 'Class stays a world trait, because Smite requires a trait from Vows.'],
+    [{ ...move(null, 'group'), reader: emptied }, 'Class stays a world group, because Smite requires a trait from Vows.'],
+    [{ ...move('Mira', 'trait'), reader: emptied }, "Class stays Mira's trait, because Smite requires a trait from Vows."],
+    [{ ...move('Mira', 'group'), reader: emptied }, "Class stays Mira's group, because Smite requires a trait from Vows."],
+  ])('says where a read item stays: %#', (refusal, note) => {
+    render(<TraitDropRefusalNotice refusal={refusal} placeholders={[]} onDismiss={() => {}} />);
+    expect(screen.getByRole('status')).toHaveTextContent(`${note} Remove that requirement first.`);
+  });
+
   it('dismisses', () => {
     const onDismiss = vi.fn();
     render(<TraitDropRefusalNotice refusal={{ reason: 'root', name: 'Newcomer' }} placeholders={[]} onDismiss={onDismiss} />);

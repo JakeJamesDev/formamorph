@@ -2314,6 +2314,19 @@
       "blueprintLinked_many": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
       "blueprintLinked_other": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
       "requiredBy": "<name/> se queda fuera de Plantillas, porque <trait/> lo requiere. Quita ese requisito primero.",
+      "requires": {
+        "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "ownTrait": "<name/> se queda como rasgo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "ownGroup": "<name/> se queda como grupo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero."
+      },
+      "requiresFrom": {
+        "blueprints": "<name/> se queda fuera de Plantillas, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "ownTrait": "<name/> se queda como rasgo de <owner/>, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "ownGroup": "<name/> se queda como grupo de <owner/>, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero."
+      },
       "readByCode": "<name/> se queda fuera de Plantillas, porque el código de <stat/> lo lee.",
       "customPersonaTopLevel": "<name/> se queda en el nivel superior, porque la persona personalizada no puede ir en un grupo."
     },

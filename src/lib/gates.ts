@@ -201,7 +201,7 @@ export function mapGates<K extends GateRecordKind>(
 
 /** What a Layered Image's Variant rules read: an entity, a location (the persona), or any owner (an item, or a
  *  Layered Image nothing links). */
-export interface RigSubject { owner: string | null; kind: 'entity' | 'location' | 'anywhere'; name?: string }
+export interface RigSubject { owner: string | null; kind: 'entity' | 'location' | 'anywhere'; name?: string; unused?: true }
 
 export type GateWorld = Partial<Pick<World, 'traits' | 'traitGroups' | 'stats' | 'statGroups' | 'entities' | 'locations' | 'items' | 'skills'>> & {
   worldOverview?: Partial<World['worldOverview']>;
@@ -214,7 +214,7 @@ export function rigSubjects(world: GateWorld, rig: LayeredMediaEntry): RigSubjec
     ...((world.locations ?? []).some((l) => links(locationLinks(l))) ? [{ owner: null, kind: 'location' } as const] : []),
     ...((world.items ?? []).some((i) => links(galleryLinks(i))) ? [{ owner: null, kind: 'anywhere' } as const] : []),
   ];
-  return found.length ? found : [{ owner: null, kind: 'anywhere' }];
+  return found.length ? found : [{ owner: null, kind: 'anywhere', unused: true }];
 }
 
 /** The record a Gate sits on, and which of that record's Gates it is. */
@@ -243,6 +243,8 @@ export interface WorldGate {
   requirements: Requirement[];
   /** What a Condition with no owner reads here. A Layered Image has one per thing that uses it. */
   hosts: ClauseHost[];
+  /** A Media List Layered Image that nothing links. */
+  unused?: boolean;
 }
 
 const persona: ClauseHost = { kind: 'persona' };
@@ -343,9 +345,11 @@ export function worldGates(world: GateWorld): WorldGate[] {
   }
   for (const entry of Object.values(world.worldOverview?.mediaList ?? {})) {
     if (entry.kind !== 'layered') continue;
-    const hosts = rigSubjects(world, entry).map(rigHost);
+    const subjects = rigSubjects(world, entry);
+    const hosts = subjects.map(rigHost);
+    const unused = subjects.some((s) => s.unused);
     for (const gate of gatesOf('layeredImage', entry)) {
-      gates.push({ at: { kind: 'layer', rig: entry, ...layerParts(gate) }, requirements: gate.requirements, hosts });
+      gates.push({ at: { kind: 'layer', rig: entry, ...layerParts(gate) }, requirements: gate.requirements, hosts, unused });
     }
   }
   return gates;

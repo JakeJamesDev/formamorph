@@ -188,7 +188,9 @@ src/lib/formaquestion/mascotTransition.ts
 src/lib/formaquestion/worldKinds/skips.ts
 src/lib/gameActions/outsideActions.ts
 src/lib/gameClock.ts
+src/lib/gateLoss.ts
 src/lib/gateMemo.ts
+src/lib/gateReaderName.ts
 src/lib/gateStats.ts
 src/lib/gates.ts
 src/lib/globalSaveFields.ts
