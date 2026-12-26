@@ -309,7 +309,13 @@ On Windows, starting the `Formamorph.exe` inside the `app` folder keeps your dat
 
 The merge covers worlds, saves, entities, dictionaries, Avatars, stat templates, Mascot images, settings, sign-in, your model folder choice and local models. For an Avatar both copies hold, the newer one stays. Stat templates, Mascot images, settings and the model folder choice carry no age, so the merge adds only the ones you lack. Local models move into your model folder last, since they're the largest.
 
-When the merge finishes, the dialog lists what it added, replaced and kept, and any item it couldn't bring over, with the reason. If it brought over settings, select **Restart** so they take effect. Imported saves go to the end of each world's save list as ordinary saves. The copy in AppData stays, except for local models, which move. If the merge stops partway, it's offered again on the next start.
+Merged autosaves stay autosaves. The merge counts each world's autosaves in both copies together. It brings over only those among the newest, up to [**Autosaves Kept**](Settings#saves). It doesn't delete any autosave. Under the list, the dialog says how many won't be merged. To merge more:
+
+1. Select **Not Now**. After a merge, the dialog doesn't offer them again.
+2. In [Settings](Settings#saves), turn on **Autosave** if it's off, then raise **Autosaves Kept**.
+3. Restart Formamorph. The dialog opens again and uses the new number.
+
+When the merge finishes, the dialog lists what it added, replaced and kept, and any item it couldn't bring over, with the reason. If it brought over settings, select **Restart** so they take effect. Imported saves go to the end of each world's save list. The copy in AppData stays, except for local models, which move. If the merge stops partway, it's offered again on the next start.
 
 ## App Updates
 <!-- keywords: release notes, whats new, changelog, stable or beta, check manually, forced to, rollback, failed to start, current version, web reload -->

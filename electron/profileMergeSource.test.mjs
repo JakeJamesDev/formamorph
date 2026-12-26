@@ -47,6 +47,16 @@ describe('AppData reader', () => {
     expect(rows.find((row) => row.id === 'plain').dirty).toBeUndefined();
   });
 
+  it('tells an autosave from any other save', async () => {
+    const saves = await open(SOURCE_STORES.saves.db, SOURCE_STORES.saves.store);
+    await put(saves, SOURCE_STORES.saves.store, { id: 'auto', isAutosave: true });
+    await put(saves, SOURCE_STORES.saves.store, { id: 'by-hand' });
+    saves.close();
+    const { saves: rows } = await pageSummaries([{ key: 'saves', ...SOURCE_STORES.saves }]);
+    expect(rows.find((row) => row.id === 'auto').autosave).toBe(true);
+    expect(rows.find((row) => row.id === 'by-hand').autosave).toBeUndefined();
+  });
+
   it('weighs a record by its file, not by its JSON', async () => {
     const out = await pageSummaries([
       { key: 'avatars', ...SOURCE_STORES.avatars },

@@ -14,6 +14,8 @@ export interface SourceSummary {
   timestamp?: string;
   worldId?: string;
   worldName?: string;
+  /** Set on an autosave. */
+  autosave?: boolean;
 }
 
 export type ModelFolderField = 'downloadDir' | 'externalDir' | 'searchSubfolders';

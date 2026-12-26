@@ -14,9 +14,11 @@ export interface MarkedSave {
   autosave?: AutosaveMark;
 }
 
+/** A save's timestamp as a time, or 0 when it is missing or unreadable. */
+export const timestampTime = (timestamp: string | undefined): number => Date.parse(timestamp ?? '') || 0;
+
 /** When a save was taken, or 0 when it has no readable time. */
-export const savedTime = (record: Pick<SaveRecord, 'currentState'>): number =>
-  Date.parse(record.currentState?.timestamp ?? '') || 0;
+export const savedTime = (record: Pick<SaveRecord, 'currentState'>): number => timestampTime(record.currentState?.timestamp);
 
 /** The mark of an autosave; undefined for any other save. */
 export const autosaveMark = (record: SaveRecord): AutosaveMark | undefined => (record.isAutosave

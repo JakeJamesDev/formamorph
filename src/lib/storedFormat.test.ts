@@ -203,7 +203,7 @@ describe.each(KINDS)('stored $kind records', (kind) => {
   it('lock after a profile merge copies one from a newer app', async () => {
     const stored = await writtenByNewerApp(kind);
     await kind.wipe();
-    const categories = mergeCategories(bridgeOf(MERGE_KEYS[kind.category], stored)).filter((category) => category.key === MERGE_KEYS[kind.category]);
+    const categories = mergeCategories(bridgeOf(MERGE_KEYS[kind.category], stored), 1).filter((category) => category.key === MERGE_KEYS[kind.category]);
     const { source, target } = await snapshotsOf(categories);
 
     await applyMerge(planMerge(categories, source, target), categories);

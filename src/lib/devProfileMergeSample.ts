@@ -21,7 +21,7 @@ const PLANS: CategoryPlan[] = [
   unstamped(MERGE_KEYS.mascotImages, 'Mascot Images', 1, 2),
   plan(MERGE_KEYS.avatars, 'Avatars', 2, 1, 1),
   plan(MERGE_KEYS.worlds, 'Worlds', 3, 1, 2),
-  plan(MERGE_KEYS.saves, 'Saves', 12, 0, 4),
+  { ...plan(MERGE_KEYS.saves, 'Saves', 12, 0, 4), overLimit: 3 },
   {
     key: MERGE_KEYS.models, label: 'Local Models', stamped: false, unit: 'bytes', last: true,
     add: [

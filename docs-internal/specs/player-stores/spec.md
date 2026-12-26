@@ -103,6 +103,7 @@ The user settled these on 2026-12-26.
 - The rule exists as one pure function since the first commit. The merge uses the same function. It takes the device's saves, the incoming saves and the current **Autosaves Kept** value, also while Autosave is off.
 - It groups autosaves as the autosave trim does: by world id, or by world name when a save has no world id.
 - An id on both sides counts once and is never over the limit.
+- In the merge, a folder autosave that a newer AppData copy replaces ranks by the AppData copy's time, because that is the time it will have. Whether it is an autosave still comes from the folder's copy. In a restore, the device's time ranks, because the player can skip the backup's copy.
 - Order is newest first. A missing time is oldest. On a tie, the device's copy comes first.
 - The result is fixed when the restore list opens or the merge is planned. Clearing a checkbox frees no place.
 - A save that Load Game later moves to another world follows that world's limit.
@@ -112,6 +113,9 @@ The user settled these on 2026-12-26.
 - The desktop reader's save summary gains the autosave flag.
 - An incoming autosave over the limit is in no part of the plan, so it does not count as new, replaced or kept. The offer shows the count on its own.
 - A merge whose only leftovers are such autosaves counts as empty: the done marker is written and no dialog shows.
+- The line with that count sits under the category list, apart from the Saves row. The result step does not repeat it. The line says how many autosaves stay behind, why, and what to do before the merge: **Not Now**, a higher **Autosaves Kept**, a restart. After a merge, these autosaves are not offered again.
+- Settings hides **Autosaves Kept** while Autosave is off. The line then also says to turn on Autosave.
+- At the highest **Autosaves Kept** the line gives the count and the reason only, also while Autosave is off.
 - A Mascot counts as new when the folder lacks it, or when the folder lacks one of its images and AppData has that image. The copy then writes only what is missing. A Mascot the folder already has keeps its folder version.
 - The settings category can copy the whole help settings first. Each Mascot copy therefore reads the Mascot list again and checks by id.
 - A `mascotImages` key in an old marker has no effect.
@@ -197,6 +201,7 @@ This is data-loss code. Each guard is proven by putting its bug back, and covera
 - If `localStorage` is lost and IndexedDB survives, the Mascot list is empty and no backup is held. New backups without Mascots can then rotate out the good ones. This is inferred from the code, not run.
 - After a full wipe, **Autosaves Kept** is back at its default of 1, so more restored autosaves are over the limit. The player can cancel, raise the setting and open the backup again.
 - The newest autosave does not always hold everything before it across the merge: the two copies can be separate playthroughs of one world. Q12's count is the answer to that.
+- Open gap, for the triage at the end: the restore's tooltip for an autosave over the limit gives the advice to raise **Autosaves Kept** in both cases where the player cannot follow it, which are Autosave off and the highest value.
 - A restore that replaces a Mascot leaves the old version's images in storage.
 
 **Checked during the review**

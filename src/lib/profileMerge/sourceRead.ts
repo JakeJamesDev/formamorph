@@ -1,5 +1,6 @@
 /** Reads from the AppData profile through the desktop bridge, shared by the merge categories. */
 import { i18n } from '@/i18n/instance';
+import type { AutosaveMark } from '@/lib/autosaveLimit';
 import type { IdRecord } from '@/lib/backupIndex';
 import { MergeHalt, reasonOf, type MergeItem } from './engine';
 import type { ProfileMergeBridge, SourceSummary } from './bridge';
@@ -14,12 +15,14 @@ export const sourceItems = async (
   key: MergeKey,
   stampOf: (summary: SourceSummary) => string | undefined,
   skip: (summary: SourceSummary) => boolean = () => false,
+  markOf: (summary: SourceSummary) => AutosaveMark | undefined = () => undefined,
 ) =>
   ((await bridge.summaries([key]))[key] ?? []).filter((summary) => !skip(summary)).map((summary): MergeItem => ({
     id: summary.id,
     label: textOr(summary.name, summary.id),
     stamp: stampOf(summary),
     size: summary.size,
+    autosave: markOf(summary),
   }));
 
 /** One AppData record with its Blobs restored. A reader failure halts the run; a missing record skips the item. */

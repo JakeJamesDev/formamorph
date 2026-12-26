@@ -2,6 +2,7 @@
  * The profile merge engine: plans which AppData items come into the folder's profile, then copies them one at
  * a time. Free of storage, so tests feed snapshots in and read the plan and the copies out.
  */
+import type { AutosaveMark } from '@/lib/autosaveLimit';
 import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 
 /** What a category's progress counts: items copied, or bytes moved. */
@@ -15,6 +16,8 @@ export interface MergeItem {
   stamp?: string;
   /** Bytes, for the smallest-first order. */
   size: number;
+  /** Set on an autosave. */
+  autosave?: AutosaveMark;
 }
 
 /** How a category compares items. */
@@ -28,8 +31,14 @@ export interface MergeCategoryInfo {
   last?: boolean;
 }
 
+/** A category as the plan reads it. */
+export interface PlannedCategory extends MergeCategoryInfo {
+  /** The ids of AppData items past a limit. The plan counts them and leaves them out of its lists. */
+  idsOverLimit?(source: MergeItem[], target: MergeItem[]): Set<string>;
+}
+
 /** A category's storage: both snapshots, and the copy of one item. */
-export interface MergeCategory extends MergeCategoryInfo {
+export interface MergeCategory extends PlannedCategory {
   /** The folder's items. Sizes may be 0: the order reads the AppData side. */
   target(): Promise<MergeItem[]>;
   /** The AppData profile's items. */
@@ -49,6 +58,8 @@ export interface CategoryPlan extends MergeCategoryInfo {
   replace: MergeItem[];
   /** Items the folder keeps. */
   keep: MergeItem[];
+  /** How many AppData items stay behind because of a limit; absent when none do. */
+  overLimit?: number;
 }
 
 const bySize = (a: MergeItem, b: MergeItem) => a.size - b.size || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -72,11 +83,15 @@ const weightOf = (unit: MergeUnit, item: MergeItem): number => (unit === 'bytes'
  * Plan the merge: per category, what is new, what replaces the folder's copy, and what is kept. Items run
  * smallest first, and categories run by the bytes they copy, smallest first.
  */
-export function planMerge(categories: MergeCategoryInfo[], source: MergeSnapshot, target: MergeSnapshot): CategoryPlan[] {
-  const plans = categories.map((info): CategoryPlan => {
-    const held = new Map((target[info.key] ?? []).map((item) => [item.id, item] as const));
-    const plan: CategoryPlan = { ...info, add: [], replace: [], keep: [] };
-    for (const item of source[info.key] ?? []) {
+export function planMerge(categories: PlannedCategory[], source: MergeSnapshot, target: MergeSnapshot): CategoryPlan[] {
+  const plans = categories.map(({ idsOverLimit, ...info }): CategoryPlan => {
+    const theirs = source[info.key] ?? [];
+    const ours = target[info.key] ?? [];
+    const held = new Map(ours.map((item) => [item.id, item] as const));
+    const over = idsOverLimit?.(theirs, ours);
+    const plan: CategoryPlan = { ...info, add: [], replace: [], keep: [], ...(over?.size ? { overLimit: over.size } : {}) };
+    for (const item of theirs) {
+      if (over?.has(item.id)) continue;
       const mine = held.get(item.id);
       if (!mine) plan.add.push(item);
       else if (info.stamped && sourceIsNewer(item, mine)) plan.replace.push(item);

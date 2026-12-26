@@ -50,6 +50,7 @@ async function pageSummaries(stores) {
               timestamp: str(state.timestamp),
               worldId: str(v.worldId),
               worldName: str(state.worldName),
+              autosave: v.isAutosave ? true : undefined,
             });
           }
           at.continue();

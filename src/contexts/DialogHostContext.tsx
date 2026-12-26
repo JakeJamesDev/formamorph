@@ -542,7 +542,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           onOpenChange={setCorrectionsOpen}
           initialTab={nav.tab('corrections') ?? (devRoute?.modal === 'corrections' && isCorrectionsTab(devRoute.tab) ? devRoute.tab : undefined)}
         />
-        <ProfileMergeHost onMerged={onMerged} onPendingChange={setMergePending} held={startup.mergeHeld} />
+        <ProfileMergeHost onMerged={onMerged} onPendingChange={setMergePending} held={startup.mergeHeld} autosaveEnabled={settings.autosaveEnabled} autosavesKept={settings.autosaveSlots} />
         <LazyNamespaceGate namespaces={['settings']}>
           <SettingsModal
             isOpen={settingsOpen}
