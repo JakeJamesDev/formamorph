@@ -74,6 +74,7 @@ src/lib/bugDiagnostics.ts
 src/lib/buildInfo.ts
 src/lib/builtinPlaceholders.ts
 src/lib/callerStack.ts
+src/lib/canRead.ts
 src/lib/canonicalStringify.ts
 src/lib/canvasEdgePath.ts
 src/lib/carriedBinding.ts

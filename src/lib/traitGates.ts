@@ -401,6 +401,22 @@ type Targeted = Exclude<Condition, { kind: 'playingAs' } | TimeCondition | Weath
 /** A Condition whose target is a trait, a group or a persona: one an active set or the persona decides. */
 type Switched = Exclude<Condition, StatCondition | TimeCondition | WeatherCondition | OpeningCondition | ItemCondition | OptionCondition>;
 
+/** A Condition whose target an owner holds or lacks. */
+export type ReadableCondition = Exclude<Targeted, ItemCondition>;
+
+/** Whether `reader` can read what a Condition names: on the entity it names, else the reader, else the world's own
+ *  outside Blueprints (Gate List D7). A trait group counts while it holds a trait. */
+export function targetReader(input: GateInput): (condition: ReadableCondition, reader: OwnerId) => boolean {
+  const idx = index(input);
+  const holds = (ownerId: OwnerId, condition: ReadableCondition): boolean => (condition.kind === 'stat' ? !!statsIn(input.stats, ownerId)?.[condition.id]
+    : condition.kind === 'trait' ? !!idx.owners.get(ownerId)?.traits.has(condition.id)
+      : !!idx.owners.get(ownerId)?.below.get(condition.id)?.length);
+  return (condition, reader) => {
+    const named = condition.owner?.kind === 'entity' ? condition.owner.id : reader;
+    return (named !== null && holds(named, condition)) || (idx.isGlobal(condition) && holds(null, condition));
+  };
+}
+
 /** A Condition that reads no active set: its Not evaluates directly, never through a target that resolves. */
 const readsNoSet = (condition: Condition): boolean =>
   condition.kind === 'stat' || condition.kind === 'item' || condition.kind === 'option' || condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening';

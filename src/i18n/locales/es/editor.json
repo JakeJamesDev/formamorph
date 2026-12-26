@@ -3547,7 +3547,13 @@
         "not": "{{subject}} requiere {{condition}}, que nombra algo que este mundo ya no tiene",
         "notRow": "{{subject}} requiere {{condition}}, que nombra algo que este mundo ya no tiene, así que {{row}} nunca se cumple",
         "gone": "{{subject}} requiere {{condition}}, que este mundo ya no tiene",
-        "goneRow": "{{subject}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple"
+        "goneRow": "{{subject}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple",
+        "unheld": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene",
+        "unheldRow": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene, así que {{row}} nunca se cumple",
+        "unheldNot": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene, así que siempre se cumple",
+        "unheldGroup": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo",
+        "unheldGroupRow": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo, así que {{row}} nunca se cumple",
+        "unheldGroupNot": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo, así que siempre se cumple"
       },
       "traitRequirementRowNeverHolds": {
         "summary_one": "{{count, number}} requisito nunca se puede cumplir",
@@ -3609,7 +3615,8 @@
         "worldStat": "{{layer}}, “{{variant}}” requiere {{condition}}, una estadística que este mundo no tiene",
         "worldStatRow": "{{layer}}, “{{variant}}” requiere {{condition}}, una estadística que este mundo no tiene, así que {{row}} nunca se cumple",
         "worldSomething": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene",
-        "worldSomethingRow": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene, así que {{row}} nunca se cumple"
+        "worldSomethingRow": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene, así que {{row}} nunca se cumple",
+        "variantSubject": "{{layer}}, “{{variant}}”"
       },
       "layeredBottomEmpty": {
         "summary_one": "{{count, number}} imagen por capas puede perder la capa inferior",

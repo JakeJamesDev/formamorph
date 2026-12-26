@@ -3350,6 +3350,7 @@ describe('trait gate rules', () => {
       it('stays silent once the target exists', () => {
         const w = pictured([image(), image([hasTamed], [atLeast('rage', 80)], [{ kind: 'group', id: 'g', name: 'Class' }])], {
           traitGroups: [{ id: 'g', name: 'Class', parentId: null }],
+          traits: [tamed, { id: 'classed', name: 'Classed', modifiers: [], groupId: 'g' }],
         });
         expect(only(w, rule)).toEqual([]);
       });
@@ -3928,6 +3929,8 @@ describe('trait link rules', () => {
       const found = runRules(w).filter((f) => f.section === 'traits');
       expect(found.map((f) => [f.ruleId, f.items.map((i) => i.id)])).toEqual([
         ['trait-requirement-unresolved', ['smite']],
+        // The alternative the override adds: Albus holds no Paladin.
+        ['trait-requirement-unresolved', ['l-smite']],
         ['trait-requirement-row-never-holds', ['smite']],
       ]);
     });

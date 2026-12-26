@@ -3386,7 +3386,13 @@
         "not": "{{subject}} setzt {{condition}} voraus und nennt damit etwas, das diese Welt nicht mehr hat",
         "notRow": "{{subject}} setzt {{condition}} voraus und nennt damit etwas, das diese Welt nicht mehr hat, daher trifft {{row}} nie zu",
         "gone": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat",
-        "goneRow": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat, daher trifft {{row}} nie zu"
+        "goneRow": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat, daher trifft {{row}} nie zu",
+        "unheld": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat",
+        "unheldRow": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat, daher trifft {{row}} nie zu",
+        "unheldNot": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat, daher trifft es immer zu",
+        "unheldGroup": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat",
+        "unheldGroupRow": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat, daher trifft {{row}} nie zu",
+        "unheldGroupNot": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat, daher trifft es immer zu"
       },
       "traitRequirementRowNeverHolds": {
         "summary_one": "{{count, number}} Voraussetzung kann nie erfüllt werden",
@@ -3439,7 +3445,8 @@
         "worldStat": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, einen Statuswert, den diese Welt nicht hat",
         "worldStatRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, einen Statuswert, den diese Welt nicht hat, daher trifft {{row}} nie zu",
         "worldSomething": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat",
-        "worldSomethingRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat, daher trifft {{row}} nie zu"
+        "worldSomethingRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat, daher trifft {{row}} nie zu",
+        "variantSubject": "{{layer}}, „{{variant}}“"
       },
       "layeredBottomEmpty": {
         "summary_one": "{{count, number}} Ebenenbild kann die unterste Ebene verlieren",

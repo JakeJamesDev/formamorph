@@ -3526,7 +3526,13 @@
         "not": "{{subject}} requires {{condition}}, which names something this world no longer has",
         "notRow": "{{subject}} requires {{condition}}, which names something this world no longer has, so {{row}} never holds",
         "gone": "{{subject}} requires {{condition}}, which this world no longer has",
-        "goneRow": "{{subject}} requires {{condition}}, which this world no longer has, so {{row}} never holds"
+        "goneRow": "{{subject}} requires {{condition}}, which this world no longer has, so {{row}} never holds",
+        "unheld": "{{subject}} requires {{condition}}, which names a trait its owner doesn’t have",
+        "unheldRow": "{{subject}} requires {{condition}}, which names a trait its owner doesn’t have, so {{row}} never holds",
+        "unheldNot": "{{subject}} requires {{condition}}, which names a trait its owner doesn’t have, so it always holds",
+        "unheldGroup": "{{subject}} requires {{condition}}, which names a group its owner has no trait from",
+        "unheldGroupRow": "{{subject}} requires {{condition}}, which names a group its owner has no trait from, so {{row}} never holds",
+        "unheldGroupNot": "{{subject}} requires {{condition}}, which names a group its owner has no trait from, so it always holds"
       },
       "traitRequirementRowNeverHolds": {
         "summary_one": "{{count, number}} requirements can never be met",
@@ -3606,7 +3612,8 @@
         "worldStat": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that this world doesn’t have",
         "worldStatRow": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that this world doesn’t have, so {{row}} never holds",
         "worldSomething": "{{layer}}, “{{variant}}” requires {{condition}}, something that this world doesn’t have",
-        "worldSomethingRow": "{{layer}}, “{{variant}}” requires {{condition}}, something that this world doesn’t have, so {{row}} never holds"
+        "worldSomethingRow": "{{layer}}, “{{variant}}” requires {{condition}}, something that this world doesn’t have, so {{row}} never holds",
+        "variantSubject": "{{layer}}, “{{variant}}”"
       },
       "layeredBottomEmpty": {
         "summary_one": "{{count, number}} Layered Images can lose the bottom Layer",
