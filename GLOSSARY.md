@@ -275,7 +275,7 @@ _Avoid_: consumable, on empty
 
 **State**:
 A short free-text word one **Item Instance** holds, like an **entity**'s Type: sealed, lit, soaked. The **Item** holds the starting State. The Inventory pass and **scripts** change it; the Inventory tab only shows it. Instances with different States never stack; the compare ignores case and surrounding spaces. Blank means none.
-_Avoid_: status, condition (that is a Requirement Row's)
+_Avoid_: status, condition (that is a Requirement's)
 
 **Unidentified**:
 An **Item Instance** that shows the player its **item**'s unidentified face: the Unidentified Name and Unidentified Description, each falling back to the normal value when blank. An item with either field starts every instance unidentified. It is apart from visibility, so a hidden instance can be unidentified too. A reveal on a visible unidentified instance identifies it. Its effects apply; the narrator sees both faces.
@@ -713,19 +713,19 @@ A **World Option** type whose values each set a bundle of setup values in one cl
 _Avoid_: macro, template, start profile
 
 **Enabled** (entity):
-An **entity**'s gate: **Requirement Rows** that keep it in play while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the entity itself. Off, the entity is hidden from the player and the AI and inert: its stats, regen, traits, scripts and routine pause and resume where they paused. Every gate is read in one pass against committed state, an off entity's own state frozen. The played **persona** is always on.
+An **entity**'s **Gate**: its **Requirements** keep it in play while any one holds; with none it is always on. A **Condition** with no **owner** reads the entity itself. Off, the entity is hidden from the player and the AI and inert: its stats, regen, traits, scripts and routine pause and resume where they paused. Every gate is read in one pass against committed state, an off entity's own state frozen. The played **persona** is always on.
 _Avoid_: active, visible, spawned, present (that is presence)
 
 **Enabled** (location):
-A location's gate: **Requirement Rows** that keep it in the world while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the played **persona**. Off, the location is absent with its whole subtree, and connections through it break. The player's place and its subtree stay while they stand there. An on **entity** whose every place is off is **stranded**: in no scene and out of the AI's reach, its stats and scripts still running.
+A location's **Gate**: its **Requirements** keep it in the world while any one holds; with none it is always on. A **Condition** with no **owner** reads the played **persona**. Off, the location is absent with its whole subtree, and connections through it break. The player's place and its subtree stay while they stand there. An on **entity** whose every place is off is **stranded**: in no scene and out of the AI's reach, its stats and scripts still running.
 _Avoid_: closed, hidden, locked (that is the Lock gate)
 
 **Enabled** (stat):
-A stat's gate: **Requirement Rows** that keep it live while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the stat's holder: the player for a world stat, the **entity** for an entity's own or linked stat, and the entity that holds a **Blueprint** for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat **Link** may carry its own rows, which replace the Blueprint stat's for that entity. Stat availability has no other home.
+A stat's **Gate**: its **Requirements** keep it live while any one holds; with none it is always on. A **Condition** with no **owner** reads the stat's holder: the player for a world stat, the **entity** for an entity's own or linked stat, and the entity that holds a **Blueprint** for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat **Link** may carry its own Requirements, which replace the Blueprint stat's for that entity. Stat availability has no other home.
 _Avoid_: available, active, Stat Availability, stat toggle, On by Default
 
 **Locked** (location):
-A location whose Lock gate fails, or one inside such a location. The Lock gate is **Requirement Rows** (`unlockedWhen`) that let the player travel in while any row holds; with no rows it never locks. A **Condition** with no **owner** reads the played **persona**. Locked, it stays on and visible to the player and the AI, but the travel gate refuses every player move into it: the List, the **Map**, the Move-to chip, the router's walk and the start pick. A **script**'s `location.move` ignores it. A player already inside moves freely within it. The player reads its Locked text, else the nearest lock's line with hidden Options left out.
+A location whose Lock gate fails, or one inside such a location. The Lock gate is a **Gate** (`unlockedWhen`): its **Requirements** let the player travel in while any one holds; with none it never locks. A **Condition** with no **owner** reads the played **persona**. Locked, it stays on and visible to the player and the AI, but the travel gate refuses every player move into it: the List, the **Map**, the Move-to chip, the router's walk and the start pick. A **script**'s `location.move` ignores it. A player already inside moves freely within it. The player reads its Locked text, else the nearest lock's line with hidden Options left out.
 _Avoid_: closed, disabled, off (that is Enabled)
 
 **Placeholder Set**:
@@ -825,20 +825,20 @@ The world trait, group or stat a **Link** points at, at the root or under **Blue
 _Avoid_: source (a listing's term), template, parent
 
 **Automatic**:
-A trait Mode. The trait is active exactly when its gate holds, and no one can switch it: not the player, not a **script**. With no **Requirement Rows** it is always active. A curse is an Automatic trait that requires the cursed **item**. Automatic traits count toward their group's **Pick Count**. The stored value stays `alwaysOn`.
+A trait Mode. The trait is active exactly when its gate holds, and no one can switch it: not the player, not a **script**. With no **Requirements** it is always active. A curse is an Automatic trait that requires the cursed **item**. Automatic traits count toward their group's **Pick Count**. The stored value stays `alwaysOn`.
 _Avoid_: Always On (the old name), forced, mandatory, locked (a Locked trait is one whose gate fails), permanent
 
-**Requirement**:
-The gate on a trait: a list of **Requirement Rows**. The trait is available when it has no rows, or when any one row holds. The editor field is **Requires**; the player reads the same rule as the lock line, such as "Requires: you have Knight and you don't have Paladin, or you have Mercenary."
-_Avoid_: prerequisite, lock (a Locked trait is one whose gate fails), rule (a rule is Test Bench's word)
+**Gate**:
+Any place that holds **Requirements**: a trait's, Skill's or **Routine**'s Requires, an entity's, stat's or location's Enabled, a location's Lock gate, an item's Equip Requirements, and the **Visibility rule** of an image or a **Variant**. A Gate is open while any one of its Requirements holds, or when it has none. A **Link**'s **Override** of a Gate is a Gate too. Our word only: the app shows each Gate's own name.
+_Avoid_: lock (a Locked trait is one whose Gate fails), host (that is the record a Gate is on), requirement (that is one alternative in a Gate)
 
-**Requirement Row**:
-One alternative in a **Requirement**. A row holds when every **Condition** in it holds ("and"). Rows join by "or". A row has at least one Condition; removing the last one removes the row. The editor reads each row as one sentence. The muted "and…" at the end of a sentence adds a Condition to that row, and the muted "or…" after the last row adds a row.
-_Avoid_: clause, branch, group (a group is a trait group)
+**Requirement**:
+One alternative in a **Gate**. It holds when every **Condition** in it holds ("and"). Requirements join by "or". A Requirement has at least one Condition; removing the last one removes the Requirement. The editor reads each as one sentence. The muted "and…" at the end of a sentence adds a Condition to that Requirement, and the muted "or…" after the last one adds a Requirement. The player reads a trait's Gate as the lock line, such as "Requires: you have Knight and you don't have Paladin, or you have Mercenary."
+_Avoid_: Requirement Row (the old name), clause, branch, group (a group is a trait group), prerequisite, rule (a rule is Test Bench's word)
 
 **Condition**:
-One check in a **Requirement Row**: a trait, any trait in a group, a **persona** the player plays as, a stat, or an **item**, with an optional **owner**, or the time of day, or the weather, or a **World Option**. A Condition can carry the Not flag, and then it holds while its target is off. Not is a flag on a Condition, not a separate item. On a Time, Weather or Opening Condition it inverts the set test.
-_Avoid_: exclusion, negation, rule, requirement (a Requirement is the whole gate)
+One check in a **Requirement**: a trait, any trait in a group, a **persona** the player plays as, a stat, or an **item**, with an optional **owner**, or the time of day, or the weather, or a **World Option**. A Condition can carry the Not flag, and then it holds while its target is off. Not is a flag on a Condition, not a separate item. On a Time, Weather or Opening Condition it inverts the set test.
+_Avoid_: exclusion, negation, rule, requirement (a Requirement is one or more Conditions)
 
 **Stat Condition**:
 A **Condition** that compares an **owner**'s stat to a number with one of six operators (`>`, `<`, `>=`, `<=`, `=`, `≠`). The number is raw, in the stat's units, or a percent of the stat's min-to-max span; the author picks per Condition. Traits and image **Visibility rules** share it. The game reads stats once per **turn commit**, after the stat pass, and a Condition on an inert or missing stat does not hold.
@@ -865,8 +865,8 @@ A **Condition** on a **World Option**. On a choice it holds while the Option hol
 _Avoid_: option gate, setting condition
 
 **Visibility rule**:
-**Requirement Rows** on one gallery image. In play the image shows while any row holds, and an image with no rows always shows. The primary is the first visible image in author order. Outside play slot 0 shows and rules are ignored. The summary reads "Shown while …". The trait side of the same rows is a **Requirement**.
-_Avoid_: image condition, image gate, hide rule (a rule only shows; Not covers hiding), image requirement
+The **Gate** on one gallery image. In play the image shows while any **Requirement** holds, and an image with none always shows. The primary is the first visible image in author order. Outside play slot 0 shows and rules are ignored. The summary reads "Shown while …".
+_Avoid_: image condition, hide rule (a rule only shows; Not covers hiding), image requirement
 
 **Hidden (trait)**:
 A trait Mode that is **Automatic** and never shown to the player. The AI reads it like any active trait. Only dev tools, the Prompt viewer and **Test Bench** show its name. Its Stat changes apply.
