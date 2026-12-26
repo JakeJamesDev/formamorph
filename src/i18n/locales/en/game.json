@@ -2467,6 +2467,7 @@
     "entityImages": "Entity images",
     "overwriteExisting": "Overwrite existing",
     "exists": "exists",
+    "autosaveOverLimit": "This world keeps only its newest autosaves. To restore this one, raise \"Autosaves Kept\" in Settings, then open the backup again.",
     "readFailed": "Failed to read the backup",
     "backupFailed": "Backup failed: {{message}}",
     "restoreFailed": "Restore failed: {{message}}",

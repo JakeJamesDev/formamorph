@@ -584,7 +584,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             onDecline={() => setOfferAnswer('declined')}
           />
         )}
-        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} devSource={devBackups?.source} devSide={devBackupSide} />
+        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} autosavesKept={settings.autosaveSlots} devSource={devBackups?.source} devSide={devBackupSide} />
       </StateContext.Provider>
     </ActionsContext.Provider>
   );

@@ -197,7 +197,7 @@ const worldsIndex = (worlds: { id: string; name: string }[]): Promise<BackupInde
 /** Run `applyBackup` and record which records it read. */
 async function applyRecording(index: BackupIndex, overwrite = NO_OVERWRITE) {
   const read: string[] = [];
-  const result = await applyBackup(index, await analyzeBackup(index), overwrite, async (_, record) => {
+  const result = await applyBackup(index, await analyzeBackup(index, 1), overwrite, async (_, record) => {
     read.push(record.id);
     return record;
   });
@@ -313,7 +313,7 @@ describe('backup round trip (IndexedDB)', () => {
     await wipe('dictionariesDB', 'dictionaries');
 
     const index = await readBackupIndex(file);
-    const result = await applyBackup(index, await analyzeBackup(index), NO_OVERWRITE);
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
 
     expect(result.worlds).toEqual({ added: 1, overwritten: 0, skipped: 0 });
     expect(await readAll('worldsDB', 'worlds')).toEqual([{ id: 'w1', name: 'Sedge Landing' }]);
@@ -324,7 +324,7 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Mine' }]);
     const index = await worldsIndex([{ id: 'w1', name: 'Theirs' }, { id: 'w2', name: 'New' }]);
 
-    const worlds = (await analyzeBackup(index)).find((p) => p.category === 'worlds')!;
+    const worlds = (await analyzeBackup(index, 1)).find((p) => p.category === 'worlds')!;
     expect(worlds.fresh.map((r) => r.id)).toEqual(['w2']);
     expect(worlds.conflicts.map((r) => r.id)).toEqual(['w1']);
   });
@@ -346,7 +346,7 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Mine' }]);
     const index = await worldsIndex([{ id: 'w1', name: 'Theirs' }]);
 
-    const result = await applyBackup(index, await analyzeBackup(index), { ...NO_OVERWRITE, worlds: true });
+    const result = await applyBackup(index, await analyzeBackup(index, 1), { ...NO_OVERWRITE, worlds: true });
 
     expect(result.worlds).toEqual({ added: 0, overwritten: 1, skipped: 0 });
     expect((await readAll('worldsDB', 'worlds')).find((r) => r.id === 'w1')?.name).toBe('Theirs');
@@ -378,7 +378,7 @@ describe('backup round trip (IndexedDB)', () => {
 
   it('restores only the ticked entries through the worker op', async () => {
     const index = await worldsIndex([{ id: 'w1', name: 'Keep' }, { id: 'w2', name: 'Skip' }]);
-    const plans = (await analyzeBackup(index)).map((p) => ({ ...p, fresh: p.fresh.filter((e) => e.id === 'w1') }));
+    const plans = (await analyzeBackup(index, 1)).map((p) => ({ ...p, fresh: p.fresh.filter((e) => e.id === 'w1') }));
     const request: RestoreRequest = {
       index, plans, overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
     };
@@ -398,7 +398,7 @@ describe('backup round trip (IndexedDB)', () => {
     };
     const index = await worldsIndex([newer]);
 
-    await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });
+    await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });
 
     expect(await readAll(WORLD_LIBRARY_DB, WORLD_STORE)).toEqual([newer]);
     expect(await readAll<WorldMetaRecord>(WORLD_LIBRARY_DB, WORLD_META_STORE)).toEqual([expect.objectContaining({
@@ -422,7 +422,7 @@ describe('backup round trip (IndexedDB)', () => {
 
     const index = await readBackupIndex(file);
     await restoreBackup({
-      index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
+      index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
     });
 
     expect(await readAll(WORLD_LIBRARY_DB, WORLD_STORE)).toEqual(worlds);
@@ -441,7 +441,7 @@ describe('backup round trip (IndexedDB)', () => {
     expect(await listBackupItems().then(({ items }) => items.worlds)).toEqual([
       { id: 'w1', label: 'Sedge Landing' }, { id: 'w2', label: 'Salt Reach' },
     ]);
-    await analyzeBackup(index);
+    await analyzeBackup(index, 1);
     // The checklist and the conflict split list worlds from metadata, never from the world records.
     expect(wholeReads).toContain(WORLD_META_STORE);
     expect(wholeReads).not.toContain(WORLD_STORE);
@@ -466,7 +466,7 @@ describe('backup round trip (IndexedDB)', () => {
     const progress: number[] = [];
     const request: RestoreRequest = {
       index,
-      plans: await analyzeBackup(index),
+      plans: await analyzeBackup(index, 1),
       overwrite: NO_OVERWRITE,
       modes: { worlds: 'optimize', entities: 'optimize' },
       webpSupported: true,
@@ -505,7 +505,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
   });
   const seedAvatars = (records: StoredModelRecord[]) => seed('FORMAMORPH_MODELS_DB', 'models', records);
   const restoreAll = async (index: BackupIndex) => restoreBackup({
-    index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
+    index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
   });
 
   it('brings back the Avatar an entity picks after a wipe, under the id it had', async () => {

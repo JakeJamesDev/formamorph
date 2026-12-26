@@ -51,7 +51,7 @@ vi.mock('@/lib/autoBackup/appAutoBackup', async (original) => {
   };
 });
 const backup = vi.hoisted(() => ({ readBackupIndex: vi.fn(async () => ({ data: {} })), analyzeBackup: vi.fn(async () => [
-  { category: 'entities', fresh: [{ id: 'mara', label: 'Mara', images: 0 }], conflicts: [] },
+  { category: 'entities', fresh: [{ id: 'mara', label: 'Mara', images: 0 }], conflicts: [], overLimit: [] },
 ]) }));
 vi.mock('@/lib/backup', async (original) => ({ ...await original<object>(), ...backup }));
 

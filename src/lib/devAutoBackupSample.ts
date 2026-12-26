@@ -13,6 +13,12 @@ export const DEV_BACKUPS: BackupFile[] = SIZES.map((size, n) => {
   return { name: backupName(n < 2 ? 'aaaaaaaaaaaa' : 'bbbbbbbbbbbb', time), time, size };
 });
 
+/** An autosave of Harbor Town, `turn` minutes into the day. */
+const autosave = (turn: number) => ({
+  id: `dev-auto-${turn}`, name: `Autosave · Turn ${turn}`, isAutosave: true, worldId: 'dev-harbor',
+  currentState: { worldName: 'Harbor Town', timestamp: new Date(NEWEST - DAY + turn * 60_000).toISOString() },
+});
+
 async function* sampleBundle() {
   yield JSON.stringify({
     formamorphBackup: 1,
@@ -20,7 +26,8 @@ async function* sampleBundle() {
     exportedAt: new Date(NEWEST).toISOString(),
     data: {
       worlds: [{ id: 'dev-harbor', name: 'Harbor Town', data: {} }],
-      saves: [{ id: 'dev-save', name: 'Turn 12', data: {} }],
+      // Autosaves Kept is 1 by default, so two of these show disabled.
+      saves: [{ id: 'dev-save', name: 'Turn 12', data: {} }, autosave(10), autosave(11), autosave(12)],
       entities: [{ id: 'dev-mara', name: 'Mara', data: {} }, { id: 'dev-heron', name: 'Heron', data: {} }],
       dictionaries: [],
       avatars: [],

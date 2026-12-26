@@ -38,7 +38,7 @@ it('shows no "exists" mark on the player’s copy of an unchanged default world,
       { id: 'slime', name: 'Old Slime', sourceHash: 'h0' },
     ] },
   })]) as File;
-  render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'restore', file }} onOpenChange={() => {}} /></TooltipProvider>);
+  render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={{ kind: 'restore', file }} onOpenChange={() => {}} /></TooltipProvider>);
 
   expect((await screen.findByText('My Rampage')).closest('label')).not.toHaveTextContent(/exists/i);
   expect(screen.getByText('Old Slime').closest('label')).toHaveTextContent(/exists/i);

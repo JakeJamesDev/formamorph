@@ -38,14 +38,14 @@ beforeEach(() => {
   };
   auto.source = source;
   backup.readBackupIndex.mockResolvedValue({ data: {} });
-  backup.analyzeBackup.mockResolvedValue([{ category: 'entities', fresh: [{ id: 'mara', label: 'Mara', images: 0 }], conflicts: [] }]);
+  backup.analyzeBackup.mockResolvedValue([{ category: 'entities', fresh: [{ id: 'mara', label: 'Mara', images: 0 }], conflicts: [], overLimit: [] }]);
   backup.restoreBackup.mockResolvedValue({});
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const open = (start: BackupStart) => {
   const onOpenChange = vi.fn();
-  render(<TooltipProvider><BackupRestoreDialog open start={start} onOpenChange={onOpenChange} /></TooltipProvider>);
+  render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={start} onOpenChange={onOpenChange} /></TooltipProvider>);
   return onOpenChange;
 };
 const rows = () => screen.getAllByRole('button').map((button) => button.textContent ?? '').filter((text) => text.includes('2026'));

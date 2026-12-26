@@ -22,7 +22,7 @@ describe('backing up with a Supporter Copy in the library', () => {
       },
       unreadable: 0,
     });
-    render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+    render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 
     const row = (await screen.findByText('Supporter Fen')).closest('label')!;
     expect(row).toHaveAttribute('aria-description', REASON);

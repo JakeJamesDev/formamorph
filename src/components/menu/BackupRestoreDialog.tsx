@@ -42,6 +42,7 @@ import {
   type BackupItem,
   type BackupListing,
   type CategoryPlan,
+  type RestoreOffer,
 } from '@/lib/backup';
 import type { OptimizeMode } from '@/lib/imageOptim';
 import { supportsWebp } from '@/lib/imageOptimWorkerClient';
@@ -284,12 +285,13 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 /**
  * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries and Avatars to save to a file. Restore
  * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
- * its stored items. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
+ * its stored items. `autosavesKept` is the Autosaves Kept setting: autosaves past it show disabled. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
  */
-export function BackupRestoreDialog({ open, start, onOpenChange, devSource = null, devSide = null }: {
+export function BackupRestoreDialog({ open, start, onOpenChange, autosavesKept, devSource = null, devSide = null }: {
   open: boolean;
   start: BackupStart;
   onOpenChange: (o: boolean) => void;
+  autosavesKept: number;
   devSource?: RestoreSource | null;
   devSide?: BackupSide | null;
 }) {
@@ -310,7 +312,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   const [list, setList] = useState<RestoreList | 'failed' | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [index, setIndex] = useState<BackupIndex | null>(null);
-  const [plans, setPlans] = useState<CategoryPlan[] | null>(null);
+  const [plans, setPlans] = useState<RestoreOffer[] | null>(null);
   const [restoreSel, setRestoreSel] = useState<SelState>(emptySel);
   const [overwrite, setOverwrite] = useState<Record<BackupCategory, boolean>>(emptyFlags);
   const [worldOpt, setWorldOpt] = useState<OptimizeMode>('off');
@@ -376,12 +378,13 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
   const exportCount = BACKUP_CATEGORIES.reduce((n, c) => n + exportSel[c].size, 0);
 
   const restoreGroups: Group[] = (plans ?? [])
-    .filter((p) => p.fresh.length + p.conflicts.length > 0)
+    .filter((p) => p.fresh.length + p.conflicts.length + p.overLimit.length > 0)
     .map((p) => ({
       category: p.category,
       rows: [
         ...p.fresh.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb })),
         ...p.conflicts.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb, exists: true })),
+        ...p.overLimit.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb, blocked: t(($) => $.game.backupRestore.autosaveOverLimit) })),
       ],
     }));
   const restoreCount = BACKUP_CATEGORIES.reduce((n, c) => n + restoreSel[c].size, 0);
@@ -418,7 +421,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, devSource = nul
       const shown = new Promise((resolve) => { setTimeout(resolve, DOUBLE_CLICK_GUARD_MS); });
       try {
         const read = await readPicked(reading, source);
-        const analyzed = await analyzeBackup(read);
+        const analyzed = await analyzeBackup(read, autosavesKept);
         await shown;
         if (!live) return;
         setIndex(read);

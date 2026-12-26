@@ -109,6 +109,8 @@ The name of a backup file ends in `.json.gz`, or in `.json` if an older version 
 
 Restore adds to what you have. It never erases an item that is not in the backup.
 
+Each world gets back only its newest autosaves, up to [**Autosaves Kept**](Settings#saves). Autosaves you already have count too. The older ones show grayed out, and you can't select them. To restore more, raise **Autosaves Kept**, then open the backup again.
+
 ## How to Update the Desktop App
 <!-- keywords: new version, upgrade, latest, download, patch, install, mac, windows, out of date, outdated, auto updater, newer release, dmg, pc client, linux -->
 <!-- route: mainMenu#app-version -->

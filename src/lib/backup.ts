@@ -9,11 +9,13 @@
  */
 import { countUnreadable, getAllReadable, promisifyRequest, withLiveConnection } from '@/lib/idb';
 import { isUneditedDefault, openWorldLibrary, readAllWorldMeta, type WorldMetaRecord } from '@/lib/worldLibrary';
+import { autosaveMark, autosavesOverLimit } from '@/lib/autosaveLimit';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { buildBackupInWorker, indexBackupInWorker, restoreBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { STORE_NAME, getAllSaveRecords, initDB } from '@/components/modals/dbUtils';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
 import { i18n } from '@/i18n/instance';
+import type { SaveRecord } from '@/types';
 import {
   BACKUP_CATEGORIES,
   backupFileProblem,
@@ -159,9 +161,8 @@ export function splitByConflict<T extends { id: string }>(
   return { fresh, conflicts };
 }
 
-/** The stored ids that `incoming` collides with. An unchanged default world yields to the player's own copy of it. */
-async function conflictingIdsFor(category: BackupCategory, incoming: BackupEntry[]): Promise<Set<string>> {
-  const { records } = await listCategory(category);
+/** The ids of `records`, the stored ones, that `incoming` collides with. An unchanged default world yields to the player's own copy of it. */
+function conflictingIdsFor(category: BackupCategory, incoming: BackupEntry[], records: IdRecord[]): Set<string> {
   const conflicting = new Set(records.map((r) => r.id));
   if (category !== 'worlds') return conflicting;
   // `listCategory` returns world metadata typed as plain records.
@@ -170,13 +171,27 @@ async function conflictingIdsFor(category: BackupCategory, incoming: BackupEntry
   return conflicting;
 }
 
-/** Compare a backup against current storage, yielding one plan per category (for the import summary). */
-export async function analyzeBackup(index: BackupIndex): Promise<CategoryPlan[]> {
+/** What a backup offers one category. */
+export interface RestoreOffer extends CategoryPlan {
+  /** Autosaves that Autosaves Kept has no room for. A restore leaves them out. */
+  overLimit: BackupEntry[];
+}
+
+/** Compare a backup against current storage, yielding one offer per category (for the import summary). */
+export async function analyzeBackup(index: BackupIndex, autosavesKept: number): Promise<RestoreOffer[]> {
   return Promise.all(
-    BACKUP_CATEGORIES.map(async (category) => ({
-      category,
-      ...splitByConflict(index.data[category], await conflictingIdsFor(category, index.data[category])),
-    })),
+    BACKUP_CATEGORIES.map(async (category) => {
+      const incoming = index.data[category];
+      const { records } = await listCategory(category);
+      const over = category === 'saves'
+        ? autosavesOverLimit(records.map((r) => ({ id: r.id, autosave: autosaveMark(r as unknown as SaveRecord) })), incoming, autosavesKept)
+        : new Set<string>();
+      return {
+        category,
+        ...splitByConflict(incoming.filter((entry) => !over.has(entry.id)), conflictingIdsFor(category, incoming, records)),
+        overLimit: incoming.filter((entry) => over.has(entry.id)),
+      };
+    }),
   );
 }
 

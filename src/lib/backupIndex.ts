@@ -2,7 +2,8 @@
  * Reading a backup file for restore, one record at a time. DOM- and storage-free, so the JSON file
  * worker runs the index pass.
  */
-import type { Entity, VrmData, World } from '@/types';
+import type { Entity, SaveRecord, VrmData, World } from '@/types';
+import { autosaveMark, type AutosaveMark } from './autosaveLimit';
 import { gunzip, isGzip } from './gzip';
 import { blobFromBase64 } from './blobBase64';
 import { BackupShapeError, BackupSyntaxError, FILE_KEY, scanBackupSpans, type Span } from './backupScan';
@@ -77,6 +78,8 @@ export interface BackupEntry {
   images: number;
   /** Set on a world the player edited or downloaded, so a restore puts it over an unchanged default. */
   playerContent?: true;
+  /** Set on an autosave, which a restore counts against Autosaves Kept. */
+  autosave?: AutosaveMark;
 }
 
 /** A backup file read for restore. Records stay in the file until `readBackupRecord` reads one. */
@@ -183,6 +186,7 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
     const record = (await parseRecord(file, span, cut)) as IdRecord | null;
     if (!record || typeof record.id !== 'string') continue;
     if (category === 'avatars' && !(cut && recordData(record))) continue;
+    const autosave = category === 'saves' ? autosaveMark(record as unknown as SaveRecord) : undefined;
     data[category].push({
       id: record.id,
       label: itemLabel(record),
@@ -192,6 +196,7 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
       ...(cut ? { file: cut } : {}),
       images: countImages(category, record),
       ...(category === 'worlds' && holdsPlayerContent(record as Pick<WorldMetaRecord, 'dirty' | 'downloadedAt'>) ? { playerContent: true } : {}),
+      ...(autosave ? { autosave } : {}),
     });
   }
   return {

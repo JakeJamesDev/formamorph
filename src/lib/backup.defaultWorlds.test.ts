@@ -70,7 +70,7 @@ const releasedBackup = async (): Promise<Blob> => new Blob([JSON.stringify({
 
 const restore = async (file: Blob, overwrite = NO_OVERWRITE) => {
   const index = await readBackupIndex(file);
-  return (await restoreBackup({ index, plans: await analyzeBackup(index), overwrite, modes: {}, webpSupported: false })).worlds;
+  return (await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite, modes: {}, webpSupported: false })).worlds;
 };
 
 beforeEach(async () => {
@@ -120,7 +120,7 @@ describe('restoring a default world after a wipe seeded it again', () => {
     const index = await readBackupIndex(await manualBackup());
     await wipe();
     await launch();
-    const plans = await analyzeBackup(index);
+    const plans = await analyzeBackup(index, 1);
     await edit('Saved in Another Tab');
 
     const { worlds } = await restoreBackup({ index, plans, overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });

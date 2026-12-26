@@ -20,7 +20,7 @@ describe('backing up Avatars', () => {
       },
       unreadable: 0,
     });
-    render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+    render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 
     const row = (await screen.findByText('Reed Hood')).closest('label')!;
     expect(screen.getByText('Avatars').closest('label')).toHaveTextContent('(2/2)');

@@ -153,7 +153,7 @@ async function restoreOf(kind: Kind): Promise<void> {
   const { file } = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z');
   await kind.wipe();
   const index = await readBackupIndex(file!);
-  await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: ALL, modes: {}, webpSupported: false });
+  await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite: ALL, modes: {}, webpSupported: false });
 }
 
 /** An AppData profile holding one record of `key`, as the merge reader sends it. */
@@ -220,7 +220,7 @@ describe('stored records with no format', () => {
       dictionaries: [{ id: 'd1', name: 'Reed Lore', data: { id: 'd1', name: 'Reed Lore', entries: [] } }],
     };
     const index = await readBackupIndex(new Blob([JSON.stringify({ formamorphBackup: 1, data: restored })]));
-    await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: ALL, modes: {}, webpSupported: false });
+    await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite: ALL, modes: {}, webpSupported: false });
     await copySaveRecord(saveRecord('s1'));
 
     for (const kind of KINDS) expect(await kind.locked()).toBeUndefined();
