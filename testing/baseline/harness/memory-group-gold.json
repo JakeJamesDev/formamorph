@@ -1,0 +1,10 @@
+{
+  "comment": "Hand labels, set before any model reply was read (2026-12-26). finished: summary index that is over by a later summary, by long story. mixed: a later summary replaces one fact in it and another still holds, so it must stay.",
+  "finished": {
+    "noir": [9, 12, 44, 10, 22, 55, 68, 110],
+    "wasteland": [16, 35, 203, 26, 171, 283, 370, 395, 433, 7, 6],
+    "village": [10, 44, 64, 405, 30, 28, 29, 55, 56],
+    "gothic": [26, 48, 10, 43, 91, 185, 310, 343, 281, 445]
+  },
+  "mixed": { "noir": [], "wasteland": [8, 109], "village": [38, 24, 140, 57], "gothic": [] }
+}

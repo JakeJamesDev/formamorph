@@ -795,3 +795,31 @@ keep+sem minus keep is mostly `facts owed`: +0.9 (-0.6 to +2.4) without it.
 - **Separation is small.** Averaged over spans of 20 turns, `today` leaves out 14-24% of the memories in `court`, 12-22% in `orbital`, 4-6% in `harbor`. At turn 110 that is 12.9%, 10.9% and 4.4%.
 - **Stored bare-action chains (102, decide nothing).** No significant loss. Dialogue +0.3 (-0.5 to +1.2), on a level of 3%; recall +0.2; stale -0.8 (-3.4 to +1.7); repeated +0.0.
 - **Chains and one-off scripts** are in `.scratch/keep-every-memory/dialogue-and-played/` of the main checkout (untracked).
+
+### Retiring replaced memories by group (2026-12-26, cloud default and server-pc 31B QAT, free)
+
+**Question:** can code pick the older memories closest in meaning to a new one, and then keep only the latest, or ask a model which ones are over?
+
+**Setup.** For each new memory: the 5 closest older memories with similarity 0.55 or more. Two prompts must both name a memory before it goes (`both`).
+Prompts were tuned on `milestone-fixture.json` only. Marks set before scoring: under 2% of current facts lost, and at least 50% of finished memories retired.
+Probe: `memory-group-probe.cli.ts`. Hand labels for the long stories: `memory-group-gold.json`, made before any reply was read.
+
+| Test | Finished memories retired | Lost |
+|---|---|---|
+| Held-out set, cloud, 3 runs | 52/72 (72%) | 3/123 must-keeps (2.4%) |
+| Held-out set, 31B, 1 run | 17/24 (71%) | 0/41 must-keeps |
+| Four 480-turn stories, cloud, 2 runs | 64/76 (84%) | 188/410 current facts (46%) |
+| Four 480-turn stories, 31B, 1 run | 34/38 (89%) | 43/205 current facts (21%) |
+| Same stories, old selector | 33/38 (87%) | 50/205 (24%) |
+| Same stories, keep latest at 0.75 / 0.86 | 29/38 / 5/38 | 51/205 (25%) / 5/205 (2.4%) |
+
+- **Verdict: misses the mark.** The held-out set is short, so each memory meets few newer ones. In a long story each memory is judged again and again, and the errors add up.
+- **The strict count reads high.** A hand read of the 31B's losses found 18 of 143 distinct facts (13%) really gone. In the rest, the newer memory restates or settles the fact.
+- **A higher floor helps, but not enough.** Applied afterwards to the 31B's stored replies: 0.75 retires 20/38 and really loses 4/143 (2.8%); 0.8 retires 10/38 and loses 1/143 (0.7%).
+  No floor meets both marks. This was chosen after the result, so it decides nothing.
+- **All 6 mixed memories were retired** in every long run: half of each still held.
+- **Finding the group works.** The true older memory was among the 5 closest in 23 of 24 hand-labeled cases. The judgment is the weak part.
+- Of the 31B's 279 retirements, the passing-moments filter already catches 43.
+- **Cost:** about 1.2 short calls a turn, 735 tokens in and 10 out, 1.3 s a call on the 31B.
+- **Not tested:** whether the narration improves, and ranking a replaced memory lower instead of removing it.
+- Runs: `memory-group/2026-12-26T07-51-12-093Z`, `07-54-32-730Z` (held-out), `07-54-35-715Z`, `07-57-17-432Z` (long). The baselines came from `.scratch/memory-groups/` (untracked).
