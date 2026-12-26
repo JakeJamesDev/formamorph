@@ -478,6 +478,10 @@ _Avoid_: fan, voter
 A world the server picks for its **likes** in the last 60 days, set against few downloads in that window. Up to three at a time, rotated every 12 hours. The app shows them in slots 3, 6 and 9 of page 1 on the Worlds tab, in the plain browse view only.
 _Avoid_: featured, spotlight, trending
 
+**Player Store**:
+One kind of the player's own data that the app keeps on this device: worlds, saves, library entities, library dictionaries, **Avatars**, Code Templates, or the **Mascots** with their images. Backups and the merge of AppData data carry every Player Store. A cache, a setting and **Supporter** content are not Player Stores.
+_Avoid_: category (the dialogs' rows), database, local storage
+
 **Library Arrival**:
 An **entity** or dictionary from outside that reaches the player's library: a download, an imported file, or an item a downloaded world requires. One set of rules matches it to the item the library already holds and decides whether it is new, the same, a replacement, or in conflict with the player's own changes. An **Avatar**, a preset and a Mascot do not arrive this way.
 _Avoid_: import (files only), download (listings only), install (an **Install** is a copy of the app's storage)
