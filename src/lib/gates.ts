@@ -108,6 +108,8 @@ export interface GateReadOptions {
   own?: boolean;
   /** `false` leaves an entity's Links out. */
   links?: boolean;
+  /** `false` leaves an entity's own traits out and keeps its own stats. */
+  ownTraits?: boolean;
 }
 
 export type ConditionMap = (condition: Condition) => Condition;
@@ -115,7 +117,7 @@ export type ConditionMap = (condition: Condition) => Condition;
 interface Declared { path: string; role: Role }
 
 const pathCache = new Map<GateRecordKind, readonly Declared[]>();
-const declaredFor = (kind: GateRecordKind, { own = true, links = true }: GateReadOptions): readonly Declared[] => {
+const declaredFor = (kind: GateRecordKind, { own = true, links = true, ownTraits = true }: GateReadOptions): readonly Declared[] => {
   let found = pathCache.get(kind);
   if (!found) {
     const prefix = recordPrefix[kind];
@@ -123,9 +125,10 @@ const declaredFor = (kind: GateRecordKind, { own = true, links = true }: GateRea
       (!isSkip(role) && place.startsWith(prefix) ? [{ path: place.slice(prefix.length), role }] : []));
     pathCache.set(kind, found);
   }
-  if (own && links) return found;
+  if (own && links && ownTraits) return found;
   return found.filter(({ path }) => (own || !(path.startsWith('traits.') || path.startsWith('stats.')))
-    && (links || !(path.startsWith('traitLinks.') || path.startsWith('statLinks.'))));
+    && (links || !(path.startsWith('traitLinks.') || path.startsWith('statLinks.')))
+    && (ownTraits || !path.startsWith('traits.')));
 };
 
 /** Every step into a record on the way to one Gate: `keys[i]` was read from `nodes[i]`. */
@@ -134,9 +137,13 @@ interface Trail {
   nodes: readonly unknown[];
 }
 
-/** One Gate of a record. */
-export interface RecordGate<K extends GateRecordKind> extends Trail {
+/** Where one Requirement list sits in a record. */
+export interface GateStep<K extends GateRecordKind> extends Trail {
   path: GatePath<K>;
+}
+
+/** One Gate of a record. */
+export interface RecordGate<K extends GateRecordKind> extends GateStep<K> {
   requirements: Requirement[];
 }
 
@@ -169,10 +176,12 @@ export function gatesOf<K extends GateRecordKind>(kind: K, record: GateRecords[K
 }
 
 /** `node` with `change` applied to each Requirement list at `segments`; `node` itself when nothing changes. */
-function rewrite(node: unknown, segments: readonly string[], change: (requirements: Requirement[]) => Requirement[]): unknown {
+function rewrite(node: unknown, segments: readonly string[], trail: Trail, change: (requirements: Requirement[], trail: Trail) => Requirement[]): unknown {
+  const step = (key: string | number, child: unknown, rest: readonly string[]) =>
+    rewrite(child, rest, { keys: [...trail.keys, key], nodes: [...trail.nodes, node] }, change);
   if (Array.isArray(node)) {
-    if (!segments.length) return change(node as Requirement[]);
-    const next = node.map((child) => rewrite(child, segments, change));
+    if (!segments.length) return change(node as Requirement[], trail);
+    const next = node.map((child, i) => step(i, child, segments));
     return next.every((child, i) => child === node[i]) ? node : next;
   }
   if (!segments.length || !isRecord(node)) return node;
@@ -180,7 +189,7 @@ function rewrite(node: unknown, segments: readonly string[], change: (requiremen
   let next = node;
   for (const key of head === '*' ? Object.keys(node) : [head]) {
     if (node[key] === undefined) continue;
-    const child = rewrite(node[key], rest, change);
+    const child = step(key, node[key], rest);
     if (child !== node[key]) next = { ...next, [key]: child };
   }
   return next;
@@ -197,13 +206,20 @@ export function mapRequirements(requirements: Requirement[], map: ConditionMap):
   return changed ? next : requirements;
 }
 
-/** `record` with `map` applied to every Condition of every Gate, the stored Blueprint value beside an Override
- *  included. The same object when `map` returns each Condition it was given. */
+/** `record` with `change` applied to each Requirement list, the stored Blueprint value beside an Override included.
+ *  The same object when `change` returns each list it was given. */
+export function mapGateLists<K extends GateRecordKind>(
+  kind: K, record: GateRecords[K], change: (requirements: Requirement[], gate: GateStep<K>) => Requirement[], options: GateReadOptions = {},
+): GateRecords[K] {
+  return declaredFor(kind, options).reduce<unknown>((node, { path }) => rewrite(node, path.split('.'), { keys: [], nodes: [] },
+    (requirements, trail) => change(requirements, { path: path as GatePath<K>, ...trail })), record) as GateRecords[K];
+}
+
+/** `mapGateLists` with `map` applied to every Condition. */
 export function mapGates<K extends GateRecordKind>(
   kind: K, record: GateRecords[K], map: ConditionMap, options: GateReadOptions = {},
 ): GateRecords[K] {
-  const change = (requirements: Requirement[]) => mapRequirements(requirements, map);
-  return declaredFor(kind, options).reduce<unknown>((node, { path }) => rewrite(node, path.split('.'), change), record) as GateRecords[K];
+  return mapGateLists(kind, record, (requirements) => mapRequirements(requirements, map), options);
 }
 
 /** `mapGates` on each of `records`; the same array when none changes. */

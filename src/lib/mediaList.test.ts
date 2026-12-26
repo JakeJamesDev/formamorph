@@ -4,7 +4,8 @@ import {
   embedGallery, fallbackMediaName, mediaEntry, mediaHashes, mediaNameFromFile, mediaToken, newMediaName, placeMedia,
   resolveMedia, uniqueMediaName, unhashedData,
 } from './mediaList';
-import { entityImages, migrateEntityImages, primaryPicture, withImageRules } from './entityImages';
+import { entityImages, migrateEntityImages, primaryPicture } from './entityImages';
+import { mapGates } from './gates';
 import { locationImages } from './locationImages';
 import { mapImages } from './mapBackground';
 
@@ -94,7 +95,7 @@ describe('gallery helpers through the resolver', () => {
   });
 
   it('keep links when a rule pass maps their Conditions', () => {
-    const renamed = withImageRules({ images: [{ mediaId: 'm1', requires: KNIGHT }] }, (condition) => (condition.kind === 'trait' ? { ...condition, id: 'squire' } : condition));
+    const renamed = mapGates('entity', { id: 'e', name: 'E', images: [{ mediaId: 'm1', requires: KNIGHT }] }, (condition) => (condition.kind === 'trait' ? { ...condition, id: 'squire' } : condition));
     expect(renamed.images).toEqual([{ mediaId: 'm1', requires: [{ all: [{ kind: 'trait', id: 'squire' }] }] }]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, Condition, Requirement } from '@/types';
+import { conditionsByGate, ENTITY_GATES, oneOfEach } from '@/test/everyGateWorld';
 import { keepLostTargets } from './keptTargets';
 
 const item = (over: Partial<Extract<Condition, { kind: 'item' }>> = {}): Condition => ({ kind: 'item', id: 'lamp', name: 'Lamp', status: 'owned', ...over });
@@ -83,5 +84,43 @@ describe('a lost target a world copy writes to its library item', () => {
 
     expect(keepLostTargets(wren({ images: [picture('BBBB', lostItem), picture('AAAA', lostItem)] }), stored).images)
       .toEqual([picture('BBBB', rope), picture('AAAA', item())]);
+  });
+});
+
+describe('a lost target in each Gate', () => {
+  const requires = (condition: Condition) => [{ all: [condition] }];
+  const stored = oneOfEach(requires(item()), requires(item()));
+  const content = oneOfEach(requires(lostItem), requires(lostItem));
+  const out = keepLostTargets(content, stored);
+
+  it.each(ENTITY_GATES)('comes back in %s', (path) => {
+    expect(conditionsByGate(out)[path]).toEqual([item()]);
+  });
+
+  it('comes back in a stored Blueprint value', () => {
+    expect(out.traitLinks![0].overrides!['blueprint-trait'].requires!.blueprint).toEqual(requires(item()));
+    expect(out.statLinks![0].overrides!['blueprint-stat'].enabledWhen!.blueprint).toEqual(requires(item()));
+  });
+
+  it('gives back the same entity when nothing is lost', () => {
+    expect(keepLostTargets(stored, stored)).toBe(stored);
+  });
+
+  it('comes back for a picture that follows a blank entry', () => {
+    const picture = (condition: Condition) => ({ data: 'data:image/png;base64,AAAA', requires: requires(condition) });
+    const images = keepLostTargets(wren({ images: [{ data: '' }, picture(lostItem)] }), wren({ images: [picture(item())] })).images!;
+    expect(images[1]).toEqual(picture(item()));
+  });
+
+  const worn = (condition: Condition) => wren({ images: [{
+    requires: requires(condition),
+    layered: { name: 'Worn', layers: [{ id: 'skin', name: 'Skin', variants: [{ data: 'data:image/png;base64,AAAA', requires: requires(condition) }] }] },
+  }] });
+
+  it.each([
+    ['', undefined],
+    [' when the pictures are compared by their files', { list: {}, hashes: new Map<string, string>() }],
+  ])('comes back for a Layered Image and its Variant at once%s', (_how, media) => {
+    expect(keepLostTargets(worn(lostItem), worn(item()), media)).toEqual(worn(item()));
   });
 });

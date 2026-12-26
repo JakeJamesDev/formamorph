@@ -173,7 +173,6 @@ src/lib/entityPicking.ts
 src/lib/entityPlaces.ts
 src/lib/entityPresence.ts
 src/lib/entityRelationships.ts
-src/lib/entityRules.ts
 src/lib/entityStatSeed.ts
 src/lib/entityStats.ts
 src/lib/entityTexts.ts

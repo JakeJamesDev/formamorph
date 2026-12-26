@@ -1,8 +1,7 @@
-import type { Base64Data, GalleryImage, GalleryLink, LinkedGalleryImage, MediaList, Condition, Requirement } from '@/types';
-import { mapConditions } from './requirements';
+import type { Base64Data, GalleryImage, GalleryLink, LinkedGalleryImage, MediaList, Requirement } from '@/types';
 import { embedGallery, resolveGalleryImage } from './mediaList';
 import { drawableLayered, OUTSIDE_PLAY, resolveLayered, type LayerReads, type Picture } from './layeredImages';
-import { hasLayeredRules, isEmbeddedLayered, mapLayeredRules, portableOutsidePlay, readPortableLayered, variantImages } from './portableLayered';
+import { isEmbeddedLayered, portableOutsidePlay, readPortableLayered, variantImages } from './portableLayered';
 
 /** An entity's picture list in the shape the app stores it, or in any shape a record written before it holds. */
 export type ImageBearing = {
@@ -80,23 +79,6 @@ export const withImageRule = <T extends GalleryLink>(images: readonly T[], index
     else delete next.requires;
     return next;
   });
-
-/** Whether any image in the entity's gallery carries a Visibility rule. */
-export const hasImageRules = (entity?: ImageBearing | null): boolean =>
-  galleryLinks(entity).some((img) => !!img.requires?.length || (isEmbeddedLayered(img) && hasLayeredRules(img.layered)));
-
-/** The entity's stored gallery with `map` applied to every Condition of every image's rule, an embedded
- *  Layered Image's Variant rules included. */
-export const mapImageRules = (
-  entity: ImageBearing, map: (condition: Condition) => Condition,
-): GalleryLink[] => galleryLinks(entity).map((img) => {
-  const ruled = img.requires ? { ...img, requires: mapConditions(img.requires, map) } : img;
-  return isEmbeddedLayered(ruled) ? { ...ruled, layered: mapLayeredRules(ruled.layered, map) } : ruled;
-});
-
-/** The entity with `map` applied to its images' Visibility rules; the same entity when no image carries one. */
-export const withImageRules = <T extends ImageBearing>(entity: T, map: (condition: Condition) => Condition): T =>
-  (hasImageRules(entity) ? { ...entity, images: mapImageRules(entity, map) } : entity);
 
 const isCanonical = (raw: unknown): boolean => {
   const img = galleryLink(raw);

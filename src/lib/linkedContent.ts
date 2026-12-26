@@ -3,12 +3,11 @@ import { comparableOwnedStats } from '@/lib/portableStats';
 import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableCondition, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
 import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
 import { followedLibraryId } from '@/lib/publishLinks';
-import { withEntityRules } from '@/lib/entityRules';
+import { mapGates } from '@/lib/gates';
 import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
 import { isMediaRef } from '@/lib/mediaList';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
-import { mapConditions } from '@/lib/requirements';
 import { randomUUID } from '@/lib/uuid';
 import { carriedMembership, carriedRoutine, returnedPlaces, withCarriedRoutine, type RoutineFields } from '@/lib/entityPresence';
 import { withMembership, withoutMembership } from '@/lib/entityPlaces';
@@ -181,7 +180,7 @@ function authoredContent(raw: LinkableContent, reading: RuleReading, vrm?: VrmLo
   // A world file read before migration still holds data strings; the library copy holds images.
   if (!('entries' in item) && item.images) shed.images = media ? galleryLinks(item) : galleryLinks(item).filter((link) => !isMediaRef(link));
   if (!('entries' in item) && (item.traits || item.traitLinks || item.images || item.enabledWhen || item.stats)) Object.assign(shed, comparableOwnedTraits(item));
-  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(withEntityRules(item, comparableCondition(item))));
+  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(mapGates('entity', item, comparableCondition(item))));
   // A world copy picks a store id and its library item a library id; the two match when they show the same file.
   if (!('entries' in item) && vrm) shed.vrmPick = pickToken(item.vrmPick, vrm);
   // A world copy links Media Entries and its library item embeds files; the two match when they show the same files.
@@ -221,10 +220,7 @@ function routineMatches(copy: LinkableContent, source: LinkableContent, reading:
   // Each side's Requires compares as the Enabled gate does.
   const read = (entity: Entity): Entity => {
     const bound = boundRules(entity, reading);
-    const comparable = comparableCondition(bound);
-    return bound.routines
-      ? { ...bound, routines: bound.routines.map((r) => (r.requires?.length ? { ...r, requires: mapConditions(r.requires, comparable) } : r)) }
-      : bound;
+    return mapGates('entity', bound, comparableCondition(bound));
   };
   const held = read(copy);
   return sameRoutine(held, offeredRoutine(held, read(source), source.kind, places));

@@ -32,11 +32,11 @@ import { isEmbeddedLayered, mapVariants, readPortableLayered } from './portableL
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
-import { SELF_ENTITY, portableEnabledGate, portableImages, portableLinkGates, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { SELF_ENTITY, portableGates, portableOwnedTraits, type TraitWorld } from './portableTraits';
 import { parseSkillIds, skillIdsField } from './skills';
 import { carriedBlueprints } from './blueprintTravel';
-import { mapConditions, notFlag } from './requirements';
-import { withEntityRules } from './entityRules';
+import { notFlag } from './requirements';
+import { mapGates } from './gates';
 import { daypartSet, isDaypart } from './gameClock';
 import { isWeatherKind, weatherKindSet } from './weather';
 import { isQuoteSwatch } from './coref/speakerPalette';
@@ -134,10 +134,9 @@ export function buildEntityCardData(
   const blueprints = portablePlaceholders(carriedBlueprints(entity, available, world?.blueprints));
   // The blueprints' values reach shared placeholders too.
   const shared = portablePlaceholders(sharedPlaceholdersUsed(entity, [...owned, ...blueprints], available));
-  const [primary, ...extras] = portableImages(entity, world, media);
-  const enabledWhen = portableEnabledGate(entity, world);
-  const gatedStats = portableStatGates(entity, world);
-  const linked = portableLinkGates(entity, world);
+  const portable = portableGates(entity, world, media);
+  const [primary, ...extras] = (portable.images ?? []).filter((link): link is GalleryImage | EmbeddedLayeredImage => !('mediaId' in link));
+  const { enabledWhen } = portable;
   const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -155,16 +154,15 @@ export function buildEntityCardData(
     ...(extras.length ? { extraImages: extras } : {}),
     ...(primary?.requires?.length ? { primaryImageRequires: primary.requires } : {}),
     ...(primary && isEmbeddedLayered(primary) ? { primaryLayered: primary.layered } : primary?.name ? { primaryImageName: primary.name } : {}),
-    ...(enabledWhen ? { enabledWhen } : {}),
+    ...(enabledWhen?.length ? { enabledWhen } : {}),
     ...(owned.length ? { placeholders: owned } : {}),
     ...(shared.length ? { sharedPlaceholders: shared } : {}),
     ...(blueprints.length ? { blueprints } : {}),
     ...(entity.openings?.length ? { openings: entity.openings } : {}),
     ...(entity.openings?.length && entity.openingWeights && Object.keys(entity.openingWeights).length
       ? { openingWeights: entity.openingWeights } : {}),
-    ...portableOwnedTraits(linked, world),
-    ...portableOwnedStats(linked, world),
-    ...(gatedStats ? { stats: gatedStats } : {}),
+    ...portableOwnedTraits(portable, world),
+    ...portableOwnedStats(portable, world),
     ...skillIdsField(entity.skills ?? []),
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
@@ -267,8 +265,7 @@ function withSelfOpeningIds(entity: Entity, ids: ReadonlyMap<string, string>): E
   const follow = (condition: Condition): Condition => (condition.kind === 'opening'
     ? { ...condition, openings: condition.openings.map((k) => (k.ownerId === SELF_ENTITY ? { ...k, openingId: ids.get(k.openingId) ?? k.openingId } : k)) }
     : condition);
-  const traits = entity.traits?.map((t) => (t.requires ? { ...t, requires: mapConditions(t.requires, follow) } : t));
-  return withEntityRules(traits ? { ...entity, traits } : entity, follow);
+  return mapGates('entity', entity, follow);
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

@@ -1,7 +1,7 @@
 // Editor edits of an entity's links: removal, the link's overrides, Detach, and the cascade when an
 // original goes.
 
-import type { BlueprintOverrides, ConditionOwner, Entity, Requirement, Trait, TraitGroup, TraitLink, TraitLinkFields, StatLinkFields } from '@/types';
+import type { BlueprintOverrides, Condition, ConditionOwner, Entity, Requirement, Trait, TraitGroup, TraitLink, TraitLinkFields, StatLinkFields } from '@/types';
 import { randomUUID } from './uuid';
 import { broughtIds, makeLink, originalOf, type OwnerWorld } from './owners';
 import {
@@ -10,6 +10,7 @@ import {
 import { blueprintItemIds, blueprintsGroup, buildTraitTree, flattenTraitTree, groupsBelow, isBlueprintItem, isDescendantGroup } from './traitTree';
 import { rootCount, withOwnedTraits } from './ownedTraits';
 import { mapGates, mapRequirements, type ConditionMap } from './gates';
+import { uniqueNamed, type Named } from './carriedBinding';
 import { statBroughtIds, statLinkFieldsOf, type StatLinkWorld } from './statLinks';
 import { SELF_ENTITY } from './portableTraits';
 import { conditionOwnerOf } from './traitGates';
@@ -105,11 +106,15 @@ function brought(world: WorldTraitLists, link: TraitLink): { groups: TraitGroup[
   return { groups, traits: world.traits.filter((t) => t.groupId != null && ids.has(t.groupId)) };
 }
 
+type TraitTarget = Extract<Condition, { kind: 'trait' | 'group' }>;
+
 /** Aims a trait or group Condition at its detached copy, when `reads` its owner. */
-const followCopies = (ids: ReadonlyMap<string, string>, reads: (owner: ConditionOwner | undefined) => boolean): ConditionMap =>
+const followCopies = (
+  copyOf: (condition: TraitTarget) => string | undefined, reads: (owner: ConditionOwner | undefined) => boolean,
+): ConditionMap =>
   (condition) => {
     if (condition.kind !== 'trait' && condition.kind !== 'group') return condition;
-    const id = ids.get(condition.id);
+    const id = copyOf(condition);
     return id && reads(conditionOwnerOf(condition)) ? { ...condition, id } : condition;
   };
 
@@ -182,11 +187,15 @@ export function detachLink(
   // Inside the entity, a Condition with no owner reads it too.
   // A library entity names itself `SELF_ENTITY`.
   const isEntity = (owner: ConditionOwner) => owner.kind === 'entity' && (owner.id === entity.id || owner.id === SELF_ENTITY);
-  const own = followCopies(ids, (owner) => !owner || isEntity(owner));
+  // A library entity keeps the ids of the world it came from, so one that no record holds reads by its name.
+  const held = new Set([world.traits, world.traitGroups, entity.traits ?? [], entity.traitGroups ?? []].flat().map((x) => x.id));
+  const idByName = (c: TraitTarget) => (c.id && !held.has(c.id)
+    ? uniqueNamed<Named>(c.kind === 'trait' ? world.traits : world.traitGroups, c.name)?.id : undefined);
+  const own = followCopies((c) => ids.get(c.id) ?? ids.get(idByName(c) ?? ''), (owner) => !owner || isEntity(owner));
   return {
     entity: mapGates('entity', followLinkGates(world, removeLink(owned, linkId), own), own, { links: false }),
     newId: ids.get(link.originalId)!,
-    follow: followCopies(ids, (owner) => owner?.kind === 'entity' && owner.id === entity.id),
+    follow: followCopies((c) => ids.get(c.id), (owner) => owner?.kind === 'entity' && owner.id === entity.id),
   };
 }
 

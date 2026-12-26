@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { everyGateWorld, statOf } from '@/test/everyGateWorld';
+import { conditionsByGate, ENTITY_GATES, everyGateWorld, oneOfEach, statOf } from '@/test/everyGateWorld';
 import { duplicateEntityNode } from './entityGroupTree';
-import { gatesOf, mapAllGates, mapOverviewGates, worldGates } from './gates';
+import { mapAllGates, mapOverviewGates, worldGates } from './gates';
 import { remintOwnedTraits } from './ownedTraits';
 import { addStatLink, detachStatLink } from './statLinks';
 import { detachLink, removeBlueprints } from './traitLinks';
 import { SELF_ENTITY } from './portableTraits';
 import type { Condition, Entity, Requirement, Trait } from '@/types';
-
-/** Every Gate an entity has. */
-const ENTITY_GATES = [
-  'enabledWhen', 'routines.requires', 'images.requires', 'images.layered.layers.variants.requires',
-  'traits.requires', 'traitLinks.overrides.*.requires.value', 'stats.enabledWhen', 'statLinks.overrides.*.enabledWhen.value',
-] as const;
 
 const you = { kind: 'you' } as const;
 const entityOwner = (id: string) => ({ kind: 'entity', id, name: id }) as const;
@@ -21,15 +15,6 @@ const traitCondition = (id: string, owner?: Extract<Condition, { kind: 'trait' }
 const statCondition = (id: string, owner: Extract<Condition, { kind: 'trait' }>['owner']): Condition =>
   ({ kind: 'stat', id, owner, operator: '>', value: 1, unit: 'raw' });
 const gate = (...all: Condition[]): Requirement[] => [{ all }];
-
-/** One entity named `all` that holds the entity records of the shared world, so it has every entity Gate. */
-function oneOfEach(requires: Requirement[], snapshot: Requirement[] = []): Entity {
-  const entities = everyGateWorld(requires, snapshot).entities;
-  return Object.assign({}, ...entities, { id: 'all', name: 'all', images: entities.flatMap((e) => e.images ?? []) }) as Entity;
-}
-
-const conditionsByGate = (entity: Entity) =>
-  Object.fromEntries(gatesOf('entity', entity).map((g) => [g.path, g.requirements[0].all]));
 
 const duplicate = (entity: Entity) => {
   const next = duplicateEntityNode([], [entity], entity.id);

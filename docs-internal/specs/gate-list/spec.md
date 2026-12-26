@@ -67,7 +67,7 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 - **D9a.** The users of a Skill are the owners that can get it. An entity can get a Skill from its own list, or from its own or linked trait that grants it. The player can get it from a world trait outside Blueprints. When an item or an Effect grants the Skill, everyone can. A Skill that nobody can get yet is read as everyone's, and there a loss counts only when nobody can read the item afterwards. Anyone can hold an item.
 - **D10.** World traits, own traits and trait Links keep the World Doctor rules they have. The percent warning is the exception, because Q4 covers Blueprint traits too. A Condition on one also gets the Q7 report, unless a present rule reports that Condition or says that its trait can never unlock. A rule that reports a whole Requirement as one that can never be met counts for each Condition in it.
 - **D11.** The code that keeps a library item's lost targets pairs two versions of one character. It takes the Gates from the list and keeps its own way to pair them.
-- **D12.** Migrations of old files keep their own lists. They read old shapes, and a shipped migration does not change.
+- **D12.** Migrations of old files keep their own lists. They read old shapes, and a shipped migration does not change. The code that parses a card from a file also reads its fields by hand, because it checks data that nobody has checked. A test sends each Gate of an entity through export and parse, so a new Gate that the parser misses fails.
 - **D13.** The rename changes no stored key, no script name, no text in the app and no dev route. One exception: the Design System showcase's tab `requirement-rows` becomes `requirements`, because only the Design System page names it.
 - **D14.** A duplicate's Condition that names the source as its owner names the copy, for traits and stats. A Condition on any other character keeps its target, also when the same folder copy duplicates that character. "Playing as" follows the same rule.
 - **D15.** Detach rewrites the ids of the traits and groups it copies in every Gate of that entity, and in every Condition elsewhere that names the entity as its owner. Inside the entity's own Gates, only a Condition with no owner or with the entity as its owner is rewritten. One that names "You" or another entity keeps its target. A Condition that several owners can read, such as a Skill's, keeps its target, because the others still need it. World Doctor gives no warning while one of them can still read it. That is a known limit. A detached stat keeps its id, so it needs no rewrite. When another Link of the entity brings a Gate that reads a detached item, Detach stores an Override on that Link that names the copy. The Blueprint value stored beside any Override keeps its ids on a Detach, because the Blueprint itself does not change.
@@ -143,7 +143,8 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 - Text is read from the catalog only when a finding or a refusal is shown, because the module also runs outside the editor.
 - The present helpers for one kind of Gate become part of the module or go away. No reader in this spec keeps a list of its own.
 - World data, saves and cards do not change shape.
-- Formaquestion's answers stay the same. A Condition on a trait's group is not a use of the trait.
+- Formaquestion's answers stay the same, with one addition: a rule in a Layered Image inside a gallery is a use of the trait. A Condition on a trait's group is not a use of the trait.
+- A library update also keeps a lost target in a rule of a Layered Image inside a gallery. Today it clears that target.
 
 ### Who moves onto it
 

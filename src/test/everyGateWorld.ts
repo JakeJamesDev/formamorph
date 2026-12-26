@@ -1,6 +1,7 @@
 /** A world with the same Requirements in every Gate, one record per Gate. */
 import type { FindingSection, RuleWorld } from '@/lib/testBench/rules';
 import { withMembership } from '@/lib/entityPlaces';
+import { gatesOf } from '@/lib/gates';
 import { MAP_PARENT, mediaItemId } from '@/lib/mediaIndex';
 import type { Entity, GameLocation, Requirement, Stat } from '@/types';
 
@@ -135,3 +136,16 @@ export function everyGateWorld(requires: Requirement[], snapshot: Requirement[] 
     dictionaries: [], statUpdates: [], placeholders: [],
   };
 }
+
+/** One entity named `all` that holds the entity records of the shared world, so it has every entity Gate. */
+export function oneOfEach(requires: Requirement[], snapshot: Requirement[] = []): Entity {
+  const entities = everyGateWorld(requires, snapshot).entities;
+  return Object.assign({}, ...entities, { id: 'all', name: 'all', images: entities.flatMap((e) => e.images ?? []) }) as Entity;
+}
+
+/** The Gate module's entity Gates, each a test row. */
+export const ENTITY_GATES = gatesOf('entity', oneOfEach([{ all: [] }])).map((g) => g.path);
+
+/** The first Requirement of each of the entity's Gates, by path. */
+export const conditionsByGate = (entity: Entity) =>
+  Object.fromEntries(gatesOf('entity', entity).map((g) => [g.path, g.requirements[0]?.all]));
