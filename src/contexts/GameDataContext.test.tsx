@@ -3,7 +3,11 @@ import { namedPlacesOf } from '@/lib/entityPlaces';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { GameDataProvider, useGameData } from './GameDataContext';
-import type { Stat, Tool, World } from '@/types';
+import type { Requirement, Stat, Tool, World } from '@/types';
+import { useWorldHistory } from './worldRecorder';
+import { everyGateWorld } from '@/test/everyGateWorld';
+import { worldGates, type GateWorld } from '@/lib/gates';
+import { detachLink } from '@/lib/traitLinks';
 
 import { phValueId, phValues } from '@/test/placeholderValues';
 import { boxScripts } from '@/test/scriptFixtures';
@@ -198,6 +202,72 @@ describe('the Custom Persona entity in the world store', () => {
     act(() => { result.current.loadWorldData(nested); });
     act(() => { result.current.removeTraitGroup('blueprints'); });
     expect(result.current.traits.find((t) => t.id === 'paladin')?.groupId).toBeNull();
+  });
+});
+
+describe('Conditions in the world store after Blueprints goes', () => {
+  const owned = (id: string): Requirement[] => [{ all: [{ kind: 'trait', id, owner: { kind: 'entity', id: 'linker' } }] }];
+  const gatesOfWorld = (data: GateWorld) => worldGates(data).filter((g) => g.requirements.length).map((g) => g.requirements[0].all);
+
+  it('aims every Gate that names the linker at its copy, and undo restores them with the Link', async () => {
+    const gatehouse = { ...everyGateWorld(owned('blueprint-trait')), id: 'gatehouse' } as unknown as World;
+    const { result } = renderHook(() => ({ data: useGameData(), history: useWorldHistory() }), { wrapper });
+    act(() => { result.current.data.loadWorldData(gatehouse); });
+    const before = gatesOfWorld(result.current.data.getWorldData());
+
+    act(() => { result.current.data.removeTraitGroup('bp'); });
+    const linker = () => result.current.data.entities.find((e) => e.id === 'linker')!;
+    const copy = linker().traits![0].id;
+    // The linker's override becomes its copied trait's Gate.
+    const after = gatesOfWorld(result.current.data.getWorldData());
+    expect(after).toHaveLength(before.length);
+    for (const all of after) expect(all).toEqual(owned(copy)[0].all);
+
+    await act(async () => { result.current.history.undo(); });
+    expect(linker().traitLinks?.map((l) => l.id)).toEqual(['bp-link']);
+    expect(gatesOfWorld(result.current.data.getWorldData())).toEqual(before);
+  });
+
+  const x = { kind: 'trait', id: 'x' } as const;
+  const related = {
+    ...world('related', {}),
+    traits: [{ id: 'x', name: 'x', modifiers: [], groupId: 'bp' }, { id: 'y', name: 'y', modifiers: [], groupId: 'bp', requires: [{ all: [x] }] }],
+    traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    stats: [{ id: 's', name: 's', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], groupId: 'sbp', enabledWhen: [{ all: [x] }] }],
+    statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    entities: [{
+      id: 'mira', name: 'Mira',
+      traitLinks: ['x', 'y'].map((id) => ({ id: `l-${id}`, originalId: id, kind: 'trait', originalName: id, groupId: null })),
+      statLinks: [{ id: 'l-s', originalId: 's', kind: 'stat', originalName: 's', groupId: null }],
+    }],
+  } as unknown as World;
+  const open = () => {
+    const view = renderHook(() => ({ data: useGameData(), history: useWorldHistory() }), { wrapper });
+    act(() => { view.result.current.data.loadWorldData(related); });
+    return { ...view, mira: () => view.result.current.data.entities[0] };
+  };
+
+  it('stores a stat Link Override when Blueprints goes', () => {
+    const { result, mira } = open();
+    act(() => { result.current.data.removeTraitGroup('bp'); });
+    const copy = mira().traits!.find((t) => t.name === 'x')!.id;
+    expect(mira().statLinks![0].overrides!.s.enabledWhen!.value).toEqual([{ all: [{ ...x, id: copy }] }]);
+  });
+
+  it('restores a detached Link and removes the Overrides it caused in one undo', async () => {
+    const { result, mira } = open();
+    const before = mira();
+    const { traits, traitGroups, stats, statGroups } = result.current.data.getWorldData();
+    const out = detachLink({ traits, traitGroups: traitGroups!, stats, statGroups: statGroups! }, before, 'l-x')!;
+    act(() => {
+      result.current.data.updateEntity(out.entity);
+      result.current.data.retargetConditions(out.follow);
+    });
+    expect(mira().traitLinks![0].overrides).toBeDefined();
+
+    await act(async () => { result.current.history.undo(); });
+    expect(mira().traitLinks).toEqual(before.traitLinks);
+    expect(mira().statLinks).toEqual(before.statLinks);
   });
 });
 

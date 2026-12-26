@@ -13,6 +13,7 @@ import { migrateWorld, APP_VERSION } from '@/lib/version';
 import { dropLocationFromEntities } from '@/lib/entityPresence';
 import { dropRelationshipsTo } from '@/lib/entityRelationships';
 import { dropLinksTo, removeBlueprints } from '@/lib/traitLinks';
+import { mapAllGates, mapOverviewGates, type ConditionMap } from '@/lib/gates';
 import { dropStatLinksTo, playStatWorld, removeStatBlueprints } from '@/lib/statLinks';
 import { neededCopies, syncBlueprintCopies } from '@/lib/blueprintCopies';
 import { withoutSpentFallback } from '@/lib/legacyVrm';
@@ -439,22 +440,34 @@ function useProvideGameData() {
     setTraitGroups(prev => [...prev, newGroup]);
   }, []);
 
+  // `map` over the Gates of every record, as one write per list it changes.
+  const retargetConditions = useCallback((map: ConditionMap) => {
+    setTraits(prev => mapAllGates('trait', prev, map));
+    setStats(prev => mapAllGates('stat', prev, map));
+    setEntities(prev => mapAllGates('entity', prev, map));
+    setLocations(prev => mapAllGates('location', prev, map));
+    setItems(prev => mapAllGates('item', prev, map));
+    setSkills(prev => mapAllGates('skill', prev, map));
+    setWorldOverview(prev => mapOverviewGates(prev, map));
+  }, []);
+
   // The group's subgroups and traits take its slot in the parent. Blueprints detaches its linked items and moves the rest up.
   const removeTraitGroup = useCallback((groupId: string) => {
-    const { traits, traitGroups, entities } = latest.current;
+    const { traits, traitGroups, entities, stats, statGroups } = latest.current;
     if (traitGroups.find(g => g.id === groupId)?.system === 'blueprints') {
-      const removed = removeBlueprints({ traits, traitGroups }, entities);
+      const removed = removeBlueprints({ traits, traitGroups, stats, statGroups }, entities);
       if (!removed) return;
       setTraitGroups(removed.traitGroups);
       setTraits(removed.traits);
       setEntities(removed.entities);
+      retargetConditions(removed.follow);
       return;
     }
     const next = removeGroupPromotingChildren(traitGroups, traits, groupId);
     if (next.groups !== traitGroups) setTraitGroups(next.groups);
     if (next.leaves !== traits) setTraits(next.leaves);
     setEntities(prevEntities => dropLinksTo(prevEntities, groupId));
-  }, []);
+  }, [retargetConditions]);
 
   // An item's placements place nothing once it is gone, and its Currency Item rows go: the last one leaves a name-only Currency.
   const removeItem = useCallback((itemId: string) => {
@@ -975,7 +988,7 @@ function useProvideGameData() {
     addEntity, updateEntity, editEntity, removeEntity,
     addEntityGroup, updateEntityGroup, removeEntityGroup,
     addTrait, updateTrait, removeTrait,
-    addTraitGroup, updateTraitGroup, removeTraitGroup,
+    addTraitGroup, updateTraitGroup, removeTraitGroup, retargetConditions,
     addDictionary, updateDictionary, removeDictionary,
     addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry,
     addPlaceholder, updatePlaceholder, removePlaceholder,
@@ -996,7 +1009,7 @@ function useProvideGameData() {
     addEntity, updateEntity, editEntity, removeEntity,
     addEntityGroup, updateEntityGroup, removeEntityGroup,
     addTrait, updateTrait, removeTrait,
-    addTraitGroup, updateTraitGroup, removeTraitGroup,
+    addTraitGroup, updateTraitGroup, removeTraitGroup, retargetConditions,
     addDictionary, updateDictionary, removeDictionary,
     addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry,
     addPlaceholder, updatePlaceholder, removePlaceholder,

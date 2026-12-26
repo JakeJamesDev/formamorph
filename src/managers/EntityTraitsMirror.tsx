@@ -17,7 +17,7 @@ import EntityTraitsEditor, { type EntityTraitStore } from './EntityTraitsEditor'
  */
 function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
   const world = useGameData();
-  const { traits, traitGroups, entities, items, options: worldOptions, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity } = world;
+  const { traits, traitGroups, entities, items, options: worldOptions, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity, retargetConditions } = world;
   const weather = world.worldOverview?.weather;
   const defaultTime = world.worldOverview?.defaultTime;
   const openingPick = useOpeningPickContext();
@@ -43,11 +43,12 @@ function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
       placeholderOwners,
       ...ownedTraitWrites(edit),
       editEntity,
+      retargetConditions,
       gateInput,
       pinWorld: world,
     };
     return { ...store, entityRoot };
-  }, [entity, traits, traitGroups, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity, gateInput, world]);
+  }, [entity, traits, traitGroups, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity, retargetConditions, gateInput, world]);
 }
 
 /**

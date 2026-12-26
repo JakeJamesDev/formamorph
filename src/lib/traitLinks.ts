@@ -1,19 +1,22 @@
 // Editor edits of an entity's links: removal, the link's overrides, Detach, and the cascade when an
 // original goes.
 
-import type { Entity, Trait, TraitGroup, TraitLink, TraitLinkFields } from '@/types';
+import type { BlueprintOverrides, ConditionOwner, Entity, Requirement, Trait, TraitGroup, TraitLink, TraitLinkFields, StatLinkFields } from '@/types';
 import { randomUUID } from './uuid';
 import { broughtIds, makeLink, originalOf, type OwnerWorld } from './owners';
 import {
-  effectiveLinkTrait, resetLinkOverride, resetLinkOverrides, resetLinkTraitOverrides, setLinkEdits, setLinkOverride,
+  effectiveLinkTrait, resetLinkOverride, resetLinkOverrides, resetLinkTraitOverrides, setLinkEdits, setLinkOverride, linkFieldsOf, withOverride,
 } from './blueprints';
 import { blueprintItemIds, blueprintsGroup, buildTraitTree, flattenTraitTree, groupsBelow, isBlueprintItem, isDescendantGroup } from './traitTree';
 import { rootCount, withOwnedTraits } from './ownedTraits';
-import { mapConditions } from './requirements';
+import { mapGates, mapRequirements, type ConditionMap } from './gates';
+import { statBroughtIds, statLinkFieldsOf, type StatLinkWorld } from './statLinks';
+import { SELF_ENTITY } from './portableTraits';
+import { conditionOwnerOf } from './traitGates';
 import { ancestors, parentLookup } from './ancestors';
 import { withEntityLists } from './ownerTree';
 
-type WorldTraitLists = Pick<OwnerWorld, 'traits' | 'traitGroups'>;
+type WorldTraitLists = Pick<OwnerWorld, 'traits' | 'traitGroups'> & Partial<StatLinkWorld>;
 
 /** The entity with its links replaced. No links are stored as absent. */
 const withLinks = (entity: Entity, links: TraitLink[]): Entity => withEntityLists(entity, { traitLinks: links });
@@ -102,27 +105,73 @@ function brought(world: WorldTraitLists, link: TraitLink): { groups: TraitGroup[
   return { groups, traits: world.traits.filter((t) => t.groupId != null && ids.has(t.groupId)) };
 }
 
+/** Aims a trait or group Condition at its detached copy, when `reads` its owner. */
+const followCopies = (ids: ReadonlyMap<string, string>, reads: (owner: ConditionOwner | undefined) => boolean): ConditionMap =>
+  (condition) => {
+    if (condition.kind !== 'trait' && condition.kind !== 'group') return condition;
+    const id = ids.get(condition.id);
+    return id && reads(conditionOwnerOf(condition)) ? { ...condition, id } : condition;
+  };
+
+/** `overrides` with the Gate `field` of each Blueprint record rewritten by `map`, the same map when no Gate
+ *  changes. A new Override keeps the Blueprint's present value as its snapshot, and a stored snapshot stays. */
+function followedGates<T extends object>(
+  overrides: Record<string, BlueprintOverrides<T>> | undefined, field: keyof T,
+  blueprints: ReadonlyMap<string, Requirement[]>, map: ConditionMap,
+): Record<string, BlueprintOverrides<T>> | undefined {
+  let next = overrides;
+  // A stored Override is rewritten even where this world does not hold its Blueprint record.
+  for (const id of new Set([...blueprints.keys(), ...Object.keys(overrides ?? {})])) {
+    const stored = next?.[id]?.[field];
+    const blueprint = blueprints.get(id);
+    const current = (stored ? stored.value : blueprint) as Requirement[] | undefined;
+    if (!current) continue;
+    const value = mapRequirements(current, map);
+    if (value === current) continue;
+    const snapshot = (stored ? stored.blueprint : blueprint) as T[keyof T];
+    next = { ...next, [id]: withOverride(next?.[id], field, value as T[keyof T], snapshot) };
+  }
+  return next;
+}
+
+/** The entity with `map` over each Gate its Links read, stored as Overrides on the Link. */
+function followLinkGates(world: WorldTraitLists, entity: Entity, map: ConditionMap): Entity {
+  const stats = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
+  const traitLinks = entity.traitLinks?.map((link) => {
+    const ids = new Set(broughtIds(world, link.originalId));
+    const gates = new Map(world.traits.filter((t) => ids.has(t.id)).map((t) => [t.id, linkFieldsOf(t).requires]));
+    const overrides = followedGates<TraitLinkFields>(link.overrides, 'requires', gates, map);
+    return overrides === link.overrides ? link : { ...link, overrides };
+  });
+  const statLinks = entity.statLinks?.map((link) => {
+    const ids = new Set(statBroughtIds(stats, link.originalId));
+    const gates = new Map(stats.stats.filter((s) => ids.has(s.id)).map((s) => [s.id, statLinkFieldsOf(s).enabledWhen]));
+    const overrides = followedGates<StatLinkFields>(link.overrides, 'enabledWhen', gates, map);
+    return overrides === link.overrides ? link : { ...link, overrides };
+  });
+  return { ...entity, ...(traitLinks && { traitLinks }), ...(statLinks && { statLinks }) };
+}
+
 /**
  * Replace a link with an owned copy of what it brings, in the link's place, under new ids. The copy takes
- * each trait as the link reads it. Null when the link or its original is gone.
+ * each trait as the link reads it, and the entity's Conditions follow it. `follow` aims the Conditions of
+ * every other record that name the entity as their owner. Null when the link or its original is gone.
  */
-export function detachLink(world: WorldTraitLists, entity: Entity, linkId: string): { entity: Entity; newId: string } | null {
+export function detachLink(
+  world: WorldTraitLists, entity: Entity, linkId: string,
+): { entity: Entity; newId: string; follow: ConditionMap } | null {
   const link = entity.traitLinks?.find((l) => l.id === linkId);
   const items = link && brought(world, link);
   if (!link || !items) return null;
   const ids = new Map([...items.groups, ...items.traits].map((x) => [x.id, randomUUID()] as const));
   // The original takes the link's place; everything below it keeps its place inside the copy.
   const isOriginal = (id: string) => id === link.originalId;
-  const traits = items.traits.map((t): Trait => {
-    const rest = effectiveLinkTrait(t, link);
-    return {
-      ...rest,
-      id: ids.get(t.id)!,
-      groupId: isOriginal(t.id) ? link.groupId : ids.get(t.groupId!)!,
-      order: isOriginal(t.id) ? link.order ?? 0 : t.order,
-      ...(rest.requires ? { requires: mapConditions(rest.requires, (r) => (r.kind === 'trait' && ids.has(r.id) ? { ...r, id: ids.get(r.id)! } : r)) } : {}),
-    };
-  });
+  const traits = items.traits.map((t): Trait => ({
+    ...effectiveLinkTrait(t, link),
+    id: ids.get(t.id)!,
+    groupId: isOriginal(t.id) ? link.groupId : ids.get(t.groupId!)!,
+    order: isOriginal(t.id) ? link.order ?? 0 : t.order,
+  }));
   const groups = items.groups.map((g): TraitGroup => ({
     ...g,
     id: ids.get(g.id)!,
@@ -130,7 +179,15 @@ export function detachLink(world: WorldTraitLists, entity: Entity, linkId: strin
     order: isOriginal(g.id) ? link.order ?? 0 : g.order,
   }));
   const owned = withOwnedTraits(entity, [...(entity.traits ?? []), ...traits], [...(entity.traitGroups ?? []), ...groups]);
-  return { entity: removeLink(owned, linkId), newId: ids.get(link.originalId)! };
+  // Inside the entity, a Condition with no owner reads it too.
+  // A library entity names itself `SELF_ENTITY`.
+  const isEntity = (owner: ConditionOwner) => owner.kind === 'entity' && (owner.id === entity.id || owner.id === SELF_ENTITY);
+  const own = followCopies(ids, (owner) => !owner || isEntity(owner));
+  return {
+    entity: mapGates('entity', followLinkGates(world, removeLink(owned, linkId), own), own, { links: false }),
+    newId: ids.get(link.originalId)!,
+    follow: followCopies(ids, (owner) => owner?.kind === 'entity' && owner.id === entity.id),
+  };
 }
 
 /** The world and entities after the Blueprints group goes, with what the confirmation reports. */
@@ -142,6 +199,8 @@ export interface BlueprintsRemoval {
   detached: number;
   /** Whether any unlinked item moves to the top level. */
   movedUp: boolean;
+  /** `detachLink`'s `follow` of every detached link. */
+  follow: ConditionMap;
 }
 
 /**
@@ -153,14 +212,14 @@ export function removeBlueprints(world: WorldTraitLists, entities: readonly Enti
   if (!bp) return null;
   const items = blueprintItemIds(world);
   const gone = new Set<string>();
-  let detached = 0;
+  const follows: ConditionMap[] = [];
   const entitiesOut = entities.map((entity) => {
     let next = entity;
     for (const link of entity.traitLinks ?? []) {
       if (!items.has(link.originalId)) continue;
       broughtIds(world, link.originalId).forEach((id) => gone.add(id));
       const res = detachLink(world, next, link.id);
-      if (res) { next = res.entity; detached += 1; }
+      if (res) { next = res.entity; follows.push(res.follow); }
     }
     return next;
   });
@@ -169,5 +228,6 @@ export function removeBlueprints(world: WorldTraitLists, entities: readonly Enti
     .filter((g) => g.id !== bp.id && !gone.has(g.id))
     .map((g) => (g.parentId === bp.id ? { ...g, parentId: null } : g));
   const movedUp = [...traits, ...traitGroups].some((item) => items.has(item.id));
-  return { traits, traitGroups, entities: entitiesOut, detached, movedUp };
+  const follow: ConditionMap = (condition) => follows.reduce((c, map) => map(c), condition);
+  return { traits, traitGroups, entities: entitiesOut, detached: follows.length, movedUp, follow };
 }

@@ -5,10 +5,9 @@ import type { Entity, Trait, TraitGroup, TraitLink, Condition } from '@/types';
 import { randomUUID } from './uuid';
 import { removeGroupPromotingChildren } from './groupTree';
 import { newTrait } from './blankWorld';
-import type { GateInput, GateOwner } from './traitGates';
+import { conditionOwnerOf, withConditionOwner, type GateInput, type GateOwner } from './traitGates';
 import type { OpeningKey } from './drawnOpening';
-import { mapConditions } from './requirements';
-import { hasEntityRules, withEntityRules } from './entityRules';
+import { mapGates } from './gates';
 import { offeredWorldTraits, ownsTraits } from './traitTree';
 import { nodePlacement, placeableGroupIds, withEntityLists } from './ownerTree';
 
@@ -85,32 +84,42 @@ export function findOwnedItem(
 }
 
 /** A copy of the entity whose owned traits and groups have fresh ids, so the copy shares none with the
- *  source. Conditions that point inside the entity follow, its image rules and Enabled gate included; ones that
- *  point out of it keep their target.
- *  `entityIds` maps each copied entity to its copy, so "playing as" the source becomes "playing as" the copy. */
+ *  source. In every Gate, a Condition that points inside the source follows to the copy; one that points at
+ *  anything else, another copied entity included, keeps its target.
+ *  `entityIds` maps each copied entity to its copy; the source is the one that maps to this entity. */
 export function remintOwnedTraits(
   entity: Entity, entityIds: ReadonlyMap<string, string> = new Map(), openingIds: ReadonlyMap<string, string> = new Map(),
 ): Entity {
   const links = entity.traitLinks ?? [];
-  if (!entity.traits?.length && !entity.traitGroups?.length && !links.length && !hasEntityRules(entity)) return entity;
   const ids = new Map([...traitsOf(entity), ...groupsOf(entity), ...links].map((item) => [item.id, randomUUID()] as const));
   const remap = (id: string | null | undefined) => (id ? ids.get(id) ?? id : id);
+  const sourceId = [...entityIds].find(([, copy]) => copy === entity.id)?.[0] ?? entity.id;
+  const isSource = (id: string | null) => id === sourceId && sourceId !== entity.id;
   // An Opening Condition on the source's own Openings follows them to the copy's.
-  const remapOpening = (key: OpeningKey): OpeningKey => (key.ownerId !== null && entityIds.get(key.ownerId) === entity.id
+  const remapOpening = (key: OpeningKey): OpeningKey => (isSource(key.ownerId)
     ? { ownerId: entity.id, openingId: openingIds.get(key.openingId) ?? key.openingId } : key);
-  const remapCondition = (r: Condition): Condition =>
-    (r.kind === 'time' || r.kind === 'weather' ? r
-      : r.kind === 'opening' ? { ...r, openings: r.openings.map(remapOpening) }
-        : { ...r, id: (r.kind === 'playingAs' ? entityIds.get(r.id) : ids.get(r.id)) ?? r.id });
+  const remapCondition = (condition: Condition): Condition => {
+    if (condition.kind === 'time' || condition.kind === 'weather') return condition;
+    if (condition.kind === 'opening') {
+      const openings = condition.openings.map(remapOpening);
+      return openings.every((key, i) => key === condition.openings[i]) ? condition : { ...condition, openings };
+    }
+    if (condition.kind === 'playingAs') {
+      return isSource(condition.id) ? { ...condition, id: entity.id } : condition;
+    }
+    const id = ids.get(condition.id);
+    const next = id ? { ...condition, id } : condition;
+    const owner = conditionOwnerOf(condition);
+    return owner?.kind === 'entity' && isSource(owner.id)
+      ? withConditionOwner(next, { kind: 'entity', id: entity.id, ...(owner.name !== undefined && { name: entity.name }) })
+      : next;
+  };
+  const gated = mapGates('entity', entity, remapCondition);
+  if (!ids.size) return gated;
   const reminted = withOwnedTraits(
-    withEntityRules(entity, remapCondition),
-    traitsOf(entity).map((t) => ({
-      ...t,
-      id: remap(t.id)!,
-      groupId: remap(t.groupId),
-      ...(t.requires ? { requires: mapConditions(t.requires, remapCondition) } : {}),
-    })),
-    groupsOf(entity).map((g) => ({ ...g, id: remap(g.id)!, parentId: remap(g.parentId) ?? null })),
+    gated,
+    traitsOf(gated).map((t) => ({ ...t, id: remap(t.id)!, groupId: remap(t.groupId) })),
+    groupsOf(gated).map((g) => ({ ...g, id: remap(g.id)!, parentId: remap(g.parentId) ?? null })),
   );
   // A link's original is a world node, so only the link's own id and its place inside the entity change.
   return links.length

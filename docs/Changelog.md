@@ -130,6 +130,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens, and counts a library persona's default traits.
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
   - **World Doctor now checks weather and percent requirements wherever your world can hold them.** A stat or Skill that asks for a weather your world doesn't allow now gets a warning.
+  - **Duplicated entities now read their own traits and stats, and Detach keeps requirements working.** Before, a copy's requirements could check the original's traits, and Detach could remove an entity from play.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

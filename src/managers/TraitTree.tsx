@@ -137,7 +137,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
   collapse?: TreeCollapse;
 }) => {
   const {
-    traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, placeholders, gateInput, entityRoot, stats, statGroups,
+    traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, retargetConditions, placeholders, gateInput, entityRoot, stats, statGroups,
   } = useTraitStore();
   const { t, i18n } = useTranslation(['editor', 'shared']);
   const worldData = useGameDataOptional();
@@ -157,9 +157,10 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
 
   const detach = (entityId: string, linkId: string) => {
     const owner = entityRoot?.owner.id === entityId ? entityRoot.owner : entities.find((e) => e.id === entityId);
-    const res = owner && detachLink(originals, owner, linkId);
+    const res = owner && detachLink({ ...originals, stats, statGroups }, owner, linkId);
     if (!res) return;
     editEntity(entityId, () => res.entity);
+    retargetConditions?.(res.follow);
     onSelect(res.newId);
   };
 

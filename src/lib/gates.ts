@@ -106,12 +106,16 @@ export type GatePath<K extends GateRecordKind> = Under<GatePlace, RecordPrefix[K
 export interface GateReadOptions {
   /** `false` leaves an entity's own traits and stats out. */
   own?: boolean;
+  /** `false` leaves an entity's Links out. */
+  links?: boolean;
 }
+
+export type ConditionMap = (condition: Condition) => Condition;
 
 interface Declared { path: string; role: Role }
 
 const pathCache = new Map<GateRecordKind, readonly Declared[]>();
-const declaredFor = (kind: GateRecordKind, { own = true }: GateReadOptions): readonly Declared[] => {
+const declaredFor = (kind: GateRecordKind, { own = true, links = true }: GateReadOptions): readonly Declared[] => {
   let found = pathCache.get(kind);
   if (!found) {
     const prefix = recordPrefix[kind];
@@ -119,7 +123,9 @@ const declaredFor = (kind: GateRecordKind, { own = true }: GateReadOptions): rea
       (!isSkip(role) && place.startsWith(prefix) ? [{ path: place.slice(prefix.length), role }] : []));
     pathCache.set(kind, found);
   }
-  return own ? found : found.filter(({ path }) => !path.startsWith('traits.') && !path.startsWith('stats.'));
+  if (own && links) return found;
+  return found.filter(({ path }) => (own || !(path.startsWith('traits.') || path.startsWith('stats.')))
+    && (links || !(path.startsWith('traitLinks.') || path.startsWith('statLinks.'))));
 };
 
 /** Every step into a record on the way to one Gate: `keys[i]` was read from `nodes[i]`. */
@@ -180,21 +186,47 @@ function rewrite(node: unknown, segments: readonly string[], change: (requiremen
   return next;
 }
 
+/** `requirements` with `map` applied to each Condition; the same array when `map` returns each one it was given. */
+export function mapRequirements(requirements: Requirement[], map: ConditionMap): Requirement[] {
+  let changed = false;
+  const next = mapConditions(requirements, (condition) => {
+    const mapped = map(condition);
+    changed ||= mapped !== condition;
+    return mapped;
+  });
+  return changed ? next : requirements;
+}
+
 /** `record` with `map` applied to every Condition of every Gate, the stored Blueprint value beside an Override
  *  included. The same object when `map` returns each Condition it was given. */
 export function mapGates<K extends GateRecordKind>(
-  kind: K, record: GateRecords[K], map: (condition: Condition) => Condition, options: GateReadOptions = {},
+  kind: K, record: GateRecords[K], map: ConditionMap, options: GateReadOptions = {},
 ): GateRecords[K] {
-  const change = (requirements: Requirement[]): Requirement[] => {
-    let changed = false;
-    const next = mapConditions(requirements, (condition) => {
-      const mapped = map(condition);
-      changed ||= mapped !== condition;
-      return mapped;
-    });
-    return changed ? next : requirements;
-  };
+  const change = (requirements: Requirement[]) => mapRequirements(requirements, map);
   return declaredFor(kind, options).reduce<unknown>((node, { path }) => rewrite(node, path.split('.'), change), record) as GateRecords[K];
+}
+
+/** `mapGates` on each of `records`; the same array when none changes. */
+export function mapAllGates<K extends GateRecordKind>(
+  kind: K, records: GateRecords[K][], map: ConditionMap,
+): GateRecords[K][] {
+  const next = records.map((record) => mapGates(kind, record, map));
+  return next.every((record, i) => record === records[i]) ? records : next;
+}
+
+/** The overview with `map` over the Gates of its Map Background and of each Media List Layered Image; the same
+ *  object when nothing changes. */
+export function mapOverviewGates<T extends Partial<World['worldOverview']>>(overview: T, map: ConditionMap): T {
+  const { mapBackground, mediaList } = overview;
+  const background = mapBackground && mapGates('mapBackground', mapBackground, map);
+  let list = mediaList;
+  for (const [id, entry] of Object.entries(mediaList ?? {})) {
+    if (entry.kind !== 'layered') continue;
+    const next = mapGates('layeredImage', entry, map);
+    if (next !== entry) list = { ...list, [id]: next };
+  }
+  return background === mapBackground && list === mediaList
+    ? overview : { ...overview, mapBackground: background, mediaList: list };
 }
 
 // ── The world walk ────────────────────────────────────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ import { useOpeningPickContext } from '@/contexts/OpeningPickContext';
 import { editorGateInput } from '@/lib/owners';
 import { blueprintGateStats, startingGateStats } from '@/lib/gateStats';
 import type { GateInput } from '@/lib/traitGates';
+import type { ConditionMap } from '@/lib/gates';
 import type { PinEditorWorld } from '@/lib/placeholderPins';
 import type { PlacementLetters } from '@/lib/placementLetters';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
@@ -31,6 +32,8 @@ export interface TraitStore {
   removeTrait: (id: string) => void;
   removeTraitGroup: (id: string) => void;
   editEntity: (id: string, edit: (entity: Entity) => Entity) => void;
+  /** Applies `map` to the Gates of every record. Absent off-world, where the entity is the only record. */
+  retargetConditions?: (map: ConditionMap) => void;
   /** Every owner's traits with nothing active: what gates read in the editor. */
   gateInput: GateInput;
   /** The world's Bodies, which a trait's Body row picks from. Absent off-world. */
@@ -112,6 +115,7 @@ export function useOptionalTraitStore(): TraitStore | null {
     removeTrait: world.removeTrait,
     removeTraitGroup: world.removeTraitGroup,
     editEntity: world.editEntity,
+    retargetConditions: world.retargetConditions,
     gateInput,
     bodies: world.bodies,
     pinWorld: world,
