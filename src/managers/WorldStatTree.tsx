@@ -68,6 +68,7 @@ export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
         if (refusal.reason === 'into-blueprints') {
           switch (reader.kind) {
             case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readByWorld} components={components} />;
+            case 'requires': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.requires} components={components} />;
             case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.change} components={components} />;
             case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readBy} components={components} />;
             case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readByTrait} components={components} />;
@@ -77,6 +78,7 @@ export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
         if (refusal.owner === null) {
           switch (reader.kind) {
             case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readByWorld} components={components} />;
+            case 'requires': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.requires} components={components} />;
             case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.change} components={components} />;
             case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readBy} components={components} />;
             case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readByTrait} components={components} />;
@@ -85,6 +87,7 @@ export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
         }
         switch (reader.kind) {
           case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readByWorld} components={components} />;
+          case 'requires': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.requires} components={components} />;
           case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.change} components={components} />;
           case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readBy} components={components} />;
           case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readByTrait} components={components} />;
@@ -112,7 +115,7 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
   collapse?: TreeCollapse;
 }) => {
   const {
-    stats, statGroups, traits, traitGroups, entities, placeholders, worldScripts, setStats, setStatGroups, editEntity,
+    stats, statGroups, traits, traitGroups, entities, placeholders, worldScripts, setStats, setStatGroups, editEntity, getWorldData,
   } = useGameData();
   const { advanced } = useEditorMode();
   const [refusal, setRefusal] = useState<StatDropRefusal | null>(null);
@@ -165,7 +168,8 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
     onDrop: (activeId, overId, offsetLeft, collapsed) => {
       // Linking is Advanced only; existing items still drag in Simple.
       const next = applyOwnedStatDrop(
-        dropWorld, collapsed, activeId, overId, offsetLeft, TREE_INDENT, { createLinks: advanced, emptySystemNodes: advanced },
+        dropWorld, collapsed, activeId, overId, offsetLeft, TREE_INDENT,
+        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: getWorldData() },
       );
       if (!next) return;
       if (next.kind === 'refused') {

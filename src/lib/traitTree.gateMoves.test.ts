@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { everyGateWorld, GATE_ROWS } from '@/test/everyGateWorld';
+import { everyGateWorld, GATE_READERS, GATE_ROWS } from '@/test/everyGateWorld';
 import { boxScripts } from '@/test/scriptFixtures';
 import { applyOwnedTraitDrop, type OwnedTraitDrop } from './traitTree';
 import type { Condition, Entity, ModifierRow, Requirement, Trait, TraitGroup, TraitLink, World } from '@/types';
@@ -32,31 +32,6 @@ const readerOf = (out: OwnedTraitDrop | null) => {
   return r && 'reader' in r && r.reader.kind === 'requires' ? r.reader.trait : r;
 };
 
-/** What a refusal calls each Gate of the shared world. */
-const READERS: Record<string, string> = {
-  'a world trait': 'world-trait',
-  'an own trait': "own-owner's own-trait",
-  'a trait Link override': "linker's blueprint-trait",
-  'a world stat': 'world-stat',
-  'an own stat': "stat-holder's own-stat",
-  'a stat Link override': "stat-linker's blueprint-stat",
-  'an entity Enabled': 'enabled-entity',
-  'a Routine': "routine-entity's Watch",
-  'an entity image': "image-entity's image 1",
-  'a location Enabled': 'enabled-location',
-  'a location Unlocked': 'unlocked-location',
-  'a location image': "image-location's image 1",
-  'an item Equip Requirements': 'equip-item',
-  'an item image': "image-item's image 1",
-  'a Skill': 'skill',
-  'the Map Background': 'Map Background image 1',
-  'a Layer': 'Portrait',
-  'an entity embedded Layer': "layered-entity's Worn",
-  'a location embedded Layer': "layered-location's Worn",
-  'an item embedded Layer': "layered-item's Worn",
-  'a Map Background embedded Layer': "Map Background's Worn",
-};
-
 /**
  * The shared world with `condition` in one Gate, plus `relic` (first in the tree, so it can drop onto anything) and
  * two entities to move it between. The Skill has a user and the Media List rig an item, so both are read by name.
@@ -81,26 +56,26 @@ function sharedWorld(gate: string, condition: Condition, extra: { holderOwns?: b
 describe('each Gate stops a trait that would leave its reader', () => {
   it.each(GATE_ROWS.map((r) => r.gate))('moving into Blueprints: %s', (gate) => {
     const out = drop(sharedWorld(gate, has('relic')), 'relic', 'blueprint-trait');
-    expect(readerOf(out)).toBe(READERS[gate]);
+    expect(readerOf(out)).toBe(GATE_READERS[gate]);
     expect(refusal(out)?.reason).toBe('into-blueprints');
   });
 
   it.each(GATE_ROWS.map((r) => r.gate))('moving from the world to an entity: %s', (gate) => {
     const out = drop(sharedWorld(gate, has('relic')), 'relic', 'anchor');
     expect(refusal(out)).toMatchObject({ reason: 'owner-move', name: 'relic', owner: null });
-    expect(readerOf(out)).toBe(READERS[gate]);
+    expect(readerOf(out)).toBe(GATE_READERS[gate]);
   });
 
   it.each(GATE_ROWS.map((r) => r.gate))('moving between entities: %s', (gate) => {
     const out = drop(sharedWorld(gate, has('relic', 'holder'), { holderOwns: true }), 'relic', 'anchor2', 0);
     expect(refusal(out)).toMatchObject({ reason: 'owner-move', name: 'relic', owner: 'holder' });
-    expect(readerOf(out)).toBe(READERS[gate]);
+    expect(readerOf(out)).toBe(GATE_READERS[gate]);
   });
 
   it.each(GATE_ROWS.map((r) => r.gate))('moving from an entity to the world, out of its group: %s', (gate) => {
     const out = drop(sharedWorld(gate, hasFrom('vows', 'holder'), { holderOwns: true }), 'relic', 'root', -48);
     expect(refusal(out)).toMatchObject({ reason: 'owner-move', name: 'relic', owner: 'holder', reader: { group: 'Vows' } });
-    expect(readerOf(out)).toBe(READERS[gate]);
+    expect(readerOf(out)).toBe(GATE_READERS[gate]);
   });
 });
 
@@ -173,6 +148,18 @@ describe('who reads a Blueprint Gate', () => {
 
   it('lets through a move when no entity links it', () => {
     expect(moveToHolder(linkedBp(false))?.kind).toBe('moved');
+  });
+
+  it('says a Blueprint trait in a linked group stays in Blueprints, when it may not move to an entity', () => {
+    const world = small({
+      traits: [trait('relic', 'kit')], traitGroups: [blueprints, group('kit', 'bp', { name: 'Kit' })],
+      entities: [
+        entity('holder', { traits: [trait('anchor')] }),
+        entity('cara', { traitLinks: [{ ...link('l1', 'kit'), kind: 'group' }], enabledWhen: reads(has('relic')) }),
+      ],
+    });
+    const out = applyOwnedTraitDrop(world, world.entities, [], 'relic', 'anchor', 24, 24, { createLinks: false });
+    expect(refusal(out)).toMatchObject({ reason: 'owner-move', name: 'relic', fromBlueprints: true });
   });
 
   it('judges a Link dragged to another entity as a move of its traits', () => {

@@ -9508,6 +9508,10 @@
       "state": "draft",
       "hash": "aa16a6094aaec27b"
     },
+    "traitTree.refusal.requires.inBlueprints": {
+      "state": "draft",
+      "hash": "9f76ed76b99caa47"
+    },
     "traitTree.refusal.requires.ownGroup": {
       "state": "draft",
       "hash": "07c40f6a1c0e3cda"
@@ -9527,6 +9531,10 @@
     "traitTree.refusal.requiresFrom.blueprints": {
       "state": "draft",
       "hash": "5730a34da26da3af"
+    },
+    "traitTree.refusal.requiresFrom.inBlueprints": {
+      "state": "draft",
+      "hash": "a2e4120274ce6e89"
     },
     "traitTree.refusal.requiresFrom.ownGroup": {
       "state": "draft",
@@ -11300,6 +11308,10 @@
       "state": "draft",
       "hash": "76ae356f9ce1fa24"
     },
+    "worldStatTree.outOfBlueprints.requires": {
+      "state": "draft",
+      "hash": "73d12a81a9564a28"
+    },
     "worldStatTree.ownerStat.change": {
       "state": "draft",
       "hash": "adde5dfd2958d357"
@@ -11319,6 +11331,10 @@
     "worldStatTree.ownerStat.reads": {
       "state": "draft",
       "hash": "b6b5fd21f3e5067f"
+    },
+    "worldStatTree.ownerStat.requires": {
+      "state": "draft",
+      "hash": "2fc665c780bc8aa7"
     },
     "worldStatTree.root": {
       "state": "draft",
@@ -11343,6 +11359,10 @@
     "worldStatTree.worldStat.reads": {
       "state": "draft",
       "hash": "1122494ecab66e9e"
+    },
+    "worldStatTree.worldStat.requires": {
+      "state": "draft",
+      "hash": "9e413bc6960b9049"
     },
     "worldWeatherFields.defaultWeather": {
       "state": "draft",

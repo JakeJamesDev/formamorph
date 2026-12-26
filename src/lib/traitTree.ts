@@ -254,7 +254,11 @@ export type TraitDropRefusal =
   /** A trait or group `name` would join Blueprints while something outside reads it. */
   | { reason: 'into-blueprints'; name: string; reader: TraitReader }
   /** A trait or group `name` would leave `owner` (null = the world) while something reads it there. */
-  | { reason: 'owner-move'; name: string; item: 'trait' | 'group'; owner: string | null; reader: Extract<TraitReader, { kind: 'requires' }> }
+  | {
+    reason: 'owner-move'; name: string; item: 'trait' | 'group'; owner: string | null; reader: Extract<TraitReader, { kind: 'requires' }>;
+    /** The item is a Blueprint, so it stays in Blueprints. */
+    fromBlueprints?: boolean;
+  }
   /** A Blueprints item moved out of Blueprints, or into an entity, while the `owners` link it or something below it. */
   | { reason: 'blueprint-linked'; name: string; owners: string[] };
 
@@ -392,10 +396,13 @@ export function applyOwnedTraitDrop(
   return read ? { kind: 'refused', refusal: moveRefusal(read) } : moved;
 }
 
-const moveRefusal = ({ name, item, owner, joinsBlueprints, reader }: TraitMoveRead): TraitDropRefusal => {
+const moveRefusal = ({ name, item, owner, joinsBlueprints, leavesBlueprints, reader }: TraitMoveRead): TraitDropRefusal => {
   if (joinsBlueprints) return { reason: 'into-blueprints', name, reader };
   // Stat code is judged for a move into Blueprints alone.
-  return { reason: 'owner-move', name, item, owner, reader: reader as Extract<TraitReader, { kind: 'requires' }> };
+  return {
+    reason: 'owner-move', name, item, owner, reader: reader as Extract<TraitReader, { kind: 'requires' }>,
+    ...(leavesBlueprints && { fromBlueprints: true }),
+  };
 };
 
 /** {@link OwnedTraitDropOptions} with the id a new link takes. */

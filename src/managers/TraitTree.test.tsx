@@ -46,6 +46,8 @@ describe('TraitDropRefusalNotice', () => {
     [{ ...move(null, 'group'), reader: emptied }, 'Class stays a world group, because Smite requires a trait from Vows.'],
     [{ ...move('Mira', 'trait'), reader: emptied }, "Class stays Mira's trait, because Smite requires a trait from Vows."],
     [{ ...move('Mira', 'group'), reader: emptied }, "Class stays Mira's group, because Smite requires a trait from Vows."],
+    [{ ...move(null, 'trait'), name: 'Paladin', fromBlueprints: true, reader: direct }, 'Paladin stays in Blueprints, because Smite requires it.'],
+    [{ ...move(null, 'trait'), fromBlueprints: true, reader: emptied }, 'Class stays in Blueprints, because Smite requires a trait from Vows.'],
   ])('says where a read item stays: %#', (refusal, note) => {
     render(<TraitDropRefusalNotice refusal={refusal} placeholders={[]} onDismiss={() => {}} />);
     expect(screen.getByRole('status')).toHaveTextContent(`${note} Remove that requirement first.`);

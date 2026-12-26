@@ -2258,12 +2258,14 @@
       "blueprintLinked_other": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft sind. Entferne zuerst diese Verknüpfungen.",
       "requiredBy": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> es voraussetzt. Entferne zuerst diese Voraussetzung.",
       "requires": {
+        "inBlueprints": "<name/> bleibt in den Vorlagen, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
         "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
         "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
         "ownTrait": "<name/> bleibt eine Eigenschaft von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
         "ownGroup": "<name/> bleibt eine Gruppe von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung."
       },
       "requiresFrom": {
+        "inBlueprints": "<name/> bleibt in den Vorlagen, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
         "blueprints": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
         "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
         "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
@@ -2819,6 +2821,7 @@
     "blueprintLinked_other": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft sind. Entferne zuerst diese Verknüpfungen.",
     "root": "<name/> bleibt auf der obersten Ebene, weil die eigene Persona in keiner Gruppe stehen kann.",
     "outOfBlueprints": {
+      "requires": "<name/> bleibt außerhalb der Vorlagen, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt außerhalb der Vorlagen, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt außerhalb der Vorlagen, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt außerhalb der Vorlagen, weil der Code von <other/> darauf zugreift.",
@@ -2826,6 +2829,7 @@
       "reads": "<name/> bleibt außerhalb der Vorlagen, weil sein Code auf <other/> zugreift."
     },
     "worldStat": {
+      "requires": "<name/> bleibt ein Weltstatuswert, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt ein Weltstatuswert, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt ein Weltstatuswert, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Weltstatuswert, weil der Code von <other/> darauf zugreift.",
@@ -2833,6 +2837,7 @@
       "reads": "<name/> bleibt ein Weltstatuswert, weil sein Code auf <other/> zugreift."
     },
     "ownerStat": {
+      "requires": "<name/> bleibt ein Statuswert von <owner/>, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt ein Statuswert von <owner/>, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt ein Statuswert von <owner/>, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Statuswert von <owner/>, weil der Code von <other/> darauf zugreift.",

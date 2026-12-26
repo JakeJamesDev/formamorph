@@ -104,6 +104,9 @@ export function TraitDropRefusalNotice({ refusal, placeholders, onDismiss }: {
               ownTrait: [() => $.editor.traitTree.refusal.requires.ownTrait, () => $.editor.traitTree.refusal.requiresFrom.ownTrait],
               ownGroup: [() => $.editor.traitTree.refusal.requires.ownGroup, () => $.editor.traitTree.refusal.requiresFrom.ownGroup],
             };
+            if (refusal.fromBlueprints) {
+              return (fromGroup ? () => $.editor.traitTree.refusal.requiresFrom.inBlueprints : () => $.editor.traitTree.refusal.requires.inBlueprints)();
+            }
             const [direct, emptied] = notes[`${refusal.owner === null ? 'world' : 'own'}${refusal.item === 'trait' ? 'Trait' : 'Group'}`];
             return (fromGroup ? emptied : direct)();
           }}

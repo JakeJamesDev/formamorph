@@ -2315,12 +2315,14 @@
       "blueprintLinked_other": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
       "requiredBy": "<name/> se queda fuera de Plantillas, porque <trait/> lo requiere. Quita ese requisito primero.",
       "requires": {
+        "inBlueprints": "<name/> se queda en Plantillas, porque <trait/> lo requiere. Quita ese requisito primero.",
         "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
         "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
         "ownTrait": "<name/> se queda como rasgo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero.",
         "ownGroup": "<name/> se queda como grupo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero."
       },
       "requiresFrom": {
+        "inBlueprints": "<name/> se queda en Plantillas, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
         "blueprints": "<name/> se queda fuera de Plantillas, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
         "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
         "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
@@ -2895,6 +2897,7 @@
     "blueprintLinked_other": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
     "root": "<name/> se queda en el nivel superior, porque la persona personalizada no puede ir en un grupo.",
     "outOfBlueprints": {
+      "requires": "<name/> se queda fuera de Plantillas, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> se queda fuera de Plantillas, porque un script del mundo la lee.",
       "change": "<name/> se queda fuera de Plantillas, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> se queda fuera de Plantillas, porque el código de <other/> la lee.",
@@ -2902,6 +2905,7 @@
       "reads": "<name/> se queda fuera de Plantillas, porque su código lee <other/>."
     },
     "worldStat": {
+      "requires": "<name/> sigue siendo una estadística del mundo, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> sigue siendo una estadística del mundo, porque un script del mundo la lee.",
       "change": "<name/> sigue siendo una estadística del mundo, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística del mundo, porque el código de <other/> la lee.",
@@ -2909,6 +2913,7 @@
       "reads": "<name/> sigue siendo una estadística del mundo, porque su código lee <other/>."
     },
     "ownerStat": {
+      "requires": "<name/> sigue siendo una estadística de <owner/>, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> sigue siendo una estadística de <owner/>, porque un script del mundo la lee.",
       "change": "<name/> sigue siendo una estadística de <owner/>, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística de <owner/>, porque el código de <other/> la lee.",

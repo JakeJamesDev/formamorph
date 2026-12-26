@@ -61,6 +61,8 @@ function loses(before: Side, after: Side, gate: WorldGate, condition: ReadableCo
     const was = readHost(before, gate, host, condition);
     const is = readHost(after, gate, host, condition);
     if (!was || !is) return false;
+    // A Blueprint's Gate that no entity links stops no move (D9).
+    if ([was, is].some((h) => h.kind === 'blueprint' && !h.linkers.length)) return false;
     const old = before.reach.readersOf(condition, was);
     const now = after.reach.readersOf(condition, is);
     const anyones = !condition.owner && (gate.unused || (is.kind === 'skill' && !after.reach.skillObtainable(is.skillId)));

@@ -2386,12 +2386,14 @@
       "blueprintLinked_other": "<name/> stays in Blueprints, because <owners/> link to it or to something in it. Remove those links first.",
       "requiredBy": "<name/> stays out of Blueprints, because <trait/> requires it. Remove that requirement first.",
       "requires": {
+        "inBlueprints": "<name/> stays in Blueprints, because <trait/> requires it. Remove that requirement first.",
         "worldTrait": "<name/> stays a world trait, because <trait/> requires it. Remove that requirement first.",
         "worldGroup": "<name/> stays a world group, because <trait/> requires it. Remove that requirement first.",
         "ownTrait": "<name/> stays <owner/>'s trait, because <trait/> requires it. Remove that requirement first.",
         "ownGroup": "<name/> stays <owner/>'s group, because <trait/> requires it. Remove that requirement first."
       },
       "requiresFrom": {
+        "inBlueprints": "<name/> stays in Blueprints, because <trait/> requires a trait from <group/>. Remove that requirement first.",
         "blueprints": "<name/> stays out of Blueprints, because <trait/> requires a trait from <group/>. Remove that requirement first.",
         "worldTrait": "<name/> stays a world trait, because <trait/> requires a trait from <group/>. Remove that requirement first.",
         "worldGroup": "<name/> stays a world group, because <trait/> requires a trait from <group/>. Remove that requirement first.",
@@ -2958,6 +2960,7 @@
     "blueprintLinked_other": "<name/> stays in Blueprints, because <owners/> link to it or to something in it. Remove those links first.",
     "root": "<name/> stays at the top level, because the Custom Persona can't go in a group.",
     "outOfBlueprints": {
+      "requires": "<name/> stays out of Blueprints, because <other/> requires it. Remove that requirement first.",
       "readByWorld": "<name/> stays out of Blueprints, because a world script reads it.",
       "change": "<name/> stays out of Blueprints, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays out of Blueprints, because the code of <other/> reads it.",
@@ -2965,6 +2968,7 @@
       "reads": "<name/> stays out of Blueprints, because its code reads <other/>."
     },
     "worldStat": {
+      "requires": "<name/> stays a world stat, because <other/> requires it. Remove that requirement first.",
       "readByWorld": "<name/> stays a world stat, because a world script reads it.",
       "change": "<name/> stays a world stat, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays a world stat, because the code of <other/> reads it.",
@@ -2972,6 +2976,7 @@
       "reads": "<name/> stays a world stat, because its code reads <other/>."
     },
     "ownerStat": {
+      "requires": "<name/> stays <owner/>'s stat, because <other/> requires it. Remove that requirement first.",
       "readByWorld": "<name/> stays <owner/>'s stat, because a world script reads it.",
       "change": "<name/> stays <owner/>'s stat, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays <owner/>'s stat, because the code of <other/> reads it.",

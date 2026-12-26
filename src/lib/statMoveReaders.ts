@@ -1,12 +1,16 @@
-// What reads a stat on its owner: the trait rows that reach it, as play routes them, and every script that names
-// it: stat, trait and world. A move to another owner that would leave one of them pointing at nothing is refused.
+// What reads a stat on its owner: the trait rows that reach it, as play routes them, every script that names it
+// (stat, trait and world), and the Conditions of every Gate. A move that would leave one of them pointing at nothing
+// is refused.
 
+import { lostCondition, type LossWorld } from '@/lib/gateLoss';
+import { gateReaderName } from '@/lib/gateReaderName';
+import type { GateAt } from '@/lib/gates';
 import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { resolveOwners } from './owners';
 import { filledScripts } from './scripts';
 import { routeTargets, routesIn, statCodeOwners, type StatTarget, type TraitRun } from './statCodeTargets';
 import { worldScriptList } from './worldScripts';
-import { globalStatsOf, resolvedEntityStats, type StatLinkWorld } from './statLinks';
+import { globalStatsOf, resolvedEntityStats, resolvedEntityStatTree, statBlueprintIds, type StatLinkWorld } from './statLinks';
 import { statRowSide } from './traitTree';
 import { traitStatRows } from '@/lib/traitRows';
 
@@ -24,6 +28,8 @@ export interface StatReaderWorld extends StatLinkWorld {
 export type StatReader =
   /** A trait's stat row reaches the stat. */
   | { kind: 'change'; trait: string }
+  /** A Condition in the Gate of `trait`, the reader's name, reads the stat. */
+  | { kind: 'requires'; trait: string }
   /** The code of `stat`, which stays or runs elsewhere, reads the stat. */
   | { kind: 'readBy'; stat: string }
   /** A script of `trait` reads the stat. */
@@ -119,4 +125,74 @@ export function statReaderOutsideBlueprints(world: StatReaderWorld, moved: reado
   if (!moved.length) return null;
   const byId = new Map(moved.map((s) => [s.id, s]));
   return traitReader(world, null, byId) ?? codeReader(world, null, byId);
+}
+
+/** What a stat Condition reads from a world. */
+export type StatGateWorld = LossWorld & Pick<StatReaderWorld, 'stats' | 'statGroups' | 'entities'>;
+
+const heldKey = (owner: string | null, statId: string) => `${owner ?? ''}/${statId}`;
+
+/** Each stat record that leaves its owner or joins Blueprints, and each stat that a departing Link takes along.
+ *  `joins` marks a stat that ends up in Blueprints. */
+function goneStats(before: StatGateWorld, after: StatGateWorld): Map<string, { owner: string | null; statId: string; joins: boolean }> {
+  const statsOf = (world: StatGateWorld) => ({ stats: [...world.stats], statGroups: [...world.statGroups] });
+  const records = (world: StatGateWorld) => {
+    const inBlueprints = statBlueprintIds(statsOf(world));
+    const found = new Map<string, { owner: string | null; statId: string; blueprint: boolean }>();
+    const add = (owner: string | null, statId: string) =>
+      found.set(heldKey(owner, statId), { owner, statId, blueprint: owner === null && inBlueprints.has(statId) });
+    for (const stat of world.stats) add(null, stat.id);
+    for (const entity of world.entities) for (const stat of entity.stats ?? []) add(entity.id, stat.id);
+    return found;
+  };
+  const was = records(before);
+  const is = records(after);
+  const gone = new Map<string, { owner: string | null; statId: string; joins: boolean }>();
+  for (const [key, { owner, statId, blueprint }] of was) {
+    const now = is.get(key);
+    const joins = !blueprint && !!now?.blueprint;
+    const worldKey = heldKey(null, statId);
+    const toBlueprints = !now && !was.has(worldKey) && !!is.get(worldKey)?.blueprint;
+    if (!now || joins) gone.set(key, { owner, statId, joins: joins || toBlueprints });
+  }
+  for (const entity of before.entities) {
+    const kept = after.entities.find((e) => e.id === entity.id);
+    if (!kept) continue;
+    const linked = new Set((kept.statLinks ?? []).map((l) => l.originalId));
+    const departed = [...resolvedEntityStatTree(statsOf(before), entity).linkOf].filter(([, link]) => !linked.has(link.originalId));
+    if (!departed.length) continue;
+    const held = new Set(resolvedEntityStats(statsOf(after), kept).map((s) => s.id));
+    for (const [statId] of departed) {
+      if (!held.has(statId)) gone.set(heldKey(entity.id, statId), { owner: entity.id, statId, joins: false });
+    }
+  }
+  return gone;
+}
+
+/**
+ * The first Condition that the move from `before` to `after` takes its stat away from. `owner` is the entity the
+ * stat leaves, by name; null for the world. Null when every Condition keeps what it reads.
+ */
+export function brokenStatCondition(before: StatGateWorld, after: StatGateWorld): {
+  name: string; owner: string | null; joinsBlueprints: boolean; reader: StatReader;
+} | null {
+  const gone = goneStats(before, after);
+  if (!gone.size) return null;
+  const goneIds = new Set([...gone.values()].map((s) => s.statId));
+  const movesAlong = (at: GateAt) => (at.kind === 'stat' ? gone.has(heldKey(at.entity?.id ?? null, at.stat.id))
+    : at.kind === 'linkedStat' && gone.has(heldKey(at.entity.id, at.statId)));
+  const lost = lostCondition(before, after, movesAlong, (c) => c.kind === 'stat' && goneIds.has(c.id));
+  if (!lost) return null;
+  const { owner, statId, joins } = [...gone.values()].find((s) => s.statId === lost.condition.id)!;
+  const entity = before.entities.find((e) => e.id === owner);
+  const stats = entity ? resolvedEntityStats({ stats: [...before.stats], statGroups: [...before.statGroups] }, entity) : before.stats;
+  const trait = gateReaderName(
+    lost.gate.at, (id) => before.traits?.find((t) => t.id === id)?.name, (id) => before.stats.find((s) => s.id === id)?.name,
+  );
+  return {
+    name: stats.find((s) => s.id === statId)!.name,
+    owner: entity?.name ?? null,
+    joinsBlueprints: joins,
+    reader: { kind: 'requires', trait },
+  };
 }

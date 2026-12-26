@@ -189,6 +189,7 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 - A Condition on a group needs its own notes. The spec session wrote them from the approved ones:
   - When the group moves, the note names the group: "Class stays out of Blueprints", "Class stays a world group" or "Class stays Mira's group", then ", because Smite requires it. Remove that requirement first."
   - When the group's last trait moves out, the note names the trait: "Paladin stays a world trait, because Smite requires a trait from Class. Remove that requirement first." The other two starts work the same way.
+  - When a Blueprint trait moves to an entity, the note starts "Paladin stays in Blueprints", with the same reason after it. A Blueprint stat cannot move to an entity, so it needs no such note.
 - A reader inside another record is named with it: "Mira's Smite" for a trait or stat, "Mira's Patrol" for a Routine, "Mira's image 2" for an image. A location, an item, a Skill and an entity are named alone. So are a Blueprint and a Layered Image in the Media List. A Link's Override is named as the entity's: "Mira's Smite". A Layered Image in a gallery is named with its record: "Mira's Armor". The map's are "Map Background image 2" and "Map Background's Armor".
 
 ## Testing Decisions

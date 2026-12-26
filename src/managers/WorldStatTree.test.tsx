@@ -155,6 +155,16 @@ describe('the refused-drop note', () => {
     return text;
   };
 
+  it('names the Condition that reads the stat, for each place it stays', () => {
+    const reader = { kind: 'requires' as const, trait: 'Smite' };
+    expect(noteFor({ reason: 'into-blueprints', name: 'Trust', reader }))
+      .toBe('Trust stays out of Blueprints, because Smite requires it. Remove that requirement first.Dismiss');
+    expect(noteFor({ reason: 'read', name: 'Trust', owner: null, reader }))
+      .toBe('Trust stays a world stat, because Smite requires it. Remove that requirement first.Dismiss');
+    expect(noteFor({ reason: 'read', name: 'Trust', owner: 'Mira', reader }))
+      .toBe("Trust stays Mira's stat, because Smite requires it. Remove that requirement first.Dismiss");
+  });
+
   it('says why the stat stays, for each reason', () => {
     expect(noteFor({ reason: 'read', name: 'Health', owner: null, reader: { kind: 'change', trait: 'Brave' } }))
       .toBe('Health stays a world stat, because Brave changes it. Remove that stat change first.Dismiss');

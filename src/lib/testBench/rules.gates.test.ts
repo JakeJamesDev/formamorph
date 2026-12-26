@@ -86,6 +86,15 @@ describe('a percent of a stat with no range', () => {
     const skill = onItem(found(world, PERCENT), 'skill');
     expect(skill).toEqual([]);
   });
+
+  it('warns for a Skill when only an entity that cannot use it has a range', () => {
+    const world = everyGateWorld(percentOf('mood'), [], 'a Skill');
+    const user = world.entities.find((e) => e.id === 'linker')!;
+    user.skills = ['skill'];
+    user.stats = [statOf('mood', { min: 5, max: 5 })];
+    world.entities.find((e) => e.id === 'own-owner')!.stats = [statOf('mood')];
+    expect(itemsOf(found(world, PERCENT))).toEqual([['skill']]);
+  });
 });
 
 describe('a percent in a Blueprint Gate', () => {

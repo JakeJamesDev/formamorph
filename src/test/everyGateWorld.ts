@@ -38,6 +38,31 @@ export const GATE_ROWS: readonly GateRow[] = [
   { gate: 'a Map Background embedded Layer', item: mediaItemId(MAP_PARENT, 'image:0'), section: 'media' },
 ];
 
+/** What a move refusal calls each Gate of the shared world. */
+export const GATE_READERS: Record<string, string> = {
+  'a world trait': 'world-trait',
+  'an own trait': "own-owner's own-trait",
+  'a trait Link override': "linker's blueprint-trait",
+  'a world stat': 'world-stat',
+  'an own stat': "stat-holder's own-stat",
+  'a stat Link override': "stat-linker's blueprint-stat",
+  'an entity Enabled': 'enabled-entity',
+  'a Routine': "routine-entity's Watch",
+  'an entity image': "image-entity's image 1",
+  'a location Enabled': 'enabled-location',
+  'a location Unlocked': 'unlocked-location',
+  'a location image': "image-location's image 1",
+  'an item Equip Requirements': 'equip-item',
+  'an item image': "image-item's image 1",
+  'a Skill': 'skill',
+  'the Map Background': 'Map Background image 1',
+  'a Layer': 'Portrait',
+  'an entity embedded Layer': "layered-entity's Worn",
+  'a location embedded Layer': "layered-location's Worn",
+  'an item embedded Layer': "layered-item's Worn",
+  'a Map Background embedded Layer': "Map Background's Worn",
+};
+
 export const statOf = (id: string, extra: Partial<Stat> = {}): Stat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], ...extra,
 });

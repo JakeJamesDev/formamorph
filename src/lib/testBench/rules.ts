@@ -3603,11 +3603,13 @@ const zeroSpansOf = (world: RuleWorld): ZeroSpan[] => {
   const holds = (requirements: readonly Requirement[] | undefined, condition: Condition) =>
     conditionsOf(requirements).some((c) => sameCondition(c, condition));
 
-  const hostReads = (host: ClauseHost, condition: StatCondition): GateStat[] => {
+  const reach = reachOf(world);
+  const hostReads = (at: GateAt, host: ClauseHost, condition: StatCondition): GateStat[] => {
     if (host.kind === 'entity') return statsReadBy(world, stats, host.id ?? null, condition);
     if (host.kind === 'world') return statsReadBy(world, stats, null, condition);
     if (host.kind === 'persona') return statsReadBy(world, stats, null, condition.owner ? condition : { ...condition, owner: { kind: 'you' } });
-    return everyone.flatMap((id) => statsReadBy(world, stats, id, condition));
+    const from = host.kind === 'skill' && at.kind === 'skill' ? reach.skillUsers(at.skill.id) : everyone;
+    return from.flatMap((id) => statsReadBy(world, stats, id, condition));
   };
   /** A Blueprint's Gate reads for each entity that links it; unlinked, it reads the Blueprint stats, then the world's. */
   const blueprintReads = (linkers: Array<{ id: string; requirements: readonly Requirement[] | undefined }>, condition: StatCondition): GateStat[] => {
@@ -3639,7 +3641,7 @@ const zeroSpansOf = (world: RuleWorld): ZeroSpan[] => {
         return link ? [{ id: entity.id, requirements: link.overrides?.[at.stat.id]?.enabledWhen?.value ?? requirements }] : [];
       }), condition);
     }
-    return hosts.flatMap((host) => hostReads(host, condition));
+    return hosts.flatMap((host) => hostReads(at, host, condition));
   };
 
   found = worldGates(world).flatMap((gate) => {

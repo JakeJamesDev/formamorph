@@ -61,8 +61,9 @@ function placements(world: TraitReaderWorld): Map<string, Placed> {
 }
 
 interface Move {
-  /** Each id that changes owner or joins Blueprints, or that a departing Link takes along, with the place it left. */
-  items: Map<string, Placed & { joins: boolean }>;
+  /** Each id that changes owner or joins Blueprints, or that a departing Link takes along, with the place it left.
+   *  `leaves` marks a Blueprint item that moves to an owner itself. */
+  items: Map<string, Placed & { joins: boolean; leaves: boolean }>;
   /** The ids whose own record moves. */
   relocated: Set<string>;
   /** `entity:original` for each original a departing Link took from that entity. */
@@ -72,12 +73,12 @@ interface Move {
 function movedItems(before: TraitReaderWorld, after: TraitReaderWorld): Move {
   const was = placements(before);
   const is = placements(after);
-  const moved = new Map<string, Placed & { joins: boolean }>();
+  const moved = new Map<string, Placed & { joins: boolean; leaves: boolean }>();
   for (const [id, placed] of was) {
     const now = is.get(id);
     if (!now) continue;
     const joins = now.blueprint && !placed.blueprint;
-    if (joins || now.owner !== placed.owner) moved.set(id, { ...placed, joins });
+    if (joins || now.owner !== placed.owner) moved.set(id, { ...placed, joins, leaves: placed.blueprint && now.owner !== placed.owner });
   }
   const relocated = new Set(moved.keys());
   const departed = new Set<string>();
@@ -96,7 +97,7 @@ function movedItems(before: TraitReaderWorld, after: TraitReaderWorld): Move {
         const placed = was.get(id);
         if (!placed) continue;
         departed.add(`${entity.id}:${id}`);
-        moved.set(id, { ...placed, owner: entity.id, groups: [...placed.groups, ...holding], joins: false });
+        moved.set(id, { ...placed, owner: entity.id, groups: [...placed.groups, ...holding], joins: false, leaves: false });
       }
     }
   }
@@ -124,6 +125,7 @@ export interface TraitMoveRead {
   /** The entity it would leave, by name; null for the world. */
   owner: string | null;
   joinsBlueprints: boolean;
+  leavesBlueprints: boolean;
   reader: TraitReader;
 }
 
@@ -137,8 +139,8 @@ export function brokenTraitReader(before: TraitReaderWorld, after: TraitReaderWo
   if (!moved.size) return null;
   const nameOfOwner = (id: string | null) => (id === null ? null : before.entities.find((e) => e.id === id)?.name ?? '');
   const read = (id: string, reader: TraitReader, joins: boolean): TraitMoveRead => {
-    const item = moved.get(id)!;
-    return { name: item.name, item: item.item, owner: nameOfOwner(item.owner), joinsBlueprints: joins, reader };
+    const { name, item, owner, leaves } = moved.get(id)!;
+    return { name, item, owner: nameOfOwner(owner), joinsBlueprints: joins, leavesBlueprints: leaves, reader };
   };
 
   const ids = new Set(moved.keys());
@@ -154,9 +156,10 @@ export function brokenTraitReader(before: TraitReaderWorld, after: TraitReaderWo
     const dragged = draggedRow(before, activeId);
     const group = placements(before).get(condition.id);
     if (!dragged || !group) return null;
-    const joins = [...moved.values()].some((m) => m.joins && m.groups.includes(condition.id));
+    const inGroup = [...moved.values()].filter((m) => m.groups.includes(condition.id));
     return {
-      name: dragged.name, item: dragged.item, owner: nameOfOwner(dragged.owner), joinsBlueprints: joins,
+      name: dragged.name, item: dragged.item, owner: nameOfOwner(dragged.owner),
+      joinsBlueprints: inGroup.some((m) => m.joins), leavesBlueprints: inGroup.some((m) => m.leaves),
       reader: { kind: 'requires', trait: by, group: group.name },
     };
   }
